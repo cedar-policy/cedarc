@@ -1,0 +1,37 @@
+// AWS Verified Access style trust data (identity provider, device posture,
+// HTTP request, TCP flow). The policies are scope-less or constrain only the
+// endpoint.
+namespace VA {
+  type Identity = {
+    user: { email: String, email_verified: Bool, sub: String },
+    groups: Set<String>,
+    mfa: Bool,
+    auth_age_s: Long,
+  };
+  type Device = {
+    risk: String,
+    managed: Bool,
+    os: { family: String, version: Long },
+    score: Long,
+    compliant?: Bool,
+  };
+  type HttpRequest = {
+    http_method: String,
+    hostname: String,
+    path: String,
+    port: Long,
+    user_agent: String,
+    client_ip: ipaddr,
+  };
+  type TcpFlow = { client_ip: ipaddr, destination_port: Long };
+  entity Session;
+  entity Endpoint { tier: String };
+  action http appliesTo {
+    principal: [Session], resource: [Endpoint],
+    context: { identity: Identity, device: Device, http_request: HttpRequest },
+  };
+  action tcp appliesTo {
+    principal: [Session], resource: [Endpoint],
+    context: { identity: Identity, device: Device, tcp_flow: TcpFlow },
+  };
+}

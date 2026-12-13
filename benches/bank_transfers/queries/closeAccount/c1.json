@@ -1,0 +1,13 @@
+{
+ "action": "Bank::Action::\"closeAccount\"",
+ "context": {
+  "now": {
+   "__extn": {
+    "fn": "datetime",
+    "arg": "2026-03-02T14:30:00Z"
+   }
+  },
+  "mfa": true,
+  "reason": "customer request"
+ }
+}

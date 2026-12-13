@@ -1,0 +1,13 @@
+{
+ "action": "Health::Action::\"readRecord\"",
+ "context": {
+  "now": {
+   "__extn": {
+    "fn": "datetime",
+    "arg": "2026-03-02T10:00:00Z"
+   }
+  },
+  "onSite": false,
+  "emergency": false
+ }
+}

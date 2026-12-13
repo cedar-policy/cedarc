@@ -1,0 +1,63 @@
+[package]
+name = "cedarx-integration"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Tests, examples and benchmarks that need both cedarc (the compiler) and cedarx (the runtime): the fixtures, the differential tests against Lean and cedar-policy, the benchmark programs"
+license = "Apache-2.0"
+repository = "https://github.com/cedar-policy/cedarc"
+
+# Own workspace, as cedarx and cedarc: this crate does not share their dependency trees.
+# Neither of them depends on this crate, which depends on both.
+[workspace]
+
+[features]
+# The features of cedarx that the tests and the examples select. `cedar` and `internals` are
+# always on.
+turbo = ["cedarx/turbo"]
+turbo-memo = ["cedarx/turbo-memo"]
+slicing = ["cedarx/slicing"]
+overlay = ["cedarx/overlay"]
+experimental = ["slicing", "overlay"]
+
+[dependencies]
+cedarx = { path = "../cedarx", features = ["cedar", "internals"] }
+cedarx-kernel = { path = "../cedarx/kernel" }
+cedarc = { path = "../cedarc" }
+cedarc-kernel = { path = "../cedarc/kernel" }
+cedar-policy = { version = "=4.15.0", features = ["protobufs"] }
+serde_json = "1"
+libc = "=0.2.191"
+# The protobuf and digest crates of the tests that decode what cedarc reads and writes.
+prost = "0.14"
+sha2 = "0.10"
+
+[[test]]
+name = "turbo_gate"
+required-features = ["turbo-memo"]
+
+[[test]]
+name = "overlay"
+required-features = ["overlay"]
+
+[[test]]
+name = "slice"
+required-features = ["slicing"]
+
+[[test]]
+name = "slice_peak"
+required-features = ["slicing"]
+
+[[example]]
+name = "overlay_cost"
+required-features = ["overlay"]
+
+[[example]]
+name = "slice_bench"
+required-features = ["slicing"]
+
+[profile.release]
+debug = 1
+# As in cedarx: the kernel is a separate crate; LTO lets its readers inline into the loop.
+lto = "fat"
+codegen-units = 1

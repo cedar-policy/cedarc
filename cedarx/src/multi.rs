@@ -1,0 +1,602 @@
+/*
+ * Copyright Cedar Contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+//! Several full policy sets of one schema, run as one: Cedar's response on the
+//! union of their policies (`docs/MULTI_POLICY_SET.md` §4).
+
+#![cfg_attr(not(feature = "internals"), allow(dead_code))]
+
+use std::collections::HashMap;
+
+use cedarx_kernel::schema::SCHEMA_ID_LEN;
+use cedarx_kernel::{KLinkIndex, KLinks, Program};
+
+use crate::authz::{
+    AuthzError, Decision, HINTED_MIN, PolicyInfo, Response, Store, UncheckedPolicySet, pack_slot,
+};
+use crate::program::CedarError;
+use crate::request::PackedRequest;
+use crate::schema::{CompiledSchema, SchemaError};
+#[cfg(feature = "turbo-memo")]
+use crate::store::Memoized;
+use crate::store::{Hinted, UncheckedStore};
+use crate::value::Request;
+use crate::vm::{Vm, VmFailure, vars};
+use crate::wire::LoadError;
+
+/// A list of full policy sets compiled for the same schema, authorized as the
+/// union of their policies. A response refers to a policy by its global index:
+/// its index in the concatenation of the sets' policy tables
+/// (`UncheckedPolicySet::policies`), in the order of the list. `UncheckedMultiPolicySet::policy`
+/// gives its id and effect, `UncheckedMultiPolicySet::locate` its set and its index in
+/// the set.
+///
+/// The runner borrows the sets, so that one per combination of sets (for
+/// example the subsets fetched for a request) costs a vector of references and
+/// one of offsets. `UncheckedMultiPolicySet::new` checks that every set has a schema
+/// id and that they are equal, that the policy ids are distinct across the
+/// sets, and that the sets have fewer than `2^32` policies in total.
+#[derive(Clone, Debug)]
+pub struct UncheckedMultiPolicySet<'a> {
+    sets: Vec<&'a UncheckedPolicySet>,
+    /// `starts[i]` is the global index of the first policy of set `i`;
+    /// `starts[k]` is the number of policies.
+    starts: Vec<u32>,
+    /// Whether some set reads the entity of the principal or of the resource:
+    /// the lookups of a run then go through [`Hinted`] on a store of
+    /// [`HINTED_MIN`] entities or more.
+    reads_entities: bool,
+    /// The sum of the sets' expected memo hits (`UncheckedPolicySet::memo_hits`), on first use.
+    #[cfg(feature = "turbo-memo")]
+    memo_hits: std::sync::OnceLock<f32>,
+    /// As `UncheckedPolicySet`'s: the choice of the memos on stores of `HINTED_MIN` entities or more.
+    #[cfg(feature = "turbo-memo")]
+    memo_probe: crate::memo_gate::MemoProbe,
+}
+
+fn load_error(msg: String) -> LoadError {
+    LoadError::mismatch(msg)
+}
+
+impl<'a> UncheckedMultiPolicySet<'a> {
+    /// A runner over `sets`, in that order. Fails if a set has no schema id, if
+    /// two schema ids differ, if two sets have a policy with the same id (the
+    /// union of Cedar policy sets is a policy set only if its ids are
+    /// distinct), or if the sets have `2^32` policies or more. The empty list
+    /// is accepted: its response is a deny with no policies, Cedar's on no
+    /// policies.
+    pub fn new(sets: &[&'a UncheckedPolicySet]) -> Result<Self, LoadError> {
+        let mut id = None;
+        for (i, s) in sets.iter().enumerate() {
+            match (s.metadata().schema_id, id) {
+                (None, _) => {
+                    return Err(load_error(format!("policy set {i} has no schema id")));
+                }
+                (Some(a), None) => id = Some(a),
+                (Some(a), Some(b)) if a == b => {}
+                (Some(_), Some(_)) => {
+                    return Err(load_error(format!(
+                        "policy sets 0 and {i} were compiled from different schemas"
+                    )));
+                }
+            }
+        }
+        let mut seen: HashMap<&str, usize> = HashMap::new();
+        for (i, s) in sets.iter().enumerate() {
+            for p in s.policies() {
+                if let Some(j) = seen.insert(&p.id, i) {
+                    return Err(load_error(format!(
+                        "policy id {:?} is in policy sets {j} and {i}",
+                        p.id
+                    )));
+                }
+            }
+        }
+        let mut starts = Vec::with_capacity(sets.len() + 1);
+        let mut total: u64 = 0;
+        starts.push(0);
+        for s in sets {
+            total += s.policies().len() as u64;
+            if total > u32::MAX as u64 {
+                return Err(load_error(
+                    "the policy sets have 2^32 policies or more".to_string(),
+                ));
+            }
+            starts.push(total as u32);
+        }
+        Ok(UncheckedMultiPolicySet {
+            sets: sets.to_vec(),
+            starts,
+            reads_entities: sets.iter().any(|s| s.reads_entities()),
+            #[cfg(feature = "turbo-memo")]
+            memo_hits: std::sync::OnceLock::new(),
+            #[cfg(feature = "turbo-memo")]
+            memo_probe: Default::default(),
+        })
+    }
+
+    /// The sets, in the order of the list.
+    pub fn sets(&self) -> &[&'a UncheckedPolicySet] {
+        &self.sets
+    }
+
+    /// The schema id of the sets, `None` for the empty list.
+    pub fn schema_id(&self) -> Option<[u8; SCHEMA_ID_LEN]> {
+        self.sets.first().and_then(|s| s.metadata().schema_id)
+    }
+
+    /// The number of policies of all the sets.
+    pub fn len(&self) -> usize {
+        self.starts[self.sets.len()] as usize
+    }
+
+    /// Whether the sets have no policy.
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// The set of global index `i` and the index of the policy in that set.
+    /// Panics if `i` is not below `self.len()`.
+    pub fn locate(&self, i: u32) -> (usize, u32) {
+        assert!(
+            (i as usize) < self.len(),
+            "policy index {i} out of range ({} policies)",
+            self.len()
+        );
+        // the last set whose start is at most `i`; it has a policy, since the
+        // next start is above `i`
+        let s = self.starts.partition_point(|&st| st <= i) - 1;
+        (s, i - self.starts[s])
+    }
+
+    /// The id and effect of the policy of global index `i`. Panics if `i` is
+    /// not below `self.len()`.
+    pub fn policy(&self, i: u32) -> &PolicyInfo {
+        let (s, j) = self.locate(i);
+        self.sets[s].policy(j)
+    }
+
+    #[inline(always)]
+    fn hinted(&self, store: &UncheckedStore) -> bool {
+        self.reads_entities && (store.entries() >= HINTED_MIN || self.memoized(store))
+    }
+
+    /// The sum of the sets' expected memo hits.
+    #[cfg(feature = "turbo-memo")]
+    fn memo_hits(&self) -> f32 {
+        *self
+            .memo_hits
+            .get_or_init(|| self.sets.iter().map(|s| s.memo_hits()).sum())
+    }
+
+    /// As `UncheckedPolicySet::memoized`, on the sum of the sets' expected hits.
+    #[inline(always)]
+    fn memoized(&self, store: &UncheckedStore) -> bool {
+        #[cfg(feature = "turbo-memo")]
+        {
+            if !self.reads_entities {
+                return false;
+            }
+            if store.entries() < HINTED_MIN {
+                return self.memo_hits() >= crate::authz::MEMO_MIN_HITS;
+            }
+            !self.sets.iter().any(|s| s.has_templates())
+                && !cedarx_kernel::Entities::large(store)
+                && self.memo_probe.on()
+        }
+        #[cfg(not(feature = "turbo-memo"))]
+        {
+            let _ = store;
+            false
+        }
+    }
+
+    /// Cedar's `isAuthorized` on the union of the sets' policies (the kernel's
+    /// [`cedarx_kernel::is_authorized_many`]): each set's full program runs, in
+    /// order, on the same request, store and `Vm`, and the response holds
+    /// global indices. If the request and the store conform to the schema the
+    /// sets were compiled for, the decision and the policy lists are Cedar's on
+    /// the concatenation of the sets' policies and the only VM failure is
+    /// `OutOfMemory` (`KernelProofs.ManyEndToEnd.end_to_end_many`, for both
+    /// load paths and with templates). That the schema ids stand for one schema
+    /// is not proved (they are hashes, as for [`crate::PolicySet`]), and
+    /// the conversion of the kernel's lists into a `Response` is tested, not
+    /// proved. A VM failure is an error, not a deny.
+    pub fn is_authorized(
+        &self,
+        vm: &mut Vm,
+        store: &UncheckedStore,
+        req: &PackedRequest,
+    ) -> Result<Response, AuthzError> {
+        let mut out = Response::default();
+        self.is_authorized_into(vm, store, req, &mut out)?;
+        Ok(out)
+    }
+
+    /// `UncheckedMultiPolicySet::is_authorized` writing the response into `out`, whose
+    /// vectors keep their capacity from one request to the next
+    /// (`UncheckedPolicySet::is_authorized_into`). On an error `out` is unspecified
+    /// (but valid).
+    pub fn is_authorized_into(
+        &self,
+        vm: &mut Vm,
+        store: &UncheckedStore,
+        req: &PackedRequest,
+        out: &mut Response,
+    ) -> Result<(), AuthzError> {
+        // As in `UncheckedPolicySet::is_authorized_into`: the one of the permits and the
+        // forbids that is not the determining set stays in `vm.spare`.
+        let mut permits = std::mem::take(&mut out.determining);
+        let mut forbids = std::mem::take(&mut vm.spare);
+        let allow = if self.hinted(store) {
+            is_authorized_many_hinted(
+                self,
+                vm,
+                store,
+                req,
+                &mut permits,
+                &mut forbids,
+                &mut out.erroring,
+            )
+        } else {
+            cedarx_kernel::is_authorized_many(
+                self,
+                &store.arena.data,
+                &req.arena.data,
+                &vars(req),
+                store,
+                &mut vm.work,
+                &mut vm.stack,
+                &mut vm.refs,
+                &mut vm.fields,
+                &mut vm.res,
+                &mut vm.tres,
+                &mut vm.mpermits,
+                &mut vm.mforbids,
+                &mut vm.merroring,
+                &mut permits,
+                &mut forbids,
+                &mut out.erroring,
+            )
+        };
+        let allow = match allow {
+            Ok(allow) => allow,
+            Err(e) => {
+                out.determining = permits;
+                vm.spare = forbids;
+                return Err(AuthzError::Vm(e));
+            }
+        };
+        if allow {
+            out.decision = Decision::Allow;
+            out.determining = permits;
+            vm.spare = forbids;
+        } else {
+            out.decision = Decision::Deny;
+            out.determining = forbids;
+            vm.spare = permits;
+        }
+        Ok(())
+    }
+}
+
+/// `cedarx_kernel::is_authorized_many` on `store` with the hints of `vm`, out
+/// of line, as `is_authorized_hinted` in `authz.rs`.
+#[inline(never)]
+fn is_authorized_many_hinted(
+    m: &UncheckedMultiPolicySet<'_>,
+    vm: &mut Vm,
+    store: &UncheckedStore,
+    req: &PackedRequest,
+    permits: &mut Vec<u32>,
+    forbids: &mut Vec<u32>,
+    erroring: &mut Vec<(u32, CedarError)>,
+) -> Result<bool, VmFailure> {
+    #[cfg(feature = "turbo-memo")]
+    if m.memoized(store) {
+        let v = vars(req);
+        vm.memo.begin(v.principal, v.resource);
+        let r = cedarx_kernel::is_authorized_many(
+            m,
+            &store.arena.data,
+            &req.arena.data,
+            &v,
+            &Memoized {
+                store,
+                rq: &req.arena.data,
+                memo: std::cell::Cell::new(Some(&mut vm.memo)),
+            },
+            &mut vm.work,
+            &mut vm.stack,
+            &mut vm.refs,
+            &mut vm.fields,
+            &mut vm.res,
+            &mut vm.tres,
+            &mut vm.mpermits,
+            &mut vm.mforbids,
+            &mut vm.merroring,
+            permits,
+            forbids,
+            erroring,
+        );
+        if store.entries() >= HINTED_MIN {
+            m.memo_probe.record(vm.memo.hits());
+        }
+        return r;
+    }
+    cedarx_kernel::is_authorized_many(
+        m,
+        &store.arena.data,
+        &req.arena.data,
+        &vars(req),
+        &Hinted {
+            store,
+            hints: &vm.hints,
+        },
+        &mut vm.work,
+        &mut vm.stack,
+        &mut vm.refs,
+        &mut vm.fields,
+        &mut vm.res,
+        &mut vm.tres,
+        &mut vm.mpermits,
+        &mut vm.mforbids,
+        &mut vm.merroring,
+        permits,
+        forbids,
+        erroring,
+    )
+}
+
+/// The programs the kernel runs: set `i`'s program, links, index of the links
+/// and effects, as `UncheckedPolicySet::is_authorized_into` passes them to
+/// `cedarx_kernel::is_authorized`. This, and that the programs are those of the
+/// load paths (`PartFrom` in `KernelProofs.ManyEndToEnd`), are stated in the
+/// docstring of `end_to_end_many`, not proved: this crate is not translated.
+impl cedarx_kernel::Parts for UncheckedMultiPolicySet<'_> {
+    fn count(&self) -> usize {
+        self.sets.len()
+    }
+
+    fn part(&self, i: usize) -> Option<(&Program, &KLinks, &KLinkIndex, &Vec<u8>)> {
+        self.sets
+            .get(i)
+            .map(|s| (s.program(), s.klinks(), s.kindex(), s.effects()))
+    }
+}
+
+/// A `UncheckedMultiPolicySet` and a store with a `Vm` and a `PackedRequest`
+/// whose buffers are reused, as [`crate::UncheckedSession`]. One per worker thread. It
+/// does not check the request against a schema; [`MultiSession`] does.
+pub struct UncheckedMultiSession<'a> {
+    policies: &'a UncheckedMultiPolicySet<'a>,
+    store: &'a UncheckedStore,
+    vm: Vm,
+    req: Option<PackedRequest>,
+}
+
+impl<'a> UncheckedMultiSession<'a> {
+    /// A session on a runner and a store.
+    pub fn new(policies: &'a UncheckedMultiPolicySet<'a>, store: &'a UncheckedStore) -> Self {
+        UncheckedMultiSession {
+            policies,
+            store,
+            vm: Vm::new(),
+            req: None,
+        }
+    }
+
+    /// Use another store, keeping the buffers.
+    pub fn set_store(&mut self, store: &'a UncheckedStore) {
+        self.store = store;
+    }
+
+    /// Pack the request, then `UncheckedMultiPolicySet::is_authorized`.
+    pub fn is_authorized(&mut self, req: &Request) -> Result<Response, AuthzError> {
+        let preq = &*pack_slot(&mut self.req, req)?;
+        self.policies.is_authorized(&mut self.vm, self.store, preq)
+    }
+
+    /// `UncheckedMultiSession::is_authorized` writing the response into `out`
+    /// (`UncheckedMultiPolicySet::is_authorized_into`).
+    pub fn is_authorized_into(
+        &mut self,
+        req: &Request,
+        out: &mut Response,
+    ) -> Result<(), AuthzError> {
+        let preq = &*pack_slot(&mut self.req, req)?;
+        self.policies
+            .is_authorized_into(&mut self.vm, self.store, preq, out)
+    }
+}
+
+/// A `UncheckedMultiPolicySet` with the compiled schema of the schema its sets were
+/// compiled for. It authorizes only requests and stores the compiled schema
+/// accepts, as [`crate::PolicySet`]: the inputs of
+/// `KernelProofs.ManyEndToEnd.end_to_end_many_checked` (`cedarx/verif`), which
+/// has the checks in place of the hypothesis that the inputs conform to the
+/// schema. [`MultiPolicySet::new`] rejects sets whose schema id is not
+/// the compiled schema's; the ids are hashes, not proved.
+#[derive(Clone, Debug)]
+pub struct MultiPolicySet<'a> {
+    multi: UncheckedMultiPolicySet<'a>,
+    compiled_schema: &'a CompiledSchema,
+}
+
+impl<'a> MultiPolicySet<'a> {
+    /// A runner over checked policy sets of the same compiled schema. The sets
+    /// are the default checked [`crate::PolicySet`]s, each carrying its compiled
+    /// schema; this checks that their schema ids are all equal (as
+    /// `UncheckedMultiPolicySet::new` also checks distinct policy ids and fewer
+    /// than `2^32` policies) and borrows the first set's compiled schema for the
+    /// request and store checks. Nothing is cloned (sets that share one `Arc` pass
+    /// by pointer equality). Fails on the empty list.
+    pub fn new(sets: &[&'a crate::PolicySet]) -> Result<Self, LoadError> {
+        let compiled_schema = match sets.first() {
+            Some(s) => s.schema(),
+            None => {
+                return Err(load_error(
+                    "a MultiPolicySet needs at least one set".to_string(),
+                ));
+            }
+        };
+        for (i, s) in sets.iter().enumerate() {
+            if !std::ptr::eq(s.schema(), compiled_schema)
+                && s.schema().schema_id() != compiled_schema.schema_id()
+            {
+                return Err(load_error(format!(
+                    "policy sets 0 and {i} were compiled from different schemas"
+                )));
+            }
+        }
+        let inner: Vec<&'a UncheckedPolicySet> = sets.iter().map(|s| s.inner()).collect();
+        let multi = UncheckedMultiPolicySet::new(&inner)?;
+        Ok(MultiPolicySet {
+            multi,
+            compiled_schema,
+        })
+    }
+
+    /// The compiled schema of the sets.
+    pub fn compiled_schema(&self) -> &CompiledSchema {
+        self.compiled_schema
+    }
+
+    /// The number of policies of all the sets.
+    pub fn len(&self) -> usize {
+        self.multi.len()
+    }
+
+    /// Whether the sets have no policy.
+    pub fn is_empty(&self) -> bool {
+        self.multi.is_empty()
+    }
+
+    /// The id and effect of the policy of global index `i`.
+    pub fn policy(&self, i: u32) -> &PolicyInfo {
+        self.multi.policy(i)
+    }
+
+    /// The set of global index `i` and the index of the policy in that set.
+    pub fn locate(&self, i: u32) -> (usize, u32) {
+        self.multi.locate(i)
+    }
+
+    fn check(&self, store: &Store, req: &PackedRequest) -> Result<(), AuthzError> {
+        if store.compiled_schema != self.compiled_schema.id {
+            return Err(AuthzError::Invalid(SchemaError::OtherCompiledSchema));
+        }
+        self.compiled_schema
+            .check_packed_impl(req)
+            .map_err(AuthzError::Invalid)
+    }
+
+    pub(crate) fn run_checked(
+        &self,
+        vm: &mut Vm,
+        store: &Store,
+        req: &PackedRequest,
+    ) -> Result<Response, AuthzError> {
+        self.check(store, req)?;
+        self.multi.is_authorized(vm, &store.store, req)
+    }
+
+    pub(crate) fn run_checked_into(
+        &self,
+        vm: &mut Vm,
+        store: &Store,
+        req: &PackedRequest,
+        out: &mut Response,
+    ) -> Result<(), AuthzError> {
+        self.check(store, req)?;
+        self.multi.is_authorized_into(vm, &store.store, req, out)
+    }
+
+    /// Check the request (`CompiledSchema::check_packed`) and that the store
+    /// was checked with this compiled schema, then
+    /// `UncheckedMultiPolicySet::is_authorized`. On a request the compiled schema
+    /// accepts and a store built for this schema, this has the guarantee of
+    /// `UncheckedMultiPolicySet::is_authorized` without the conformance hypothesis
+    /// (`end_to_end_many_checked`).
+    #[cfg(feature = "internals")]
+    #[doc(hidden)]
+    pub fn is_authorized(
+        &self,
+        vm: &mut Vm,
+        store: &Store,
+        req: &PackedRequest,
+    ) -> Result<Response, AuthzError> {
+        self.run_checked(vm, store, req)
+    }
+
+    /// Check the request, then `UncheckedMultiPolicySet::is_authorized_into`.
+    #[cfg(feature = "internals")]
+    #[doc(hidden)]
+    pub fn is_authorized_into(
+        &self,
+        vm: &mut Vm,
+        store: &Store,
+        req: &PackedRequest,
+        out: &mut Response,
+    ) -> Result<(), AuthzError> {
+        self.run_checked_into(vm, store, req, out)
+    }
+}
+
+/// A `UncheckedMultiSession` that checks each request: a [`MultiPolicySet`]
+/// and a [`Store`] with a `Vm` and a `PackedRequest` whose buffers
+/// are reused. One per worker thread.
+pub struct MultiSession<'a> {
+    policies: &'a MultiPolicySet<'a>,
+    store: &'a Store,
+    vm: Vm,
+    req: Option<PackedRequest>,
+}
+
+impl<'a> MultiSession<'a> {
+    /// A session on a checked runner and a store it checked.
+    pub fn new(policies: &'a MultiPolicySet<'a>, store: &'a Store) -> Self {
+        MultiSession {
+            policies,
+            store,
+            vm: Vm::new(),
+            req: None,
+        }
+    }
+
+    /// Use another store, keeping the buffers.
+    pub fn set_store(&mut self, store: &'a Store) {
+        self.store = store;
+    }
+
+    /// Pack the request, check it against the compiled schema and run the sets.
+    pub fn is_authorized(&mut self, req: &Request) -> Result<Response, AuthzError> {
+        let preq = &*pack_slot(&mut self.req, req)?;
+        self.policies.run_checked(&mut self.vm, self.store, preq)
+    }
+
+    /// [`MultiSession::is_authorized`] writing the response into `out`
+    /// (checked as in [`MultiSession::is_authorized`]).
+    pub fn is_authorized_into(
+        &mut self,
+        req: &Request,
+        out: &mut Response,
+    ) -> Result<(), AuthzError> {
+        let preq = &*pack_slot(&mut self.req, req)?;
+        self.policies
+            .run_checked_into(&mut self.vm, self.store, preq, out)
+    }
+}

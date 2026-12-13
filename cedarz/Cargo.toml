@@ -1,0 +1,51 @@
+[package]
+name = "cedarz"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "cedarz, the symbolic VM for Cedar policy sets compiled by cedarc: runs cedarx artifacts on partial inputs"
+license = "Apache-2.0"
+repository = "https://github.com/cedar-policy/cedarc"
+
+# Own workspace, as cedarx; the kernel is a member.
+[workspace]
+members = ["kernel"]
+
+[features]
+# The converter from Cedar's type-aware partial evaluation (`tpe`); the tests
+# compile fixtures with cedarc and compare with cedarx.
+cedar = ["cedarx/cedar", "dep:cedar-policy", "dep:cedar-policy-core"]
+
+[dependencies]
+cedarx-kernel = { path = "../cedarx/kernel" }
+cedarx = { path = "../cedarx" }
+cedarz-kernel = { path = "kernel" }
+cedar-policy = { version = "=4.15.0", optional = true, features = ["protobufs", "tpe"] }
+cedar-policy-core = { version = "=4.15.0", optional = true, features = ["tpe"] }
+
+[dev-dependencies]
+# The tests and examples compile with the `cedarc` library through `cedarx-integration`, which
+# also has the fixtures, and the tests build the unchecked sets of cedarx to compare with.
+cedarx = { path = "../cedarx", features = ["cedar", "internals"] }
+cedarx-integration = { path = "../cedarx-integration" }
+cedar-policy = { version = "=4.15.0", features = ["protobufs", "tpe"] }
+serde_json = "1"
+
+[[test]]
+name = "differential"
+required-features = ["cedar"]
+
+[[test]]
+name = "catalog"
+required-features = ["cedar"]
+
+[profile.release]
+debug = 1
+
+[[example]]
+name = "partial"
+required-features = ["cedar"]
+
+[[example]]
+name = "tpe"
+required-features = ["cedar"]

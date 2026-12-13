@@ -1,0 +1,40 @@
+{
+ "action": "VA::Action::\"http\"",
+ "context": {
+  "identity": {
+   "user": {
+    "email": "ben@example.com",
+    "email_verified": true,
+    "sub": "ben"
+   },
+   "groups": [
+    "employees",
+    "finance"
+   ],
+   "mfa": true,
+   "auth_age_s": 600
+  },
+  "device": {
+   "risk": "LOW",
+   "managed": true,
+   "os": {
+    "family": "macos",
+    "version": 14
+   },
+   "score": 85
+  },
+  "http_request": {
+   "http_method": "POST",
+   "hostname": "payroll.example.com",
+   "path": "/payroll/run",
+   "port": 443,
+   "user_agent": "Mozilla/5.0",
+   "client_ip": {
+    "__extn": {
+     "fn": "ip",
+     "arg": "10.4.0.8"
+    }
+   }
+  }
+ }
+}

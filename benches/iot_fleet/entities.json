@@ -1,0 +1,950 @@
+[
+ {
+  "uid": {
+   "type": "IoT::Fleet",
+   "id": "root"
+  },
+  "attrs": {
+   "env": "prod"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "IoT::Fleet",
+   "id": "west"
+  },
+  "attrs": {
+   "env": "prod"
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "root"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::Fleet",
+   "id": "east"
+  },
+  "attrs": {
+   "env": "prod"
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "root"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::Fleet",
+   "id": "lab"
+  },
+  "attrs": {
+   "env": "dev"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "IoT::OpsTeam",
+   "id": "field-ops"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "IoT::OpsTeam",
+   "id": "noc"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "IoT::OpsTeam",
+   "id": "firmware"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "IoT::OpsTeam",
+   "id": "provisioning"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "IoT::Operator",
+   "id": "op1"
+  },
+  "attrs": {
+   "clearance": 2,
+   "onCall": false
+  },
+  "parents": [
+   {
+    "type": "IoT::OpsTeam",
+    "id": "field-ops"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::Operator",
+   "id": "op2"
+  },
+  "attrs": {
+   "clearance": 1,
+   "onCall": true
+  },
+  "parents": [
+   {
+    "type": "IoT::OpsTeam",
+    "id": "noc"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::Operator",
+   "id": "op3"
+  },
+  "attrs": {
+   "clearance": 3,
+   "onCall": false
+  },
+  "parents": [
+   {
+    "type": "IoT::OpsTeam",
+    "id": "firmware"
+   },
+   {
+    "type": "IoT::OpsTeam",
+    "id": "field-ops"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::Operator",
+   "id": "op4"
+  },
+  "attrs": {
+   "clearance": 3,
+   "onCall": true
+  },
+  "parents": [
+   {
+    "type": "IoT::OpsTeam",
+    "id": "provisioning"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::Operator",
+   "id": "op5"
+  },
+  "attrs": {
+   "clearance": 1,
+   "onCall": false
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "IoT::Gateway",
+   "id": "gw-w1"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "west"
+    }
+   },
+   "site": "w1",
+   "status": "online"
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "west"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::Gateway",
+   "id": "gw-e1"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "east"
+    }
+   },
+   "site": "e1",
+   "status": "online"
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "east"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::Gateway",
+   "id": "gw-l1"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "lab"
+    }
+   },
+   "site": "l1",
+   "status": "offline"
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "lab"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::Device",
+   "id": "dev01"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "east"
+    }
+   },
+   "model": "cam-z2",
+   "firmwareVersion": 11,
+   "status": "active",
+   "location": {
+    "site": "east",
+    "zone": "z1"
+   },
+   "gateway": {
+    "__entity": {
+     "type": "IoT::Gateway",
+     "id": "gw-e1"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "east"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "IoT::Device",
+   "id": "dev02"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "lab"
+    }
+   },
+   "model": "thermo-x1",
+   "firmwareVersion": 12,
+   "status": "active",
+   "location": {
+    "site": "lab",
+    "zone": "z2"
+   },
+   "gateway": {
+    "__entity": {
+     "type": "IoT::Gateway",
+     "id": "gw-l1"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "lab"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "IoT::Device",
+   "id": "dev03"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "west"
+    }
+   },
+   "model": "cam-z2",
+   "firmwareVersion": 13,
+   "status": "active",
+   "location": {
+    "site": "west",
+    "zone": "z3"
+   },
+   "gateway": {
+    "__entity": {
+     "type": "IoT::Gateway",
+     "id": "gw-w1"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "west"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "IoT::Device",
+   "id": "dev04"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "east"
+    }
+   },
+   "model": "thermo-x1",
+   "firmwareVersion": 10,
+   "status": "active",
+   "location": {
+    "site": "east",
+    "zone": "z0"
+   }
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "east"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "IoT::Device",
+   "id": "dev05"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "lab"
+    }
+   },
+   "model": "cam-z2",
+   "firmwareVersion": 11,
+   "status": "provisioning",
+   "location": {
+    "site": "lab",
+    "zone": "z1"
+   },
+   "gateway": {
+    "__entity": {
+     "type": "IoT::Gateway",
+     "id": "gw-l1"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "lab"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "IoT::Device",
+   "id": "dev06"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "west"
+    }
+   },
+   "model": "thermo-x1",
+   "firmwareVersion": 12,
+   "status": "active",
+   "location": {
+    "site": "west",
+    "zone": "z2"
+   },
+   "gateway": {
+    "__entity": {
+     "type": "IoT::Gateway",
+     "id": "gw-w1"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "west"
+   }
+  ],
+  "tags": {
+   "maintenance-lock": "ticket-42"
+  }
+ },
+ {
+  "uid": {
+   "type": "IoT::Device",
+   "id": "dev07"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "east"
+    }
+   },
+   "model": "cam-z2",
+   "firmwareVersion": 13,
+   "status": "active",
+   "location": {
+    "site": "east",
+    "zone": "z3"
+   },
+   "gateway": {
+    "__entity": {
+     "type": "IoT::Gateway",
+     "id": "gw-e1"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "east"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "IoT::Device",
+   "id": "dev08"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "lab"
+    }
+   },
+   "model": "thermo-x1",
+   "firmwareVersion": 10,
+   "status": "active",
+   "location": {
+    "site": "lab",
+    "zone": "z0"
+   }
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "lab"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "IoT::Device",
+   "id": "dev09"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "west"
+    }
+   },
+   "model": "cam-z2",
+   "firmwareVersion": 11,
+   "status": "active",
+   "location": {
+    "site": "west",
+    "zone": "z1"
+   },
+   "gateway": {
+    "__entity": {
+     "type": "IoT::Gateway",
+     "id": "gw-w1"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "west"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "IoT::Device",
+   "id": "dev10"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "east"
+    }
+   },
+   "model": "thermo-x1",
+   "firmwareVersion": 12,
+   "status": "provisioning",
+   "location": {
+    "site": "east",
+    "zone": "z2"
+   },
+   "gateway": {
+    "__entity": {
+     "type": "IoT::Gateway",
+     "id": "gw-e1"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "east"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "IoT::Device",
+   "id": "dev11"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "lab"
+    }
+   },
+   "model": "cam-z2",
+   "firmwareVersion": 13,
+   "status": "active",
+   "location": {
+    "site": "lab",
+    "zone": "z3"
+   },
+   "gateway": {
+    "__entity": {
+     "type": "IoT::Gateway",
+     "id": "gw-l1"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "lab"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "IoT::Device",
+   "id": "dev12"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "west"
+    }
+   },
+   "model": "thermo-x1",
+   "firmwareVersion": 10,
+   "status": "active",
+   "location": {
+    "site": "west",
+    "zone": "z0"
+   }
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "west"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "IoT::Device",
+   "id": "dev13"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "east"
+    }
+   },
+   "model": "cam-z2",
+   "firmwareVersion": 11,
+   "status": "retired",
+   "location": {
+    "site": "east",
+    "zone": "z1"
+   },
+   "gateway": {
+    "__entity": {
+     "type": "IoT::Gateway",
+     "id": "gw-e1"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "east"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "IoT::Device",
+   "id": "dev14"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "lab"
+    }
+   },
+   "model": "thermo-x1",
+   "firmwareVersion": 12,
+   "status": "active",
+   "location": {
+    "site": "lab",
+    "zone": "z2"
+   },
+   "gateway": {
+    "__entity": {
+     "type": "IoT::Gateway",
+     "id": "gw-l1"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "lab"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "IoT::Device",
+   "id": "dev15"
+  },
+  "attrs": {
+   "fleet": {
+    "__entity": {
+     "type": "IoT::Fleet",
+     "id": "west"
+    }
+   },
+   "model": "cam-z2",
+   "firmwareVersion": 13,
+   "status": "provisioning",
+   "location": {
+    "site": "west",
+    "zone": "z3"
+   },
+   "gateway": {
+    "__entity": {
+     "type": "IoT::Gateway",
+     "id": "gw-w1"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "west"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "IoT::Service",
+   "id": "ingest"
+  },
+  "attrs": {
+   "scopes": [
+    "mqtt",
+    "telemetry:read"
+   ]
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "IoT::Service",
+   "id": "ota"
+  },
+  "attrs": {
+   "scopes": [
+    "ota",
+    "telemetry:read"
+   ]
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "IoT::Service",
+   "id": "control"
+  },
+  "attrs": {
+   "scopes": [
+    "commands",
+    "provision"
+   ]
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "IoT::Topic",
+   "id": "t-tel-w"
+  },
+  "attrs": {
+   "pattern": "telemetry/west",
+   "retained": false,
+   "qos": 0
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "west"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::Topic",
+   "id": "t-cmd-w"
+  },
+  "attrs": {
+   "pattern": "commands/west",
+   "retained": false,
+   "qos": 1
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "west"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::Topic",
+   "id": "t-cfg-w"
+  },
+  "attrs": {
+   "pattern": "config/west",
+   "retained": true,
+   "qos": 2
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "west"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::Topic",
+   "id": "t-tel-e"
+  },
+  "attrs": {
+   "pattern": "telemetry/east",
+   "retained": false,
+   "qos": 0
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "east"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::Topic",
+   "id": "t-cmd-e"
+  },
+  "attrs": {
+   "pattern": "commands/east",
+   "retained": false,
+   "qos": 1
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "east"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::Topic",
+   "id": "t-shadow-e"
+  },
+  "attrs": {
+   "pattern": "shadow/update",
+   "retained": true,
+   "qos": 1
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "east"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::Topic",
+   "id": "t-alerts"
+  },
+  "attrs": {
+   "pattern": "alerts/all",
+   "retained": true,
+   "qos": 1
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "root"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::Topic",
+   "id": "t-debug"
+  },
+  "attrs": {
+   "pattern": "lab/debug",
+   "retained": false,
+   "qos": 0
+  },
+  "parents": [
+   {
+    "type": "IoT::Fleet",
+    "id": "lab"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "IoT::FirmwareImage",
+   "id": "fw-thermo-12"
+  },
+  "attrs": {
+   "model": "thermo-x1",
+   "version": 12,
+   "signed": true,
+   "channel": "stable"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "IoT::FirmwareImage",
+   "id": "fw-thermo-14b"
+  },
+  "attrs": {
+   "model": "thermo-x1",
+   "version": 14,
+   "signed": true,
+   "channel": "beta"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "IoT::FirmwareImage",
+   "id": "fw-cam-13u"
+  },
+  "attrs": {
+   "model": "cam-z2",
+   "version": 13,
+   "signed": false,
+   "channel": "stable"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "IoT::FirmwareImage",
+   "id": "fw-gw-3"
+  },
+  "attrs": {
+   "model": "gateway",
+   "version": 3,
+   "signed": true,
+   "channel": "stable"
+  },
+  "parents": []
+ }
+]

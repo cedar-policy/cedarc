@@ -1,0 +1,196 @@
+# Copyright Cedar Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Checks on every pull request and push to main. The proofs of the kernels against their
+# committed Lean translations, Verus, and the re-extraction check run nightly (nightly.yml).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # The cedar-spec revision that spec/lake-manifest.json pins; its cedar-benchmarking corpus
+  # holds the `cbm/` cases of the differential tests.
+  CEDAR_SPEC_REV: b182068fb59ab06789b565e177156b7abceeafce
+  # The cedar-examples revision whose use cases are fixtures of the differential tests.
+  CEDAR_EXAMPLES_REV: 99280344d5500be00940102033053cfdaee29a86
+
+jobs:
+  hygiene:
+    name: Repository checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: License headers
+        run: |
+          missing=$(git ls-files '*.rs' '*.lean' '*.sh' '*.py' \
+            | grep -v -E '/(Kernel|CedarzKernel|CommonKernel)/(Types|Funs)\.lean$' \
+            | xargs grep -L 'Copyright Cedar Contributors' || true)
+          if [ -n "$missing" ]; then echo "missing license header:"; echo "$missing"; exit 1; fi
+      - name: No machine paths
+        run: |
+          if git grep -n -I -E '(/home/[a-z]|/Users/[a-z]|~/(tools|workplace|repos)/)' -- . ':!.github'; then exit 1; fi
+      - name: No internal references
+        run: |
+          if git grep -n -I -i -E 'amazon|a2z\.com|brazil|gitfarm|isengard|midway|taskei|kiro|CedarExecutablePolicies|\.agents/' -- . ':!.github'; then exit 1; fi
+      - name: GUARANTEES.md names exist and are guarded
+        run: scripts/check_guarantees.sh
+
+  rust:
+    name: Rust (fmt, clippy, build, tests, docs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            cedar-common/kernel
+            cedarx
+            cedarc
+            cedarz
+            cedarx-integration
+            cedarx/wasm
+            cedarc/wasm
+            demo/rust
+      - name: rustfmt (every package, kernels included)
+        run: |
+          for d in cedar-common/kernel cedarx cedarc cedarz cedarx-integration cedarx/wasm cedarc/wasm demo/rust; do
+            (cd "$d" && cargo fmt --all -- --check) || exit 1
+          done
+      - name: clippy (not on the verified kernels)
+        run: |
+          for d in cedarx cedarc cedarz cedarx-integration cedarx/wasm cedarc/wasm demo/rust; do
+            pkg=$(grep -m1 '^name' "$d/Cargo.toml" | cut -d'"' -f2)
+            (cd "$d" && cargo clippy -p "$pkg" --no-deps --all-features --all-targets -- -D warnings) || exit 1
+          done
+      - name: cedarx feature sets
+        working-directory: cedarx
+        run: |
+          for f in "" cedar experimental internals "cedar,experimental,internals"; do
+            cargo check --features "$f" || exit 1
+          done
+      - name: rustdoc (warnings denied)
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: |
+          (cd cedarx && cargo doc --no-deps && cargo doc --no-deps --features cedar,experimental)
+          (cd cedarz && cargo doc --no-deps --features cedar)
+          (cd cedarc && cargo doc --no-deps)
+      - name: cedarx doctests (the "Use" snippet of cedarx/README.md)
+        working-directory: cedarx
+        run: cargo test --doc
+      - name: Kernel and cedarc tests
+        run: |
+          (cd cedar-common/kernel && cargo test --release)
+          (cd cedarc && cargo test --release --workspace)
+      - name: wasm crates
+        run: |
+          (cd cedarx/wasm && cargo build --release --target wasm32-unknown-unknown)
+          (cd cedarc/wasm && cargo build --release --target wasm32-unknown-unknown)
+
+  lean-spec:
+    name: Lean spec, its proofs and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: spec/.lake
+          key: spec-lake-${{ hashFiles('spec/lean-toolchain', 'spec/lake-manifest.json') }}-${{ hashFiles('spec/**/*.lean') }}
+          restore-keys: |
+            spec-lake-${{ hashFiles('spec/lean-toolchain', 'spec/lake-manifest.json') }}-
+      - name: No sorry, admit, native_decide or axiom
+        run: scripts/check_no_sorry.sh
+      - name: lake build (with the axiom guards)
+        working-directory: spec
+        run: lake build
+      - name: Lean executables
+        working-directory: spec
+        run: lake build cedarc cedarc-dump cedarx-spec cedarz-spec cedarx-proto-check cedarx-template-check
+      - name: lake exe tests
+        working-directory: spec
+        run: lake exe tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lean-exes
+          path: spec/.lake/build/bin
+
+  differential:
+    name: Differential tests (Rust against cedar-policy and the Lean spec)
+    needs: lean-spec
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: cedar-policy/cedar-spec
+          ref: ${{ env.CEDAR_SPEC_REV }}
+          path: cedar-spec
+          sparse-checkout: cedar-benchmarking/corpus
+      - uses: actions/checkout@v4
+        with:
+          repository: cedar-policy/cedar-examples
+          ref: ${{ env.CEDAR_EXAMPLES_REV }}
+          path: cedar-examples
+          sparse-checkout: cedar-example-use-cases
+      - uses: actions/download-artifact@v4
+        with:
+          name: lean-exes
+          path: spec/.lake/build/bin
+      - run: chmod +x spec/.lake/build/bin/*
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            cedarx
+            cedarc
+            cedarz
+            cedarx-integration
+      - name: cedarc binary
+        working-directory: cedarc
+        run: cargo build --release
+      - name: cedarx tests
+        working-directory: cedarx
+        run: cargo test --release --features cedar,internals,experimental
+      - name: cedarz tests
+        working-directory: cedarz
+        env:
+          CEDAR_EXAMPLES: ${{ github.workspace }}/cedar-examples
+        run: cargo test --release --features cedar
+      - name: cedarx-integration tests
+        working-directory: cedarx-integration
+        env:
+          CEDARC: ${{ github.workspace }}/cedarc/target/release/cedarc
+          CEDAR_BENCHMARKING_CORPUS: ${{ github.workspace }}/cedar-spec/cedar-benchmarking/corpus
+          CEDAR_EXAMPLES: ${{ github.workspace }}/cedar-examples
+        run: cargo test --release --features experimental,turbo-memo

@@ -1,0 +1,7 @@
+{
+ "action": "SaaS::Action::\"deleteDocument\"",
+ "context": {
+  "features": [],
+  "sourceApp": "legacy"
+ }
+}

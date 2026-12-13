@@ -1,0 +1,7 @@
+{
+ "action": "SaaS::Action::\"manageProject\"",
+ "context": {
+  "features": [],
+  "sourceApp": "legacy"
+ }
+}

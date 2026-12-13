@@ -1,0 +1,5 @@
+entity Group in [Group];
+entity User in [Group] { level: Long };
+entity Folder in [Folder];
+entity Doc in [Folder] { owner: User };
+action read appliesTo { principal: [User], resource: [Doc] };

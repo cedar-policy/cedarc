@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="640" viewBox="0 0 900 640" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#222"/>
+    </marker>
+    <style>
+      .cedarc { fill: #e3ecf9; stroke: #333; stroke-width: 1.2; }
+      .cedarx { fill: #fdebd9; stroke: #333; stroke-width: 1.2; }
+      .rust { stroke: #222; stroke-width: 3.2; }
+      .spec { fill: #dff0df; stroke: #333; stroke-width: 1.2; }
+      .title { font-weight: bold; text-anchor: middle; }
+      .sub { fill: #444; font-size: 12px; text-anchor: middle; }
+      .proof { stroke: #222; stroke-width: 2.4; fill: none; marker-end: url(#arrow); }
+      .other { stroke: #222; stroke-width: 2.2; fill: none; stroke-dasharray: 7 5; marker-end: url(#arrow); }
+      .label { font-size: 13px; font-weight: 600; fill: #111; }
+      .note { font-size: 12px; fill: #444; }
+    </style>
+  </defs>
+
+  <!-- Top: cedarx (Rust) -->
+  <rect class="cedarx rust" x="560" y="30" width="260" height="64" rx="6"/>
+  <text class="title" x="690" y="57">cedarx (Rust)</text>
+  <text class="sub" x="690" y="77">kernel (translated), loaders (tested)</text>
+  <text class="note" x="545" y="57" text-anchor="end">Verus: no panic, termination,</text>
+  <text class="note" x="545" y="73" text-anchor="end">when execution can fail</text>
+
+  <!-- Second row: the two VMs in Lean -->
+  <rect class="cedarx" x="200" y="190" width="250" height="64" rx="6"/>
+  <text class="title" x="325" y="217">cedarx-spec (Lean)</text>
+  <text class="sub" x="325" y="237">low-level bytecode VM</text>
+
+  <rect class="cedarx" x="560" y="190" width="260" height="64" rx="6"/>
+  <text class="title" x="690" y="217">cedarx kernel (Lean)</text>
+  <text class="sub" x="690" y="237">generated from the Rust code</text>
+
+  <!-- Third row: compiler and abstract bytecode -->
+  <rect class="cedarc" x="20" y="350" width="240" height="64" rx="6"/>
+  <text class="title" x="140" y="377">cedarc (Lean)</text>
+  <text class="sub" x="140" y="397">merged typing, compilation paths, compiler</text>
+
+  <rect class="cedarx" x="380" y="350" width="260" height="64" rx="6"/>
+  <text class="title" x="510" y="377">Abstract bytecode (Lean)</text>
+  <text class="sub" x="510" y="397">semantics over Cedar values</text>
+
+  <!-- Base: Cedar spec -->
+  <rect class="spec" x="20" y="510" width="860" height="64" rx="6"/>
+  <text class="title" x="450" y="537">Cedar spec (Lean)</text>
+  <text class="sub" x="450" y="557">evaluator, authorizer, typechecker</text>
+
+  <!-- Rust -> kernel (Aeneas) -->
+  <path class="other" d="M 690 94 L 690 188"/>
+  <text class="label" x="678" y="136" text-anchor="end">Aeneas translation</text>
+  <text class="label" x="678" y="152" text-anchor="end">(Charon and Aeneas are trusted)</text>
+
+  <!-- cedarx-spec -> abstract bytecode -->
+  <path class="proof" d="M 325 254 L 470 348"/>
+  <text class="label" x="374" y="300" text-anchor="end">Lean proof:</text>
+  <text class="label" x="374" y="316" text-anchor="end">simulation</text>
+
+  <!-- kernel -> abstract bytecode -->
+  <path class="proof" d="M 690 254 L 560 348"/>
+  <text class="label" x="650" y="300">Lean proof (KernelProofs):</text>
+  <text class="label" x="650" y="316">simulation</text>
+
+  <!-- cedarc -> abstract bytecode -->
+  <path class="other" d="M 260 382 L 378 382"/>
+  <text class="label" x="319" y="372" text-anchor="middle">compiles to</text>
+
+  <!-- cedarc -> Cedar spec -->
+  <path class="proof" d="M 140 414 L 140 508"/>
+  <text class="label" x="152" y="456">Lean proof: the merged typing</text>
+  <text class="label" x="152" y="472">agrees with Cedar's typechecker</text>
+
+  <!-- abstract bytecode -> Cedar spec -->
+  <path class="proof" d="M 510 414 L 510 508"/>
+  <text class="label" x="522" y="456">Lean proof: compiled programs return</text>
+  <text class="label" x="522" y="472">Cedar's response or decision</text>
+
+  <!-- Legend -->
+  <line x1="20" y1="612" x2="70" y2="612" stroke="#222" stroke-width="2.4" marker-end="url(#arrow)"/>
+  <text class="note" x="80" y="616">machine-checked proof</text>
+  <line x1="260" y1="612" x2="310" y2="612" stroke="#222" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+  <text class="note" x="320" y="616">compilation or translation</text>
+  <rect x="540" y="602" width="40" height="20" rx="4" fill="#ffffff" stroke="#222" stroke-width="3.2"/>
+  <text class="note" x="590" y="616">thick outline: Rust (other components are Lean)</text>
+</svg>

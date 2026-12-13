@@ -1,0 +1,18 @@
+{
+ "action": "IoT::Action::\"sendCommand\"",
+ "context": {
+  "now": {
+   "__extn": {
+    "fn": "datetime",
+    "arg": "2026-03-02T11:00:00Z"
+   }
+  },
+  "sourceIp": {
+   "__extn": {
+    "fn": "ip",
+    "arg": "198.51.100.3"
+   }
+  },
+  "protocol": "mqtt-insecure"
+ }
+}

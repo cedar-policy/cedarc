@@ -1,0 +1,19 @@
+{
+ "action": "Bank::Action::\"viewAccount\"",
+ "context": {
+  "now": {
+   "__extn": {
+    "fn": "datetime",
+    "arg": "2026-03-02T03:10:00Z"
+   }
+  },
+  "channel": "online",
+  "mfa": true,
+  "sourceIp": {
+   "__extn": {
+    "fn": "ip",
+    "arg": "172.20.1.1"
+   }
+  }
+ }
+}

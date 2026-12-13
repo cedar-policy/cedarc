@@ -1,0 +1,47 @@
+// The schema of the cedarz example catalog (cedarz/tests/catalog.rs).
+
+entity Group;
+
+entity User in [Group] {
+  name: String,
+  age: Long,
+  level: Long,
+  roles: Set<String>,
+  manager?: User,
+  address?: { city: String, zip?: String, street?: String },
+} tags String;
+
+entity Doc {
+  owner: User,
+  readers: Set<User>,
+  classification: String,
+  price: decimal,
+  created: datetime,
+  ttl: duration,
+};
+
+entity Host {
+  addr: ipaddr,
+};
+
+type Ctx = {
+  mfa: Bool,
+  now: datetime,
+  src_ip: ipaddr,
+  amount: decimal,
+  tries: Long,
+  labels: Set<String>,
+  device?: { os: String, version: Long },
+};
+
+action view, edit, delete appliesTo {
+  principal: [User],
+  resource: [Doc],
+  context: Ctx,
+};
+
+action connect appliesTo {
+  principal: [User],
+  resource: [Host],
+  context: Ctx,
+};

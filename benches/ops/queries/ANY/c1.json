@@ -1,0 +1,1 @@
+{"principal": "App::User::\"alice\"", "action": "App::Action::\"read\"", "resource": "App::Doc::\"d1\"", "context": {"now": {"__extn": {"fn": "datetime", "arg": "2024-01-01T10:45:00Z"}}, "src": {"__extn": {"fn": "ip", "arg": "192.168.1.1"}}, "req": ["adult", "x"], "n": 3, "rec": {"a": 1, "b": "q"}}}

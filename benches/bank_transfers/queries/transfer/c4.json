@@ -1,0 +1,37 @@
+{
+ "action": "Bank::Action::\"transfer\"",
+ "context": {
+  "now": {
+   "__extn": {
+    "fn": "datetime",
+    "arg": "2026-03-02T14:30:00Z"
+   }
+  },
+  "channel": "branch",
+  "mfa": true,
+  "sourceIp": {
+   "__extn": {
+    "fn": "ip",
+    "arg": "10.12.0.4"
+   }
+  },
+  "amount": {
+   "__extn": {
+    "fn": "decimal",
+    "arg": "150.00"
+   }
+  },
+  "amountCents": 15000,
+  "dailyTotalCents": 990000,
+  "currency": "EUR",
+  "destCountry": "US",
+  "approvers": [
+   {
+    "__entity": {
+     "type": "Bank::Employee",
+     "id": "e01"
+    }
+   }
+  ]
+ }
+}

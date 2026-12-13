@@ -1,0 +1,33 @@
+// A policy store shared by all the tenants of a SaaS application.
+namespace SaaS {
+  entity Tenant { plan: String, region: String, features: Set<String> };
+  entity Role;
+  entity User in [Role, Tenant] {
+    tenant: Tenant, department: String, active: Bool, mfa: Bool,
+  };
+  entity Project in [Tenant] {
+    tenant: Tenant, owner: User, members: Set<User>, archived: Bool,
+  };
+  entity Document in [Project] {
+    tenant: Tenant, project: Project, owner: User, classification: String,
+  };
+  entity Invoice in [Tenant] { tenant: Tenant, amountCents: Long, status: String };
+  type Ctx = { features: Set<String>, sourceApp: String };
+  action ReadActions, WriteActions, AdminActions;
+  action viewDocument in [ReadActions]
+    appliesTo { principal: [User], resource: [Document], context: Ctx };
+  action editDocument in [WriteActions]
+    appliesTo { principal: [User], resource: [Document], context: Ctx };
+  action deleteDocument in [WriteActions, AdminActions]
+    appliesTo { principal: [User], resource: [Document], context: Ctx };
+  action viewProject in [ReadActions]
+    appliesTo { principal: [User], resource: [Project], context: Ctx };
+  action manageProject in [AdminActions]
+    appliesTo { principal: [User], resource: [Project], context: Ctx };
+  action viewInvoice in [ReadActions]
+    appliesTo { principal: [User], resource: [Invoice], context: Ctx };
+  action payInvoice in [WriteActions]
+    appliesTo { principal: [User], resource: [Invoice], context: Ctx };
+  action exportData in [AdminActions]
+    appliesTo { principal: [User], resource: [Tenant], context: Ctx };
+}

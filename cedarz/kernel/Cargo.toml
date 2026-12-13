@@ -1,0 +1,18 @@
+[package]
+name = "cedarz-kernel"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "The verified core of cedarz: the symbolic VM, generic over the index of its tables"
+license = "Apache-2.0"
+repository = "https://github.com/cedar-policy/cedarc"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+cedarx-kernel = { path = "../../cedarx/kernel" }
+
+[lints.rust]
+# `verus_keep_ghost` is set by Verus, not by Cargo.
+unexpected_cfgs = { level = "allow" }

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="268" viewBox="0 0 900 268" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <style>
+      .data { fill: #ffffff; stroke: #333; stroke-width: 1.2; stroke-dasharray: 4 3; }
+      .sc { fill: #ffffff; stroke: #666; stroke-width: 1; }
+      .sid { fill: #fff4c2; stroke: #666; stroke-width: 1; }
+      .tb { fill: #ffffff; stroke: #666; stroke-width: 1; }
+      .tbcrit { fill: #ffffff; stroke: #333; stroke-width: 2.2; }
+      .band { fill: #e6e6e6; }
+      .title { font-weight: bold; text-anchor: middle; }
+      .cell { fill: #222; font-size: 12px; text-anchor: middle; }
+      .sub { fill: #555; font-size: 11px; text-anchor: middle; }
+      .leg { fill: #444; font-size: 11px; text-anchor: start; }
+    </style>
+  </defs>
+  <!-- Policy artifact: fields in byte order, left to right, top to bottom -->
+  <rect class="data" x="20" y="10" width="540" height="248" rx="6"/>
+  <text class="title" x="290" y="30">Policy artifact (cedarc --full or --decision)</text>
+  <rect class="sc" x="32" y="42" width="70" height="34" rx="3"/>
+  <text class="cell" x="67" y="56">magic</text><text class="cell" x="67" y="71">"CEPA"</text>
+  <rect class="sc" x="110" y="42" width="80" height="34" rx="3"/>
+  <text class="cell" x="150" y="56">format</text><text class="cell" x="150" y="71">version</text>
+  <rect class="sc" x="198" y="42" width="110" height="34" rx="3"/>
+  <text class="cell" x="253" y="63">input hash</text>
+  <rect class="sid" x="316" y="42" width="110" height="34" rx="3"/>
+  <text class="cell" x="371" y="63">schema id</text>
+  <rect class="sc" x="434" y="42" width="114" height="34" rx="3"/>
+  <text class="cell" x="491" y="56">payload</text><text class="cell" x="491" y="71">(cedarc --payload)</text>
+  <rect class="tb" x="32" y="84" width="180" height="62" rx="3"/>
+  <rect class="band" x="33" y="85" width="178" height="19"/>
+  <text class="cell" x="122" y="99">link types (section 2)</text>
+  <text class="sub" x="122" y="120">slot types per template</text>
+  <rect class="tbcrit" x="220" y="84" width="328" height="62" rx="3"/>
+  <rect class="band" x="221" y="85" width="326" height="19"/>
+  <text class="cell" x="384" y="99">links (critical section)</text>
+  <text class="sub" x="384" y="120">template blocks, link rows,</text>
+  <text class="sub" x="384" y="135">forbids program (decision-only)</text>
+  <rect class="tb" x="32" y="156" width="420" height="40" rx="3"/>
+  <rect class="band" x="33" y="157" width="418" height="19"/>
+  <text class="cell" x="242" y="171">policy table</text>
+  <text class="sub" x="242" y="192">id and effect of each policy</text>
+  <rect class="sc" x="460" y="156" width="88" height="26" rx="3"/>
+  <text class="cell" x="504" y="173">kind</text>
+  <rect class="sc" x="32" y="206" width="90" height="34" rx="3"/>
+  <text class="cell" x="77" y="220"># result</text><text class="cell" x="77" y="235">slots</text>
+  <rect class="tb" x="130" y="206" width="205" height="44" rx="3"/>
+  <rect class="band" x="131" y="207" width="203" height="19"/>
+  <text class="cell" x="232.5" y="221">literal arena</text>
+  <text class="sub" x="232.5" y="242">strings, UIDs, IP addresses</text>
+  <rect class="tb" x="343" y="206" width="205" height="44" rx="3"/>
+  <rect class="band" x="344" y="207" width="203" height="19"/>
+  <text class="cell" x="445.5" y="221">instructions</text>
+  <text class="sub" x="445.5" y="242">low-level bytecode</text>
+  <!-- Compiled schema -->
+  <rect class="data" x="600" y="10" width="280" height="142" rx="6"/>
+  <text class="title" x="740" y="30">Compiled schema (cedarc --schema)</text>
+  <rect class="sc" x="612" y="42" width="60" height="34" rx="3"/>
+  <text class="cell" x="642" y="56">magic</text><text class="cell" x="642" y="71">"CESC"</text>
+  <rect class="sc" x="680" y="42" width="80" height="34" rx="3"/>
+  <text class="cell" x="720" y="56">format</text><text class="cell" x="720" y="71">version</text>
+  <rect class="sid" x="768" y="42" width="100" height="34" rx="3"/>
+  <text class="cell" x="818" y="63">schema id</text>
+  <rect class="tb" x="612" y="84" width="256" height="58" rx="3"/>
+  <rect class="band" x="613" y="85" width="254" height="19"/>
+  <text class="cell" x="740" y="99">tables</text>
+  <text class="sub" x="740" y="120">entity types, attributes, tags,</text>
+  <text class="sub" x="740" y="135">actions, contexts</text>
+  <!-- Legend -->
+  <rect class="sc" x="612" y="178" width="26" height="26" rx="3"/>
+  <text class="cell" x="625" y="195"></text>
+  <text class="leg" x="646" y="195">single value</text>
+  <rect class="tb" x="740" y="178" width="26" height="26" rx="3"/>
+  <rect class="band" x="741" y="179" width="24" height="8"/>
+  <text class="leg" x="774" y="195">table or list</text>
+  <rect class="tbcrit" x="612" y="216" width="26" height="26" rx="3"/>
+  <text class="leg" x="646" y="233">critical section</text>
+</svg>

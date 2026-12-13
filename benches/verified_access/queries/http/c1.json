@@ -1,0 +1,41 @@
+{
+ "action": "VA::Action::\"http\"",
+ "context": {
+  "identity": {
+   "user": {
+    "email": "ana@example.com",
+    "email_verified": true,
+    "sub": "ana"
+   },
+   "groups": [
+    "employees",
+    "sre",
+    "admins"
+   ],
+   "mfa": true,
+   "auth_age_s": 300
+  },
+  "device": {
+   "risk": "LOW",
+   "managed": true,
+   "os": {
+    "family": "macos",
+    "version": 14
+   },
+   "score": 90
+  },
+  "http_request": {
+   "http_method": "GET",
+   "hostname": "console.example.com",
+   "path": "/admin/users",
+   "port": 443,
+   "user_agent": "Mozilla/5.0",
+   "client_ip": {
+    "__extn": {
+     "fn": "ip",
+     "arg": "10.1.2.3"
+    }
+   }
+  }
+ }
+}

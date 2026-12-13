@@ -1,0 +1,106 @@
+[
+ {
+  "uid": {
+   "type": "VA::Session",
+   "id": "s1"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "VA::Session",
+   "id": "s2"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "VA::Session",
+   "id": "s3"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "VA::Endpoint",
+   "id": "payroll"
+  },
+  "attrs": {
+   "tier": "prod"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "VA::Endpoint",
+   "id": "hr"
+  },
+  "attrs": {
+   "tier": "prod"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "VA::Endpoint",
+   "id": "console"
+  },
+  "attrs": {
+   "tier": "prod"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "VA::Endpoint",
+   "id": "bastion"
+  },
+  "attrs": {
+   "tier": "prod"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "VA::Endpoint",
+   "id": "db"
+  },
+  "attrs": {
+   "tier": "prod"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "VA::Endpoint",
+   "id": "wiki"
+  },
+  "attrs": {
+   "tier": "internal"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "VA::Endpoint",
+   "id": "git"
+  },
+  "attrs": {
+   "tier": "internal"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "VA::Endpoint",
+   "id": "metrics"
+  },
+  "attrs": {
+   "tier": "internal"
+  },
+  "parents": []
+ }
+]

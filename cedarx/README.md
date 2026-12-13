@@ -1,0 +1,354 @@
+# cedarx
+
+cedarx, the Cedar executable runtime: a stack-based bytecode VM for Cedar policy sets compiled by
+`cedarc` (`../cedarc`, in Rust, proved against `CedarcSpec` of `../spec`). This crate loads the compiled
+artifact and answers authorization requests. The VM core is the crate `kernel/` (`cedarx-kernel`), which
+is verified with Verus and translated to Lean with Aeneas, where it is proved to simulate cedarx-spec, the
+Lean semantics of compiled programs (`../spec/CedarxSpec`). `../docs/BYTECODE_DESIGN.md` §6 describes the
+Rust design and §7 the proofs. `../GUARANTEES.md` lists what the theorems assume and what is not proved.
+
+The format of the artifact is version 1; `../docs/BYTECODE_DESIGN.md` §4.3 has the rules for later versions.
+
+## Compile a policy set
+
+```console
+$ cd ../cedarc && cargo build --release   # target/release/cedarc
+```
+
+`cedarc` reads a protobuf `ValidationRequest` (`schema = 1`, `policies = 2`, as in cedar-spec's
+`cedar-lean-ffi/protobuf_schema/Messages.proto`) and has four modes:
+
+- `cedarc --full [--payload <string>] <input.pb> <output.cepa>`: the full program, whose result slot `i`
+  holds the status of policy `i`;
+- `cedarc --decision [--payload <string>] <input.pb> <output.cepa>`: the decision program, whose one slot
+  holds the decision;
+- `cedarc --schema <input.pb> <output.cesc>`: the compiled schema, which `CompiledSchema::from_bytes`
+  loads; cedarx never reads the schema itself;
+- `cedarc --relink [--remove <id>]... <input.cepa> <schema.cesc> <links.pb> <output.cepa>`: the artifact
+  with the links of `<links.pb>` added and the links `<id>` removed, without compiling the policies again.
+  `<links.pb>` can also be a `links.json`.
+
+`cedarc` also reads Cedar's own formats, with the subcommands `cedarc compile` and `cedarc schema`
+(`cedarc compile --full --policies <file> --schema <file> [--links <links.json>] <output.cepa>`,
+`cedarc schema --schema <file> <output.cesc>`). `../cedarc/README.md` has the grammar, the formats,
+the input hash and `--trusted-cesc`, which types the policies from a `.cesc` and trusts the file: a `.cesc`
+that `cedarc --schema` did not write can change the decisions (`../GUARANTEES.md` §2). The artifacts and
+compiled schemas are the same bytes as from the `input.pb` form, except for the input hash in the metadata
+(`../docs/BYTECODE_DESIGN.md` §4.2); `../cedarx-integration/tests/formats.rs` checks this on the cases of
+`../docs/DESIGN.md` §6.
+
+The Lean `cedarc` (`cd ../spec && lake build cedarc`, `.lake/build/bin/cedarc`) is the specification. It
+writes the same bytes from the `input.pb` form, and the differential tests of `../cedarc` compare the two.
+
+## What you can do with default features
+
+With no features enabled, `cedarx` has no dependency but the two kernel crates, and a program can:
+
+- load a compiled schema, and a full or decision artifact with `PolicySet::from_bytes` (or the `LoadOptions`
+  forms), and reject an artifact that does not fit the schema;
+- build a `Store` from `Store::new`, `Store::from_json` or `Store::from_protobuf`, checked against the schema;
+- authorize and decide on `Session` (`is_authorized`, `is_authorized_into`, `decide`), and read ids from the
+  response with `determining_ids` and `erroring_ids`;
+- reload an artifact (for example a relinked one) with `set.reload` or `reload_with`. A `Session` borrows the
+  set, so drop it before `reload` and make a new one after; `Session::set_store` does not change this;
+- swap a whole set while requests run: keep the set in an `ArcSwap<PolicySet>` (the `arc-swap` crate), and
+  make a new `Session` from the loaded `Arc` after each swap;
+- run several sets of one schema as their union with `MultiPolicySet`.
+
+Other uses need more than the default features. Compiling is not in the default API: run the `cedarc` binary (`cedarc/README.md`), call the
+Rust library `cedarc::compile` from the `cedarc` crate (`cedarc::compile(&policy_set, &schema, Kind::Full)`
+returns the artifact bytes; `cedarx` does not depend on `cedarc`, so a program that compiles and runs depends on
+both). `Store::from_cedar` and the conversions of cedar-policy values need `cedar`. Slicing and the
+per-request entity overlay need `slicing` and `overlay`, which are experimental.
+
+## Use
+
+The default API is the checked path. A policy set is loaded with its compiled schema (the `.cesc` of
+`cedarc --schema`), a store is checked against that compiled schema when it is built, and every request is
+checked before it is authorized. Add `cedarx` as a path dependency; the default features need no other
+setup. The files below are in `tests/fixture/doc`; `cargo test --doc` runs this snippet.
+
+```rust
+use std::collections::BTreeMap;
+use cedarx::{CompiledSchema, EntityUid, IpNet, LoadOptions, PolicySet, Request, Session, Store, Value, kind};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // The compiled schema is loaded once and shared (an Arc, no lifetime).
+    let schema = CompiledSchema::from_bytes(&std::fs::read("tests/fixture/doc/doc_example.cesc")?)?.into_shared();
+    // `cedarc compile --full` and `--decision`; the artifact's schema id must be the schema's.
+    let set: PolicySet = PolicySet::from_bytes(&schema, &std::fs::read("tests/fixture/doc/doc_example.cepa")?)?;
+    let dset = PolicySet::<kind::DecisionProgram>::from_bytes(
+        &schema, &std::fs::read("tests/fixture/doc/doc_example_decision.cepa")?)?;
+    // A longer load that makes each request shorter (see "Pick the loader" below).
+    let _fast: PolicySet = PolicySet::from_bytes_with(
+        &schema, &std::fs::read("tests/fixture/doc/doc_example.cepa")?, &LoadOptions { optimize: true })?;
+
+    // Entities, checked against the schema once. The schema's action entities are
+    // added, then Cedar's entity validation runs. `Store::new` takes a Vec<Entity>
+    // and `Store::from_protobuf` cedar-policy's protobuf.
+    let store = Store::from_json(&schema, &std::fs::read_to_string("tests/fixture/doc/doc_example_entities.json")?)?;
+
+    let request = Request {
+        principal: EntityUid::parse_type("User", "alice"),
+        action: EntityUid::parse_type("Action", "view"),
+        resource: EntityUid::parse_type("Photo", "whiteboard.jpg"),
+        context: BTreeMap::from([
+            ("authenticated".to_string(), Value::Bool(true)),
+            ("source_ip".to_string(), Value::Ip(IpNet::parse("10.0.0.7").unwrap())),
+        ]),
+    };
+
+    // A service worker: one Session per thread, sharing the set and the store.
+    let mut session = Session::new(&set, &store);
+    // Cedar's request validation runs first: Err(AuthzError::Invalid(e)) if the request does not conform.
+    let response = session.is_authorized(&request)?;          // Cedar's Response
+    assert_eq!(response.decision.to_string(), "Allow");
+    // `session.is_authorized_into(&request, &mut out)?` writes into one `out: Response` kept
+    // across requests, which allocates only to grow `out`.
+    let ids: Vec<&str> = response.determining_ids(&set).collect();
+    assert_eq!(ids, ["policy0"]);   // cedarc names policies of a Cedar text file policy0, policy1, ..
+
+    let mut dsession = Session::new(&dset, &store);
+    let decision = dsession.decide(&request)?;                // decision only, short-circuits
+    assert_eq!(decision, response.decision);
+    Ok(())
+}
+```
+
+`Response::determining` and `erroring` hold policy indices, not ids. `response.determining_ids(&set)` and
+`response.erroring_ids(&set)` give the ids (`erroring_ids` also gives each `CedarError`), and
+`PolicySet::get(i)` returns the id and effect of policy `i` or `None` at or past `len()`. `policies()`,
+`templates()` and `links()` list them. A `Response` belongs to the set that produced it; its indices mean
+nothing for another set.
+
+To reload after `cedarc --relink`, drop the `Session` first (it borrows the set), call
+`set.reload(&std::fs::read("linked.cepa")?)?`, and make a new `Session`; `store` stays checked.
+
+Pick the loader by the number of requests one load serves. `from_bytes` is for one request per load (a
+cold start). `PolicySet::from_bytes_with(&schema, .., &LoadOptions { optimize: true })` makes the load longer
+and each request shorter, since it rewrites the program at load (`../docs/BYTECODE_DESIGN.md` §6.8).
+`../docs/DESIGN.md` §6.1 times batches with `optimize: true`. `from_vec_with` and `reload_with` take the
+same options.
+
+`CompiledSchema`, `PolicySet`, `Store` and `MultiPolicySet` are immutable, `Send` and `Sync`. Each
+`PolicySet` keeps an `Arc::clone` of the compiled schema, not a copy of its tables, so one
+`Arc<CompiledSchema>` loaded once is shared by every set of the schema and by many threads
+(`../cedarx-integration/tests/schema.rs`, `shared_compiled_schema_across_threads`). `Session` holds reusable buffers and is per
+thread. `PolicySet<kind::FullProgram>` (the default) has `is_authorized`; `PolicySet<kind::DecisionProgram>` has
+`decide`. `from_bytes` rejects an artifact of the other kind, and a call on the wrong kind does not compile.
+
+`is_authorized` and `decide` return `Err(AuthzError::Vm(failure))` when the VM fails. `failure` is `Fault` (an
+operand of the wrong type) or `OutOfMemory` (the working arena exceeds 1 GiB). `VmFailure::OutOfFuel` comes only
+from the kernel's fuel-bounded `run_prog`, which the tests use, and never from `Session`. A failure is not
+folded into a deny. On the checked path the theorems allow `OutOfMemory` only. The error enums and `Value`
+are `#[non_exhaustive]`, so a `match` on them outside the crate needs a `_` arm; `Decision`, `Effect` and
+`CedarError` are exhaustive (the rule is in the crate docs).
+
+A store or request that does not conform to the schema gives `SchemaError::Entities` or
+`SchemaError::Request`. The checks run in the kernel and answer yes or no, so these errors do not name the
+entity, the attribute or the request field that fails.
+
+`PolicySet::from_bytes` rejects an artifact and a compiled schema compiled from different schemas (their
+schema ids differ), and an artifact with no schema id. The store loaders first add the schema's action
+entities that the store lacks, with the schema's ancestors and no attributes, and close the ancestors
+again; an action entity the store has is kept, and rejected if its closed ancestors are not the schema's.
+They accept the stores cedar-policy accepts when it reads entities with a schema, and also those whose
+action parents are correct but incomplete (`../docs/DESIGN.md` §4.1). A `Store` records the compiled
+schema that checked it, and a set of another compiled schema rejects it
+(`SchemaError::OtherCompiledSchema`).
+
+The checks run in the kernel, on the packed values, and are proved sound: with them in place of
+conformance, `KernelProofs.CheckedEndToEnd.end_to_end_checked` (`verif/`) states what `end_to_end`
+states, and `end_to_end_checked_decision` what `end_to_end_decision` states.
+
+Two conditions outside the hypotheses of the theorems are the caller's: the `.cepa` and the `.cesc` come from a source you trust (the artifact
+carries no checksum of its bytes, and a corrupted instruction operand can change decisions), and the `.cesc`
+was written by `cedarc --schema`. `../GUARANTEES.md` §2 says more.
+
+`MultiPolicySet` (`../docs/MULTI_POLICY_SET.md`) runs several full policy sets compiled for one schema on
+one request and returns Cedar's response on their union, with global policy indices. A templated set has
+`templates()` and `links()`; `policies()` lists the static policies, then the links
+(`../docs/BYTECODE_DESIGN.md` §4.2 for the format, `../docs/DESIGN.md` §9 for templates). Links are changed
+only by `cedarc --relink`; the runtime then loads the new artifact. A runtime reads the artifacts of every
+version from 1 to its own (`../docs/BYTECODE_DESIGN.md` §4.3).
+
+### Features
+
+- `cedar`: conversions from cedar-policy values (`cedar::request`, `cedar::value`, `cedar::entity`,
+  `Store::from_cedar`). The cedar-policy version is pinned (`=4.15.0`); a dependency on another 4.x
+  release gets a second copy, and its values do not pass to `cedarx::cedar::*`.
+- `slicing`, `overlay`: the experimental APIs below. `experimental` enables both.
+- `internals`, `turbo`, `turbo-memo`: for the tests and benchmarks of cedarx itself; see "Benchmarks and
+  internals". Without them the default API above is all there is.
+
+## Experimental features
+
+The slicing and overlay APIs may change in any release. They are off by default. The feature `experimental`
+enables both, and `slicing` and `overlay` enable one each. Their theorems are stated in `../GUARANTEES.md`.
+
+### Adding entities to a store per request (experimental)
+
+Feature `overlay` (part of `experimental`). Add `features = ["overlay"]` or `features = ["experimental"]` to the dependency.
+
+`is_authorized_with_entities`, `is_authorized_with_entities_into` and `decide_with_entities` (on `Session`)
+authorize a request as if up to 16 given entities
+were in the shared store, without rebuilding it. The API is experimental and may change. Added entities may
+not have added entities as parents, and the overlay path refuses sets with templates. The call does not
+modify the shared store and allocates nothing after warm-up; `../cedarx-integration/examples/overlay_cost.rs` times it against
+rebuilding the store, and `../docs/ENTITY_OVERLAY_DESIGN.md` has the design, the theorems and the limits.
+The theorems do not cover `MultiPolicySet`, `reload`, `evaluate` and `Memoized` with the overlay.
+
+### Slicing a policy set to fixed principal, action or resource (experimental)
+
+Feature `slicing` (part of `experimental`). Add `features = ["slicing"]` or `features = ["experimental"]` to the dependency.
+
+`SlicedPolicySet::from_bytes(&schema, &artifact, &SliceWith::new().principal(uid), &SliceOptions::default())`
+(`SliceOptions::optimize` applies the load-time rewrites) loads a full artifact keeping only the code that can run when the principal (and
+the action, the resource, as given) is that UID. A policy whose scope is `principal == u` (or `action ==`,
+`resource ==`) for another UID is dropped from memory, and so are its instructions; anything that is not
+`==` in the scope is kept. `SlicedSession` runs requests on it. A request whose fixed variables differ from
+the `SliceWith` is refused with `AuthzError::InvalidForSlice`; there is no fallback. Policy indices in a
+response are those of the sliced set; `original_index(i)` gives the position in the artifact
+(`policy_original(i)` returns both; `policy(i)` takes a position in the sliced set, unlike
+`PolicySet::policy`). A set with templates is loaded unfiltered, with the same check. The API is
+experimental and may change. `PolicySet::from_bytes` and the other existing paths are unchanged. The design,
+the theorems and the limits are in `../docs/SLICING_DESIGN.md`.
+
+`SliceWithHierarchy::new().principal(uid, ancestors)` (also `action`, `resource`) with
+`SlicedPolicySet::from_bytes(&schema, &artifact, &hier.uids(), &SliceOptions { hierarchy: Some(hier), ..Default::default() })`
+also removes the tests `principal in G`, `resource in G` and
+`action in G`, with a single group or a set `[G1, G2]`, that are false for the fixed entity. `ancestors` is
+the transitive closure of the entity (its ancestors, not its descendants). The caller states it, and every
+request is checked against it: the request's store must hold the same ancestor set for the fixed entity,
+otherwise the request is refused with `AuthzError::InvalidHierarchyForSlice(var)`. The UID check runs first
+and gives `InvalidForSlice`. An entity missing from the store has no ancestors, so it matches only an empty
+closure. The check finds the entity in the store's index and looks up each pinned ancestor, so it costs
+O(k log n) for k ancestors, once per fixed variable and request. `SliceWith` does not run it and keeps its
+`in` tests. There is no conversion from `SliceWith`, because an empty closure is a claim. The tests that are
+the only test of a policy (a value, not a branch) and `in` under `||` are kept.
+
+The loaders keep nothing of the artifact bytes. `from_bytes` copies its slice once for the decoder and drops
+the copy after the decode; `from_vec(.., Vec<u8>)` (on the plain and the sliced sets) takes the `Vec` and does not copy. `report()`
+returns a `SliceReport` with the policies kept and dropped and the instruction counts;
+`SliceWith::report_dropped_ids()` also records the ids of the dropped policies.
+`SlicedPolicySet::check_store(&store)` checks the pinned ancestors against a store without a request and
+returns `InvalidHierarchyForSlice` as a request would. `principal_from_store(&store, uid)` (also
+`action_from_store`, `resource_from_store`) builds the `SliceWithHierarchy` entry from `Store::ancestors`. A
+slice error (`InvalidForSlice`, `InvalidHierarchyForSlice`) means the request was sent to the wrong set or the
+store changed; it is not a property of the request.
+
+A decision artifact is sliced by `SlicedDecisionSet::from_bytes(&schema, &artifact, &with, &options)` (and `from_vec`) and run with `SlicedDecisionSession::decide(&request)`.
+The policy table is not filtered: `policies()` lists every policy of the artifact, and `SliceReport::ops`
+against `artifact_ops` shows what the program lost. A set with templates is not sliced.
+`../docs/SLICING_DESIGN.md` §14 has the details and what the theorem `end_to_end_sliced_decision` states.
+
+## Verification
+
+```console
+$ kernel/verus/verify.sh          # Verus: no panic, termination, verify ⇒ wf, when exec can fail
+$ cd verif && lake build          # Lean: the translated kernel against Cedar's spec (end_to_end)
+$ verif/scripts/extract.sh        # regenerate verif/Kernel/{Types,Funs}.lean after editing kernel/
+```
+
+`verify.sh` needs a Z3 that runs on the host (`VERUS_Z3_PATH`, default the `z3` on `PATH`; the
+Z3 bundled with Verus needs glibc 2.38 or newer). `extract.sh` needs Charon and Aeneas (on `PATH`, or `AENEAS_DIR`; the revision is the one `verif/lakefile.lean` pins). `scripts/verify_all.sh` at the
+repository root runs the checks of this section and says if the translation is not what Aeneas gives; the
+translation is checked in, so `lake build` needs neither tool. If `lake build` stops with `failed to read
+file '….olean', incompatible header`, delete the `.lake/build` directory the message names
+(`../README.md`, "Build and test"). The kernel is written in the subset of Rust both tools accept (see the
+header of `kernel/src/lib.rs`). The top-level Lean theorems hold on a request and a store that conform to the
+schema and are canonical, with closed entities (`../README.md`, "What is proved"; `../GUARANTEES.md` A3):
+
+- `KernelProofs.EndToEnd.end_to_end` (`verif/KernelProofs/EndToEnd.lean`): `is_authorized` on the program
+  decoded from the artifact bytes returns Cedar's response or runs out of memory; `end_to_end_decision` the
+  same for `decide`; `end_to_end_t`, `end_to_end_decision_t` for an artifact with templates. All hold for
+  both load paths (`from_bytes`, `from_bytes_with` with `optimize`: the hypotheses `Fuse.LoadProg`,
+  `LinksEnd.LoadLinks`).
+- `KernelProofs.CheckedEndToEnd.end_to_end_checked` and its variants: the same with the compiled schema's
+  checks in place of conformance (`PolicySet`).
+- `KernelProofs.ProtoLoad.end_to_end_proto` and its variants: the same with the store loaded by
+  `proto::load_entities` (`Store::from_protobuf`) from the bytes `Cedarx.Proto.entities` decodes. The parsers
+  of the extension strings are those of `cedar-common-kernel` (`../cedar-common`), proved equal to Cedar's
+  (`ext_agree`); the main crate's loaders and `cedar::value` call the same ones.
+
+The code of this crate outside `kernel/` is not translated and is trusted: the conversions appear as the
+`MainCrate*` hypotheses, and `PolicySet::load` (the kind check, the choice of program and links) is linked to
+`LoadProg` and `LoadLinks` by its docstring and that of `end_to_end`; building `Response` from the kernel's
+lists is not covered. `../GUARANTEES.md` lists the gaps, `../docs/DESIGN.md` §3.5 what is trusted, and
+`../docs/BYTECODE_DESIGN.md` §7.4 what each file proves.
+
+## Benchmarks and internals
+
+This section is for work on cedarx itself: the benchmarks, the tests that compare it with cedar-policy and
+the Lean specification, and the non-default features that expose or replace internals. A user of the
+checked API does not need it.
+
+### The `internals` feature
+
+The non-default `internals` feature exposes the unchecked path and the low-level items, `#[doc(hidden)]`, for
+benchmarking and external testing: `UncheckedPolicySet`, `UncheckedSession`, `UncheckedStore`,
+`UncheckedMultiPolicySet`, `UncheckedMultiSession`, `Vm`, `Op`, `Cell`, `Program`, `PackedRequest`,
+`Outcome`, `PolicyResult`, `Var`, `PatElem`, `EntityLoadError`, `pub mod arena`, the `PolicySet::new`
+method and `CompiledSchema::check_store`, `Store::store`, `evaluate` on the unchecked sets, and the helpers of
+the `cedar` feature (`cedar::store`). The unchecked types assume that the request and the entities conform
+to the schema the policies were compiled with, assumption A1 of the theorems (`../GUARANTEES.md` §2). The methods of the default types that take `Vm`, `PackedRequest` or `UncheckedStore` as arguments
+(`PolicySet::is_authorized`, `decide` and `CompiledSchema::check_packed`, `add_actions`, `check_store`) exist only
+with this feature; `Session` is the checked entry point.
+
+### The `turbo` and `turbo-memo` features
+
+The non-default `turbo` feature makes `UncheckedStore` (and `Hinted`) call the entity index lookups of
+`cedarx_kernel::turbo::index` in place of the kernel's (`SortedIndex::find`, `entity_hint`, `anc_find`). Each
+has in Verus the same functional contract as the kernel function it replaces, and both are verified against
+it (`kernel/verus/verify.sh` runs a second time with the feature), so they return the same value on every
+input. The Lean theorems cover the kernel functions, not these: with `turbo` they hold of the default build,
+and the link to the optimized lookups is the two Verus proofs (`../docs/BYTECODE_DESIGN.md` §7.6). The
+feature adds no trusted model of the standard library (`kernel/src/turbo/std_models.rs` contains no model). Build with
+`cargo build --release --features turbo`, or, in `../cedarx-integration`, `--features turbo` for the tests and the
+examples.
+
+The `turbo-memo` feature (it includes `turbo`) also makes the authorization functions (`is_authorized`,
+`decide` and the multi-set ones) look entities up through `Memoized`, the per-run memos of
+`cedarx_kernel::turbo::memo` kept in the `Vm`: entity and ancestor lookups by address, and the principal's
+and the resource's entity on first use. It does so where an estimate says the memos pay:
+
+- on a store of fewer than `HINTED_MIN` (48) entities and a set whose runs are expected to hit the memos at
+  least `MEMO_MIN_HITS` (1) times. The expectation is computed once per set, by the first run on a small
+  store, not at load (`src/memo_gate.rs`): the lookups of the principal's and the resource's entity in the
+  program, minus the distinct targets, averaged over the sections of the action table;
+- on a store of 48 to 256 entities (up to `cedarx_kernel::index::LARGE`), for a set without templates, for
+  its first 64 runs, which count the lookups a slot answered (`Memo::hits`). The set keeps the memos if
+  those runs averaged 3 or more hits (`MemoProbe`), and goes back to `Hinted` otherwise;
+- not above 256 entities: the kernel resolves the principal and the resource once per run there, and the
+  memos cost a slot hit at each site, and ancestor tests against a literal never reach them.
+
+The memo functions have in Verus the contract "return what the lookup returns on the key bytes", plus an
+invariant on the epoch and the slots, and they hold only addresses of the store and request segments; the
+main-crate code in `src/store.rs` that calls them is trusted. The module is verified with `turbo`, so the Verus proof
+does not depend on `turbo-memo`. The feature is separate because the memo does not pay on every case: a hit
+saves a search on a small store, a run with no hit costs a little more than the plain one, and sets with
+templates and links lose with it whatever they look up. `../docs/DESIGN.md` §6.4 has the table of the three
+builds. `../cedarx-integration/tests/turbo_gate.rs` checks the estimate on some fixtures and that forcing the memos on or off gives
+the same responses.
+
+### Test and benchmark
+
+```console
+$ cargo test --release --features cedar,internals,experimental,turbo-memo   # the tests of cedarx alone: api, ext_parsers, turbo_readers, turbo_memo
+$ cd ../cedarx-integration
+$ cargo test --release --features experimental,turbo-memo   # needs cedarx-spec, cedarx-proto-check and cedarx-template-check
+$ RANDOM_STORES=3000 cargo test --release --features experimental --test random
+$ cargo run --release --example bench
+$ cargo run -q --release --example walkthrough -- ../demo/example ../demo/out
+```
+
+The tests and examples that need `cedarc` (the compiler) are in `../cedarx-integration`, which depends on
+`cedarc` and `cedarx` and calls the `cedarc` library; `cedarx` does not depend on `cedarc`. Its tests of the
+command line (`cli_diff`, `formats`) run the `cedarc` binary: build it first with `cargo build --release` in
+`../cedarc`. With the default features the tests of `cedarx` itself are skipped, since each needs `internals`
+or `turbo`. The suites
+and the examples are described in `../docs/DESIGN.md` §5. `scripts/bench_table.py`, `bench_batch.py`,
+`bench_relink.py`, `memory_table.py` and `turbo_table.py` regenerate the tables of `../docs/DESIGN.md` §6 and
+write the rows to `../docs/figures`; `bench_chart.py`, `memory_chart.py` and `turbo_chart.py` redraw the
+charts from them.
+

@@ -1,0 +1,14 @@
+{
+ "action": "Action::\"view\"",
+ "context": {
+  "sourceIp": {
+   "__extn": {
+    "fn": "ip",
+    "arg": "10.7.1.1"
+   }
+  },
+  "mfa": true,
+  "region": "r2",
+  "hour": 15
+ }
+}

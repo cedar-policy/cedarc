@@ -1,0 +1,81 @@
+[
+  { "uid": { "type": "Group", "id": "staff" }, "attrs": {}, "parents": [] },
+  { "uid": { "type": "Group", "id": "admins" }, "attrs": {}, "parents": [] },
+  {
+    "uid": { "type": "User", "id": "alice" },
+    "attrs": {
+      "name": "alice",
+      "age": 30,
+      "level": 4,
+      "roles": ["viewer"],
+      "manager": { "type": "User", "id": "bob" },
+      "address": { "city": "Paris" }
+    },
+    "parents": [{ "type": "Group", "id": "staff" }],
+    "tags": { "project": "public" }
+  },
+  {
+    "uid": { "type": "User", "id": "bob" },
+    "attrs": {
+      "name": "bob",
+      "age": 45,
+      "level": 4,
+      "roles": ["admin", "editor"],
+      "address": { "city": "Lyon", "zip": "69001" }
+    },
+    "parents": []
+  },
+  {
+    "uid": { "type": "User", "id": "carol" },
+    "attrs": { "name": "carol", "age": 22, "level": 1, "roles": [], "address": { "city": "Paris" } },
+    "parents": []
+  },
+  {
+    "uid": { "type": "User", "id": "root" },
+    "attrs": { "name": "root", "age": 50, "level": 9, "roles": [] },
+    "parents": [{ "type": "Group", "id": "admins" }]
+  },
+  {
+    "uid": { "type": "User", "id": "guest-7" },
+    "attrs": { "name": "guest-7", "age": 16, "level": 0, "roles": [] },
+    "parents": []
+  },
+  {
+    "uid": { "type": "Doc", "id": "d1" },
+    "attrs": {
+      "owner": { "type": "User", "id": "alice" },
+      "readers": [{ "type": "User", "id": "bob" }],
+      "classification": "public",
+      "price": { "fn": "decimal", "arg": "25.00" },
+      "created": { "fn": "datetime", "arg": "2026-11-01T00:00:00Z" },
+      "ttl": { "fn": "duration", "arg": "30d" }
+    },
+    "parents": []
+  },
+  {
+    "uid": { "type": "Doc", "id": "d2" },
+    "attrs": {
+      "owner": { "type": "User", "id": "bob" },
+      "readers": [],
+      "classification": "secret",
+      "price": { "fn": "decimal", "arg": "500.00" },
+      "created": { "fn": "datetime", "arg": "2026-01-01" },
+      "ttl": { "fn": "duration", "arg": "365d" }
+    },
+    "parents": []
+  },
+  {
+    "uid": { "type": "Doc", "id": "d3" },
+    "attrs": {
+      "owner": { "type": "User", "id": "root" },
+      "readers": [],
+      "classification": "public",
+      "price": { "fn": "decimal", "arg": "500.00" },
+      "created": { "fn": "datetime", "arg": "2026-06-01" },
+      "ttl": { "fn": "duration", "arg": "365d" }
+    },
+    "parents": []
+  },
+  { "uid": { "type": "Host", "id": "h1" }, "attrs": { "addr": { "fn": "ip", "arg": "10.1.2.3" } }, "parents": [] },
+  { "uid": { "type": "Host", "id": "h2" }, "attrs": { "addr": { "fn": "ip", "arg": "224.0.0.1" } }, "parents": [] }
+]

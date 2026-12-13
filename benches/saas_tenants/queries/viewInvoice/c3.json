@@ -1,0 +1,9 @@
+{
+ "action": "SaaS::Action::\"viewInvoice\"",
+ "context": {
+  "features": [
+   "beta"
+  ],
+  "sourceApp": "mobile"
+ }
+}

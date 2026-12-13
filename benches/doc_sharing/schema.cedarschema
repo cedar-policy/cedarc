@@ -1,0 +1,19 @@
+// Google Drive style sharing: roles are action groups, and most policies are
+// the expansion of template links (one per share).
+namespace Drive {
+  entity Team in [Team];
+  entity User in [Team] { email: String, suspended: Bool };
+  entity Folder in [Folder] { owner: User, locked: Bool };
+  entity File in [Folder] {
+    owner: User, locked: Bool, sizeBytes: Long, labels: Set<String>,
+  };
+  action Viewer, Commenter, Editor;
+  action view in [Viewer, Commenter, Editor]
+    appliesTo { principal: [User], resource: [File, Folder] };
+  action comment in [Commenter, Editor]
+    appliesTo { principal: [User], resource: [File] };
+  action edit in [Editor]
+    appliesTo { principal: [User], resource: [File] };
+  action delete, share
+    appliesTo { principal: [User], resource: [File, Folder] };
+}

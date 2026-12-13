@@ -1,0 +1,26 @@
+[package]
+name = "cedar-common-kernel"
+version = "0.1.0"
+edition = "2024"
+description = "The verified extension-value parsers (decimal, ip, datetime, duration) shared by cedarc and cedarx, in the Rust subset Charon and Aeneas accept"
+license = "Apache-2.0"
+repository = "https://github.com/cedar-policy/cedarc"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[lints.rust]
+# `verus_keep_ghost` is set by Verus, not by Cargo.
+unexpected_cfgs = { level = "allow" }
+
+# As in `cedarx/Cargo.toml`: the benchmark `examples/ext_bench` measures the parsers as the
+# shipped crates build them.
+[profile.release]
+debug = 1
+lto = "fat"
+codegen-units = 1
+
+[features]
+# Builds on a 32-bit `usize` (wasm32), which the proofs do not cover. For the browser demo only.
+unverified-32bit = []

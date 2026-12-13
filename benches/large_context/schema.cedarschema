@@ -1,0 +1,3 @@
+entity User;
+entity Doc;
+action read appliesTo { principal: [User], resource: [Doc], context: { n0: Long, n1: Long, n2: Long, n3: Long, n4: Long, n5: Long, n6: Long, n7: Long, n8: Long, n9: Long, n10: Long, n11: Long, n12: Long, n13: Long, n14: Long, n15: Long, n16: Long, n17: Long, n18: Long, n19: Long, s0: String, s1: String, s2: String, s3: String, s4: String, s5: String, s6: String, s7: String, s8: String, s9: String, s10: String, s11: String, s12: String, s13: String, s14: String, s15: String, s16: String, s17: String, s18: String, s19: String, tags: Set<String> } };

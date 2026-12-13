@@ -1,0 +1,12 @@
+# Lean / Lake generated files
+/.lake/
+*.olean
+*.ilean
+*.olean.tmp
+
+# Legacy Lake build output
+/build/
+lake-packages/
+
+# Editor / OS
+.DS_Store

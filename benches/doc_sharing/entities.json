@@ -1,0 +1,1918 @@
+[
+ {
+  "uid": {
+   "type": "Drive::Team",
+   "id": "all"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Drive::Team",
+   "id": "eng"
+  },
+  "attrs": {},
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "all"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Team",
+   "id": "eng-backend"
+  },
+  "attrs": {},
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Team",
+   "id": "eng-frontend"
+  },
+  "attrs": {},
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Team",
+   "id": "sales"
+  },
+  "attrs": {},
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "all"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Team",
+   "id": "it-admins"
+  },
+  "attrs": {},
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "all"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Team",
+   "id": "legal"
+  },
+  "attrs": {},
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "all"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Team",
+   "id": "design"
+  },
+  "attrs": {},
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "all"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u01"
+  },
+  "attrs": {
+   "email": "u01@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "sales"
+   },
+   {
+    "type": "Drive::Team",
+    "id": "eng-frontend"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u02"
+  },
+  "attrs": {
+   "email": "u02@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "legal"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u03"
+  },
+  "attrs": {
+   "email": "u03@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng-backend"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u04"
+  },
+  "attrs": {
+   "email": "u04@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng-backend"
+   },
+   {
+    "type": "Drive::Team",
+    "id": "design"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u05"
+  },
+  "attrs": {
+   "email": "u05@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "sales"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u06"
+  },
+  "attrs": {
+   "email": "u06@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "design"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u07"
+  },
+  "attrs": {
+   "email": "u07@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng-backend"
+   },
+   {
+    "type": "Drive::Team",
+    "id": "eng-frontend"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u08"
+  },
+  "attrs": {
+   "email": "u08@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng-backend"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u09"
+  },
+  "attrs": {
+   "email": "u09@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng-backend"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u10"
+  },
+  "attrs": {
+   "email": "u10@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "legal"
+   },
+   {
+    "type": "Drive::Team",
+    "id": "design"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u11"
+  },
+  "attrs": {
+   "email": "u11@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng-backend"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u12"
+  },
+  "attrs": {
+   "email": "u12@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng-frontend"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u13"
+  },
+  "attrs": {
+   "email": "u13@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng-backend"
+   },
+   {
+    "type": "Drive::Team",
+    "id": "legal"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u14"
+  },
+  "attrs": {
+   "email": "u14@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng-backend"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u15"
+  },
+  "attrs": {
+   "email": "u15@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "design"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u16"
+  },
+  "attrs": {
+   "email": "u16@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng-backend"
+   },
+   {
+    "type": "Drive::Team",
+    "id": "eng-frontend"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u17"
+  },
+  "attrs": {
+   "email": "u17@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "design"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u18"
+  },
+  "attrs": {
+   "email": "u18@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng-backend"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u19"
+  },
+  "attrs": {
+   "email": "u19@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "design"
+   },
+   {
+    "type": "Drive::Team",
+    "id": "legal"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u20"
+  },
+  "attrs": {
+   "email": "u20@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng-backend"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u21"
+  },
+  "attrs": {
+   "email": "u21@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng-frontend"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u22"
+  },
+  "attrs": {
+   "email": "u22@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng-backend"
+   },
+   {
+    "type": "Drive::Team",
+    "id": "eng-frontend"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u23"
+  },
+  "attrs": {
+   "email": "u23@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "sales"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u24"
+  },
+  "attrs": {
+   "email": "u24@example.com",
+   "suspended": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "it-admins"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::User",
+   "id": "u25"
+  },
+  "attrs": {
+   "email": "u25@example.com",
+   "suspended": true
+  },
+  "parents": [
+   {
+    "type": "Drive::Team",
+    "id": "eng-frontend"
+   },
+   {
+    "type": "Drive::Team",
+    "id": "eng-backend"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f1"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u19"
+    }
+   },
+   "locked": false
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f1.1"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u10"
+    }
+   },
+   "locked": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f1.2"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u18"
+    }
+   },
+   "locked": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f1.3"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u22"
+    }
+   },
+   "locked": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f2"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u06"
+    }
+   },
+   "locked": false
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f2.1"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u04"
+    }
+   },
+   "locked": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f2.2"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u19"
+    }
+   },
+   "locked": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f2.3"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u19"
+    }
+   },
+   "locked": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f3"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u21"
+    }
+   },
+   "locked": false
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f3.1"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u07"
+    }
+   },
+   "locked": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f3.2"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u12"
+    }
+   },
+   "locked": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f3.3"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u04"
+    }
+   },
+   "locked": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f4"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u18"
+    }
+   },
+   "locked": false
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f4.1"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u23"
+    }
+   },
+   "locked": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f4"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f4.2"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u03"
+    }
+   },
+   "locked": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f4"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f4.3"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u19"
+    }
+   },
+   "locked": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f4"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f5"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u02"
+    }
+   },
+   "locked": false
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f5.1"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u20"
+    }
+   },
+   "locked": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f5"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f5.2"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u07"
+    }
+   },
+   "locked": false
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f5"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::Folder",
+   "id": "f5.3"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u16"
+    }
+   },
+   "locked": true
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f5"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc01"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u22"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 209715200,
+   "labels": [
+    "public"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f5.2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc02"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u15"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 52428800,
+   "labels": [
+    "draft"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f2.1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc03"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u23"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 1048576,
+   "labels": []
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f5.2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc04"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u10"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 209715200,
+   "labels": [
+    "public"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f3.1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc05"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u20"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 2048,
+   "labels": []
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f5"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc06"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u14"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 1048576,
+   "labels": [
+    "draft"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f4.3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc07"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u14"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 2048,
+   "labels": [
+    "confidential",
+    "finance"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f5.2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc08"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u11"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 52428800,
+   "labels": [
+    "finance",
+    "public"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f4.3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc09"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u19"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 209715200,
+   "labels": []
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f1.2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc10"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u09"
+    }
+   },
+   "locked": true,
+   "sizeBytes": 209715200,
+   "labels": [
+    "confidential",
+    "public"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f3.1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc11"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u21"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 209715200,
+   "labels": [
+    "public"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f3.3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc12"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u01"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 209715200,
+   "labels": [
+    "draft"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f5.3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc13"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u04"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 209715200,
+   "labels": []
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f2.2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc14"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u25"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 52428800,
+   "labels": []
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f2.3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc15"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u13"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 209715200,
+   "labels": [
+    "confidential"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f2.1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc16"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u15"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 209715200,
+   "labels": [
+    "confidential",
+    "finance"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f4.1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc17"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u18"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 52428800,
+   "labels": [
+    "draft",
+    "public"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f4"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc18"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u08"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 1048576,
+   "labels": []
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f2.1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc19"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u05"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 1048576,
+   "labels": [
+    "confidential",
+    "draft"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f4.3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc20"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u19"
+    }
+   },
+   "locked": true,
+   "sizeBytes": 1048576,
+   "labels": [
+    "finance"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc21"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u05"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 209715200,
+   "labels": [
+    "finance",
+    "public"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f5.2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc22"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u11"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 1048576,
+   "labels": [
+    "confidential",
+    "draft"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f5.1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc23"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u13"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 209715200,
+   "labels": [
+    "public"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f1.3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc24"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u16"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 209715200,
+   "labels": []
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f2.2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc25"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u03"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 1048576,
+   "labels": [
+    "draft"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f1.3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc26"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u11"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 2048,
+   "labels": []
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc27"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u19"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 1048576,
+   "labels": [
+    "confidential",
+    "draft"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f5.3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc28"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u01"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 2048,
+   "labels": []
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f5.3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc29"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u13"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 1048576,
+   "labels": [
+    "draft",
+    "finance"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f5.3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc30"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u12"
+    }
+   },
+   "locked": true,
+   "sizeBytes": 209715200,
+   "labels": []
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f1.3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc31"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u16"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 209715200,
+   "labels": [
+    "public"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f3.1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc32"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u03"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 1048576,
+   "labels": []
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f3.2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc33"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u24"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 52428800,
+   "labels": [
+    "draft"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f5"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc34"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u01"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 1048576,
+   "labels": [
+    "confidential",
+    "finance"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f5.1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc35"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u01"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 52428800,
+   "labels": [
+    "confidential",
+    "finance"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc36"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u17"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 52428800,
+   "labels": []
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f3.3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc37"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u25"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 1048576,
+   "labels": [
+    "finance",
+    "public"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f2.3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc38"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u20"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 1048576,
+   "labels": []
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f4"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc39"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u24"
+    }
+   },
+   "locked": false,
+   "sizeBytes": 1048576,
+   "labels": []
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f5"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Drive::File",
+   "id": "doc40"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "Drive::User",
+     "id": "u16"
+    }
+   },
+   "locked": true,
+   "sizeBytes": 52428800,
+   "labels": [
+    "confidential",
+    "public"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Drive::Folder",
+    "id": "f3"
+   }
+  ]
+ }
+]

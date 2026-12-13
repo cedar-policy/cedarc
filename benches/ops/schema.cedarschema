@@ -1,0 +1,32 @@
+// Exercises most VM instructions; used by tests/differential.rs.
+namespace App {
+  entity Group in [Group];
+  entity User in [Group] {
+    name: String,
+    age: Long,
+    tags_: Set<String>,
+    score: decimal,
+    ip: ipaddr,
+    joined: datetime,
+    ttl: duration,
+    manager?: User,
+    profile: { level: Long, nick?: String, flags: Set<Long> },
+  } tags String;
+  entity Doc in [Group] {
+    owner: User,
+    readers: Set<User>,
+    labels: Set<String>,
+    size: Long,
+    meta: { kind: String, nested: { x: Long } },
+  };
+  type Ctx = {
+    now: datetime,
+    src: ipaddr,
+    req: Set<String>,
+    n: Long,
+    opt?: String,
+    rec: { a: Long, b: String },
+  };
+  action read, write appliesTo { principal: [User], resource: [Doc], context: Ctx };
+  action "list" appliesTo { principal: [User, Group], resource: [Doc, Group], context: {} };
+}

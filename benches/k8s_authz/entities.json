@@ -1,0 +1,734 @@
+[
+ {
+  "uid": {
+   "type": "k8s::Group",
+   "id": "system:masters"
+  },
+  "attrs": {
+   "name": "system:masters"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Group",
+   "id": "system:authenticated"
+  },
+  "attrs": {
+   "name": "system:authenticated"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Group",
+   "id": "system:nodes"
+  },
+  "attrs": {
+   "name": "system:nodes"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Group",
+   "id": "viewers"
+  },
+  "attrs": {
+   "name": "viewers"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Group",
+   "id": "team-a-devs"
+  },
+  "attrs": {
+   "name": "team-a-devs"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Group",
+   "id": "team-b-devs"
+  },
+  "attrs": {
+   "name": "team-b-devs"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Group",
+   "id": "team-c-devs"
+  },
+  "attrs": {
+   "name": "team-c-devs"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Group",
+   "id": "deployers"
+  },
+  "attrs": {
+   "name": "deployers"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Group",
+   "id": "oncall"
+  },
+  "attrs": {
+   "name": "oncall"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Group",
+   "id": "platform"
+  },
+  "attrs": {
+   "name": "platform"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Group",
+   "id": "impersonators"
+  },
+  "attrs": {
+   "name": "impersonators"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::User",
+   "id": "alice"
+  },
+  "attrs": {
+   "name": "alice"
+  },
+  "parents": [
+   {
+    "type": "k8s::Group",
+    "id": "system:authenticated"
+   },
+   {
+    "type": "k8s::Group",
+    "id": "system:masters"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "k8s::User",
+   "id": "bob"
+  },
+  "attrs": {
+   "name": "bob",
+   "extra": [
+    {
+     "key": "department",
+     "values": [
+      "audit"
+     ]
+    }
+   ]
+  },
+  "parents": [
+   {
+    "type": "k8s::Group",
+    "id": "system:authenticated"
+   },
+   {
+    "type": "k8s::Group",
+    "id": "viewers"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "k8s::User",
+   "id": "carol"
+  },
+  "attrs": {
+   "name": "carol"
+  },
+  "parents": [
+   {
+    "type": "k8s::Group",
+    "id": "system:authenticated"
+   },
+   {
+    "type": "k8s::Group",
+    "id": "team-a-devs"
+   },
+   {
+    "type": "k8s::Group",
+    "id": "deployers"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "k8s::User",
+   "id": "dave"
+  },
+  "attrs": {
+   "name": "dave"
+  },
+  "parents": [
+   {
+    "type": "k8s::Group",
+    "id": "system:authenticated"
+   },
+   {
+    "type": "k8s::Group",
+    "id": "team-b-devs"
+   },
+   {
+    "type": "k8s::Group",
+    "id": "oncall"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "k8s::User",
+   "id": "erin"
+  },
+  "attrs": {
+   "name": "erin"
+  },
+  "parents": [
+   {
+    "type": "k8s::Group",
+    "id": "system:authenticated"
+   },
+   {
+    "type": "k8s::Group",
+    "id": "team-c-devs"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "k8s::User",
+   "id": "frank"
+  },
+  "attrs": {
+   "name": "frank"
+  },
+  "parents": [
+   {
+    "type": "k8s::Group",
+    "id": "system:authenticated"
+   },
+   {
+    "type": "k8s::Group",
+    "id": "platform"
+   },
+   {
+    "type": "k8s::Group",
+    "id": "impersonators"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "k8s::User",
+   "id": "grace"
+  },
+  "attrs": {
+   "name": "grace",
+   "extra": [
+    {
+     "key": "break-glass",
+     "values": [
+      "expired"
+     ]
+    }
+   ]
+  },
+  "parents": [
+   {
+    "type": "k8s::Group",
+    "id": "system:authenticated"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "k8s::User",
+   "id": "system:anonymous"
+  },
+  "attrs": {
+   "name": "system:anonymous"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::ServiceAccount",
+   "id": "team-a:builder"
+  },
+  "attrs": {
+   "name": "builder",
+   "namespace": "team-a"
+  },
+  "parents": [
+   {
+    "type": "k8s::Group",
+    "id": "system:authenticated"
+   },
+   {
+    "type": "k8s::Group",
+    "id": "deployers"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "k8s::ServiceAccount",
+   "id": "monitoring:prometheus"
+  },
+  "attrs": {
+   "name": "prometheus",
+   "namespace": "monitoring"
+  },
+  "parents": [
+   {
+    "type": "k8s::Group",
+    "id": "system:authenticated"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "k8s::ServiceAccount",
+   "id": "kube-system:coredns"
+  },
+  "attrs": {
+   "name": "coredns",
+   "namespace": "kube-system"
+  },
+  "parents": [
+   {
+    "type": "k8s::Group",
+    "id": "system:authenticated"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "k8s::ServiceAccount",
+   "id": "ci-runner:default"
+  },
+  "attrs": {
+   "name": "default",
+   "namespace": "ci-runner"
+  },
+  "parents": [
+   {
+    "type": "k8s::Group",
+    "id": "system:authenticated"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "k8s::ServiceAccount",
+   "id": "team-b:app"
+  },
+  "attrs": {
+   "name": "app",
+   "namespace": "team-b"
+  },
+  "parents": [
+   {
+    "type": "k8s::Group",
+    "id": "system:authenticated"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "k8s::Node",
+   "id": "node-1"
+  },
+  "attrs": {
+   "name": "node-1"
+  },
+  "parents": [
+   {
+    "type": "k8s::Group",
+    "id": "system:authenticated"
+   },
+   {
+    "type": "k8s::Group",
+    "id": "system:nodes"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "k8s::Node",
+   "id": "node-2"
+  },
+  "attrs": {
+   "name": "node-2"
+  },
+  "parents": [
+   {
+    "type": "k8s::Group",
+    "id": "system:authenticated"
+   },
+   {
+    "type": "k8s::Group",
+    "id": "system:nodes"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "k8s::Node",
+   "id": "node-3"
+  },
+  "attrs": {
+   "name": "node-3"
+  },
+  "parents": [
+   {
+    "type": "k8s::Group",
+    "id": "system:authenticated"
+   },
+   {
+    "type": "k8s::Group",
+    "id": "system:nodes"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/api/v1/namespaces/team-a/pods"
+  },
+  "attrs": {
+   "apiGroup": "",
+   "resource": "pods",
+   "namespace": "team-a"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/api/v1/namespaces/team-a/pods/web-1/log"
+  },
+  "attrs": {
+   "apiGroup": "",
+   "resource": "pods",
+   "namespace": "team-a",
+   "name": "web-1",
+   "subresource": "log"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/api/v1/namespaces/team-a/pods/web-1/exec"
+  },
+  "attrs": {
+   "apiGroup": "",
+   "resource": "pods",
+   "namespace": "team-a",
+   "name": "web-1",
+   "subresource": "exec"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/api/v1/namespaces/team-a/secrets"
+  },
+  "attrs": {
+   "apiGroup": "",
+   "resource": "secrets",
+   "namespace": "team-a"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/api/v1/namespaces/kube-system/secrets"
+  },
+  "attrs": {
+   "apiGroup": "",
+   "resource": "secrets",
+   "namespace": "kube-system"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/api/v1/namespaces/kube-system/configmaps"
+  },
+  "attrs": {
+   "apiGroup": "",
+   "resource": "configmaps",
+   "namespace": "kube-system"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/api/v1/namespaces/team-b/configmaps"
+  },
+  "attrs": {
+   "apiGroup": "",
+   "resource": "configmaps",
+   "namespace": "team-b"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/api/v1/namespaces/monitoring/configmaps"
+  },
+  "attrs": {
+   "apiGroup": "",
+   "resource": "configmaps",
+   "namespace": "monitoring"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/apis/apps/namespaces/team-b/deployments"
+  },
+  "attrs": {
+   "apiGroup": "apps",
+   "resource": "deployments",
+   "namespace": "team-b"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/apis/apps/namespaces/kube-system/deployments"
+  },
+  "attrs": {
+   "apiGroup": "apps",
+   "resource": "deployments",
+   "namespace": "kube-system"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/apis/apps/namespaces/team-a-staging/statefulsets"
+  },
+  "attrs": {
+   "apiGroup": "apps",
+   "resource": "statefulsets",
+   "namespace": "team-a-staging"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/api/v1/nodes"
+  },
+  "attrs": {
+   "apiGroup": "",
+   "resource": "nodes"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/api/v1/nodes/node-1/status"
+  },
+  "attrs": {
+   "apiGroup": "",
+   "resource": "nodes",
+   "name": "node-1",
+   "subresource": "status"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/api/v1/namespaces/team-c"
+  },
+  "attrs": {
+   "apiGroup": "",
+   "resource": "namespaces",
+   "name": "team-c"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/apis/rbac.authorization.k8s.io/namespaces/team-a/rolebindings"
+  },
+  "attrs": {
+   "apiGroup": "rbac.authorization.k8s.io",
+   "resource": "rolebindings",
+   "namespace": "team-a"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/api/v1/namespaces/team-c/pods?team=team-c"
+  },
+  "attrs": {
+   "apiGroup": "",
+   "resource": "pods",
+   "namespace": "team-c",
+   "labelSelector": [
+    {
+     "key": "team",
+     "operator": "=",
+     "values": [
+      "team-c"
+     ]
+    }
+   ]
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/api/v1/namespaces/team-c/pods"
+  },
+  "attrs": {
+   "apiGroup": "",
+   "resource": "pods",
+   "namespace": "team-c"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/apis/widgets.platform.example.com/namespaces/team-b/widgets"
+  },
+  "attrs": {
+   "apiGroup": "widgets.platform.example.com",
+   "resource": "widgets",
+   "namespace": "team-b"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/api/v1/namespaces/monitoring/services"
+  },
+  "attrs": {
+   "apiGroup": "",
+   "resource": "services",
+   "namespace": "monitoring"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::Resource",
+   "id": "/apis/coordination.k8s.io/namespaces/kube-node-lease/leases/node-2"
+  },
+  "attrs": {
+   "apiGroup": "coordination.k8s.io",
+   "resource": "leases",
+   "namespace": "kube-node-lease",
+   "name": "node-2"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::NonResourceURL",
+   "id": "/healthz"
+  },
+  "attrs": {
+   "path": "/healthz"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::NonResourceURL",
+   "id": "/healthz/etcd"
+  },
+  "attrs": {
+   "path": "/healthz/etcd"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::NonResourceURL",
+   "id": "/livez"
+  },
+  "attrs": {
+   "path": "/livez"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::NonResourceURL",
+   "id": "/metrics"
+  },
+  "attrs": {
+   "path": "/metrics"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::NonResourceURL",
+   "id": "/version"
+  },
+  "attrs": {
+   "path": "/version"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "k8s::NonResourceURL",
+   "id": "/debug/pprof/heap"
+  },
+  "attrs": {
+   "path": "/debug/pprof/heap"
+  },
+  "parents": []
+ }
+]

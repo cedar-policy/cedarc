@@ -1,0 +1,4 @@
+entity Group;
+entity User in [Group];
+entity Doc;
+action read appliesTo { principal: [User], resource: [Doc] };

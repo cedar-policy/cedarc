@@ -1,0 +1,10 @@
+entity Group;
+entity User in [Group] { department: String, jobLevel: Long };
+entity Album in [Album];
+entity Photo in [Album] { owner: User, private: Bool, tags: Set<String> };
+
+action view, edit appliesTo {
+  principal: [User],
+  resource: [Photo],
+  context: { authenticated: Bool, source_ip: ipaddr }
+};

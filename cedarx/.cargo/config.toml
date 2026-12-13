@@ -1,0 +1,12 @@
+# Code placement. The interpreter loop of `cedarx_kernel::exec::exec_prog` is one large
+# function, and its speed depends on where LLVM puts the code of each instruction: moving
+# unrelated code changed the benchmarks of the biggest cases by up to 13% in either
+# direction (BYTECODE_DESIGN.md section 9). Aligning every function to 64 bytes and every
+# block that is not reached by a fall-through to 32 bytes makes the times vary by at
+# most 2% with unrelated changes. This does not change what the compiler may do with the
+# program, only where the code goes, and a build without it is correct.
+[build]
+rustflags = [
+  "-C", "llvm-args=-align-all-nofallthru-blocks=5",
+  "-C", "llvm-args=-align-all-functions=6",
+]

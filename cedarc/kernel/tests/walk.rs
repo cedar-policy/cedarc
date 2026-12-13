@@ -1,0 +1,310 @@
+/*
+ * Copyright Cedar Contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+//! `atype_all` on the constructors beyond literals, variables and `getAttr` (`||`, unary and binary applications, `has`,
+//! the `has` chain, sets, records, calls), in two environments: in `e1` the context has an
+//! optional record `a` with an optional `b`; in `e2` the context is empty.
+
+use cedarc_kernel::eq::*;
+use cedarc_kernel::types::*;
+use cedarc_kernel::walk::*;
+use std::rc::Rc;
+
+fn s(x: &str) -> Vec<u8> {
+    x.as_bytes().to_vec()
+}
+
+fn name(id: &str) -> Name {
+    Name {
+        id: s(id),
+        path: Vec::new(),
+    }
+}
+
+fn uid(ty: &str, eid: &str) -> Uid {
+    Uid {
+        ty: name(ty),
+        eid: s(eid),
+    }
+}
+
+fn field(a: &str, required: bool, ty: CedarType) -> Field {
+    Field {
+        attr: s(a),
+        required,
+        ty,
+    }
+}
+
+fn env(ctx: Vec<Field>) -> Env {
+    let user = StdEntry {
+        ancestors: Vec::new(),
+        attrs: Vec::new(),
+        tags: None,
+    };
+    Env {
+        ets: Rc::new(vec![EtsEntry {
+            ty: name("User"),
+            entry: Entry::Standard(user),
+        }]),
+        acts: Rc::new(vec![ActsEntry {
+            uid: uid("Action", "r"),
+            entry: ActEntry {
+                applies_to_principal: vec![name("User")],
+                applies_to_resource: vec![name("User")],
+                ancestors: Vec::new(),
+                context: Vec::new(),
+            },
+        }]),
+        reqty: Rc::new(RequestType {
+            principal: name("User"),
+            action: uid("Action", "r"),
+            resource: name("User"),
+            context: Rc::new(ctx),
+        }),
+    }
+}
+
+fn envs() -> Vec<Env> {
+    let a = CedarType::Record(Rc::new(vec![field("b", false, CedarType::Int)]));
+    vec![env(vec![field("a", false, a)]), env(Vec::new())]
+}
+
+fn cl(x: &Expr) -> Expr {
+    cedarc_kernel::clone::clone_expr(x)
+}
+
+fn live(x: &Expr) -> Vec<In> {
+    vec![In::Live(cl(x), Vec::new()), In::Live(cl(x), Vec::new())]
+}
+
+fn int(i: i64) -> Expr {
+    Expr::Lit(Prim::Int(i))
+}
+
+fn str_(x: &str) -> Expr {
+    Expr::Lit(Prim::Str(s(x)))
+}
+
+fn bool_(b: bool) -> Expr {
+    Expr::Lit(Prim::Bool(b))
+}
+
+fn ctx() -> Expr {
+    Expr::Var(Var::Context)
+}
+
+fn run(x: &Expr) -> (MTypedExpr, Vec<Out>) {
+    let e = envs();
+    atype_all(cl(x), &e, &live(x))
+}
+
+fn ty_of(o: &Out) -> Option<CedarType> {
+    match o {
+        Out::Typed(sl, _, _) => Some(cedarc_kernel::clone::clone_cty(&sl.ty)),
+        _ => None,
+    }
+}
+
+fn has_ty(o: &Out, t: &CedarType) -> bool {
+    match ty_of(o) {
+        Some(u) => cty_eq(&u, t),
+        None => false,
+    }
+}
+
+fn is_err(o: &Out) -> bool {
+    matches!(o, Out::Error)
+}
+
+fn ann_typed(a: &Ann) -> bool {
+    matches!(a, Ann::Typed(_))
+}
+
+#[test]
+fn or_unary_binary() {
+    // `true || 1`: the right operand is dead in both environments (`ttIn`).
+    let x = Expr::Or(Rc::new(bool_(true)), Rc::new(int(1)));
+    let (m, rs) = run(&x);
+    assert!(
+        has_ty(&rs[0], &CedarType::Bool(BoolType::TT))
+            && has_ty(&rs[1], &CedarType::Bool(BoolType::TT))
+    );
+    match &m {
+        MTypedExpr::Or(_, b, anns) => {
+            assert_eq!(anns.len(), 2);
+            match &**b {
+                MTypedExpr::Lit(_, banns) => assert!(banns.iter().all(|a| matches!(a, Ann::Dead))),
+                _ => panic!(),
+            }
+        }
+        _ => panic!(),
+    }
+    // `false || 1`: an error (the right operand is not a boolean).
+    let (_, rs) = run(&Expr::Or(Rc::new(bool_(false)), Rc::new(int(1))));
+    assert!(is_err(&rs[0]) && is_err(&rs[1]));
+    // `!false` is `tt`; `-"a"` is an error.
+    let (_, rs) = run(&Expr::UnaryApp(UnaryOp::Not, Rc::new(bool_(false))));
+    assert!(has_ty(&rs[0], &CedarType::Bool(BoolType::TT)));
+    let (_, rs) = run(&Expr::UnaryApp(UnaryOp::Neg, Rc::new(str_("a"))));
+    assert!(is_err(&rs[0]));
+    // `1 == 1` is `tt` (two equal literals), `1 + 2` is `int`, `1 + "a"` an error.
+    let (m, rs) = run(&Expr::BinaryApp(
+        BinaryOp::Eq,
+        Rc::new(int(1)),
+        Rc::new(int(1)),
+    ));
+    assert!(has_ty(&rs[1], &CedarType::Bool(BoolType::TT)));
+    assert!(matches!(m, MTypedExpr::BinaryApp(BinaryOp::Eq, _, _, _)));
+    let (_, rs) = run(&Expr::BinaryApp(
+        BinaryOp::Add,
+        Rc::new(int(1)),
+        Rc::new(int(2)),
+    ));
+    assert!(has_ty(&rs[0], &CedarType::Int));
+    let (_, rs) = run(&Expr::BinaryApp(
+        BinaryOp::Add,
+        Rc::new(int(1)),
+        Rc::new(str_("a")),
+    ));
+    assert!(is_err(&rs[0]));
+}
+
+#[test]
+fn has_attr_per_environment() {
+    // `context has a`: `anyBool` where `a` is optional, `ff` where the context has no `a`.
+    let (_, rs) = run(&Expr::HasAttr(Rc::new(ctx()), s("a")));
+    assert!(has_ty(&rs[0], &CedarType::Bool(BoolType::AnyBool)));
+    assert!(has_ty(&rs[1], &CedarType::Bool(BoolType::FF)));
+    // `context has a.b`: the same split.
+    let x = Expr::ExtHasAttr(Rc::new(ctx()), s("a"), vec![s("b")]);
+    let (m, rs) = run(&x);
+    assert!(has_ty(&rs[0], &CedarType::Bool(BoolType::AnyBool)));
+    assert!(has_ty(&rs[1], &CedarType::Bool(BoolType::FF)));
+    assert!(matches!(m, MTypedExpr::ExtHasAttr(_, _, _, _)));
+    // `context has a && context.a has b`: in `e2` the right operand is dead.
+    let a = Expr::GetAttr(Rc::new(ctx()), s("a"));
+    let x = Expr::And(
+        Rc::new(Expr::HasAttr(Rc::new(ctx()), s("a"))),
+        Rc::new(Expr::HasAttr(Rc::new(a), s("b"))),
+    );
+    let (m, rs) = run(&x);
+    assert!(has_ty(&rs[0], &CedarType::Bool(BoolType::AnyBool)));
+    assert!(has_ty(&rs[1], &CedarType::Bool(BoolType::FF)));
+    match &m {
+        MTypedExpr::And(_, b, _) => match &**b {
+            MTypedExpr::HasAttr(_, _, banns) => {
+                assert!(ann_typed(&banns[0]));
+                assert!(matches!(banns[1], Ann::Dead));
+            }
+            _ => panic!(),
+        },
+        _ => panic!(),
+    }
+}
+
+#[test]
+fn sets_records_calls() {
+    let set_int = CedarType::Set(Box::new(CedarType::Int));
+    let (m, rs) = run(&Expr::Set(vec![int(1), int(2), int(3)]));
+    assert!(has_ty(&rs[0], &set_int) && has_ty(&rs[1], &set_int));
+    match &m {
+        MTypedExpr::Set(ms, anns) => {
+            assert_eq!(ms.len(), 3);
+            assert_eq!(anns.len(), 2);
+            assert!(ms.iter().all(|k| match k {
+                MTypedExpr::Lit(_, a) => a.len() == 2 && a.iter().all(ann_typed),
+                _ => false,
+            }));
+        }
+        _ => panic!(),
+    }
+    // No least upper bound, the empty set, and an element that is an error.
+    assert!(is_err(&run(&Expr::Set(vec![int(1), str_("a")])).1[0]));
+    assert!(is_err(&run(&Expr::Set(Vec::new())).1[0]));
+    let bad = Expr::UnaryApp(UnaryOp::Neg, Rc::new(str_("a")));
+    assert!(is_err(&run(&Expr::Set(vec![int(1), bad])).1[1]));
+    // A record literal: the record type is sorted by attribute.
+    let x = Expr::Record(vec![(s("b"), int(1)), (s("a"), str_("x"))]);
+    let (m, rs) = run(&x);
+    let rty = CedarType::Record(Rc::new(vec![
+        field("a", true, CedarType::Str),
+        field("b", true, CedarType::Int),
+    ]));
+    assert!(has_ty(&rs[0], &rty) && has_ty(&rs[1], &rty));
+    match (&m, &rs[0]) {
+        (MTypedExpr::Record(ms, _), Out::Typed(_, Expr::Record(es), _)) => {
+            assert!(bytes_eq(&ms[0].0, &s("b")) && bytes_eq(&ms[1].0, &s("a")));
+            assert!(bytes_eq(&es[0].0, &s("b")));
+        }
+        _ => panic!(),
+    }
+    let (_, rs) = run(&Expr::Record(Vec::new()));
+    assert!(has_ty(&rs[0], &CedarType::Record(Rc::new(Vec::new()))));
+    // Calls: `decimal("1.0") < decimal("2.0")`, a constructor that does not parse, and a
+    // method on the wrong argument type.
+    let dec = |v: &str| Expr::Call(ExtFun::Decimal, vec![str_(v)]);
+    let (m, rs) = run(&Expr::Call(ExtFun::LessThan, vec![dec("1.0"), dec("2.0")]));
+    assert!(has_ty(&rs[0], &CedarType::Bool(BoolType::AnyBool)));
+    match &m {
+        MTypedExpr::Call(ExtFun::LessThan, ms, _) => assert_eq!(ms.len(), 2),
+        _ => panic!(),
+    }
+    match &rs[1] {
+        Out::Typed(sl, _, _) => assert!(sl.safe),
+        _ => panic!(),
+    }
+    assert!(is_err(&run(&dec("x")).1[0]));
+    assert!(is_err(
+        &run(&Expr::Call(ExtFun::IsIpv4, vec![dec("1.0")])).1[0]
+    ));
+}
+
+#[test]
+fn dead_environment() {
+    let e = envs();
+    let x = Expr::Set(vec![
+        Expr::Record(vec![(s("a"), int(1))]),
+        Expr::Record(vec![(s("a"), int(2))]),
+    ]);
+    let sts = vec![In::Live(cl(&x), Vec::new()), In::Dead];
+    let (m, rs) = atype_all(cl(&x), &e, &sts);
+    assert!(matches!(rs[1], Out::Dead));
+    assert!(has_ty(
+        &rs[0],
+        &CedarType::Set(Box::new(CedarType::Record(Rc::new(vec![field(
+            "a",
+            true,
+            CedarType::Int
+        )]))))
+    ));
+    match &m {
+        MTypedExpr::Set(ms, anns) => {
+            assert!(matches!(anns[1], Ann::Dead));
+            match &ms[1] {
+                MTypedExpr::Record(fs, a) => {
+                    assert!(matches!(a[1], Ann::Dead) && ann_typed(&a[0]));
+                    match &fs[0].1 {
+                        MTypedExpr::Lit(_, la) => assert!(matches!(la[1], Ann::Dead)),
+                        _ => panic!(),
+                    }
+                }
+                _ => panic!(),
+            }
+        }
+        _ => panic!(),
+    }
+}

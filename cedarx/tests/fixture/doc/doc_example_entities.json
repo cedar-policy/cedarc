@@ -1,0 +1,21 @@
+[
+  { "uid": { "type": "Group", "id": "friends" }, "attrs": {}, "parents": [] },
+  { "uid": { "type": "User", "id": "alice" },
+    "attrs": { "department": "design", "jobLevel": 3 }, "parents": [] },
+  { "uid": { "type": "User", "id": "bob" },
+    "attrs": { "department": "sales", "jobLevel": 2 },
+    "parents": [{ "type": "Group", "id": "friends" }] },
+  { "uid": { "type": "User", "id": "carol" },
+    "attrs": { "department": "engineering", "jobLevel": 7 }, "parents": [] },
+  { "uid": { "type": "Album", "id": "vacation" }, "attrs": {}, "parents": [] },
+  { "uid": { "type": "Album", "id": "trip2024" }, "attrs": {},
+    "parents": [{ "type": "Album", "id": "vacation" }] },
+  { "uid": { "type": "Photo", "id": "beach.jpg" },
+    "attrs": { "owner": { "__entity": { "type": "User", "id": "alice" } },
+               "private": false, "tags": ["holiday"] },
+    "parents": [{ "type": "Album", "id": "trip2024" }] },
+  { "uid": { "type": "Photo", "id": "whiteboard.jpg" },
+    "attrs": { "owner": { "__entity": { "type": "User", "id": "alice" } },
+               "private": true, "tags": ["work"] },
+    "parents": [] }
+]

@@ -1,0 +1,130 @@
+/*
+ * Copyright Cedar Contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+//! Reading the artifact written by `cedarc` (`spec/CedarxSpec/Exec/Wire.lean`).
+//!
+//! ```text
+//! artifact := "CEPA" metadata
+//!             [u32 npolicies] npolicies × policy
+//!             u8 kind prog                                        -- kind: 0 full, 1 decision
+//! metadata := [u32 version = 1] [32 bytes hash] [32 bytes schema id] str payload
+//!             [u32 nsections] nsections × ([u32 id] [u32 len][len bytes])
+//! policy   := str id, u8 effect                                   -- 0 permit, 1 forbid
+//! prog     := [u32 nres] [u32 arenaLen][arenaLen bytes] [u32 ninstrs] ninstrs × instr
+//! ```
+//!
+//! The full program leaves the status of policy `i` in result slot `i`
+//! (`nres = npolicies`); the decision program leaves the decision in its one
+//! slot (`nres = 1`).
+//!
+//! A set with templates has one section, the links section (id
+//! `0x8000_0001`, critical; layout in `cedarx_kernel::artifact`): the
+//! templates' blocks, the links and, on the decision kind, the program of the
+//! static forbids. The policy table then lists the static policies and then
+//! the links, and the full program has one result slot per static policy.
+//! The kernel decodes it (`cedarx_kernel::decode_policy_set`); this module
+//! maps the kernel's errors to [`LoadError`]s.
+
+use std::fmt;
+
+use cedarx_kernel::ArtifactError;
+
+use crate::program::load_error;
+
+/// Why an artifact or a compiled schema was rejected, or why loaded sets do not fit together.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum LoadError {
+    /// The bytes are not a valid artifact or compiled schema.
+    Decode {
+        /// The byte of the input where the problem was found.
+        offset: usize,
+        /// What is wrong at that byte.
+        msg: String,
+    },
+    /// The bytes decode, but do not fit the schema, the kind or the other sets they are
+    /// loaded with.
+    Mismatch(String),
+}
+
+impl LoadError {
+    pub(crate) fn decode(offset: usize, msg: impl Into<String>) -> Self {
+        LoadError::Decode {
+            offset,
+            msg: msg.into(),
+        }
+    }
+
+    pub(crate) fn mismatch(msg: impl Into<String>) -> Self {
+        LoadError::Mismatch(msg.into())
+    }
+
+    /// The message without the byte offset.
+    pub fn message(&self) -> &str {
+        match self {
+            LoadError::Decode { msg, .. } | LoadError::Mismatch(msg) => msg,
+        }
+    }
+
+    /// The byte of the input where the problem was found, for a [`LoadError::Decode`].
+    pub fn offset(&self) -> Option<usize> {
+        match self {
+            LoadError::Decode { offset, .. } => Some(*offset),
+            LoadError::Mismatch(_) => None,
+        }
+    }
+}
+
+impl fmt::Display for LoadError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            LoadError::Decode { offset, msg } => write!(f, "artifact byte {offset}: {msg}"),
+            LoadError::Mismatch(msg) => f.write_str(msg),
+        }
+    }
+}
+
+impl std::error::Error for LoadError {}
+
+/// The artifact offset and message of a kernel artifact error.
+pub(crate) fn artifact_error(e: ArtifactError) -> LoadError {
+    let (offset, msg) = match e {
+        ArtifactError::Decode(e) => return load_error(e),
+        ArtifactError::Magic => (4, "not a cedarc artifact".to_string()),
+        ArtifactError::Version(o, v) => (
+            o,
+            format!(
+                "artifact version {v}, expected {} to {}",
+                cedarx_kernel::artifact::ARTIFACT_MIN_VERSION,
+                cedarx_kernel::artifact::ARTIFACT_VERSION
+            ),
+        ),
+        ArtifactError::SectionOrder(o, id) => (
+            o,
+            format!("section {id}: section ids start at 1 and increase"),
+        ),
+        ArtifactError::Critical(o, id) => (
+            o,
+            format!("section {id:#x} is marked critical and is not known to this version"),
+        ),
+        ArtifactError::Effect(o, e) => (o, format!("bad effect {e}")),
+        ArtifactError::Kind(o, k) => (o, format!("bad program kind {k}")),
+        ArtifactError::Slots(o, n) => (o, format!("program with {n} result slots")),
+        ArtifactError::Links(o) => (o, "malformed links section".to_string()),
+        ArtifactError::Trailing(o) => (o, "trailing bytes".to_string()),
+    };
+    LoadError::decode(offset, msg)
+}

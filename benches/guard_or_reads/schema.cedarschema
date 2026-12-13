@@ -1,0 +1,9 @@
+// Users in teams, documents with an owner, a classification and tags. The request context
+// has the address, a flag, a region and an hour: the cheap checks that cannot fail.
+entity Team;
+entity User in [Team] { role?: String, clearance: Long, team: Team };
+entity Doc { owner: User, classification: { level: Long }, tags: Set<String> };
+action view appliesTo {
+  principal: [User], resource: [Doc],
+  context: { sourceIp: ipaddr, mfa: Bool, region: String, hour: Long },
+};

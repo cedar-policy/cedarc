@@ -1,0 +1,31 @@
+[package]
+name = "cedarx-wasm"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "WebAssembly bindings of cedarx and cedarc for the browser demo (unverified 32-bit build: see cedarc-wasm)"
+license = "Apache-2.0"
+repository = "https://github.com/cedar-policy/cedarc"
+
+# Own workspace, like `cedarc` and `cedarx`.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# One module for the page: the functions of `cedarc-wasm` are re-exported, so that
+# cedar-policy is linked once. `unverified-32bit` lifts the 64-bit `usize` assumption of the
+# verified kernels, which the Lean proofs make; the proofs do not cover this build.
+cedarc-wasm = { path = "../../cedarc/wasm" }
+cedarx = { path = "..", features = ["cedar", "internals", "unverified-32bit"] }
+cedar-policy = { version = "=4.15.0", features = ["protobufs"] }
+serde = { version = "1", features = ["derive"] }
+serde-wasm-bindgen = "0.6"
+serde_json = "1"
+wasm-bindgen = "0.2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1

@@ -1,0 +1,7 @@
+{
+ "action": "SaaS::Action::\"payInvoice\"",
+ "context": {
+  "features": [],
+  "sourceApp": "legacy"
+ }
+}

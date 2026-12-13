@@ -1,0 +1,9 @@
+{
+ "action": "SaaS::Action::\"deleteDocument\"",
+ "context": {
+  "features": [
+   "project-sharing"
+  ],
+  "sourceApp": "web"
+ }
+}

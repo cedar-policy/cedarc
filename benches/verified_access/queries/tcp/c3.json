@@ -1,0 +1,36 @@
+{
+ "action": "VA::Action::\"tcp\"",
+ "context": {
+  "identity": {
+   "user": {
+    "email": "cy@example.com",
+    "email_verified": true,
+    "sub": "cy"
+   },
+   "groups": [
+    "employees",
+    "eng"
+   ],
+   "mfa": false,
+   "auth_age_s": 600
+  },
+  "device": {
+   "risk": "LOW",
+   "managed": false,
+   "os": {
+    "family": "macos",
+    "version": 14
+   },
+   "score": 90
+  },
+  "tcp_flow": {
+   "client_ip": {
+    "__extn": {
+     "fn": "ip",
+     "arg": "198.51.100.7"
+    }
+   },
+   "destination_port": 22
+  }
+ }
+}

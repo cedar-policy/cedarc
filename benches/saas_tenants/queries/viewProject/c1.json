@@ -1,0 +1,9 @@
+{
+ "action": "SaaS::Action::\"viewProject\"",
+ "context": {
+  "features": [
+   "project-sharing"
+  ],
+  "sourceApp": "web"
+ }
+}

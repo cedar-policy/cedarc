@@ -1,0 +1,71 @@
+[
+ {
+  "uid": {
+   "type": "User",
+   "id": "alice"
+  },
+  "attrs": {},
+  "parents": [
+   {
+    "type": "Group",
+    "id": "g1"
+   },
+   {
+    "type": "Group",
+    "id": "g2"
+   },
+   {
+    "type": "Group",
+    "id": "g3"
+   },
+   {
+    "type": "Group",
+    "id": "g4"
+   },
+   {
+    "type": "Group",
+    "id": "admins"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Group",
+   "id": "g1"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Group",
+   "id": "g2"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Group",
+   "id": "g3"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Group",
+   "id": "g4"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Group",
+   "id": "admins"
+  },
+  "attrs": {},
+  "parents": []
+ }
+]

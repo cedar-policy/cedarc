@@ -1,0 +1,710 @@
+{
+  "about": "Cases of the cedarz example catalog; the format is in README.md.",
+  "unlisted_entities": "absent",
+  "cases": [
+    {
+      "name": "concrete-view",
+      "about": "Nothing unknown: one leaf, with guard true, and the results of the concrete run.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      }
+    },
+    {
+      "name": "concrete-guest",
+      "about": "Nothing unknown; no-guests forbids guest-7.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "guest-7",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      }
+    },
+    {
+      "name": "context-mfa",
+      "about": "bob may delete d1 with MFA (level - 1 > 0), not without (level > 4 is false): the decision is the MFA flag. The full program merges the two paths; its guard `?{context.mfa} || ?{context.mfa} == false` is not reduced to true, as the VM does not know that ?{context.mfa} is a boolean.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "bob",
+        "action": "Action::\"delete\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}},
+        "knowledge": {"context": {"mfa": "present"}}
+      },
+      "instance": {
+        "context.mfa": true
+      }
+    },
+    {
+      "name": "context-mfa-and-level",
+      "about": "As context-mfa, with bob's level unknown too: the if-then-else of mfa-delete stays in the guard.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "bob",
+        "action": "Action::\"delete\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}},
+        "knowledge": {"context": {"mfa": "present"}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "User", "id": "bob"},
+          "attrs": {"name": "bob", "age": 45, "roles": ["admin", "editor"], "address": {"city": "Lyon", "zip": "69001"}},
+          "parents": [],
+          "tags": {},
+          "knowledge": {"attrs": {"manager": "absent", "level": "present"}, "unstated": {"tags": "absent"}}
+        }
+      ],
+      "instance": {
+        "context.mfa": true
+      }
+    },
+    {
+      "name": "attr-roles-all",
+      "about": "bob deletes d1 with unknown roles: mfa-delete tests containsAll([\"admin\"]) on them.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "bob",
+        "action": "Action::\"delete\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "User", "id": "bob"},
+          "attrs": {"name": "bob", "age": 45, "level": 4, "address": {"city": "Lyon", "zip": "69001"}},
+          "parents": [],
+          "tags": {},
+          "knowledge": {"attrs": {"manager": "absent", "roles": "present"}, "unstated": {"tags": "absent"}}
+        }
+      ]
+    },
+    {
+      "name": "context-unknown",
+      "about": "The request gives neither a context nor knowledge of it, so the whole context is unknown. alice owns d1, so only the forbids that read the context (blocked, risk) can deny. The VM does not use the schema, so ?{context} may also be an entity or a record without the field: each read of it may raise EntityDoesNotExist or AttrDoesNotExist.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1"
+      },
+      "instance": {
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      }
+    },
+    {
+      "name": "context-partial",
+      "about": "The context states mfa and tries only. The schema requires amount, labels, now and src_ip, so they are present with unknown values; device is optional, so the context is an open record that may have it.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"mfa": true, "tries": 0}
+      },
+      "instance": {
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      }
+    },
+    {
+      "name": "context-labels",
+      "about": "The labels are an unknown set: isEmpty and contains on it.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "device": {"os": "linux", "version": 4}},
+        "knowledge": {"context": {"labels": "present"}}
+      },
+      "instance": {
+        "context.labels": []
+      }
+    },
+    {
+      "name": "context-tries",
+      "about": "The number of tries is unknown: blocked (unary minus, with an overflow error) and risk (multiplication, with an overflow error) depend on it.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "labels": [], "device": {"os": "linux", "version": 4}},
+        "knowledge": {"context": {"tries": "present"}}
+      },
+      "instance": {
+        "context.tries": 0
+      }
+    },
+    {
+      "name": "datetime-now",
+      "about": "bob deletes d1 at an unknown time: office-hours reads durationSince, toDays, toTime and toDate of it.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "bob",
+        "action": "Action::\"delete\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"mfa": true, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}},
+        "knowledge": {"context": {"now": "present"}}
+      },
+      "instance": {
+        "context.now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}
+      }
+    },
+    {
+      "name": "duration-ttl",
+      "about": "alice edits d1 with an unknown ttl: not-expired reads offset, toHours, toMinutes and toSeconds of it. alice owns d1, so the decision is that forbid.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"edit\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "Doc", "id": "d1"},
+          "attrs": {"owner": {"type": "User", "id": "alice"}, "readers": [{"type": "User", "id": "bob"}], "classification": "public", "price": {"fn": "decimal", "arg": "25.00"}, "created": {"fn": "datetime", "arg": "2026-11-01T00:00:00Z"}},
+          "parents": [],
+          "knowledge": {"attrs": {"ttl": "present"}}
+        }
+      ]
+    },
+    {
+      "name": "decimal-amount-price",
+      "about": "carol views d1: only budget can permit, and it compares the unknown amount and price with the four decimal operators.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "carol",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}},
+        "knowledge": {"context": {"amount": "present"}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "Doc", "id": "d1"},
+          "attrs": {"owner": {"type": "User", "id": "alice"}, "readers": [{"type": "User", "id": "bob"}], "classification": "public", "created": {"fn": "datetime", "arg": "2026-11-01T00:00:00Z"}, "ttl": {"fn": "duration", "arg": "30d"}},
+          "parents": [],
+          "knowledge": {"attrs": {"price": "present"}}
+        }
+      ],
+      "instance": {
+        "context.amount": {"fn": "decimal", "arg": "50.00"}
+      }
+    },
+    {
+      "name": "ip-source",
+      "about": "carol connects to h1 from an unknown address: isInRange and isLoopback of it.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "carol",
+        "action": "Action::\"connect\"",
+        "resource_type": "Host",
+        "resource_eid": "h1",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}},
+        "knowledge": {"context": {"src_ip": "present"}}
+      },
+      "instance": {
+        "context.src_ip": {"fn": "ip", "arg": "10.0.0.7"}
+      }
+    },
+    {
+      "name": "ip-host",
+      "about": "carol connects to h2, whose address is unknown: isMulticast, isIpv4 and isIpv6 of it.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "carol",
+        "action": "Action::\"connect\"",
+        "resource_type": "Host",
+        "resource_eid": "h2",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "Host", "id": "h2"},
+          "attrs": {},
+          "parents": [],
+          "knowledge": {"attrs": {"addr": "present"}}
+        }
+      ]
+    },
+    {
+      "name": "device-version",
+      "about": "alice connects to h2 (multicast, so intranet does not apply) with an unknown device version, stated as knowledge nested in the device record: linux compares a record built at run time.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"connect\"",
+        "resource_type": "Host",
+        "resource_eid": "h2",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux"}},
+        "knowledge": {"context": {"device": {"version": "present"}}}
+      },
+      "instance": {
+        "context.device.version": 4
+      }
+    },
+    {
+      "name": "device-present",
+      "about": "As device-version, with the whole device present and unknown. On the branch where `?{context.device} == {os: \"linux\", version: 4}` holds, the VM rewrites ?{context.device} to that literal (§6, stage 1), so `context.device.version * 2 + 1 > 7` folds to true.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"connect\"",
+        "resource_type": "Host",
+        "resource_eid": "h2",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": []},
+        "knowledge": {"context": {"device": "present"}}
+      },
+      "instance": {
+        "context.device": {"os": "linux", "version": 4}
+      }
+    },
+    {
+      "name": "device-and-level",
+      "about": "As device-version, with alice's level unknown too: the record comparison is between two unknowns, so nothing is rewritten and `*` and `+` stay in the guard.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"connect\"",
+        "resource_type": "Host",
+        "resource_eid": "h2",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux"}},
+        "knowledge": {"context": {"device": {"version": "present"}}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "User", "id": "alice"},
+          "attrs": {"name": "alice", "age": 30, "roles": ["viewer"], "manager": {"type": "User", "id": "bob"}, "address": {"city": "Paris"}},
+          "parents": [{"type": "Group", "id": "staff"}],
+          "tags": {"project": "public"},
+          "knowledge": {"attrs": {"level": "present"}, "unstated": {"tags": "absent"}}
+        }
+      ],
+      "instance": {
+        "context.device.version": 4
+      }
+    },
+    {
+      "name": "device-optional",
+      "about": "As device-version, but the context does not state device, which the schema makes optional: whether the context has one is unknown.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"connect\"",
+        "resource_type": "Host",
+        "resource_eid": "h2",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": []}
+      },
+      "instance": {
+        "context.device": {"os": "linux", "version": 4}
+      }
+    },
+    {
+      "name": "like-name",
+      "about": "carol views d1 (budget permits) under an unknown name: no-guests matches it against guest-*.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "carol",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "User", "id": "carol"},
+          "attrs": {"age": 22, "level": 1, "roles": [], "address": {"city": "Paris"}},
+          "parents": [],
+          "tags": {},
+          "knowledge": {"attrs": {"name": "present", "manager": "absent"}, "unstated": {"tags": "absent"}}
+        }
+      ]
+    },
+    {
+      "name": "attr-age",
+      "about": "alice edits d2: adult-editor needs age >= 18 and a role in [name, \"editor\"]; alice has neither role, so the age does not matter. Both programs have one leaf, with guard true: the VM reduces `t || t == false` to true here, since `!(age < 18)` is a boolean.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"edit\"",
+        "resource_type": "Doc",
+        "resource_eid": "d2",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "User", "id": "alice"},
+          "attrs": {"name": "alice", "level": 4, "roles": ["viewer"], "manager": {"type": "User", "id": "bob"}, "address": {"city": "Paris"}},
+          "parents": [{"type": "Group", "id": "staff"}],
+          "tags": {"project": "public"},
+          "knowledge": {"attrs": {"age": "present"}, "unstated": {"tags": "absent"}}
+        }
+      ]
+    },
+    {
+      "name": "attr-age-roles-name",
+      "about": "As attr-age with alice's name and roles unknown too: containsAny of an unknown set and a set built at run time from the name; no-guests reads the name as well.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"edit\"",
+        "resource_type": "Doc",
+        "resource_eid": "d2",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "User", "id": "alice"},
+          "attrs": {"level": 4, "manager": {"type": "User", "id": "bob"}, "address": {"city": "Paris"}},
+          "parents": [{"type": "Group", "id": "staff"}],
+          "tags": {"project": "public"},
+          "knowledge": {"attrs": {"age": "present", "roles": "present", "name": "present"}, "unstated": {"tags": "absent"}}
+        }
+      ]
+    },
+    {
+      "name": "attr-optional-manager",
+      "about": "alice views d2, owned by bob, alice's manager. alice's attributes do not state manager, which the schema makes optional: whether alice has a manager is unknown, and so is the manager.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d2",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "User", "id": "alice"},
+          "attrs": {"name": "alice", "age": 30, "level": 4, "roles": ["viewer"], "address": {"city": "Paris"}},
+          "parents": [{"type": "Group", "id": "staff"}],
+          "tags": {"project": "public"},
+          "knowledge": {"unstated": {"tags": "absent"}}
+        }
+      ]
+    },
+    {
+      "name": "attr-record-open",
+      "about": "carol views d3: only paris can permit. The empty knowledge object for address refines its value: city is Paris, and zip, which the schema makes optional, is unknown, so paris tests `has address.zip`.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "carol",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d3",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "User", "id": "carol"},
+          "attrs": {"name": "carol", "age": 22, "level": 1, "roles": [], "address": {"city": "Paris"}},
+          "parents": [],
+          "tags": {},
+          "knowledge": {"attrs": {"address": {}, "manager": "absent"}, "unstated": {"tags": "absent"}}
+        }
+      ]
+    },
+    {
+      "name": "attr-record-absent",
+      "about": "As attr-record-open, but the knowledge states that the address has no zip and leaves street, which the schema makes optional, unstated. The address is the `ite`, on whether it has a street, of the two closed records with and without one; neither has zip, so `has address.zip` is false and paris does not permit.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "carol",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d3",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "User", "id": "carol"},
+          "attrs": {"name": "carol", "age": 22, "level": 1, "roles": [], "address": {"city": "Paris"}},
+          "parents": [],
+          "tags": {},
+          "knowledge": {"attrs": {"address": {"zip": "absent"}, "manager": "absent"}, "unstated": {"tags": "absent"}}
+        }
+      ]
+    },
+    {
+      "name": "attr-record-maybe",
+      "about": "As attr-record-absent, the other way round: the address has no street, and zip is unstated. paris reads `has address.zip` through the `ite` on whether the address has a zip, and gets the unknown presence itself; the city is Paris in both records.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "carol",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d3",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "User", "id": "carol"},
+          "attrs": {"name": "carol", "age": 22, "level": 1, "roles": [], "address": {"city": "Paris"}},
+          "parents": [],
+          "tags": {},
+          "knowledge": {"attrs": {"address": {"street": "absent"}, "manager": "absent"}, "unstated": {"tags": "absent"}}
+        }
+      ]
+    },
+    {
+      "name": "attr-absent-open",
+      "about": "carol views d3. Her attributes state that she has no manager and do not state address, which the schema makes optional. An attribute table cannot be an `ite`, so the table is open and the absent manager is read as unknown: sound, but `principal has manager` stays a term.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "carol",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d3",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "User", "id": "carol"},
+          "attrs": {"name": "carol", "age": 22, "level": 1, "roles": []},
+          "parents": [],
+          "tags": {},
+          "knowledge": {"attrs": {"manager": "absent"}, "unstated": {"tags": "absent"}}
+        }
+      ]
+    },
+    {
+      "name": "readers",
+      "about": "bob views d3 (price 500, so budget does not apply); the readers of d3 are unknown.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "bob",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d3",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "Doc", "id": "d3"},
+          "attrs": {"owner": {"type": "User", "id": "root"}, "classification": "public", "price": {"fn": "decimal", "arg": "500.00"}, "created": {"fn": "datetime", "arg": "2026-06-01"}, "ttl": {"fn": "duration", "arg": "365d"}},
+          "parents": [],
+          "knowledge": {"attrs": {"readers": "present"}}
+        }
+      ]
+    },
+    {
+      "name": "tags-unknown",
+      "about": "alice edits d3. alice's tags are given as {} without closing them, so, as in #2581, the tags not stated are unknown: hasTag and getTag of project.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"edit\"",
+        "resource_type": "Doc",
+        "resource_eid": "d3",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "User", "id": "alice"},
+          "attrs": {"name": "alice", "age": 30, "level": 4, "roles": ["viewer"], "manager": {"type": "User", "id": "bob"}, "address": {"city": "Paris"}},
+          "parents": [{"type": "Group", "id": "staff"}],
+          "tags": {}
+        }
+      ]
+    },
+    {
+      "name": "tag-value",
+      "about": "alice edits d3; alice has the tag project, with an unknown value, and no other tag.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"edit\"",
+        "resource_type": "Doc",
+        "resource_eid": "d3",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "User", "id": "alice"},
+          "attrs": {"name": "alice", "age": 30, "level": 4, "roles": ["viewer"], "manager": {"type": "User", "id": "bob"}, "address": {"city": "Paris"}},
+          "parents": [{"type": "Group", "id": "staff"}],
+          "tags": {},
+          "knowledge": {"tags": {"project": "present"}, "unstated": {"tags": "absent"}}
+        }
+      ]
+    },
+    {
+      "name": "parents-unknown",
+      "about": "alice views d3. alice's entity does not state parents, so, as in #2581, her ancestors are unknown: staff-view or admins may permit.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d3",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "User", "id": "alice"},
+          "attrs": {"name": "alice", "age": 30, "level": 4, "roles": ["viewer"], "manager": {"type": "User", "id": "bob"}, "address": {"city": "Paris"}},
+          "tags": {"project": "public"},
+          "knowledge": {"unstated": {"tags": "absent"}}
+        }
+      ]
+    },
+    {
+      "name": "parents-open",
+      "about": "As parents-unknown, but alice is known to be in staff, and may be in other groups: staff-view permits.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d3",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "User", "id": "alice"},
+          "attrs": {"name": "alice", "age": 30, "level": 4, "roles": ["viewer"], "manager": {"type": "User", "id": "bob"}, "address": {"city": "Paris"}},
+          "parents": [{"type": "Group", "id": "staff"}],
+          "tags": {"project": "public"},
+          "knowledge": {"unstated": {"tags": "absent", "parents": "unknown"}}
+        }
+      ]
+    },
+    {
+      "name": "entity-exists-unknown",
+      "about": "carol views d1 (budget permits if d1 exists); whether d1 exists is unknown (an extension). If it does not, reading its attributes is an error.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "carol",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "Doc", "id": "d1"},
+          "attrs": {"owner": {"type": "User", "id": "alice"}, "readers": [{"type": "User", "id": "bob"}], "classification": "public", "price": {"fn": "decimal", "arg": "25.00"}, "created": {"fn": "datetime", "arg": "2026-11-01T00:00:00Z"}, "ttl": {"fn": "duration", "arg": "30d"}},
+          "parents": [],
+          "knowledge": {"entity": "unknown"}
+        }
+      ]
+    },
+    {
+      "name": "entity-unknown",
+      "about": "carol views d1, about which nothing is known: whether it exists, its attributes, its parents.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "carol",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "entities": [
+        {
+          "uid": {"type": "Doc", "id": "d1"},
+          "knowledge": {"entity": "unknown"}
+        }
+      ]
+    },
+    {
+      "name": "unlisted-principal",
+      "about": "dave, who is not in the store, views d3, and unlisted entities are unknown, as in #2581: every read of dave is unknown. dave does not exist in the concrete input.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "dave",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d3",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "unlisted_entities": "unknown"
+    },
+    {
+      "name": "absent-principal",
+      "about": "As unlisted-principal, but dave is in absent_entities (an extension): the other unlisted entities are unknown, and dave does not exist, so every read of an attribute of dave is an error and dave is in no group.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "dave",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d3",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "absent_entities": [{"type": "User", "id": "dave"}],
+      "unlisted_entities": "unknown"
+    },
+    {
+      "name": "principal-eid",
+      "about": "A User of unknown eid views d1: every read of the principal is unknown, and so is whether it exists.",
+      "request": {
+        "principal_type": "User",
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "instance": {
+        "principal": {"type": "User", "id": "alice"}
+      }
+    },
+    {
+      "name": "principal-unknown",
+      "about": "An unknown principal views d1: the request gives no principal_type (an extension). The output is that of principal-eid: no policy on view tests the principal's type.",
+      "request": {
+        "action": "Action::\"view\"",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "instance": {
+        "principal": {"type": "User", "id": "alice"}
+      }
+    },
+    {
+      "name": "action-unknown",
+      "about": "alice does an unknown action on d1: the request gives no action (an extension), and the program branches on it. Without an action the context's type is unknown, so the context is an open record, and its extension values are written in Cedar's explicit form (`__extn`).",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "alice",
+        "resource_type": "Doc",
+        "resource_eid": "d1",
+        "context": {"mfa": true, "now": {"__extn": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}}, "src_ip": {"__extn": {"fn": "ip", "arg": "10.0.0.7"}}, "amount": {"__extn": {"fn": "decimal", "arg": "50.00"}}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "instance": {
+        "action": {"type": "Action", "id": "view"}
+      }
+    },
+    {
+      "name": "resource-unknown",
+      "about": "root (in admins) views an unknown resource: the request gives no resource_type (an extension). The full program tests `resource is Doc` for admins; the decision program does not, and allows on every leaf.",
+      "request": {
+        "principal_type": "User",
+        "principal_eid": "root",
+        "action": "Action::\"view\"",
+        "context": {"mfa": true, "now": {"fn": "datetime", "arg": "2026-11-08T10:30:00Z"}, "src_ip": {"fn": "ip", "arg": "10.0.0.7"}, "amount": {"fn": "decimal", "arg": "50.00"}, "tries": 0, "labels": [], "device": {"os": "linux", "version": 4}}
+      },
+      "instance": {
+        "resource": {"type": "Doc", "id": "d1"}
+      }
+    }
+  ]
+}

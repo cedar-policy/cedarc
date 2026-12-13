@@ -1,0 +1,1501 @@
+[
+ {
+  "uid": {
+   "type": "SaaS::Tenant",
+   "id": "acme"
+  },
+  "attrs": {
+   "plan": "enterprise",
+   "region": "us",
+   "features": [
+    "legacy-api",
+    "project-sharing"
+   ]
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "SaaS::Tenant",
+   "id": "globex"
+  },
+  "attrs": {
+   "plan": "pro",
+   "region": "eu",
+   "features": [
+    "project-sharing"
+   ]
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "SaaS::Tenant",
+   "id": "initech"
+  },
+  "attrs": {
+   "plan": "free",
+   "region": "us",
+   "features": []
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "SaaS::Tenant",
+   "id": "umbrella"
+  },
+  "attrs": {
+   "plan": "enterprise",
+   "region": "eu",
+   "features": [
+    "legacy-api"
+   ]
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "SaaS::Role",
+   "id": "admin"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "SaaS::Role",
+   "id": "editor"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "SaaS::Role",
+   "id": "viewer"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "SaaS::Role",
+   "id": "billing"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "SaaS::User",
+   "id": "acme-u1"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "acme"
+    }
+   },
+   "department": "it",
+   "active": true,
+   "mfa": true
+  },
+  "parents": [
+   {
+    "type": "SaaS::Role",
+    "id": "admin"
+   },
+   {
+    "type": "SaaS::Tenant",
+    "id": "acme"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::User",
+   "id": "acme-u2"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "acme"
+    }
+   },
+   "department": "eng",
+   "active": true,
+   "mfa": true
+  },
+  "parents": [
+   {
+    "type": "SaaS::Role",
+    "id": "editor"
+   },
+   {
+    "type": "SaaS::Tenant",
+    "id": "acme"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::User",
+   "id": "acme-u3"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "acme"
+    }
+   },
+   "department": "finance",
+   "active": true,
+   "mfa": false
+  },
+  "parents": [
+   {
+    "type": "SaaS::Role",
+    "id": "viewer"
+   },
+   {
+    "type": "SaaS::Role",
+    "id": "billing"
+   },
+   {
+    "type": "SaaS::Tenant",
+    "id": "acme"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::User",
+   "id": "acme-u4"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "acme"
+    }
+   },
+   "department": "sales",
+   "active": true,
+   "mfa": true
+  },
+  "parents": [
+   {
+    "type": "SaaS::Role",
+    "id": "viewer"
+   },
+   {
+    "type": "SaaS::Tenant",
+    "id": "acme"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Project",
+   "id": "acme-p1"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "acme"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "acme-u2"
+    }
+   },
+   "members": [
+    {
+     "__entity": {
+      "type": "SaaS::User",
+      "id": "acme-u3"
+     }
+    },
+    {
+     "__entity": {
+      "type": "SaaS::User",
+      "id": "acme-u4"
+     }
+    }
+   ],
+   "archived": false
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "acme"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Project",
+   "id": "acme-p2"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "acme"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "acme-u4"
+    }
+   },
+   "members": [
+    {
+     "__entity": {
+      "type": "SaaS::User",
+      "id": "acme-u2"
+     }
+    }
+   ],
+   "archived": false
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "acme"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Document",
+   "id": "acme-d1"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "acme"
+    }
+   },
+   "project": {
+    "__entity": {
+     "type": "SaaS::Project",
+     "id": "acme-p1"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "acme-u2"
+    }
+   },
+   "classification": "internal"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Project",
+    "id": "acme-p1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Document",
+   "id": "acme-d2"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "acme"
+    }
+   },
+   "project": {
+    "__entity": {
+     "type": "SaaS::Project",
+     "id": "acme-p1"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "acme-u3"
+    }
+   },
+   "classification": "restricted"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Project",
+    "id": "acme-p1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Document",
+   "id": "acme-d3"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "acme"
+    }
+   },
+   "project": {
+    "__entity": {
+     "type": "SaaS::Project",
+     "id": "acme-p2"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "acme-u4"
+    }
+   },
+   "classification": "public"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Project",
+    "id": "acme-p2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Invoice",
+   "id": "acme-i1"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "acme"
+    }
+   },
+   "amountCents": 120000,
+   "status": "open"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "acme"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Invoice",
+   "id": "acme-i2"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "acme"
+    }
+   },
+   "amountCents": 750000,
+   "status": "open"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "acme"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Invoice",
+   "id": "acme-i3"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "acme"
+    }
+   },
+   "amountCents": 9900,
+   "status": "paid"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "acme"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::User",
+   "id": "globex-u1"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "globex"
+    }
+   },
+   "department": "it",
+   "active": true,
+   "mfa": true
+  },
+  "parents": [
+   {
+    "type": "SaaS::Role",
+    "id": "admin"
+   },
+   {
+    "type": "SaaS::Tenant",
+    "id": "globex"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::User",
+   "id": "globex-u2"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "globex"
+    }
+   },
+   "department": "eng",
+   "active": true,
+   "mfa": true
+  },
+  "parents": [
+   {
+    "type": "SaaS::Role",
+    "id": "editor"
+   },
+   {
+    "type": "SaaS::Tenant",
+    "id": "globex"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::User",
+   "id": "globex-u3"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "globex"
+    }
+   },
+   "department": "finance",
+   "active": true,
+   "mfa": false
+  },
+  "parents": [
+   {
+    "type": "SaaS::Role",
+    "id": "viewer"
+   },
+   {
+    "type": "SaaS::Role",
+    "id": "billing"
+   },
+   {
+    "type": "SaaS::Tenant",
+    "id": "globex"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::User",
+   "id": "globex-u4"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "globex"
+    }
+   },
+   "department": "sales",
+   "active": false,
+   "mfa": true
+  },
+  "parents": [
+   {
+    "type": "SaaS::Role",
+    "id": "viewer"
+   },
+   {
+    "type": "SaaS::Tenant",
+    "id": "globex"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Project",
+   "id": "globex-p1"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "globex"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "globex-u2"
+    }
+   },
+   "members": [
+    {
+     "__entity": {
+      "type": "SaaS::User",
+      "id": "globex-u3"
+     }
+    },
+    {
+     "__entity": {
+      "type": "SaaS::User",
+      "id": "globex-u4"
+     }
+    }
+   ],
+   "archived": false
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "globex"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Project",
+   "id": "globex-p2"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "globex"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "globex-u4"
+    }
+   },
+   "members": [
+    {
+     "__entity": {
+      "type": "SaaS::User",
+      "id": "globex-u2"
+     }
+    }
+   ],
+   "archived": false
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "globex"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Document",
+   "id": "globex-d1"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "globex"
+    }
+   },
+   "project": {
+    "__entity": {
+     "type": "SaaS::Project",
+     "id": "globex-p1"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "globex-u2"
+    }
+   },
+   "classification": "internal"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Project",
+    "id": "globex-p1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Document",
+   "id": "globex-d2"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "globex"
+    }
+   },
+   "project": {
+    "__entity": {
+     "type": "SaaS::Project",
+     "id": "globex-p1"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "globex-u3"
+    }
+   },
+   "classification": "restricted"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Project",
+    "id": "globex-p1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Document",
+   "id": "globex-d3"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "globex"
+    }
+   },
+   "project": {
+    "__entity": {
+     "type": "SaaS::Project",
+     "id": "globex-p2"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "globex-u4"
+    }
+   },
+   "classification": "public"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Project",
+    "id": "globex-p2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Invoice",
+   "id": "globex-i1"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "globex"
+    }
+   },
+   "amountCents": 120000,
+   "status": "open"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "globex"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Invoice",
+   "id": "globex-i2"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "globex"
+    }
+   },
+   "amountCents": 750000,
+   "status": "open"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "globex"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Invoice",
+   "id": "globex-i3"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "globex"
+    }
+   },
+   "amountCents": 9900,
+   "status": "paid"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "globex"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::User",
+   "id": "initech-u1"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "initech"
+    }
+   },
+   "department": "it",
+   "active": true,
+   "mfa": true
+  },
+  "parents": [
+   {
+    "type": "SaaS::Role",
+    "id": "admin"
+   },
+   {
+    "type": "SaaS::Tenant",
+    "id": "initech"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::User",
+   "id": "initech-u2"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "initech"
+    }
+   },
+   "department": "eng",
+   "active": true,
+   "mfa": true
+  },
+  "parents": [
+   {
+    "type": "SaaS::Role",
+    "id": "editor"
+   },
+   {
+    "type": "SaaS::Tenant",
+    "id": "initech"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::User",
+   "id": "initech-u3"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "initech"
+    }
+   },
+   "department": "finance",
+   "active": true,
+   "mfa": false
+  },
+  "parents": [
+   {
+    "type": "SaaS::Role",
+    "id": "viewer"
+   },
+   {
+    "type": "SaaS::Role",
+    "id": "billing"
+   },
+   {
+    "type": "SaaS::Tenant",
+    "id": "initech"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::User",
+   "id": "initech-u4"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "initech"
+    }
+   },
+   "department": "sales",
+   "active": true,
+   "mfa": true
+  },
+  "parents": [
+   {
+    "type": "SaaS::Role",
+    "id": "viewer"
+   },
+   {
+    "type": "SaaS::Tenant",
+    "id": "initech"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Project",
+   "id": "initech-p1"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "initech"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "initech-u2"
+    }
+   },
+   "members": [
+    {
+     "__entity": {
+      "type": "SaaS::User",
+      "id": "initech-u3"
+     }
+    },
+    {
+     "__entity": {
+      "type": "SaaS::User",
+      "id": "initech-u4"
+     }
+    }
+   ],
+   "archived": false
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "initech"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Project",
+   "id": "initech-p2"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "initech"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "initech-u4"
+    }
+   },
+   "members": [
+    {
+     "__entity": {
+      "type": "SaaS::User",
+      "id": "initech-u2"
+     }
+    }
+   ],
+   "archived": true
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "initech"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Document",
+   "id": "initech-d1"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "initech"
+    }
+   },
+   "project": {
+    "__entity": {
+     "type": "SaaS::Project",
+     "id": "initech-p1"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "initech-u2"
+    }
+   },
+   "classification": "internal"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Project",
+    "id": "initech-p1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Document",
+   "id": "initech-d2"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "initech"
+    }
+   },
+   "project": {
+    "__entity": {
+     "type": "SaaS::Project",
+     "id": "initech-p1"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "initech-u3"
+    }
+   },
+   "classification": "restricted"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Project",
+    "id": "initech-p1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Document",
+   "id": "initech-d3"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "initech"
+    }
+   },
+   "project": {
+    "__entity": {
+     "type": "SaaS::Project",
+     "id": "initech-p2"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "initech-u4"
+    }
+   },
+   "classification": "public"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Project",
+    "id": "initech-p2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Invoice",
+   "id": "initech-i1"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "initech"
+    }
+   },
+   "amountCents": 120000,
+   "status": "open"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "initech"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Invoice",
+   "id": "initech-i2"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "initech"
+    }
+   },
+   "amountCents": 750000,
+   "status": "open"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "initech"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Invoice",
+   "id": "initech-i3"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "initech"
+    }
+   },
+   "amountCents": 9900,
+   "status": "paid"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "initech"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::User",
+   "id": "umbrella-u1"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "umbrella"
+    }
+   },
+   "department": "it",
+   "active": true,
+   "mfa": true
+  },
+  "parents": [
+   {
+    "type": "SaaS::Role",
+    "id": "admin"
+   },
+   {
+    "type": "SaaS::Tenant",
+    "id": "umbrella"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::User",
+   "id": "umbrella-u2"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "umbrella"
+    }
+   },
+   "department": "eng",
+   "active": true,
+   "mfa": true
+  },
+  "parents": [
+   {
+    "type": "SaaS::Role",
+    "id": "editor"
+   },
+   {
+    "type": "SaaS::Tenant",
+    "id": "umbrella"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::User",
+   "id": "umbrella-u3"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "umbrella"
+    }
+   },
+   "department": "finance",
+   "active": true,
+   "mfa": false
+  },
+  "parents": [
+   {
+    "type": "SaaS::Role",
+    "id": "viewer"
+   },
+   {
+    "type": "SaaS::Role",
+    "id": "billing"
+   },
+   {
+    "type": "SaaS::Tenant",
+    "id": "umbrella"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::User",
+   "id": "umbrella-u4"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "umbrella"
+    }
+   },
+   "department": "sales",
+   "active": true,
+   "mfa": true
+  },
+  "parents": [
+   {
+    "type": "SaaS::Role",
+    "id": "viewer"
+   },
+   {
+    "type": "SaaS::Tenant",
+    "id": "umbrella"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Project",
+   "id": "umbrella-p1"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "umbrella"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "umbrella-u2"
+    }
+   },
+   "members": [
+    {
+     "__entity": {
+      "type": "SaaS::User",
+      "id": "umbrella-u3"
+     }
+    },
+    {
+     "__entity": {
+      "type": "SaaS::User",
+      "id": "umbrella-u4"
+     }
+    }
+   ],
+   "archived": false
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "umbrella"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Project",
+   "id": "umbrella-p2"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "umbrella"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "umbrella-u4"
+    }
+   },
+   "members": [
+    {
+     "__entity": {
+      "type": "SaaS::User",
+      "id": "umbrella-u2"
+     }
+    }
+   ],
+   "archived": false
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "umbrella"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Document",
+   "id": "umbrella-d1"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "umbrella"
+    }
+   },
+   "project": {
+    "__entity": {
+     "type": "SaaS::Project",
+     "id": "umbrella-p1"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "umbrella-u2"
+    }
+   },
+   "classification": "internal"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Project",
+    "id": "umbrella-p1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Document",
+   "id": "umbrella-d2"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "umbrella"
+    }
+   },
+   "project": {
+    "__entity": {
+     "type": "SaaS::Project",
+     "id": "umbrella-p1"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "umbrella-u3"
+    }
+   },
+   "classification": "restricted"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Project",
+    "id": "umbrella-p1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Document",
+   "id": "umbrella-d3"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "umbrella"
+    }
+   },
+   "project": {
+    "__entity": {
+     "type": "SaaS::Project",
+     "id": "umbrella-p2"
+    }
+   },
+   "owner": {
+    "__entity": {
+     "type": "SaaS::User",
+     "id": "umbrella-u4"
+    }
+   },
+   "classification": "public"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Project",
+    "id": "umbrella-p2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Invoice",
+   "id": "umbrella-i1"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "umbrella"
+    }
+   },
+   "amountCents": 120000,
+   "status": "open"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "umbrella"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Invoice",
+   "id": "umbrella-i2"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "umbrella"
+    }
+   },
+   "amountCents": 750000,
+   "status": "open"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "umbrella"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "SaaS::Invoice",
+   "id": "umbrella-i3"
+  },
+  "attrs": {
+   "tenant": {
+    "__entity": {
+     "type": "SaaS::Tenant",
+     "id": "umbrella"
+    }
+   },
+   "amountCents": 9900,
+   "status": "paid"
+  },
+  "parents": [
+   {
+    "type": "SaaS::Tenant",
+    "id": "umbrella"
+   }
+  ]
+ }
+]

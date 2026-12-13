@@ -1,0 +1,14 @@
+target/
+
+# local toolchain and cargo configuration
+/rust-toolchain.toml
+/.cargo/
+
+# editor config
+/.vscode/
+
+__pycache__
+.lake
+
+# local notes, not published
+/local/

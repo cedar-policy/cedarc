@@ -1,0 +1,9 @@
+{
+ "action": "SaaS::Action::\"exportData\"",
+ "context": {
+  "features": [
+   "beta"
+  ],
+  "sourceApp": "mobile"
+ }
+}

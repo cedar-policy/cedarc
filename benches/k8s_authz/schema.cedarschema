@@ -1,0 +1,32 @@
+// The authorization schema of cedar-access-control-for-k8s, without the
+// admission part. `ExtraAttribute.values` is required here (optional
+// upstream), so that a record literal can be compared with an element of
+// `extra`; Cedar's validator finds no common type for the two otherwise.
+namespace k8s {
+  type ExtraAttribute = { key: String, values: Set<String> };
+  type LabelRequirement = { key: String, operator: String, values: Set<String> };
+  entity Group { name: String };
+  entity User in [Group] { name: String, extra?: Set<ExtraAttribute> };
+  entity ServiceAccount in [Group] {
+    name: String, namespace: String, extra?: Set<ExtraAttribute>,
+  };
+  entity Node in [Group] { name: String, extra?: Set<ExtraAttribute> };
+  entity Resource {
+    apiGroup: String,
+    resource: String,
+    namespace?: String,
+    name?: String,
+    subresource?: String,
+    labelSelector?: Set<LabelRequirement>,
+  };
+  entity NonResourceURL { path: String };
+  action get, list, watch appliesTo {
+    principal: [User, ServiceAccount, Node], resource: [Resource, NonResourceURL],
+  };
+  action create, update, patch, delete, deletecollection appliesTo {
+    principal: [User, ServiceAccount, Node], resource: [Resource],
+  };
+  action impersonate appliesTo {
+    principal: [User, ServiceAccount, Node], resource: [User, Group, ServiceAccount],
+  };
+}

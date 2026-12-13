@@ -1,0 +1,7 @@
+{
+ "action": "SaaS::Action::\"viewDocument\"",
+ "context": {
+  "features": [],
+  "sourceApp": "legacy"
+ }
+}

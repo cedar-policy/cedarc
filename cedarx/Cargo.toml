@@ -1,0 +1,84 @@
+[package]
+name = "cedarx"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "cedarx, the Cedar executable runtime: runs Cedar policy sets compiled by cedarc"
+license = "Apache-2.0"
+repository = "https://github.com/cedar-policy/cedarc"
+
+# Own workspace: this crate does not share a dependency tree with the other
+# crates of the repository.
+[workspace]
+members = ["kernel"]
+
+[package.metadata.docs.rs]
+features = ["cedar", "experimental"]
+
+[features]
+# Conversion from cedar-policy types (`cedar::entity`, `request`, `Store::from_cedar`, ...).
+# The VM itself has no dependencies.
+cedar = ["dep:cedar-policy"]
+# Experimental: policy sets sliced to fixed principal, action or resource UIDs
+# (`SlicedPolicySet`, `docs/SLICING_DESIGN.md`). The API may change.
+slicing = []
+# Experimental: entities added to a store for one request (`*_with_entities`,
+# `docs/ENTITY_OVERLAY_DESIGN.md`). The API may change.
+overlay = []
+# Both experimental features.
+experimental = ["slicing", "overlay"]
+# Low-level items for benchmarking and external testing of cedarx's internals:
+# the unchecked policy sets, sessions and store, the VM, the program and the
+# artifact format. The default API is the checked path and does not need this.
+internals = []
+# Builds on a 32-bit `usize` (wasm32), which the proofs of the kernels do not cover. For the
+# browser demo only.
+unverified-32bit = ["cedarx-kernel/unverified-32bit"]
+# The optimized versions of the index lookups of `cedarx_kernel::turbo`: verified in Verus to
+# return what the kernel's lookups return, not covered by the Lean proofs.
+turbo = ["cedarx-kernel/turbo"]
+# `turbo`, and the per-run memos of the entity lookups of `cedarx_kernel::turbo::memo`, which the
+# authorization functions use on a store below `HINTED_MIN` entities and a set without templates
+# whose runs are expected to hit the memos at least `MEMO_MIN_HITS` times (`src/memo_gate.rs`).
+# Verified like `turbo`; the gate keeps it from costing time where it does not pay (README.md).
+turbo-memo = ["turbo"]
+
+[dependencies]
+cedarx-kernel = { path = "kernel" }
+cedar-common-kernel = { path = "../cedar-common/kernel" }
+cedar-policy = { version = "=4.15.0", optional = true, features = ["protobufs"] }
+
+[dev-dependencies]
+cedar-policy = { version = "=4.15.0", features = ["protobufs"] }
+serde_json = "1"
+libc = "=0.2.191"
+
+[[test]]
+name = "turbo_readers"
+required-features = ["internals", "turbo"]
+
+[[test]]
+name = "turbo_memo"
+required-features = ["turbo"]
+
+[[test]]
+name = "malformed_entities"
+required-features = ["internals"]
+
+[[test]]
+name = "ext_parsers"
+required-features = ["internals"]
+
+[[test]]
+name = "api"
+required-features = ["internals"]
+
+[[example]]
+name = "overlay_rebuild"
+required-features = ["internals", "overlay"]
+
+[profile.release]
+debug = 1
+# The kernel is a separate crate; LTO lets its readers inline into the loop.
+lto = "fat"
+codegen-units = 1

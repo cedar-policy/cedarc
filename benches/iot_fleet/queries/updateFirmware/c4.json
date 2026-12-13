@@ -1,0 +1,24 @@
+{
+ "action": "IoT::Action::\"updateFirmware\"",
+ "context": {
+  "now": {
+   "__extn": {
+    "fn": "datetime",
+    "arg": "2026-03-02T11:00:00Z"
+   }
+  },
+  "sourceIp": {
+   "__extn": {
+    "fn": "ip",
+    "arg": "10.20.3.4"
+   }
+  },
+  "protocol": "mqtts",
+  "image": {
+   "__entity": {
+    "type": "IoT::FirmwareImage",
+    "id": "fw-gw-3"
+   }
+  }
+ }
+}

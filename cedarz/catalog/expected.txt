@@ -1,0 +1,1361 @@
+The cedarz example catalog: 39 cases on cedarz/catalog/{schema.cedarschema, policies.cedar, entities.json}.
+Written by cedarz/tests/catalog.rs from cedarz/catalog/cases.json; to regenerate:
+CEDARZ_BLESS=1 cargo test --release --features cedar --test catalog
+The input format is in cedarz/catalog/README.md.
+
+Reading it: ?{P} is the unknown value at P; exists(E) is "E exists"; raises(e, Err) is
+"evaluating e raises Err". The VM writes the negation of a fact t as `t == false`, which, unlike
+`!t`, is false when t is not a boolean; when t is the negation `!u` of a boolean u, it writes u.
+$n names a subterm that occurs more than once in a program's leaves. A leaf applies when its
+guard holds. In the decision program a leaf ends with ALLOW or DENY; in the full program,
+with the status of each policy: true, false, or the error its evaluation raises. Each case
+states which leaves hold on its concrete input, and checks them against cedarx.
+
+Guards are terms, not Cedar: a read that would raise is false, and `&&` does not short-circuit,
+so conjuncts may come in any order. Errors are the explicit raises(...) conditions the VM
+forks on, and states that fault (a type error) are dropped; see "Reading the output" in
+cedarz/catalog/README.md.
+
+Every case's store carries the compiled schema's tables (cedarc --schema): where the store does
+not say, the VM reads from them what holds of every entity of a type.
+
+Policies, in the order of the full program's slots: owner, staff-view, reader, adult-editor, mfa-delete, manager, paris, project, not-expired, office-hours, budget, intranet, no-guests, linux, blocked, risk, admins.
+Unlisted entities, unless a case says otherwise: absent.
+
+== 1 concrete-view
+Nothing unknown: one leaf, with guard true, and the results of the concrete run.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json
+decision: 1 leaf
+  [1] when true
+      => ALLOW
+full: 1 leaf
+  [1] when true
+      true: owner, staff-view, budget; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 2 concrete-guest
+Nothing unknown; no-guests forbids guest-7.
+request: {
+  "principal_type": "User",
+  "principal_eid": "guest-7",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json
+decision: 1 leaf
+  [1] when true
+      => DENY
+full: 1 leaf
+  [1] when true
+      true: budget, no-guests; the others false
+on the concrete input: cedarx gives DENY; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 3 context-mfa
+bob may delete d1 with MFA (level - 1 > 0), not without (level > 4 is false): the decision is the MFA flag. The full program merges the two paths; its guard `?{context.mfa} || ?{context.mfa} == false` is not reduced to true, as the VM does not know that ?{context.mfa} is a boolean.
+request: {
+  "principal_type": "User",
+  "principal_eid": "bob",
+  "action": "Action::\"delete\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}},
+  "knowledge": {"context":{"mfa":"present"}}
+}
+entities: those of entities.json
+concrete values: ?{context.mfa} = true
+decision: 2 leaves
+  [1] when ?{context.mfa}
+      => ALLOW
+  [2] when ?{context.mfa} == false
+      => DENY
+full: 1 leaf
+  [1] when ?{context.mfa} || ?{context.mfa} == false
+      mfa-delete: if ?{context.mfa} then true else false
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 4 context-mfa-and-level
+As context-mfa, with bob's level unknown too: the if-then-else of mfa-delete stays in the guard.
+request: {
+  "principal_type": "User",
+  "principal_eid": "bob",
+  "action": "Action::\"delete\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}},
+  "knowledge": {"context":{"mfa":"present"}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"User","id":"bob"},
+    "attrs": {"name":"bob","age":45,"roles":["admin","editor"],"address":{"city":"Lyon","zip":"69001"}},
+    "parents": [],
+    "tags": {},
+    "knowledge": {"attrs":{"manager":"absent","level":"present"},"unstated":{"tags":"absent"}}
+  }
+concrete values: ?{context.mfa} = true, ?{User::"bob".level} = 4
+decision: 2 leaves
+  where
+    $1 = raises(?{User::"bob".level} - 1, ArithBoundsError)
+  [1] when !(?{User::"bob".level} - 1 <= 0) && $1 == false && ?{context.mfa} || !(?{User::"bob".level} <= 4) && ?{context.mfa} == false
+      => ALLOW
+  [2] when $1 && ?{context.mfa} || ?{User::"bob".level} - 1 <= 0 && $1 == false && ?{context.mfa} || ?{User::"bob".level} <= 4 && ?{context.mfa} == false
+      => DENY
+full: 1 leaf
+  where
+    $1 = raises(?{User::"bob".level} - 1, ArithBoundsError)
+    $2 = $1 == false && ?{context.mfa} || ?{context.mfa} == false
+  [1] when $2 || $1 && ?{context.mfa}
+      mfa-delete: if $2 then (if $1 == false && ?{context.mfa} then (if !(?{User::"bob".level} - 1 <= 0) then true else false) else (if !(?{User::"bob".level} <= 4) then true else false)) else error ArithBoundsError
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 5 attr-roles-all
+bob deletes d1 with unknown roles: mfa-delete tests containsAll(["admin"]) on them.
+request: {
+  "principal_type": "User",
+  "principal_eid": "bob",
+  "action": "Action::\"delete\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"User","id":"bob"},
+    "attrs": {"name":"bob","age":45,"level":4,"address":{"city":"Lyon","zip":"69001"}},
+    "parents": [],
+    "tags": {},
+    "knowledge": {"attrs":{"manager":"absent","roles":"present"},"unstated":{"tags":"absent"}}
+  }
+concrete values: ?{User::"bob".roles} = ["admin", "editor"]
+decision: 2 leaves
+  where
+    $1 = ?{User::"bob".roles}.containsAll(["admin"])
+  [1] when $1
+      => ALLOW
+  [2] when $1 == false
+      => DENY
+full: 1 leaf
+  [1] when true
+      mfa-delete: if ?{User::"bob".roles}.containsAll(["admin"]) then true else false
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 6 context-unknown
+The request gives neither a context nor knowledge of it, so the whole context is unknown. alice owns d1, so only the forbids that read the context (blocked, risk) can deny. The VM does not use the schema, so ?{context} may also be an entity or a record without the field: each read of it may raise EntityDoesNotExist or AttrDoesNotExist.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1"
+}
+entities: those of entities.json
+concrete values: ?{context} = {amount: decimal("50.0"), device: {os: "linux", version: 4}, labels: [], mfa: true, now: datetime("2026-11-08T10:30:00Z"), src_ip: ip("10.0.0.7"), tries: 0}
+decision: 3 leaves
+  where
+    $1 = raises(?{context}.labels, EntityDoesNotExist)
+    $2 = raises(?{context}.labels, AttrDoesNotExist)
+    $3 = ?{context}.labels.contains("blocked")
+    $4 = ?{context}.labels.isEmpty() || $3 == false
+    $5 = raises(?{context}.tries, EntityDoesNotExist)
+    $6 = raises(?{context}.tries, AttrDoesNotExist)
+    $7 = raises(-?{context}.tries, ArithBoundsError)
+    $8 = $6 == false && $5 == false && $4
+    $9 = $1 || $2 || $5 && $4 || $6 && $4 || $7 && $8 || (-?{context}.tries < -3) == false && $7 == false && $8
+    $10 = raises(?{context}.tries * 1000000000000000000, ArithBoundsError)
+    $11 = ?{context}.tries * 1000000000000000000 <= 5000000000000000000
+  [1] when $2 == false && $1 == false && (-?{context}.tries < -3 && $7 == false && $8 || $3 && !?{context}.labels.isEmpty())
+      => DENY
+  [2] when !$11 && $10 == false && $6 == false && $5 == false && $9
+      => DENY
+  [3] when ($5 || $6 || $10 || $11) && $9
+      => ALLOW
+full: 1 leaf
+  where
+    $1 = raises(?{context}.amount, EntityDoesNotExist)
+    $2 = raises(?{context}.labels, EntityDoesNotExist)
+    $3 = raises(?{context}.labels, AttrDoesNotExist)
+    $4 = ?{context}.labels.contains("blocked")
+    $5 = ?{context}.labels.isEmpty() || $4 == false
+    $6 = raises(?{context}.tries, EntityDoesNotExist)
+    $7 = raises(?{context}.tries, AttrDoesNotExist)
+    $8 = raises(-?{context}.tries, ArithBoundsError)
+    $9 = $7 == false && $6 == false && $5
+    $10 = $8 == false && $9 || $4 && !?{context}.labels.isEmpty()
+    $11 = $2 || $3 || $6 && $5 || $7 && $5
+  [1] when $11 || $8 && $9 || $10
+      budget: if raises(?{context}.amount, AttrDoesNotExist) == false && $1 == false then (if ?{context}.amount.lessThanOrEqual(decimal("1000.0")) && ?{context}.amount.greaterThanOrEqual(decimal("25.0")) then (if ?{context}.amount.greaterThan(decimal("0.0")) then true else false) else false) else (if $1 then error EntityDoesNotExist else error AttrDoesNotExist)
+      blocked: if $3 == false && $2 == false && $10 then (if $8 == false && $9 then (if -?{context}.tries < -3 then true else false) else true) else (if $11 then (if $2 || $3 || $6 && $5 then (if $2 || $3 then (if $2 then error EntityDoesNotExist else error AttrDoesNotExist) else error EntityDoesNotExist) else error AttrDoesNotExist) else error ArithBoundsError)
+      risk: if raises(?{context}.tries * 1000000000000000000, ArithBoundsError) == false && $7 == false && $6 == false && ($11 || $8 && $9 || $10) then (if !(?{context}.tries * 1000000000000000000 <= 5000000000000000000) then true else false) else (if ($6 || $7) && ($11 || $8 && $9 || $10) then (if $6 && ($11 || $8 && $9 || $10) then error EntityDoesNotExist else error AttrDoesNotExist) else error ArithBoundsError)
+      true: owner, staff-view; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [3] and full [1], with cedarx's results
+
+== 7 context-partial
+The context states mfa and tries only. The schema requires amount, labels, now and src_ip, so they are present with unknown values; device is optional, so the context is an open record that may have it.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"mfa":true,"tries":0}
+}
+entities: those of entities.json
+concrete values: ?{context.amount} = decimal("50.0"), ?{context.labels} = [], ?{context.now} = datetime("2026-11-08T10:30:00Z"), ?{context.src_ip} = ip("10.0.0.7"), ?{context} = {amount: decimal("50.0"), device: {os: "linux", version: 4}, labels: [], mfa: true, now: datetime("2026-11-08T10:30:00Z"), src_ip: ip("10.0.0.7"), tries: 0}
+decision: 2 leaves
+  where
+    $1 = ?{context.labels}.contains("blocked")
+  [1] when $1 && !?{context.labels}.isEmpty()
+      => DENY
+  [2] when ?{context.labels}.isEmpty() || $1 == false
+      => ALLOW
+full: 1 leaf
+  [1] when true
+      budget: if ?{context.amount}.lessThanOrEqual(decimal("1000.0")) && ?{context.amount}.greaterThanOrEqual(decimal("25.0")) then (if ?{context.amount}.greaterThan(decimal("0.0")) then true else false) else false
+      blocked: if ?{context.labels}.isEmpty() || ?{context.labels}.contains("blocked") == false then false else true
+      true: owner, staff-view; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [2] and full [1], with cedarx's results
+
+== 8 context-labels
+The labels are an unknown set: isEmpty and contains on it.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"device":{"os":"linux","version":4}},
+  "knowledge": {"context":{"labels":"present"}}
+}
+entities: those of entities.json
+concrete values: ?{context.labels} = []
+decision: 2 leaves
+  where
+    $1 = ?{context.labels}.contains("blocked")
+  [1] when $1 && !?{context.labels}.isEmpty()
+      => DENY
+  [2] when ?{context.labels}.isEmpty() || $1 == false
+      => ALLOW
+full: 1 leaf
+  [1] when true
+      blocked: if ?{context.labels}.isEmpty() || ?{context.labels}.contains("blocked") == false then false else true
+      true: owner, staff-view, budget; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [2] and full [1], with cedarx's results
+
+== 9 context-tries
+The number of tries is unknown: blocked (unary minus, with an overflow error) and risk (multiplication, with an overflow error) depend on it.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"labels":[],"device":{"os":"linux","version":4}},
+  "knowledge": {"context":{"tries":"present"}}
+}
+entities: those of entities.json
+concrete values: ?{context.tries} = 0
+decision: 3 leaves
+  where
+    $1 = raises(-?{context.tries}, ArithBoundsError)
+    $2 = $1 || (-?{context.tries} < -3) == false
+    $3 = raises(?{context.tries} * 1000000000000000000, ArithBoundsError)
+    $4 = ?{context.tries} * 1000000000000000000 <= 5000000000000000000
+  [1] when -?{context.tries} < -3 && $1 == false
+      => DENY
+  [2] when !$4 && $3 == false && $2
+      => DENY
+  [3] when ($3 || $4) && $2
+      => ALLOW
+full: 1 leaf
+  [1] when true
+      blocked: if raises(-?{context.tries}, ArithBoundsError) == false then (if -?{context.tries} < -3 then true else false) else error ArithBoundsError
+      risk: if raises(?{context.tries} * 1000000000000000000, ArithBoundsError) == false then (if !(?{context.tries} * 1000000000000000000 <= 5000000000000000000) then true else false) else error ArithBoundsError
+      true: owner, staff-view, budget; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [3] and full [1], with cedarx's results
+
+== 10 datetime-now
+bob deletes d1 at an unknown time: office-hours reads durationSince, toDays, toTime and toDate of it.
+request: {
+  "principal_type": "User",
+  "principal_eid": "bob",
+  "action": "Action::\"delete\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"mfa":true,"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}},
+  "knowledge": {"context":{"now":"present"}}
+}
+entities: those of entities.json
+concrete values: ?{context.now} = datetime("2026-11-08T10:30:00Z")
+decision: 2 leaves
+  where
+    $1 = raises(?{context.now}.durationSince(datetime("2026-11-01")), ExtensionError)
+    $2 = ?{context.now}.durationSince(datetime("2026-11-01")).toDays() < 7
+    $3 = ?{context.now}.toTime() < duration("9h")
+    $4 = raises(?{context.now}.toDate(), ExtensionError)
+    $5 = ?{context.now}.toDate() == datetime("2026-12-25")
+  [1] when $1 == false && ($2 || $3 || $5 && $4 == false)
+      => DENY
+  [2] when $1 || $4 && $3 == false && $2 == false || $5 == false && $4 == false && $3 == false && $2 == false
+      => ALLOW
+full: 1 leaf
+  where
+    $1 = raises(?{context.now}.durationSince(datetime("2026-11-01")), ExtensionError)
+    $2 = ?{context.now}.durationSince(datetime("2026-11-01")).toDays() < 7
+    $3 = ?{context.now}.toTime() < duration("9h")
+    $4 = raises(?{context.now}.toDate(), ExtensionError)
+  [1] when $1 || $4 && $3 == false && $2 == false || $2 || $3 || $4 == false
+      office-hours: if $1 == false && ($2 || $3 || $4 == false) then (if $4 == false && $3 == false && $2 == false then (if ?{context.now}.toDate() == datetime("2026-12-25") then true else false) else true) else error ExtensionError
+      true: mfa-delete; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [2] and full [1], with cedarx's results
+
+== 11 duration-ttl
+alice edits d1 with an unknown ttl: not-expired reads offset, toHours, toMinutes and toSeconds of it. alice owns d1, so the decision is that forbid.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"edit\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"Doc","id":"d1"},
+    "attrs": {"owner":{"type":"User","id":"alice"},"readers":[{"type":"User","id":"bob"}],"classification":"public","price":{"fn":"decimal","arg":"25.00"},"created":{"fn":"datetime","arg":"2026-11-01T00:00:00Z"}},
+    "parents": [],
+    "knowledge": {"attrs":{"ttl":"present"}}
+  }
+concrete values: ?{Doc::"d1".ttl} = duration("30d")
+decision: 2 leaves
+  where
+    $1 = raises(datetime("2026-11-01").offset(?{Doc::"d1".ttl}), ExtensionError)
+    $2 = datetime("2026-11-01").offset(?{Doc::"d1".ttl}) <= datetime("2026-11-08T10:30:00Z")
+    $3 = ?{Doc::"d1".ttl}.toMinutes() < 1000000
+    $4 = ?{Doc::"d1".ttl}.toSeconds() <= 0
+  [1] when $1 == false && ($2 || ?{Doc::"d1".ttl}.toHours() < 1 || $3 == false || $4)
+      => DENY
+  [2] when $1 || $4 == false && $3 && !(?{Doc::"d1".ttl}.toHours() < 1) && !$2
+      => ALLOW
+full: 1 leaf
+  [1] when true
+      not-expired: if raises(datetime("2026-11-01").offset(?{Doc::"d1".ttl}), ExtensionError) == false then (if ?{Doc::"d1".ttl}.toMinutes() < 1000000 && !(?{Doc::"d1".ttl}.toHours() < 1) && !(datetime("2026-11-01").offset(?{Doc::"d1".ttl}) <= datetime("2026-11-08T10:30:00Z")) then (if ?{Doc::"d1".ttl}.toSeconds() <= 0 then true else false) else true) else error ExtensionError
+      true: owner, project; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [2] and full [1], with cedarx's results
+
+== 12 decimal-amount-price
+carol views d1: only budget can permit, and it compares the unknown amount and price with the four decimal operators.
+request: {
+  "principal_type": "User",
+  "principal_eid": "carol",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"tries":0,"labels":[],"device":{"os":"linux","version":4}},
+  "knowledge": {"context":{"amount":"present"}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"Doc","id":"d1"},
+    "attrs": {"owner":{"type":"User","id":"alice"},"readers":[{"type":"User","id":"bob"}],"classification":"public","created":{"fn":"datetime","arg":"2026-11-01T00:00:00Z"},"ttl":{"fn":"duration","arg":"30d"}},
+    "parents": [],
+    "knowledge": {"attrs":{"price":"present"}}
+  }
+concrete values: ?{context.amount} = decimal("50.0"), ?{Doc::"d1".price} = decimal("25.0")
+decision: 2 leaves
+  where
+    $1 = ?{Doc::"d1".price}.lessThan(decimal("10.0"))
+    $2 = ?{context.amount}.greaterThanOrEqual(?{Doc::"d1".price})
+    $3 = ?{context.amount}.lessThanOrEqual(decimal("1000.0"))
+    $4 = ?{context.amount}.greaterThan(decimal("0.0"))
+  [1] when $1 || $4 && $3 && $2
+      => ALLOW
+  [2] when $1 == false && ($2 == false || $3 == false || $4 == false)
+      => DENY
+full: 1 leaf
+  [1] when true
+      budget: if ?{Doc::"d1".price}.lessThan(decimal("10.0")) == false then (if ?{context.amount}.lessThanOrEqual(decimal("1000.0")) && ?{context.amount}.greaterThanOrEqual(?{Doc::"d1".price}) then (if ?{context.amount}.greaterThan(decimal("0.0")) then true else false) else false) else true
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 13 ip-source
+carol connects to h1 from an unknown address: isInRange and isLoopback of it.
+request: {
+  "principal_type": "User",
+  "principal_eid": "carol",
+  "action": "Action::\"connect\"",
+  "resource_type": "Host",
+  "resource_eid": "h1",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}},
+  "knowledge": {"context":{"src_ip":"present"}}
+}
+entities: those of entities.json
+concrete values: ?{context.src_ip} = ip("10.0.0.7")
+decision: 2 leaves
+  where
+    $1 = ?{context.src_ip}.isInRange(ip("10.0.0.0/8"))
+  [1] when !?{context.src_ip}.isLoopback() && $1
+      => ALLOW
+  [2] when $1 == false || ?{context.src_ip}.isLoopback()
+      => DENY
+full: 1 leaf
+  [1] when true
+      intranet: if ?{context.src_ip}.isInRange(ip("10.0.0.0/8")) == false || ?{context.src_ip}.isLoopback() then false else true
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 14 ip-host
+carol connects to h2, whose address is unknown: isMulticast, isIpv4 and isIpv6 of it.
+request: {
+  "principal_type": "User",
+  "principal_eid": "carol",
+  "action": "Action::\"connect\"",
+  "resource_type": "Host",
+  "resource_eid": "h2",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"Host","id":"h2"},
+    "attrs": {},
+    "parents": [],
+    "knowledge": {"attrs":{"addr":"present"}}
+  }
+concrete values: ?{Host::"h2".addr} = ip("224.0.0.1")
+decision: 2 leaves
+  where
+    $1 = ?{Host::"h2".addr}.isMulticast()
+  [1] when !$1 && (?{Host::"h2".addr}.isIpv4() || ?{Host::"h2".addr}.isIpv6())
+      => ALLOW
+  [2] when $1 || ?{Host::"h2".addr}.isIpv6() == false && ?{Host::"h2".addr}.isIpv4() == false
+      => DENY
+full: 1 leaf
+  [1] when true
+      intranet: if !?{Host::"h2".addr}.isMulticast() then (if ?{Host::"h2".addr}.isIpv4() == false then (if ?{Host::"h2".addr}.isIpv6() then true else false) else true) else false
+      true: none; the others false
+on the concrete input: cedarx gives DENY; the leaves that hold are decision [2] and full [1], with cedarx's results
+
+== 15 device-version
+alice connects to h2 (multicast, so intranet does not apply) with an unknown device version, stated as knowledge nested in the device record: linux compares a record built at run time.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"connect\"",
+  "resource_type": "Host",
+  "resource_eid": "h2",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux"}},
+  "knowledge": {"context":{"device":{"version":"present"}}}
+}
+entities: those of entities.json
+concrete values: ?{context.device.version} = 4
+decision: 2 leaves
+  where
+    $1 = {os: "linux", version: ?{context.device.version}} == {os: "linux", version: 4}
+  [1] when $1
+      => ALLOW
+  [2] when $1 == false
+      => DENY
+full: 1 leaf
+  [1] when true
+      linux: if {os: "linux", version: ?{context.device.version}} == {os: "linux", version: 4} then true else false
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 16 device-present
+As device-version, with the whole device present and unknown. On the branch where `?{context.device} == {os: "linux", version: 4}` holds, the VM rewrites ?{context.device} to that literal (§6, stage 1), so `context.device.version * 2 + 1 > 7` folds to true.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"connect\"",
+  "resource_type": "Host",
+  "resource_eid": "h2",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[]},
+  "knowledge": {"context":{"device":"present"}}
+}
+entities: those of entities.json
+concrete values: ?{context.device} = {os: "linux", version: 4}
+decision: 2 leaves
+  where
+    $1 = ?{context.device} == {os: "linux", version: 4}
+  [1] when $1
+      => ALLOW
+  [2] when $1 == false
+      => DENY
+full: 1 leaf
+  [1] when true
+      linux: if ?{context.device} == {os: "linux", version: 4} then true else false
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 17 device-and-level
+As device-version, with alice's level unknown too: the record comparison is between two unknowns, so nothing is rewritten and `*` and `+` stay in the guard.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"connect\"",
+  "resource_type": "Host",
+  "resource_eid": "h2",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux"}},
+  "knowledge": {"context":{"device":{"version":"present"}}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"User","id":"alice"},
+    "attrs": {"name":"alice","age":30,"roles":["viewer"],"manager":{"type":"User","id":"bob"},"address":{"city":"Paris"}},
+    "parents": [{"type":"Group","id":"staff"}],
+    "tags": {"project":"public"},
+    "knowledge": {"attrs":{"level":"present"},"unstated":{"tags":"absent"}}
+  }
+concrete values: ?{context.device.version} = 4, ?{User::"alice".level} = 4
+decision: 2 leaves
+  where
+    $1 = {os: "linux", version: ?{context.device.version}} == {os: "linux", version: ?{User::"alice".level}}
+    $2 = raises(?{context.device.version} * 2, ArithBoundsError)
+    $3 = raises(?{context.device.version} * 2 + 1, ArithBoundsError)
+    $4 = ?{context.device.version} * 2 + 1 <= 7
+  [1] when !$4 && $3 == false && $2 == false && $1
+      => ALLOW
+  [2] when $1 == false || $4 && $3 == false && $2 == false || $2 || $3
+      => DENY
+full: 1 leaf
+  where
+    $1 = {os: "linux", version: ?{context.device.version}} == {os: "linux", version: ?{User::"alice".level}}
+    $2 = raises(?{context.device.version} * 2, ArithBoundsError)
+    $3 = raises(?{context.device.version} * 2 + 1, ArithBoundsError)
+    $4 = $1 == false || $3 == false && $2 == false
+  [1] when $4 || $2 || $3
+      linux: if $4 then (if $3 == false && $2 == false && $1 then (if !(?{context.device.version} * 2 + 1 <= 7) then true else false) else false) else error ArithBoundsError
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 18 device-optional
+As device-version, but the context does not state device, which the schema makes optional: whether the context has one is unknown.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"connect\"",
+  "resource_type": "Host",
+  "resource_eid": "h2",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[]}
+}
+entities: those of entities.json
+concrete values: ?{context} = {amount: decimal("50.0"), device: {os: "linux", version: 4}, labels: [], mfa: true, now: datetime("2026-11-08T10:30:00Z"), src_ip: ip("10.0.0.7"), tries: 0}
+decision: 2 leaves
+  where
+    $1 = raises(?{context}.device, AttrDoesNotExist)
+    $2 = ?{context}.device == {os: "linux", version: 4}
+  [1] when $2 && $1 == false && ?{context} has device
+      => ALLOW
+  [2] when (?{context} has device) == false || $1 || $2 == false
+      => DENY
+full: 1 leaf
+  where
+    $1 = (?{context} has device) == false
+  [1] when true
+      linux: if $1 || raises(?{context}.device, AttrDoesNotExist) == false then (if $1 then false else (if ?{context}.device == {os: "linux", version: 4} then true else false)) else error AttrDoesNotExist
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 19 like-name
+carol views d1 (budget permits) under an unknown name: no-guests matches it against guest-*.
+request: {
+  "principal_type": "User",
+  "principal_eid": "carol",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"User","id":"carol"},
+    "attrs": {"age":22,"level":1,"roles":[],"address":{"city":"Paris"}},
+    "parents": [],
+    "tags": {},
+    "knowledge": {"attrs":{"name":"present","manager":"absent"},"unstated":{"tags":"absent"}}
+  }
+concrete values: ?{User::"carol".name} = "carol"
+decision: 2 leaves
+  where
+    $1 = ?{User::"carol".name} like "guest-*"
+  [1] when $1
+      => DENY
+  [2] when $1 == false
+      => ALLOW
+full: 1 leaf
+  [1] when true
+      no-guests: if ?{User::"carol".name} like "guest-*" then true else false
+      true: budget; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [2] and full [1], with cedarx's results
+
+== 20 attr-age
+alice edits d2: adult-editor needs age >= 18 and a role in [name, "editor"]; alice has neither role, so the age does not matter. Both programs have one leaf, with guard true: the VM reduces `t || t == false` to true here, since `!(age < 18)` is a boolean.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"edit\"",
+  "resource_type": "Doc",
+  "resource_eid": "d2",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"User","id":"alice"},
+    "attrs": {"name":"alice","level":4,"roles":["viewer"],"manager":{"type":"User","id":"bob"},"address":{"city":"Paris"}},
+    "parents": [{"type":"Group","id":"staff"}],
+    "tags": {"project":"public"},
+    "knowledge": {"attrs":{"age":"present"},"unstated":{"tags":"absent"}}
+  }
+concrete values: ?{User::"alice".age} = 30
+decision: 1 leaf
+  [1] when true
+      => DENY
+full: 1 leaf
+  [1] when true
+      true: none; the others false
+on the concrete input: cedarx gives DENY; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 21 attr-age-roles-name
+As attr-age with alice's name and roles unknown too: containsAny of an unknown set and a set built at run time from the name; no-guests reads the name as well.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"edit\"",
+  "resource_type": "Doc",
+  "resource_eid": "d2",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"User","id":"alice"},
+    "attrs": {"level":4,"manager":{"type":"User","id":"bob"},"address":{"city":"Paris"}},
+    "parents": [{"type":"Group","id":"staff"}],
+    "tags": {"project":"public"},
+    "knowledge": {"attrs":{"age":"present","roles":"present","name":"present"},"unstated":{"tags":"absent"}}
+  }
+concrete values: ?{User::"alice".age} = 30, ?{User::"alice".name} = "alice", ?{User::"alice".roles} = ["viewer"]
+decision: 3 leaves
+  where
+    $1 = ?{User::"alice".name} like "guest-*"
+    $2 = ?{User::"alice".roles}.containsAny([?{User::"alice".name}, "editor"])
+  [1] when $1
+      => DENY
+  [2] when $2 && !(?{User::"alice".age} < 18) && $1 == false
+      => ALLOW
+  [3] when $1 == false && (?{User::"alice".age} < 18 || $2 == false)
+      => DENY
+full: 1 leaf
+  [1] when true
+      adult-editor: if !(?{User::"alice".age} < 18) then (if ?{User::"alice".roles}.containsAny([?{User::"alice".name}, "editor"]) then true else false) else false
+      no-guests: if ?{User::"alice".name} like "guest-*" then true else false
+      true: none; the others false
+on the concrete input: cedarx gives DENY; the leaves that hold are decision [3] and full [1], with cedarx's results
+
+== 22 attr-optional-manager
+alice views d2, owned by bob, alice's manager. alice's attributes do not state manager, which the schema makes optional: whether alice has a manager is unknown, and so is the manager.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d2",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"User","id":"alice"},
+    "attrs": {"name":"alice","age":30,"level":4,"roles":["viewer"],"address":{"city":"Paris"}},
+    "parents": [{"type":"Group","id":"staff"}],
+    "tags": {"project":"public"},
+    "knowledge": {"unstated":{"tags":"absent"}}
+  }
+decision: 2 leaves
+  where
+    $1 = User::"bob" == User::"alice".manager
+  [1] when $1 && User::"alice" has manager
+      => ALLOW
+  [2] when (User::"alice" has manager) == false || $1 == false
+      => DENY
+full: 1 leaf
+  [1] when true
+      manager: if (User::"alice" has manager) == false then false else (if User::"bob" == User::"alice".manager then true else false)
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 23 attr-record-open
+carol views d3: only paris can permit. The empty knowledge object for address refines its value: city is Paris, and zip, which the schema makes optional, is unknown, so paris tests `has address.zip`.
+request: {
+  "principal_type": "User",
+  "principal_eid": "carol",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d3",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"User","id":"carol"},
+    "attrs": {"name":"carol","age":22,"level":1,"roles":[],"address":{"city":"Paris"}},
+    "parents": [],
+    "tags": {},
+    "knowledge": {"attrs":{"address":{},"manager":"absent"},"unstated":{"tags":"absent"}}
+  }
+concrete values: ?{User::"carol".address} = {city: "Paris"}
+decision: 2 leaves
+  where
+    $1 = ?{User::"carol".address} has zip
+  [1] when $1
+      => ALLOW
+  [2] when $1 == false
+      => DENY
+full: 1 leaf
+  [1] when true
+      paris: if (?{User::"carol".address} has zip) == false then false else true
+      true: none; the others false
+on the concrete input: cedarx gives DENY; the leaves that hold are decision [2] and full [1], with cedarx's results
+
+== 24 attr-record-absent
+As attr-record-open, but the knowledge states that the address has no zip and leaves street, which the schema makes optional, unstated. The address is the `ite`, on whether it has a street, of the two closed records with and without one; neither has zip, so `has address.zip` is false and paris does not permit.
+request: {
+  "principal_type": "User",
+  "principal_eid": "carol",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d3",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"User","id":"carol"},
+    "attrs": {"name":"carol","age":22,"level":1,"roles":[],"address":{"city":"Paris"}},
+    "parents": [],
+    "tags": {},
+    "knowledge": {"attrs":{"address":{"zip":"absent"},"manager":"absent"},"unstated":{"tags":"absent"}}
+  }
+concrete values: ?{User::"carol".address.street} = false, ?{User::"carol".address has street} = false
+decision: 1 leaf
+  [1] when true
+      => DENY
+full: 1 leaf
+  [1] when true
+      true: none; the others false
+on the concrete input: cedarx gives DENY; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 25 attr-record-maybe
+As attr-record-absent, the other way round: the address has no street, and zip is unstated. paris reads `has address.zip` through the `ite` on whether the address has a zip, and gets the unknown presence itself; the city is Paris in both records.
+request: {
+  "principal_type": "User",
+  "principal_eid": "carol",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d3",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"User","id":"carol"},
+    "attrs": {"name":"carol","age":22,"level":1,"roles":[],"address":{"city":"Paris"}},
+    "parents": [],
+    "tags": {},
+    "knowledge": {"attrs":{"address":{"street":"absent"},"manager":"absent"},"unstated":{"tags":"absent"}}
+  }
+concrete values: ?{User::"carol".address.zip} = false, ?{User::"carol".address has zip} = false
+decision: 2 leaves
+  where
+    $1 = ?{User::"carol".address has zip} == true
+  [1] when $1
+      => ALLOW
+  [2] when $1 == false
+      => DENY
+full: 1 leaf
+  [1] when true
+      paris: if (?{User::"carol".address has zip} == true) == false then false else true
+      true: none; the others false
+on the concrete input: cedarx gives DENY; the leaves that hold are decision [2] and full [1], with cedarx's results
+
+== 26 attr-absent-open
+carol views d3. Her attributes state that she has no manager and do not state address, which the schema makes optional. An attribute table cannot be an `ite`, so the table is open and the absent manager is read as unknown: sound, but `principal has manager` stays a term.
+request: {
+  "principal_type": "User",
+  "principal_eid": "carol",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d3",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"User","id":"carol"},
+    "attrs": {"name":"carol","age":22,"level":1,"roles":[]},
+    "parents": [],
+    "tags": {},
+    "knowledge": {"attrs":{"manager":"absent"},"unstated":{"tags":"absent"}}
+  }
+decision: 3 leaves
+  where
+    $1 = User::"root" == User::"carol".manager
+    $2 = (User::"carol" has manager) == false || $1 == false
+    $3 = User::"carol" has address && User::"carol".address has zip
+    $4 = raises(User::"carol".address.city, EntityDoesNotExist)
+    $5 = raises(User::"carol".address.city, AttrDoesNotExist)
+    $6 = User::"carol".address.city == "Paris"
+  [1] when $1 && User::"carol" has manager
+      => ALLOW
+  [2] when $6 && $5 == false && $4 == false && User::"carol" has address && $3 && $2
+      => ALLOW
+  [3] when ($3 == false || $4 && $3 || $5 && $3 || $6 == false && $5 == false && $4 == false && $3) && $2
+      => DENY
+full: 1 leaf
+  where
+    $1 = User::"carol" has address && User::"carol".address has zip
+    $2 = raises(User::"carol".address.city, EntityDoesNotExist)
+    $3 = raises(User::"carol".address.city, AttrDoesNotExist)
+    $4 = !(User::"carol" has address) || $2
+    $5 = $1 == false || $3 == false && $2 == false && $1
+  [1] when $5 || $4 || $3
+      manager: if (User::"carol" has manager) == false then false else (if User::"root" == User::"carol".manager then true else false)
+      paris: if $5 then (if $1 == false then false else (if User::"carol".address.city == "Paris" then true else false)) else (if $4 then (if !(User::"carol" has address) then error AttrDoesNotExist else error EntityDoesNotExist) else error AttrDoesNotExist)
+      true: none; the others false
+on the concrete input: cedarx gives DENY; the leaves that hold are decision [3] and full [1], with cedarx's results
+
+== 27 readers
+bob views d3 (price 500, so budget does not apply); the readers of d3 are unknown.
+request: {
+  "principal_type": "User",
+  "principal_eid": "bob",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d3",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"Doc","id":"d3"},
+    "attrs": {"owner":{"type":"User","id":"root"},"classification":"public","price":{"fn":"decimal","arg":"500.00"},"created":{"fn":"datetime","arg":"2026-06-01"},"ttl":{"fn":"duration","arg":"365d"}},
+    "parents": [],
+    "knowledge": {"attrs":{"readers":"present"}}
+  }
+concrete values: ?{Doc::"d3".readers} = []
+decision: 2 leaves
+  where
+    $1 = ?{Doc::"d3".readers}.contains(User::"bob")
+  [1] when $1
+      => ALLOW
+  [2] when $1 == false
+      => DENY
+full: 1 leaf
+  [1] when true
+      reader: if ?{Doc::"d3".readers}.contains(User::"bob") then true else false
+      true: none; the others false
+on the concrete input: cedarx gives DENY; the leaves that hold are decision [2] and full [1], with cedarx's results
+
+== 28 tags-unknown
+alice edits d3. alice's tags are given as {} without closing them, so, as in #2581, the tags not stated are unknown: hasTag and getTag of project.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"edit\"",
+  "resource_type": "Doc",
+  "resource_eid": "d3",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"User","id":"alice"},
+    "attrs": {"name":"alice","age":30,"level":4,"roles":["viewer"],"manager":{"type":"User","id":"bob"},"address":{"city":"Paris"}},
+    "parents": [{"type":"Group","id":"staff"}],
+    "tags": {}
+  }
+decision: 2 leaves
+  where
+    $1 = User::"alice".hasTag("project")
+    $2 = User::"alice".getTag("project") == "public"
+  [1] when $2 && $1
+      => ALLOW
+  [2] when $1 == false || $2 == false
+      => DENY
+full: 1 leaf
+  [1] when true
+      project: if User::"alice".hasTag("project") == false then false else (if User::"alice".getTag("project") == "public" then true else false)
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 29 tag-value
+alice edits d3; alice has the tag project, with an unknown value, and no other tag.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"edit\"",
+  "resource_type": "Doc",
+  "resource_eid": "d3",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"User","id":"alice"},
+    "attrs": {"name":"alice","age":30,"level":4,"roles":["viewer"],"manager":{"type":"User","id":"bob"},"address":{"city":"Paris"}},
+    "parents": [{"type":"Group","id":"staff"}],
+    "tags": {},
+    "knowledge": {"tags":{"project":"present"},"unstated":{"tags":"absent"}}
+  }
+concrete values: ?{User::"alice".tags.project} = "public"
+decision: 2 leaves
+  where
+    $1 = ?{User::"alice".tags.project} == "public"
+  [1] when $1
+      => ALLOW
+  [2] when $1 == false
+      => DENY
+full: 1 leaf
+  [1] when true
+      project: if ?{User::"alice".tags.project} == "public" then true else false
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 30 parents-unknown
+alice views d3. alice's entity does not state parents, so, as in #2581, her ancestors are unknown: staff-view or admins may permit.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d3",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"User","id":"alice"},
+    "attrs": {"name":"alice","age":30,"level":4,"roles":["viewer"],"manager":{"type":"User","id":"bob"},"address":{"city":"Paris"}},
+    "tags": {"project":"public"},
+    "knowledge": {"unstated":{"tags":"absent"}}
+  }
+decision: 3 leaves
+  where
+    $1 = User::"alice" in Group::"admins"
+    $2 = User::"alice" in [Group::"staff", Group::"admins"]
+    $3 = User::"alice" in Group::"staff"
+  [1] when $2 && $1
+      => ALLOW
+  [2] when $3 && ($1 == false || $2 == false)
+      => ALLOW
+  [3] when $3 == false && ($1 == false || $2 == false)
+      => DENY
+full: 1 leaf
+  [1] when true
+      staff-view: if (User::"alice" in Group::"staff") == false then false else true
+      admins: if User::"alice" in [Group::"staff", Group::"admins"] && User::"alice" in Group::"admins" then true else false
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [2] and full [1], with cedarx's results
+
+== 31 parents-open
+As parents-unknown, but alice is known to be in staff, and may be in other groups: staff-view permits.
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d3",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"User","id":"alice"},
+    "attrs": {"name":"alice","age":30,"level":4,"roles":["viewer"],"manager":{"type":"User","id":"bob"},"address":{"city":"Paris"}},
+    "parents": [{"type":"Group","id":"staff"}],
+    "tags": {"project":"public"},
+    "knowledge": {"unstated":{"tags":"absent","parents":"unknown"}}
+  }
+decision: 2 leaves
+  where
+    $1 = User::"alice" in Group::"admins"
+  [1] when $1
+      => ALLOW
+  [2] when $1 == false
+      => ALLOW
+full: 1 leaf
+  [1] when true
+      admins: if User::"alice" in Group::"admins" then true else false
+      true: staff-view; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [2] and full [1], with cedarx's results
+
+== 32 entity-exists-unknown
+carol views d1 (budget permits if d1 exists); whether d1 exists is unknown (an extension). If it does not, reading its attributes is an error.
+request: {
+  "principal_type": "User",
+  "principal_eid": "carol",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"Doc","id":"d1"},
+    "attrs": {"owner":{"type":"User","id":"alice"},"readers":[{"type":"User","id":"bob"}],"classification":"public","price":{"fn":"decimal","arg":"25.00"},"created":{"fn":"datetime","arg":"2026-11-01T00:00:00Z"},"ttl":{"fn":"duration","arg":"30d"}},
+    "parents": [],
+    "knowledge": {"entity":"unknown"}
+  }
+decision: 2 leaves
+  [1] when exists(Doc::"d1")
+      => ALLOW
+  [2] when !exists(Doc::"d1")
+      => DENY
+full: 1 leaf
+  where
+    $1 = if exists(Doc::"d1") then 0 else 2
+  [1] when true
+      owner: if exists(Doc::"d1") then false else error EntityDoesNotExist
+      reader: if exists(Doc::"d1") then false else error EntityDoesNotExist
+      budget: if exists(Doc::"d1") then true else error EntityDoesNotExist
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 33 entity-unknown
+carol views d1, about which nothing is known: whether it exists, its attributes, its parents.
+request: {
+  "principal_type": "User",
+  "principal_eid": "carol",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json, but
+  {
+    "uid": {"type":"Doc","id":"d1"},
+    "knowledge": {"entity":"unknown"}
+  }
+decision: 4 leaves
+  where
+    $1 = Doc::"d1".owner == User::"carol"
+    $2 = !exists(Doc::"d1") || $1 == false
+    $3 = Doc::"d1".readers.contains(User::"carol")
+    $4 = (!exists(Doc::"d1") || $3 == false) && $2
+    $5 = Doc::"d1".price.lessThan(decimal("10.0"))
+    $6 = decimal("50.0").greaterThanOrEqual(Doc::"d1".price)
+  [1] when $1 && exists(Doc::"d1")
+      => ALLOW
+  [2] when $3 && exists(Doc::"d1") && $2
+      => ALLOW
+  [3] when exists(Doc::"d1") && ($5 || $6) && $4
+      => ALLOW
+  [4] when (!exists(Doc::"d1") || $6 == false && $5 == false) && $4
+      => DENY
+full: 1 leaf
+  [1] when true
+      owner: if exists(Doc::"d1") then (if Doc::"d1".owner == User::"carol" then true else false) else error EntityDoesNotExist
+      reader: if exists(Doc::"d1") then (if Doc::"d1".readers.contains(User::"carol") then true else false) else error EntityDoesNotExist
+      budget: if exists(Doc::"d1") then (if Doc::"d1".price.lessThan(decimal("10.0")) || decimal("50.0").greaterThanOrEqual(Doc::"d1".price) then true else false) else error EntityDoesNotExist
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [3] and full [1], with cedarx's results
+
+== 34 unlisted-principal
+dave, who is not in the store, views d3, and unlisted entities are unknown, as in #2581: every read of dave is unknown. dave does not exist in the concrete input.
+request: {
+  "principal_type": "User",
+  "principal_eid": "dave",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d3",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json
+unlisted entities: unknown
+decision: 6 leaves
+  where
+    $1 = User::"dave".name like "guest-*"
+    $2 = !exists(User::"dave") || $1 == false
+    $3 = User::"root" == User::"dave".manager
+    $4 = ((User::"dave" has manager) == false || !exists(User::"dave") || $3 == false) && $2
+    $5 = User::"dave" has address && User::"dave".address has zip
+    $6 = raises(User::"dave".address.city, EntityDoesNotExist)
+    $7 = raises(User::"dave".address.city, AttrDoesNotExist)
+    $8 = User::"dave".address.city == "Paris"
+    $9 = User::"dave" has address && exists(User::"dave") && $5
+    $10 = ($5 == false || !exists(User::"dave") && $5 || !(User::"dave" has address) && exists(User::"dave") && $5 || $6 && $9 || $7 && $9 || $8 == false && $7 == false && $6 == false && $9) && $4
+    $11 = User::"dave" in Group::"admins"
+    $12 = User::"dave" in [Group::"staff", Group::"admins"]
+    $13 = ($11 == false || $12 == false) && $10
+  [1] when $1 && exists(User::"dave")
+      => DENY
+  [2] when $3 && exists(User::"dave") && User::"dave" has manager && $2
+      => ALLOW
+  [3] when $8 && $7 == false && $6 == false && User::"dave" has address && exists(User::"dave") && $5 && $4
+      => ALLOW
+  [4] when $12 && $11 && $10
+      => ALLOW
+  [5] when User::"dave" in Group::"staff" && $13
+      => ALLOW
+  [6] when (User::"dave" in Group::"staff") == false && $13
+      => DENY
+full: 1 leaf
+  where
+    $1 = (User::"dave" has manager) == false
+    $2 = User::"dave" has address && User::"dave".address has zip
+    $3 = raises(User::"dave".address.city, EntityDoesNotExist)
+    $4 = raises(User::"dave".address.city, AttrDoesNotExist)
+    $5 = !exists(User::"dave") || !(User::"dave" has address)
+    $6 = $2 == false || $4 == false && $3 == false && User::"dave" has address && exists(User::"dave") && $2
+  [1] when $6 || $5 || $3 || $4
+      staff-view: if (User::"dave" in Group::"staff") == false then false else true
+      manager: if $1 || exists(User::"dave") then (if $1 then false else (if User::"root" == User::"dave".manager then true else false)) else error EntityDoesNotExist
+      paris: if $6 then (if $2 == false then false else (if User::"dave".address.city == "Paris" then true else false)) else (if $5 || $3 then (if $5 then (if !exists(User::"dave") then error EntityDoesNotExist else error AttrDoesNotExist) else error EntityDoesNotExist) else error AttrDoesNotExist)
+      no-guests: if exists(User::"dave") && ($6 || $5 || $3 || $4) then (if User::"dave".name like "guest-*" then true else false) else error EntityDoesNotExist
+      admins: if User::"dave" in [Group::"staff", Group::"admins"] && User::"dave" in Group::"admins" && ($6 || $5 || $3 || $4) then true else false
+      true: none; the others false
+on the concrete input: cedarx gives DENY; the leaves that hold are decision [6] and full [1], with cedarx's results
+
+== 35 absent-principal
+As unlisted-principal, but dave is in absent_entities (an extension): the other unlisted entities are unknown, and dave does not exist, so every read of an attribute of dave is an error and dave is in no group.
+request: {
+  "principal_type": "User",
+  "principal_eid": "dave",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d3",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json
+absent entities: {"type":"User","id":"dave"}
+unlisted entities: unknown
+decision: 1 leaf
+  [1] when true
+      => DENY
+full: 1 leaf
+  [1] when true
+      no-guests: error EntityDoesNotExist
+      true: none; the others false
+on the concrete input: cedarx gives DENY; the leaves that hold are decision [1] and full [1], with cedarx's results
+
+== 36 principal-eid
+A User of unknown eid views d1: every read of the principal is unknown, and so is whether it exists.
+request: {
+  "principal_type": "User",
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json
+concrete values: ?{principal} = User::"alice"
+decision: 8 leaves
+  where
+    $1 = ?{principal}.name like "guest-*"
+    $2 = !exists(?{principal}) || $1 == false
+    $3 = [User::"bob"].contains(?{principal})
+    $4 = (User::"alice" == ?{principal}) == false
+    $5 = raises(?{principal}.manager, EntityDoesNotExist)
+    $6 = raises(?{principal}.manager, AttrDoesNotExist)
+    $7 = User::"alice" == ?{principal}.manager
+    $8 = ((?{principal} has manager) == false || $5 || $6 || $7 == false) && $2
+    $9 = ?{principal} has address && ?{principal}.address has zip
+    $10 = raises(?{principal}.address, EntityDoesNotExist)
+    $11 = raises(?{principal}.address, AttrDoesNotExist)
+    $12 = raises(?{principal}.address.city, EntityDoesNotExist)
+    $13 = raises(?{principal}.address.city, AttrDoesNotExist)
+    $14 = ?{principal}.address.city == "Paris"
+    $15 = $11 == false && $10 == false && $9
+    $16 = ($9 == false || $10 && $9 || $11 && $9 || $12 && $15 || $13 && $15 || $14 == false && $13 == false && $12 == false && $15) && $8
+    $17 = ?{principal} in Group::"admins"
+    $18 = ?{principal} in [Group::"staff", Group::"admins"]
+    $19 = $3 == false && $4 && ($17 == false || $18 == false) && $16
+  [1] when $1 && exists(?{principal})
+      => DENY
+  [2] when User::"alice" == ?{principal} && $2
+      => ALLOW
+  [3] when $3 && $4 && $2
+      => ALLOW
+  [4] when $7 && $6 == false && $5 == false && ?{principal} has manager && $3 == false && $4 && $2
+      => ALLOW
+  [5] when $14 && $13 == false && $12 == false && $11 == false && $10 == false && $9 && $3 == false && $4 && $8
+      => ALLOW
+  [6] when $18 && $17 && $3 == false && $4 && $16
+      => ALLOW
+  [7] when ?{principal} in Group::"staff" && $19
+      => ALLOW
+  [8] when (?{principal} in Group::"staff") == false && $19
+      => ALLOW
+full: 1 leaf
+  where
+    $1 = raises(?{principal}.manager, EntityDoesNotExist)
+    $2 = raises(?{principal}.manager, AttrDoesNotExist)
+    $3 = (?{principal} has manager) == false
+    $4 = $3 || $2 == false && $1 == false
+    $5 = ?{principal} has address && ?{principal}.address has zip
+    $6 = raises(?{principal}.address, EntityDoesNotExist)
+    $7 = raises(?{principal}.address, AttrDoesNotExist)
+    $8 = raises(?{principal}.address.city, EntityDoesNotExist)
+    $9 = raises(?{principal}.address.city, AttrDoesNotExist)
+    $10 = $5 == false || $9 == false && $8 == false && $7 == false && $6 == false && $5
+    $11 = ($10 || $6 || $7 || $8 || $9) && ($4 || $1 || $2)
+  [1] when $11
+      owner: if User::"alice" == ?{principal} then true else false
+      staff-view: if (?{principal} in Group::"staff") == false then false else true
+      reader: if [User::"bob"].contains(?{principal}) then true else false
+      manager: if $4 then (if $3 then false else (if User::"alice" == ?{principal}.manager then true else false)) else (if $1 then error EntityDoesNotExist else error AttrDoesNotExist)
+      paris: if $10 && ($4 || $1 || $2) then (if $5 == false && ($4 || $1 || $2) then false else (if ?{principal}.address.city == "Paris" then true else false)) else (if ($6 || $7 || $8) && ($4 || $1 || $2) then (if ($6 || $7) && ($4 || $1 || $2) then (if $6 && ($4 || $1 || $2) then error EntityDoesNotExist else error AttrDoesNotExist) else error EntityDoesNotExist) else error AttrDoesNotExist)
+      no-guests: if exists(?{principal}) && $11 then (if ?{principal}.name like "guest-*" then true else false) else error EntityDoesNotExist
+      admins: if ?{principal} in [Group::"staff", Group::"admins"] && ?{principal} in Group::"admins" && $11 then true else false
+      true: budget; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [2] and full [1], with cedarx's results
+
+== 37 principal-unknown
+An unknown principal views d1: the request gives no principal_type (an extension). The output is that of principal-eid: no policy on view tests the principal's type.
+request: {
+  "action": "Action::\"view\"",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json
+concrete values: ?{principal} = User::"alice"
+decision: 8 leaves
+  where
+    $1 = raises(?{principal}.name, EntityDoesNotExist)
+    $2 = raises(?{principal}.name, AttrDoesNotExist)
+    $3 = ?{principal}.name like "guest-*"
+    $4 = [User::"bob"].contains(?{principal})
+    $5 = (User::"alice" == ?{principal}) == false
+    $6 = $5 && ($1 || $2 || $3 == false)
+    $7 = raises(?{principal}.manager, EntityDoesNotExist)
+    $8 = raises(?{principal}.manager, AttrDoesNotExist)
+    $9 = User::"alice" == ?{principal}.manager
+    $10 = ((?{principal} has manager) == false || $7 || $8 || $9 == false) && ($1 || $2 || $3 == false)
+    $11 = ?{principal} has address && ?{principal}.address has zip
+    $12 = raises(?{principal}.address, EntityDoesNotExist)
+    $13 = raises(?{principal}.address, AttrDoesNotExist)
+    $14 = raises(?{principal}.address.city, EntityDoesNotExist)
+    $15 = raises(?{principal}.address.city, AttrDoesNotExist)
+    $16 = ?{principal}.address.city == "Paris"
+    $17 = $13 == false && $12 == false && $11
+    $18 = ($11 == false || $12 && $11 || $13 && $11 || $14 && $17 || $15 && $17 || $16 == false && $15 == false && $14 == false && $17) && $10
+    $19 = ?{principal} in Group::"admins"
+    $20 = ?{principal} in [Group::"staff", Group::"admins"]
+    $21 = $4 == false && $5 && ($19 == false || $20 == false) && $18
+  [1] when $3 && $2 == false && $1 == false
+      => DENY
+  [2] when User::"alice" == ?{principal} && ($1 || $2 || $3 == false)
+      => ALLOW
+  [3] when $4 && $6
+      => ALLOW
+  [4] when $9 && $8 == false && $7 == false && ?{principal} has manager && $4 == false && $6
+      => ALLOW
+  [5] when $16 && $15 == false && $14 == false && $13 == false && $12 == false && $11 && $4 == false && $5 && $10
+      => ALLOW
+  [6] when $20 && $19 && $4 == false && $5 && $18
+      => ALLOW
+  [7] when ?{principal} in Group::"staff" && $21
+      => ALLOW
+  [8] when (?{principal} in Group::"staff") == false && $21
+      => ALLOW
+full: 1 leaf
+  where
+    $1 = raises(?{principal}.manager, EntityDoesNotExist)
+    $2 = raises(?{principal}.manager, AttrDoesNotExist)
+    $3 = (?{principal} has manager) == false
+    $4 = $3 || $2 == false && $1 == false
+    $5 = ?{principal} has address && ?{principal}.address has zip
+    $6 = raises(?{principal}.address, EntityDoesNotExist)
+    $7 = raises(?{principal}.address, AttrDoesNotExist)
+    $8 = raises(?{principal}.address.city, EntityDoesNotExist)
+    $9 = raises(?{principal}.address.city, AttrDoesNotExist)
+    $10 = $5 == false || $9 == false && $8 == false && $7 == false && $6 == false && $5
+    $11 = ($10 || $6 || $7 || $8 || $9) && ($4 || $1 || $2)
+    $12 = raises(?{principal}.name, EntityDoesNotExist)
+  [1] when $11
+      owner: if User::"alice" == ?{principal} then true else false
+      staff-view: if (?{principal} in Group::"staff") == false then false else true
+      reader: if [User::"bob"].contains(?{principal}) then true else false
+      manager: if $4 then (if $3 then false else (if User::"alice" == ?{principal}.manager then true else false)) else (if $1 then error EntityDoesNotExist else error AttrDoesNotExist)
+      paris: if $10 && ($4 || $1 || $2) then (if $5 == false && ($4 || $1 || $2) then false else (if ?{principal}.address.city == "Paris" then true else false)) else (if ($6 || $7 || $8) && ($4 || $1 || $2) then (if ($6 || $7) && ($4 || $1 || $2) then (if $6 && ($4 || $1 || $2) then error EntityDoesNotExist else error AttrDoesNotExist) else error EntityDoesNotExist) else error AttrDoesNotExist)
+      no-guests: if raises(?{principal}.name, AttrDoesNotExist) == false && $12 == false && $11 then (if ?{principal}.name like "guest-*" then true else false) else (if $12 && $11 then error EntityDoesNotExist else error AttrDoesNotExist)
+      admins: if ?{principal} in [Group::"staff", Group::"admins"] && ?{principal} in Group::"admins" && $11 then true else false
+      true: budget; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [2] and full [1], with cedarx's results
+
+== 38 action-unknown
+alice does an unknown action on d1: the request gives no action (an extension), and the program branches on it. Without an action the context's type is unknown, so the context is an open record, and its extension values are written in Cedar's explicit form (`__extn`).
+request: {
+  "principal_type": "User",
+  "principal_eid": "alice",
+  "resource_type": "Doc",
+  "resource_eid": "d1",
+  "context": {"mfa":true,"now":{"__extn":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"}},"src_ip":{"__extn":{"fn":"ip","arg":"10.0.0.7"}},"amount":{"__extn":{"fn":"decimal","arg":"50.00"}},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json
+concrete values: ?{action} = Action::"view", ?{context} = {amount: decimal("50.0"), device: {os: "linux", version: 4}, labels: [], mfa: true, now: datetime("2026-11-08T10:30:00Z"), src_ip: ip("10.0.0.7"), tries: 0}
+decision: 4 leaves
+  where
+    $1 = (?{action} == Action::"delete") == false
+    $2 = (?{action} == Action::"connect") == false && $1
+  [1] when ?{action} == Action::"connect" && $1
+      => ALLOW
+  [2] when ?{action} == Action::"edit" && $2
+      => ALLOW
+  [3] when (?{action} == Action::"edit") == false && $2
+      => ALLOW
+  [4] when ?{action} == Action::"delete"
+      => DENY
+full: 1 leaf
+  where
+    $1 = ?{action} == Action::"connect" && (?{action} == Action::"delete") == false
+    $2 = ?{action} == Action::"delete" || ?{action} == Action::"connect"
+    $3 = $2 || ?{action} == Action::"edit"
+  [1] when true
+      owner: if $3 then (if $2 then false else true) else true
+      staff-view: if $3 then false else true
+      project: if $3 then (if $2 then false else true) else false
+      budget: if $3 then false else true
+      intranet: if $3 then (if $2 then (if $1 then error AttrDoesNotExist else false) else false) else false
+      linux: if $3 then (if $2 then (if $1 then true else false) else false) else false
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [3] and full [1], with cedarx's results
+
+== 39 resource-unknown
+root (in admins) views an unknown resource: the request gives no resource_type (an extension). The full program tests `resource is Doc` for admins; the decision program does not, and allows on every leaf.
+request: {
+  "principal_type": "User",
+  "principal_eid": "root",
+  "action": "Action::\"view\"",
+  "context": {"mfa":true,"now":{"fn":"datetime","arg":"2026-11-08T10:30:00Z"},"src_ip":{"fn":"ip","arg":"10.0.0.7"},"amount":{"fn":"decimal","arg":"50.00"},"tries":0,"labels":[],"device":{"os":"linux","version":4}}
+}
+entities: those of entities.json
+concrete values: ?{resource} = Doc::"d1"
+decision: 3 leaves
+  where
+    $1 = raises(?{resource}.owner, EntityDoesNotExist)
+    $2 = raises(?{resource}.owner, AttrDoesNotExist)
+    $3 = ?{resource}.owner == User::"root"
+    $4 = raises(?{resource}.readers, EntityDoesNotExist)
+    $5 = raises(?{resource}.readers, AttrDoesNotExist)
+    $6 = ?{resource}.readers.contains(User::"root")
+  [1] when $3 && $2 == false && $1 == false
+      => ALLOW
+  [2] when $6 && $5 == false && $4 == false && ($1 || $2 || $3 == false)
+      => ALLOW
+  [3] when ($4 || $5 || $6 == false) && ($1 || $2 || $3 == false)
+      => ALLOW
+full: 1 leaf
+  where
+    $1 = raises(?{resource}.owner, EntityDoesNotExist)
+    $2 = raises(?{resource}.readers, EntityDoesNotExist)
+    $3 = raises(?{resource}.price, EntityDoesNotExist)
+  [1] when true
+      owner: if raises(?{resource}.owner, AttrDoesNotExist) == false && $1 == false then (if ?{resource}.owner == User::"root" then true else false) else (if $1 then error EntityDoesNotExist else error AttrDoesNotExist)
+      reader: if raises(?{resource}.readers, AttrDoesNotExist) == false && $2 == false then (if ?{resource}.readers.contains(User::"root") then true else false) else (if $2 then error EntityDoesNotExist else error AttrDoesNotExist)
+      budget: if raises(?{resource}.price, AttrDoesNotExist) == false && $3 == false then (if ?{resource}.price.lessThan(decimal("10.0")) || decimal("50.0").greaterThanOrEqual(?{resource}.price) then true else false) else (if $3 then error EntityDoesNotExist else error AttrDoesNotExist)
+      admins: if ?{resource} is Doc then true else false
+      true: none; the others false
+on the concrete input: cedarx gives ALLOW; the leaves that hold are decision [3] and full [1], with cedarx's results

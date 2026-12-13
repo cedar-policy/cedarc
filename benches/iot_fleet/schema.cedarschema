@@ -1,0 +1,28 @@
+// An IoT fleet: devices, gateways, back-end services and operators.
+namespace IoT {
+  entity Fleet in [Fleet] { env: String };
+  entity OpsTeam;
+  entity Operator in [OpsTeam] { clearance: Long, onCall: Bool };
+  entity Gateway in [Fleet] { fleet: Fleet, site: String, status: String };
+  entity Device in [Fleet] {
+    fleet: Fleet, model: String, firmwareVersion: Long, status: String,
+    gateway?: Gateway, location: { site: String, zone: String },
+  } tags String;
+  entity Service { scopes: Set<String> };
+  entity Topic in [Fleet] { pattern: String, retained: Bool, qos: Long };
+  entity FirmwareImage { model: String, version: Long, signed: Bool, channel: String };
+  type Ctx = { now: datetime, sourceIp: ipaddr, protocol: String };
+  type FwCtx = { now: datetime, sourceIp: ipaddr, protocol: String, image: FirmwareImage };
+  action publish
+    appliesTo { principal: [Device, Gateway, Service], resource: [Topic], context: Ctx };
+  action subscribe
+    appliesTo { principal: [Device, Gateway, Service, Operator], resource: [Topic], context: Ctx };
+  action readTelemetry
+    appliesTo { principal: [Operator, Service], resource: [Device, Gateway, Fleet], context: Ctx };
+  action sendCommand
+    appliesTo { principal: [Operator, Service, Gateway], resource: [Device], context: Ctx };
+  action updateFirmware
+    appliesTo { principal: [Operator, Service], resource: [Device, Gateway], context: FwCtx };
+  action provision, decommission
+    appliesTo { principal: [Operator, Service], resource: [Device, Gateway], context: Ctx };
+}

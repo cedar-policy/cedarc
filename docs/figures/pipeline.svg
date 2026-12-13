@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="455" viewBox="0 0 900 455" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#333"/>
+    </marker>
+    <style>
+      .cedarc { fill: #e3ecf9; stroke: #333; stroke-width: 1.2; }
+      .cedarx { fill: #fdebd9; stroke: #333; stroke-width: 1.2; }
+      .data { fill: #ffffff; stroke: #333; stroke-width: 1.2; stroke-dasharray: 4 3; }
+      .part { fill: #ffffff; stroke: #666; stroke-width: 1; }
+      .vmpart { fill: #fff7ee; stroke: #333; stroke-width: 1; }
+      .cedar { fill: #eeeeee; stroke: #333; stroke-width: 1.2; }
+      .equiv { stroke: #333; stroke-width: 1.3; fill: none; marker-start: url(#arrow); marker-end: url(#arrow); }
+      .title { font-weight: bold; text-anchor: middle; }
+      .sub { fill: #444; font-size: 12px; text-anchor: middle; }
+      .edge { stroke: #333; stroke-width: 1.3; fill: none; marker-end: url(#arrow); }
+      .phase { fill: #666; font-size: 12px; font-style: italic; }
+      .sep { stroke: #999; stroke-width: 1; stroke-dasharray: 6 4; }
+    </style>
+  </defs>
+
+  <!-- Phases -->
+  <text class="phase" x="20" y="22">Offline, once per policy set and schema</text>
+  <line class="sep" x1="10" y1="150" x2="890" y2="150"/>
+  <text class="phase" x="20" y="172">At authorization time</text>
+
+  <!-- cedar-policy inputs: drawn first, so they run under the boxes -->
+  <path class="edge" d="M 180 109 L 180 383"/>
+  <path class="edge" d="M 110 268 L 110 383"/>
+  <path class="edge" d="M 40 358 L 40 383"/>
+
+  <!-- Offline row -->
+  <rect class="data" x="20" y="45" width="180" height="64" rx="6"/>
+  <text class="title" x="110" y="72">Policy set, schema</text>
+  <text class="sub" x="110" y="92">protobuf</text>
+
+  <rect class="cedarc" x="260" y="45" width="270" height="64" rx="6"/>
+  <text class="title" x="395" y="72">cedarc (Lean)</text>
+  <text class="sub" x="395" y="92">validate, type, dispatch, assemble, pack</text>
+
+  <rect class="data" x="590" y="35" width="290" height="105" rx="6"/>
+  <text class="title" x="735" y="56">Artifacts</text>
+  <rect class="part" x="600" y="68" width="112" height="60" rx="4"/>
+  <text class="sub" x="656" y="102">compiled schema</text>
+  <rect class="part" x="748" y="68" width="120" height="60" rx="4"/>
+  <text class="sub" x="808" y="94">full or decision-only</text>
+  <text class="sub" x="808" y="110">program</text>
+
+  <path class="edge" d="M 200 77 L 258 77"/>
+  <path class="edge" d="M 530 77 L 588 77"/>
+
+  <!-- Authorization-time inputs -->
+  <rect class="data" x="20" y="212" width="180" height="56" rx="6"/>
+  <text class="title" x="110" y="235">Entities</text>
+  <text class="sub" x="110" y="254">JSON or protobuf</text>
+
+  <rect class="cedarx" x="260" y="212" width="270" height="56" rx="6"/>
+  <text class="title" x="395" y="245">Entity store</text>
+
+  <rect class="data" x="20" y="302" width="180" height="56" rx="6"/>
+  <text class="title" x="110" y="335">Request</text>
+
+  <rect class="cedarx" x="260" y="302" width="270" height="56" rx="6"/>
+  <text class="title" x="395" y="335">Packed request</text>
+
+  <path class="edge" d="M 200 240 L 258 240"/>
+  <path class="edge" d="M 200 330 L 258 330"/>
+
+  <!-- VM -->
+  <rect class="cedarx" x="590" y="195" width="290" height="150" rx="6"/>
+  <text class="title" x="732" y="214">VM</text>
+  <text class="sub" x="732" y="231">cedarx (Rust) or</text>
+  <text class="sub" x="732" y="246">cedarx-spec (Lean)</text>
+  <rect class="vmpart" x="600" y="258" width="112" height="68" rx="4"/>
+  <text class="sub" x="656" y="296">input validation</text>
+  <rect class="vmpart" x="748" y="258" width="120" height="68" rx="4"/>
+  <text class="sub" x="808" y="296">program execution</text>
+
+  <path class="edge" d="M 656 128 L 656 256"/>
+  <path class="edge" d="M 808 128 L 808 256"/>
+  <path class="edge" d="M 530 240 L 598 278"/>
+  <path class="edge" d="M 530 330 L 598 306"/>
+  <path class="edge" d="M 712 292 L 746 292"/>
+
+  <!-- Output -->
+  <rect class="data" x="590" y="385" width="290" height="50" rx="6"/>
+  <text class="title" x="735" y="408">Response or decision</text>
+  <text class="sub" x="735" y="426">proven correct w.r.t. the Cedar spec</text>
+
+  <path class="edge" d="M 808 326 L 808 383"/>
+
+  <!-- cedar-policy -->
+  <rect class="cedar" x="20" y="385" width="180" height="50" rx="6"/>
+  <text class="title" x="110" y="408">cedar-policy</text>
+  <text class="sub" x="110" y="426">response or decision</text>
+
+  <path class="equiv" d="M 202 410 L 588 410"/>
+  <text class="sub" x="395" y="402">equivalent (differential testing)</text>
+</svg>

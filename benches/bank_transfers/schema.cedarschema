@@ -1,0 +1,34 @@
+// Retail banking: customers and employees act on accounts.
+namespace Bank {
+  entity Region;
+  entity Branch in [Region] { country: String };
+  entity Role;
+  entity Employee in [Role, Branch] {
+    homeBranch: Branch, level: Long, approvalLimit: decimal, certifications: Set<String>,
+  } tags String;
+  entity Customer { kycLevel: Long, riskRating: String, residency: String };
+  entity Account in [Branch] {
+    holder: Customer, jointHolders: Set<Customer>, currency: String, balance: decimal,
+    frozen: Bool, kind: String,
+  } tags String;
+  type Session = { now: datetime, channel: String, mfa: Bool, sourceIp: ipaddr };
+  type Transfer = {
+    now: datetime, channel: String, mfa: Bool, sourceIp: ipaddr,
+    amount: decimal, amountCents: Long, dailyTotalCents: Long, currency: String,
+    destCountry: String, approvers: Set<Employee>,
+  };
+  action viewAccount
+    appliesTo { principal: [Employee, Customer], resource: [Account], context: Session };
+  action transfer
+    appliesTo { principal: [Employee, Customer], resource: [Account], context: Transfer };
+  action freezeAccount, closeAccount
+    appliesTo {
+      principal: [Employee], resource: [Account],
+      context: { now: datetime, mfa: Bool, reason?: String },
+    };
+  action approveLoan
+    appliesTo {
+      principal: [Employee], resource: [Account],
+      context: { now: datetime, mfa: Bool, amount: decimal },
+    };
+}

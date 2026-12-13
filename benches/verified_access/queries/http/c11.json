@@ -1,0 +1,40 @@
+{
+ "action": "VA::Action::\"http\"",
+ "context": {
+  "identity": {
+   "user": {
+    "email": "kai@example.com",
+    "email_verified": true,
+    "sub": "kai"
+   },
+   "groups": [
+    "employees",
+    "eng"
+   ],
+   "mfa": true,
+   "auth_age_s": 50000
+  },
+  "device": {
+   "risk": "LOW",
+   "managed": true,
+   "os": {
+    "family": "macos",
+    "version": 14
+   },
+   "score": 90
+  },
+  "http_request": {
+   "http_method": "GET",
+   "hostname": "git.us.example.com",
+   "path": "/org/repo/.git/config",
+   "port": 443,
+   "user_agent": "Mozilla/5.0",
+   "client_ip": {
+    "__extn": {
+     "fn": "ip",
+     "arg": "10.5.5.5"
+    }
+   }
+  }
+ }
+}

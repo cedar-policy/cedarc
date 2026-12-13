@@ -1,0 +1,9 @@
+{
+ "action": "SaaS::Action::\"editDocument\"",
+ "context": {
+  "features": [
+   "project-sharing"
+  ],
+  "sourceApp": "web"
+ }
+}

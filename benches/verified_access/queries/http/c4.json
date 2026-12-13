@@ -1,0 +1,39 @@
+{
+ "action": "VA::Action::\"http\"",
+ "context": {
+  "identity": {
+   "user": {
+    "email": "dee@contractor.io",
+    "email_verified": true,
+    "sub": "dee"
+   },
+   "groups": [
+    "contractors"
+   ],
+   "mfa": true,
+   "auth_age_s": 600
+  },
+  "device": {
+   "risk": "HIGH",
+   "managed": false,
+   "os": {
+    "family": "windows",
+    "version": 11
+   },
+   "score": 20
+  },
+  "http_request": {
+   "http_method": "GET",
+   "hostname": "wiki.example.com",
+   "path": "/page/1",
+   "port": 443,
+   "user_agent": "Mozilla/5.0",
+   "client_ip": {
+    "__extn": {
+     "fn": "ip",
+     "arg": "198.51.100.9"
+    }
+   }
+  }
+ }
+}

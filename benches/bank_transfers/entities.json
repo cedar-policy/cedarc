@@ -1,0 +1,1149 @@
+[
+ {
+  "uid": {
+   "type": "Bank::Region",
+   "id": "west"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Region",
+   "id": "east"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Branch",
+   "id": "sf"
+  },
+  "attrs": {
+   "country": "US"
+  },
+  "parents": [
+   {
+    "type": "Bank::Region",
+    "id": "west"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Bank::Branch",
+   "id": "la"
+  },
+  "attrs": {
+   "country": "US"
+  },
+  "parents": [
+   {
+    "type": "Bank::Region",
+    "id": "west"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Bank::Branch",
+   "id": "ny"
+  },
+  "attrs": {
+   "country": "US"
+  },
+  "parents": [
+   {
+    "type": "Bank::Region",
+    "id": "east"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Bank::Branch",
+   "id": "bos"
+  },
+  "attrs": {
+   "country": "US"
+  },
+  "parents": [
+   {
+    "type": "Bank::Region",
+    "id": "east"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Bank::Role",
+   "id": "teller"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Role",
+   "id": "branch-manager"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Role",
+   "id": "fraud"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Role",
+   "id": "loan-officer"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Role",
+   "id": "auditor"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Employee",
+   "id": "e01"
+  },
+  "attrs": {
+   "homeBranch": {
+    "__entity": {
+     "type": "Bank::Branch",
+     "id": "sf"
+    }
+   },
+   "level": 1,
+   "approvalLimit": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "2500.00"
+    }
+   },
+   "certifications": []
+  },
+  "parents": [
+   {
+    "type": "Bank::Role",
+    "id": "teller"
+   },
+   {
+    "type": "Bank::Branch",
+    "id": "sf"
+   }
+  ],
+  "tags": {
+   "region": "west"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Employee",
+   "id": "e02"
+  },
+  "attrs": {
+   "homeBranch": {
+    "__entity": {
+     "type": "Bank::Branch",
+     "id": "sf"
+    }
+   },
+   "level": 3,
+   "approvalLimit": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "50000.00"
+    }
+   },
+   "certifications": [
+    "lending"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Bank::Role",
+    "id": "branch-manager"
+   },
+   {
+    "type": "Bank::Branch",
+    "id": "sf"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "Bank::Employee",
+   "id": "e03"
+  },
+  "attrs": {
+   "homeBranch": {
+    "__entity": {
+     "type": "Bank::Branch",
+     "id": "la"
+    }
+   },
+   "level": 1,
+   "approvalLimit": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "2500.00"
+    }
+   },
+   "certifications": []
+  },
+  "parents": [
+   {
+    "type": "Bank::Role",
+    "id": "teller"
+   },
+   {
+    "type": "Bank::Branch",
+    "id": "la"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "Bank::Employee",
+   "id": "e04"
+  },
+  "attrs": {
+   "homeBranch": {
+    "__entity": {
+     "type": "Bank::Branch",
+     "id": "la"
+    }
+   },
+   "level": 2,
+   "approvalLimit": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "250000.00"
+    }
+   },
+   "certifications": [
+    "lending"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Bank::Role",
+    "id": "loan-officer"
+   },
+   {
+    "type": "Bank::Branch",
+    "id": "la"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "Bank::Employee",
+   "id": "e05"
+  },
+  "attrs": {
+   "homeBranch": {
+    "__entity": {
+     "type": "Bank::Branch",
+     "id": "ny"
+    }
+   },
+   "level": 2,
+   "approvalLimit": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "5000.00"
+    }
+   },
+   "certifications": []
+  },
+  "parents": [
+   {
+    "type": "Bank::Role",
+    "id": "teller"
+   },
+   {
+    "type": "Bank::Branch",
+    "id": "ny"
+   }
+  ],
+  "tags": {
+   "region": "east"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Employee",
+   "id": "e06"
+  },
+  "attrs": {
+   "homeBranch": {
+    "__entity": {
+     "type": "Bank::Branch",
+     "id": "ny"
+    }
+   },
+   "level": 4,
+   "approvalLimit": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "1000000.00"
+    }
+   },
+   "certifications": [
+    "lending",
+    "aml"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Bank::Role",
+    "id": "branch-manager"
+   },
+   {
+    "type": "Bank::Role",
+    "id": "loan-officer"
+   },
+   {
+    "type": "Bank::Branch",
+    "id": "ny"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "Bank::Employee",
+   "id": "e07"
+  },
+  "attrs": {
+   "homeBranch": {
+    "__entity": {
+     "type": "Bank::Branch",
+     "id": "bos"
+    }
+   },
+   "level": 3,
+   "approvalLimit": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "0.0"
+    }
+   },
+   "certifications": [
+    "aml"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Bank::Role",
+    "id": "fraud"
+   },
+   {
+    "type": "Bank::Branch",
+    "id": "bos"
+   }
+  ],
+  "tags": {
+   "region": "east"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Employee",
+   "id": "e08"
+  },
+  "attrs": {
+   "homeBranch": {
+    "__entity": {
+     "type": "Bank::Branch",
+     "id": "sf"
+    }
+   },
+   "level": 3,
+   "approvalLimit": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "0.0"
+    }
+   },
+   "certifications": [
+    "aml"
+   ]
+  },
+  "parents": [
+   {
+    "type": "Bank::Role",
+    "id": "fraud"
+   },
+   {
+    "type": "Bank::Branch",
+    "id": "sf"
+   }
+  ],
+  "tags": {
+   "region": "west"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Employee",
+   "id": "e09"
+  },
+  "attrs": {
+   "homeBranch": {
+    "__entity": {
+     "type": "Bank::Branch",
+     "id": "bos"
+    }
+   },
+   "level": 2,
+   "approvalLimit": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "0.0"
+    }
+   },
+   "certifications": []
+  },
+  "parents": [
+   {
+    "type": "Bank::Role",
+    "id": "auditor"
+   },
+   {
+    "type": "Bank::Branch",
+    "id": "bos"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "Bank::Employee",
+   "id": "e10"
+  },
+  "attrs": {
+   "homeBranch": {
+    "__entity": {
+     "type": "Bank::Branch",
+     "id": "bos"
+    }
+   },
+   "level": 1,
+   "approvalLimit": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "100000.00"
+    }
+   },
+   "certifications": []
+  },
+  "parents": [
+   {
+    "type": "Bank::Role",
+    "id": "loan-officer"
+   },
+   {
+    "type": "Bank::Branch",
+    "id": "bos"
+   }
+  ],
+  "tags": {}
+ },
+ {
+  "uid": {
+   "type": "Bank::Customer",
+   "id": "c01"
+  },
+  "attrs": {
+   "kycLevel": 2,
+   "riskRating": "medium",
+   "residency": "US"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Customer",
+   "id": "c02"
+  },
+  "attrs": {
+   "kycLevel": 3,
+   "riskRating": "high",
+   "residency": "US"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Customer",
+   "id": "c03"
+  },
+  "attrs": {
+   "kycLevel": 1,
+   "riskRating": "low",
+   "residency": "US"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Customer",
+   "id": "c04"
+  },
+  "attrs": {
+   "kycLevel": 2,
+   "riskRating": "medium",
+   "residency": "US"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Customer",
+   "id": "c05"
+  },
+  "attrs": {
+   "kycLevel": 3,
+   "riskRating": "high",
+   "residency": "US"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Customer",
+   "id": "c06"
+  },
+  "attrs": {
+   "kycLevel": 1,
+   "riskRating": "low",
+   "residency": "US"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Customer",
+   "id": "c07"
+  },
+  "attrs": {
+   "kycLevel": 2,
+   "riskRating": "medium",
+   "residency": "US"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Customer",
+   "id": "c08"
+  },
+  "attrs": {
+   "kycLevel": 3,
+   "riskRating": "high",
+   "residency": "US"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Customer",
+   "id": "c09"
+  },
+  "attrs": {
+   "kycLevel": 1,
+   "riskRating": "low",
+   "residency": "CA"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Customer",
+   "id": "c10"
+  },
+  "attrs": {
+   "kycLevel": 2,
+   "riskRating": "medium",
+   "residency": "CA"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Bank::Account",
+   "id": "a01"
+  },
+  "attrs": {
+   "holder": {
+    "__entity": {
+     "type": "Bank::Customer",
+     "id": "c01"
+    }
+   },
+   "jointHolders": [],
+   "currency": "USD",
+   "balance": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "1375.50"
+    }
+   },
+   "frozen": false,
+   "kind": "savings"
+  },
+  "parents": [
+   {
+    "type": "Bank::Branch",
+    "id": "la"
+   }
+  ],
+  "tags": {
+   "region": "west"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Account",
+   "id": "a02"
+  },
+  "attrs": {
+   "holder": {
+    "__entity": {
+     "type": "Bank::Customer",
+     "id": "c02"
+    }
+   },
+   "jointHolders": [],
+   "currency": "USD",
+   "balance": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "2750.50"
+    }
+   },
+   "frozen": false,
+   "kind": "checking"
+  },
+  "parents": [
+   {
+    "type": "Bank::Branch",
+    "id": "ny"
+   }
+  ],
+  "tags": {
+   "region": "east"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Account",
+   "id": "a03"
+  },
+  "attrs": {
+   "holder": {
+    "__entity": {
+     "type": "Bank::Customer",
+     "id": "c03"
+    }
+   },
+   "jointHolders": [],
+   "currency": "USD",
+   "balance": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "4125.50"
+    }
+   },
+   "frozen": true,
+   "kind": "savings"
+  },
+  "parents": [
+   {
+    "type": "Bank::Branch",
+    "id": "bos"
+   }
+  ],
+  "tags": {
+   "region": "east"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Account",
+   "id": "a04"
+  },
+  "attrs": {
+   "holder": {
+    "__entity": {
+     "type": "Bank::Customer",
+     "id": "c04"
+    }
+   },
+   "jointHolders": [
+    {
+     "__entity": {
+      "type": "Bank::Customer",
+      "id": "c05"
+     }
+    }
+   ],
+   "currency": "USD",
+   "balance": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "5500.50"
+    }
+   },
+   "frozen": false,
+   "kind": "checking"
+  },
+  "parents": [
+   {
+    "type": "Bank::Branch",
+    "id": "sf"
+   }
+  ],
+  "tags": {
+   "region": "west"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Account",
+   "id": "a05"
+  },
+  "attrs": {
+   "holder": {
+    "__entity": {
+     "type": "Bank::Customer",
+     "id": "c05"
+    }
+   },
+   "jointHolders": [],
+   "currency": "EUR",
+   "balance": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "6875.50"
+    }
+   },
+   "frozen": false,
+   "kind": "savings"
+  },
+  "parents": [
+   {
+    "type": "Bank::Branch",
+    "id": "la"
+   }
+  ],
+  "tags": {
+   "region": "west"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Account",
+   "id": "a06"
+  },
+  "attrs": {
+   "holder": {
+    "__entity": {
+     "type": "Bank::Customer",
+     "id": "c06"
+    }
+   },
+   "jointHolders": [],
+   "currency": "USD",
+   "balance": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "8250.50"
+    }
+   },
+   "frozen": false,
+   "kind": "loan"
+  },
+  "parents": [
+   {
+    "type": "Bank::Branch",
+    "id": "ny"
+   }
+  ],
+  "tags": {
+   "region": "east"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Account",
+   "id": "a07"
+  },
+  "attrs": {
+   "holder": {
+    "__entity": {
+     "type": "Bank::Customer",
+     "id": "c07"
+    }
+   },
+   "jointHolders": [],
+   "currency": "USD",
+   "balance": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "9625.50"
+    }
+   },
+   "frozen": false,
+   "kind": "savings"
+  },
+  "parents": [
+   {
+    "type": "Bank::Branch",
+    "id": "bos"
+   }
+  ],
+  "tags": {
+   "region": "east",
+   "legal_hold": "active"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Account",
+   "id": "a08"
+  },
+  "attrs": {
+   "holder": {
+    "__entity": {
+     "type": "Bank::Customer",
+     "id": "c08"
+    }
+   },
+   "jointHolders": [
+    {
+     "__entity": {
+      "type": "Bank::Customer",
+      "id": "c09"
+     }
+    }
+   ],
+   "currency": "USD",
+   "balance": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "11000.50"
+    }
+   },
+   "frozen": false,
+   "kind": "checking"
+  },
+  "parents": [
+   {
+    "type": "Bank::Branch",
+    "id": "sf"
+   }
+  ],
+  "tags": {
+   "region": "west",
+   "legal_hold": "released"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Account",
+   "id": "a09"
+  },
+  "attrs": {
+   "holder": {
+    "__entity": {
+     "type": "Bank::Customer",
+     "id": "c09"
+    }
+   },
+   "jointHolders": [],
+   "currency": "USD",
+   "balance": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "12375.50"
+    }
+   },
+   "frozen": false,
+   "kind": "savings"
+  },
+  "parents": [
+   {
+    "type": "Bank::Branch",
+    "id": "la"
+   }
+  ],
+  "tags": {
+   "region": "west"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Account",
+   "id": "a10"
+  },
+  "attrs": {
+   "holder": {
+    "__entity": {
+     "type": "Bank::Customer",
+     "id": "c10"
+    }
+   },
+   "jointHolders": [],
+   "currency": "EUR",
+   "balance": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "13750.50"
+    }
+   },
+   "frozen": false,
+   "kind": "checking"
+  },
+  "parents": [
+   {
+    "type": "Bank::Branch",
+    "id": "ny"
+   }
+  ],
+  "tags": {
+   "region": "east"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Account",
+   "id": "a11"
+  },
+  "attrs": {
+   "holder": {
+    "__entity": {
+     "type": "Bank::Customer",
+     "id": "c01"
+    }
+   },
+   "jointHolders": [],
+   "currency": "USD",
+   "balance": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "15125.50"
+    }
+   },
+   "frozen": false,
+   "kind": "savings"
+  },
+  "parents": [
+   {
+    "type": "Bank::Branch",
+    "id": "bos"
+   }
+  ],
+  "tags": {
+   "region": "east"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Account",
+   "id": "a12"
+  },
+  "attrs": {
+   "holder": {
+    "__entity": {
+     "type": "Bank::Customer",
+     "id": "c02"
+    }
+   },
+   "jointHolders": [
+    {
+     "__entity": {
+      "type": "Bank::Customer",
+      "id": "c03"
+     }
+    }
+   ],
+   "currency": "USD",
+   "balance": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "0.0"
+    }
+   },
+   "frozen": false,
+   "kind": "loan"
+  },
+  "parents": [
+   {
+    "type": "Bank::Branch",
+    "id": "sf"
+   }
+  ],
+  "tags": {
+   "region": "west"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Account",
+   "id": "a13"
+  },
+  "attrs": {
+   "holder": {
+    "__entity": {
+     "type": "Bank::Customer",
+     "id": "c03"
+    }
+   },
+   "jointHolders": [],
+   "currency": "USD",
+   "balance": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "17875.50"
+    }
+   },
+   "frozen": false,
+   "kind": "savings"
+  },
+  "parents": [
+   {
+    "type": "Bank::Branch",
+    "id": "la"
+   }
+  ],
+  "tags": {
+   "region": "west"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Account",
+   "id": "a14"
+  },
+  "attrs": {
+   "holder": {
+    "__entity": {
+     "type": "Bank::Customer",
+     "id": "c04"
+    }
+   },
+   "jointHolders": [],
+   "currency": "USD",
+   "balance": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "19250.50"
+    }
+   },
+   "frozen": false,
+   "kind": "checking"
+  },
+  "parents": [
+   {
+    "type": "Bank::Branch",
+    "id": "ny"
+   }
+  ],
+  "tags": {
+   "region": "east"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Account",
+   "id": "a15"
+  },
+  "attrs": {
+   "holder": {
+    "__entity": {
+     "type": "Bank::Customer",
+     "id": "c05"
+    }
+   },
+   "jointHolders": [],
+   "currency": "EUR",
+   "balance": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "20625.50"
+    }
+   },
+   "frozen": false,
+   "kind": "savings"
+  },
+  "parents": [
+   {
+    "type": "Bank::Branch",
+    "id": "bos"
+   }
+  ],
+  "tags": {
+   "region": "east"
+  }
+ },
+ {
+  "uid": {
+   "type": "Bank::Account",
+   "id": "a16"
+  },
+  "attrs": {
+   "holder": {
+    "__entity": {
+     "type": "Bank::Customer",
+     "id": "c06"
+    }
+   },
+   "jointHolders": [
+    {
+     "__entity": {
+      "type": "Bank::Customer",
+      "id": "c07"
+     }
+    }
+   ],
+   "currency": "USD",
+   "balance": {
+    "__extn": {
+     "fn": "decimal",
+     "arg": "22000.50"
+    }
+   },
+   "frozen": false,
+   "kind": "checking"
+  },
+  "parents": [
+   {
+    "type": "Bank::Branch",
+    "id": "sf"
+   }
+  ],
+  "tags": {
+   "region": "west"
+  }
+ }
+]

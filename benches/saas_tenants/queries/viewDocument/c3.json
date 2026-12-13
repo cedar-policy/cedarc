@@ -1,0 +1,9 @@
+{
+ "action": "SaaS::Action::\"viewDocument\"",
+ "context": {
+  "features": [
+   "beta"
+  ],
+  "sourceApp": "mobile"
+ }
+}

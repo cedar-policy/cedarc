@@ -1,0 +1,1211 @@
+[
+ {
+  "uid": {
+   "type": "Health::Clinic",
+   "id": "north"
+  },
+  "attrs": {
+   "region": "n"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Health::Clinic",
+   "id": "south"
+  },
+  "attrs": {
+   "region": "s"
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Health::CareTeam",
+   "id": "cardio"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Health::CareTeam",
+   "id": "onc"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Health::CareTeam",
+   "id": "peds"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Health::CareTeam",
+   "id": "psych"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Health::Role",
+   "id": "emergency-physician"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Health::Role",
+   "id": "nurse"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Health::Clinician",
+   "id": "d1"
+  },
+  "attrs": {
+   "clinic": {
+    "__entity": {
+     "type": "Health::Clinic",
+     "id": "north"
+    }
+   },
+   "licenseActive": true,
+   "licenseExpires": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2027-06-30"
+    }
+   },
+   "specialty": "cardiology"
+  },
+  "parents": [
+   {
+    "type": "Health::CareTeam",
+    "id": "cardio"
+   },
+   {
+    "type": "Health::Role",
+    "id": "emergency-physician"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Clinician",
+   "id": "d2"
+  },
+  "attrs": {
+   "clinic": {
+    "__entity": {
+     "type": "Health::Clinic",
+     "id": "north"
+    }
+   },
+   "licenseActive": true,
+   "licenseExpires": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2027-01-31"
+    }
+   },
+   "specialty": "oncology"
+  },
+  "parents": [
+   {
+    "type": "Health::CareTeam",
+    "id": "onc"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Clinician",
+   "id": "d3"
+  },
+  "attrs": {
+   "clinic": {
+    "__entity": {
+     "type": "Health::Clinic",
+     "id": "south"
+    }
+   },
+   "licenseActive": true,
+   "licenseExpires": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2026-12-31"
+    }
+   },
+   "specialty": "pediatrics"
+  },
+  "parents": [
+   {
+    "type": "Health::CareTeam",
+    "id": "peds"
+   },
+   {
+    "type": "Health::Role",
+    "id": "nurse"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Clinician",
+   "id": "d4"
+  },
+  "attrs": {
+   "clinic": {
+    "__entity": {
+     "type": "Health::Clinic",
+     "id": "south"
+    }
+   },
+   "licenseActive": true,
+   "licenseExpires": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2027-03-31"
+    }
+   },
+   "specialty": "psychiatry"
+  },
+  "parents": [
+   {
+    "type": "Health::CareTeam",
+    "id": "psych"
+   },
+   {
+    "type": "Health::CareTeam",
+    "id": "peds"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Clinician",
+   "id": "d5"
+  },
+  "attrs": {
+   "clinic": {
+    "__entity": {
+     "type": "Health::Clinic",
+     "id": "north"
+    }
+   },
+   "licenseActive": false,
+   "licenseExpires": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2027-03-31"
+    }
+   },
+   "specialty": "cardiology"
+  },
+  "parents": [
+   {
+    "type": "Health::CareTeam",
+    "id": "cardio"
+   },
+   {
+    "type": "Health::Role",
+    "id": "nurse"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Clinician",
+   "id": "d6"
+  },
+  "attrs": {
+   "clinic": {
+    "__entity": {
+     "type": "Health::Clinic",
+     "id": "south"
+    }
+   },
+   "licenseActive": true,
+   "licenseExpires": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2026-01-31"
+    }
+   },
+   "specialty": "oncology"
+  },
+  "parents": [
+   {
+    "type": "Health::CareTeam",
+    "id": "onc"
+   },
+   {
+    "type": "Health::Role",
+    "id": "emergency-physician"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Patient",
+   "id": "p1"
+  },
+  "attrs": {
+   "careTeam": {
+    "__entity": {
+     "type": "Health::CareTeam",
+     "id": "cardio"
+    }
+   },
+   "vip": false,
+   "consentResearch": true,
+   "age": 64,
+   "primaryClinician": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d1"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Clinic",
+    "id": "north"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Patient",
+   "id": "p2"
+  },
+  "attrs": {
+   "careTeam": {
+    "__entity": {
+     "type": "Health::CareTeam",
+     "id": "onc"
+    }
+   },
+   "vip": false,
+   "consentResearch": true,
+   "age": 41
+  },
+  "parents": [
+   {
+    "type": "Health::Clinic",
+    "id": "north"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Patient",
+   "id": "p3"
+  },
+  "attrs": {
+   "careTeam": {
+    "__entity": {
+     "type": "Health::CareTeam",
+     "id": "peds"
+    }
+   },
+   "vip": false,
+   "consentResearch": false,
+   "age": 9,
+   "guardian": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p2"
+    }
+   },
+   "primaryClinician": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d3"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Clinic",
+    "id": "south"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Patient",
+   "id": "p4"
+  },
+  "attrs": {
+   "careTeam": {
+    "__entity": {
+     "type": "Health::CareTeam",
+     "id": "psych"
+    }
+   },
+   "vip": false,
+   "consentResearch": true,
+   "age": 33,
+   "primaryClinician": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d4"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Clinic",
+    "id": "south"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Patient",
+   "id": "p5"
+  },
+  "attrs": {
+   "careTeam": {
+    "__entity": {
+     "type": "Health::CareTeam",
+     "id": "cardio"
+    }
+   },
+   "vip": true,
+   "consentResearch": false,
+   "age": 58,
+   "primaryClinician": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d1"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Clinic",
+    "id": "north"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Patient",
+   "id": "p6"
+  },
+  "attrs": {
+   "careTeam": {
+    "__entity": {
+     "type": "Health::CareTeam",
+     "id": "onc"
+    }
+   },
+   "vip": false,
+   "consentResearch": true,
+   "age": 72
+  },
+  "parents": [
+   {
+    "type": "Health::Clinic",
+    "id": "south"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Patient",
+   "id": "p7"
+  },
+  "attrs": {
+   "careTeam": {
+    "__entity": {
+     "type": "Health::CareTeam",
+     "id": "peds"
+    }
+   },
+   "vip": false,
+   "consentResearch": true,
+   "age": 16,
+   "guardian": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p6"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Clinic",
+    "id": "south"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Patient",
+   "id": "p8"
+  },
+  "attrs": {
+   "careTeam": {
+    "__entity": {
+     "type": "Health::CareTeam",
+     "id": "onc"
+    }
+   },
+   "vip": true,
+   "consentResearch": true,
+   "age": 47,
+   "primaryClinician": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d2"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Clinic",
+    "id": "north"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r01"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p1"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d1"
+    }
+   },
+   "kind": "note",
+   "sensitivity": [],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2025-11-20T09:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r02"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p2"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d2"
+    }
+   },
+   "kind": "imaging",
+   "sensitivity": [
+    "genetic"
+   ],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2025-11-20T09:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r03"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p3"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d3"
+    }
+   },
+   "kind": "rx",
+   "sensitivity": [
+    "psychotherapy"
+   ],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2025-11-20T09:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r04"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p4"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d4"
+    }
+   },
+   "kind": "lab",
+   "sensitivity": [
+    "substance-use"
+   ],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2026-03-01T20:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p4"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r05"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p5"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d1"
+    }
+   },
+   "kind": "note",
+   "sensitivity": [],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2025-11-20T09:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p5"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r06"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p6"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d2"
+    }
+   },
+   "kind": "imaging",
+   "sensitivity": [
+    "hiv"
+   ],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2025-11-20T09:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p6"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r07"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p7"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d3"
+    }
+   },
+   "kind": "rx",
+   "sensitivity": [],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2014-05-10T09:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p7"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r08"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p8"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d2"
+    }
+   },
+   "kind": "lab",
+   "sensitivity": [],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2026-03-01T20:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p8"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r09"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p1"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d1"
+    }
+   },
+   "kind": "note",
+   "sensitivity": [],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2025-11-20T09:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r10"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p2"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d2"
+    }
+   },
+   "kind": "imaging",
+   "sensitivity": [
+    "genetic"
+   ],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2025-11-20T09:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r11"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p3"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d3"
+    }
+   },
+   "kind": "rx",
+   "sensitivity": [
+    "psychotherapy"
+   ],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2025-11-20T09:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r12"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p4"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d4"
+    }
+   },
+   "kind": "lab",
+   "sensitivity": [
+    "substance-use"
+   ],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2026-03-01T20:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p4"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r13"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p5"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d1"
+    }
+   },
+   "kind": "note",
+   "sensitivity": [],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2025-11-20T09:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p5"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r14"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p6"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d2"
+    }
+   },
+   "kind": "imaging",
+   "sensitivity": [
+    "hiv"
+   ],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2014-05-10T09:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p6"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r15"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p7"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d3"
+    }
+   },
+   "kind": "rx",
+   "sensitivity": [],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2025-11-20T09:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p7"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r16"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p8"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d2"
+    }
+   },
+   "kind": "lab",
+   "sensitivity": [],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2026-03-01T20:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p8"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r17"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p1"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d1"
+    }
+   },
+   "kind": "note",
+   "sensitivity": [],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2025-11-20T09:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r18"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p2"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d2"
+    }
+   },
+   "kind": "imaging",
+   "sensitivity": [
+    "genetic"
+   ],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2025-11-20T09:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r19"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p3"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d3"
+    }
+   },
+   "kind": "rx",
+   "sensitivity": [
+    "psychotherapy"
+   ],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2025-11-20T09:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Record",
+   "id": "r20"
+  },
+  "attrs": {
+   "patient": {
+    "__entity": {
+     "type": "Health::Patient",
+     "id": "p4"
+    }
+   },
+   "author": {
+    "__entity": {
+     "type": "Health::Clinician",
+     "id": "d4"
+    }
+   },
+   "kind": "lab",
+   "sensitivity": [
+    "substance-use"
+   ],
+   "createdAt": {
+    "__extn": {
+     "fn": "datetime",
+     "arg": "2026-03-01T20:00:00Z"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Health::Patient",
+    "id": "p4"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Health::Researcher",
+   "id": "rs1"
+  },
+  "attrs": {
+   "institution": "univ",
+   "irbApprovals": [
+    "STUDY-1",
+    "STUDY-7"
+   ]
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Health::Researcher",
+   "id": "rs2"
+  },
+  "attrs": {
+   "institution": "pharma",
+   "irbApprovals": []
+  },
+  "parents": []
+ }
+]

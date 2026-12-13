@@ -1,0 +1,2043 @@
+{
+ "rows": [
+  {
+   "case": "scope_eq",
+   "policies": 1,
+   "entities": 1,
+   "requests": 1,
+   "c_pol_text": 25175.1,
+   "c_pol_proto": 2580.0,
+   "c_ents": 523.2,
+   "v_art": 306.8,
+   "v_ents": 548.5,
+   "c_load": 3103.2,
+   "v_load": 855.3,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 12527.9,
+     "cedar_min": 12090.0,
+     "vm": 974.7,
+     "vm_min": 960.0
+    },
+    {
+     "n": 100,
+     "cedar": 124177.3,
+     "cedar_min": 122121.0,
+     "vm": 9549.0,
+     "vm_min": 9450.0
+    },
+    {
+     "n": 1000,
+     "cedar": 1244068.5,
+     "cedar_min": 1229347.0,
+     "vm": 95226.1,
+     "vm_min": 93900.0
+    }
+   ]
+  },
+  {
+   "case": "hierarchy_in",
+   "policies": 1,
+   "entities": 7,
+   "requests": 1,
+   "c_pol_text": 26545.9,
+   "c_pol_proto": 2562.5,
+   "c_ents": 4829.3,
+   "v_art": 293.3,
+   "v_ents": 2167.9,
+   "c_load": 7391.7,
+   "v_load": 2461.2,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 13284.3,
+     "cedar_min": 12790.0,
+     "vm": 1143.5,
+     "vm_min": 1120.0
+    },
+    {
+     "n": 100,
+     "cedar": 131985.5,
+     "cedar_min": 129790.0,
+     "vm": 11207.9,
+     "vm_min": 11030.0
+    },
+    {
+     "n": 1000,
+     "cedar": 1319726.7,
+     "cedar_min": 1306667.0,
+     "vm": 111981.1,
+     "vm_min": 110551.0
+    }
+   ]
+  },
+  {
+   "case": "abac_when",
+   "policies": 1,
+   "entities": 2,
+   "requests": 1,
+   "c_pol_text": 34976.6,
+   "c_pol_proto": 3252.0,
+   "c_ents": 1267.0,
+   "v_art": 518.6,
+   "v_ents": 892.3,
+   "c_load": 4519.0,
+   "v_load": 1410.9,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 14961.9,
+     "cedar_min": 14510.0,
+     "vm": 1661.8,
+     "vm_min": 1610.0
+    },
+    {
+     "n": 100,
+     "cedar": 149076.9,
+     "cedar_min": 146081.0,
+     "vm": 16286.9,
+     "vm_min": 15920.0
+    },
+    {
+     "n": 1000,
+     "cedar": 1488290.3,
+     "cedar_min": 1474199.0,
+     "vm": 162253.7,
+     "vm_min": 159011.0
+    }
+   ]
+  },
+  {
+   "case": "acl_scan",
+   "policies": 20,
+   "entities": 1,
+   "requests": 1,
+   "c_pol_text": 112207.7,
+   "c_pol_proto": 41819.8,
+   "c_ents": 540.2,
+   "v_art": 2722.6,
+   "v_ents": 539.4,
+   "c_load": 42360.0,
+   "v_load": 3262.0,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 74754.8,
+     "cedar_min": 73270.0,
+     "vm": 1197.8,
+     "vm_min": 1120.0
+    },
+    {
+     "n": 100,
+     "cedar": 746164.9,
+     "cedar_min": 738124.0,
+     "vm": 11809.0,
+     "vm_min": 11200.0
+    },
+    {
+     "n": 1000,
+     "cedar": 7477847.7,
+     "cedar_min": 7429925.0,
+     "vm": 117731.8,
+     "vm_min": 113771.0
+    }
+   ]
+  },
+  {
+   "case": "large_context",
+   "policies": 100,
+   "entities": 1,
+   "requests": 1,
+   "c_pol_text": 14635884.3,
+   "c_pol_proto": 4063693.8,
+   "c_ents": 521.6,
+   "v_art": 362105.3,
+   "v_ents": 552.9,
+   "c_load": 4064215.4,
+   "v_load": 362658.2,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 11756257.4,
+     "cedar_min": 11697900.0,
+     "vm": 534119.3,
+     "vm_min": 527953.0
+    },
+    {
+     "n": 100,
+     "cedar": 117548734.3,
+     "cedar_min": 117514720.0,
+     "vm": 5343328.7,
+     "vm_min": 5299392.0
+    },
+    {
+     "n": 1000,
+     "cedar": 1175305308.3,
+     "cedar_min": 1174813510.0,
+     "vm": 53024158.3,
+     "vm_min": 52895746.0
+    }
+   ]
+  },
+  {
+   "case": "large_hierarchy",
+   "policies": 100,
+   "entities": 6223,
+   "requests": 1,
+   "c_pol_text": 2050981.1,
+   "c_pol_proto": 686373.7,
+   "c_ents": 29140258.5,
+   "v_art": 67047.8,
+   "v_ents": 7429130.2,
+   "c_load": 29826632.1,
+   "v_load": 7496178.1,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 2028691.2,
+     "cedar_min": 2008802.0,
+     "vm": 154725.9,
+     "vm_min": 152501.0
+    },
+    {
+     "n": 100,
+     "cedar": 20255083.7,
+     "cedar_min": 20234220.0,
+     "vm": 1551682.7,
+     "vm_min": 1536279.0
+    },
+    {
+     "n": 1000,
+     "cedar": 202460009.7,
+     "cedar_min": 202239442.0,
+     "vm": 15533786.2,
+     "vm_min": 15454083.0
+    }
+   ]
+  },
+  {
+   "case": "bank_transfers",
+   "policies": 19,
+   "entities": 52,
+   "requests": 1000,
+   "c_pol_text": 426059.8,
+   "c_pol_proto": 110512.5,
+   "c_ents": 190377.4,
+   "v_art": 11345.7,
+   "v_ents": 49325.2,
+   "c_load": 300889.9,
+   "v_load": 60670.9,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 152525.0,
+     "cedar_min": 150441.0,
+     "vm": 3624.6,
+     "vm_min": 3490.0
+    },
+    {
+     "n": 100,
+     "cedar": 1556205.3,
+     "cedar_min": 1546299.0,
+     "vm": 35664.7,
+     "vm_min": 34960.0
+    },
+    {
+     "n": 1000,
+     "cedar": 15585675.5,
+     "cedar_min": 15537313.0,
+     "vm": 405893.5,
+     "vm_min": 386222.0
+    }
+   ]
+  },
+  {
+   "case": "clinical_records",
+   "policies": 14,
+   "entities": 49,
+   "requests": 1000,
+   "c_pol_text": 280833.2,
+   "c_pol_proto": 71296.2,
+   "c_ents": 206288.4,
+   "v_art": 6973.9,
+   "v_ents": 48051.7,
+   "c_load": 277584.7,
+   "v_load": 55025.6,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 109890.4,
+     "cedar_min": 108200.0,
+     "vm": 3388.7,
+     "vm_min": 3300.0
+    },
+    {
+     "n": 100,
+     "cedar": 1072360.0,
+     "cedar_min": 1063466.0,
+     "vm": 33368.4,
+     "vm_min": 32751.0
+    },
+    {
+     "n": 1000,
+     "cedar": 11588565.0,
+     "cedar_min": 11567089.0,
+     "vm": 570741.2,
+     "vm_min": 560773.0
+    }
+   ]
+  },
+  {
+   "case": "doc_sharing",
+   "policies": 406,
+   "entities": 101,
+   "requests": 1000,
+   "c_pol_text": 4546003.5,
+   "c_pol_proto": 1676014.3,
+   "c_ents": 318360.1,
+   "v_art": 124570.6,
+   "v_ents": 77794.1,
+   "c_load": 1994374.4,
+   "v_load": 202364.7,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 2753382.5,
+     "cedar_min": 2736087.0,
+     "vm": 14958.0,
+     "vm_min": 14630.0
+    },
+    {
+     "n": 100,
+     "cedar": 27733824.8,
+     "cedar_min": 27713496.0,
+     "vm": 165433.4,
+     "vm_min": 157121.0
+    },
+    {
+     "n": 1000,
+     "cedar": 280753581.3,
+     "cedar_min": 280696687.0,
+     "vm": 1859223.0,
+     "vm_min": 1823271.0
+    }
+   ]
+  },
+  {
+   "case": "guard_flag_false",
+   "policies": 20,
+   "entities": 19,
+   "requests": 378,
+   "c_pol_text": 257178.4,
+   "c_pol_proto": 78604.9,
+   "c_ents": 35439.5,
+   "v_art": 7112.3,
+   "v_ents": 10924.0,
+   "c_load": 114044.4,
+   "v_load": 18036.3,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 173174.0,
+     "cedar_min": 170621.0,
+     "vm": 6711.4,
+     "vm_min": 6530.0
+    },
+    {
+     "n": 100,
+     "cedar": 1714912.3,
+     "cedar_min": 1701830.0,
+     "vm": 66782.1,
+     "vm_min": 65661.0
+    },
+    {
+     "n": 1000,
+     "cedar": 17159321.9,
+     "cedar_min": 17112183.0,
+     "vm": 681595.6,
+     "vm_min": 667524.0
+    }
+   ]
+  },
+  {
+   "case": "guard_flag_true",
+   "policies": 20,
+   "entities": 19,
+   "requests": 378,
+   "c_pol_text": 304606.4,
+   "c_pol_proto": 95611.8,
+   "c_ents": 35823.8,
+   "v_art": 10796.3,
+   "v_ents": 11165.0,
+   "c_load": 131435.6,
+   "v_load": 21961.3,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 241948.6,
+     "cedar_min": 238841.0,
+     "vm": 15593.9,
+     "vm_min": 15330.0
+    },
+    {
+     "n": 100,
+     "cedar": 2110326.4,
+     "cedar_min": 2096452.0,
+     "vm": 116355.8,
+     "vm_min": 114541.0
+    },
+    {
+     "n": 1000,
+     "cedar": 20964102.6,
+     "cedar_min": 20943485.0,
+     "vm": 1146631.6,
+     "vm_min": 1133756.0
+    }
+   ]
+  },
+  {
+   "case": "guard_has_role",
+   "policies": 20,
+   "entities": 19,
+   "requests": 378,
+   "c_pol_text": 293023.2,
+   "c_pol_proto": 88216.9,
+   "c_ents": 35586.2,
+   "v_art": 9064.3,
+   "v_ents": 10988.7,
+   "c_load": 123803.1,
+   "v_load": 20053.0,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 217368.5,
+     "cedar_min": 215121.0,
+     "vm": 13595.7,
+     "vm_min": 13360.0
+    },
+    {
+     "n": 100,
+     "cedar": 2166912.4,
+     "cedar_min": 2155773.0,
+     "vm": 137165.4,
+     "vm_min": 135431.0
+    },
+    {
+     "n": 1000,
+     "cedar": 20655852.7,
+     "cedar_min": 20635642.0,
+     "vm": 1231748.2,
+     "vm_min": 1219258.0
+    }
+   ]
+  },
+  {
+   "case": "guard_ip_range",
+   "policies": 20,
+   "entities": 19,
+   "requests": 378,
+   "c_pol_text": 345760.1,
+   "c_pol_proto": 102531.1,
+   "c_ents": 35511.7,
+   "v_art": 9392.9,
+   "v_ents": 10986.6,
+   "c_load": 138042.8,
+   "v_load": 20379.5,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 243605.4,
+     "cedar_min": 240661.0,
+     "vm": 8141.9,
+     "vm_min": 7980.0
+    },
+    {
+     "n": 100,
+     "cedar": 2438811.9,
+     "cedar_min": 2426144.0,
+     "vm": 81692.6,
+     "vm_min": 80430.0
+    },
+    {
+     "n": 1000,
+     "cedar": 24410819.7,
+     "cedar_min": 24390424.0,
+     "vm": 828628.2,
+     "vm_min": 819255.0
+    }
+   ]
+  },
+  {
+   "case": "guard_middle",
+   "policies": 20,
+   "entities": 19,
+   "requests": 378,
+   "c_pol_text": 334779.0,
+   "c_pol_proto": 102730.8,
+   "c_ents": 35723.4,
+   "v_art": 11483.5,
+   "v_ents": 10995.1,
+   "c_load": 138454.1,
+   "v_load": 22478.6,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 183616.4,
+     "cedar_min": 181302.0,
+     "vm": 6998.7,
+     "vm_min": 6790.0
+    },
+    {
+     "n": 100,
+     "cedar": 1820163.1,
+     "cedar_min": 1804150.0,
+     "vm": 68685.5,
+     "vm_min": 66860.0
+    },
+    {
+     "n": 1000,
+     "cedar": 18171070.4,
+     "cedar_min": 18149716.0,
+     "vm": 693963.2,
+     "vm_min": 682694.0
+    }
+   ]
+  },
+  {
+   "case": "guard_or_reads",
+   "policies": 20,
+   "entities": 19,
+   "requests": 378,
+   "c_pol_text": 290365.9,
+   "c_pol_proto": 82248.1,
+   "c_ents": 35685.5,
+   "v_art": 8527.6,
+   "v_ents": 10895.4,
+   "c_load": 117933.6,
+   "v_load": 19423.0,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 282721.1,
+     "cedar_min": 280332.0,
+     "vm": 24452.5,
+     "vm_min": 24130.0
+    },
+    {
+     "n": 100,
+     "cedar": 2590039.9,
+     "cedar_min": 2577505.0,
+     "vm": 213288.3,
+     "vm_min": 210602.0
+    },
+    {
+     "n": 1000,
+     "cedar": 25631612.4,
+     "cedar_min": 25614999.0,
+     "vm": 2096411.1,
+     "vm_min": 2078462.0
+    }
+   ]
+  },
+  {
+   "case": "guard_scope_in",
+   "policies": 20,
+   "entities": 19,
+   "requests": 378,
+   "c_pol_text": 326759.9,
+   "c_pol_proto": 102169.8,
+   "c_ents": 35565.5,
+   "v_art": 9830.1,
+   "v_ents": 10882.8,
+   "c_load": 137735.3,
+   "v_load": 20713.0,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 169308.1,
+     "cedar_min": 166821.0,
+     "vm": 10661.2,
+     "vm_min": 10410.0
+    },
+    {
+     "n": 100,
+     "cedar": 1616605.1,
+     "cedar_min": 1604969.0,
+     "vm": 97077.6,
+     "vm_min": 95151.0
+    },
+    {
+     "n": 1000,
+     "cedar": 15833156.4,
+     "cedar_min": 15805802.0,
+     "vm": 952828.8,
+     "vm_min": 932436.0
+    }
+   ]
+  },
+  {
+   "case": "guard_three",
+   "policies": 20,
+   "entities": 19,
+   "requests": 378,
+   "c_pol_text": 356477.6,
+   "c_pol_proto": 103564.2,
+   "c_ents": 35288.6,
+   "v_art": 12125.7,
+   "v_ents": 11004.1,
+   "c_load": 138852.8,
+   "v_load": 23129.9,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 211892.2,
+     "cedar_min": 209411.0,
+     "vm": 9898.4,
+     "vm_min": 9650.0
+    },
+    {
+     "n": 100,
+     "cedar": 2063600.0,
+     "cedar_min": 2050522.0,
+     "vm": 93440.6,
+     "vm_min": 92151.0
+    },
+    {
+     "n": 1000,
+     "cedar": 20597280.5,
+     "cedar_min": 20582872.0,
+     "vm": 936862.5,
+     "vm_min": 922386.0
+    }
+   ]
+  },
+  {
+   "case": "hotel_chains",
+   "policies": 6,
+   "entities": 22,
+   "requests": 201,
+   "c_pol_text": 164572.9,
+   "c_pol_proto": 33568.4,
+   "c_ents": 25984.1,
+   "v_art": 6121.8,
+   "v_ents": 8058.6,
+   "c_load": 59552.5,
+   "v_load": 14180.4,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 108494.6,
+     "cedar_min": 106400.0,
+     "vm": 2115.5,
+     "vm_min": 2060.0
+    },
+    {
+     "n": 100,
+     "cedar": 1105415.9,
+     "cedar_min": 1093826.0,
+     "vm": 23807.0,
+     "vm_min": 23150.0
+    },
+    {
+     "n": 1000,
+     "cedar": 11369043.6,
+     "cedar_min": 11350558.0,
+     "vm": 277965.5,
+     "vm_min": 271582.0
+    }
+   ]
+  },
+  {
+   "case": "hotel_chains/templated",
+   "policies": 384,
+   "entities": 22,
+   "requests": 201,
+   "c_pol_text": 6677368.9,
+   "c_pol_proto": 691265.0,
+   "c_ents": 14518.6,
+   "v_art": 150785.4,
+   "v_ents": 5074.5,
+   "c_load": 705783.6,
+   "v_load": 155859.9,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 2762137.8,
+     "cedar_min": 2738026.0,
+     "vm": 9669.5,
+     "vm_min": 9481.0
+    },
+    {
+     "n": 100,
+     "cedar": 27963672.1,
+     "cedar_min": 27933737.0,
+     "vm": 102313.0,
+     "vm_min": 99501.0
+    },
+    {
+     "n": 1000,
+     "cedar": 279464847.0,
+     "cedar_min": 279311586.0,
+     "vm": 1079147.1,
+     "vm_min": 1051036.0
+    }
+   ]
+  },
+  {
+   "case": "iot_fleet",
+   "policies": 23,
+   "entities": 53,
+   "requests": 1000,
+   "c_pol_text": 447315.5,
+   "c_pol_proto": 123763.9,
+   "c_ents": 152497.2,
+   "v_art": 14655.2,
+   "v_ents": 42439.0,
+   "c_load": 276261.1,
+   "v_load": 57094.2,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 153357.8,
+     "cedar_min": 151050.0,
+     "vm": 3815.4,
+     "vm_min": 3640.0
+    },
+    {
+     "n": 100,
+     "cedar": 1489099.5,
+     "cedar_min": 1478099.0,
+     "vm": 35853.5,
+     "vm_min": 34780.0
+    },
+    {
+     "n": 1000,
+     "cedar": 14540083.4,
+     "cedar_min": 14508807.0,
+     "vm": 349639.8,
+     "vm_min": 331272.0
+    }
+   ]
+  },
+  {
+   "case": "k8s_authz",
+   "policies": 24,
+   "entities": 62,
+   "requests": 1000,
+   "c_pol_text": 619604.5,
+   "c_pol_proto": 176620.1,
+   "c_ents": 116978.5,
+   "v_art": 19107.1,
+   "v_ents": 31341.0,
+   "c_load": 293598.7,
+   "v_load": 50448.1,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 205178.4,
+     "cedar_min": 202911.0,
+     "vm": 5839.3,
+     "vm_min": 5680.0
+    },
+    {
+     "n": 100,
+     "cedar": 1993007.7,
+     "cedar_min": 1979022.0,
+     "vm": 55929.8,
+     "vm_min": 54870.0
+    },
+    {
+     "n": 1000,
+     "cedar": 19455581.6,
+     "cedar_min": 19430026.0,
+     "vm": 620797.9,
+     "vm_min": 607864.0
+    }
+   ]
+  },
+  {
+   "case": "ops",
+   "policies": 37,
+   "entities": 15,
+   "requests": 200,
+   "c_pol_text": 804334.7,
+   "c_pol_proto": 211925.7,
+   "c_ents": 95994.1,
+   "v_art": 27173.4,
+   "v_ents": 20586.4,
+   "c_load": 307919.8,
+   "v_load": 47759.8,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 365973.4,
+     "cedar_min": 358212.0,
+     "vm": 1603.4,
+     "vm_min": 1550.0
+    },
+    {
+     "n": 100,
+     "cedar": 4113624.5,
+     "cedar_min": 4064845.0,
+     "vm": 57784.8,
+     "vm_min": 56261.0
+    },
+    {
+     "n": 1000,
+     "cedar": 53725391.8,
+     "cedar_min": 53601068.0,
+     "vm": 2095711.9,
+     "vm_min": 2067412.0
+    }
+   ]
+  },
+  {
+   "case": "saas_tenants",
+   "policies": 20,
+   "entities": 67,
+   "requests": 1000,
+   "c_pol_text": 300853.7,
+   "c_pol_proto": 85873.3,
+   "c_ents": 228561.2,
+   "v_art": 7177.0,
+   "v_ents": 59164.9,
+   "c_load": 314434.5,
+   "v_load": 66341.9,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 168291.4,
+     "cedar_min": 165641.0,
+     "vm": 6252.5,
+     "vm_min": 6030.0
+    },
+    {
+     "n": 100,
+     "cedar": 1759414.9,
+     "cedar_min": 1748201.0,
+     "vm": 67325.1,
+     "vm_min": 62700.0
+    },
+    {
+     "n": 1000,
+     "cedar": 17728316.5,
+     "cedar_min": 17680786.0,
+     "vm": 730963.4,
+     "vm_min": 719394.0
+    }
+   ]
+  },
+  {
+   "case": "sales_orgs",
+   "policies": 10,
+   "entities": 24,
+   "requests": 84,
+   "c_pol_text": 198251.5,
+   "c_pol_proto": 49092.0,
+   "c_ents": 27319.2,
+   "v_art": 8873.4,
+   "v_ents": 9991.7,
+   "c_load": 76411.2,
+   "v_load": 18865.1,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 93091.8,
+     "cedar_min": 91341.0,
+     "vm": 2088.5,
+     "vm_min": 2020.0
+    },
+    {
+     "n": 100,
+     "cedar": 939547.4,
+     "cedar_min": 931026.0,
+     "vm": 20742.4,
+     "vm_min": 20390.0
+    },
+    {
+     "n": 1000,
+     "cedar": 9427383.2,
+     "cedar_min": 9398596.0,
+     "vm": 212586.9,
+     "vm_min": 210761.0
+    }
+   ]
+  },
+  {
+   "case": "sales_orgs/templated",
+   "policies": 390,
+   "entities": 24,
+   "requests": 84,
+   "c_pol_text": 5844146.3,
+   "c_pol_proto": 737992.8,
+   "c_ents": 25362.3,
+   "v_art": 163888.6,
+   "v_ents": 9492.0,
+   "c_load": 763355.0,
+   "v_load": 173380.7,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 2626244.2,
+     "cedar_min": 2608766.0,
+     "vm": 5364.4,
+     "vm_min": 5240.0
+    },
+    {
+     "n": 100,
+     "cedar": 26131287.0,
+     "cedar_min": 26101294.0,
+     "vm": 54970.7,
+     "vm_min": 53000.0
+    },
+    {
+     "n": 1000,
+     "cedar": 261133172.0,
+     "cedar_min": 260950879.0,
+     "vm": 547640.6,
+     "vm_min": 526703.0
+    }
+   ]
+  },
+  {
+   "case": "streaming_service",
+   "policies": 6,
+   "entities": 12,
+   "requests": 318,
+   "c_pol_text": 167207.7,
+   "c_pol_proto": 35062.3,
+   "c_ents": 18241.2,
+   "v_art": 4835.9,
+   "v_ents": 5724.7,
+   "c_load": 53303.5,
+   "v_load": 10560.6,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 40157.8,
+     "cedar_min": 39200.0,
+     "vm": 1694.2,
+     "vm_min": 1640.0
+    },
+    {
+     "n": 100,
+     "cedar": 410866.3,
+     "cedar_min": 405092.0,
+     "vm": 22995.5,
+     "vm_min": 22530.0
+    },
+    {
+     "n": 1000,
+     "cedar": 5708029.4,
+     "cedar_min": 5681614.0,
+     "vm": 317711.7,
+     "vm_min": 311032.0
+    }
+   ]
+  },
+  {
+   "case": "tags_n_roles",
+   "policies": 2,
+   "entities": 10,
+   "requests": 36,
+   "c_pol_text": 266337.5,
+   "c_pol_proto": 44688.0,
+   "c_ents": 21202.5,
+   "v_art": 7628.6,
+   "v_ents": 6636.7,
+   "c_load": 65890.5,
+   "v_load": 14265.3,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 42576.2,
+     "cedar_min": 41650.0,
+     "vm": 3655.7,
+     "vm_min": 3540.0
+    },
+    {
+     "n": 100,
+     "cedar": 393782.0,
+     "cedar_min": 390172.0,
+     "vm": 33377.4,
+     "vm_min": 32820.0
+    },
+    {
+     "n": 1000,
+     "cedar": 3925634.8,
+     "cedar_min": 3905004.0,
+     "vm": 334289.0,
+     "vm_min": 327422.0
+    }
+   ]
+  },
+  {
+   "case": "tax_preparer",
+   "policies": 66,
+   "entities": 6,
+   "requests": 45,
+   "c_pol_text": 771631.6,
+   "c_pol_proto": 145307.9,
+   "c_ents": 12306.3,
+   "v_art": 29789.2,
+   "v_ents": 4501.0,
+   "c_load": 157614.2,
+   "v_load": 34290.2,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 461185.8,
+     "cedar_min": 455283.0,
+     "vm": 6838.4,
+     "vm_min": 6580.0
+    },
+    {
+     "n": 100,
+     "cedar": 4563413.8,
+     "cedar_min": 4548797.0,
+     "vm": 56791.0,
+     "vm_min": 55520.0
+    },
+    {
+     "n": 1000,
+     "cedar": 45549308.0,
+     "cedar_min": 45491541.0,
+     "vm": 555124.5,
+     "vm_min": 548003.0
+    }
+   ]
+  },
+  {
+   "case": "verified_access",
+   "policies": 17,
+   "entities": 13,
+   "requests": 540,
+   "c_pol_text": 422076.9,
+   "c_pol_proto": 122868.4,
+   "c_ents": 11801.0,
+   "v_art": 12154.8,
+   "v_ents": 3676.8,
+   "c_load": 134669.4,
+   "v_load": 15831.6,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 186250.6,
+     "cedar_min": 183991.0,
+     "vm": 17879.3,
+     "vm_min": 17400.0
+    },
+    {
+     "n": 100,
+     "cedar": 1873623.2,
+     "cedar_min": 1862222.0,
+     "vm": 190983.9,
+     "vm_min": 181421.0
+    },
+    {
+     "n": 1000,
+     "cedar": 17522720.8,
+     "cedar_min": 17500304.0,
+     "vm": 1868895.8,
+     "vm_min": 1846301.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/tinytodo",
+   "policies": 4,
+   "entities": 9,
+   "requests": 9,
+   "c_pol_text": 79757.1,
+   "c_pol_proto": 14002.7,
+   "c_ents": 4640.5,
+   "v_art": 1233.0,
+   "v_ents": 1867.9,
+   "c_load": 18643.2,
+   "v_load": 3101.0,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 43859.4,
+     "cedar_min": 42610.0,
+     "vm": 1299.4,
+     "vm_min": 1270.0
+    },
+    {
+     "n": 100,
+     "cedar": 439611.5,
+     "cedar_min": 434283.0,
+     "vm": 12774.4,
+     "vm_min": 12510.0
+    },
+    {
+     "n": 1000,
+     "cedar": 4393893.4,
+     "cedar_min": 4374005.0,
+     "vm": 128894.0,
+     "vm_min": 127210.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/oopsla/tinytodo",
+   "policies": 4,
+   "entities": 160,
+   "requests": 1000,
+   "c_pol_text": 79878.5,
+   "c_pol_proto": 13765.5,
+   "c_ents": 2747728.5,
+   "v_art": 1230.4,
+   "v_ents": 854808.3,
+   "c_load": 2761494.1,
+   "v_load": 856038.7,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 45828.0,
+     "cedar_min": 44580.0,
+     "vm": 1414.1,
+     "vm_min": 1360.0
+    },
+    {
+     "n": 100,
+     "cedar": 458334.8,
+     "cedar_min": 453133.0,
+     "vm": 14023.3,
+     "vm_min": 13740.0
+    },
+    {
+     "n": 1000,
+     "cedar": 4985638.1,
+     "cedar_min": 4965410.0,
+     "vm": 249598.3,
+     "vm_min": 232652.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/oopsla/gdrive",
+   "policies": 5,
+   "entities": 305,
+   "requests": 1000,
+   "c_pol_text": 84960.4,
+   "c_pol_proto": 15783.1,
+   "c_ents": 1936879.1,
+   "v_art": 1721.4,
+   "v_ents": 723958.9,
+   "c_load": 1952662.2,
+   "v_load": 725680.3,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 42578.4,
+     "cedar_min": 41170.0,
+     "vm": 1652.5,
+     "vm_min": 1600.0
+    },
+    {
+     "n": 100,
+     "cedar": 426578.5,
+     "cedar_min": 420843.0,
+     "vm": 17141.2,
+     "vm_min": 16850.0
+    },
+    {
+     "n": 1000,
+     "cedar": 4269962.6,
+     "cedar_min": 4245675.0,
+     "vm": 203002.3,
+     "vm_min": 182391.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/oopsla/github",
+   "policies": 8,
+   "entities": 605,
+   "requests": 1000,
+   "c_pol_text": 101298.9,
+   "c_pol_proto": 25056.4,
+   "c_ents": 1822213.3,
+   "v_art": 5414.6,
+   "v_ents": 707544.4,
+   "c_load": 1847269.7,
+   "v_load": 712959.0,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 76129.3,
+     "cedar_min": 74691.0,
+     "vm": 2374.5,
+     "vm_min": 2280.0
+    },
+    {
+     "n": 100,
+     "cedar": 766122.7,
+     "cedar_min": 758334.0,
+     "vm": 24028.5,
+     "vm_min": 23480.0
+    },
+    {
+     "n": 1000,
+     "cedar": 7707785.8,
+     "cedar_min": 7678906.0,
+     "vm": 307027.1,
+     "vm_min": 293192.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/access_control",
+   "policies": 7,
+   "entities": 47,
+   "requests": 1000,
+   "c_pol_text": 105942.0,
+   "c_pol_proto": 23946.6,
+   "c_ents": 122573.2,
+   "v_art": 1839.8,
+   "v_ents": 27284.6,
+   "c_load": 146519.8,
+   "v_load": 29124.4,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 74269.1,
+     "cedar_min": 73190.0,
+     "vm": 4019.7,
+     "vm_min": 3920.0
+    },
+    {
+     "n": 100,
+     "cedar": 739982.4,
+     "cedar_min": 734695.0,
+     "vm": 41185.5,
+     "vm_min": 40060.0
+    },
+    {
+     "n": 1000,
+     "cedar": 7189685.5,
+     "cedar_min": 7163862.0,
+     "vm": 352096.7,
+     "vm_min": 328262.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/api_gateway",
+   "policies": 7,
+   "entities": 46,
+   "requests": 512,
+   "c_pol_text": 110625.8,
+   "c_pol_proto": 25580.8,
+   "c_ents": 122812.2,
+   "v_art": 1860.9,
+   "v_ents": 28238.2,
+   "c_load": 148393.0,
+   "v_load": 30099.1,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 74652.8,
+     "cedar_min": 73581.0,
+     "vm": 5882.6,
+     "vm_min": 5710.0
+    },
+    {
+     "n": 100,
+     "cedar": 746084.0,
+     "cedar_min": 739755.0,
+     "vm": 59271.8,
+     "vm_min": 58150.0
+    },
+    {
+     "n": 1000,
+     "cedar": 7469498.3,
+     "cedar_min": 7443515.0,
+     "vm": 630957.8,
+     "vm_min": 620863.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/cdn_edge",
+   "policies": 6,
+   "entities": 62,
+   "requests": 1000,
+   "c_pol_text": 103452.1,
+   "c_pol_proto": 22191.9,
+   "c_ents": 259779.7,
+   "v_art": 1382.1,
+   "v_ents": 49278.7,
+   "c_load": 281971.6,
+   "v_load": 50660.8,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 72801.3,
+     "cedar_min": 71430.0,
+     "vm": 3454.8,
+     "vm_min": 3370.0
+    },
+    {
+     "n": 100,
+     "cedar": 722921.9,
+     "cedar_min": 716204.0,
+     "vm": 34421.8,
+     "vm_min": 33761.0
+    },
+    {
+     "n": 1000,
+     "cedar": 6308330.0,
+     "cedar_min": 6285337.0,
+     "vm": 293903.6,
+     "vm_min": 289321.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/cicd",
+   "policies": 8,
+   "entities": 63,
+   "requests": 1000,
+   "c_pol_text": 135690.3,
+   "c_pol_proto": 32098.2,
+   "c_ents": 296054.9,
+   "v_art": 2231.2,
+   "v_ents": 58942.2,
+   "c_load": 328153.1,
+   "v_load": 61173.4,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 65648.2,
+     "cedar_min": 64431.0,
+     "vm": 2675.1,
+     "vm_min": 2580.0
+    },
+    {
+     "n": 100,
+     "cedar": 656151.6,
+     "cedar_min": 649494.0,
+     "vm": 26523.9,
+     "vm_min": 26050.0
+    },
+    {
+     "n": 1000,
+     "cedar": 7166993.3,
+     "cedar_min": 7144602.0,
+     "vm": 321632.1,
+     "vm_min": 315282.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/cloud_infra",
+   "policies": 7,
+   "entities": 108,
+   "requests": 1000,
+   "c_pol_text": 124866.1,
+   "c_pol_proto": 27964.3,
+   "c_ents": 333630.7,
+   "v_art": 1661.0,
+   "v_ents": 78294.7,
+   "c_load": 361595.0,
+   "v_load": 79955.7,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 66572.6,
+     "cedar_min": 65381.0,
+     "vm": 2885.0,
+     "vm_min": 2800.0
+    },
+    {
+     "n": 100,
+     "cedar": 649135.7,
+     "cedar_min": 644143.0,
+     "vm": 27977.6,
+     "vm_min": 26701.0
+    },
+    {
+     "n": 1000,
+     "cedar": 5934218.4,
+     "cedar_min": 5907004.0,
+     "vm": 251530.1,
+     "vm_min": 247172.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/data_platform",
+   "policies": 10,
+   "entities": 63,
+   "requests": 1000,
+   "c_pol_text": 148789.2,
+   "c_pol_proto": 37060.7,
+   "c_ents": 381765.6,
+   "v_art": 2791.8,
+   "v_ents": 83028.0,
+   "c_load": 418826.3,
+   "v_load": 85819.8,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 79014.6,
+     "cedar_min": 77701.0,
+     "vm": 3320.6,
+     "vm_min": 3190.0
+    },
+    {
+     "n": 100,
+     "cedar": 788779.6,
+     "cedar_min": 782405.0,
+     "vm": 33363.8,
+     "vm_min": 32521.0
+    },
+    {
+     "n": 1000,
+     "cedar": 8003991.5,
+     "cedar_min": 7979165.0,
+     "vm": 349282.6,
+     "vm_min": 342212.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/database_acl",
+   "policies": 10,
+   "entities": 64,
+   "requests": 1000,
+   "c_pol_text": 143992.6,
+   "c_pol_proto": 36177.4,
+   "c_ents": 287898.0,
+   "v_art": 3028.1,
+   "v_ents": 61657.6,
+   "c_load": 324075.4,
+   "v_load": 64685.7,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 74207.7,
+     "cedar_min": 72820.0,
+     "vm": 3093.3,
+     "vm_min": 3010.0
+    },
+    {
+     "n": 100,
+     "cedar": 743566.7,
+     "cedar_min": 736084.0,
+     "vm": 31043.1,
+     "vm_min": 30530.0
+    },
+    {
+     "n": 1000,
+     "cedar": 7455247.0,
+     "cedar_min": 7426284.0,
+     "vm": 334605.4,
+     "vm_min": 328402.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/decimal_simple",
+   "policies": 5,
+   "entities": 47,
+   "requests": 1000,
+   "c_pol_text": 87358.0,
+   "c_pol_proto": 17630.5,
+   "c_ents": 59778.5,
+   "v_art": 1213.0,
+   "v_ents": 16264.2,
+   "c_load": 77409.1,
+   "v_load": 17477.2,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 50875.9,
+     "cedar_min": 49631.0,
+     "vm": 2670.2,
+     "vm_min": 2610.0
+    },
+    {
+     "n": 100,
+     "cedar": 504817.6,
+     "cedar_min": 499033.0,
+     "vm": 26402.2,
+     "vm_min": 25990.0
+    },
+    {
+     "n": 1000,
+     "cedar": 4897404.5,
+     "cedar_min": 4865349.0,
+     "vm": 223057.2,
+     "vm_min": 219851.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/deeply_nested",
+   "policies": 8,
+   "entities": 60,
+   "requests": 1000,
+   "c_pol_text": 142914.1,
+   "c_pol_proto": 34554.9,
+   "c_ents": 584347.4,
+   "v_art": 2728.7,
+   "v_ents": 115319.1,
+   "c_load": 618902.3,
+   "v_load": 118047.8,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 75892.0,
+     "cedar_min": 74651.0,
+     "vm": 5092.9,
+     "vm_min": 4950.0
+    },
+    {
+     "n": 100,
+     "cedar": 748630.1,
+     "cedar_min": 742454.0,
+     "vm": 50089.5,
+     "vm_min": 48930.0
+    },
+    {
+     "n": 1000,
+     "cedar": 7523762.2,
+     "cedar_min": 7506774.0,
+     "vm": 533043.0,
+     "vm_min": 518953.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/duration_datetime",
+   "policies": 6,
+   "entities": 47,
+   "requests": 1000,
+   "c_pol_text": 96116.7,
+   "c_pol_proto": 20842.3,
+   "c_ents": 119589.4,
+   "v_art": 1731.1,
+   "v_ents": 23319.2,
+   "c_load": 140431.7,
+   "v_load": 25050.3,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 54235.4,
+     "cedar_min": 53250.0,
+     "vm": 3296.7,
+     "vm_min": 3230.0
+    },
+    {
+     "n": 100,
+     "cedar": 564577.7,
+     "cedar_min": 559183.0,
+     "vm": 35374.8,
+     "vm_min": 34331.0
+    },
+    {
+     "n": 1000,
+     "cedar": 6048082.6,
+     "cedar_min": 6022875.0,
+     "vm": 306360.7,
+     "vm_min": 300002.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/financial",
+   "policies": 9,
+   "entities": 63,
+   "requests": 1000,
+   "c_pol_text": 134361.6,
+   "c_pol_proto": 33037.2,
+   "c_ents": 196241.9,
+   "v_art": 2140.5,
+   "v_ents": 44780.8,
+   "c_load": 229279.1,
+   "v_load": 46921.2,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 69852.1,
+     "cedar_min": 68531.0,
+     "vm": 2265.1,
+     "vm_min": 2190.0
+    },
+    {
+     "n": 100,
+     "cedar": 698661.0,
+     "cedar_min": 692554.0,
+     "vm": 22399.2,
+     "vm_min": 21980.0
+    },
+    {
+     "n": 1000,
+     "cedar": 6844650.0,
+     "cedar_min": 6816251.0,
+     "vm": 250123.7,
+     "vm_min": 245911.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/gaming",
+   "policies": 8,
+   "entities": 63,
+   "requests": 1000,
+   "c_pol_text": 125590.7,
+   "c_pol_proto": 31162.1,
+   "c_ents": 223589.5,
+   "v_art": 2420.0,
+   "v_ents": 47316.1,
+   "c_load": 254751.6,
+   "v_load": 49736.1,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 63212.6,
+     "cedar_min": 62070.0,
+     "vm": 2260.7,
+     "vm_min": 2160.0
+    },
+    {
+     "n": 100,
+     "cedar": 632371.1,
+     "cedar_min": 625034.0,
+     "vm": 22407.1,
+     "vm_min": 21910.0
+    },
+    {
+     "n": 1000,
+     "cedar": 6856312.6,
+     "cedar_min": 6828941.0,
+     "vm": 297548.5,
+     "vm_min": 287392.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/healthcare",
+   "policies": 9,
+   "entities": 83,
+   "requests": 1000,
+   "c_pol_text": 130046.2,
+   "c_pol_proto": 30451.2,
+   "c_ents": 475668.7,
+   "v_art": 2449.8,
+   "v_ents": 119735.3,
+   "c_load": 506119.9,
+   "v_load": 122185.1,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 77606.9,
+     "cedar_min": 76470.0,
+     "vm": 3525.7,
+     "vm_min": 3390.0
+    },
+    {
+     "n": 100,
+     "cedar": 774397.5,
+     "cedar_min": 767495.0,
+     "vm": 35009.8,
+     "vm_min": 34120.0
+    },
+    {
+     "n": 1000,
+     "cedar": 7824798.8,
+     "cedar_min": 7804235.0,
+     "vm": 355652.5,
+     "vm_min": 341752.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/iot_platform",
+   "policies": 8,
+   "entities": 63,
+   "requests": 1000,
+   "c_pol_text": 123836.3,
+   "c_pol_proto": 29650.1,
+   "c_ents": 271507.4,
+   "v_art": 1827.4,
+   "v_ents": 63380.7,
+   "c_load": 301157.5,
+   "v_load": 65208.1,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 61278.3,
+     "cedar_min": 59910.0,
+     "vm": 2440.8,
+     "vm_min": 2380.0
+    },
+    {
+     "n": 100,
+     "cedar": 612937.4,
+     "cedar_min": 607134.0,
+     "vm": 24309.7,
+     "vm_min": 23760.0
+    },
+    {
+     "n": 1000,
+     "cedar": 7040185.8,
+     "cedar_min": 7009242.0,
+     "vm": 298111.6,
+     "vm_min": 294752.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/ip_complex",
+   "policies": 8,
+   "entities": 62,
+   "requests": 1000,
+   "c_pol_text": 136328.4,
+   "c_pol_proto": 33132.4,
+   "c_ents": 160792.7,
+   "v_art": 2002.7,
+   "v_ents": 39252.2,
+   "c_load": 193925.2,
+   "v_load": 41254.9,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 91126.9,
+     "cedar_min": 89731.0,
+     "vm": 4014.4,
+     "vm_min": 3880.0
+    },
+    {
+     "n": 100,
+     "cedar": 911301.9,
+     "cedar_min": 904455.0,
+     "vm": 39929.9,
+     "vm_min": 39330.0
+    },
+    {
+     "n": 1000,
+     "cedar": 7573576.0,
+     "cedar_min": 7555474.0,
+     "vm": 292671.0,
+     "vm_min": 287921.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/ip_simple",
+   "policies": 5,
+   "entities": 46,
+   "requests": 512,
+   "c_pol_text": 90759.3,
+   "c_pol_proto": 18654.8,
+   "c_ents": 52765.3,
+   "v_art": 1139.4,
+   "v_ents": 15060.5,
+   "c_load": 71420.1,
+   "v_load": 16199.9,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 61234.1,
+     "cedar_min": 60180.0,
+     "vm": 2404.6,
+     "vm_min": 2350.0
+    },
+    {
+     "n": 100,
+     "cedar": 611420.4,
+     "cedar_min": 606603.0,
+     "vm": 24022.3,
+     "vm_min": 23660.0
+    },
+    {
+     "n": 1000,
+     "cedar": 6123254.8,
+     "cedar_min": 6086646.0,
+     "vm": 241346.5,
+     "vm_min": 238442.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/k8s_policies",
+   "policies": 10,
+   "entities": 80,
+   "requests": 1000,
+   "c_pol_text": 165069.1,
+   "c_pol_proto": 42094.4,
+   "c_ents": 448299.1,
+   "v_art": 2743.6,
+   "v_ents": 91702.3,
+   "c_load": 490393.5,
+   "v_load": 94445.9,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 85410.0,
+     "cedar_min": 83881.0,
+     "vm": 5008.1,
+     "vm_min": 4820.0
+    },
+    {
+     "n": 100,
+     "cedar": 853688.8,
+     "cedar_min": 846145.0,
+     "vm": 50278.3,
+     "vm_min": 49231.0
+    },
+    {
+     "n": 1000,
+     "cedar": 8405265.0,
+     "cedar_min": 8379091.0,
+     "vm": 490260.5,
+     "vm_min": 484033.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/many_policies",
+   "policies": 50,
+   "entities": 46,
+   "requests": 256,
+   "c_pol_text": 475996.0,
+   "c_pol_proto": 165429.7,
+   "c_ents": 41992.9,
+   "v_art": 12491.3,
+   "v_ents": 12657.2,
+   "c_load": 207422.6,
+   "v_load": 25148.5,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 452780.9,
+     "cedar_min": 447863.0,
+     "vm": 20362.7,
+     "vm_min": 19920.0
+    },
+    {
+     "n": 100,
+     "cedar": 4508658.3,
+     "cedar_min": 4492627.0,
+     "vm": 196519.1,
+     "vm_min": 194141.0
+    },
+    {
+     "n": 1000,
+     "cedar": 45097869.7,
+     "cedar_min": 45040267.0,
+     "vm": 1949660.7,
+     "vm_min": 1935081.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/nested_attrs",
+   "policies": 6,
+   "entities": 62,
+   "requests": 1000,
+   "c_pol_text": 108335.2,
+   "c_pol_proto": 24071.3,
+   "c_ents": 314919.0,
+   "v_art": 2509.4,
+   "v_ents": 70564.3,
+   "c_load": 338990.3,
+   "v_load": 73073.7,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 43619.7,
+     "cedar_min": 42631.0,
+     "vm": 3159.2,
+     "vm_min": 3030.0
+    },
+    {
+     "n": 100,
+     "cedar": 433268.2,
+     "cedar_min": 428913.0,
+     "vm": 32044.0,
+     "vm_min": 31090.0
+    },
+    {
+     "n": 1000,
+     "cedar": 5569276.3,
+     "cedar_min": 5541983.0,
+     "vm": 503958.7,
+     "vm_min": 491363.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/rbac_deep",
+   "policies": 8,
+   "entities": 64,
+   "requests": 1000,
+   "c_pol_text": 102059.1,
+   "c_pol_proto": 25247.2,
+   "c_ents": 110468.9,
+   "v_art": 2240.7,
+   "v_ents": 31862.0,
+   "c_load": 135716.1,
+   "v_load": 34102.7,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 55480.6,
+     "cedar_min": 54551.0,
+     "vm": 2000.3,
+     "vm_min": 1930.0
+    },
+    {
+     "n": 100,
+     "cedar": 571684.5,
+     "cedar_min": 566294.0,
+     "vm": 20969.0,
+     "vm_min": 20571.0
+    },
+    {
+     "n": 1000,
+     "cedar": 5928456.5,
+     "cedar_min": 5893434.0,
+     "vm": 262912.2,
+     "vm_min": 246502.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/trading",
+   "policies": 8,
+   "entities": 80,
+   "requests": 1000,
+   "c_pol_text": 134995.5,
+   "c_pol_proto": 32102.6,
+   "c_ents": 345521.0,
+   "v_art": 2254.2,
+   "v_ents": 70092.0,
+   "c_load": 377623.7,
+   "v_load": 72346.2,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 59610.4,
+     "cedar_min": 58460.0,
+     "vm": 2342.6,
+     "vm_min": 2280.0
+    },
+    {
+     "n": 100,
+     "cedar": 595046.3,
+     "cedar_min": 588424.0,
+     "vm": 23450.4,
+     "vm_min": 23100.0
+    },
+    {
+     "n": 1000,
+     "cedar": 6023586.7,
+     "cedar_min": 5992175.0,
+     "vm": 256867.1,
+     "vm_min": 252651.0
+    }
+   ]
+  },
+  {
+   "case": "cbm/generated/warehouse",
+   "policies": 10,
+   "entities": 63,
+   "requests": 1000,
+   "c_pol_text": 154664.5,
+   "c_pol_proto": 38065.6,
+   "c_ents": 339865.3,
+   "v_art": 3663.2,
+   "v_ents": 70624.5,
+   "c_load": 377930.9,
+   "v_load": 74287.7,
+   "c_pol_from_proto": true,
+   "batches": [
+    {
+     "n": 10,
+     "cedar": 67513.5,
+     "cedar_min": 66240.0,
+     "vm": 2249.6,
+     "vm_min": 2190.0
+    },
+    {
+     "n": 100,
+     "cedar": 674400.0,
+     "cedar_min": 668324.0,
+     "vm": 22106.3,
+     "vm_min": 21820.0
+    },
+    {
+     "n": 1000,
+     "cedar": 8468637.9,
+     "cedar_min": 8453130.0,
+     "vm": 364276.7,
+     "vm_min": 352232.0
+    }
+   ]
+  }
+ ],
+ "skipped": [],
+ "date": "2026-12-12",
+ "cpu": "AMD EPYC 9R14",
+ "secs": "0.3"
+}

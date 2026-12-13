@@ -1,0 +1,7 @@
+{
+ "action": "SaaS::Action::\"exportData\"",
+ "context": {
+  "features": [],
+  "sourceApp": "legacy"
+ }
+}

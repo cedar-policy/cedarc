@@ -1,0 +1,30 @@
+{
+ "action": "Bank::Action::\"transfer\"",
+ "context": {
+  "now": {
+   "__extn": {
+    "fn": "datetime",
+    "arg": "2026-03-02T03:10:00Z"
+   }
+  },
+  "channel": "online",
+  "mfa": true,
+  "sourceIp": {
+   "__extn": {
+    "fn": "ip",
+    "arg": "172.20.1.1"
+   }
+  },
+  "amount": {
+   "__extn": {
+    "fn": "decimal",
+    "arg": "6000.00"
+   }
+  },
+  "amountCents": 600000,
+  "dailyTotalCents": 300000,
+  "currency": "USD",
+  "destCountry": "US",
+  "approvers": []
+ }
+}

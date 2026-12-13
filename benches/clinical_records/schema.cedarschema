@@ -1,0 +1,27 @@
+// Electronic health records: clinicians, patients and researchers read records.
+namespace Health {
+  entity Clinic { region: String };
+  entity CareTeam;
+  entity Role;
+  entity Clinician in [CareTeam, Role] {
+    clinic: Clinic, licenseActive: Bool, licenseExpires: datetime, specialty: String,
+  };
+  entity Patient in [Clinic] {
+    careTeam: CareTeam, vip: Bool, consentResearch: Bool, age: Long,
+    guardian?: Patient, primaryClinician?: Clinician,
+  };
+  entity Record in [Patient] {
+    patient: Patient, author: Clinician, kind: String, sensitivity: Set<String>,
+    createdAt: datetime,
+  };
+  entity Researcher { institution: String, irbApprovals: Set<String> };
+  type Ctx = {
+    now: datetime, onSite: Bool, emergency: Bool, justification?: String, studyId?: String,
+  };
+  action readRecord, writeRecord, amendRecord
+    appliesTo { principal: [Clinician], resource: [Record], context: Ctx };
+  action viewAsPatient
+    appliesTo { principal: [Patient], resource: [Record], context: Ctx };
+  action researchQuery
+    appliesTo { principal: [Researcher], resource: [Record], context: Ctx };
+}

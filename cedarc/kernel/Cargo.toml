@@ -1,0 +1,22 @@
+[package]
+name = "cedarc-kernel"
+version = "0.1.0"
+edition = "2024"
+description = "The verified core of cedarc: the compiler passes, in the Rust subset Charon and Aeneas accept"
+license = "Apache-2.0"
+repository = "https://github.com/cedar-policy/cedarc"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+cedar-common-kernel = { path = "../../cedar-common/kernel" }
+
+[lints.rust]
+# `verus_keep_ghost` is set by Verus, not by Cargo.
+unexpected_cfgs = { level = "allow" }
+
+[features]
+# Builds on a 32-bit `usize` (wasm32), which the proofs do not cover. For the browser demo only.
+unverified-32bit = ["cedar-common-kernel/unverified-32bit"]

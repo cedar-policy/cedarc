@@ -1,0 +1,327 @@
+[
+ {
+  "uid": {
+   "type": "Team",
+   "id": "t0"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Team",
+   "id": "t1"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Team",
+   "id": "t2"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Team",
+   "id": "t3"
+  },
+  "attrs": {},
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "User",
+   "id": "u0"
+  },
+  "attrs": {
+   "clearance": 1,
+   "team": {
+    "__entity": {
+     "type": "Team",
+     "id": "t0"
+    }
+   },
+   "role": "r0"
+  },
+  "parents": [
+   {
+    "type": "Team",
+    "id": "t0"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "User",
+   "id": "u1"
+  },
+  "attrs": {
+   "clearance": 2,
+   "team": {
+    "__entity": {
+     "type": "Team",
+     "id": "t1"
+    }
+   },
+   "role": "r1"
+  },
+  "parents": [
+   {
+    "type": "Team",
+    "id": "t1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "User",
+   "id": "u2"
+  },
+  "attrs": {
+   "clearance": 3,
+   "team": {
+    "__entity": {
+     "type": "Team",
+     "id": "t2"
+    }
+   },
+   "role": "r2"
+  },
+  "parents": [
+   {
+    "type": "Team",
+    "id": "t2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "User",
+   "id": "u3"
+  },
+  "attrs": {
+   "clearance": 4,
+   "team": {
+    "__entity": {
+     "type": "Team",
+     "id": "t3"
+    }
+   },
+   "role": "r3"
+  },
+  "parents": [
+   {
+    "type": "Team",
+    "id": "t3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "User",
+   "id": "u4"
+  },
+  "attrs": {
+   "clearance": 5,
+   "team": {
+    "__entity": {
+     "type": "Team",
+     "id": "t0"
+    }
+   }
+  },
+  "parents": [
+   {
+    "type": "Team",
+    "id": "t0"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "User",
+   "id": "u5"
+  },
+  "attrs": {
+   "clearance": 1,
+   "team": {
+    "__entity": {
+     "type": "Team",
+     "id": "t1"
+    }
+   },
+   "role": "r5"
+  },
+  "parents": [
+   {
+    "type": "Team",
+    "id": "t1"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "User",
+   "id": "u6"
+  },
+  "attrs": {
+   "clearance": 2,
+   "team": {
+    "__entity": {
+     "type": "Team",
+     "id": "t2"
+    }
+   },
+   "role": "r6"
+  },
+  "parents": [
+   {
+    "type": "Team",
+    "id": "t2"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "User",
+   "id": "u7"
+  },
+  "attrs": {
+   "clearance": 3,
+   "team": {
+    "__entity": {
+     "type": "Team",
+     "id": "t3"
+    }
+   },
+   "role": "r7"
+  },
+  "parents": [
+   {
+    "type": "Team",
+    "id": "t3"
+   }
+  ]
+ },
+ {
+  "uid": {
+   "type": "Doc",
+   "id": "d0"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "User",
+     "id": "u0"
+    }
+   },
+   "classification": {
+    "level": 1
+   },
+   "tags": [
+    "public"
+   ]
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Doc",
+   "id": "d1"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "User",
+     "id": "u3"
+    }
+   },
+   "classification": {
+    "level": 2
+   },
+   "tags": []
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Doc",
+   "id": "d2"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "User",
+     "id": "u6"
+    }
+   },
+   "classification": {
+    "level": 3
+   },
+   "tags": []
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Doc",
+   "id": "d3"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "User",
+     "id": "u1"
+    }
+   },
+   "classification": {
+    "level": 4
+   },
+   "tags": [
+    "public"
+   ]
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Doc",
+   "id": "d4"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "User",
+     "id": "u4"
+    }
+   },
+   "classification": {
+    "level": 5
+   },
+   "tags": []
+  },
+  "parents": []
+ },
+ {
+  "uid": {
+   "type": "Doc",
+   "id": "d5"
+  },
+  "attrs": {
+   "owner": {
+    "__entity": {
+     "type": "User",
+     "id": "u7"
+    }
+   },
+   "classification": {
+    "level": 1
+   },
+   "tags": []
+  },
+  "parents": []
+ }
+]

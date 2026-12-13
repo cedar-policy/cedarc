@@ -1,0 +1,7 @@
+{
+ "action": "SaaS::Action::\"viewInvoice\"",
+ "context": {
+  "features": [],
+  "sourceApp": "legacy"
+ }
+}

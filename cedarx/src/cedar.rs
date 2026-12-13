@@ -1,0 +1,297 @@
+/*
+ * Copyright Cedar Contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+//! Conversion from cedar-policy types, enabled by the `cedar` feature. [`crate::Store::from_cedar`]
+//! and [`request`] convert entities and requests; [`validation_request`] encodes a schema and a
+//! policy set as the protobuf `ValidationRequest` of cedar-spec's FFI
+//! (`cedar-lean-ffi/protobuf_schema/Messages.proto`: schema = 1, policies = 2), the input of
+//! `cedarc --full`. Compiling is not here: call the `cedarc` crate (`cedarc::compile`).
+
+use std::collections::BTreeMap;
+use std::fmt;
+
+use cedar_policy::proto::traits::Protobuf;
+use cedar_policy::{EvalResult, RestrictedExpression};
+
+use crate::load::{Ext, ExtArg, ext_call};
+use crate::store::UncheckedStore;
+use crate::{Entity, EntityTypeName, EntityUid, PackError, Request, Value};
+
+/// Why a conversion from cedar-policy values failed.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum ConvertError {
+    /// A cedar-policy value cannot be converted.
+    Convert(String),
+    /// A converted value does not pack.
+    Pack(PackError),
+}
+
+impl fmt::Display for ConvertError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ConvertError::Convert(m) => f.write_str(m),
+            ConvertError::Pack(e) => write!(f, "{e}"),
+        }
+    }
+}
+
+impl std::error::Error for ConvertError {}
+
+fn err<T>(msg: impl Into<String>) -> Result<T, ConvertError> {
+    Err(ConvertError::Convert(msg.into()))
+}
+
+pub fn entity_type(t: &cedar_policy::EntityTypeName) -> EntityTypeName {
+    EntityTypeName::from_components(t.namespace_components(), t.basename())
+}
+
+pub fn uid(u: &cedar_policy::EntityUid) -> EntityUid {
+    EntityUid::new(entity_type(u.type_name()), u.id().unescaped())
+}
+
+/// The string argument of `name("…")` at the start of `s`, with `\"` and `\\`
+/// unescaped, and the rest of `s` after the closing `)`.
+fn call_arg<'a>(s: &'a str, name: &str) -> Option<(String, &'a str)> {
+    let rest = s.strip_prefix(name)?.strip_prefix("(\"")?;
+    let mut out = String::new();
+    let mut it = rest.char_indices();
+    while let Some((i, c)) = it.next() {
+        match c {
+            '"' => return Some((out, rest[i + 1..].strip_prefix(')')?)),
+            '\\' => out.push(it.next()?.1),
+            c => out.push(c),
+        }
+    }
+    None
+}
+
+/// The extension call at the start of `s`: `name("…")` for the four constructors, or
+/// `offset(a, b)`, and the rest of `s`. Method calls `.offset(b)` are read by `ext_expr`.
+fn ext_atom(s: &str) -> Option<(Ext, &str)> {
+    for f in ["decimal", "ip", "datetime", "duration"] {
+        if let Some((a, rest)) = call_arg(s, f) {
+            return Some((ext_call(f, vec![ExtArg::Str(a)]).ok()?, rest));
+        }
+    }
+    let rest = s.strip_prefix("offset(")?;
+    let (t, rest) = ext_expr(rest)?;
+    let (d, rest) = ext_expr(rest.strip_prefix(',')?.trim_start())?;
+    let r = ext_call("offset", vec![ExtArg::Ext(t), ExtArg::Ext(d)]).ok()?;
+    Some((r, rest.strip_prefix(')')?))
+}
+
+/// `ext_atom` followed by any number of `.offset(d)`.
+fn ext_expr(s: &str) -> Option<(Ext, &str)> {
+    let (mut v, mut rest) = ext_atom(s)?;
+    while let Some(r) = rest.strip_prefix(".offset(") {
+        let (d, r) = ext_expr(r)?;
+        v = ext_call("offset", vec![ExtArg::Ext(v), ExtArg::Ext(d)]).ok()?;
+        rest = r.strip_prefix(')')?;
+    }
+    Some((v, rest))
+}
+
+/// An extension value as cedar-policy prints it (`EvalResult::ExtensionValue`):
+/// the constructor call it was built with, or its canonical form. It is read
+/// with the shared parsers of `cedar-common-kernel`, as the loaders do.
+fn ext_value(s: &str) -> Result<Value, ConvertError> {
+    match ext_expr(s) {
+        Some((e, "")) => Ok(match e {
+            Ext::Decimal(i) => Value::Decimal(i),
+            Ext::Ip(ip) => Value::Ip(ip),
+            Ext::Datetime(i) => Value::Datetime(i),
+            Ext::Duration(i) => Value::Duration(i),
+        }),
+        _ => Err(ConvertError::Convert(format!(
+            "unsupported extension value {s}"
+        ))),
+    }
+}
+
+pub fn value(v: &EvalResult) -> Result<Value, ConvertError> {
+    Ok(match v {
+        EvalResult::Bool(b) => Value::Bool(*b),
+        EvalResult::Long(i) => Value::Long(*i),
+        EvalResult::String(s) => Value::String(s.clone()),
+        EvalResult::EntityUid(u) => Value::EntityUid(uid(u)),
+        EvalResult::Set(s) => Value::Set(s.iter().map(value).collect::<Result<_, _>>()?),
+        EvalResult::Record(r) => Value::Record(
+            r.iter()
+                .map(|(k, v)| Ok((k.clone(), value(v)?)))
+                .collect::<Result<_, ConvertError>>()?,
+        ),
+        EvalResult::ExtensionValue(s) => ext_value(s)?,
+    })
+}
+
+fn record<'a>(
+    it: impl Iterator<
+        Item = (
+            &'a str,
+            Result<EvalResult, cedar_policy::PartialValueToValueError>,
+        ),
+    >,
+) -> Result<BTreeMap<String, Value>, ConvertError> {
+    let mut m = BTreeMap::new();
+    for (k, v) in it {
+        match v {
+            Ok(v) => {
+                m.insert(k.to_string(), value(&v)?);
+            }
+            Err(e) => return err(format!("attribute {k}: {e}")),
+        }
+    }
+    Ok(m)
+}
+
+pub fn entity(e: &cedar_policy::Entity) -> Result<Entity, ConvertError> {
+    let (_, _, parents) = e.clone().into_inner();
+    Ok(Entity {
+        uid: uid(&e.uid()),
+        attrs: record(e.attrs())?,
+        parents: parents.iter().map(uid).collect(),
+        tags: record(e.tags())?,
+    })
+}
+
+pub(crate) fn unchecked_store(es: &cedar_policy::Entities) -> Result<UncheckedStore, ConvertError> {
+    let es: Vec<Entity> = es.iter().map(entity).collect::<Result<_, _>>()?;
+    UncheckedStore::new(es).map_err(ConvertError::Pack)
+}
+
+/// Pack cedar-policy entities, without the checks. To authorize, build a checked store
+/// with [`crate::Store::from_cedar`], which adds the action entities and checks the store
+/// against the compiled schema.
+#[cfg(feature = "internals")]
+#[doc(hidden)]
+pub fn store(es: &cedar_policy::Entities) -> Result<UncheckedStore, ConvertError> {
+    unchecked_store(es)
+}
+
+pub fn context(c: &cedar_policy::Context) -> Result<BTreeMap<String, Value>, ConvertError> {
+    let mut m = BTreeMap::new();
+    let pairs: Vec<(String, RestrictedExpression)> = c.clone().into_iter().collect();
+    for (k, _) in pairs {
+        match c.get(&k) {
+            Some(v) => {
+                m.insert(k, value(&v)?);
+            }
+            None => return err(format!("context attribute {k} is not a value")),
+        }
+    }
+    Ok(m)
+}
+
+pub fn request(r: &cedar_policy::Request) -> Result<Request, ConvertError> {
+    let (Some(p), Some(a), Some(res), Some(c)) =
+        (r.principal(), r.action(), r.resource(), r.context())
+    else {
+        return err("partial request");
+    };
+    Ok(Request {
+        principal: uid(p),
+        action: uid(a),
+        resource: uid(res),
+        context: context(c)?,
+    })
+}
+
+fn varint(out: &mut Vec<u8>, mut n: u64) {
+    while n >= 0x80 {
+        out.push((n as u8) | 0x80);
+        n >>= 7;
+    }
+    out.push(n as u8);
+}
+
+fn field(out: &mut Vec<u8>, num: u64, bytes: &[u8]) {
+    varint(out, (num << 3) | 2);
+    varint(out, bytes.len() as u64);
+    out.extend_from_slice(bytes);
+}
+
+/// The protobuf `ValidationRequest { schema = 1; policies = 2 }`.
+pub fn validation_request(
+    schema: &cedar_policy::Schema,
+    policies: &cedar_policy::PolicySet,
+) -> Result<Vec<u8>, ConvertError> {
+    let s = schema
+        .encode()
+        .map_err(|e| ConvertError::Convert(format!("schema: {e}")))?;
+    let p = policies
+        .encode()
+        .map_err(|e| ConvertError::Convert(format!("policies: {e}")))?;
+    let mut out = Vec::with_capacity(s.len() + p.len() + 16);
+    field(&mut out, 1, &s);
+    field(&mut out, 2, &p);
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::IpNet;
+
+    #[test]
+    fn extension_strings() {
+        assert_eq!(
+            ext_value("decimal(\"1.2300\")").unwrap(),
+            Value::Decimal(12300)
+        );
+        assert_eq!(
+            ext_value("decimal(\"-0.0001\")").unwrap(),
+            Value::Decimal(-1)
+        );
+        assert!(ext_value("decimal(\"1\")").is_err());
+        assert!(ext_value("datetime(\"1970-01-01\") x").is_err());
+        assert_eq!(
+            ext_value("duration(\"-5ms\")").unwrap(),
+            Value::Duration(-5)
+        );
+        assert_eq!(
+            ext_value("datetime(\"1970-01-01\").offset(duration(\"86400000ms\"))").unwrap(),
+            Value::Datetime(86_400_000)
+        );
+        assert_eq!(
+            ext_value("ip(\"10.0.0.1/24\")").unwrap(),
+            Value::Ip(IpNet::v4(0x0A00_0001, 24).unwrap())
+        );
+    }
+
+    /// The strings cedar-policy prints for extension values are the ones
+    /// `ext_value` parses.
+    #[test]
+    fn extension_values_from_cedar() {
+        let e = |s: &str| {
+            let r: RestrictedExpression = s.parse().unwrap();
+            let c = cedar_policy::Context::from_pairs([("x".to_string(), r)]).unwrap();
+            context(&c).unwrap().remove("x").unwrap()
+        };
+        assert_eq!(e("decimal(\"-12.5\")"), Value::Decimal(-125_000));
+        assert_eq!(
+            e("ip(\"192.168.0.1\")"),
+            Value::Ip(IpNet::v4(0xC0A8_0001, 32).unwrap())
+        );
+        assert_eq!(e("ip(\"::1/64\")"), Value::Ip(IpNet::v6(1, 64).unwrap()));
+        assert_eq!(e("duration(\"1h2ms\")"), Value::Duration(3_600_002));
+        assert_eq!(e("datetime(\"1970-01-02\")"), Value::Datetime(86_400_000));
+        assert_eq!(
+            e("datetime(\"1969-12-31T23:59:59.999Z\")"),
+            Value::Datetime(-1)
+        );
+    }
+}

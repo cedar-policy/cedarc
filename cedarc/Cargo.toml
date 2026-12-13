@@ -1,0 +1,40 @@
+[package]
+name = "cedarc"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "cedarc, the Cedar policy compiler, in Rust: compiles a policy set and schema to a cedarx artifact"
+license = "Apache-2.0"
+repository = "https://github.com/cedar-policy/cedarc"
+
+# Own workspace: this crate does not share a dependency tree with the other
+# crates of the repository.
+[workspace]
+members = ["kernel"]
+
+[dependencies]
+cedarc-kernel = { path = "kernel" }
+cedar-policy = { version = "=4.15.0", features = ["protobufs"] }
+cedar-policy-core = "=4.15.0"
+# The protobuf `PolicySet` of `relink`, decoded as Lean decodes it (`models::PolicySet`).
+prost = "0.14"
+# The links file of `--links` and `--relink` (`input::parse_links`).
+serde_json = "1"
+sha2 = "0.10"
+# The decoder of the limits check (`check_limits`).
+cedarx-kernel = { path = "../cedarx/kernel" }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# The global allocator of the command-line tool and of the in-process benchmarks
+# (`examples/relink_bench.rs`); the library does not set one. jemalloc does not build for wasm32.
+tikv-jemallocator = "0.7"
+
+[features]
+# Builds on a 32-bit `usize` (wasm32), which the proofs of the kernels do not cover. For the
+# browser demo only.
+unverified-32bit = ["cedarc-kernel/unverified-32bit", "cedarx-kernel/unverified-32bit"]
+
+[profile.release]
+debug = 1
+lto = "fat"
+codegen-units = 1

@@ -1,0 +1,41 @@
+{
+ "action": "VA::Action::\"http\"",
+ "context": {
+  "identity": {
+   "user": {
+    "email": "ivy@example.com",
+    "email_verified": true,
+    "sub": "ivy"
+   },
+   "groups": [
+    "employees",
+    "hr-admins"
+   ],
+   "mfa": true,
+   "auth_age_s": 600
+  },
+  "device": {
+   "risk": "LOW",
+   "managed": true,
+   "os": {
+    "family": "macos",
+    "version": 14
+   },
+   "score": 90,
+   "compliant": false
+  },
+  "http_request": {
+   "http_method": "GET",
+   "hostname": "hr.example.com",
+   "path": "/people",
+   "port": 443,
+   "user_agent": "Mozilla/5.0",
+   "client_ip": {
+    "__extn": {
+     "fn": "ip",
+     "arg": "10.2.0.1"
+    }
+   }
+  }
+ }
+}

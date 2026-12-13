@@ -1,0 +1,39 @@
+{
+ "action": "VA::Action::\"http\"",
+ "context": {
+  "identity": {
+   "user": {
+    "email": "eli@example.com",
+    "email_verified": true,
+    "sub": "eli"
+   },
+   "groups": [
+    "employees"
+   ],
+   "mfa": true,
+   "auth_age_s": 600
+  },
+  "device": {
+   "risk": "LOW",
+   "managed": true,
+   "os": {
+    "family": "macos",
+    "version": 14
+   },
+   "score": 90
+  },
+  "http_request": {
+   "http_method": "GET",
+   "hostname": "wiki.example.com",
+   "path": "/page/2",
+   "port": 443,
+   "user_agent": "Mozilla/5.0",
+   "client_ip": {
+    "__extn": {
+     "fn": "ip",
+     "arg": "203.0.113.5"
+    }
+   }
+  }
+ }
+}
