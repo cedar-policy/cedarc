@@ -129,6 +129,8 @@ jobs:
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - uses: dtolnay/rust-toolchain@stable
+      - name: Install protoc (cedar-policy's `protobufs` feature runs prost-build)
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
       - name: Build and run the demo
         working-directory: demo
         run: |

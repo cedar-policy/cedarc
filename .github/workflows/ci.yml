@@ -66,6 +66,8 @@ jobs:
         with:
           components: rustfmt, clippy
           targets: wasm32-unknown-unknown
+      - name: Install protoc (cedar-policy's `protobufs` feature runs prost-build)
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
@@ -169,6 +171,8 @@ jobs:
           path: spec/.lake/build/bin
       - run: chmod +x spec/.lake/build/bin/*
       - uses: dtolnay/rust-toolchain@stable
+      - name: Install protoc (cedar-policy's `protobufs` feature runs prost-build)
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
