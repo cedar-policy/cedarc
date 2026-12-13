@@ -133,17 +133,17 @@ pub fn fixture_dirs() -> Vec<PathBuf> {
             }
         }
     }
-    if let Some(ex) = examples_dir() {
-        if let Ok(rd) = std::fs::read_dir(&ex) {
-            for e in rd.flatten() {
-                let p = e.path();
-                if EXAMPLES_SKIPPED.iter().any(|n| p.ends_with(n)) {
-                    continue;
-                }
-                for d in [p.clone(), p.join("static"), p.join("templated")] {
-                    if d.join("policies.cedarschema").exists() {
-                        dirs.push(d);
-                    }
+    if let Some(ex) = examples_dir()
+        && let Ok(rd) = std::fs::read_dir(&ex)
+    {
+        for e in rd.flatten() {
+            let p = e.path();
+            if EXAMPLES_SKIPPED.iter().any(|n| p.ends_with(n)) {
+                continue;
+            }
+            for d in [p.clone(), p.join("static"), p.join("templated")] {
+                if d.join("policies.cedarschema").exists() {
+                    dirs.push(d);
                 }
             }
         }
@@ -833,10 +833,10 @@ pub fn load_single(dir: &Path) -> Fixture {
 /// The fixture `benches/<name>`: `load_single` if it has a `request.json`, else `load`.
 pub fn load_named(name: &str, max_requests: usize) -> Fixture {
     let mut dir = repo_root().join("benches").join(name);
-    if !dir.exists() {
-        if let Some(d) = fixture_dirs().into_iter().find(|d| case_name(d) == name) {
-            dir = d;
-        }
+    if !dir.exists()
+        && let Some(d) = fixture_dirs().into_iter().find(|d| case_name(d) == name)
+    {
+        dir = d;
     }
     if dir.join("request.json").exists() {
         load_single(&dir)
