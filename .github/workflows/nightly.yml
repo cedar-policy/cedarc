@@ -70,7 +70,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - uses: ocaml/setup-ocaml@v3
         with:
-          ocaml-compiler: 5
+          ocaml-compiler: 5.3.0
       - name: Cache the Aeneas and Charon build
         id: aeneas-cache
         uses: actions/cache@v4
@@ -79,13 +79,20 @@ jobs:
           key: aeneas-${{ env.AENEAS_REV }}
       - name: Build Aeneas and Charon at the pinned revisions
         if: steps.aeneas-cache.outputs.cache-hit != 'true'
+        # setup-ocaml creates a local opam switch in the workspace, so every opam command runs
+        # from the workspace directory (make -C changes directory for make only).
         run: |
           sudo apt-get update && sudo apt-get install -y libgmp-dev
           rustup toolchain install "$CHARON_RUST_TOOLCHAIN" --profile minimal
           git clone https://github.com/AeneasVerif/aeneas ~/aeneas
           git -C ~/aeneas checkout "$AENEAS_REV"
-          make -C ~/aeneas setup-charon || true
-          (cd ~/aeneas && opam install -y --assume-depexts ./src --deps-only && opam exec -- make)
+          git clone https://github.com/AeneasVerif/charon ~/aeneas/charon
+          git -C ~/aeneas/charon checkout "$(tail -n 1 ~/aeneas/charon-pin)"
+          git -C ~/aeneas/charon submodule update --init --recursive
+          opam install -y --assume-depexts --deps-only \
+            ~/aeneas/charon/charon.opam ~/aeneas/charon/name_matcher_parser.opam ~/aeneas/src/aeneas.opam
+          make -C ~/aeneas/charon build-charon-rust
+          opam exec -- make -C ~/aeneas build-bin build-lib build-bin-dir
       - name: Re-extract the four kernels
         env:
           AENEAS_DIR: /home/runner/aeneas
