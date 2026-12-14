@@ -16,15 +16,16 @@
 
 //! The interactive demo: `demo tui <simple-dir> <large-dir> <work-dir> <cedarc>`.
 //!
-//! Six steps, with a small policy set (`<simple-dir>`) for the first five and a large one
-//! (`<large-dir>`) for the last:
+//! Seven steps: a title, then a small policy set (`<simple-dir>`) for the next five and a large
+//! one (`<large-dir>`) for the last:
 //!
-//! 1. the inputs: Cedar policies, schema, entities and requests;
-//! 2. the compile: the calls of `cedarc`, one per key press, with their times and sizes;
-//! 3. the compiled schema (`.cesc`), decoded;
-//! 4. the programs (`.cepa`), disassembled next to the policies they come from;
-//! 5. authorization of the requests, cedarx against cedar-policy, both validating;
-//! 6. the race: both engines load the large set and answer requests, live, then in slow motion.
+//! 1. the title: the logo, a one-line description and the repository URL;
+//! 2. the inputs: Cedar policies, schema, entities and requests;
+//! 3. the compile: the calls of `cedarc`, one per key press, with their times and sizes;
+//! 4. the compiled schema (`.cesc`), decoded;
+//! 5. the programs (`.cepa`), disassembled next to the policies they come from;
+//! 6. authorization of the requests, cedarx against cedar-policy, both validating;
+//! 7. the race: both engines load the large set and answer requests, live, then in slow motion.
 
 use std::cell::Cell;
 use std::io;
@@ -51,7 +52,8 @@ use ratatui::widgets::{Axis, Block, Borders, Chart, Dataset, GraphType, Paragrap
 use crate::Res;
 use crate::race::{self, Prepared, Race, Sample};
 
-const STEPS: [&str; 6] = [
+const STEPS: [&str; 7] = [
+    "Cedar Compiled Policies",
     "Inputs",
     "Compile with cedarc",
     "The compiled schema (.cesc)",
@@ -535,16 +537,16 @@ const WINDOWS_MS: [u64; 11] = [2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 6000
 struct App {
     cfg: (PathBuf, PathBuf, PathBuf, PathBuf),
     page: usize,
-    scroll: [u16; 6],
+    scroll: [u16; 7],
     scroll_left: u16,
     focus_left: bool,
     show_decision: bool,
-    // step 1
+    // step 2
     policy_text: String,
     schema_text: String,
     entities_text: String,
     requests: Vec<(String, Option<String>)>,
-    // step 2
+    // step 3
     steps: Vec<CompileStep>,
     compile_err: Option<String>,
     // artifacts of the simple set
@@ -561,11 +563,11 @@ struct App {
     prog_rect: Cell<Rect>,
     dec_lines: Vec<Line<'static>>,
     schema_lines: Vec<Line<'static>>,
-    // step 5
+    // step 6
     auth: Vec<AuthRow>,
     auth_shown: usize,
     auth_done: bool,
-    // step 6
+    // step 7
     prep: Arc<Mutex<Prep>>,
     race: Option<Arc<Race>>,
     mode: RaceMode,
@@ -656,7 +658,7 @@ impl App {
                 cedarc.to_path_buf(),
             ),
             page: 0,
-            scroll: [0; 6],
+            scroll: [0; 7],
             scroll_left: 0,
             focus_left: false,
             show_decision: false,
@@ -952,7 +954,7 @@ impl App {
 
     fn next(&mut self) {
         match self.page {
-            1 => {
+            2 => {
                 if let Some(k) = self.steps.iter().position(|s| s.ran.is_none()) {
                     match self.run_compile_step(k) {
                         Ok(()) => {}
@@ -966,7 +968,7 @@ impl App {
                     return;
                 }
             }
-            4 => {
+            5 => {
                 if !self.auth_done {
                     if let Err(e) = self.run_authorize() {
                         self.compile_err = Some(e);
@@ -980,7 +982,7 @@ impl App {
                     return;
                 }
             }
-            5 => {
+            6 => {
                 if self.mode == RaceMode::Idle {
                     self.start_race();
                 }
@@ -989,7 +991,7 @@ impl App {
             _ => {}
         }
         // Steps that need the compile wait for it.
-        let need = matches!(self.page + 1, 2..=4);
+        let need = matches!(self.page + 1, 3..=5);
         if need && self.steps.iter().any(|s| s.ran.is_none()) {
             return;
         }
@@ -999,7 +1001,7 @@ impl App {
     }
 
     fn back(&mut self) {
-        if self.page == 5 && self.mode == RaceMode::Live {
+        if self.page == 6 && self.mode == RaceMode::Live {
             return;
         }
         self.page = self.page.saturating_sub(1);
@@ -1007,7 +1009,7 @@ impl App {
 
     fn scroll_by(&mut self, d: i32) {
         let f = |v: &mut u16| *v = (*v as i32 + d).max(0) as u16;
-        if self.page == 3 && self.focus_left {
+        if self.page == 4 && self.focus_left {
             f(&mut self.scroll_left);
         } else {
             let p = self.page;
@@ -1026,11 +1028,11 @@ impl App {
     /// Scroll the program pane so that line `row` is on screen.
     fn show_row(&mut self, row: usize) {
         let h = self.prog_rect.get().height.max(1) as usize;
-        let top = self.scroll[3] as usize;
+        let top = self.scroll[4] as usize;
         if row < top {
-            self.scroll[3] = row.saturating_sub(1) as u16;
+            self.scroll[4] = row.saturating_sub(1) as u16;
         } else if row >= top + h {
-            self.scroll[3] = (row + 2).saturating_sub(h) as u16;
+            self.scroll[4] = (row + 2).saturating_sub(h) as u16;
         }
     }
 
@@ -1058,22 +1060,22 @@ impl App {
             .filter_map(|t| self.meta().row_of.get(*t).copied())
             .collect();
         let h = self.prog_rect.get().height.max(1) as usize;
-        let top = self.scroll[3] as usize;
+        let top = self.scroll[4] as usize;
         if !rows.iter().any(|&r| r >= top && r < top + h)
             && let Some(&r) = rows.first()
         {
-            self.scroll[3] = r.saturating_sub(h / 2) as u16;
+            self.scroll[4] = r.saturating_sub(h / 2) as u16;
         }
         self.flash = Some((Instant::now(), ts));
     }
 
     fn click(&mut self, col: u16, row: u16) {
         let r = self.prog_rect.get();
-        if self.page != 3 || col < r.x || col >= r.x + r.width || row < r.y || row >= r.y + r.height
+        if self.page != 4 || col < r.x || col >= r.x + r.width || row < r.y || row >= r.y + r.height
         {
             return;
         }
-        let line = (row - r.y) as usize + self.scroll[3] as usize;
+        let line = (row - r.y) as usize + self.scroll[4] as usize;
         if let Some(pc) = self.meta().row_of.iter().position(|&x| x == line) {
             self.sel = pc;
             self.flash_targets();
@@ -1088,7 +1090,7 @@ impl App {
         match code {
             KeyCode::Char('q') | KeyCode::Esc => return false,
             KeyCode::Enter | KeyCode::Right | KeyCode::Char(' ') | KeyCode::Char('n')
-                if !(self.page == 5
+                if !(self.page == 6
                     && self.mode == RaceMode::Replay
                     && code == KeyCode::Char(' ')) =>
             {
@@ -1100,41 +1102,41 @@ impl App {
             KeyCode::PageDown => self.scroll_by(15),
             KeyCode::PageUp => self.scroll_by(-15),
             KeyCode::Tab => self.focus_left = !self.focus_left,
-            KeyCode::Char('d') if self.page == 3 => {
+            KeyCode::Char('d') if self.page == 4 => {
                 self.show_decision = !self.show_decision;
-                self.scroll[3] = 0;
+                self.scroll[4] = 0;
                 self.sel = 0;
                 self.flash = None;
             }
-            KeyCode::Char('J') if self.page == 3 => self.select(self.sel + 1),
-            KeyCode::Char('K') if self.page == 3 => self.select(self.sel.saturating_sub(1)),
-            KeyCode::Char('f') if self.page == 3 => self.flash_targets(),
-            KeyCode::Char('r') if self.page == 5 && self.snap.is_some() => self.start_replay(),
-            KeyCode::Char('R') if self.page == 5 && self.mode != RaceMode::Live => {
+            KeyCode::Char('J') if self.page == 4 => self.select(self.sel + 1),
+            KeyCode::Char('K') if self.page == 4 => self.select(self.sel.saturating_sub(1)),
+            KeyCode::Char('f') if self.page == 4 => self.flash_targets(),
+            KeyCode::Char('r') if self.page == 6 && self.snap.is_some() => self.start_replay(),
+            KeyCode::Char('R') if self.page == 6 && self.mode != RaceMode::Live => {
                 self.mode = RaceMode::Idle;
                 self.start_race();
             }
-            KeyCode::Char(' ') if self.page == 5 && self.mode == RaceMode::Replay => {
+            KeyCode::Char(' ') if self.page == 6 && self.mode == RaceMode::Replay => {
                 self.replay.paused = !self.replay.paused;
             }
             KeyCode::Char('+') | KeyCode::Char('=')
-                if self.page == 5 && self.mode == RaceMode::Replay =>
+                if self.page == 6 && self.mode == RaceMode::Replay =>
             {
                 self.replay.slow = (self.replay.slow / 2.0).max(1.0);
             }
-            KeyCode::Char('-') if self.page == 5 && self.mode == RaceMode::Replay => {
+            KeyCode::Char('-') if self.page == 6 && self.mode == RaceMode::Replay => {
                 self.replay.slow *= 2.0;
             }
-            KeyCode::Char('[') if self.page == 5 && self.mode == RaceMode::Replay => {
+            KeyCode::Char('[') if self.page == 6 && self.mode == RaceMode::Replay => {
                 let i = self.window_idx().saturating_sub(1);
                 self.set_window(i);
             }
-            KeyCode::Char(']') if self.page == 5 && self.mode == RaceMode::Replay => {
+            KeyCode::Char(']') if self.page == 6 && self.mode == RaceMode::Replay => {
                 let i = (self.window_idx() + 1).min(WINDOWS_MS.len() - 1);
                 self.set_window(i);
             }
-            KeyCode::Char('l') if self.page == 5 => self.replay.log = !self.replay.log,
-            KeyCode::Char('0') if self.page == 5 && self.mode == RaceMode::Replay => {
+            KeyCode::Char('l') if self.page == 6 => self.replay.log = !self.replay.log,
+            KeyCode::Char('0') if self.page == 6 && self.mode == RaceMode::Replay => {
                 self.replay.cursor_ns = 0.0
             }
             _ => {}
@@ -1190,15 +1192,22 @@ fn draw(f: &mut Frame, app: &App) {
     }
     f.render_widget(Paragraph::new(Line::from(title)), rows[0]);
     match app.page {
-        0 => draw_inputs(f, app, rows[1]),
-        1 => draw_compile(f, app, rows[1]),
-        2 => draw_schema(f, app, rows[1]),
-        3 => draw_programs(f, app, rows[1]),
-        4 => draw_auth(f, app, rows[1]),
+        0 => draw_title(f, rows[1]),
+        1 => draw_inputs(f, app, rows[1]),
+        2 => draw_compile(f, app, rows[1]),
+        3 => draw_schema(f, app, rows[1]),
+        4 => draw_programs(f, app, rows[1]),
+        5 => draw_auth(f, app, rows[1]),
         _ => draw_race(f, app, rows[1]),
     }
     let keys: Vec<TSpan> = match app.page {
-        1 => vec![
+        0 => vec![
+            s("Enter", KEY),
+            s(" start   ", DIM),
+            s("q", KEY),
+            s(" quit", DIM),
+        ],
+        2 => vec![
             s("Enter", KEY),
             s(" run the next call   ", DIM),
             s("←", KEY),
@@ -1206,7 +1215,7 @@ fn draw(f: &mut Frame, app: &App) {
             s("q", KEY),
             s(" quit", DIM),
         ],
-        3 => vec![
+        4 => vec![
             s("Enter", KEY),
             s(" next   ", DIM),
             s("d", KEY),
@@ -1224,7 +1233,7 @@ fn draw(f: &mut Frame, app: &App) {
             s("q", KEY),
             s(" quit", DIM),
         ],
-        4 => vec![
+        5 => vec![
             s("Enter", KEY),
             s(" next request   ", DIM),
             s("↑↓", KEY),
@@ -1234,7 +1243,7 @@ fn draw(f: &mut Frame, app: &App) {
             s("q", KEY),
             s(" quit", DIM),
         ],
-        5 => match app.mode {
+        6 => match app.mode {
             RaceMode::Idle => vec![
                 s("Enter", KEY),
                 s(" start the race   ", DIM),
@@ -1275,6 +1284,200 @@ fn draw(f: &mut Frame, app: &App) {
     f.render_widget(Paragraph::new(Line::from(keys)), rows[2]);
 }
 
+// ----------------------------------------------------------------------------------------
+// Page 1: the logo of docs/figures/cedarc.svg, drawn with half blocks (two pixels per cell)
+
+const LOGO_LIGHT: Color = Color::Rgb(0x71, 0xa6, 0x21);
+const LOGO_DARK: Color = Color::Rgb(0x51, 0x73, 0x2f);
+const LOGO_BROWN: Color = Color::Rgb(0xa6, 0x5c, 0x19);
+
+const GLYPH_C: [&str; 14] = [
+    "..######..",
+    ".########.",
+    "###....###",
+    "###....###",
+    "###.......",
+    "###.......",
+    "###.......",
+    "###.......",
+    "###.......",
+    "###.......",
+    "###....###",
+    "###....###",
+    ".########.",
+    "..######..",
+];
+const GLYPH_E: [&str; 14] = [
+    "#########.",
+    "#########.",
+    "###.......",
+    "###.......",
+    "###.......",
+    "########..",
+    "########..",
+    "###.......",
+    "###.......",
+    "###.......",
+    "###.......",
+    "###.......",
+    "#########.",
+    "#########.",
+];
+const GLYPH_D: [&str; 14] = [
+    "########..",
+    "#########.",
+    "###...####",
+    "###....###",
+    "###....###",
+    "###....###",
+    "###....###",
+    "###....###",
+    "###....###",
+    "###....###",
+    "###....###",
+    "###...####",
+    "#########.",
+    "########..",
+];
+const GLYPH_A: [&str; 14] = [
+    "...####...",
+    "...####...",
+    "..######..",
+    "..######..",
+    "..##..##..",
+    ".###..###.",
+    ".###..###.",
+    ".###..###.",
+    ".###..###.",
+    ".########.",
+    "##########",
+    "###....###",
+    "###....###",
+    "###....###",
+];
+const GLYPH_R: [&str; 14] = [
+    "#########.",
+    "##########",
+    "###....###",
+    "###....###",
+    "###....###",
+    "##########",
+    "#########.",
+    "######....",
+    "###.###...",
+    "###..###..",
+    "###...###.",
+    "###...###.",
+    "###....###",
+    "###....###",
+];
+
+/// The logo as rows of pixels, `None` where transparent.
+fn logo_pixels() -> Vec<Vec<Option<Color>>> {
+    let letters = [
+        (GLYPH_C, LOGO_LIGHT),
+        (GLYPH_E, LOGO_LIGHT),
+        (GLYPH_D, LOGO_LIGHT),
+        (GLYPH_A, LOGO_LIGHT),
+        (GLYPH_R, LOGO_LIGHT),
+        (GLYPH_C, LOGO_BROWN),
+    ];
+    let w = letters.len() * 12 - 2;
+    let mut px = vec![vec![None; w]; 22];
+    // The bar: four segments, then the arrow, which is taller and ends in a point.
+    let segs = [
+        (0, 16, LOGO_LIGHT),
+        (17, 16, LOGO_DARK),
+        (34, 10, LOGO_LIGHT),
+        (45, 10, LOGO_DARK),
+    ];
+    for (x0, len, c) in segs {
+        for row in px.iter_mut().take(4) {
+            for p in &mut row[x0..x0 + len] {
+                *p = Some(c);
+            }
+        }
+    }
+    for (y, len) in [11, 12, 13, 13, 12, 11].into_iter().enumerate() {
+        for p in &mut px[y][56..56 + len] {
+            *p = Some(LOGO_BROWN);
+        }
+    }
+    for (i, (g, c)) in letters.iter().enumerate() {
+        for (y, row) in g.iter().enumerate() {
+            for (x, b) in row.bytes().enumerate() {
+                if b == b'#' {
+                    px[8 + y][i * 12 + x] = Some(*c);
+                }
+            }
+        }
+    }
+    px
+}
+
+/// Each cell shows two pixels, the top one in `▀` and the bottom one in `▄`; each pixel is
+/// drawn `scale` cells wide and `scale` half cells tall.
+fn logo_lines(scale: usize) -> Vec<Line<'static>> {
+    let px = logo_pixels();
+    let up: Vec<Vec<Option<Color>>> = px
+        .iter()
+        .flat_map(|r| {
+            let r: Vec<_> = r
+                .iter()
+                .flat_map(|p| std::iter::repeat_n(*p, scale))
+                .collect();
+            std::iter::repeat_n(r, scale)
+        })
+        .collect();
+    up.chunks(2)
+        .map(|pair| {
+            let bot = pair.get(1);
+            let spans: Vec<TSpan> = (0..pair[0].len())
+                .map(|x| match (pair[0][x], bot.and_then(|b| b[x])) {
+                    (None, None) => s(" ", Style::new()),
+                    (Some(t), None) => s("▀", Style::new().fg(t)),
+                    (None, Some(b)) => s("▄", Style::new().fg(b)),
+                    (Some(t), Some(b)) if t == b => s("█", Style::new().fg(t)),
+                    (Some(t), Some(b)) => s("▀", Style::new().fg(t).bg(b)),
+                })
+                .collect();
+            Line::from(spans)
+        })
+        .collect()
+}
+
+fn draw_title(f: &mut Frame, area: Rect) {
+    let px = logo_pixels();
+    let (w, h) = (px[0].len(), px.len());
+    let text = 6;
+    let scale = (1..=3)
+        .rev()
+        .find(|&k| w * k <= area.width as usize && h * k / 2 + text <= area.height as usize)
+        .unwrap_or(1);
+    let mut lines = logo_lines(scale);
+    lines.push(Line::from(""));
+    lines.push(Line::from(s(
+        "A compiler and runtime for Cedar policies",
+        Style::new().add_modifier(Modifier::BOLD),
+    )));
+    lines.push(Line::from(""));
+    lines.push(Line::from(s(
+        "https://github.com/cedar-policy/cedarc",
+        Style::new()
+            .fg(Color::Cyan)
+            .add_modifier(Modifier::UNDERLINED),
+    )));
+    lines.push(Line::from(""));
+    lines.push(Line::from(s("Enter to start", DIM)));
+    let top = area.height.saturating_sub(lines.len() as u16) / 2;
+    let r = Rect {
+        y: area.y + top,
+        height: area.height - top,
+        ..area
+    };
+    f.render_widget(Paragraph::new(lines).alignment(Alignment::Center), r);
+}
+
 fn draw_inputs(f: &mut Frame, app: &App, area: Rect) {
     let cols = Layout::default()
         .direction(Direction::Horizontal)
@@ -1283,7 +1486,7 @@ fn draw_inputs(f: &mut Frame, app: &App, area: Rect) {
     f.render_widget(
         Paragraph::new(highlight_cedar(&app.policy_text))
             .block(block("policy.cedar"))
-            .scroll((app.scroll[0], 0)),
+            .scroll((app.scroll[1], 0)),
         cols[0],
     );
     let right = Layout::default()
@@ -1387,7 +1590,7 @@ fn draw_schema(f: &mut Frame, app: &App, area: Rect) {
     f.render_widget(
         Paragraph::new(app.schema_lines.clone())
             .block(block("schema.cesc, decoded"))
-            .scroll((app.scroll[2], 0)),
+            .scroll((app.scroll[3], 0)),
         area,
     );
 }
@@ -1431,7 +1634,7 @@ fn draw_programs(f: &mut Frame, app: &App, area: Rect) {
     let blk = block(format!("{name}, {}", rt));
     app.prog_rect.set(blk.inner(cols[1]));
     f.render_widget(
-        Paragraph::new(lines).block(blk).scroll((app.scroll[3], 0)),
+        Paragraph::new(lines).block(blk).scroll((app.scroll[4], 0)),
         cols[1],
     );
 }
@@ -1517,7 +1720,7 @@ fn draw_auth(f: &mut Frame, app: &App, area: Rect) {
     f.render_widget(
         Paragraph::new(lines)
             .block(block("cedarx and cedar-policy, validated"))
-            .scroll((app.scroll[4], 0)),
+            .scroll((app.scroll[5], 0)),
         area,
     );
 }

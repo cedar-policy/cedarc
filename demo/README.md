@@ -25,18 +25,19 @@ $ ./demo.sh all        # compile, show, rust, and lean if cedarx-spec is built
 `./demo.sh <step>` runs one step at a time.
 
 `./demo.sh tui [large-dir]` is the interactive version, for a talk. It needs a terminal of
-at least 160 columns by 50 rows, and `./demo.sh build`; it does not use cedarx-spec. It has six pages:
+at least 160 columns by 50 rows, and `./demo.sh build`; it does not use cedarx-spec. It has seven pages:
 
-1. Inputs: `example/`'s policies, schema, entities and requests.
-2. Compile: one `cedarc` call per Enter, with its time and output size: `cedarc schema`, then
+1. Title: the logo, "A compiler and runtime for Cedar policies" and the repository URL.
+2. Inputs: `example/`'s policies, schema, entities and requests.
+3. Compile: one `cedarc` call per Enter, with its time and output size: `cedarc schema`, then
    `cedarc compile --full` and `cedarc compile --decision`, which read the policy and schema text.
-3. The compiled schema (`.cesc`): the first bytes, then the same bytes decoded.
-4. The compiled programs (`.cepa`), disassembled next to the policies. `d` switches between the
+4. The compiled schema (`.cesc`): the first bytes, then the same bytes decoded.
+5. The compiled programs (`.cepa`), disassembled next to the policies. `d` switches between the
    full and the decision program, `Tab` between scrolling the policies and the program.
    `J`/`K` select an instruction and `f` flashes the targets of its jump (a click on the
    instruction does the same).
-5. Authorization of the requests, cedarx against cedar-policy, both validating.
-6. The race: both engines load `large-dir` (default `../benches/doc_sharing`; any directory
+6. Authorization of the requests, cedarx against cedar-policy, both validating.
+7. The race: both engines load `large-dir` (default `../benches/doc_sharing`; any directory
    with `policy.cedar`, `schema.cedarschema` and `entities.json`) and answer requests on their
    own cores for 6 s, with the requests done and the live heap of each engine on one chart.
    Then a slow-motion replay of the first 100 ms (`space` pause, `+`/`-` speed, `[`/`]` window,
