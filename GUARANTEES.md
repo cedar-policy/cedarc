@@ -5,18 +5,18 @@ them to apply, and what is not proved. It is the one place where the gaps are li
 statements of the theorems are in [`docs/DESIGN.md`](docs/DESIGN.md) §3, and the details of each
 gap are in the document named in the last column of §4.
 
-## 1. What is proved
+## 1. Proven guarantees
 
-An artifact that the Lean compiler writes, run by cedarx (the Rust VM), returns Cedar's response,
-or the decision, of the Cedar Lean spec's `isAuthorized`, or fails with `OutOfMemory`. This holds
-from the bytes of the artifact, for requests and entities that satisfy the assumptions of §2,
-through the checks of the compiled schema (`PolicySet`, `Store`, `Session`). The compiler theorems
-are stated about the Lean compiler (`spec/CedarcSpec`); the Rust `cedarc` is proved to write, when
-it returns bytes, the bytes of the Lean function of the same mode. The terms (conform, canonical,
-closed, checked path, kernel, main crate) are defined in
+We prove that an artifact that the Lean compiler writes, run by cedarx (the Rust VM), returns
+Cedar's response, or the decision, of the Cedar Lean spec's `isAuthorized`, or fails with
+`OutOfMemory`. We prove this from the bytes of the artifact, for requests and entities that
+satisfy the assumptions of §2, through the checks of the compiled schema (`PolicySet`, `Store`,
+`Session`). We state the compiler theorems about the Lean compiler (`spec/CedarcSpec`), and we
+prove that the Rust `cedarc`, when it returns bytes, writes the bytes of the Lean function of the
+same mode. We define the terms conform, canonical, closed, checked path, kernel and main crate in
 [`docs/DESIGN.md`](docs/DESIGN.md#15-definitions) §1.5.
 
-`scripts/verify_all.sh` runs every check. The axioms of the top-level theorems are checked on
+`scripts/verify_all.sh` runs every check. We check the axioms of the top-level theorems on
 every Lean build (the `Axioms.lean` files): they use `propext`, `Classical.choice` and
 `Quot.sound` only. The Lean packages contain no `sorry`, `admit`, `native_decide`, `bv_decide` or
 `axiom` (`scripts/check_no_sorry.sh`), and the four Rust kernels (`cedar-common-kernel`, which
@@ -25,11 +25,11 @@ holds the shared parsers, `cedarx-kernel`, `cedarz-kernel` and `cedarc-kernel`) 
 
 ## 2. Assumptions the caller has to meet
 
-The theorems assume the following. Each is defined here once; the tables below refer to them by
-number.
+We assume the following. We define each assumption here once, and the tables below refer to it
+by number.
 
-- **A1, conformance.** The request and the entities *conform* to the schema the policies were
-  compiled for: they are an instance of one request environment of the schema
+- **A1, conformance.** We assume that the request and the entities *conform* to the schema the
+  policies were compiled for: they are an instance of one request environment of the schema
   ([`docs/DESIGN.md` Definition 9](docs/DESIGN.md#def-conform)). The checked path (`PolicySet`, `Store`,
   `Session`) replaces this assumption by the kernel's `check_request` and `check_entities` on the
   decoded compiled schema. On canonical inputs (A2) these accept exactly what Cedar's
@@ -37,19 +37,19 @@ number.
   `check_entities_iff`, with `checkRequest_iff` and `checkEntities_iff` of
   `spec/CedarcSpec/Thm/SchemaCheck.lean`). The unchecked types behind `internals` take A1 as a
   hypothesis.
-- **A2, canonical inputs.** The sets and maps of the context, the attributes, the tags and the
+- **A2, canonical inputs.** We assume that the sets and maps of the context, the attributes, the tags and the
   entity map are sorted and duplicate-free (`InputsCanonical`,
   `spec/CedarcSpec/Thm/Compiler/EraseOps.lean`;
   [`docs/DESIGN.md` Definition 10](docs/DESIGN.md#def-canonical)). The checks of the compiled schema do not
-  establish it. The packers rebuild sets and records sorted and deduplicated; whether that
-  discharges A2 for `cedarx::Value` is stated by no theorem.
-- **A3, ancestors.** The entities are *closed*: the ancestor set of each entity contains the
+  establish it. The packers rebuild sets and records sorted and deduplicated; we do not prove
+  that this discharges A2 for `cedarx::Value`.
+- **A3, ancestors.** We assume that the entities are *closed*: the ancestor set of each entity contains the
   ancestors of its ancestors (`es.Transitive`,
   [`docs/DESIGN.md` Definition 11](docs/DESIGN.md#def-closed)). `es.Transitive` is a hypothesis of
   every end-to-end theorem of cedarx (`end_to_end*`), on the checked path too, and of
   `build_index_sem`. On the checked path the ancestor sets must also be well formed
   (`d.ancestors.WellFormed`, a different property). The store loaders compute the closure
-  (`build_index`), as cedar-policy's `Entities` does, but no theorem covers entities whose ancestor
+  (`build_index`), as cedar-policy's `Entities` does, but we prove nothing about entities whose ancestor
   sets are not closed: on them the index can hold more ancestors than the entities give
   (`build_index_sem`, `cedarx/verif/KernelProofs/IndexBuild.lean`). `authorization_correct`
   reads the entities with `Store.ofEntities`, which builds no closure, and the theorems of cedarz
@@ -59,16 +59,17 @@ number.
   `cedarx`, `cedarz` and `cedarc` do not build on other targets. The exception is the cargo
   feature `unverified-32bit` of the cedar-common, cedarx and cedarc kernels, which lifts the check
   for the wasm32 crates `cedarx/wasm` and `cedarc/wasm`; no theorem covers those builds.
-- **A5, main-crate code.** The theorems take the main crates' work around the kernel calls as
-  hypotheses: `MainCrateRequest`, `MainCrateStore`, `LoadProg`, `LoadLinks`, `LoadIndex`,
+- **A5, main-crate code.** We take the main crates' work around the kernel calls as hypotheses
+  of the theorems: `MainCrateRequest`, `MainCrateStore`, `LoadProg`, `LoadLinks`, `LoadIndex`,
   `MainCrateOverlay`, `MainCrateSliceRequest`, `LoadSliceProg`. The code behind them (`cedarx/src`)
   is tested and not translated.
-- **A6, matching artifact and schema.** The artifact and the `.cesc` come from the same schema.
+- **A6, matching artifact and schema.** We assume that the artifact and the `.cesc` come from the
+  same schema.
   The loaders compare the schema ids of the two files. The ids are hashes written by `cedarc`;
   the check detects a mismatched pair and a corrupted file.
 - **A7, the bytes come from `cedarc`.** The `rust_cedarc_*` theorems are partial refinements: if
-  `cedarc-kernel` returns bytes, they are the Lean compiler's. That `cedarc-kernel` returns bytes
-  on every set the Lean compiler accepts is not proved.
+  `cedarc-kernel` returns bytes, they are the Lean compiler's. We do not prove that `cedarc-kernel`
+  returns bytes on every set the Lean compiler accepts.
 
 Three further conditions are not hypotheses of the theorems and are the caller's responsibility:
 
@@ -81,11 +82,13 @@ Three further conditions are not hypotheses of the theorems and are the caller's
   a corrupted file and not a forged one, and tables that are not those of a well-formed schema
   can change decisions. The same holds for `cedarc compile --trusted-cesc`, which types policies from
   a `.cesc` instead of the Cedar schema.
-- **Which validator.** "The compiler accepts every set that Cedar's validator accepts" is about
-  cedar-spec's `validate` and the Lean compiler's `compilePolicySet` (`validated_compiles`).
-  Writing the artifact can still fail: `compileArtifact` fails on what the encoding cannot
-  express, and the `cedarc` executables reject an artifact over the limits of
-  `docs/BYTECODE_DESIGN.md` §4.5. For templates and links, cedar-policy 4.15 and
+- **Which validator.** When we say that the compiler accepts every set that Cedar's validator
+  accepts, we mean cedar-spec's `validate` and the Lean compiler's `compilePolicySet`
+  (`validated_compiles`).
+  We do not prove that writing the artifact succeeds: `compileArtifact` fails, for example, on a
+  count, a length or an operand of `2^32` or more, which the `u32` fields of the format cannot
+  hold, and the `cedarc` executables reject an artifact over the limits of
+  `docs/BYTECODE_DESIGN.md` §4.5, which also lists every case of the first kind. For templates and links, cedar-policy 4.15 and
   `validatePolicy` disagree in both directions: on the 260 links of `cedarx-integration/tests/templates.rs`,
   `validatePolicy` accepts 121; 4 links it rejects are accepted by cedar-policy, and 107 links it
   accepts belong to templates cedar-policy rejects. `cedarc` follows `validatePolicy`, that is, the
@@ -93,9 +96,9 @@ Three further conditions are not hypotheses of the theorems and are the caller's
 
 ## 3. Entry points and their theorems
 
-Status: *proved* means the named theorem states the behavior from the artifact bytes under the
-assumptions listed; *tested* means no theorem names it and the differential tests check it;
-*experimental* means the API may change and the coverage is partial.
+We say that an entry point is *proved* if the named theorem states its behavior from the artifact
+bytes under the assumptions listed, *tested* if no theorem names it and the differential tests
+check it, and *experimental* if the API may change and the coverage is partial.
 
 ### cedarx (`cedarx/src`)
 
@@ -149,9 +152,9 @@ In an experimental API, not covered are: the sliced decision kind with `Memoized
 
 ## 4. Known gaps
 
-Size: **S**, a failure cannot change a decision, or the input is rejected before use. **M**, it can
-change a decision or the compiled bytes, in a small component that is tested. **L**, it can change a
-decision, the component is large and only tested.
+We say that a gap has size **S** if a failure cannot change a decision, or the input is rejected
+before use; size **M** if it can change a decision or the compiled bytes, in a small component that
+is tested; and size **L** if it can change a decision and the component is large and only tested.
 
 ### On the caller's side
 
@@ -187,8 +190,8 @@ decision, the component is large and only tested.
 |---|---|---|---|
 | G7 | Aeneas `partial_fixpoint`: 8 + 189 + 62 + 541 = 800 definitions in the four `Funs.lean` files. The cedarx VM theorems are total. The theorems of cedarc, cedarz, and the loader and check theorems are partial: "if it returns `ok`". Termination rests on Verus | S for safety, M for availability | `docs/CEDARC_RUST.md` §5 |
 | G8 | `OutOfMemory` is allowed by every theorem | S, fail-closed | `docs/DESIGN.md` §3.1 |
-| G12 | Completeness is not proved for three components, so a failure can reject a valid input. (1) `decode_policy_set`: it ends in `prog::verify`, which rejects a program whose stack height is negative, above `NO_HEIGHT`, or different at a join. Nothing in `CedarcSpec/Exec` states that the compiler's output has consistent heights; `Heights.lean` proves only that an accepted program is well formed. Stating the theorem with "`verify` accepts" as a hypothesis would assume the step that can fail. (2) The protobuf loader: it parses extension values with `decimal::parse`, `ip`, `datetime::parse` and `duration_parse`, each proved equal to Cedar's parser whenever it returns (G18); that they return is checked by Verus and not in Lean, so a `decimal("...")`, `ip("...")`, `datetime("...")` or `duration("...")` attribute that Cedar accepts cannot be shown in Lean to load. (3) `build_index`: it has no completeness theorem. The first missing lemma is `first_items` (`build_index.rs:243`), since the repo has no lemma that `item_cmp` equal to 1 means equal key bytes, that `item_hash` depends only on the key bytes, or an invariant of the linear probing. Also missing: a sorted-permutation lemma for `merge_sort` and `sort_run`, that `item_cmp` is a total preorder agreeing with `SortedIndex.check`, the id and entity bijection of `dedup`, and that `closure` finds the whole ancestor set. `IndexBuild.lean` proves soundness only. Proved: `decode_schema_complete`, `decode_schema_enc_complete` and the packers (`pack_value_complete`, `pack_record_complete`, `pack_str_complete`, `pack_uid_complete`, `pack_value_in_complete`, `pack_set_in_complete`, `pack_record_in_complete`), within the limits in `docs/DESIGN.md` §3.5 | S | `docs/DESIGN.md` §3.5 |
-| G18 | The extension parsers are proved equal to Cedar's whenever the kernel's parser returns: if it returns `ok w`, then `w` and Cedar's result are both `none` or both the same value. That the kernel's parser returns (no panic, termination) is checked by Verus and not in Lean (G7) | S | `docs/DESIGN.md` §3.5 |
+| G12 | We do not prove completeness for three components, so a failure can reject a valid input. (1) `decode_policy_set`: it ends in `prog::verify`, which rejects a program whose stack height is negative, above `NO_HEIGHT`, or different at a join. Nothing in `CedarcSpec/Exec` states that the compiler's output has consistent heights; `Heights.lean` proves only that an accepted program is well formed. Stating the theorem with "`verify` accepts" as a hypothesis would assume the step that can fail. (2) The protobuf loader: it parses extension values with `decimal::parse`, `ip`, `datetime::parse` and `duration_parse`, each proved equal to Cedar's parser whenever it returns (G18); that they return is checked by Verus and not in Lean, so a `decimal("...")`, `ip("...")`, `datetime("...")` or `duration("...")` attribute that Cedar accepts cannot be shown in Lean to load. (3) `build_index`: it has no completeness theorem. The first missing lemma is `first_items` (`build_index.rs:243`), since the repo has no lemma that `item_cmp` equal to 1 means equal key bytes, that `item_hash` depends only on the key bytes, or an invariant of the linear probing. Also missing: a sorted-permutation lemma for `merge_sort` and `sort_run`, that `item_cmp` is a total preorder agreeing with `SortedIndex.check`, the id and entity bijection of `dedup`, and that `closure` finds the whole ancestor set. `IndexBuild.lean` proves soundness only. Proved: `decode_schema_complete`, `decode_schema_enc_complete` and the packers (`pack_value_complete`, `pack_record_complete`, `pack_str_complete`, `pack_uid_complete`, `pack_value_in_complete`, `pack_set_in_complete`, `pack_record_in_complete`), within the limits in `docs/DESIGN.md` §3.5 | S | `docs/DESIGN.md` §3.5 |
+| G18 | We prove the extension parsers equal to Cedar's whenever the kernel's parser returns: if it returns `ok w`, then `w` and Cedar's result are both `none` or both the same value. That the kernel's parser returns (no panic, termination) is checked by Verus and not in Lean (G7) | S | `docs/DESIGN.md` §3.5 |
 | G24 | Two `partial def`s that are not theorem statements: `spec/Cli/CedarcDump.lean` and `spec/Tests/NormalizeTyped.lean` | S | none |
 
 ## 5. What a rejected input means

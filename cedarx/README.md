@@ -257,7 +257,7 @@ translation is checked in, so `lake build` needs neither tool. If `lake build` s
 file '….olean', incompatible header`, delete the `.lake/build` directory the message names
 (`../README.md`, "Build and test"). The kernel is written in the subset of Rust both tools accept (see the
 header of `kernel/src/lib.rs`). The top-level Lean theorems hold on a request and a store that conform to the
-schema and are canonical, with closed entities (`../README.md`, "What is proved"; `../GUARANTEES.md` A3):
+schema and are canonical, with closed entities (`../README.md`, "Proven guarantees"; `../GUARANTEES.md` A3):
 
 - `KernelProofs.EndToEnd.end_to_end` (`verif/KernelProofs/EndToEnd.lean`): `is_authorized` on the program
   decoded from the artifact bytes returns Cedar's response or runs out of memory; `end_to_end_decision` the
