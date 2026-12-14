@@ -106,10 +106,9 @@ jobs:
       - name: cedarx doctests (the "Use" snippet of cedarx/README.md)
         working-directory: cedarx
         run: cargo test --doc
-      - name: Kernel and cedarc tests
-        run: |
-          (cd cedar-common/kernel && cargo test --release)
-          (cd cedarc && cargo test --release --workspace)
+      - name: Kernel tests
+        working-directory: cedar-common/kernel
+        run: cargo test --release
       - name: wasm crates
         run: |
           (cd cedarx/wasm && cargo build --release --target wasm32-unknown-unknown)
@@ -183,6 +182,9 @@ jobs:
       - name: cedarc binary
         working-directory: cedarc
         run: cargo build --release
+      - name: cedarc tests (the dump tests run the Lean cedarc-dump)
+        working-directory: cedarc
+        run: cargo test --release --workspace
       - name: cedarx tests
         working-directory: cedarx
         run: cargo test --release --features cedar,internals,experimental
