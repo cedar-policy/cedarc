@@ -237,7 +237,8 @@ assumption A1 of [`GUARANTEES.md`](../GUARANTEES.md) and the hypotheses `hmem` a
 <a id="def-canonical"></a>
 **Definition 10 (Canonical).** `req` and `es` are *canonical* when `InputsCanonical req es` holds: the
 context, every attribute and tag value and the entity map are built as `Set.make` and `Map.make` build
-them, sorted and without duplicates. This is assumption A2 (§3.4).
+them, sorted and without duplicates. This is assumption A2 (§3.4), a hypothesis of the unchecked
+theorems. The checked theorems prove it (§3.4).
 
 <a id="def-closed"></a>
 **Definition 11 (Closed).** The entities `es` are *closed* when `es.Transitive` holds: if an entity `d₁`
@@ -306,6 +307,7 @@ The top-level theorems, by group. *Conform* ([Definition 9](#def-conform)) means
 environment of the schema (`InstanceOfWellFormedEnvironment`), *canonical* ([Definition 10](#def-canonical))
 is `InputsCanonical`, and *closed* ([Definition 11](#def-closed)) is `es.Transitive`. The
 end-to-end theorems of cedarx take closed entities; those of `CedarcSpec` and cedarz do not (§3.1).
+The checked `_packed` and `_ctx` theorems of cedarx do not take `InputsCanonical` (§3.4).
 
 | theorems | file | about | conclusion |
 |---|---|---|---|
@@ -320,12 +322,15 @@ end-to-end theorems of cedarx take closed entities; those of `CedarcSpec` and ce
 | `compileRelink_eq`, `relinked_ok_iff`, `compileRelink_compiles`, `compileRelink_unknown`, `compileRelink_collision`, `compileRelink_schemaId`, `compileRelink_noLinkTypes` | `CedarcSpec/Thm/Relink.lean` | `cedarc --relink` | on an artifact that `cedarc` wrote for an input with templates and metadata with no section, with removed ids that are links and fresh added ids, relinking returns the bytes a compile of the relinked input writes, for any hash of the links digest; it fails on an unknown removed id, a reused id, another schema, or no section 2 |
 | `end_to_end`, `end_to_end_decision` and their `_t` variants | `cedarx/verif/KernelProofs/EndToEnd.lean` | Rust kernel, from the artifact bytes | Cedar's response (or decision), or `OutOfMemory`, for both load paths |
 | `end_to_end_checked`, `end_to_end_checked_decision` and their `_t` variants | `cedarx/verif/KernelProofs/CheckedEndToEnd.lean` | Rust kernel with the compiled schema | the same, with the kernel's checks in place of conformance |
+| `end_to_end_checked_packed`, `end_to_end_checked_decision_packed` and their `_t` and `_decision_t` variants | `cedarx/verif/KernelProofs/CheckedEndToEnd.lean` | the same, stated from the packed request and store | a canonical request and a canonical store related to the packed ones exist, and the conclusion of `end_to_end_checked` holds for them; the hypotheses are `MainCrateRequestP`, `MainCrateStoreP` and `htr` (§3.4) |
 | `end_to_end_proto`, `end_to_end_proto_decision` and their `_t` variants | `cedarx/verif/KernelProofs/ProtoLoad.lean` | Rust kernel with the protobuf store loader | the same, for the entities the protobuf bytes decode to |
 | `end_to_end_proto_checked`, `end_to_end_proto_checked_decision` and their `_t` variants | `cedarx/verif/KernelProofs/ProtoLoad.lean` | Rust kernel with the compiled schema and the protobuf store loader | the same as `end_to_end_checked`, for the entities the protobuf bytes decode to |
+| `end_to_end_proto_ctx`, `end_to_end_proto_checked_ctx` and their `_decision`, `_t` and `_decision_t` variants | `cedarx/verif/KernelProofs/ProtoLoad.lean` | the same, with the canonicity of the entities proved (`load_entities_canonical`) | the same, with `hctx : Canonical (.record req.context)` as the only canonicity hypothesis |
+| `end_to_end_proto_checked_packed` and its `_decision`, `_t` and `_decision_t` variants | `cedarx/verif/KernelProofs/ProtoLoad.lean` | the same, stated from the packed request | a canonical request related to the packed one exists, and the conclusion of `end_to_end_proto_checked` holds for it |
 | `end_to_end_overlay`, `end_to_end_overlay_decision` | `cedarx/verif/KernelProofs/OverlayEndToEnd.lean` | Rust kernel with entities added to the store for one request | Cedar's response (or decision), or `OutOfMemory`, for the store of the base plus the added entities with their closed ancestors, when `prepare_overlay` accepts them ([`ENTITY_OVERLAY_DESIGN.md`](ENTITY_OVERLAY_DESIGN.md)) |
 | `end_to_end_overlay_checked`, `end_to_end_overlay_checked_decision` | `cedarx/verif/KernelProofs/OverlayChecked.lean` | the same with the compiled schema | the same, with the kernel's request check and `check_overlay` on the added entities in place of conformance |
 | `overlay_agrees_with_rebuild`, `overlay_agrees_with_rebuild_decision`, and four `end_to_end_overlay_*proto*` variants | `cedarx/verif/KernelProofs/OverlayAgree.lean` | the overlay against `build_index` of the combined list | the same result as the existing theorems on the store built from the base and the added entities, for combined lists whose parent lists are closed; the `_proto` variants take the base from the protobuf loader |
-| `end_to_end_many`, `end_to_end_many_union`, `end_to_end_many_checked` | `cedarx/verif/KernelProofs/ManyEndToEnd.lean` | Rust kernel on several full programs compiled for one schema | Cedar's response on the concatenated policy lists (`end_to_end_many`), or the union of the parts' results (`end_to_end_many_union`); with fewer than `2^32` policies in all ([`MULTI_POLICY_SET.md`](MULTI_POLICY_SET.md)) |
+| `end_to_end_many`, `end_to_end_many_union`, `end_to_end_many_checked`, `end_to_end_many_checked_packed` | `cedarx/verif/KernelProofs/ManyEndToEnd.lean` | Rust kernel on several full programs compiled for one schema | Cedar's response on the concatenated policy lists (`end_to_end_many`), or the union of the parts' results (`end_to_end_many_union`); with fewer than `2^32` policies in all ([`MULTI_POLICY_SET.md`](MULTI_POLICY_SET.md)) |
 | `end_to_end_sliced`, `end_to_end_sliced_checked`, `end_to_end_sliced_t` (experimental) | `cedarx/verif/KernelProofs/SliceEnd.lean` | Rust kernel on a full program sliced to fixed principal, action or resource | for a request that agrees with the fixed UIDs, Cedar's response on all the policies, read through the kept indices ([`SLICING_DESIGN.md`](SLICING_DESIGN.md)) |
 | `end_to_end_sliced_decision` (experimental) | `cedarx/verif/KernelProofs/SliceDecision.lean` | Rust kernel on a decision program sliced to fixed principal, action or resource, at `exec_prog_f` with the original fuel and one result slot | for a request that agrees with the fixed UIDs, either the sliced program writes no result slot (`keep` empty) and Cedar's decision is `deny`, or `exec_prog_f` leaves 1 in slot 0 exactly when Cedar allows (or fails with `OutOfMemory`). It ends at `exec_prog_f` and a read of slot 0, not at a kernel `decide` |
 | `slice_matches_sound`, `slice_matches_complete` (experimental) | `cedarx/verif/KernelProofs/SliceEnd.lean` | the per-request check of a sliced set | it returns 0 exactly for the requests that agree with the fixed UIDs |
@@ -427,7 +432,7 @@ program is beyond the limits of the format, which the Rust VM rejects at load
 `isAuthorizedP` and `decideP` return `wrongKind` (`authorization_wrongKind`,
 `decision_wrongKind`).
 
-In `cedarx/verif`, with A1 and A2, `es.Transitive` (A3), a successful
+In `cedarx/verif`, with A1 and A2 (§3.4), `es.Transitive` (A3), a successful
 `build_index` on entries that describe `es`, `System.Platform.numBits = 64`,
 and two [main-crate hypotheses](#def-main-crate) on the packing of the request and the store
 (`MainCrateRequest`, `MainCrateStore`): `KernelProofs.EndToEnd.end_to_end`, the
@@ -458,7 +463,8 @@ theorem (`KernelProofs.ProtoExpr.ext_agree`) and not a hypothesis. `end_to_end_p
 its variants do the same to `end_to_end_checked`: the hypotheses of that theorem, with
 `MainCrateStore` replaced as in `end_to_end_proto`. `end_to_end_checked` takes, in place of A1, the
 kernel's `check_request` and `check_entities` returning `true` on the decoded compiled schema (§4); it keeps
-A2 and A3 and adds that every ancestor set of `es` is well formed (`d.ancestors.WellFormed`).
+A2 and A3 and adds that every ancestor set of `es` is well formed (`d.ancestors.WellFormed`). The
+`_packed` variants drop A2 (§3.4).
 
 **With entities added for one request** (`ENTITY_OVERLAY_DESIGN.md`). `UncheckedPolicySet::is_authorized_with_entities`
 and `Session::is_authorized_with_entities` (feature `overlay`; and the `_into`, `decide_with_entities` and unchecked session forms) run a
@@ -803,7 +809,7 @@ induction on the derivation. The elements of a canonical set are strictly
 sorted, hence distinct, and are instances of one type, so `erase_inj` keeps
 them distinct after erasure.
 
-### 3.4 Why `InputsCanonical` is a hypothesis
+### 3.4 `InputsCanonical`: where it is a hypothesis and where we prove it
 
 Cedar's typing says nothing about sortedness or duplicates. `InstanceOfType` on
 sets and records is stated through membership and `find?`, so with `a < b` the
@@ -814,12 +820,39 @@ rebuilds sets with `Set.make`, so the VM receives the same context in both
 cases and returns `true` for both. The hypothesis holds for any input built
 with `Set.make` and `Map.make`.
 
+We prove that on the checked entry points the inputs are canonical, from properties of the packed
+inputs. The kernel packer accepts a value only if the fields of each record are strictly increasing in
+bytes (`pack_value_in_sorted`, `PackExists.lean`), and the packer's sets are sets of their elements.
+From a packed value with the hypothesis `PW` we construct a canonical Cedar value related to it
+(`vr_exists`). `PW` says that strings, field names and ids are UTF-8, that the type bytes of an
+entity UID encode a `Name`, and that the fields of an IP address are in range. It is a property of the
+output of the main-crate conversion that we do not prove. For `MainCrateRequestP` (the packed request
+satisfies `PW`) and `MainCrateStoreP` (the store comes from `PackStore`, its records satisfy `PW`, and
+the keys of the index are UID keys), `request_exists` and `store_exists` give a canonical request `req`
+with `MainCrateRequest` and a canonical entity map `es` with `MainCrateStore`. The
+`end_to_end_checked*_packed` theorems and `end_to_end_many_checked_packed` take these two
+hypotheses and `htr : ∀ es, MainCrateStore es bf fe → es.Transitive` (A3 for every related store). They conclude
+that such `req` and `es` exist, are canonical, and satisfy the conclusion of the unpacked theorem.
+On the protobuf path the entities are those of the decoder. We prove `load_entities_canonical`: if
+`load_entities` accepts the bytes that `Cedarx.Proto.entities` decodes to `es`, then `es` is canonical
+and its ancestor sets are well formed. The `_ctx` theorems use it and take only
+`hctx : Canonical (.record req.context)`. The `end_to_end_proto_checked*_packed` theorems obtain the
+request from `MainCrateRequestP` as well.
+
+A2 stays a hypothesis of the theorems that quantify over Cedar-level inputs. In `end_to_end*` and
+`end_to_end_proto*`, `hwf : InstanceOfWellFormedEnvironment req es env` is about one fixed Cedar
+request, so the request cannot be existentially quantified. The overlay and sliced theorems
+(`experimental`) would need their own existence argument for the combined or sliced store. In
+`run_sym_full_sound` and `run_sym_decision_sound` the concrete inputs are arbitrary inputs consistent
+with a partial input, with no packed counterpart. The theorems of `CedarcSpec` and `cedarc/verif` are
+about Cedar values.
+
 ### 3.5 Not proven, and trusted
 
 [`GUARANTEES.md`](../GUARANTEES.md) lists the gaps with their sizes and the assumptions of the
 theorems. This section has the detail of what each trusted part does.
 
-- That `InputsCanonical` holds for the inputs of a given frontend (A2).
+- That `InputsCanonical` holds for the inputs of the unchecked theorems and of cedarz (A2).
 - Requests in no environment of the schema: the VMs do not check conformance;
   the [checked path](#def-checked) does (§4). Not proved: that the entities are closed
   and that the ancestor sets of a frontend's entities are well formed (A3), and that the artifact and the
@@ -995,10 +1028,10 @@ script (about 13 minutes with the Lake caches in place) and change with the sour
 | the Lean tests | `cd spec && lake exe tests` | 671 of 671 pass |
 | the Aeneas translations are current | `scripts/extract.sh` in `cedar-common/verif`, `cedarx/verif`, `cedarz/verif` and `cedarc/verif`, then a diff against the checked-in files | no difference |
 | the extension parsers against Cedar's (`cedar-common-kernel`) | `cd cedar-common/verif && lake build` | 3714 jobs |
-| the Rust kernel against the Lean spec | `cd cedarx/verif && lake build` | 4459 jobs |
-| the symbolic VM kernel against `CedarzSpec` | `cd cedarz/verif && lake build` | 4486 jobs |
+| the Rust kernel against the Lean spec | `cd cedarx/verif && lake build` | 4463 jobs |
+| the symbolic VM kernel against `CedarzSpec` | `cd cedarz/verif && lake build` | 4542 jobs |
 | the Rust `cedarc` kernel against the Lean `cedarc` | `cd cedarc/verif && lake build` | 4353 jobs |
-| no `sorry`, `admit`, `native_decide` or `axiom` | a search of the sources of the Lean packages, comments excluded | none, in 468 Lean files |
+| no `sorry`, `admit`, `native_decide` or `axiom` | a search of the sources of the Lean packages, comments excluded | none, in 470 Lean files |
 | Verus on the shared parsers, and their Rust tests | `cedar-common/kernel/verus/verify.sh`, `cargo test --release` in `cedar-common/kernel/` | 73 verified, 0 errors; tests pass |
 | Verus on the cedarx kernel | `cedarx/kernel/verus/verify.sh` | 762 verified (794 with the `turbo` feature), 0 errors |
 | Verus on the cedarz kernel, and its argument checks (`symbolic-vm-design.md` §12.3) | `cedarz/kernel/verus/verify.sh`, `cedarz/kernel/scripts/check.sh` | 305 verified, 0 errors |
@@ -1636,9 +1669,11 @@ a non-boolean `b`, which the compiler lowers to the code of `b` (`Exec/Compiler.
 
 ### 4.3 What the checks do not establish
 
-**`InputsCanonical`.** The checks of the compiled schema do not establish it. The packers rebuild
-sets and records sorted and deduplicated (`BYTECODE_DESIGN.md` §6.2); whether that discharges the
-hypothesis is stated by no theorem, so it stays a hypothesis (`GUARANTEES.md` A2).
+**`InputsCanonical`.** The checks of the compiled schema do not establish it. On the checked entry
+points we derive it from the packer's acceptance and `PW` (§3.4). It stays a hypothesis of the
+unchecked theorems and of cedarz (`GUARANTEES.md` A2). The packers keep the
+fields of a record sorted by key bytes and reject any other order, and remove the repeated elements
+of a set without sorting them (`BYTECODE_DESIGN.md` §6.2).
 
 **Partial checks.** The programs depend on less than full conformance (§4.2 lists what they use). A
 checker restricted to that would be cheaper, but its theorem would not be Cedar's

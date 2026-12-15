@@ -35,10 +35,11 @@ namespace KernelProofs.ProtoValues
 
 open KernelProofs.ProtoWire KernelProofs.Utf8 KernelProofs.ProtoUtf8 KernelProofs.ProtoName KernelProofs.ProtoValue
 open KernelProofs.ProtoExpr KernelProofs.ProtoRec KernelProofs.Pack
+open Cedarx.Packed (Canonical CanonicalList_iff CanonicalFields_iff)
 open private parseMessageHelper from Protobuf.Message
 
 theorem vrel_prim {p : Prim} {pv : pack.PValue} (h : VR (.prim p) pv) : VRel (.prim p) pv := by
-  unfold VRel; rw [Cedarx.InstrSem.erase]; exact ⟨h, by simp [Cedarx.Packed.RecSorted]⟩
+  unfold VRel; rw [Cedarx.InstrSem.erase]; exact ⟨h, by simp [Cedarx.Packed.RecSorted], Cedarx.Packed.canonical_prim _⟩
 
 /-- The kernel value of an extension value. -/
 def extPV : proto.Ext → pack.PValue
@@ -55,7 +56,7 @@ theorem vrel_ext {t : proto.Ext} {v : Value} (h : ExtR t v) : VRel v (extPV t) :
     · obtain ⟨ip, rfl, -⟩ := h; exact ⟨_, rfl⟩
     · exact ⟨_, h⟩
     · exact ⟨_, h⟩
-  refine ⟨?_, by obtain ⟨x, rfl⟩ := hv; simp [Cedarx.Packed.RecSorted]⟩
+  refine ⟨?_, by obtain ⟨x, rfl⟩ := hv; simp [Cedarx.Packed.RecSorted], by obtain ⟨x, rfl⟩ := hv; simp [Canonical]⟩
   cases t with
   | Decimal x => simp only [ExtR] at h; subst h; rw [Cedarx.InstrSem.erase]; exact VR.dec x
   | Datetime x => simp only [ExtR] at h; subst h; rw [Cedarx.InstrSem.erase]; exact VR.dt x

@@ -51,7 +51,8 @@ open Cedar.Spec Cedar.Validation Cedar.Thm Cedar.Data
 namespace KernelProofs.ManyEndToEnd
 
 open KernelProofs
-open KernelProofs.EndToEnd (MainCrateRequest MainCrateStore request_facts effects_of header_t
+open KernelProofs.EndToEnd (MainCrateRequest MainCrateStore MainCrateRequestP MainCrateStoreP
+  request_exists store_exists request_facts effects_of header_t
   noTemplates_t loadLinks_nil effects_t)
 open KernelProofs.LinksEnd (LoadLinks LoadIndex)
 open KernelProofs.Many (Part PartRun ManyOut toAuthzOut ManyPost)
@@ -351,5 +352,47 @@ theorem end_to_end_many_checked (hplat : System.Platform.numBits = 64) {sch : Sc
     hstore hix e1 e2 e3 hcr hce
   exact end_to_end_many hplat PI s parts pss hcount hn hpart hfrom htot hmem hwf hin htr hreq
     hstore hix
+
+/-- `end_to_end_many_checked` from the packed request and the packed store. The Cedar request
+    `req` and the entities `es` are not hypotheses: they exist (`request_exists`,
+    `store_exists`), with a canonical context, canonical attribute and tag records and
+    well-formed ancestor sets, and the conclusion of `end_to_end_many_checked` holds for them.
+    `htr` says that the entities of every store related to `fe` are transitively closed. -/
+theorem end_to_end_many_checked_packed (hplat : System.Platform.numBits = 64) {sch : Schema}
+    {S : Type} (PI : authz.Parts S) (s : S) (parts : List Part) (pss : List Policies)
+    {n : Std.Usize} (hcount : PI.count s = Result.ok n) (hn : n.val = parts.length)
+    (hpart : ∀ (i : Std.Usize) (h : i.val < parts.length),
+      PI.part s i = Result.ok (some parts[i.val]))
+    (hfrom : List.Forall₂ (PartFrom sch) parts pss)
+    (htot : pss.flatten.length < 2^32)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
+    {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreqP : MainCrateRequestP rq vars)
+    {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
+    (hstoreP : MainCrateStoreP bf fe)
+    (htr : ∀ es, MainCrateStore es bf fe → es.Transitive)
+    {ix : index.SortedIndex}
+    (hix : build_index.build_index fe = Result.ok (.Ok ix))
+    (e1 e2 e3 : alloc.vec.Vec Std.U8)
+    (hcr : schema.check_request ks e1 rq e2 e3 vars = Result.ok true)
+    (hce : schema.check_entities ks bf ix = Result.ok true) :
+    ∃ (req : Request) (es : Entities), Canonical (.record req.context) ∧
+    Cedarc.Compiler.EsCanonical es ∧ Cedar.Data.Map.WellFormed es ∧
+    MainCrateRequest req rq vars ∧ MainCrateStore es bf fe ∧
+    (∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+      (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+      (res tres : alloc.vec.Vec Std.U8) (pp pf : alloc.vec.Vec Std.U32)
+      (pe : alloc.vec.Vec (Std.U32 × prog.CedarError)) (permits forbids : alloc.vec.Vec Std.U32)
+      (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)),
+      authz.is_authorized_many Index.EI PI s bf rq vars ix wk stack refs fields res tres pp pf pe
+        permits forbids erroring ⦃ r =>
+          Authz.AuthzPost pss.flatten req es (toAuthzOut r) ∧
+          Authz.OrderedPost pss.flatten req es (toAuthzOut r) ⦄) := by
+  obtain ⟨req, hctx, hreq⟩ := request_exists hreqP
+  obtain ⟨es, hesC, hwf, hanc, hstore⟩ := store_exists hix hstoreP
+  exact ⟨req, es, hctx, hesC, hwf, hreq, hstore,
+    end_to_end_many_checked hplat PI s parts pss hcount hn hpart hfrom htot hsc sv hsv hsdec
+      ⟨hctx, hesC, hwf⟩ hanc (htr es hstore) hreq hstore hix e1 e2 e3 hcr hce⟩
 
 end KernelProofs.ManyEndToEnd

@@ -39,6 +39,14 @@ loader read are distinct, and `toEntities` (a `mapOfArray`) keeps all of them.
 `end_to_end_proto_checked_decision_t` are the same for the four `CheckedEndToEnd` theorems: the
 store is the loader's, and `load_entities_correct` supplies `MainCrateStore` for them. Their other
 hypotheses are those of the `CheckedEndToEnd` theorems.
+
+`load_entities_canonical`: when the loader accepts the bytes, the entities `es` that
+`Cedarx.Proto.entities` decodes are canonical, their entity map is well formed and their ancestor sets
+are well formed. The `_ctx` variants of the eight theorems above use it: the entity side of
+`InputsCanonical` and, for the checked ones, `hanc` are proved, and the hypothesis `hctx` states that the
+context of the request is canonical. The four `end_to_end_proto_checked*_packed` theorems also replace
+`hctx` and `hreq` by `hreqP : MainCrateRequestP rq vars` (the packed request satisfies `PW`, see
+`CheckedEndToEnd`) and conclude that a canonical request related to the packed one exists.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -268,6 +276,33 @@ theorem load_entities_correct (b : Slice Std.U8) {bf : alloc.vec.Vec Std.U8}
       obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hu
       exact ⟨gv fe.pst k + j, by omega, by rw [hnext k hk']; omega, hibj k hk' j hj⟩ }
 
+/-- The entities that `Cedarx.Proto.entities` decodes from the bytes `b` that `load_entities`
+    loaded have canonical attribute and tag records, a well-formed entity map and well-formed
+    ancestor sets. -/
+theorem load_entities_canonical (b : Slice Std.U8) {bf : alloc.vec.Vec Std.U8}
+    {fe : build_index.KEntities} {es : Cedar.Spec.Entities}
+    (h : proto.load_entities b = ok (.Ok (bf, fe)))
+    (hes : Cedarx.Proto.entities (sBytes b) = .ok es) :
+    Cedarc.Compiler.EsCanonical es ∧ Cedar.Data.Map.WellFormed es ∧
+      ∀ u d, es.find? u = some d → d.ancestors.WellFormed := by
+  obtain ⟨x, hent, -, -, -, -, -, -, -, -, -, -, hcanon⟩ := load_entities_ok_canon b ext_agree h
+  rw [hes] at hent
+  cases hent
+  rw [toEntities_eq] at *
+  have hmem : ∀ u d, (Cedar.Data.mapOfArray (pairs x.entities.toList).toArray).find? u = some d →
+      ∃ y ∈ x.entities.toList, d = edata y := by
+    intro u d hf
+    have h1 := Cedar.Data.Map.find?_mem_toList hf
+    have h2 := Cedarx.Proto.Thm.mem_mapOfArray _ u d h1
+    simp only [List.toList_toArray, pairs, List.mem_map, Prod.mk.injEq] at h2
+    obtain ⟨y, hy, -, rfl⟩ := h2
+    exact ⟨y, hy, rfl⟩
+  refine ⟨fun u d hf => ?_, Cedarx.Proto.Thm.mapOfArray_wf_uid _, fun u d hf => ?_⟩
+  · obtain ⟨y, hy, rfl⟩ := hmem u d hf
+    exact hcanon y hy
+  · obtain ⟨y, hy, rfl⟩ := hmem u d hf
+    exact Cedarx.Proto.Thm.setOfArray_wf_uid _
+
 open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
 /-- `end_to_end` with the store from protobuf: the entities are those `Cedarx.Proto.entities`
     decodes from the bytes `b` that `load_entities` loaded (`Store::from_protobuf`), in place of
@@ -306,6 +341,42 @@ theorem end_to_end_proto (hplat : System.Platform.numBits = 64)
   exact EndToEnd.end_to_end hplat hc v hv hdec hfp hmem hwf hin htr hreq hstore hix
 
 open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
+/-- `end_to_end_proto` with the entity side of `InputsCanonical` proved from the loader's run (`load_entities_canonical`): the hypothesis is `hctx`, the context is canonical. -/
+theorem end_to_end_proto_ctx (hplat : System.Platform.numBits = 64)
+    {schema : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
+    (hc : Cedarc.compileArtifact ps schema .full md = .ok bytes)
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
+    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {fp : prog.Program} (hfp : LoadProg kps.prog fp)
+    (b : Slice Std.U8) {es : Entities} (hes : Cedarx.Proto.entities (sBytes b) = .ok es)
+    {req : Request} {env : TypeEnv} (hmem : env ∈ schema.environments)
+    (hwf : InstanceOfWellFormedEnvironment req es env) (hctx : Canonical (.record req.context))
+    (htr : es.Transitive)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : EndToEnd.MainCrateRequest req rq vars)
+    {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
+    {ix : index.SortedIndex} (hload : proto.load_entities b = Result.ok (.Ok (bf, fe)))
+    (hix : build_index.build_index fe = Result.ok (.Ok ix)) :
+    kps.kind = artifact.KIND_FULL ∧
+    (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+      (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+      (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
+      (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)),
+      authz.is_authorized Index.EI fp kps.links lx kps.effects bf rq vars ix wk stack refs fields res
+        tres permits forbids erroring ⦃ r => Authz.AuthzPost ps req es r ∧
+          ∀ allow, r.1 = .Ok allow →
+            r.2.2.2.2.2.2.2.1.val.map (fun k => ps[k.val]!.id) =
+              ps.filterMap (satisfiedWithEffect .permit · req es) ∧
+            r.2.2.2.2.2.2.2.2.1.val.map (fun k => ps[k.val]!.id) =
+              ps.filterMap (satisfiedWithEffect .forbid · req es) ∧
+            r.2.2.2.2.2.2.2.2.2.val.map (fun x => ps[x.1.val]!.id) =
+              ps.filterMap (errored · req es) ⦄) := by
+  obtain ⟨hcan, hwfes, -⟩ := load_entities_canonical b hload hes
+  obtain ⟨es', hes', hstore⟩ := load_entities_correct b hload hix
+  rw [hes] at hes'
+  cases hes'
+  exact EndToEnd.end_to_end hplat hc v hv hdec hfp hmem hwf ⟨hctx, hcan, hwfes⟩ htr hreq hstore hix
+
+open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
 /-- `end_to_end_decision` with the store from protobuf, as `end_to_end_proto`. -/
 theorem end_to_end_proto_decision (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
@@ -334,6 +405,37 @@ theorem end_to_end_proto_decision (hplat : System.Platform.numBits = 64)
   rw [hes] at hes'
   cases hes'
   exact EndToEnd.end_to_end_decision hplat hc v hv hdec hfp hmem hwf hin htr hreq hstore hix
+
+open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
+/-- `end_to_end_proto_decision` with the entity side of `InputsCanonical` proved from the loader's run (`load_entities_canonical`): the hypothesis is `hctx`, the context is canonical. -/
+theorem end_to_end_proto_decision_ctx (hplat : System.Platform.numBits = 64)
+    {schema : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
+    (hc : Cedarc.compileArtifact ps schema .decision md = .ok bytes)
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
+    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {fp : prog.Program} (hfp : LoadProg kps.prog fp)
+    (b : Slice Std.U8) {es : Entities} (hes : Cedarx.Proto.entities (sBytes b) = .ok es)
+    {req : Request} {env : TypeEnv} (hmem : env ∈ schema.environments)
+    (hwf : InstanceOfWellFormedEnvironment req es env) (hctx : Canonical (.record req.context))
+    (htr : es.Transitive)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : EndToEnd.MainCrateRequest req rq vars)
+    {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
+    {ix : index.SortedIndex} (hload : proto.load_entities b = Result.ok (.Ok (bf, fe)))
+    (hix : build_index.build_index fe = Result.ok (.Ok ix)) :
+    kps.kind = artifact.KIND_DECISION ∧
+    (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
+        (stack : alloc.vec.Vec prog.Cell)
+        (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+        (res tres : alloc.vec.Vec Std.U8),
+      authz.decide Index.EI fp kps.links lx bf rq vars ix wk stack refs fields res tres ⦃ r =>
+        (∀ f, r.1 = .Err f → f = .OutOfMemory) ∧
+        (∀ allow, r.1 = .Ok allow →
+          (allow = true ↔ (isAuthorized req es ps).decision = .allow)) ⦄) := by
+  obtain ⟨hcan, hwfes, -⟩ := load_entities_canonical b hload hes
+  obtain ⟨es', hes', hstore⟩ := load_entities_correct b hload hix
+  rw [hes] at hes'
+  cases hes'
+  exact EndToEnd.end_to_end_decision hplat hc v hv hdec hfp hmem hwf ⟨hctx, hcan, hwfes⟩ htr hreq hstore hix
 
 open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
 /-- `end_to_end_t` with the store from protobuf, as `end_to_end_proto`. -/
@@ -374,6 +476,45 @@ theorem end_to_end_proto_t (hplat : System.Platform.numBits = 64)
   exact EndToEnd.end_to_end_t hplat hc v hv hdec hfp hlinks hlx hmem hwf hin htr hreq hstore hix
 
 open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
+/-- `end_to_end_proto_t` with the entity side of `InputsCanonical` proved from the loader's run (`load_entities_canonical`): the hypothesis is `hctx`, the context is canonical. -/
+theorem end_to_end_proto_t_ctx (hplat : System.Platform.numBits = 64)
+    {schema : Schema} {inp : Cedarc.TInput} {md : Cedarx.Packed.Wire.Metadata}
+    {ld bytes : ByteArray}
+    (hc : Cedarc.compileArtifactT inp schema .full md ld = .ok bytes)
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
+    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {fp : prog.Program} (hfp : LoadProg kps.prog fp)
+    {flk : links.KLinks} (hlinks : LinksEnd.LoadLinks kps.links flk)
+    {lx : links.KLinkIndex} (hlx : LinksEnd.LoadIndex flk lx)
+    (b : Slice Std.U8) {es : Entities} (hes : Cedarx.Proto.entities (sBytes b) = .ok es)
+    {req : Request} {env : TypeEnv} (hmem : env ∈ schema.environments)
+    (hwf : InstanceOfWellFormedEnvironment req es env) (hctx : Canonical (.record req.context))
+    (htr : es.Transitive)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : EndToEnd.MainCrateRequest req rq vars)
+    {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
+    {ix : index.SortedIndex} (hload : proto.load_entities b = Result.ok (.Ok (bf, fe)))
+    (hix : build_index.build_index fe = Result.ok (.Ok ix)) :
+    kps.kind = artifact.KIND_FULL ∧ ∃ lps, inp.linked = .ok lps ∧
+    (∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+      (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+      (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
+      (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)),
+      authz.is_authorized Index.EI fp flk lx kps.effects bf rq vars ix wk stack refs fields res
+        tres permits forbids erroring ⦃ r => Authz.AuthzPost (inp.statics ++ lps) req es r ∧
+          ∀ allow, r.1 = .Ok allow →
+            r.2.2.2.2.2.2.2.1.val.map (fun k => (inp.statics ++ lps)[k.val]!.id) =
+              (inp.statics ++ lps).filterMap (satisfiedWithEffect .permit · req es) ∧
+            r.2.2.2.2.2.2.2.2.1.val.map (fun k => (inp.statics ++ lps)[k.val]!.id) =
+              (inp.statics ++ lps).filterMap (satisfiedWithEffect .forbid · req es) ∧
+            r.2.2.2.2.2.2.2.2.2.val.map (fun x => (inp.statics ++ lps)[x.1.val]!.id) =
+              (inp.statics ++ lps).filterMap (errored · req es) ⦄) := by
+  obtain ⟨hcan, hwfes, -⟩ := load_entities_canonical b hload hes
+  obtain ⟨es', hes', hstore⟩ := load_entities_correct b hload hix
+  rw [hes] at hes'
+  cases hes'
+  exact EndToEnd.end_to_end_t hplat hc v hv hdec hfp hlinks hlx hmem hwf ⟨hctx, hcan, hwfes⟩ htr hreq hstore hix
+
+open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
 /-- `end_to_end_decision_t` with the store from protobuf, as `end_to_end_proto`. -/
 theorem end_to_end_proto_decision_t (hplat : System.Platform.numBits = 64)
     {schema : Schema} {inp : Cedarc.TInput} {md : Cedarx.Packed.Wire.Metadata}
@@ -404,6 +545,40 @@ theorem end_to_end_proto_decision_t (hplat : System.Platform.numBits = 64)
   rw [hes] at hes'
   cases hes'
   exact EndToEnd.end_to_end_decision_t hplat hc v hv hdec hfp hlinks hlx hmem hwf hin htr hreq hstore
+    hix
+
+open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
+/-- `end_to_end_proto_decision_t` with the entity side of `InputsCanonical` proved from the loader's run (`load_entities_canonical`): the hypothesis is `hctx`, the context is canonical. -/
+theorem end_to_end_proto_decision_t_ctx (hplat : System.Platform.numBits = 64)
+    {schema : Schema} {inp : Cedarc.TInput} {md : Cedarx.Packed.Wire.Metadata}
+    {ld bytes : ByteArray}
+    (hc : Cedarc.compileArtifactT inp schema .decision md ld = .ok bytes)
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
+    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {fp : prog.Program} (hfp : LoadProg kps.prog fp)
+    {flk : links.KLinks} (hlinks : LinksEnd.LoadLinks kps.links flk)
+    {lx : links.KLinkIndex} (hlx : links.link_index flk = Result.ok lx)
+    (b : Slice Std.U8) {es : Entities} (hes : Cedarx.Proto.entities (sBytes b) = .ok es)
+    {req : Request} {env : TypeEnv} (hmem : env ∈ schema.environments)
+    (hwf : InstanceOfWellFormedEnvironment req es env) (hctx : Canonical (.record req.context))
+    (htr : es.Transitive)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : EndToEnd.MainCrateRequest req rq vars)
+    {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
+    {ix : index.SortedIndex} (hload : proto.load_entities b = Result.ok (.Ok (bf, fe)))
+    (hix : build_index.build_index fe = Result.ok (.Ok ix)) :
+    kps.kind = artifact.KIND_DECISION ∧ ∃ lps, inp.linked = .ok lps ∧
+    (∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+        (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+        (res tres : alloc.vec.Vec Std.U8),
+      authz.decide Index.EI fp flk lx bf rq vars ix wk stack refs fields res tres ⦃ r =>
+        (∀ f, r.1 = .Err f → f = .OutOfMemory) ∧
+        (∀ allow, r.1 = .Ok allow →
+          (allow = true ↔ (isAuthorized req es (inp.statics ++ lps)).decision = .allow)) ⦄) := by
+  obtain ⟨hcan, hwfes, -⟩ := load_entities_canonical b hload hes
+  obtain ⟨es', hes', hstore⟩ := load_entities_correct b hload hix
+  rw [hes] at hes'
+  cases hes'
+  exact EndToEnd.end_to_end_decision_t hplat hc v hv hdec hfp hlinks hlx hmem hwf ⟨hctx, hcan, hwfes⟩ htr hreq hstore
     hix
 
 open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
@@ -450,6 +625,47 @@ theorem end_to_end_proto_checked (hplat : System.Platform.numBits = 64)
   exact CheckedEndToEnd.end_to_end_checked hplat hc v hv hdec hfp hsc sv hsv hsdec hin hanc htr hreq hstore hix e1 e2 e3 hcr hce
 
 open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
+/-- `end_to_end_proto_checked` with the entity side of `InputsCanonical` proved from the loader's run (`load_entities_canonical`): the hypothesis is `hctx`, the context is canonical, and `hanc` is dropped. -/
+theorem end_to_end_proto_checked_ctx (hplat : System.Platform.numBits = 64)
+    {sch : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
+    (hc : Cedarc.compileArtifact ps sch .full md = .ok bytes)
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
+    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {fp : prog.Program} (hfp : LoadProg kps.prog fp)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
+    {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {req : Request} {es : Entities} (hctx : Canonical (.record req.context))
+    (htr : es.Transitive)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : EndToEnd.MainCrateRequest req rq vars)
+    (b : Slice Std.U8) (hes : Cedarx.Proto.entities (sBytes b) = .ok es)
+    {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
+    {ix : index.SortedIndex} (hload : proto.load_entities b = Result.ok (.Ok (bf, fe)))
+    (hix : build_index.build_index fe = Result.ok (.Ok ix))
+    (e1 e2 e3 : alloc.vec.Vec Std.U8)
+    (hcr : schema.check_request ks e1 rq e2 e3 vars = Result.ok true)
+    (hce : schema.check_entities ks bf ix = Result.ok true) :
+    kps.kind = artifact.KIND_FULL ∧
+    (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+      (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+      (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
+      (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)),
+      authz.is_authorized Index.EI fp kps.links lx kps.effects bf rq vars ix wk stack refs fields res
+        tres permits forbids erroring ⦃ r => Authz.AuthzPost ps req es r ∧
+          ∀ allow, r.1 = .Ok allow →
+            r.2.2.2.2.2.2.2.1.val.map (fun k => ps[k.val]!.id) =
+              ps.filterMap (satisfiedWithEffect .permit · req es) ∧
+            r.2.2.2.2.2.2.2.2.1.val.map (fun k => ps[k.val]!.id) =
+              ps.filterMap (satisfiedWithEffect .forbid · req es) ∧
+            r.2.2.2.2.2.2.2.2.2.val.map (fun x => ps[x.1.val]!.id) =
+              ps.filterMap (errored · req es) ⦄) := by
+  obtain ⟨hcan, hwfes, hanc'⟩ := load_entities_canonical b hload hes
+  obtain ⟨es', hes', hstore⟩ := load_entities_correct b hload hix
+  rw [hes] at hes'
+  cases hes'
+  exact CheckedEndToEnd.end_to_end_checked hplat hc v hv hdec hfp hsc sv hsv hsdec ⟨hctx, hcan, hwfes⟩ hanc' htr hreq hstore hix e1 e2 e3 hcr hce
+
+open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
 /-- `end_to_end_checked_decision` with the store from protobuf, as `end_to_end_proto_checked`. -/
 theorem end_to_end_proto_checked_decision (hplat : System.Platform.numBits = 64)
     {sch : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
@@ -483,6 +699,42 @@ theorem end_to_end_proto_checked_decision (hplat : System.Platform.numBits = 64)
   rw [hes] at hes'
   cases hes'
   exact CheckedEndToEnd.end_to_end_checked_decision hplat hc v hv hdec hfp hsc sv hsv hsdec hin hanc htr hreq hstore hix e1 e2 e3 hcr hce
+
+open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
+/-- `end_to_end_proto_checked_decision` with the entity side of `InputsCanonical` proved from the loader's run (`load_entities_canonical`): the hypothesis is `hctx`, the context is canonical, and `hanc` is dropped. -/
+theorem end_to_end_proto_checked_decision_ctx (hplat : System.Platform.numBits = 64)
+    {sch : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
+    (hc : Cedarc.compileArtifact ps sch .decision md = .ok bytes)
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
+    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {fp : prog.Program} (hfp : LoadProg kps.prog fp)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
+    {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {req : Request} {es : Entities} (hctx : Canonical (.record req.context))
+    (htr : es.Transitive)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : EndToEnd.MainCrateRequest req rq vars)
+    (b : Slice Std.U8) (hes : Cedarx.Proto.entities (sBytes b) = .ok es)
+    {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
+    {ix : index.SortedIndex} (hload : proto.load_entities b = Result.ok (.Ok (bf, fe)))
+    (hix : build_index.build_index fe = Result.ok (.Ok ix))
+    (e1 e2 e3 : alloc.vec.Vec Std.U8)
+    (hcr : schema.check_request ks e1 rq e2 e3 vars = Result.ok true)
+    (hce : schema.check_entities ks bf ix = Result.ok true) :
+    kps.kind = artifact.KIND_DECISION ∧
+    (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
+        (stack : alloc.vec.Vec prog.Cell)
+        (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+        (res tres : alloc.vec.Vec Std.U8),
+      authz.decide Index.EI fp kps.links lx bf rq vars ix wk stack refs fields res tres ⦃ r =>
+        (∀ f, r.1 = .Err f → f = .OutOfMemory) ∧
+        (∀ allow, r.1 = .Ok allow →
+          (allow = true ↔ (isAuthorized req es ps).decision = .allow)) ⦄) := by
+  obtain ⟨hcan, hwfes, hanc'⟩ := load_entities_canonical b hload hes
+  obtain ⟨es', hes', hstore⟩ := load_entities_correct b hload hix
+  rw [hes] at hes'
+  cases hes'
+  exact CheckedEndToEnd.end_to_end_checked_decision hplat hc v hv hdec hfp hsc sv hsv hsdec ⟨hctx, hcan, hwfes⟩ hanc' htr hreq hstore hix e1 e2 e3 hcr hce
 
 open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
 /-- `end_to_end_checked_t` with the store from protobuf, as `end_to_end_proto_checked`. -/
@@ -527,6 +779,49 @@ theorem end_to_end_proto_checked_t (hplat : System.Platform.numBits = 64)
   exact CheckedEndToEnd.end_to_end_checked_t hplat hc v hv hdec hfp hlinks hlx hsc sv hsv hsdec hin hanc htr hreq hstore hix e1 e2 e3 hcr hce
 
 open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
+/-- `end_to_end_proto_checked_t` with the entity side of `InputsCanonical` proved from the loader's run (`load_entities_canonical`): the hypothesis is `hctx`, the context is canonical, and `hanc` is dropped. -/
+theorem end_to_end_proto_checked_t_ctx (hplat : System.Platform.numBits = 64)
+    {sch : Schema} {inp : Cedarc.TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
+    (hc : Cedarc.compileArtifactT inp sch .full md ld = .ok bytes)
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
+    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {fp : prog.Program} (hfp : LoadProg kps.prog fp)
+    {flk : links.KLinks} (hlinks : LinksEnd.LoadLinks kps.links flk)
+    {lx : links.KLinkIndex} (hlx : LinksEnd.LoadIndex flk lx)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
+    {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {req : Request} {es : Entities} (hctx : Canonical (.record req.context))
+    (htr : es.Transitive)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : EndToEnd.MainCrateRequest req rq vars)
+    (b : Slice Std.U8) (hes : Cedarx.Proto.entities (sBytes b) = .ok es)
+    {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
+    {ix : index.SortedIndex} (hload : proto.load_entities b = Result.ok (.Ok (bf, fe)))
+    (hix : build_index.build_index fe = Result.ok (.Ok ix))
+    (e1 e2 e3 : alloc.vec.Vec Std.U8)
+    (hcr : schema.check_request ks e1 rq e2 e3 vars = Result.ok true)
+    (hce : schema.check_entities ks bf ix = Result.ok true) :
+    kps.kind = artifact.KIND_FULL ∧ ∃ lps, inp.linked = .ok lps ∧
+    (∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+      (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+      (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
+      (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)),
+      authz.is_authorized Index.EI fp flk lx kps.effects bf rq vars ix wk stack refs fields res
+        tres permits forbids erroring ⦃ r => Authz.AuthzPost (inp.statics ++ lps) req es r ∧
+          ∀ allow, r.1 = .Ok allow →
+            r.2.2.2.2.2.2.2.1.val.map (fun k => (inp.statics ++ lps)[k.val]!.id) =
+              (inp.statics ++ lps).filterMap (satisfiedWithEffect .permit · req es) ∧
+            r.2.2.2.2.2.2.2.2.1.val.map (fun k => (inp.statics ++ lps)[k.val]!.id) =
+              (inp.statics ++ lps).filterMap (satisfiedWithEffect .forbid · req es) ∧
+            r.2.2.2.2.2.2.2.2.2.val.map (fun x => (inp.statics ++ lps)[x.1.val]!.id) =
+              (inp.statics ++ lps).filterMap (errored · req es) ⦄) := by
+  obtain ⟨hcan, hwfes, hanc'⟩ := load_entities_canonical b hload hes
+  obtain ⟨es', hes', hstore⟩ := load_entities_correct b hload hix
+  rw [hes] at hes'
+  cases hes'
+  exact CheckedEndToEnd.end_to_end_checked_t hplat hc v hv hdec hfp hlinks hlx hsc sv hsv hsdec ⟨hctx, hcan, hwfes⟩ hanc' htr hreq hstore hix e1 e2 e3 hcr hce
+
+open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
 /-- `end_to_end_checked_decision_t` with the store from protobuf, as `end_to_end_proto_checked`. -/
 theorem end_to_end_proto_checked_decision_t (hplat : System.Platform.numBits = 64)
     {sch : Schema} {inp : Cedarc.TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
@@ -561,5 +856,199 @@ theorem end_to_end_proto_checked_decision_t (hplat : System.Platform.numBits = 6
   rw [hes] at hes'
   cases hes'
   exact CheckedEndToEnd.end_to_end_checked_decision_t hplat hc v hv hdec hfp hlinks hlx hsc sv hsv hsdec hin hanc htr hreq hstore hix e1 e2 e3 hcr hce
+
+open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
+/-- `end_to_end_proto_checked_decision_t` with the entity side of `InputsCanonical` proved from the loader's run (`load_entities_canonical`): the hypothesis is `hctx`, the context is canonical, and `hanc` is dropped. -/
+theorem end_to_end_proto_checked_decision_t_ctx (hplat : System.Platform.numBits = 64)
+    {sch : Schema} {inp : Cedarc.TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
+    (hc : Cedarc.compileArtifactT inp sch .decision md ld = .ok bytes)
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
+    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {fp : prog.Program} (hfp : LoadProg kps.prog fp)
+    {flk : links.KLinks} (hlinks : LinksEnd.LoadLinks kps.links flk)
+    {lx : links.KLinkIndex} (hlx : links.link_index flk = Result.ok lx)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
+    {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {req : Request} {es : Entities} (hctx : Canonical (.record req.context))
+    (htr : es.Transitive)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : EndToEnd.MainCrateRequest req rq vars)
+    (b : Slice Std.U8) (hes : Cedarx.Proto.entities (sBytes b) = .ok es)
+    {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
+    {ix : index.SortedIndex} (hload : proto.load_entities b = Result.ok (.Ok (bf, fe)))
+    (hix : build_index.build_index fe = Result.ok (.Ok ix))
+    (e1 e2 e3 : alloc.vec.Vec Std.U8)
+    (hcr : schema.check_request ks e1 rq e2 e3 vars = Result.ok true)
+    (hce : schema.check_entities ks bf ix = Result.ok true) :
+    kps.kind = artifact.KIND_DECISION ∧ ∃ lps, inp.linked = .ok lps ∧
+    (∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+        (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+        (res tres : alloc.vec.Vec Std.U8),
+      authz.decide Index.EI fp flk lx bf rq vars ix wk stack refs fields res tres ⦃ r =>
+        (∀ f, r.1 = .Err f → f = .OutOfMemory) ∧
+        (∀ allow, r.1 = .Ok allow →
+          (allow = true ↔ (isAuthorized req es (inp.statics ++ lps)).decision = .allow)) ⦄) := by
+  obtain ⟨hcan, hwfes, hanc'⟩ := load_entities_canonical b hload hes
+  obtain ⟨es', hes', hstore⟩ := load_entities_correct b hload hix
+  rw [hes] at hes'
+  cases hes'
+  exact CheckedEndToEnd.end_to_end_checked_decision_t hplat hc v hv hdec hfp hlinks hlx hsc sv hsv hsdec ⟨hctx, hcan, hwfes⟩ hanc' htr hreq hstore hix e1 e2 e3 hcr hce
+
+open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
+/-- `end_to_end_proto_checked_ctx` from the packed request: the Cedar request `req` is not a hypothesis. It exists
+    (`EndToEnd.request_exists`), with a canonical context, and the conclusion of `end_to_end_proto_checked_ctx` holds
+    for it. -/
+theorem end_to_end_proto_checked_packed (hplat : System.Platform.numBits = 64)
+    {sch : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
+    (hc : Cedarc.compileArtifact ps sch .full md = .ok bytes)
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
+    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {fp : prog.Program} (hfp : LoadProg kps.prog fp)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
+    {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {es : Entities} (htr : es.Transitive)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreqP : EndToEnd.MainCrateRequestP rq vars)
+    (b : Slice Std.U8) (hes : Cedarx.Proto.entities (sBytes b) = .ok es)
+    {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
+    {ix : index.SortedIndex} (hload : proto.load_entities b = Result.ok (.Ok (bf, fe)))
+    (hix : build_index.build_index fe = Result.ok (.Ok ix))
+    (e1 e2 e3 : alloc.vec.Vec Std.U8)
+    (hcr : schema.check_request ks e1 rq e2 e3 vars = Result.ok true)
+    (hce : schema.check_entities ks bf ix = Result.ok true) :
+    ∃ req : Request, Canonical (.record req.context) ∧ EndToEnd.MainCrateRequest req rq vars ∧
+    (kps.kind = artifact.KIND_FULL ∧
+    (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+      (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+      (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
+      (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)),
+      authz.is_authorized Index.EI fp kps.links lx kps.effects bf rq vars ix wk stack refs fields res
+        tres permits forbids erroring ⦃ r => Authz.AuthzPost ps req es r ∧
+          ∀ allow, r.1 = .Ok allow →
+            r.2.2.2.2.2.2.2.1.val.map (fun k => ps[k.val]!.id) =
+              ps.filterMap (satisfiedWithEffect .permit · req es) ∧
+            r.2.2.2.2.2.2.2.2.1.val.map (fun k => ps[k.val]!.id) =
+              ps.filterMap (satisfiedWithEffect .forbid · req es) ∧
+            r.2.2.2.2.2.2.2.2.2.val.map (fun x => ps[x.1.val]!.id) =
+              ps.filterMap (errored · req es) ⦄)) := by
+  obtain ⟨req, hctx, hreq⟩ := EndToEnd.request_exists hreqP
+  exact ⟨req, hctx, hreq,
+    end_to_end_proto_checked_ctx hplat hc v hv hdec hfp hsc sv hsv hsdec hctx htr hreq b hes hload hix e1 e2 e3 hcr hce⟩
+
+open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
+/-- `end_to_end_proto_checked_decision_ctx` from the packed request: the Cedar request `req` is not a hypothesis. It exists
+    (`EndToEnd.request_exists`), with a canonical context, and the conclusion of `end_to_end_proto_checked_decision_ctx` holds
+    for it. -/
+theorem end_to_end_proto_checked_decision_packed (hplat : System.Platform.numBits = 64)
+    {sch : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
+    (hc : Cedarc.compileArtifact ps sch .decision md = .ok bytes)
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
+    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {fp : prog.Program} (hfp : LoadProg kps.prog fp)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
+    {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {es : Entities} (htr : es.Transitive)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreqP : EndToEnd.MainCrateRequestP rq vars)
+    (b : Slice Std.U8) (hes : Cedarx.Proto.entities (sBytes b) = .ok es)
+    {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
+    {ix : index.SortedIndex} (hload : proto.load_entities b = Result.ok (.Ok (bf, fe)))
+    (hix : build_index.build_index fe = Result.ok (.Ok ix))
+    (e1 e2 e3 : alloc.vec.Vec Std.U8)
+    (hcr : schema.check_request ks e1 rq e2 e3 vars = Result.ok true)
+    (hce : schema.check_entities ks bf ix = Result.ok true) :
+    ∃ req : Request, Canonical (.record req.context) ∧ EndToEnd.MainCrateRequest req rq vars ∧
+    (kps.kind = artifact.KIND_DECISION ∧
+    (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
+        (stack : alloc.vec.Vec prog.Cell)
+        (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+        (res tres : alloc.vec.Vec Std.U8),
+      authz.decide Index.EI fp kps.links lx bf rq vars ix wk stack refs fields res tres ⦃ r =>
+        (∀ f, r.1 = .Err f → f = .OutOfMemory) ∧
+        (∀ allow, r.1 = .Ok allow →
+          (allow = true ↔ (isAuthorized req es ps).decision = .allow)) ⦄)) := by
+  obtain ⟨req, hctx, hreq⟩ := EndToEnd.request_exists hreqP
+  exact ⟨req, hctx, hreq,
+    end_to_end_proto_checked_decision_ctx hplat hc v hv hdec hfp hsc sv hsv hsdec hctx htr hreq b hes hload hix e1 e2 e3 hcr hce⟩
+
+open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
+/-- `end_to_end_proto_checked_t_ctx` from the packed request: the Cedar request `req` is not a hypothesis. It exists
+    (`EndToEnd.request_exists`), with a canonical context, and the conclusion of `end_to_end_proto_checked_t_ctx` holds
+    for it. -/
+theorem end_to_end_proto_checked_t_packed (hplat : System.Platform.numBits = 64)
+    {sch : Schema} {inp : Cedarc.TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
+    (hc : Cedarc.compileArtifactT inp sch .full md ld = .ok bytes)
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
+    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {fp : prog.Program} (hfp : LoadProg kps.prog fp)
+    {flk : links.KLinks} (hlinks : LinksEnd.LoadLinks kps.links flk)
+    {lx : links.KLinkIndex} (hlx : LinksEnd.LoadIndex flk lx)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
+    {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {es : Entities} (htr : es.Transitive)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreqP : EndToEnd.MainCrateRequestP rq vars)
+    (b : Slice Std.U8) (hes : Cedarx.Proto.entities (sBytes b) = .ok es)
+    {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
+    {ix : index.SortedIndex} (hload : proto.load_entities b = Result.ok (.Ok (bf, fe)))
+    (hix : build_index.build_index fe = Result.ok (.Ok ix))
+    (e1 e2 e3 : alloc.vec.Vec Std.U8)
+    (hcr : schema.check_request ks e1 rq e2 e3 vars = Result.ok true)
+    (hce : schema.check_entities ks bf ix = Result.ok true) :
+    ∃ req : Request, Canonical (.record req.context) ∧ EndToEnd.MainCrateRequest req rq vars ∧
+    (kps.kind = artifact.KIND_FULL ∧ ∃ lps, inp.linked = .ok lps ∧
+    (∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+      (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+      (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
+      (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)),
+      authz.is_authorized Index.EI fp flk lx kps.effects bf rq vars ix wk stack refs fields res
+        tres permits forbids erroring ⦃ r => Authz.AuthzPost (inp.statics ++ lps) req es r ∧
+          ∀ allow, r.1 = .Ok allow →
+            r.2.2.2.2.2.2.2.1.val.map (fun k => (inp.statics ++ lps)[k.val]!.id) =
+              (inp.statics ++ lps).filterMap (satisfiedWithEffect .permit · req es) ∧
+            r.2.2.2.2.2.2.2.2.1.val.map (fun k => (inp.statics ++ lps)[k.val]!.id) =
+              (inp.statics ++ lps).filterMap (satisfiedWithEffect .forbid · req es) ∧
+            r.2.2.2.2.2.2.2.2.2.val.map (fun x => (inp.statics ++ lps)[x.1.val]!.id) =
+              (inp.statics ++ lps).filterMap (errored · req es) ⦄)) := by
+  obtain ⟨req, hctx, hreq⟩ := EndToEnd.request_exists hreqP
+  exact ⟨req, hctx, hreq,
+    end_to_end_proto_checked_t_ctx hplat hc v hv hdec hfp hlinks hlx hsc sv hsv hsdec hctx htr hreq b hes hload hix e1 e2 e3 hcr hce⟩
+
+open Cedar.Spec Cedar.Validation Cedar.Thm Cedarx Cedarx.Packed in
+/-- `end_to_end_proto_checked_decision_t_ctx` from the packed request: the Cedar request `req` is not a hypothesis. It exists
+    (`EndToEnd.request_exists`), with a canonical context, and the conclusion of `end_to_end_proto_checked_decision_t_ctx` holds
+    for it. -/
+theorem end_to_end_proto_checked_decision_t_packed (hplat : System.Platform.numBits = 64)
+    {sch : Schema} {inp : Cedarc.TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
+    (hc : Cedarc.compileArtifactT inp sch .decision md ld = .ok bytes)
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
+    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {fp : prog.Program} (hfp : LoadProg kps.prog fp)
+    {flk : links.KLinks} (hlinks : LinksEnd.LoadLinks kps.links flk)
+    {lx : links.KLinkIndex} (hlx : links.link_index flk = Result.ok lx)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
+    {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {es : Entities} (htr : es.Transitive)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreqP : EndToEnd.MainCrateRequestP rq vars)
+    (b : Slice Std.U8) (hes : Cedarx.Proto.entities (sBytes b) = .ok es)
+    {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
+    {ix : index.SortedIndex} (hload : proto.load_entities b = Result.ok (.Ok (bf, fe)))
+    (hix : build_index.build_index fe = Result.ok (.Ok ix))
+    (e1 e2 e3 : alloc.vec.Vec Std.U8)
+    (hcr : schema.check_request ks e1 rq e2 e3 vars = Result.ok true)
+    (hce : schema.check_entities ks bf ix = Result.ok true) :
+    ∃ req : Request, Canonical (.record req.context) ∧ EndToEnd.MainCrateRequest req rq vars ∧
+    (kps.kind = artifact.KIND_DECISION ∧ ∃ lps, inp.linked = .ok lps ∧
+    (∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+        (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+        (res tres : alloc.vec.Vec Std.U8),
+      authz.decide Index.EI fp flk lx bf rq vars ix wk stack refs fields res tres ⦃ r =>
+        (∀ f, r.1 = .Err f → f = .OutOfMemory) ∧
+        (∀ allow, r.1 = .Ok allow →
+          (allow = true ↔ (isAuthorized req es (inp.statics ++ lps)).decision = .allow)) ⦄)) := by
+  obtain ⟨req, hctx, hreq⟩ := EndToEnd.request_exists hreqP
+  exact ⟨req, hctx, hreq,
+    end_to_end_proto_checked_decision_t_ctx hplat hc v hv hdec hfp hlinks hlx hsc sv hsv hsdec hctx htr hreq b hes hload hix e1 e2 e3 hcr hce⟩
 
 end KernelProofs.ProtoLoad

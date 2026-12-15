@@ -52,6 +52,11 @@ The hypotheses, named as in the statements:
   and `build_index` succeeded.
 * `System.Platform.numBits = 64`.
 
+`EndToEnd` takes the canonicity of the request and the entities as a hypothesis (`InputsCanonical`).
+The checked theorems of `CheckedEndToEnd` and `ProtoLoad` with the suffix `_packed` prove it from
+`MainCrateRequestP` and `MainCrateStoreP` (`PackExists`, `StoreExists`), which replace `MainCrateRequest`
+and `MainCrateStore` and are stated on the packed request and store.
+
 `CheckedEndToEnd` has the same theorems with the kernel's schema checks in place of the
 instance hypothesis, and `ProtoLoad` with the kernel's protobuf loader in place of
 `MainCrateStore`. `ManyEndToEnd` has `end_to_end_many` and its variants, for
