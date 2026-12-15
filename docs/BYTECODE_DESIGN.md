@@ -1032,8 +1032,9 @@ in place of conformance. The checks are proved sound from the bytes, and, on
 canonical inputs, to accept exactly what Cedar's `validateRequest` and
 `entitiesMatchEnvironment` accept (`check_request_iff`, `check_entities_iff`,
 §7.4). The decoder is proved to return `Ok` on the bytes of
-`compileSchemaArtifact` (`decode_schema_complete`); the completeness of the
-other decoders is not proved (§7.6). The unchecked path leaves conformance a
+`compileSchemaArtifact` (`decode_schema_complete`); the completeness of
+`decode_policy_set` on the bytes of `compileArtifact` is proved
+(`decode_policy_set_complete`, §7.6). The unchecked path leaves conformance a
 precondition.
 
 **Who writes the input bytes.** The theorems are about what the kernel reads,
@@ -1729,20 +1730,26 @@ VM. The decoders and `end_to_end` assume `System.Platform.numBits = 64`.
 | `Ip.lean`, `Scalar.lean`, `Unary.lean` | integer, datetime, duration, decimal and IP instructions |
 | `Step.lean`, `StepMore.lean` | one `exec_step` against one `InstrSem.exec1`, for every instruction |
 | `Loop.lean`, `Run.lean`, `Heights.lean`, `Final.lean` | the run of one expression; `verify` establishes `WfP`; `exec_correct` |
+| `HeightsBlk.lean`, `HeightsCompile.lean`, `HeightsAsm.lean`, `HeightsGen.lean`, `HeightsReloc.lean`, `HeightsComplete.lean`, `HeightsVerify.lean`, `HeightsFinal.lean` | the converse of `Heights.lean`: the compiler's programs have consistent heights (`decisionCode_assembled`, `fullCode_assembled`, `decisionCodeOf_assembled`, `fullCodeOf_assembled`), and `verify` accepts them (`verify_complete`, `verify_accepts`) |
+| `HeightsArity.lean`, `HeightsArityCode.lean`, `HeightsDischarge.lean` | the hypothesis `CodeAr` of the previous row holds for the code built from a successful typing pass (`typeOfCall_arity`, `arityOk_merge`), so the heights of the programs of `compileProg` need only `typePolicies ps schema = .ok ms` (`decisionProg_heights`, `fullProg_heights`, `templateBlock_heights`, `templateDecisionBlock_heights`, `forbidsProg_heights`) |
 | `Fuse.lean` | the superinstructions: `FusedRel`, `Fused3Rel`, `FProgSim`, `fused_sim`, `fused3_sim`, `fuse_spec`, `fuse_var_eq_spec`, `fuse_program_correct`, `LoadProg`, `loadProg_correct` |
 | `ProgRun.lean` | the program loop against `ProgSem`: `PHeight`, `prog_step_sim`, `prog_step_fused`, `prog_step_fused3`, `prog_step_setResLit`, `exec_prog_correct`, `resolved_storeR` |
 | `DecodeInstr.lean`, `DecodeLits.lean`, `Decode.lean` | the decoder inverts `CedarxSpec/Exec/Wire.lean` |
+| `DecodeComplete.lean`, `DecodeProgComplete.lean`, `ArtifactComplete.lean`, `JmpActSorted.lean`, `JmpActSortedOK.lean`, `NoJA.lean`, `JmpActAsm.lean` | the converse: each reader returns `Ok` on the bytes of the encoder (`rd_count_complete`, `rd_str_complete`, `rd_table_complete`, `scan_lits_complete`, `decode_instr_complete`), `decode_program_complete`, and `decode_policy_set_complete` on the bytes of `compileArtifact`; the `jmpact` tables of the assembled code are in the order the decoder checks (`sortOK_of_assembled`) |
 | `Utf8.lean` | `utf8::utf8_ok` returns `validateUTF8` of its bytes (`utf8_ok_eq`); the artifact decoder's form of it and `utf8_ok_enc` (it accepts the bytes of a `String`) |
 | `Pack.lean`, `Index.lean` | the request and store hypotheses from the packers and the index; `dedup_sum_spec` (equal values have equal `valueSum`); `find_hint_spec`, `entity_hint_spec`, `entity_hint_eq` |
 | `Authz.lean` | `isAuthorized` and the decision from the result slots; `zero8_spec`, `LoopPost.skip8` |
 | `Artifact.lean`, `IndexBuild.lean` | the policy set decoder; the index builder |
+| `IndexItems.lean`, `IndexFirst.lean`, `IndexSort.lean`, `IndexDedup.lean`, `IndexClosure.lean`, `IndexFlat.lean` | the index builder is complete in parts: `item_cmp`, `item_hash`, `first_items`, the sorts, `dedup`, `closure` and `flat_keys` return `ok` with the specified results (`item_cmp_total_preorder`, `first_items_spec`, `sort_run_spec`, `dedup_spec`, `closure_complete`, `flat_keys_complete`) |
+| `IndexKeyIndex.lean`, `IndexCheck.lean`, `IndexChecks.lean`, `IndexBuildComplete.lean`, `IndexClosureFit.lean`, `IndexAncSum.lean` | the rest of the index builder and its composition: `key_index_spec`, `check_complete`, `check_ents_complete`, `check_ids_complete`, `check_parents_complete`, `ixOK_of_parts`, `build_index_complete`, `build_index_complete_sized` |
 | `Overlay.lean`, `OverlayPrep.lean`, `OverlayClose.lean`, `OverlayBuild.lean`, `OverlaySpec.lean` | the overlay's lookups and `prepare_overlay_spec`: validation, closure, layout |
 | `OverlayEnd.lean`, `OverlayEndToEnd.lean`, `OverlayChecked.lean`, `OverlayAgree.lean` | `overlaid_storeR`, `end_to_end_overlay`, its checked and `_proto` forms, `overlay_agrees_with_rebuild` |
 | `SliceAbs.lean`, `SliceRust.lean`, `SliceLink.lean`, `SliceEnd.lean` | `rewrite_sim`, `compact_sim`, `slice_program_facts`, `slice_run`, `isAuthorized_drop`, `end_to_end_sliced` and its checked and `_t` forms, `slice_matches_sound`, `slice_matches_complete` |
 | `EndToEnd.lean` | `end_to_end`, `end_to_end_decision` |
 | `SchemaCheck.lean`, `SchemaComplete.lean`, `SchemaDecode.lean`, `CheckedEndToEnd.lean` | the compiled schema, its checks sound (`SchemaCheck`) and complete (`SchemaComplete`), and its decoder; `end_to_end_checked` |
-| `ProtoWire.lean`, `ProtoUtf8.lean`, `ProtoName.lean`, `ProtoValue.lean`, `ProtoExpr.lean`, `ProtoRec.lean`, `ProtoValues.lean`, `ProtoEntity.lean`, `ProtoLoad.lean` | the protobuf loader against `Cedarx.Proto.entities` (§7.5); `ProtoExpr.ext_agree` from `CommonProofs` |
-| `cedar-common/verif/CommonProofs/{Strings,Decimal,IpAddr,Duration,Datetime,DatetimeFmt}.lean` | the parsers of `cedar-common-kernel` against Cedar's `Decimal.parse`, `IPAddr.ip`, `Duration.parse`, `Datetime.parse`, on `b[o..q]` (`decimal_parse_rel`, `ip_rel`, `duration_parse_rel`, `datetime_parse_rel`) |
+| `ProtoWire.lean`, `ProtoUtf8.lean`, `ProtoName.lean`, `ProtoValue.lean`, `ProtoExpr.lean`, `ProtoRec.lean`, `ProtoValues.lean`, `ProtoEntity.lean`, `ProtoLoad.lean` | the protobuf loader against `Cedarx.Proto.entities` (§7.5); `ProtoExpr.ext_agree` and its converse `ext_complete`, from `CommonProofs` |
+| `ProtoStrict.lean`, `ProtoStrictWire.lean`, `ProtoStrictName.lean`, `ProtoStrictUid.lean`, `ProtoStrictValue.lean`, `ProtoStrictExt.lean`, `ProtoStrictExtApp.lean`, `ProtoStrictRec.lean`, `ProtoStrictVal.lean` | a Lean model of the fragment that the value layer of `proto.rs` decodes, and the converse for that layer: wherever the model accepts a range of bytes, `value`, `set_value`, `record_value` and `map_entry` return `Ok` (`val_both_complete`) |
+| `cedar-common/verif/CommonProofs/{Strings,Decimal,IpAddr,Duration,Datetime,DatetimeFmt}.lean`, `{Total,IpTotal,DurTotal,DatetimeTotal,Complete}.lean` | the parsers of `cedar-common-kernel` against Cedar's `Decimal.parse`, `IPAddr.ip`, `Duration.parse`, `Datetime.parse`, on `b[o..q]` (`decimal_parse_rel`, `ip_rel`, `duration_parse_rel`, `datetime_parse_rel`), and the converse: each parser returns `ok` on every input in range (`decimal_parse_total`, `ip_total`, `datetime_parse_total`, `duration_parse_total`) and Cedar's value wherever Cedar's parser returns one (`decimal_parse_complete`, `ip_complete`, `datetime_parse_complete`, `duration_parse_complete`) |
 | `JmpAct.lean` | `jmpact`, `jmpuid`: the bisection (a smaller stored `fpHi` means a smaller key, `kview_lt_of_fpHi`), the decoder's order check, `stepSim_jmpAct`, `stepSim_jmpUid` |
 | `Axioms.lean` | `#guard_msgs` on the axioms of the top-level theorems |
 
@@ -1856,7 +1863,13 @@ The gaps are listed once, with their size and where the detail is, in
   builds is then packed and indexed by the proved kernel code.
 - Of the protobuf loader, completeness: that it accepts every encoding the
   decoder accepts is false (§6.4), and is not stated for the encodings
-  cedar-policy writes. Trusted: that `Cedarx.Proto.entities` agrees with
+  cedar-policy writes. Its four extension-string parsers are proved complete
+  (`ProtoExpr.ext_complete`: if Cedar's parser returns a value on `b[o..q]`, the
+  loader's returns `ok (some v)` with the same value). The value layer is proved
+  complete against a Lean model of the fragment it decodes (`val_both_complete`,
+  `ProtoStrictVal.lean`; the model and its hypotheses are in `GUARANTEES.md` G12 (2)). Not
+  proved: `entity_loop`, `entities` and `load_entities`, whose calls of `pack_record_in` return
+  `Err` above `MAX_DEPTH` and `SEG_MAX`, which the model does not bound. Trusted: that `Cedarx.Proto.entities` agrees with
   `CedarProto` (tested, §7.5); the main-crate code of `Store::from_protobuf`
   and `Store::from_loaded` (`src/load.rs`, `src/store.rs`), which passes the
   slice to `load_entities` and its result to `build_index`. The extension-string parsers it
@@ -1876,14 +1889,24 @@ The gaps are listed once, with their size and where the detail is, in
   complete (a wrong marking returns `Internal`, never a wrong program), the order of the schema check and the
   slice check. Not covered: the decision kind, filtering of template sets (they load unfiltered),
   `MultiSession`, `reload`, the overlay, `evaluate`.
-- Completeness of the decoders, the packers and the index builder: they are
-  proved sound (if they return `Ok`, the result is right), not that they accept
-  the encoder's output. The schema checks are also proved complete, from the
-  decoded tables (§7.4), and `decode_schema` is proved to return `Ok` on the
-  bytes `encodeSchema` writes; what is not proved is that the decoded `order` is
-  `actionOrder` (the completeness of `check_request` takes it as `OrderR`), nor
-  the completeness of `decode_policy_set`, `proto::load_entities` and `build_index`. Out of memory is allowed by
-  every theorem; Verus bounds when it can happen (§7.3).
+- Completeness of the decoders, the packers and the index builder. The schema checks are proved
+  complete from the decoded tables (§7.4), and `decode_schema` is proved to return `Ok` on the
+  bytes `encodeSchema` writes. What is not proved is that the decoded `order` is `actionOrder`
+  (the completeness of `check_request` takes it as `OrderR`).
+  For `decode_policy_set` we prove that it returns `Ok` on the bytes of `compileArtifact`
+  (`decode_policy_set_complete`), and, under `CodeAr`, that `verify` accepts the compiler's programs
+  (`verify_accepts`, `decisionCode_assembled`, `fullCode_assembled`); `CodeAr` itself is proved from
+  the typing pass (`typeOfCall_arity`, `decisionProg_heights`, `fullProg_heights`). The hypotheses
+  are a 64-bit platform, strictly increasing section ids in the metadata and an input of at most
+  `2^30` bytes (`GUARANTEES.md` §3). We do not prove that the readers of the templates, rows,
+  forbids and links sections return `Ok` (`rd_templates`, `rd_rows`, `rd_forbids`, `rd_links`).
+  For `build_index` we prove that it returns an index or `Err TooLarge` (`build_index_complete`),
+  and that it returns an index when the buffer, the item count and the number of ancestor ids are
+  within the `u32` limits (`build_index_complete_sized`, on closed entities). We do not prove that
+  the loader produces an input for `build_index` that satisfies the hypotheses of these theorems
+  (`ValidOff`, the lengths of `pst` and `tags`). The end-to-end theorems assume a
+  successful `build_index`. Out of memory is allowed by every theorem; Verus bounds when it can
+  happen (§7.3).
 - Fault-freedom without the typing: Lean proves it on well-typed programs and
   conforming inputs (`exec_correct`, where `InstrSem` does not fault); Verus
   proves only that a fault means ill-typed operands, since Rust has no schema
@@ -2126,5 +2149,5 @@ Properties of the format against common practice for binary formats:
 | the binding to what the artifact depends on | the schema id |
 | stated limits that every runtime accepts | §4.5; the Lean VM and both decoders enforce them, and `cedarc` does not write an artifact beyond them |
 | the opcode table in one place | §4.4 |
-| completeness of the decoder: it accepts what the encoder writes | not proved ([`GUARANTEES.md`](../GUARANTEES.md)) |
+| completeness of the decoder: it accepts what the encoder writes | proved for the bytes of `compileArtifact` (`decode_policy_set_complete`); not proved for an artifact with templates ([`GUARANTEES.md`](../GUARANTEES.md) G12) |
 | the hash algorithm named | not named: SHA-256 is fixed by the version. Another hash can be added as a section without a new version |

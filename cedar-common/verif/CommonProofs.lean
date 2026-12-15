@@ -21,4 +21,9 @@ import CommonProofs.IpAddr
 import CommonProofs.Duration
 import CommonProofs.Datetime
 import CommonProofs.DatetimeFmt
+import CommonProofs.Total
+import CommonProofs.IpTotal
+import CommonProofs.DurTotal
+import CommonProofs.DatetimeTotal
+import CommonProofs.Complete
 import CommonProofs.Axioms

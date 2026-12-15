@@ -52,8 +52,8 @@ each pass.
 - Each top-level theorem has a `#print axioms` check in `cedarc/verif/KernelProofs/Axioms.lean`.
 
 The refinement theorems are partial: they say nothing when the Rust returns an error (Aeneas's
-`Vec.push` can fail). That Rust does not fail where Lean succeeds is checked by the differential
-tests of `cedarx-integration/tests` and `cedarc/tests`, not proved.
+`Vec.push` can fail). That Rust does not fail where Lean succeeds is proved for `--schema` (§3) and
+checked by the differential tests of `cedarx-integration/tests` and `cedarc/tests` for the rest.
 
 ## 2. Layout
 
@@ -111,9 +111,79 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
   These models are trusted like Aeneas's own models of `Vec` and the integers (`GUARANTEES.md` G3).
 - **Tools.** Charon, Aeneas, Verus and Z3.
 
-Not proved, besides: that `tables_of` fails where `tablesOf` fails; that `isAuthorizedP` and
-`decideP` do not depend on `linksDigest`; the relation between a kernel error code and the Lean
-message; and that the Rust kernel returns bytes on every input where the Lean compiler does.
+**Totality.** The files `Total*.lean` of `cedarc/verif/KernelProofs` prove the converse of
+`rust_cedarc_schema` (`Totality.lean`, with the byte reader of `read.rs` in `TotalRead.lean`) and of
+`rust_cedarc_relink` (`TotalRelink*.lean`), and the totality of single functions below
+`compileArtifactH`.
+
+- `rust_cedarc_schema_total`: for any hash `H`, if `tablesOf s'` followed by `compileSchemaArtifact` returns
+  the bytes `b`, then `tables_of` returns `ok (.Ok t)` with the bytes of `tablesOf s'`, and
+  `compile_schema_artifact`, given a digest that holds `H` of them, returns `ok (.Ok r)` with
+  `RBytes r b`. It assumes `b.size ≤ Usize.max`, since a `Vec<u8>` has no more elements and the Lean
+  `ByteArray` has no bound, and `s'.environments.length ≤ Usize.max`, since `schema_wf` builds the list
+  of environments in a `Vec` and its length is not in the output. The bounds on the intermediate vectors
+  (the byte buffers, the node table, the eids of an entity node, the keys of `action_order`) follow from
+  the bound on the bytes, and the bound on the bytes of `tablesOf` follows from the bound on the
+  artifact (`tablesOf_size_le`).
+- `rust_tables_of_total`: if `tablesOf s'` returns `t'` and `t'.size ≤ Usize.max`, then `tables_of s` returns
+  `ok (.Ok t)` with `RBytes t t'`. `rust_tables_of_ok_iff`: `tables_of` returns bytes exactly when `tablesOf`
+  returns bytes that fit in a `Vec`. `rust_tables_of_fails`: where `tablesOf` fails, `tables_of` does
+  not return `ok (.Ok _)`. The last does not show that it returns `ok (.Err _)` and not a panic or
+  a divergence: on an error path there are no Lean bytes to bound the vectors.
+- `isAuthorizedP_linksDigest` and `decideP_linksDigest`: `isAuthorizedP` and `decideP` do not
+  depend on the `linksDigest` field of the compiled set.
+
+- `compile_relink_total` (`TotalRelinkNameEnc.lean`): for any function `H` on byte arrays, if
+  `compileRelink H art' cesc' A R` returns `b`, then `compile_relink_1 art cesc a rm` returns
+  `ok (.Ok (sp, rows, di))`, and for every digest `d` that is `H` of `di`, `compile_relink_2 sp rows d`
+  returns `ok (.Ok r)` with `RBytes r b`. The function is split in two because the main crate hashes
+  `di` between the calls (§3, "The hash"). The hypotheses are `b.size ≤ Usize.max` and `hdisz`:
+  `di.size ≤ Usize.max` for the digest input of `relinkStage1`. `hdisz` does not follow from the
+  first, since the digest input repeats the id of a template once per row that uses it, while the
+  output has it once; if `di` exceeds `Usize.max`, the `Vec` push of the kernel fails and the Lean
+  function returns. The proof covers the readers of `relink.rs` and `read.rs` (`TotalRelinkRead.lean`,
+  `TotalRelinkWire.lean`), the decoder of the compiled schema (`decode_schema_tot`), and the choice
+  of rows (`new_rows_tot'`); the chain is `compile_relink_total` from `compile_relink_total_of_bound`
+  (the action key bound, proved by `decodeSchema_acts_bound`), from `compile_relink_total_of_decode`
+  (that `decode_schema` returns).
+- The totality of single functions below `compileArtifactH`, each of the form "if the Lean
+  counterpart returns, the kernel function returns `ok`", or "returns `ok`" under a bound on the
+  lengths of its arguments (`clone_loop_total` instead assumes that the element clone returns each
+  element unchanged and that the loop satisfies its unfolding equation):
+  - `clone.rs`: the clone functions (`TotalClone.lean`, `clone_loop_total`).
+  - `arena.rs`, `wire.rs`: the arena appenders, and the writers of an artifact (`encode_program_total`,
+    `encode_instr_total`, `encode_policies_total` and the writers of templates, link types and
+    links, `TotalWire*.lean`), under `y.size ≤ Usize.max` for the bytes `y` of the Lean writer.
+  - `authorizer.rs`: `enc_names`, `enc_sigs`, `policy_heads`, `append_sections`
+    (`TotalArtifactH.lean`).
+  - `load.rs`, `prog.rs`: `to_packed_prog_total`, the hints, `prefix_counts_spec`, `new_pos`, the
+    `remap_*` functions, `drop_nop_jumps_spec`, `resolve_hints` (`TotalLoad*.lean`,
+    `TotalProg.lean`).
+  - `assemble.rs`, `canon.rs`: the canonicalization of jump tables (`sort_tbl_spec`,
+    `canon_tbl_spec`) and `canonicalize` (`TotalAssemble.lean`, `TotalCanon.lean`).
+  - `eq.rs`, `lub.rs`, `caps.rs`: the equality functions other than `cty_eq` and `fields_eq` (which
+    `TotalWellFormed.lean` covers), `lub`, `subty`, the capability searches and the set operations on
+    capabilities (`TotalEq.lean`, `TotalLub.lean`, `TotalCaps.lean`).
+
+  The bounds are: the output of the Lean writer fits in a `Vec`; each escaped name fits in a `Vec`;
+  the sum of the lengths of two vectors that a function concatenates is at most `Usize.max`; the arena
+  fits; `instrs.length < Usize.max` for `prefix_counts_spec` and `drop_nop_jumps_spec`; and
+  `UidKeysOk lits`, that the key of every uid literal (`8 + |encName ty| + |eid|` bytes) fits, for the
+  two table functions. The bound on `instrs.length` does not follow from the output size, since
+  `drop_nop_jumps` removes instructions from the output. We do not prove that `UidKeysOk` follows from
+  the arena bound. These theorems do not state a platform assumption: `usize_max_ge`, that
+  `Usize.max ≥ 2^32 - 1`, comes from `Usize.bounds_eq`.
+
+We do not prove that `compileArtifactH` is total. The functions that it calls and that no theorem
+covers: `encode_metadata`, `encode_set_body`, `encode_policy_set`, `with_section`,
+`links_digest_input`; `compile_artifact_h_1` and `compile_artifact_h_2`; the template functions
+(`link_types_entries_with`, `template_infos`, `slot_candidates`, `fresh_eid`, `valid_uids`,
+`candidate_envs`) and the typing pass they call (`check_entities`, `type_in`, `root_types`); the
+expression compiler (`compile_expr_acc`); the assembler recursion (`asm_*`); `steps.rs`;
+`tree.rs`; `normalize`, `restrict`, `simplify`, `structure`, `walk`, `comb*` and `type_policies`; and
+the remaining `partial_fixpoint` definitions of `Kernel/Funs.lean`.
+
+Not proved, besides: the relation between a kernel error code and the Lean message.
 `spec/CedarcSpec/Exec/Checked.lean` (`addActions`, `checkStore`, `isAuthorizedChecked`) is not ported: no path from
 `compileArtifactH`, `compileRelink` or `compileSchemaArtifact` reaches it. It is the semantics of the
 checked runtime, whose Rust is `cedarx/kernel/src/schema.rs`, proved in
@@ -179,7 +249,11 @@ In Lean the translations of the recursive functions and loops of `Kernel/Funs.le
 diverge follows from the Verus proof only through Charon and Aeneas, which are trusted. Proving it in
 Lean takes a lemma per `partial_fixpoint` (541 in `Kernel/Funs.lean`) that the function does not
 diverge, by induction on the measure above and bottom-up, since each needs the lemmas of its callees.
-`clone_expr_ok_n` (`KernelProofs/Clone.lean`) has that shape for one group of three functions. Such
+`clone_expr_ok_n` (`KernelProofs/Clone.lean`) has that shape for one group of three functions, and the
+`Total*.lean` files have it for the functions that `tables_of`, `compile_schema_artifact` and
+`compile_relink_1`, `compile_relink_2` call, and for the functions at the bottom of the call graph
+of `compileArtifactH` (§3). The expression compiler, the assembler recursion, the typing pass and the
+tree functions of the policy compile path have no such lemma. Such
 lemmas would not close the gap of §3 either: Verus also proves that the Rust code does not panic or
 overflow, but Aeneas's `Vec.push` fails past `Usize.max` where Verus's does not, and a Rust `Err` where
 Lean succeeds is a separate question.
