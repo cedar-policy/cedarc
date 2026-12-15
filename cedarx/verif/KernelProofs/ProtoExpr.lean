@@ -125,6 +125,62 @@ theorem ext_agree : ExtAgree where
       obtain ⟨x⟩ := d
       exact congrArg some (congrArg _ (Int64.toInt_inj.mp this.symm))
 
+/-- The converse of `ExtAgree`: when Cedar's parser returns a value on a string whose bytes are
+`b[o..q]`, the kernel's parser returns `some` and the same value. The range `o ≤ q ≤ b.length` is
+the one the parsers require. Proved by `ext_complete`. -/
+structure ExtComplete : Prop where
+  decimal : ∀ (b : Slice Std.U8) (o q : Std.Usize) (d : Std.I64) (s : String),
+    o.val ≤ q.val → q.val ≤ b.length → s.toUTF8 = (sBytes b).extract o.val q.val →
+    Cedar.Spec.Ext.Decimal.decimal s = some (toI64 d) →
+    ∃ v, proto.parse_decimal b o q = ok (some v) ∧ v = d
+  ip : ∀ (b : Slice Std.U8) (o q : Std.Usize) (ip : Cedar.Spec.Ext.IPAddr.IPNet) (s : String),
+    o.val ≤ q.val → q.val ≤ b.length → s.toUTF8 = (sBytes b).extract o.val q.val →
+    Cedar.Spec.Ext.IPAddr.ip s = some ip →
+    ∃ v6 pre hi lo, proto.parse_ip b o q = ok (some (v6, pre, hi, lo)) ∧
+      Cedarx.Packed.ipFields ip = (v6, toU8 pre, toU64 hi, toU64 lo)
+  datetime : ∀ (b : Slice Std.U8) (o q : Std.Usize) (d : Std.I64) (s : String),
+    o.val ≤ q.val → q.val ≤ b.length → s.toUTF8 = (sBytes b).extract o.val q.val →
+    Cedar.Spec.Ext.Datetime.parse s = some ⟨toI64 d⟩ →
+    ∃ v, proto.parse_datetime b o q = ok (some v) ∧ v = d
+  duration : ∀ (b : Slice Std.U8) (o q : Std.Usize) (d : Std.I64) (s : String),
+    o.val ≤ q.val → q.val ≤ b.length → s.toUTF8 = (sBytes b).extract o.val q.val →
+    Cedar.Spec.Ext.Datetime.Duration.parse s = some ⟨toI64 d⟩ →
+    ∃ v, proto.parse_duration b o q = ok (some v) ∧ v = d
+
+theorem ext_complete : ExtComplete where
+  decimal := by
+    intro b o q d s ho hq hs hd
+    unfold proto.parse_decimal
+    obtain ⟨w, hw, ew⟩ := CommonProofs.decimal_parse_complete (slice_rel hs) ho hq hd
+    refine ⟨w, hw, ?_⟩
+    rw [toI64_toInt] at ew
+    exact IScalar.eq_of_val_eq ew
+  ip := by
+    intro b o q n s ho hq hs hn
+    obtain ⟨w, hw, ew⟩ := CommonProofs.ip_complete (slice_rel hs) ho hq hn
+    obtain ⟨r, hr⟩ := CommonProofs.ok_of_total (CommonProofs.ip_fields_total w)
+    obtain ⟨e1, e2, e3, e4⟩ := CommonProofs.ip_fields_rel (n' := n) ew hr
+    refine ⟨r.1, r.2.1, r.2.2.1, r.2.2.2, ?_, ?_⟩
+    · unfold proto.parse_ip
+      rw [hw]
+      simp only [Std.bind_ok, hr]
+    · exact Prod.ext e1.symm (Prod.ext e2.symm
+        (Prod.ext (UInt64.toBitVec_inj.mp e3.symm) (UInt64.toBitVec_inj.mp e4.symm)))
+  datetime := by
+    intro b o q d s ho hq hs hd
+    unfold proto.parse_datetime
+    obtain ⟨w, hw, ew⟩ := CommonProofs.datetime_parse_complete (slice_rel hs) ho hq hd
+    refine ⟨w, hw, ?_⟩
+    simp only [toI64_toInt] at ew
+    exact IScalar.eq_of_val_eq ew
+  duration := by
+    intro b o q d s ho hq hs hd
+    unfold proto.parse_duration
+    obtain ⟨w, hw, ew⟩ := CommonProofs.duration_parse_complete (slice_rel hs) ho hq hd
+    refine ⟨w, hw, ?_⟩
+    simp only [toI64_toInt] at ew
+    exact IScalar.eq_of_val_eq ew
+
 /-- The Cedar value of a Rust extension value. -/
 def ExtR : proto.Ext → Value → Prop
   | .Decimal i, v => v = .ext (.decimal (toI64 i))

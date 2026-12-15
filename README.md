@@ -167,8 +167,10 @@ conform to the schema the policies were compiled for and are canonical.
   `rust_cedarc_schema`, `rust_cedarc_relink`, `cedarc/verif`). Both `cedarc` executables use
   SHA-256 as the hash (the `sha2` crate and `spec/Cli/Sha256.lean`), so the Rust `cedarc` writes
   the bytes the Lean `cedarc` writes, and the theorems above hold of them. We test, and do not
-  prove, that the two SHA-256 implementations compute the same function. We do not prove that
-  `cedarc-kernel` returns bytes on every set the Lean compiler accepts.
+  prove, that the two SHA-256 implementations compute the same function. On related inputs and under
+  size bounds, we also prove the converse for `--schema` and `--relink`: when the Lean function
+  returns bytes, so does the kernel (`rust_cedarc_schema_total`, `compile_relink_total`). We do
+  not prove it for `--full`, `--decision` and `--trusted-cesc`.
 - The symbolic VM is sound: on every concrete input consistent with the partial one, some leaf's
   guard holds, and the outcome of every leaf whose guard holds is the program's outcome
   (`Cedarz.Thm.runSym_sound`, `spec/CedarzSpec/Thm/Sound.lean`).
@@ -180,13 +182,20 @@ conform to the schema the policies were compiled for and are canonical.
   `cedarz/src/input.rs` builds the partial input, `leaf_decision` and `eval.rs` read the leaves,
   and the index `FastIndex` meets its specification by an argument that is not mechanized.
 
+**Completeness.** The theorems above say nothing when a decoder or a kernel rejects its input.
+We prove the converse, under size bounds and the hypotheses of `GUARANTEES.md` §3, for the decoder
+of the compiled schema, the packers, the four extension parsers, `decode_policy_set` on artifacts
+without templates, `build_index`, and the value layer of the protobuf loader.
+
 **Not proved.** We do not prove the following; the theorems take it as a hypothesis or do not
 cover it.
 
 - What the main crates (`cedarx/src`, `cedarz/src`) do around the kernel calls. The theorems take
   it as hypotheses: the `MainCrate*` structures, `LoadProg`, the partial input of cedarz.
-- The completeness of `decode_policy_set`, of the protobuf loader and of `build_index`: these can
-  reject a valid input. We prove the decoder of the compiled schema and the packers complete.
+- The completeness of `decode_policy_set` on artifacts with templates, and of the entity layer of
+  the protobuf loader (`GUARANTEES.md` G12).
+- That `cedarc-kernel` returns bytes whenever `compileArtifactH` does (`--full`, `--decision`,
+  `--trusted-cesc`).
 - What the Rust `cedarc` does around its kernel: the decoding with cedar-policy, the conversion
   into the kernel's types, the SHA-256 and the limits check.
 - The protobuf decoding of the Lean `cedarc` executable, and the artifact reader of the

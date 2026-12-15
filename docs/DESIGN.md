@@ -333,6 +333,7 @@ end-to-end theorems of cedarx take closed entities; those of `CedarcSpec` and ce
 | `fullPolicySteps_run`, `decisionPolicySteps_run`, `decisionItemSteps_run`, `fullPolicySteps_sim`, `decisionPolicySteps_sim`, `decisionItemSteps_sim`, `policiesAll_inv`, `decisionCode_ok` | `CedarcSpec/OptPasses.lean`, `Thm/Authorization/StepsP.lean`, `Thm/Authorization/PolicyCorrect.lean` | optimization passes (`COMPILER_PASSES.md` §5) | the fixed sequences of the Lean compiler equal their lists of `Step`s; each sequence keeps the typing invariant and is `PolicySim` (level 0) or `ItemsSim` (level 1) to its input; the decision code of the rewritten items satisfies the same `BranchOK` as that of the original ones |
 | `dedup_conj_refines`, `norm_step_refines`, `drop_dominated_refines`, `full_policy_rel`, `decision_policy_rel`, `decision_items_rel`, `full_code_rel_steps`, `decision_code_rel_steps`, `drop_nop_jumps_step_refines`, `prog_code_rel` | `cedarc/verif/KernelProofs/Rewrite.lean`, `Steps.lean` | Rust compiler, optimization passes | each Rust step function, and `steps.rs` called in its fixed order, refines the `run` of the Lean `Step` or of the list in `OptPasses.lean`, if it returns |
 | `rust_cedarc_artifact`, `rust_cedarc_schema`, `rust_cedarc_relink` | `cedarc/verif/KernelProofs/EndToEnd.lean` | Rust compiler | for any hash `H`, on inputs related to the Lean ones, the bytes of the Rust kernel, if it returns, are those of `compileArtifactH`, `compileSchemaArtifact` after `tablesOf`, and `compileRelink`; with `H` SHA-256, the bytes the Lean `cedarc` writes, so the theorems above hold of them |
+| `rust_cedarc_schema_total`, `rust_tables_of_total`, `compile_relink_total` | `cedarc/verif/KernelProofs/Totality.lean`, `TotalRelinkNameEnc.lean` | Rust compiler, converse | if `tablesOf` followed by `compileSchemaArtifact` (respectively `compileRelink`) returns bytes, the kernel functions return `ok (.Ok _)` with those bytes, under the size bounds of `GUARANTEES.md` §3. The files `TotalClone.lean`, `TotalWire*.lean`, `TotalLoad*.lean`, `TotalProg.lean`, `TotalAssemble.lean`, `TotalCanon.lean`, `TotalEq.lean`, `TotalLub.lean` and `TotalCaps.lean` state the same for single functions below `compileArtifactH`; `compileArtifactH` itself is not proved total |
 | `rust_cedarc_accepted`, `rust_cedarc_authorization`, `rust_cedarc_decision`, `rust_cedarc_accepted_compiles` | `cedarc/verif/KernelProofs/EndToEnd.lean` | Rust compiler | `compilesT_accepted`, `authorization_correct_t`, `decision_correct_t` and `acceptedT_compiles` restated of the Rust output |
 | `runSym_sound` | `CedarzSpec/Thm/Sound.lean` | Lean symbolic VM | on every concrete input consistent with the partial one, a leaf's guard holds, and each leaf whose guard holds gives the program machine's outcome |
 | `run_sym_full_sound`, `run_sym_decision_sound` | `cedarz/verif/CedarzProofs/Artifact.lean` | Rust symbolic VM, from the artifact bytes | for a concrete input that is consistent with the partial one, conforms and is canonical, and when `run_sym` returns leaves, some leaf holds, and every leaf that holds gives the statuses of all the policies (`.full`) or the decision, as slot 0 (`.decision`). The theorems take no hypothesis that the entities are closed, and take the partial input through `InputR`, `ArenaOK` and `IndexSpec` |
@@ -344,7 +345,8 @@ All theorems use only the axioms `propext`, `Classical.choice` and
 `Quot.sound`. No `sorry`, `native_decide` or `bv_decide` is used. The Aeneas translations define
 their recursive functions with `partial_fixpoint`: the theorems about the cedarx VM are total,
 and the theorems about cedarc, cedarz and the loaders and checks are partial refinements ("if it
-returns `ok`"), so termination of those functions rests on Verus (`GUARANTEES.md` G7).
+returns `ok`"), so termination of those functions rests on Verus (`GUARANTEES.md` G7), except for the
+functions whose theorems of §4 and of `CEDARC_RUST.md` §3 conclude that they return `ok`.
 `CedarcSpec/Axioms.lean`, `cedarx/verif/KernelProofs/Axioms.lean` and
 `cedarc/verif/KernelProofs/Axioms.lean` check the
 axioms of the top-level theorems with `#guard_msgs` on every build, and so do
@@ -830,8 +832,9 @@ theorems. This section has the detail of what each trusted part does.
   action entities that the store loaders add (§4.1; the theorems are
   about the store with them, so what is tested is that it is the store
   cedar-policy builds with the schema), the
-  completeness of `decode_policy_set`, of the protobuf loader and of
-  `build_index` (§4, "Completeness not proved"), and the agreement of
+  completeness of `decode_policy_set` on artifacts with templates, of the entity layer of the
+  protobuf loader, and of `compileArtifactH` in the kernel of `cedarc`
+  (§4, "Completeness not proved"), and the agreement of
   the restated protobuf decoder with cedar-spec's
   ([`BYTECODE_DESIGN.md`](BYTECODE_DESIGN.md) §7.6). The extension parsers
   (`decimal`, `ip`, `datetime`, `duration`) are not in this list: every caller,
@@ -841,9 +844,11 @@ theorems. This section has the detail of what each trusted part does.
   (`cedar-common/verif/CommonProofs`: `decimal_parse_rel`, `ip_rel`,
   `datetime_parse_rel`, `duration_parse_rel`). What the main crate adds is the
   dispatch on the function name and `offset`, tested against cedar-policy in
-  `cedarx/tests/ext_parsers.rs`. The parsers are proved equal to Cedar's whenever the kernel's parser
-  returns: on `ok w`, `w` and Cedar's result are both `none` or both the same value. That the
-  kernel's parser returns (no panic, termination) is checked by Verus and not in Lean.
+  `cedarx/tests/ext_parsers.rs`. The parsers are proved equal to Cedar's in both directions: on `ok w`, `w` and
+  Cedar's result are both `none` or both the same value (`*_rel`); if Cedar's parser returns a value on
+  `b[o..q]`, the kernel's returns `ok (some w)` with that value (`decimal_parse_complete`, `ip_complete`,
+  `datetime_parse_complete`, `duration_parse_complete`); and each returns `ok` on every input with
+  `o ≤ q ≤ b.length` (`decimal_parse_total`, `ip_total`, `datetime_parse_total`, `duration_parse_total`).
 - In Lean: the artifact round trip of the `cedarx-spec` executable
   (`Cli/Decode.lean`). The Lean theorems are about what `compilePolicySet`
   returns in memory; the Rust theorems start from the bytes of
@@ -942,7 +947,8 @@ theorems. This section has the detail of what each trusted part does.
   writing (a load with cedarx's `PolicySet::from_bytes`), and the messages it
   formats from the kernel's error codes. Not proved: that the Rust kernel
   returns bytes on every input where the Lean compiler does (the refinements
-  are partial), and the termination of the recursive kernel functions that
+  are partial; the converse is proved for `--schema` only,
+  [`CEDARC_RUST.md`](CEDARC_RUST.md) §3), and the termination of the recursive kernel functions that
   Verus does not check ([`CEDARC_RUST.md`](CEDARC_RUST.md) §5). The
   differential tests of `cedarx-integration/tests` (`backend_diff`, `cli_diff`) compare the two compilers on the 55
   cases of §6.
@@ -988,11 +994,11 @@ script (about 13 minutes with the Lake caches in place) and change with the sour
 | the executables the Rust tests run | `lake build tests cedarc cedarc-dump cedarx-spec cedarz-spec cedarx-proto-check cedarx-schema-check cedarx-template-check` | 731 jobs |
 | the Lean tests | `cd spec && lake exe tests` | 671 of 671 pass |
 | the Aeneas translations are current | `scripts/extract.sh` in `cedar-common/verif`, `cedarx/verif`, `cedarz/verif` and `cedarc/verif`, then a diff against the checked-in files | no difference |
-| the extension parsers against Cedar's (`cedar-common-kernel`) | `cd cedar-common/verif && lake build` | 3704 jobs |
-| the Rust kernel against the Lean spec | `cd cedarx/verif && lake build` | 4369 jobs |
-| the symbolic VM kernel against `CedarzSpec` | `cd cedarz/verif && lake build` | 4448 jobs |
-| the Rust `cedarc` kernel against the Lean `cedarc` | `cd cedarc/verif && lake build` | 4279 jobs |
-| no `sorry`, `admit`, `native_decide` or `axiom` | a search of the sources of the Lean packages, comments excluded | none, in 388 Lean files |
+| the extension parsers against Cedar's (`cedar-common-kernel`) | `cd cedar-common/verif && lake build` | 3714 jobs |
+| the Rust kernel against the Lean spec | `cd cedarx/verif && lake build` | 4459 jobs |
+| the symbolic VM kernel against `CedarzSpec` | `cd cedarz/verif && lake build` | 4486 jobs |
+| the Rust `cedarc` kernel against the Lean `cedarc` | `cd cedarc/verif && lake build` | 4353 jobs |
+| no `sorry`, `admit`, `native_decide` or `axiom` | a search of the sources of the Lean packages, comments excluded | none, in 468 Lean files |
 | Verus on the shared parsers, and their Rust tests | `cedar-common/kernel/verus/verify.sh`, `cargo test --release` in `cedar-common/kernel/` | 73 verified, 0 errors; tests pass |
 | Verus on the cedarx kernel | `cedarx/kernel/verus/verify.sh` | 762 verified (794 with the `turbo` feature), 0 errors |
 | Verus on the cedarz kernel, and its argument checks (`symbolic-vm-design.md` §12.3) | `cedarz/kernel/verus/verify.sh`, `cedarz/kernel/scripts/check.sh` | 305 verified, 0 errors |
@@ -1209,9 +1215,12 @@ data, and of their ancestor runs, are keys of UIDs. `decode_schema_correct`
 does not state `OrderR`, although `rd_word_list_enc` (`SchemaDecode.lean`)
 proves the order table the decoder reads is `actionOrder cs.acts`.
 
-**Completeness of the decoders and packers (G12).** Each theorem concludes
-`∃ x, r = .Ok x ∧ P x`, so it excludes the `Err` exits as well as panics and
-non-termination (Aeneas `spec` is total).
+**Completeness of the decoders and packers (G12).** Each theorem concludes that the kernel
+function returns `Ok`, in the form `∃ x, r = .Ok x ∧ P x` or as a `WP.spec` statement, so it
+excludes the `Err` exits as well as panics and non-termination (Aeneas `spec` is total). The
+exceptions are `build_index_complete`, `key_index_spec`, `closure_complete` and `search_spec`,
+whose conclusions also allow `Err TooLarge`; `build_index_complete` and `key_index_spec` allow it
+only if a named size limit is exceeded.
 
 - `decode_schema_enc_complete` (`SchemaDecode.lean`) and `decode_schema_complete`
   (`CheckedEndToEnd.lean`). Valid input: the exact bytes that
@@ -1244,26 +1253,195 @@ non-termination (Aeneas `spec` is total).
   `seg < 4` and `buf.length + 5 + |s|` (respectively `9 + |ty| + |eid|`) at most
   `SEG_MAX`, they return `Ok a` with the address and bytes of `pack_str_ok` and
   `pack_uid_ok`.
+- `decimal_parse_total`, `ip_total`, `datetime_parse_total`, `duration_parse_total`
+  (`cedar-common/verif/CommonProofs`: `Total`, `IpTotal`, `DatetimeTotal`, `DurTotal`): for
+  every `b`, `o`, `q` with `o ≤ q ≤ b.length` the kernel parser returns `ok`, whether or not the string is
+  accepted. Each is a `WP.spec` statement over the translated code: the slice bounds hold, no integer
+  operation overflows and every loop terminates. `decimal_parse_complete`, `ip_complete`,
+  `datetime_parse_complete`, `duration_parse_complete` (`Complete.lean`) follow from them and
+  from the `*_rel` theorems, which relate every `ok w` to Cedar's result, `none` included: if
+  Cedar's parser returns a value on the string whose bytes are `b[o..q]`, the kernel's returns
+  `ok (some w)` and `w` is that value (for `ip_complete`, `absIp w = absIP n`). `ext_complete`
+  (`ProtoExpr.lean`) is the same statement for `proto::parse_decimal`, `parse_ip`, `parse_datetime`
+  and `parse_duration`, the converse of `ExtAgree`. The only hypothesis is the range
+  `o ≤ q ≤ b.length`, the `requires` of the kernel parsers.
+- `verify_complete` (`HeightsComplete.lean`): `prog::verify ops lits` returns `Ok` when `ops` has a
+  consistent partial height assignment `H : Nat → Option Nat`. The assignment is partial because the
+  assembler emits `jmp End` after code that ends in `halt`, which `verify` does not visit and
+  whose target can be the program length. `verify_accepts` (`HeightsVerify.lean`): `verify` accepts
+  Rust instructions that pair (`OpRel`) with a list of `Instr` that has heights from 0, every
+  successor in range and no fall-through at the end, when there are fewer than `NO_HEIGHT`
+  instructions. `decisionCode_assembled`, `fullCode_assembled`, `decisionCodeOf_assembled` and
+  `fullCodeOf_assembled` (`HeightsFinal.lean`) state that the instructions of `compileProg`'s
+  programs (`resolveHints` of the assembled code) have those heights and successors. The
+  proofs follow the assembler (`HeightsBlk`, `HeightsCompile`, `HeightsAsm`, `HeightsGen`,
+  `HeightsReloc`) with the judgments `Cht c k z` (the code `c` enters at height `k` and falls out
+  at `z`) and `Nf c` (`c` never falls through). The hypothesis is `CodeAr`: every call of an
+  extension function in the code, other than in dead code, has as many arguments as its opcode
+  pops. `compileAtL` emits the call whatever the number of arguments, and a call with the wrong
+  number changes the height, so two arms of a branch could join at different heights. The link from
+  the typings to `CodeAr` is not proved.
+- `decode_program_complete` (`DecodeProgComplete.lean`) and `decode_policy_set_complete`
+  (`ArtifactComplete.lean`). Valid input: for the first, the bytes of `encodeProgram` of a compiled
+  program `c`; for the second, the bytes of `compileArtifact ps schema kind md`, that is, an
+  artifact of static policies without templates. Conclusion: `decode_program` returns
+  `Ok (rp, q)` with `q` the end of the program; `decode_policy_set` returns `Ok`. Hypotheses:
+  a 64-bit platform; for `decode_program_complete`, that every literal instruction of `c` names a
+  literal of its kind (`LitKind`), that `c` has consistent heights (`Closed`, `Hw`), that the
+  `jmpact` tables are in the order the decoder checks (assumed when the literal bytes number at
+  most `2^30`), and that the input has at most `2^30` bytes; for `decode_policy_set_complete`, that
+  the section ids of the metadata `md` are strictly increasing (`Incr 0 md.sections`) and that the
+  input has at most `2^30` bytes. The bound `2^30` is `SEG_MAX`: the kernel returns `LitsTooLarge`
+  when the arena exceeds it, and every byte of the arena is a byte of the input. It also bounds
+  the number of instructions below `NO_HEIGHT`, so `verify_accepts` needs no separate
+  hypothesis. In `decode_policy_set_complete` the program hypotheses are proved for the output of
+  the compiler: `decisionProg_heights` and `fullProg_heights` (`HeightsDischarge.lean`) give the
+  heights from the success of `typePolicies`, with `CodeAr` of the code built from the typing
+  proved in `HeightsArity.lean` and `HeightsArityCode.lean` (`typeOfCall_arity`, `arityOk_merge`,
+  `car_decisionTree`), `LitKind` follows from `assembleProg_litKind`, and the order of the
+  `jmpact` tables from `sortOK_of_assembled` (`JmpActAsm.lean`). The proof of
+  `decode_program_complete` uses one completeness theorem for each reader of `DecodeComplete.lean`
+  (`rd_count_complete`, `rd_str_complete`, `rd_chain_complete`, `rd_table_complete`,
+  `scan_lits_complete`, `decode_instr_complete`, `decode_instrs_loop_complete`), and the outer
+  readers of `ArtifactComplete.lean` (`rd_sections_loop_complete`, `rd_policies_loop_complete`,
+  `rd_prog_complete`, `decode_gen_complete`). `rd_chain_complete` needs a chain that is not empty,
+  since `rd_chain` returns `EmptyChain` on zero attributes; an instruction `hasAttrs` always has
+  a name. `encodePolicySet` does not check the order of the section ids of the metadata and the
+  decoder rejects a section id that is not above the last, so `Incr 0 md.sections` is a
+  hypothesis.
+- `compile_relink_total` (`TotalRelinkNameEnc.lean`). Valid input: `art` and `cesc` hold the bytes
+  `art'` and `cesc'`, `a` and `rm` are the Rust links and removed ids related to the Lean `A` and
+  `R`, and `H` is the function that computes the digest. If `compileRelink H art' cesc' A R`
+  returns `b`, `b.size ≤ Usize.max`, and the digest input that `relinkStage1` builds has at most
+  `Usize.max` bytes (`hdisz`), then `compile_relink_1` returns `ok (.Ok (sp, rows, di))`, and for
+  every digest `d` that is `H` of `di`, `compile_relink_2 sp rows d` returns `ok (.Ok r)` with `r`
+  the bytes `b`. The relink is split in two functions because the digest is computed between them.
+  `hdisz` is a hypothesis because the digest input repeats the id of a template once per row that
+  uses it, so a template with a long id and many rows has a digest input much larger than `b`. The
+  chain is `compile_relink_total_of_bound` (it takes the bound on the action keys of the schema),
+  `compile_relink_total_of_decode` (it takes that `decode_schema` returns), `compile_relink_1_tot`
+  and `compile_relink_2_tot`. The bound on the action keys follows from the input size
+  (`decodeSchema_acts_bound`), that `decode_schema` returns is `decode_schema_tot`, and the sum
+  of the old and added rows is bounded by the size of the result (`new_rows_loop0_ex`,
+  `encodeRawLinks_rows_le`), so none is a hypothesis of `compile_relink_total`.
+- The totality of single functions below `compileArtifactH` (`cedarc/verif/KernelProofs`, the files
+  of `TotalClone.lean` to `TotalCaps.lean` named in §3). Each statement has the form "if the Lean
+  counterpart returns bytes, the kernel function returns `ok`", or "the kernel function returns
+  `ok`" under a bound on the lengths of its arguments. `clone_loop_total` takes two other
+  hypotheses: the element clone returns each element unchanged, and the loop satisfies its
+  unfolding equation. The bounds are: the Lean
+  writer returns `y` with `y.size ≤ Usize.max` (`encode_program_total`, `encode_instr_total`,
+  `encode_policies_total`, the writers of links and of link types); every escaped name fits in a
+  `Vec` (`enc_names_total`, `enc_sigs_total`); the sum of the lengths of two vectors that a
+  function appends fits (`append_sections_total`, `append_reads_spec`, `caps_union_spec`); the
+  arena fits (`seed_lits_total`, `to_packed_prog_total`); the instruction list is shorter than
+  `Usize.max` (`prefix_counts_spec`, `drop_nop_jumps_spec`); and the key of every uid literal fits
+  (`UidKeysOk` in `sort_tbl_spec` and `canon_tbl_spec`). The bound on the instruction list is not
+  a consequence of the output size, since `drop_nop_jumps` removes instructions from the output.
+  We do not prove that `UidKeysOk` follows from the arena bound.
+- The value layer of the protobuf loader (`ProtoStrict.lean`, `ProtoStrictWire.lean`,
+  `ProtoStrictName.lean`, `ProtoStrictUid.lean`, `ProtoStrictValue.lean`, `ProtoStrictExt.lean`,
+  `ProtoStrictExtApp.lean`, `ProtoStrictRec.lean`, `ProtoStrictVal.lean`). Each file defines Lean
+  functions that return `none` where the Rust function returns `Err`, in the order of `proto.rs`,
+  and proves that the Rust function, as translated by Aeneas, returns `ok (.Ok _)` with the same
+  positions and values wherever the Lean function returns `some`. We call these functions the
+  model of the fragment. The model accepts a message in which each singular field occurs at most
+  once, the wire types 0, 1, 2 and 5, lengths below `2^31` that lie inside the message, valid
+  UTF-8, a boolean that is 0 or 1, an expression that is a literal or a call of `decimal`, `ip`,
+  `datetime`, `duration` or `offset` whose argument parses, a set, a record whose keys are all
+  different as bytes, and nesting below `MAX_NEST` = 128. The theorems: `varint_complete`,
+  `tag_complete`, `len_complete`, `sub_complete`, `string_complete`, `skip_complete` (the
+  readers of `ProtoStrictWire.lean`); `name_into_complete` and `uid_parts_complete` (an escaped
+  type name and a UID); `uid_key_complete` (the key bytes `[u32 len][type][u32 len][id]` appended
+  to a key buffer); `literal_complete` and `lit_str_complete`; `is_word_iff` and
+  `ext_fn_complete` (the five extension function names, and nothing else); `ext_both_complete`
+  (`ext_arg` and `ext_app`, for every depth); `insert_field_complete` (a record field inserted
+  into a strictly sorted list with a key not in it); `value_complete`, `set_value_complete`,
+  `record_value_complete`, `map_entry_complete`, and `val_both_complete`, which states the four
+  for every depth of at most 128. Hypotheses: the ranges satisfy `s ≤ e ≤ b.length`;
+  `4 * b.length + 2 ≤ Usize.max` for `val_both_complete` (`2 * b.length + 2` for the layers that
+  do not call `literal`), because `Vec::push` and `extend_from_slice` fail at `Usize.max` in the
+  Aeneas model; the loader rejects inputs of `2^32` bytes or more and `4 * 2^32 + 2 < 2^64`. The
+  model does not track the decoded values, and no hypothesis constrains the content of a message.
+  The agreement of the loader's result with `Cedarx.Proto.entities` is not part of these
+  theorems; `load_entities_correct` relates every `Ok` result to it.
+- The index builder (`IndexItems.lean`, `IndexFirst.lean`, `IndexSort.lean`, `IndexDedup.lean`,
+  `IndexClosure.lean`, `IndexFlat.lean`). Each loop is a `WP.spec` statement, so each also shows that
+  the loop returns `ok`. With `KeysOK ks` (the items lie inside the buffer, have at least 8 bytes, and
+  their fingerprints are stored): `item_cmp_eq_one` (`item_cmp` is 1 exactly when the key bytes are
+  equal), `item_cmp_total_preorder`, `item_cmp_check` (on the keys of entries `i` and `j` of an
+  index with `IxOK`, `item_cmp` is 0, 1 or 2 as `i < j`, `i = j` or `j < i`), `item_hash_spec`
+  and `item_hash_eq` (`item_hash` is a function of the key bytes), `first_items_spec` (`first[t]` is
+  the least item that has the bytes of item `t`; `probe_spec` is the invariant of the probe),
+  `merge_sort_spec_key`, `merge_sort_spec_num` and `sort_run_spec` (a sorted permutation), and
+  `dedup_spec` (`rep` lists one item per distinct key, strictly increasing by key, `ent[i]` is
+  `rep[i]` if it is an entity and `NONE` otherwise, and `item_id[t]` is the position of `first[t]`
+  in `rep`; the entity keys are pairwise distinct, since two entities with one key are the
+  rejection `DuplicateEntity`). `search_spec` shows that the ancestor search marks exactly
+  the ids of `Reach i`, the ids reached from the parents of the entity of id `i` through the
+  parents of the entities reached, without repetition. `closure_complete` shows that `closure`
+  returns `Err TooLarge` or `Ok`, that `Err TooLarge` implies that some state of the loop holds
+  more than `u32::MAX` ancestor ids (`CBig`), and that the run of ancestors of id `i` is the
+  strictly increasing list of `Reach i`. `flat_keys_complete` shows that `flat_keys` accepts offsets that
+  delimit keys of at least 8 bytes in order inside the buffer, and gives `KeysOK`.
+  `first_items_spec`, `search_spec` and `closure_complete` assume a 64-bit platform, since the code
+  adds and pushes in `usize`.
+- The composition for `build_index` (`IndexKeyIndex.lean`, `IndexCheck.lean`, `IndexChecks.lean`,
+  `IndexBuildComplete.lean`, `IndexClosureFit.lean`, `IndexAncSum.lean`). `key_index_spec` states
+  that `key_index` returns an index whose fields are listed by `rep` and `ent`, or `Err TooLarge`
+  when the key bytes of the entries exceed `u32::MAX`. `check_complete` states that
+  `SortedIndex.check` returns `true` on an index that satisfies `IxOK`, and
+  `check_ents_complete`, `check_ids_complete` and `check_parents_complete` that the three checks
+  return `true` on the rows that `check_ents_true` and `check_parents_true` extract.
+  `ixOK_of_parts` states that the index assembled from `key_index`, `dedup` and `closure`
+  satisfies `IxOK`. `build_index_complete` states that, for a `KEntities` `fe` with
+  `KRel fe es ds addrs us`, `us.Nodup`, `ValidOff fe.buf fe.off (fe.off.length - 1)`,
+  `fe.pst.length = fe.attrs.length + 1` and `fe.tags.length = fe.attrs.length`, on a 64-bit
+  platform, `build_index fe` does not panic and returns `Ok ix`, or returns `Err TooLarge` with at
+  least one of: `2^32 - 2` or more items, a buffer over `2^32 - 1` bytes, or `¬ ClosureFits fe`
+  (the closure needs more than `u32::MAX` ancestor ids). With `build_index_sem` (`IndexBuild.lean`)
+  an `Ok ix` satisfies `IxOK` and `IndexSem`. `build_index_complete_sized` removes the third
+  alternative on `es.Transitive`: with at most `2^32 - 1` bytes in the buffer, fewer than
+  `2^32 - 2` items, and `∑ k, |ds[k].ancestors| ≤ 2^32 - 1`, `build_index fe = ok (.Ok ix)`
+  (`reach_sum_le`, `closureFits_of_ancestors`, `build_index_complete_fits`). The hypotheses
+  `us.Nodup`, `ValidOff`, and the two length equalities are not consequences of `KRel`:
+  `KRel` allows `us[k] = us[k']` for `k ≠ k'`, constrains the offsets of items that are keys of
+  entities or parents and not those of other items, and reads `pst` and `tags` through `getD`.
+  An input that violates one of them is rejected on purpose (`DuplicateEntity`, `ShortKey` or
+  `Invalid`, `check_parents` and `check_ents`). The end-to-end theorems of §3.1 take a
+  successful `build_index` as a hypothesis; they do not use `build_index_complete`.
 
-**Completeness not proved.** `decode_policy_set`: the program check
-`prog::verify` rejects a program whose stack height is negative, at least
-`NO_HEIGHT`, or different where two jumps meet. The compiler is not proved to
-produce consistent heights (`CedarcSpec/Exec/IR.lean` and `Compiler.lean` have no
-height typing; `Heights.lean` proves only that `verify` accepting implies
-`WfP`). The syntactic parts of the decoder (header, sections, policy table, kind,
-`rd_links_at`) have no blocker of their own. The protobuf loader: the four
-extension parsers are proved equal to Cedar's whenever they return (G18), and
-that they return is checked by Verus only, so that the loader returns a store
-for every entity file Cedar accepts is not proved in Lean. `build_index`: the first missing lemma is the
-one for `first_items` (`build_index.rs:243`): the repo has no lemma that
-`item_cmp` equal to 1 coincides with equal key bytes, that `item_hash` is a
-function of the key bytes, or an invariant for the linear probing of the hash
-table. The sorts have only a length `ensures` in Verus, with no sorted
-permutation lemma; `item_cmp` is not shown to be a total preorder with
-`SortedIndex.check`'s order (fingerprint, length, words); `dedup`'s position
-and id bijection and the ancestor set found by `closure` are not stated.
-`IndexBuild.lean` proves soundness only (`build_index_ok`, `build_index_sem`). A completeness
-theorem for `build_index` needs all the lemmas above together; no single one of them is the obstacle.
+**Completeness not proved.**
+
+- `decode_policy_set` on the bytes of `compileArtifactH` for an artifact with templates: the
+  readers of the templates, rows, forbids and links sections (`rd_templates`, `rd_rows`,
+  `rd_forbids`, `rd_links`) are not proved to return `Ok`. We do not prove it for bytes that
+  `compileArtifact` does not write, or for an artifact over `2^30` bytes. The instantiation of
+  `LitKind` and of the heights for the packed program of `compileProg` is given for `compileArtifact`
+  by `pathOK_heights` and `assembleProg_litKind`, and for the programs of templates by
+  `templateBlock_heights`; it is not composed into a theorem about `decode_policy_set`.
+- The entity layer of the protobuf loader: `entity_loop`, `entities` and `load_entities`. They end
+  with two calls of `pack_record_in` on the attributes and the tags, which return `Err (PackError _)`
+  when the packed record is deeper than `MAX_DEPTH` (256) or the segment exceeds `SEG_MAX` (`2^30`).
+  The model of the value layer does not track the decoded value, so it carries no bound on either.
+  No Lean statement bounds the depth or the packed length of the output of `pack_record_in`, or
+  states `load_entities` with the two limits as an `Err (Pack _ _)` alternative. That `load_entities` accepts every entity file that Cedar's decoder
+  accepts is false: the header of `proto.rs` lists inputs it rejects by design (a singular field
+  that appears twice, an expression that is not a value, the wire types 3, 4, 6 and 7, a length
+  of `2^31` or more, nesting beyond `MAX_NEST` = 128, an `offset` that overflows, a duplicate
+  attribute name, a namespaced extension function name).
+- That the loader produces a `KEntities` that satisfies `ValidOff`, the two length equalities, and
+  `KRel` (the hypotheses of `build_index_complete`).
+- `build_index` returning `TooLarge` when a limit of `build_index_complete_sized` is exceeded.
+- `compileArtifactH` in the kernel of `cedarc`: the functions named in §3 are proved total one by
+  one. Not covered: `encode_metadata`, `encode_set_body`, `encode_policy_set`, `with_section`,
+  `links_digest_input`; `compile_artifact_h_1` and `_2`; the link-type and template functions
+  (`link_types_entries_with`, `template_infos`, `slot_candidates`, `fresh_eid`, `valid_uids`,
+  `candidate_envs`) and the typing pass they call (`check_entities`, `type_in`, `root_types`);
+  the expression compiler (`compile_expr_acc`) and the assembler recursion (`asm_*`);
+  `steps.rs`, the tree functions, `normalize`, `restrict`, `simplify`, `structure`, `walk`,
+  `comb*` and `type_policies`. The theorem that derives `UidKeysOk` and the arena bound from the
+  size of the output is not proved either.
 
 **Agreement, tested.**
 
