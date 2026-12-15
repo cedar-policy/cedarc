@@ -167,17 +167,10 @@ conform to the schema the policies were compiled for and are canonical.
   `rust_cedarc_schema`, `rust_cedarc_relink`, `cedarc/verif`). Both `cedarc` executables use
   SHA-256 as the hash (the `sha2` crate and `spec/Cli/Sha256.lean`), so the Rust `cedarc` writes
   the bytes the Lean `cedarc` writes, and the theorems above hold of them. We test, and do not
-  prove, that the two SHA-256 implementations compute the same function. We prove the converse
-  for `--schema`: if `tablesOf` followed by `compileSchemaArtifact` returns bytes, then `tables_of`
-  and `compile_schema_artifact` return those bytes, provided they fit in a `Vec` and the schema
-  has at most `Usize.max` environments (`rust_cedarc_schema_total`, `rust_tables_of_total`). We
-  prove the converse for `--relink` under two size bounds, on inputs related by `RBytes`, `RLink`
-  and `RStr`: if `compileRelink` returns bytes `b`, `b.size ≤ Usize.max` and the digest input has
-  at most `Usize.max` bytes, then `compile_relink_1` returns `ok (.Ok (sp, rows, di))`, and for
-  every digest `d` that is `H` of `di`, `compile_relink_2` returns `ok (.Ok r)` with `r` related to
-  `b` (`compile_relink_total`). We do
-  not prove that `cedarc-kernel` returns bytes where `compileArtifactH` (`--full`, `--decision`,
-  `--trusted-cesc`) does.
+  prove, that the two SHA-256 implementations compute the same function. On related inputs and under
+  size bounds, we also prove the converse for `--schema` and `--relink`: when the Lean function
+  returns bytes, so does the kernel (`rust_cedarc_schema_total`, `compile_relink_total`). We do
+  not prove it for `--full`, `--decision` and `--trusted-cesc`.
 - The symbolic VM is sound: on every concrete input consistent with the partial one, some leaf's
   guard holds, and the outcome of every leaf whose guard holds is the program's outcome
   (`Cedarz.Thm.runSym_sound`, `spec/CedarzSpec/Thm/Sound.lean`).
@@ -189,59 +182,20 @@ conform to the schema the policies were compiled for and are canonical.
   `cedarz/src/input.rs` builds the partial input, `leaf_decision` and `eval.rs` read the leaves,
   and the index `FastIndex` meets its specification by an argument that is not mechanized.
 
-**Completeness.** The theorems above are partial: they say nothing when a decoder or the kernel
-rejects its input. We prove the following converses (`GUARANTEES.md` §3 lists their hypotheses).
-
-- `decode_schema` returns `Ok` on the bytes of the compiled schema (`decode_schema_complete`,
-  `decode_schema_enc_complete`), and the packers return `Ok` on canonical values within the size
-  limits (`pack_value_complete`, `pack_record_complete`).
-- The four extension parsers of `cedar-common-kernel` return `ok` on every input in range
-  (`decimal_parse_total`, `ip_total`, `datetime_parse_total`, `duration_parse_total`), and return
-  Cedar's value wherever Cedar's parser returns one (`decimal_parse_complete`, `ip_complete`,
-  `datetime_parse_complete`, `duration_parse_complete`). `ext_complete` states the second for the
-  wrappers of the protobuf loader.
-- The programs that the compiler assembles have a consistent stack height at each reachable
-  instruction, and `prog::verify` accepts Rust instructions that pair with them
-  (`decisionCode_assembled`, `fullCode_assembled`, `verify_accepts`). We prove that the typing
-  pass establishes the arity condition `CodeAr` that these theorems take (`typeOfCall_arity`,
-  `decisionProg_heights`, `fullProg_heights`).
-- `decode_policy_set` returns `Ok` on the bytes of `compileArtifact`, an artifact of static
-  policies without templates (`decode_policy_set_complete`). The hypotheses are a 64-bit
-  platform, strictly increasing section ids in the metadata, and an input of at most `2^30` bytes.
-- `build_index` returns an index, or `TooLarge`, and `TooLarge` only if the item count, the buffer
-  or the number of ancestor ids is over its `u32` limit (`build_index_complete`). On a 64-bit
-  platform (A4) and for closed entities (`es.Transitive`), when the buffer has at most `2^32 - 1`
-  bytes, there are fewer than `2^32 - 2` items and the entities have at most `2^32 - 1` ancestors
-  in all, it returns an index (`build_index_complete_sized`). The hypotheses on the
-  kernel's entity buffer (`KRel`, distinct keys, `ValidOff`, the lengths of `pst` and `tags`) are
-  in `GUARANTEES.md` §3.
-- The value layer of the protobuf loader returns `Ok` on every range of bytes that a Lean model of
-  the fragment it decodes accepts (`val_both_complete`), when `4 * b.length + 2 ≤ Usize.max`. The
-  model does not track the decoded values.
-- Lemmas for functions below `compileArtifactH` state that a kernel function returns `ok`. For the
-  clone loops (`clone_loop_total`) the lemma takes no size bound; it assumes that the element
-  clone returns each element unchanged and that the loop satisfies its unfolding equation. For the byte
-  writers of the artifact and the translation of the arena and of the program (`encode_program_total`,
-  `to_packed_prog_total`) it holds when the Lean counterpart returns, under size bounds. For
-  `canon_tbl_spec` and `drop_nop_jumps_spec` it holds under a bound on a length and does not
-  mention a Lean result. These lemmas state totality of single functions. They do not state that
-  `compileArtifactH` is total.
+**Completeness.** The theorems above say nothing when a decoder or a kernel rejects its input.
+We prove the converse, under size bounds and the hypotheses of `GUARANTEES.md` §3, for the decoder
+of the compiled schema, the packers, the four extension parsers, `decode_policy_set` on artifacts
+without templates, `build_index`, and the value layer of the protobuf loader.
 
 **Not proved.** We do not prove the following; the theorems take it as a hypothesis or do not
 cover it.
 
 - What the main crates (`cedarx/src`, `cedarz/src`) do around the kernel calls. The theorems take
   it as hypotheses: the `MainCrate*` structures, `LoadProg`, the partial input of cedarz.
-- The completeness of `decode_policy_set` on the bytes of `compileArtifactH` for an artifact with
-  templates (the readers of the templates, rows, forbids and links sections), and on bytes that
-  the encoder does not write.
-- The completeness of `proto::entity_loop`, `entities` and `load_entities`. The model of the value
-  layer does not include the depth and size limits of `pack_record_in`, which `entity_loop` calls,
-  and we do not prove that `pack_record_in` returns without a panic on every argument. We do not
-  prove that the loader produces an entity buffer that satisfies the hypotheses of
-  `build_index_complete`.
-- That `cedarc-kernel` returns bytes on every set the Lean compiler accepts, for `--full`,
-  `--decision` and `--trusted-cesc`: `compileArtifactH` is not proved total.
+- The completeness of `decode_policy_set` on artifacts with templates, and of the entity layer of
+  the protobuf loader (`GUARANTEES.md` G12).
+- That `cedarc-kernel` returns bytes whenever `compileArtifactH` does (`--full`, `--decision`,
+  `--trusted-cesc`).
 - What the Rust `cedarc` does around its kernel: the decoding with cedar-policy, the conversion
   into the kernel's types, the SHA-256 and the limits check.
 - The protobuf decoding of the Lean `cedarc` executable, and the artifact reader of the
