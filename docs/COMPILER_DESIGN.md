@@ -1358,7 +1358,8 @@ instruction semantics `InstrSem`, the paths against Cedar through
 compose them are in [`DESIGN.md`](DESIGN.md) §3. Where a theorem is about a request, the request
 and the entities conform to an environment of the schema
 ([`DESIGN.md` Definition 9](DESIGN.md#def-conform)), and where it needs it they are also canonical
-([`DESIGN.md` Definition 10](DESIGN.md#def-canonical), `InputsCanonical`).
+([`DESIGN.md` Definition 10](DESIGN.md#def-canonical), `InputsCanonical`). The checked end-to-end
+theorems of cedarx prove canonicity ([`DESIGN.md`](DESIGN.md) §3.4).
 
 ### 11.1 The merged typing
 

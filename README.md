@@ -125,7 +125,9 @@ request environments, that is, of one of the (principal type, action, resource t
 schema allows ([`docs/DESIGN.md` Definition 9](docs/DESIGN.md#def-conform)). We say that they
 are *canonical* (`InputsCanonical`) if the sets and maps of the context, the attributes, the tags
 and the entity map are sorted and duplicate-free, as Cedar's `Set.make` and `Map.make` build them
-([Definition 10](docs/DESIGN.md#def-canonical)). We say that the entities are *closed*
+([Definition 10](docs/DESIGN.md#def-canonical)). The `_packed` theorems of the checked path
+(`end_to_end_checked_packed` and others) prove it from the packed request and entities; the other
+theorems assume it. We say that the entities are *closed*
 (`es.Transitive`) if the ancestors of an ancestor of an entity are ancestors of that entity
 ([Definition 11](docs/DESIGN.md#def-closed)).
 

@@ -16,6 +16,7 @@
 
 import KernelProofs.ProtoExpr
 import CedarxProto.Thm.Sort
+import CedarcSpec.Thm.Compiler.EraseOps
 
 /-!
 # Sets and records in the protobuf loader
@@ -233,6 +234,7 @@ theorem insert_field_ok {fs fs' : alloc.vec.Vec Fld} {kv : Fld}
 
 open Cedar.Spec (Value Attr)
 open KernelProofs.Pack
+open Cedarx.Packed (Canonical CanonicalList_iff CanonicalFields_iff)
 
 theorem eraseList_eq : ∀ (vs : List Value), Cedarx.InstrSem.eraseList vs = vs.map Cedarx.InstrSem.erase
   | [] => rfl
@@ -245,7 +247,7 @@ theorem eraseFields_eq : ∀ (kvs : List (Attr × Value)),
 
 /-- A Cedar value and the kernel value that stands for its erasure. -/
 def VRel (v : Value) (pv : pack.PValue) : Prop :=
-  VR (Cedarx.InstrSem.erase v) pv ∧ Cedarx.Packed.RecSorted v
+  VR (Cedarx.InstrSem.erase v) pv ∧ Cedarx.Packed.RecSorted v ∧ Canonical v
 
 /-- A record field and the kernel field that stands for it. -/
 def FRel (kv : Attr × Value) (f : Fld) : Prop := kb f.1 = utf8 kv.1 ∧ VRel kv.2 f.2
@@ -277,14 +279,23 @@ theorem vr_set {ls : List Value} {es : alloc.vec.Vec pack.PValue} (h : List.Fora
   have hrs : ∀ y ∈ ls, Cedarx.Packed.RecSorted y := by
     intro y hy
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hy
-    exact (List.Forall₂.get h hi (by rw [← h.length_eq]; exact hi)).2
-  refine ⟨?_, ?_⟩
-  swap
+    exact (List.Forall₂.get h hi (by rw [← h.length_eq]; exact hi)).2.1
+  have hcn : ∀ y ∈ ls, Canonical y := by
+    intro y hy
+    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hy
+    exact (List.Forall₂.get h hi (by rw [← h.length_eq]; exact hi)).2.2
+  refine ⟨?_, ?_, ?_⟩
+  rotate_left
   · generalize hS : Cedar.Data.setOfArray ls.toArray = S at hmem0
     obtain ⟨L⟩ := S
     rw [Cedarx.Packed.RecSorted, recSortedList_iff]
     intro x hx
     exact hrs x ((hmem0 x).mp hx)
+  · have hwf := Cedarx.Proto.Thm.setOfArray_wf_value ls.toArray
+    generalize hS : Cedar.Data.setOfArray ls.toArray = S at hmem0 hwf
+    obtain ⟨L⟩ := S
+    simp only [Canonical]
+    exact ⟨hwf, CanonicalList_iff.mpr fun x hx => hcn x ((hmem0 x).mp hx)⟩
   generalize hS : Cedar.Data.setOfArray ls.toArray = S
   obtain ⟨L⟩ := S
   rw [Cedarx.InstrSem.erase]
@@ -316,12 +327,17 @@ theorem vr_record {items : Array (Attr × Value)} {ls : List (Attr × Value)}
   rw [Cedarx.Proto.Thm.mapOfArray_of_perm (String.strictLT.asymmetric) (fun a b h1 h2 => by
       by_contra hne; rcases String.strictLT.connected a b hne with h | h <;> contradiction)
     String.strictLT.transitive items ls hp hs]
-  refine ⟨?_, ?_⟩
-  swap
+  refine ⟨?_, ?_, ?_⟩
+  rotate_left
   · rw [Cedarx.Packed.RecSorted, recSortedFields_iff]
     refine ⟨sortedBy_of_pairwise hs, fun kv hkv => ?_⟩
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hkv
-    exact (List.Forall₂.get h hi (by rw [← h.length_eq]; exact hi)).2.2
+    exact (List.Forall₂.get h hi (by rw [← h.length_eq]; exact hi)).2.2.1
+  · simp only [Canonical]
+    refine ⟨Cedar.Data.Map.wf_iff_sorted.mpr (sortedBy_of_pairwise hs), CanonicalFields_iff.mpr ?_⟩
+    intro kv hkv
+    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hkv
+    exact (List.Forall₂.get h hi (by rw [← h.length_eq]; exact hi)).2.2.2
   rw [Cedarx.InstrSem.erase, eraseFields_eq]
   refine VR.record _ fs (by simp [h.length_eq]) (fun i h1 h2 => ?_) (fun i h1 h2 => ?_)
   · have := (List.Forall₂.get h (by simpa using h2) h1).1

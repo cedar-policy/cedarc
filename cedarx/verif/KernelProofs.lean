@@ -58,6 +58,8 @@ import KernelProofs.DecodeInstr
 import KernelProofs.Decode
 import KernelProofs.Pack
 import KernelProofs.PackComplete
+import KernelProofs.PackExists
+import KernelProofs.StoreExists
 import KernelProofs.Authz
 import KernelProofs.Index
 import KernelProofs.JmpAct

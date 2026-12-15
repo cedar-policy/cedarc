@@ -567,6 +567,8 @@ structure BInv (bd : proto.Builder) (xs : List Cedarx.Proto.Entity)
   args : List.Forall₂ EntArgs items (xs.map edata)
   atr : bd.attrs.val = addrs.map (·.1)
   tgs : bd.tags.val = addrs.map (·.2)
+  canon : ∀ x ∈ xs, Cedarx.Packed.Canonical (.record (Cedar.Data.mapOfArray x.attrs)) ∧
+    Cedarx.Packed.Canonical (.record (Cedar.Data.mapOfArray x.tags))
 
 theorem packStore_snoc {seg : Std.U32} {buf : alloc.vec.Vec Std.U8} {st : alloc.vec.Vec Std.U32}
     {items bf stf addrs} (h : PackStore seg buf st items bf stf addrs) :
@@ -585,13 +587,18 @@ theorem packStore_length {seg : Std.U32} {buf : alloc.vec.Vec Std.U8} {st : allo
   | nil => rfl
   | cons _ _ _ ih => simp [ih]
 
+theorem canonical_of_fieldsOf {a : Array (String × Value)} {fs : alloc.vec.Vec Fld}
+    (h : FieldsOf a fs) : Cedarx.Packed.Canonical (.record (Cedar.Data.mapOfArray a)) := by
+  obtain ⟨ls, hp, hs, hr⟩ := h
+  exact (vr_record (items := a) hp hs hr).2.2
+
 theorem entArgs_of {it : alloc.vec.Vec Fld × alloc.vec.Vec Fld} {x : Cedarx.Proto.Entity}
     (ha : FieldsOf x.attrs it.1) (ht : FieldsOf x.tags it.2) : EntArgs it (edata x) := by
   obtain ⟨la, hpa, hsa, hra⟩ := ha
   obtain ⟨lt, hpt, hst, hrt⟩ := ht
   have va := vr_record (items := x.attrs) hpa hsa hra
   have vt := vr_record (items := x.tags) hpt hst hrt
-  exact ⟨va.1, Cedarx.Packed.erase_canonical va.2, vt.1, Cedarx.Packed.erase_canonical vt.2⟩
+  exact ⟨va.1, Cedarx.Packed.erase_canonical va.2.1, vt.1, Cedarx.Packed.erase_canonical vt.2.1⟩
 
 theorem bInv_snoc {bd bd' : proto.Builder} {xs : List Cedarx.Proto.Entity} {items addrs}
     {x : Cedarx.Proto.Entity} {attrs' tags' : alloc.vec.Vec Fld} (I : BInv bd xs items addrs)
@@ -606,7 +613,7 @@ theorem bInv_snoc {bd bd' : proto.Builder} {xs : List Cedarx.Proto.Entity} {item
     ∃ ad, BInv bd' (xs ++ [x]) (items ++ [(attrs', tags')]) (addrs ++ [ad]) := by
   obtain ⟨c, hc1, hc2⟩ := hc
   obtain ⟨a1, b1, st1, a2, h1, h2, ha1, ht1⟩ := hpk
-  refine ⟨(a1, a2), ⟨?_, ?_, ?_, packStore_snoc I.pack h1 h2, ?_, ?_, ?_⟩⟩
+  refine ⟨(a1, a2), ⟨?_, ?_, ?_, packStore_snoc I.pack h1 h2, ?_, ?_, ?_, ?_⟩⟩
   · simpa using hk
   · simpa using hp
   · rw [hc1, List.map_append, I.pc, List.map_append, List.map_singleton, List.map_singleton, cnts_snoc,
@@ -616,6 +623,12 @@ theorem bInv_snoc {bd bd' : proto.Builder} {xs : List Cedarx.Proto.Entity} {item
       List.Forall₂.nil)
   · rw [ha1, I.atr]; simp
   · rw [ht1, I.tgs]; simp
+  · intro y hy
+    rcases List.mem_append.mp hy with hy | hy
+    · exact I.canon y hy
+    · rw [List.mem_singleton] at hy
+      subst hy
+      exact ⟨canonical_of_fieldsOf ha, canonical_of_fieldsOf ht⟩
 
 open _root_.Proto in
 /-- The loop of `entities`: the fields of the `Entities` message from `p`. -/
@@ -781,7 +794,7 @@ theorem push_shifted_ok {out v out' : alloc.vec.Vec Std.U32} {i : Std.Usize} {d 
     to the entities of a message `x`; the store segment is packed from the fields of the
     entities of `x`, in order, and the `KEntities` holds their keys, then the keys of their
     parents, and the parent ranges. -/
-theorem load_entities_ok (hx : ExtAgree) {seg : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
+theorem load_entities_ok_canon (hx : ExtAgree) {seg : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
     (h : proto.load_entities b = ok (.Ok (seg, fe))) :
     ∃ x : Cedarx.Proto.Entities, Cedarx.Proto.entities (sBytes b) = .ok x.toEntities ∧
       ∃ items addrs stf,
@@ -792,7 +805,9 @@ theorem load_entities_ok (hx : ExtAgree) {seg : alloc.vec.Vec Std.U8} {fe : buil
           (x.entities.toList.map (·.ancestors.toList)).flatten) ∧
         fe.off.val.map (·.val) = ends 0 (x.entities.toList.map (·.uid) ++
           (x.entities.toList.map (·.ancestors.toList)).flatten) ∧
-        fe.pst.val.map (·.val) = cnts x.entities.size (x.entities.toList.map (·.ancestors.toList)) := by
+        fe.pst.val.map (·.val) = cnts x.entities.size (x.entities.toList.map (·.ancestors.toList)) ∧
+        ∀ e ∈ x.entities.toList, Cedarx.Packed.Canonical (.record (Cedar.Data.mapOfArray e.attrs)) ∧
+          Cedarx.Packed.Canonical (.record (Cedar.Data.mapOfArray e.tags)) := by
   have hbl : b.length = b.val.length := rfl
   have hsz : (sBytes b).size = b.length := sBytes_size b
   unfold proto.load_entities at h
@@ -809,7 +824,7 @@ theorem load_entities_ok (hx : ExtAgree) {seg : alloc.vec.Vec Std.U8} {fe : buil
         alloc.vec.Vec.new Std.U32, alloc.vec.Vec.new Std.U32, alloc.vec.Vec.new Std.U32,
         alloc.vec.Vec.new Std.U8⟩ (default : Cedarx.Proto.Entities).entities.toList [] [] := by
       have hv0 : v.val.map (·.val) = [0] := by rw [hv']; rfl
-      exact ⟨⟨rfl, hv0⟩, ⟨rfl, hv0⟩, hv0, .nil _ _, .nil, rfl, rfl⟩
+      exact ⟨⟨rfl, hv0⟩, ⟨rfl, hv0⟩, hv0, .nil _ _, .nil, rfl, rfl, fun x hx => absurd hx List.not_mem_nil⟩
     obtain ⟨x, hrun, items, addrs, I⟩ := entities_loop_ok b hx (Slice.len b) (by simp) b.length
       (by omega) _ _ _ 0#usize default [] [] bd (by simp) I0 hr
     have hent : Cedarx.Proto.entities (sBytes b) = .ok x.toEntities := by
@@ -844,7 +859,7 @@ theorem load_entities_ok (hx : ExtAgree) {seg : alloc.vec.Vec Std.U8} {fe : buil
         have := ok_inj h
         simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at this
         obtain ⟨rfl, rfl⟩ := this
-        refine ⟨items, addrs, bd.st, I.pack, I.args, I.atr, I.tgs, ?_, ?_, ?_⟩
+        refine ⟨items, addrs, bd.st, I.pack, I.args, I.atr, I.tgs, ?_, ?_, ?_, I.canon⟩
         · show buf.val.map toU8 = _
           have hp := ProtoName.push_range_ok (b := bd.pkeys.deref) (o := 0#usize) (by simp)
             (by simp [alloc.vec.Vec.deref]) hbuf
@@ -880,6 +895,26 @@ theorem load_entities_ok (hx : ExtAgree) {seg : alloc.vec.Vec Std.U8} {fe : buil
       · simp at h
     · simp at h
   · err_close h
+
+
+/-- `load_entities` on the protobuf `Entities` message `b`: `Cedarx.Proto.entities` decodes `b`
+    to the entities of a message `x`; the store segment is packed from the fields of the
+    entities of `x`, in order, and the `KEntities` holds their keys, then the keys of their
+    parents, and the parent ranges. -/
+theorem load_entities_ok (hx : ExtAgree) {seg : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
+    (h : proto.load_entities b = ok (.Ok (seg, fe))) :
+    ∃ x : Cedarx.Proto.Entities, Cedarx.Proto.entities (sBytes b) = .ok x.toEntities ∧
+      ∃ items addrs stf,
+        PackStore 0#u32 (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new Std.U32) items seg stf addrs ∧
+        List.Forall₂ EntArgs items (x.entities.toList.map edata) ∧
+        fe.attrs.val = addrs.map (·.1) ∧ fe.tags.val = addrs.map (·.2) ∧
+        fe.buf.val.map toU8 = kcat (x.entities.toList.map (·.uid) ++
+          (x.entities.toList.map (·.ancestors.toList)).flatten) ∧
+        fe.off.val.map (·.val) = ends 0 (x.entities.toList.map (·.uid) ++
+          (x.entities.toList.map (·.ancestors.toList)).flatten) ∧
+        fe.pst.val.map (·.val) = cnts x.entities.size (x.entities.toList.map (·.ancestors.toList)) := by
+  obtain ⟨x, hx1, items, addrs, stf, h1, h2, h3, h4, h5, h6, h7, -⟩ := load_entities_ok_canon b hx h
+  exact ⟨x, hx1, items, addrs, stf, h1, h2, h3, h4, h5, h6, h7⟩
 
 end
 

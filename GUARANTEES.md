@@ -16,14 +16,14 @@ prove that the Rust `cedarc`, when it returns bytes, writes the bytes of the Lea
 same mode. We define the terms conform, canonical, closed, checked path, kernel and main crate in
 [`docs/DESIGN.md`](docs/DESIGN.md#15-definitions) §1.5.
 
-`scripts/verify_all.sh` runs every check. We check the axioms of the top-level theorems on
-every Lean build (the `Axioms.lean` files): they use `propext`, `Classical.choice` and
-`Quot.sound` only. The Lean packages contain no `sorry`, `admit`, `native_decide`, `bv_decide` or
-`axiom` (`scripts/check_no_sorry.sh`), and the four Rust kernels (`cedar-common-kernel`, which
-holds the shared parsers, `cedarx-kernel`, `cedarz-kernel` and `cedarc-kernel`) no `external_body`,
-`assume_specification` or `assume`.
+The script `scripts/verify_all.sh` runs every check. It checks that:
+- the axioms of the top-level theorems on every Lean build (the `Axioms.lean` files) are only
+ `propext`, `Classical.choice` and `Quot.sound` only.
+- the Lean packages contain no `sorry`, `admit`, `native_decide`, `bv_decide` or `axiom` (`scripts/check_no_sorry.sh`),
+- and the four Rust kernels (`cedar-common-kernel`, which holds the shared parsers, `cedarx-kernel`,
+ `cedarz-kernel` and `cedarc-kernel`) have no `external_body`, `assume_specification` or `assume`.
 
-## 2. Assumptions the caller has to meet
+## 2. Caller assumptions
 
 We assume the following. We define each assumption here once, and the tables below refer to it
 by number.
@@ -32,7 +32,7 @@ by number.
   policies were compiled for: they are an instance of one request environment of the schema
   ([`docs/DESIGN.md` Definition 9](docs/DESIGN.md#def-conform)). The checked path (`PolicySet`, `Store`,
   `Session`) replaces this assumption by the kernel's `check_request` and `check_entities` on the
-  decoded compiled schema. On canonical inputs (A2) these accept exactly what Cedar's
+  decoded compiled schema. On canonical inputs these accept exactly what Cedar's
   `validateRequest` and `entitiesMatchEnvironment` accept (`check_request_iff`,
   `check_entities_iff`, with `checkRequest_iff` and `checkEntities_iff` of
   `spec/CedarcSpec/Thm/SchemaCheck.lean`). The unchecked types behind `internals` take A1 as a
@@ -40,9 +40,35 @@ by number.
 - **A2, canonical inputs.** We assume that the sets and maps of the context, the attributes, the tags and the
   entity map are sorted and duplicate-free (`InputsCanonical`,
   `spec/CedarcSpec/Thm/Compiler/EraseOps.lean`;
-  [`docs/DESIGN.md` Definition 10](docs/DESIGN.md#def-canonical)). The checks of the compiled schema do not
-  establish it. The packers rebuild sets and records sorted and deduplicated; we do not prove
-  that this discharges A2 for `cedarx::Value`.
+  [`docs/DESIGN.md` Definition 10](docs/DESIGN.md#def-canonical)).
+
+  *A2 is not a hypothesis of the theorems of the checked entry points*: `end_to_end_checked*_packed`, `end_to_end_many_checked_packed` and
+  `end_to_end_proto_checked*_packed` state that there is a canonical Cedar request and a canonical
+  Cedar store related to the packed ones, and that the result is Cedar's on them. This means when you
+  use the checked, public API, you don't have to ensure your input is canonical!
+  These theorems take three other hypotheses:
+  - `PW` (`cedarx/verif/KernelProofs/PackExists.lean`) on the packed values: strings, field names
+    and ids are UTF-8, the type bytes of an entity UID encode a `Name`, and the fields of an IP
+    address are in range. `PW` is a property of the output of the main-crate conversion of
+    `Value`, `Request` and `Entity`, which is outside of the proven kernel.
+    We prove that the packed values are sorted from the packer returning `Ok`
+    (it checks the order, `PackError::Unsorted`).
+  - `htr`, A3 on the packed store: every Cedar store related to the packed one is closed.
+  - A 64-bit platform.
+
+  On the protobuf path, we prove that the entities that `Cedarx.Proto.entities` decodes are
+  canonical when the loader accepts the bytes (`load_entities_canonical`).
+
+  A2 remains a hypothesis of the theorems that quantify over Cedar-level inputs:
+  - the unchecked `end_to_end*` and `end_to_end_proto*` theorems (the `_ctx` variants of the latter
+    assume it only of the context, `hctx`). Their hypothesis `hwf` is about one given Cedar
+    request, so the request cannot be existentially quantified;
+  - the overlay and sliced theorems (`end_to_end_overlay*`, `end_to_end_sliced*`), which would need
+    an existence argument of their own for the combined or sliced store;
+  - the cedarz theorems `run_sym_full_sound` and `run_sym_decision_sound`, whose concrete inputs
+    have no packed counterpart.
+
+  The checks of the compiled schema do not establish A2.
 - **A3, ancestors.** We assume that the entities are *closed*: the ancestor set of each entity contains the
   ancestors of its ancestors (`es.Transitive`,
   [`docs/DESIGN.md` Definition 11](docs/DESIGN.md#def-closed)). `es.Transitive` is a hypothesis of
@@ -115,17 +141,17 @@ check it, and *experimental* if the API may change and the coverage is partial.
 | `CompiledSchema::from_bytes` | `decode_schema_correct`, `check_request_iff`, `check_entities_iff`; completeness: `decode_schema_complete` (`CheckedEndToEnd.lean`), `decode_schema_enc_complete` (`SchemaDecode.lean`) | A6; `.cesc` provenance | proved; completeness: on the bytes of `compileSchemaArtifact` (`decode_schema_complete`), and on the bytes of `encodeSchema` for any schema id (`decode_schema_enc_complete`), `decode_schema` returns `Ok` with tables related to the compiled schema |
 | `PolicySet::from_bytes`, `from_vec`, `from_bytes_with`, `from_vec_with` | first conjunct of `end_to_end`; `LoadProg`, `Fuse.loadProg_correct`. Completeness of `prog::verify` on the compiler's output: `verify_complete`, `verify_accepts`, `decisionCode_assembled`, `fullCode_assembled`, `decisionCodeOf_assembled`, `fullCodeOf_assembled`, and without `CodeAr`: `decisionProg_heights`, `fullProg_heights`. Completeness of the decoder: `decode_policy_set_complete`, `decode_program_complete` | A5; the hypotheses of §3 | proved. Completeness of `decode_policy_set`: `decode_policy_set_complete` states that it returns `Ok` on the bytes of `compileArtifact` (static policies, no templates). That it returns `Ok` on the bytes of `compileArtifactH` for an artifact with templates is not proved (G12 (1)) |
 | `PolicySet::reload`, `reload_with` | same code path as the loaders | A5 | tested |
-| `Store::new`, `Store::from_protobuf` | `end_to_end_checked`, `end_to_end_proto_checked` (+ `_decision`, `_t`). Index builder, the parts of `build_index`: `item_cmp_total_preorder`, `item_cmp_check`, `first_items_spec`, `sort_run_spec`, `dedup_spec`, `closure_complete`, `flat_keys_complete`. Completeness of `build_index`: `build_index_complete`, `build_index_complete_sized`. Completeness of the value layer of the protobuf loader: `val_both_complete` | A2, A3, A5 | proved. That `load_entities` accepts every input of the fragment it decodes is not proved (G12 (2)) |
-| `Store::from_cedar` (feature `cedar`) | the checks of `Store::new`: `end_to_end_checked`. The conversion from cedar-policy's `Entities`: none | A2, A3 | conversion tested |
-| `Store::from_json` | the checks: `end_to_end_checked`. The JSON parser: none | A2, A3 | JSON parsing tested |
-| `Session::is_authorized`, `Session::decide` | `end_to_end_checked`, `end_to_end_checked_decision` (+ `_t`) | A2, A3, A5, A6 | proved |
+| `Store::new`, `Store::from_protobuf` | `end_to_end_checked_packed`, `end_to_end_proto_checked_packed` (+ `_decision`, `_t`, `_decision_t`), and `end_to_end_proto_checked_ctx` for the entities the decoder builds. Index builder, the parts of `build_index`: `item_cmp_total_preorder`, `item_cmp_check`, `first_items_spec`, `sort_run_spec`, `dedup_spec`, `closure_complete`, `flat_keys_complete`. Completeness of `build_index`: `build_index_complete`, `build_index_complete_sized`. Completeness of the value layer of the protobuf loader: `val_both_complete` | A3, A5 | proved. That `load_entities` accepts every input of the fragment it decodes is not proved (G12 (2)) |
+| `Store::from_cedar` (feature `cedar`) | the checks of `Store::new`: `end_to_end_checked_packed`. The conversion from cedar-policy's `Entities`: none | A3 | conversion tested |
+| `Store::from_json` | the checks: `end_to_end_checked_packed`. The JSON parser: none | A3 | JSON parsing tested |
+| `Session::is_authorized`, `Session::decide` | `end_to_end_checked_packed`, `end_to_end_checked_decision_packed` (+ `_t`, `_decision_t`) | A3, A5, A6 | proved |
 | `PolicySet::metadata`, `policies`, `get(i)`, `templates`, `links`, `Response::determining_ids`, `erroring_ids` | ids are `kps.ids` of `decode_policy_set_correct` | A5 | tested |
-| `MultiPolicySet`, `MultiSession` | `end_to_end_many`, `end_to_end_many_union`, `end_to_end_many_checked` | one schema for every part | proved; full programs only |
+| `MultiPolicySet`, `MultiSession` | `end_to_end_many`, `end_to_end_many_union`, `end_to_end_many_checked`, `end_to_end_many_checked_packed` | one schema for every part | proved; full programs only |
 | `*_with_entities` (entity overlay, feature `overlay`) | `end_to_end_overlay_checked` (+ `_decision`, `_proto`), `overlay_agrees_with_rebuild` | A5 (`MainCrateOverlay`) | experimental |
 | `SlicedPolicySet`, `SlicedSession` (feature `slicing`) | `end_to_end_sliced`, `_checked`, `_t`, `slice_matches_sound`, `slice_matches_complete`, `slice_hier_matches_sound` | A5 (`MainCrateSliceRequest`) | experimental |
 | `SlicedDecisionSet` (feature `slicing`) | `end_to_end_sliced_decision` | A5 | experimental |
 | `IpNet::parse`, the extension parsers | `decimal_parse_rel`, `ip_rel`, `datetime_parse_rel`, `duration_parse_rel`; `decimal_parse_complete`, `ip_complete`, `datetime_parse_complete`, `duration_parse_complete`; `decimal_parse_total`, `ip_total`, `datetime_parse_total`, `duration_parse_total`; `ext_complete` for the wrappers of the protobuf loader | `o ≤ q ≤ b.length` for the last three groups | proved in both directions. If the kernel's parser returns `ok w`, then `w` and Cedar's result are both `none` or both the same value (`*_rel`). If Cedar's parser returns a value, the kernel's returns `ok (some w)` with that value (`*_complete`). On every input in range the kernel's parser returns `ok` (`*_total`) |
-| `Value`, `Request`, `Entity` packing | the kernel packers: `pack_value_complete`, `pack_record_complete`, `pack_str_complete`, `pack_uid_complete`, and `pack_value_in_complete`, `pack_set_in_complete`, `pack_record_in_complete` for values inside a field stack (`cedarx/verif/KernelProofs/PackComplete.lean`) | A2 | the kernel packers return `Ok`, with the packed form of the value, on a canonical, well-formed value of depth at most 256 whose bytes fit in a segment; the three `_in` theorems need `st.length + len ≤ Usize.max`. The conversion of `Value`, `Request` and `Entity` into the kernel's input is main-crate code: tested |
+| `Value`, `Request`, `Entity` packing | the kernel packers: `pack_value_complete`, `pack_record_complete`, `pack_str_complete`, `pack_uid_complete`, and `pack_value_in_complete`, `pack_set_in_complete`, `pack_record_in_complete` for values inside a field stack (`cedarx/verif/KernelProofs/PackComplete.lean`) | A2 (canonical value) | the kernel packers return `Ok`, with the packed form of the value, on a canonical, well-formed value of depth at most 256 whose bytes fit in a segment; the three `_in` theorems need `st.length + len ≤ Usize.max`. The conversion of `Value`, `Request` and `Entity` into the kernel's input is main-crate code: tested |
 
 `Session::evaluate` does not exist. `evaluate` exists on `UncheckedPolicySet` and
 `UncheckedSession` (behind `internals`), and no theorem names it. `AuthzError::Vm(Fault)` is
@@ -153,7 +179,7 @@ In an experimental API, not covered are: the sliced decision kind with `Memoized
 | entry point | theorem | status |
 |---|---|---|
 | `PolicySet::from_bytes` | `decode_policy_set_correct` | proved |
-| `PolicySet::full`, `decide` | `run_sym_full_sound`, `run_sym_decision_sound` (`cedarz/verif/CedarzProofs/Artifact.lean`) | conditional on `run_sym` returning leaves, on `InputR`, `ArenaOK` and `IndexSpec`, and, for the concrete inputs the leaves are evaluated on, on A1 and A2 |
+| `PolicySet::full`, `decide` | `run_sym_full_sound`, `run_sym_decision_sound` (`cedarz/verif/CedarzProofs/Artifact.lean`) | conditional on `run_sym` returning leaves, on `InputR`, `ArenaOK` and `IndexSpec`, and, for the concrete inputs the leaves are evaluated on, on A1 and A2 (§2); the concrete inputs have no packed counterpart from which to prove A2 |
 | `PInput` builders | assumed (`InputR`, `ArenaOK`) | not proved; built by `cedarz/src/input.rs` |
 | `PInput::set_schema` | `schema_side`, not composed into `run_sym_*_sound` | the schema id of the `.cesc` is compared with the artifact's (`SchemaSetError::SchemaMismatch`); the comparison is tested, not proved (G22) |
 | `leaf_decision`, `run_decision`, `eval`, `pretty` | none | not proved |
@@ -203,7 +229,7 @@ is tested; and size **L** if it can change a decision and the component is large
 
 | # | gap | size | detail |
 |---|---|---|---|
-| G11 | Conformance (A1) is an assumption of the unchecked path; the checked path replaces it by the kernel checks, which accept exactly the conforming canonical inputs. Canonical inputs (A2) and closed, well-formed ancestor sets (A3) are assumptions of both paths of cedarx | M | `docs/DESIGN.md` §3.1, §4.2 |
+| G11 | Conformance (A1) is an assumption of the unchecked path; the checked path replaces it by the kernel checks, which accept exactly the conforming canonical inputs. Canonical inputs (A2) are an assumption of the unchecked theorems only; the checked path proves them from `PW`. Closed, well-formed ancestor sets (A3) are an assumption of both paths of cedarx | M | `docs/DESIGN.md` §3.1, §4.2 |
 | G13 | `.cepa` integrity (§2) | M | `docs/BYTECODE_DESIGN.md` §4.3 |
 | G14 | `.cesc` provenance (§2) | M | `docs/DESIGN.md` §4.1 |
 | G19 | Validator scope for templates and links (§2) | M | `docs/DESIGN.md` §9.3 |
