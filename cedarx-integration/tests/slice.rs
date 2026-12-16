@@ -1622,8 +1622,10 @@ fn from_store_matches_closure() {
     all.push(Entity::new(uid("Action", "read")).parent(uid("Action", "all")));
     for u in ["u0", "u4", "u9", "u1", "nobody"] {
         let u = uid("User", u);
-        assert_eq!(store.ancestors(&u), closure(&ents, &u), "{u:?}");
-        let x = SliceWithHierarchy::new().principal_from_store(&store, u.clone());
+        assert_eq!(store.ancestors(&u).unwrap(), closure(&ents, &u), "{u:?}");
+        let x = SliceWithHierarchy::new()
+            .principal_from_store(&store, u.clone())
+            .unwrap();
         assert_eq!(
             x,
             SliceWithHierarchy::new().principal(u.clone(), closure(&ents, &u))
@@ -1631,24 +1633,34 @@ fn from_store_matches_closure() {
     }
     for d in 0..DOCS {
         let d = uid("Doc", format!("d{d}"));
-        let x = SliceWithHierarchy::new().resource_from_store(&store, d.clone());
+        let x = SliceWithHierarchy::new()
+            .resource_from_store(&store, d.clone())
+            .unwrap();
         assert_eq!(
             x,
             SliceWithHierarchy::new().resource(d.clone(), closure(&ents, &d))
         );
     }
     let read = uid("Action", "read");
-    let x = SliceWithHierarchy::new().action_from_store(&store, read.clone());
+    let x = SliceWithHierarchy::new()
+        .action_from_store(&store, read.clone())
+        .unwrap();
     assert_eq!(
         x,
         SliceWithHierarchy::new().action(read.clone(), closure(&all, &read))
     );
-    assert_eq!(store.ancestors(&read), set(&[uid("Action", "all")]));
+    assert_eq!(
+        store.ancestors(&read).unwrap(),
+        set(&[uid("Action", "all")])
+    );
     // a set built that way answers on the store it was read from
     let hw = SliceWithHierarchy::new()
         .principal_from_store(&store, uid("User", "u0"))
+        .unwrap()
         .action_from_store(&store, read.clone())
-        .resource_from_store(&store, uid("Doc", "d0"));
+        .unwrap()
+        .resource_from_store(&store, uid("Doc", "d0"))
+        .unwrap();
     let s = SlicedPolicySet::from_bytes(
         &cs,
         &a.hier,
@@ -1674,7 +1686,9 @@ fn check_store_tests() {
     let (u0, read, d0) = (uid("User", "u0"), uid("Action", "read"), uid("Doc", "d0"));
     let hw = SliceWithHierarchy::new()
         .principal_from_store(&store, u0.clone())
-        .resource_from_store(&store, d0.clone());
+        .unwrap()
+        .resource_from_store(&store, d0.clone())
+        .unwrap();
     let s = SlicedPolicySet::from_bytes(
         &cs,
         &a.hier,
@@ -2384,7 +2398,9 @@ fn decision_hierarchy_checks() {
     let store = Store::new(&cs, ents.clone()).unwrap();
     let hw2 = SliceWithHierarchy::new()
         .principal_from_store(&store, u0.clone())
-        .resource_from_store(&store, d0.clone());
+        .unwrap()
+        .resource_from_store(&store, d0.clone())
+        .unwrap();
     let s = SlicedDecisionSet::from_bytes(
         &cs,
         &a.dec_hier,

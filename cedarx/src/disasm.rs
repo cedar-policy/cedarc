@@ -21,8 +21,7 @@
 use crate::{Op, PatElem, PolicyInfo};
 
 fn u32_at(b: &[u8], o: usize) -> usize {
-    b.get(o..o + 4)
-        .map_or(0, |s| u32::from_le_bytes(s.try_into().unwrap()) as usize)
+    crate::arena::le_u32(b, o).map_or(0, |w| w as usize)
 }
 
 fn str_at(b: &[u8], o: usize) -> (String, usize) {
@@ -44,7 +43,7 @@ fn literal(lits: &[u8], a: u32) -> String {
         }
         Some(6) => {
             let (v6, pre) = (lits[o + 1] != 0, lits[o + 2]);
-            let rd = |k: usize| u64::from_le_bytes(lits[k..k + 8].try_into().unwrap());
+            let rd = |k: usize| crate::arena::le_u64(lits, k).unwrap_or(0);
             let (hi, lo) = (rd(o + 3), rd(o + 11));
             if v6 {
                 let x = ((hi as u128) << 64) | lo as u128;

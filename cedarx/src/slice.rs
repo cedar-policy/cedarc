@@ -193,23 +193,23 @@ impl SliceWithHierarchy {
     }
 
     /// Fix the principal to `uid`, with the ancestors the store holds for it
-    /// (`Store::ancestors`). Equal to `principal(uid, store.ancestors(&uid))`. The set is then
+    /// (`Store::ancestors`). Equal to `principal(uid, store.ancestors(&uid)?)`; the error is that of `Store::ancestors`. The set is then
     /// valid for a store with the same hierarchy; `SlicedPolicySet::check_store` tests that.
-    pub fn principal_from_store(self, store: &Store, uid: EntityUid) -> Self {
-        let ancestors = store.ancestors(&uid);
-        self.principal(uid, ancestors)
+    pub fn principal_from_store(self, store: &Store, uid: EntityUid) -> Result<Self, PackError> {
+        let ancestors = store.ancestors(&uid)?;
+        Ok(self.principal(uid, ancestors))
     }
 
     /// As [`SliceWithHierarchy::principal_from_store`], for the action.
-    pub fn action_from_store(self, store: &Store, uid: EntityUid) -> Self {
-        let ancestors = store.ancestors(&uid);
-        self.action(uid, ancestors)
+    pub fn action_from_store(self, store: &Store, uid: EntityUid) -> Result<Self, PackError> {
+        let ancestors = store.ancestors(&uid)?;
+        Ok(self.action(uid, ancestors))
     }
 
     /// As [`SliceWithHierarchy::principal_from_store`], for the resource.
-    pub fn resource_from_store(self, store: &Store, uid: EntityUid) -> Self {
-        let ancestors = store.ancestors(&uid);
-        self.resource(uid, ancestors)
+    pub fn resource_from_store(self, store: &Store, uid: EntityUid) -> Result<Self, PackError> {
+        let ancestors = store.ancestors(&uid)?;
+        Ok(self.resource(uid, ancestors))
     }
 
     /// Ask the load for the ids of the policies it drops (`SliceReport::dropped_ids`). Off by

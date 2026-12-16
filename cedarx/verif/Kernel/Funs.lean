@@ -22025,6 +22025,208 @@ def proto.load_entities
         ((alloc.vec.Vec Std.U8) × build_index.KEntities)
         (core.convert.FromSame proto.ProtoError) residual
 
+/-- [cedarx_kernel::proto::request_uid]:
+    Source: 'kernel/src/proto.rs', lines 1202:0-1217:1 -/
+def proto.request_uid
+  (b : Slice Std.U8) (p : Std.Usize) (q : Std.Usize) (e : Std.Usize)
+  (wt : Std.U8) (seen : Bool) (ty : alloc.vec.Vec Std.U8) :
+  Result ((core.result.Result (Std.Usize × Std.Usize × Std.Usize)
+    proto.ProtoError) × (alloc.vec.Vec Std.U8))
+  := do
+  if seen
+  then ok (core.result.Result.Err (proto.ProtoError.Repeated p), ty)
+  else
+    let r ← proto.sub b q e wt
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let (o, q2) := val
+      let (r1, ty1) ← proto.uid_parts b o q2 ty
+      let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue val1 =>
+        let (eo, eq) := val1
+        ok (core.result.Result.Ok (eo, eq, q2), ty1)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        let r2 ←
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            (Std.Usize × Std.Usize × Std.Usize) (core.convert.FromSame
+            proto.ProtoError) residual
+        ok (r2, ty1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r1 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          (Std.Usize × Std.Usize × Std.Usize) (core.convert.FromSame
+          proto.ProtoError) residual
+      ok (r1, ty)
+
+/-- [cedarx_kernel::proto::load_request]: loop 0:
+    Source: 'kernel/src/proto.rs', lines 1245:4-1309:1
+    Visibility: public -/
+@[rust_loop]
+def proto.load_request_loop
+  (b : Slice Std.U8) (e : Std.Usize) (ty1 : alloc.vec.Vec Std.U8)
+  (ty2 : alloc.vec.Vec Std.U8) (ty3 : alloc.vec.Vec Std.U8) (i : Std.Usize)
+  (i1 : Std.Usize) (i2 : Std.Usize) (i3 : Std.Usize) (i4 : Std.Usize)
+  (i5 : Std.Usize) (s1 : Bool) (s2 : Bool) (s3 : Bool)
+  (ctx : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × pack.PValue)) (p : Std.Usize)
+  :
+  Result (core.result.Result ((alloc.vec.Vec Std.U8) × exec.Vars)
+    proto.ProtoError)
+  := do
+  if p < e
+  then
+    let r ← proto.tag b p e
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let (f, wt, q) := val
+      if f = 1#u32
+      then
+        let (r1, ty11) ← proto.request_uid b p q e wt s1 ty1
+        let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+        match cf1 with
+        | core.ops.control_flow.ControlFlow.Continue val1 =>
+          let (eo, eq, q2) := val1
+          proto.load_request_loop b e ty11 ty2 ty3 eo eq i2 i3 i4 i5 true s2 s3
+            ctx q2
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            ((alloc.vec.Vec Std.U8) × exec.Vars) (core.convert.FromSame
+            proto.ProtoError) residual
+      else
+        if f = 2#u32
+        then
+          let (r1, ty21) ← proto.request_uid b p q e wt s2 ty2
+          let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+          match cf1 with
+          | core.ops.control_flow.ControlFlow.Continue val1 =>
+            let (eo, eq, q2) := val1
+            proto.load_request_loop b e ty1 ty21 ty3 i i1 eo eq i4 i5 s1 true
+              s3 ctx q2
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+              ((alloc.vec.Vec Std.U8) × exec.Vars) (core.convert.FromSame
+              proto.ProtoError) residual
+        else
+          if f = 3#u32
+          then
+            let (r1, ty31) ← proto.request_uid b p q e wt s3 ty3
+            let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+            match cf1 with
+            | core.ops.control_flow.ControlFlow.Continue val1 =>
+              let (eo, eq, q2) := val1
+              proto.load_request_loop b e ty1 ty2 ty31 i i1 i2 i3 eo eq s1 s2
+                true ctx q2
+            | core.ops.control_flow.ControlFlow.Break residual =>
+              core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                ((alloc.vec.Vec Std.U8) × exec.Vars) (core.convert.FromSame
+                proto.ProtoError) residual
+          else
+            if f = 4#u32
+            then
+              let r1 ← proto.sub b q e wt
+              let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+              match cf1 with
+              | core.ops.control_flow.ControlFlow.Continue val1 =>
+                let (o, q2) := val1
+                let r2 ← proto.map_entry b o q2 0#u32
+                let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                match cf2 with
+                | core.ops.control_flow.ControlFlow.Continue val2 =>
+                  let (b1, ctx1) ← proto.insert_field ctx val2
+                  if b1
+                  then
+                    proto.load_request_loop b e ty1 ty2 ty3 i i1 i2 i3 i4 i5 s1
+                      s2 s3 ctx1 q2
+                  else
+                    ok (core.result.Result.Err (proto.ProtoError.Duplicate p))
+                | core.ops.control_flow.ControlFlow.Break residual =>
+                  core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                    ((alloc.vec.Vec Std.U8) × exec.Vars)
+                    (core.convert.FromSame proto.ProtoError) residual
+              | core.ops.control_flow.ControlFlow.Break residual =>
+                core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                  ((alloc.vec.Vec Std.U8) × exec.Vars) (core.convert.FromSame
+                  proto.ProtoError) residual
+            else
+              let r1 ← proto.skip b q e wt
+              let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+              match cf1 with
+              | core.ops.control_flow.ControlFlow.Continue val1 =>
+                proto.load_request_loop b e ty1 ty2 ty3 i i1 i2 i3 i4 i5 s1 s2
+                  s3 ctx val1
+              | core.ops.control_flow.ControlFlow.Break residual =>
+                core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                  ((alloc.vec.Vec Std.U8) × exec.Vars) (core.convert.FromSame
+                  proto.ProtoError) residual
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ((alloc.vec.Vec Std.U8) × exec.Vars) (core.convert.FromSame
+        proto.ProtoError) residual
+  else
+    if s1
+    then
+      if s2
+      then
+        if s3
+        then
+          let id1 ← proto.push_range (alloc.vec.Vec.new Std.U8) b i i1
+          let id2 ← proto.push_range (alloc.vec.Vec.new Std.U8) b i2 i3
+          let id3 ← proto.push_range (alloc.vec.Vec.new Std.U8) b i4 i5
+          let (r, seg) ←
+            pack.pack_uid (alloc.vec.Vec.new Std.U8) 1#u32 ty1 id1
+          match r with
+          | core.result.Result.Ok a =>
+            let (r1, seg1) ← pack.pack_uid seg 1#u32 ty2 id2
+            match r1 with
+            | core.result.Result.Ok a1 =>
+              let (r2, seg2) ← pack.pack_uid seg1 1#u32 ty3 id3
+              match r2 with
+              | core.result.Result.Ok a2 =>
+                let (r3, seg3, _) ←
+                  pack.pack_record_in seg2 1#u32 ctx 0#u32 (alloc.vec.Vec.new
+                    Std.U32)
+                match r3 with
+                | core.result.Result.Ok a3 =>
+                  ok (core.result.Result.Ok (seg3,
+                    {
+                      principal := a,
+                      action := a1,
+                      resource := a2,
+                      context := a3
+                    }))
+                | core.result.Result.Err x =>
+                  ok (core.result.Result.Err (proto.ProtoError.Pack 0#usize x))
+              | core.result.Result.Err x =>
+                ok (core.result.Result.Err (proto.ProtoError.Pack 0#usize x))
+            | core.result.Result.Err x =>
+              ok (core.result.Result.Err (proto.ProtoError.Pack 0#usize x))
+          | core.result.Result.Err x =>
+            ok (core.result.Result.Err (proto.ProtoError.Pack 0#usize x))
+        else ok (core.result.Result.Err (proto.ProtoError.Missing 0#usize))
+      else ok (core.result.Result.Err (proto.ProtoError.Missing 0#usize))
+    else ok (core.result.Result.Err (proto.ProtoError.Missing 0#usize))
+partial_fixpoint
+
+/-- [cedarx_kernel::proto::load_request]:
+    Source: 'kernel/src/proto.rs', lines 1224:0-1309:1
+    Visibility: public -/
+def proto.load_request
+  (b : Slice Std.U8) :
+  Result (core.result.Result ((alloc.vec.Vec Std.U8) × exec.Vars)
+    proto.ProtoError)
+  := do
+  let i := Slice.len b
+  if i > 4294967295#usize
+  then ok (core.result.Result.Err proto.ProtoError.TooLarge)
+  else
+    let e := Slice.len b
+    proto.load_request_loop b e (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new
+      Std.U8) (alloc.vec.Vec.new Std.U8) 0#usize 0#usize 0#usize 0#usize
+      0#usize 0#usize false false false (alloc.vec.Vec.new ((alloc.vec.Vec
+      Std.U8) × pack.PValue)) 0#usize
+
 /-- [cedarx_kernel::schema::SCHEMA_VERSION]
     Source: 'kernel/src/schema.rs', lines 67:0-67:34
     Visibility: public -/

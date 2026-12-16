@@ -61,6 +61,7 @@ trap 'rm -rf "$work"' EXIT
    --start-from cedarx_kernel::exec::exec_prog \
    --start-from cedarx_kernel::build_index::build_index \
    --start-from cedarx_kernel::proto::load_entities \
+   --start-from cedarx_kernel::proto::load_request \
    --start-from cedarx_kernel::schema::decode_schema \
    --start-from cedarx_kernel::schema::check_request \
    --start-from cedarx_kernel::schema::check_entities \

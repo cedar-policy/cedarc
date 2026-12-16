@@ -81,6 +81,37 @@ impl PackedRequest {
         self.context = pack_pfields(a, &s.context, 0, &mut s.stack)?;
         Ok(())
     }
+
+    /// The request segment and the addresses in it of the principal, the action, the resource and
+    /// the context.
+    pub fn parts(&self) -> (&[u8], [u32; 4]) {
+        (
+            &self.arena.data,
+            [self.principal, self.action, self.resource, self.context],
+        )
+    }
+
+    /// The request of the protobuf `Request` message `bytes` (`cedar_policy::Request`
+    /// encoded with `Protobuf::encode`), packed by the kernel's `load_request`
+    /// (`ProtoRequest.load_request_correct`, `docs/DESIGN.md` §3.5).
+    pub fn from_protobuf(bytes: &[u8]) -> Result<Self, cedarx_kernel::ProtoError> {
+        let mut p = Self::empty();
+        p.repack_protobuf(bytes)?;
+        Ok(p)
+    }
+
+    /// Replace this request by the one of the protobuf `Request` message `bytes`. The request
+    /// segment is the one the kernel builds, so its buffer is not reused. On an error this
+    /// request is unchanged.
+    pub fn repack_protobuf(&mut self, bytes: &[u8]) -> Result<(), cedarx_kernel::ProtoError> {
+        let (seg, vars) = cedarx_kernel::load_request(bytes)?;
+        self.arena = ArenaBuf::from_vec(SEG_REQUEST, seg);
+        self.principal = vars.principal;
+        self.action = vars.action;
+        self.resource = vars.resource;
+        self.context = vars.context;
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -162,5 +193,40 @@ mod tests {
                 (q.principal, q.action, q.resource, q.context)
             );
         }
+    }
+
+    /// The request packed from the protobuf encoding of a `cedar_policy::Request` is the one
+    /// `PackedRequest::new` packs from the same request (no context holds a set with more than
+    /// one element: cedar-policy writes set elements in its own order).
+    #[cfg(feature = "cedar")]
+    #[test]
+    fn from_protobuf_matches_new() {
+        use cedar_policy::proto::traits::Protobuf;
+        let uid = |s: &str| s.parse::<cedar_policy::EntityUid>().unwrap();
+        let ctx = serde_json::json!({
+            "n": 1, "b": true, "s": "é", "e": [], "l": [7],
+            "r": {"x": {"y": [1]}, "z": ""},
+            "u": {"__entity": {"type": "A::B", "id": "i"}},
+            "d": {"__extn": {"fn": "decimal", "arg": "1.5"}},
+        });
+        let cp = cedar_policy::Request::new(
+            uid(r#"A::User::"alice""#),
+            uid(r#"Action::"read""#),
+            uid(r#"Doc::"""#),
+            cedar_policy::Context::from_json_value(ctx, None).unwrap(),
+            None,
+        )
+        .unwrap();
+        let p = PackedRequest::from_protobuf(&cp.encode().unwrap()).unwrap();
+        let q = PackedRequest::new(&crate::cedar::request(&cp).unwrap()).unwrap();
+        assert_eq!(p.arena.data, q.arena.data);
+        assert_eq!(
+            (p.principal, p.action, p.resource, p.context),
+            (q.principal, q.action, q.resource, q.context)
+        );
+        // On an error the request is unchanged.
+        let mut r = p.clone();
+        assert!(r.repack_protobuf(&[0x0a, 0x7f]).is_err());
+        assert_eq!(r.arena.data, p.arena.data);
     }
 }

@@ -283,7 +283,7 @@ fn main() {
             ced / authorize
         );
         println!(
-            "{:<36} loading, us: cedar: policies {:.1} (protobuf {:.1}), entities {:.1}, request {:.2}; vm: artifact {:.1}, store {:.1}, pack {:.2}; json: vm {:.1}; proto: cedar {:.1} (unchecked {:.1}), vm {:.1}; offline: schema {:.1}, validate {:.1}, cedarc {:.0} ms",
+            "{:<36} loading, us: cedar: policies {:.1} (protobuf {:.1}), entities {:.1}, request {:.2}; vm: artifact {:.1}, store {:.1} (direct {:.1}), pack {:.2}, request {:.2} (direct {:.2}); json: vm {:.1}; proto: cedar {:.1} (unchecked {:.1}), vm {:.1}; offline: schema {:.1}, validate {:.1}, cedarc {:.0} ms",
             "",
             load.c_policies / 1e3,
             load.c_policies_proto / 1e3,
@@ -291,7 +291,10 @@ fn main() {
             load.c_request / 1e3,
             load.v_artifact / 1e3,
             load.v_store / 1e3,
+            load.v_store_direct / 1e3,
             load.v_pack / 1e3,
+            load.v_req_proto / 1e3,
+            load.v_req_direct / 1e3,
             load.v_json / 1e3,
             load.c_proto / 1e3,
             load.c_proto_unchecked / 1e3,
@@ -303,7 +306,7 @@ fn main() {
         if let Some(j) = json.as_mut() {
             writeln!(
                 j,
-                "{{\"case\":{:?},\"policies\":{},\"requests\":{},\"entities\":{},\"decide\":{:.1},\"authorize\":{:.1},\"session\":{:.1},\"cedar\":{:.1},\"schema\":{:.1},\"c_policies\":{:.1},\"c_policies_proto\":{:.1},\"c_entities\":{:.1},\"c_validate\":{:.1},\"c_request\":{:.1},\"v_artifact\":{:.1},\"v_store\":{:.1},\"v_pack\":{:.1},\"v_json\":{:.1},\"c_proto\":{:.1},\"c_proto_unchecked\":{:.1},\"v_proto\":{:.1},\"c_entities_schema\":{:.1},\"c_request_schema\":{:.1},\"json_bytes\":{},\"proto_bytes\":{},\"compile_ms\":{:.1},\"policy_bytes\":{},\"artifact_bytes\":{},{}}}",
+                "{{\"case\":{:?},\"policies\":{},\"requests\":{},\"entities\":{},\"decide\":{:.1},\"authorize\":{:.1},\"session\":{:.1},\"cedar\":{:.1},\"schema\":{:.1},\"c_policies\":{:.1},\"c_policies_proto\":{:.1},\"c_entities\":{:.1},\"c_validate\":{:.1},\"c_request\":{:.1},\"v_artifact\":{:.1},\"v_store\":{:.1},\"v_store_direct\":{:.1},\"v_pack\":{:.1},\"v_req_direct\":{:.1},\"v_req_proto\":{:.1},\"v_json\":{:.1},\"c_proto\":{:.1},\"c_proto_unchecked\":{:.1},\"v_proto\":{:.1},\"c_entities_schema\":{:.1},\"c_request_schema\":{:.1},\"json_bytes\":{},\"proto_bytes\":{},\"compile_ms\":{:.1},\"policy_bytes\":{},\"artifact_bytes\":{},{}}}",
                 c.name,
                 set.policies().len(),
                 n,
@@ -320,7 +323,10 @@ fn main() {
                 load.c_request,
                 load.v_artifact,
                 load.v_store,
+                load.v_store_direct,
                 load.v_pack,
+                load.v_req_direct,
+                load.v_req_proto,
                 load.v_json,
                 load.c_proto,
                 load.c_proto_unchecked,
@@ -487,8 +493,14 @@ struct Loading {
     /// `cedar::store` on the entities parsed with no schema: convert them and
     /// build the store.
     v_store: f64,
+    /// `cedar::store_direct` on the same entities: the conversion with no protobuf.
+    v_store_direct: f64,
     /// `PackedRequest::new`, mean over the requests.
     v_pack: f64,
+    /// `PackedRequest::new(&cedar::request(r))`, mean over the requests: convert and pack.
+    v_req_direct: f64,
+    /// `cedar::packed_request(r)`, mean over the requests: encode and load with `load_request`.
+    v_req_proto: f64,
     /// `UncheckedStore::from_json` on the same JSON: the VM's own parser, straight to
     /// the store.
     v_json: f64,
@@ -595,6 +607,15 @@ fn loading(budget: Duration, c: &Case, artifact: &[u8]) -> Loading {
     let v_store = fixture::time(budget, 1, |_| {
         black_box(cedar::store(black_box(&ents)).unwrap());
     });
+    let v_store_direct = fixture::time(budget, 1, |_| {
+        black_box(cedar::store_direct(black_box(&ents)).unwrap());
+    });
+    let v_req_direct = fixture::time(budget, c.requests.len(), |i| {
+        black_box(PackedRequest::new(&cedar::request(black_box(&c.requests[i])).unwrap()).unwrap());
+    });
+    let v_req_proto = fixture::time(budget, c.requests.len(), |i| {
+        black_box(cedar::packed_request(black_box(&c.requests[i])).unwrap());
+    });
     // The direct loaders build the same store, and cedar-policy's protobuf
     // entities give the same decisions.
     let ebytes = c.entities.encode().unwrap();
@@ -668,7 +689,10 @@ fn loading(budget: Duration, c: &Case, artifact: &[u8]) -> Loading {
         c_request,
         v_artifact,
         v_store,
+        v_store_direct,
         v_pack,
+        v_req_direct,
+        v_req_proto,
         v_json,
         c_proto,
         c_proto_unchecked,

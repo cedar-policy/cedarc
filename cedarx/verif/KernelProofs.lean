@@ -110,7 +110,12 @@ import KernelProofs.ProtoExpr
 import KernelProofs.ProtoRec
 import KernelProofs.ProtoValues
 import KernelProofs.ProtoEntity
+import KernelProofs.ProtoRequest
 import KernelProofs.ProtoLoad
+import KernelProofs.ProtoPackSize
+import KernelProofs.ProtoStrictEnt
+import KernelProofs.ProtoStrictReq
+import KernelProofs.ProtoLoadValid
 import KernelProofs.SchemaCheck
 import KernelProofs.SchemaComplete
 import KernelProofs.SchemaDecode

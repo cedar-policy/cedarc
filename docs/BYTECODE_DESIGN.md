@@ -927,7 +927,8 @@ and runs `cedarc`. `cedarx/README.md` has an example.
 ### 6.4 Stores and loaders
 
 A store is built by `Store::new` from the crate's `Entity` values (with the
-`cedar` feature, `cedar::store` converts cedar-policy's `Entities` to them), or
+`cedar` feature, `cedar::store` encodes cedar-policy's `Entities` as protobuf and loads them with
+`UncheckedStore::from_protobuf`), or
 directly from serialized entities by `Store::from_json` (Cedar's entity JSON,
 read as cedar-policy reads it with no schema, `src/load.rs`) and
 `Store::from_protobuf` (cedar-policy's `Entities` protobuf message). The two
@@ -938,7 +939,7 @@ read a byte slice `b[o..q]` in place and are proved equal to Cedar's Lean
 parsers (`cedar-common/verif/CommonProofs`); `offset` is an `i64` addition in
 `load::ext_call`. `cedar::value` reads the extension values cedar-policy prints
 with the same parsers. The tests check that the loaders build the same store as
-`cedar::store`, byte for byte, on every fixture, task and random store, and
+`cedar::store_direct`, up to the order of set elements (`UncheckedStore::canonical`), on every fixture and task, and
 (`cedarx/tests/ext_parsers.rs`) that both loaders accept and reject the same valid,
 invalid and edge strings as the parsers, and that `IpNet::parse` and `offset`
 agree with cedar-policy. The parsers themselves are not tested against
@@ -1761,8 +1762,9 @@ of the expression kinds) and `Cedar.Spec.Value.exprToValue` are `partial def`s,
 hence opaque in the logic, so `spec/CedarxProto/Entities.lean` restates the
 decoder with them made total (`Cedarx.Proto.entities`: the `mutual` block
 copied, with a bound on the nesting of messages; everything else is
-`CedarProto`'s and `Protobuf`'s own definitions). That the restatement agrees
-with `CedarProto` is not provable. `cedarx-proto-check` runs both on the
+`CedarProto`'s and `Protobuf`'s own definitions). We do not prove that the copies of the two
+`partial def`s equal their originals, because Lean generates no equations for the originals.
+`cedarx-proto-check` runs both decoders on the
 encodings of the fixtures, the tasks, 300 random stores and mutations of
 those encodings (`cedarx-integration/tests/proto_spec.rs`), and they agree on all. cedar-policy
 writes entities, attributes, tags and ancestors in hash-map order, so the test
@@ -1772,6 +1774,37 @@ restatement: on every file the loader accepts (mutations included), the
 restatement succeeds and the store is the one `Store::new` builds from the
 entities it returns, which `cedarx-proto-check --dump` writes in a format of
 its own, so names that are not Cedar syntax are compared too.
+
+For the `Request` message, `spec/CedarxProto/Request.lean` uses `CedarProto`'s own type
+`Cedar.Spec.Proto.Request`. Its message instance and `toRequest` are copied with two parameters: the
+`Message Expr` that parses the context, and the conversion of an expression to a value
+(`requestMsgWith`, `requestOf`, `requestWith`). We prove that `CedarProto`'s decoder of requests is
+`requestWith` applied to `CedarProto`'s own instance and `exprToValue`
+(`spec/CedarxProto/Agree.lean`: `requestMsgWith_cedarProto`, `requestOf_cedarProto`,
+`request_cedarProto`), and `Cedarx.Proto.request` is `requestWith` applied to the total copies
+(`request_eq_requestWith`). What remains unproved is the equality of the two copies with their
+originals, here and for entities. For entities the types and message instances are copies of
+`CedarProto`'s, with no such theorem. `cedarx-proto-check --request` compares the two request
+decoders on the encodings of the requests of the fixtures, 300 random requests, thirteen hand-made
+messages and mutations; the same test checks that, on every request the loader accepts, the packed
+request equals `PackedRequest::new` on the request the restatement returns, except where the context
+holds a set of two or more elements, whose order cedar-policy chooses.
+
+The loaders reject the inputs on which `CedarProto`, cedar-policy (`prost`) and our loaders differ,
+so the theorems say nothing of what these inputs decode to. We checked each difference by
+reading cedar-policy 4.15 (`src/proto/ast.rs`, `entities.rs`), `prost` 0.14 (`encoding.rs`) and
+`CedarProto`, and the first four by a case of `proto_spec.rs`:
+a missing principal, action, resource or entity UID (cedar-policy returns an error,
+`CedarProto` the default UID, the loaders `Missing`); a singular field that appears twice
+(cedar-policy and `CedarProto` merge the two messages, the loaders `Repeated`); a key that appears
+twice in a map (`prost` keeps the last entry, `CedarProto`'s `mapOfArray` the first, the loaders
+`Duplicate`); a map entry with a field other than the key and the value (`prost` skips it,
+`CedarProto` and the loaders reject it, `MapField`); entities with the same UID (cedar-policy refuses
+two entities that are not identical, `CedarProto` keeps the first, `build_index` refuses both).
+cedar-policy also computes the closure of the ancestors when it decodes entities, and `CedarProto`
+and the loaders keep them as given (A3). `CedarProto/Data.lean` says that `mapOfArray` and
+`setOfArray` are variants of `Map.make` and `Set.make` that are not proved equal to them; we use them as
+`CedarProto` does, and prove the facts we need of them (`Thm/Sort.lean`).
 
 `KernelProofs.ProtoLoad.load_entities_correct`: if `load_entities` returns the
 store segment `bf` and the `KEntities` `fe`, and `build_index fe` returns `Ok`,
@@ -1809,10 +1842,22 @@ Lean's `ByteArray.validateUTF8`, after a loop over an ASCII prefix), `Name` and
 (`ProtoValue.lean`), extension calls (`ProtoExpr.lean`), the sorted insertion
 of record fields (`ProtoRec.lean`), `Expr`, `Set`, `Record` and map entries
 with `exprToValue` (`ProtoValues.lean`), and `Entity`, `Entities` and
-`load_entities` (`ProtoEntity.lean`). The kernel value of an attribute is
+`load_entities` (`ProtoEntity.lean`), and `Request` and `load_request` (`ProtoRequest.lean`). The kernel value of an attribute is
 related to the erasure of the Cedar value (`Pack.VR`), and every record in it
 has strictly sorted keys, which gives the canonicity that `Pack.EntArgs`
 requires.
+
+`load_request` packs the request segment directly: `pack_uid` of the principal, the action and the
+resource, then `pack_record_in` of the context, in this order whatever the order of the fields, into
+a fresh buffer of segment 1, as `PackedRequest::repack` does. `ProtoRequest.load_request_correct`: if
+`load_request` returns the buffer `rq` and the addresses `vars`, then `Cedarx.Proto.request` decodes
+the same bytes to a request `req`, and `rq` and `vars` hold `req` in the sense of `MainCrateRequest`,
+the request hypothesis of `end_to_end`. `load_request_canonical` states that the context of `req` is
+canonical, and `load_request_exists` both. The `_preq` theorems (`end_to_end_proto_checked_preq`,
+`end_to_end_checked_preq`, `end_to_end_many_checked_preq`, and their variants) replace `MainCrateRequestP`
+by this loader on the request bytes. `load_request` rejects a missing principal, action or resource, a
+repeated field, a repeated context key, and a context expression that is not a value; the first
+three are not errors for `CedarProto`.
 
 ### 7.6 Not proved
 
@@ -1838,9 +1883,10 @@ The gaps are listed once, with their size and where the detail is, in
   returned. These are linked to the theorems by the docstrings of
   `end_to_end`, `LoadProg`, `PolicySet::load` and `Hinted`, not by a proof,
   since the main crate is not translated.
-- The `cedar` feature (`src/cedar.rs`): the conversions from cedar-policy
-  (`cedar::store`, `cedar::request`, `cedar::value`), which read datetimes
-  and durations by evaluating them with cedar-policy, and the encoding of the
+- The `cedar` feature (`src/cedar.rs`): cedar-policy's protobuf encoder, whose output
+  `cedar::store` and `cedar::request_protobuf` pass to the kernel loaders (G25 of
+  `GUARANTEES.md`); the conversions `cedar::request` and `cedar::value`, which read datetimes
+  and durations by evaluating them with cedar-policy; and the encoding of the
   `ValidationRequest` that `cedar::compile` passes to `cedarc`. Tested by the
   differential tests.
 - The `cedarc` executable. The Lean `cedarc` (`spec/Cli/Cedarc.lean`)
@@ -1859,7 +1905,7 @@ The gaps are listed once, with their size and where the detail is, in
   them in the main crate. The check only rejects: a wrong id can make a pair
   of the same schema rejected, or a pair of different schemas accepted, as
   every pair would be without the check.
-- `Store::from_json`: tested against `cedar::store`, not proved; the store it
+- `Store::from_json`: tested against `cedar::store_direct`, not proved; the store it
   builds is then packed and indexed by the proved kernel code.
 - Of the protobuf loader, completeness: that it accepts every encoding the
   decoder accepts is false (§6.4), and is not stated for the encodings
@@ -1867,12 +1913,18 @@ The gaps are listed once, with their size and where the detail is, in
   (`ProtoExpr.ext_complete`: if Cedar's parser returns a value on `b[o..q]`, the
   loader's returns `ok (some v)` with the same value). The value layer is proved
   complete against a Lean model of the fragment it decodes (`val_both_complete`,
-  `ProtoStrictVal.lean`; the model and its hypotheses are in `GUARANTEES.md` G12 (2)). Not
-  proved: `entity_loop`, `entities` and `load_entities`, whose calls of `pack_record_in` return
-  `Err` above `MAX_DEPTH` and `SEG_MAX`, which the model does not bound. Trusted: that `Cedarx.Proto.entities` agrees with
-  `CedarProto` (tested, §7.5); the main-crate code of `Store::from_protobuf`
+  `ProtoStrictVal.lean`; the model and its hypotheses are in `GUARANTEES.md` G12 (2)), and so
+  are `load_entities` and `load_request` against its extension to entities and requests
+  (`load_entities_complete`, `load_request_complete`), for inputs `b` with `10 * b.length ≤ 2^30`
+  and `13 * b.length + 32 ≤ 2^30`; the limits `MAX_DEPTH` and `SEG_MAX` of `pack_record_in` follow
+  from these bounds (`ProtoPackSize.lean`). Not proved: what the loaders return above them. Trusted: that the copies of the expression
+  parser and of `exprToValue` in `Cedarx.Proto` equal `CedarProto`'s, and that the entity
+  messages of `Cedarx.Proto` agree with `CedarProto`'s (tested, §7.5); the main-crate code of
+  `Store::from_protobuf`
   and `Store::from_loaded` (`src/load.rs`, `src/store.rs`), which passes the
-  slice to `load_entities` and its result to `build_index`. The extension-string parsers it
+  slice to `load_entities` and its result to `build_index`, and of `PackedRequest::from_protobuf`
+  (`src/request.rs`), which moves the segment and the addresses of `load_request` into the packed
+  request. The extension-string parsers it
   calls are proved equal to Cedar's (`ext_agree`, §7.5).
 - The main-crate code of the entity overlay (`cedarx/src/overlay.rs`, `pack_added`, and the methods of
   `authz.rs`): the hypothesis `MainCrateOverlay` of `end_to_end_overlay` says it packed the added records

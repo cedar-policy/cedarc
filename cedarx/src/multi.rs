@@ -26,6 +26,7 @@ use cedarx_kernel::{KLinkIndex, KLinks, Program};
 
 use crate::authz::{
     AuthzError, Decision, HINTED_MIN, PolicyInfo, Response, Store, UncheckedPolicySet, pack_slot,
+    pack_slot_protobuf,
 };
 use crate::program::CedarError;
 use crate::request::PackedRequest;
@@ -421,6 +422,23 @@ impl<'a> UncheckedMultiSession<'a> {
         self.policies
             .is_authorized_into(&mut self.vm, self.store, preq, out)
     }
+
+    /// Load the protobuf `Request` message `bytes`, then `UncheckedMultiPolicySet::is_authorized`.
+    pub fn is_authorized_protobuf(&mut self, bytes: &[u8]) -> Result<Response, AuthzError> {
+        let preq = &*pack_slot_protobuf(&mut self.req, bytes)?;
+        self.policies.is_authorized(&mut self.vm, self.store, preq)
+    }
+
+    /// `UncheckedMultiSession::is_authorized_protobuf` writing the response into `out`.
+    pub fn is_authorized_protobuf_into(
+        &mut self,
+        bytes: &[u8],
+        out: &mut Response,
+    ) -> Result<(), AuthzError> {
+        let preq = &*pack_slot_protobuf(&mut self.req, bytes)?;
+        self.policies
+            .is_authorized_into(&mut self.vm, self.store, preq, out)
+    }
 }
 
 /// A `UncheckedMultiPolicySet` with the compiled schema of the schema its sets were
@@ -596,6 +614,25 @@ impl<'a> MultiSession<'a> {
         out: &mut Response,
     ) -> Result<(), AuthzError> {
         let preq = &*pack_slot(&mut self.req, req)?;
+        self.policies
+            .run_checked_into(&mut self.vm, self.store, preq, out)
+    }
+
+    /// Load the protobuf `Request` message `bytes` (`Session::is_authorized_protobuf`), check the
+    /// request against the compiled schema and run the sets
+    /// (`end_to_end_many_checked_preq` in `GUARANTEES.md`).
+    pub fn is_authorized_protobuf(&mut self, bytes: &[u8]) -> Result<Response, AuthzError> {
+        let preq = &*pack_slot_protobuf(&mut self.req, bytes)?;
+        self.policies.run_checked(&mut self.vm, self.store, preq)
+    }
+
+    /// [`MultiSession::is_authorized_protobuf`] writing the response into `out`.
+    pub fn is_authorized_protobuf_into(
+        &mut self,
+        bytes: &[u8],
+        out: &mut Response,
+    ) -> Result<(), AuthzError> {
+        let preq = &*pack_slot_protobuf(&mut self.req, bytes)?;
         self.policies
             .run_checked_into(&mut self.vm, self.store, preq, out)
     }

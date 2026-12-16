@@ -47,7 +47,9 @@ With no features enabled, `cedarx` has no dependency but the two kernel crates, 
 - load a compiled schema, and a full or decision artifact with `PolicySet::from_bytes` (or the `LoadOptions`
   forms), and reject an artifact that does not fit the schema;
 - build a `Store` from `Store::new`, `Store::from_json` or `Store::from_protobuf`, checked against the schema;
-- authorize and decide on `Session` (`is_authorized`, `is_authorized_into`, `decide`), and read ids from the
+- authorize and decide on `Session` (`is_authorized`, `is_authorized_into`, `decide`), and, on a request that
+  is the protobuf encoding of a `cedar_policy::Request`, with `is_authorized_protobuf`,
+  `is_authorized_protobuf_into` and `decide_protobuf`; and read ids from the
   response with `determining_ids` and `erroring_ids`;
 - reload an artifact (for example a relinked one) with `set.reload` or `reload_with`. A `Session` borrows the
   set, so drop it before `reload` and make a new one after; `Session::set_store` does not change this;
@@ -137,6 +139,21 @@ same options.
 thread. `PolicySet<kind::FullProgram>` (the default) has `is_authorized`; `PolicySet<kind::DecisionProgram>` has
 `decide`. `from_bytes` rejects an artifact of the other kind, and a call on the wrong kind does not compile.
 
+A request can also be given as the protobuf `Request` message of cedar-policy (`Request::encode` of
+`cedar_policy::proto::traits::Protobuf`): `session.is_authorized_protobuf(&bytes)`, `is_authorized_protobuf_into`
+and, for a decision set, `decide_protobuf`. The methods follow `Store::from_protobuf` in name, with one per
+program kind as `is_authorized` and `decide` have. They load the request with the kernel's `load_request`,
+then check it against the compiled schema and run the set as `is_authorized` and `decide` do, so the answers
+and the errors for a request the schema refuses are those of the methods that take a `Request`. The
+loader returns `Err(AuthzError::Protobuf { offset, msg })` for bytes it does not accept: besides malformed
+bytes, a message with no principal, action or resource, with a repeated field or a repeated context key, or
+with a context expression that is not a value (`../GUARANTEES.md` G17). `MultiSession` has the same two
+methods for the full programs; the overlay methods (`*_with_entities`) and the sliced sessions have none.
+The theorems are `end_to_end_proto_checked_preq` for a store of `Store::from_protobuf`,
+`end_to_end_checked_preq` for a store of `Store::new` and the other loaders,
+`end_to_end_many_checked_preq` for `MultiSession`, and their `_decision`, `_t` and `_decision_t` variants
+(`../GUARANTEES.md` §3).
+
 `is_authorized` and `decide` return `Err(AuthzError::Vm(failure))` when the VM fails. `failure` is `Fault` (an
 operand of the wrong type) or `OutOfMemory` (the working arena exceeds 1 GiB). `VmFailure::OutOfFuel` comes only
 from the kernel's fuel-bounded `run_prog`, which the tests use, and never from `Session`. A failure is not
@@ -174,8 +191,11 @@ version from 1 to its own (`../docs/BYTECODE_DESIGN.md` §4.3).
 
 ### Features
 
-- `cedar`: conversions from cedar-policy values (`cedar::request`, `cedar::value`, `cedar::entity`,
-  `Store::from_cedar`). The cedar-policy version is pinned (`=4.15.0`); a dependency on another 4.x
+- `cedar`: conversions from cedar-policy values. `Store::from_cedar` and `cedar::request_protobuf` encode
+  the `Entities` or the `Request` with cedar-policy's `Protobuf::encode`, and the kernel's protobuf loaders
+  read the bytes (`Store::from_protobuf`, `Session::is_authorized_protobuf`), so the theorems of those
+  loaders apply and the encoder is trusted. `cedar::request`, `cedar::value` and `cedar::entity` convert to
+  `cedarx` values with no protobuf and no theorem. The cedar-policy version is pinned (`=4.15.0`); a dependency on another 4.x
   release gets a second copy, and its values do not pass to `cedarx::cedar::*`.
 - `slicing`, `overlay`: the experimental APIs below. `experimental` enables both.
 - `internals`, `turbo`, `turbo-memo`: for the tests and benchmarks of cedarx itself; see "Benchmarks and
@@ -233,7 +253,7 @@ returns a `SliceReport` with the policies kept and dropped and the instruction c
 `SliceWith::report_dropped_ids()` also records the ids of the dropped policies.
 `SlicedPolicySet::check_store(&store)` checks the pinned ancestors against a store without a request and
 returns `InvalidHierarchyForSlice` as a request would. `principal_from_store(&store, uid)` (also
-`action_from_store`, `resource_from_store`) builds the `SliceWithHierarchy` entry from `Store::ancestors`. A
+`action_from_store`, `resource_from_store`) builds the `SliceWithHierarchy` entry from `Store::ancestors` and returns its `PackError`. A
 slice error (`InvalidForSlice`, `InvalidHierarchyForSlice`) means the request was sent to the wrong set or the
 store changed; it is not a property of the request.
 
@@ -270,6 +290,10 @@ schema and are canonical, with closed entities (`../README.md`, "Proven guarante
   `proto::load_entities` (`Store::from_protobuf`) from the bytes `Cedarx.Proto.entities` decodes. The parsers
   of the extension strings are those of `cedar-common-kernel` (`../cedar-common`), proved equal to Cedar's
   (`ext_agree`); the main crate's loaders and `cedar::value` call the same ones.
+- `KernelProofs.ProtoLoad.end_to_end_proto_checked_preq` and `KernelProofs.CheckedEndToEnd.end_to_end_checked_preq`
+  and their variants: the same with the request loaded by `proto::load_request`
+  (`Session::is_authorized_protobuf`) from the bytes `Cedarx.Proto.request` decodes
+  (`ProtoRequest.load_request_correct`, `load_request_canonical`).
 
 The code of this crate outside `kernel/` is not translated and is trusted: the conversions appear as the
 `MainCrate*` hypotheses, and `PolicySet::load` (the kind check, the choice of program and links) is linked to
@@ -290,7 +314,7 @@ benchmarking and external testing: `UncheckedPolicySet`, `UncheckedSession`, `Un
 `UncheckedMultiPolicySet`, `UncheckedMultiSession`, `Vm`, `Op`, `Cell`, `Program`, `PackedRequest`,
 `Outcome`, `PolicyResult`, `Var`, `PatElem`, `EntityLoadError`, `pub mod arena`, the `PolicySet::new`
 method and `CompiledSchema::check_store`, `Store::store`, `evaluate` on the unchecked sets, and the helpers of
-the `cedar` feature (`cedar::store`). The unchecked types assume that the request and the entities conform
+the `cedar` feature (`cedar::store`, `cedar::store_direct`, `cedar::packed_request`). The unchecked types assume that the request and the entities conform
 to the schema the policies were compiled with, assumption A1 of the theorems (`../GUARANTEES.md` §2). The methods of the default types that take `Vm`, `PackedRequest` or `UncheckedStore` as arguments
 (`PolicySet::is_authorized`, `decide` and `CompiledSchema::check_packed`, `add_actions`, `check_store`) exist only
 with this feature; `Session` is the checked entry point.

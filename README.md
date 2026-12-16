@@ -160,7 +160,9 @@ conform to the schema the policies were compiled for and are canonical.
   prove nothing about entities that are not closed. Two variants change the hypotheses.
   `KernelProofs.CheckedEndToEnd.end_to_end_checked` replaces conformance by the kernel's checks
   against the compiled schema, which `PolicySet` runs. `KernelProofs.ProtoLoad.end_to_end_proto`
-  starts from the protobuf bytes of the entities (`Store::from_protobuf`); the extension-string
+  starts from the protobuf bytes of the entities (`Store::from_protobuf`), and
+  `end_to_end_proto_checked_preq` also from those of the request
+  (`Session::is_authorized_protobuf`); the extension-string
   parsers on that path are those of `cedar-common-kernel`, which we prove equal to Cedar's
   (`ext_agree`).
 - The cedarc kernel, if it returns bytes, returns the bytes of the Lean function of the same mode
@@ -194,8 +196,8 @@ cover it.
 
 - What the main crates (`cedarx/src`, `cedarz/src`) do around the kernel calls. The theorems take
   it as hypotheses: the `MainCrate*` structures, `LoadProg`, the partial input of cedarz.
-- The completeness of `decode_policy_set` on artifacts with templates, and of the entity layer of
-  the protobuf loader (`GUARANTEES.md` G12).
+- The completeness of `decode_policy_set` on artifacts with templates, and of the entity and request
+  layers of the protobuf loader above the size bounds of `GUARANTEES.md` G12 (2).
 - That `cedarc-kernel` returns bytes whenever `compileArtifactH` does (`--full`, `--decision`,
   `--trusted-cesc`).
 - What the Rust `cedarc` does around its kernel: the decoding with cedar-policy, the conversion

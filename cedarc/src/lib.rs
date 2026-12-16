@@ -128,13 +128,20 @@ pub fn check_limits(bytes: &[u8], kind: &Kind) -> Result<(), CompileError> {
 /// Whether the type and the id of the UID at offset `o` of the UIDs of a link are UTF-8 (the
 /// layout of the arena: tag, `[u32 tlen][type][u32 elen][eid]`).
 fn link_uid_utf8(uids: &[u8], o: usize) -> bool {
-    // `decode_policy_set` accepted the artifact and wrote `uids` in this layout, so the indexing
-    // is in bounds.
-    let word = |o: usize| u32::from_le_bytes(uids[o..o + 4].try_into().expect("4 bytes")) as usize;
-    let tl = word(o + 1);
-    let el = word(o + 5 + tl);
-    std::str::from_utf8(&uids[o + 5..o + 5 + tl]).is_ok()
-        && std::str::from_utf8(&uids[o + 9 + tl..o + 9 + tl + el]).is_ok()
+    // `decode_policy_set` accepted the artifact and wrote `uids` in this layout, so the reads are
+    // in bounds; a read out of range gives `false`.
+    let word = |o: usize| {
+        let b = uids.get(o..o.checked_add(4)?)?;
+        Some(u32::from_le_bytes(b.try_into().ok()?) as usize)
+    };
+    let parts = || {
+        let tl = word(o + 1)?;
+        let el = word(o + 5 + tl)?;
+        let ty = uids.get(o + 5..o + 5 + tl)?;
+        let eid = uids.get(o + 9 + tl..o + 9 + tl + el)?;
+        Some(std::str::from_utf8(ty).is_ok() && std::str::from_utf8(eid).is_ok())
+    };
+    parts().unwrap_or(false)
 }
 
 /// The artifact of a policy set without templates from its structured code `c` (what

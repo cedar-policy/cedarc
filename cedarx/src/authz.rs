@@ -28,6 +28,7 @@ use cedarx_kernel::overlay::{OVERLAY_MAX, Overlaid};
 #[cfg(feature = "overlay")]
 use crate::arena::ArenaBuf;
 use crate::arena::PackError;
+use crate::arena::le_u32;
 #[cfg(feature = "overlay")]
 use crate::overlay::{EntitiesError, OvState, TailGuard, pack_added};
 use crate::program::{CedarError, Program};
@@ -331,6 +332,25 @@ pub(crate) fn pack_slot<'r>(
     }
 }
 
+/// Load the protobuf `Request` message `bytes` into `slot`, replacing its request, and return the
+/// packed request.
+pub(crate) fn pack_slot_protobuf<'r>(
+    slot: &'r mut Option<PackedRequest>,
+    bytes: &[u8],
+) -> Result<&'r mut PackedRequest, AuthzError> {
+    let err = |e| {
+        let (offset, msg) = crate::load::proto_error(e, bytes.len(), "request UIDs or context");
+        AuthzError::Protobuf { offset, msg }
+    };
+    match slot {
+        Some(p) => {
+            p.repack_protobuf(bytes).map_err(err)?;
+            Ok(p)
+        }
+        None => Ok(slot.insert(PackedRequest::from_protobuf(bytes).map_err(err)?)),
+    }
+}
+
 /// Why a request was not authorized. Neither case is a decision.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -342,6 +362,14 @@ pub enum AuthzError {
     /// The request or the store does not conform to the schema
     /// ([`PolicySet`]).
     Invalid(SchemaError),
+    /// The bytes of a protobuf `Request` message were refused
+    /// ([`Session::is_authorized_protobuf`]): the byte offset in the input, and the reason.
+    Protobuf {
+        /// The byte of the input where the problem was found.
+        offset: usize,
+        /// What is wrong at that byte.
+        msg: String,
+    },
     /// Experimental, feature `overlay`: the entities added to the request were refused
     /// (`Session::is_authorized_with_entities`).
     #[cfg(feature = "overlay")]
@@ -366,6 +394,7 @@ impl fmt::Display for AuthzError {
             AuthzError::Vm(e) => write!(f, "{e}"),
             AuthzError::Pack(e) => write!(f, "{e}"),
             AuthzError::Invalid(e) => write!(f, "{e}"),
+            AuthzError::Protobuf { offset, msg } => write!(f, "request byte {offset}: {msg}"),
             #[cfg(feature = "overlay")]
             AuthzError::Entities(e) => write!(f, "{e}"),
             #[cfg(feature = "slicing")]
@@ -652,7 +681,7 @@ impl<K: Kind> UncheckedPolicySet<K> {
             // the kind byte follows the magic and the version (8 bytes), the
             // hash, the schema id, the payload, the sections (the links
             // section too), the number of policies and the policy table
-            let offset = sections_end(bytes, table.payload.len())
+            let offset = sections_end(bytes, table.payload.len()).unwrap_or(bytes.len())
                 + 4
                 + table.ids.iter().map(|id| 4 + id.len() + 1).sum::<usize>();
             let other = if table.kind == cedarx_kernel::KIND_FULL {
@@ -850,28 +879,29 @@ impl<K: Kind> UncheckedPolicySet<K> {
 
 /// The position after the sections of the metadata of an artifact that
 /// `decode_policy_set` accepted, whose payload has `payload` bytes. The decoder has read each
-/// section header and body, so the indexing here is in bounds.
-fn sections_end(bytes: &[u8], payload: usize) -> usize {
-    let word = |o: usize| u32::from_le_bytes(bytes[o..o + 4].try_into().expect("4 bytes")) as usize;
+/// section header and body, so the reads here are in bounds. `None` if a read is out of range.
+fn sections_end(bytes: &[u8], payload: usize) -> Option<usize> {
+    let word = |o: usize| le_u32(bytes, o).map(|w| w as usize);
     let mut p = 8 + 2 * cedarx_kernel::artifact::HASH_LEN + 4 + payload;
-    let n = word(p);
+    let n = word(p)?;
     p += 4;
     for _ in 0..n {
-        p += 8 + word(p + 4);
+        p += 8 + word(p + 4)?;
     }
-    p
+    Some(p)
 }
 
 /// The UID at offset `o` of the UIDs of a link (`KLink`: the layout of the
 /// arena, tag, `[u32 tlen][type][u32 elen][eid]`). The decoder (`rd_slot_uid`) writes `uids`
-/// in this layout, so the indexing is in bounds.
-fn link_uid(uids: &[u8], o: usize) -> Result<EntityUid, std::string::FromUtf8Error> {
-    let word = |o: usize| u32::from_le_bytes(uids[o..o + 4].try_into().expect("4 bytes")) as usize;
-    let tl = word(o + 1);
-    let ty = String::from_utf8(uids[o + 5..o + 5 + tl].to_vec())?;
-    let el = word(o + 5 + tl);
-    let eid = String::from_utf8(uids[o + 9 + tl..o + 9 + tl + el].to_vec())?;
-    Ok(EntityUid::new(EntityTypeName::from_encoded(ty), eid))
+/// in this layout, so the reads are in bounds. `None` if a read is out of range or a string is
+/// not UTF-8.
+fn link_uid(uids: &[u8], o: usize) -> Option<EntityUid> {
+    let word = |o: usize| le_u32(uids, o).map(|w| w as usize);
+    let tl = word(o + 1)?;
+    let ty = String::from_utf8(uids.get(o + 5..o + 5 + tl)?.to_vec()).ok()?;
+    let el = word(o + 5 + tl)?;
+    let eid = String::from_utf8(uids.get(o + 9 + tl..o + 9 + tl + el)?.to_vec()).ok()?;
+    Some(EntityUid::new(EntityTypeName::from_encoded(ty), eid))
 }
 
 /// The templates and the links of a set whose policy table has `np` entries,
@@ -905,7 +935,9 @@ fn templates_of(
             if test == cedarx_kernel::TEST_NONE {
                 Ok(None)
             } else {
-                link_uid(&l.uids, o).map(Some).map_err(not_utf8)
+                link_uid(&l.uids, o)
+                    .map(Some)
+                    .ok_or_else(|| LoadError::decode(0, "string is not UTF-8"))
             }
         };
         links_info.push(LinkInfo {
@@ -1533,6 +1565,25 @@ impl UncheckedSession<'_, kind::FullProgram> {
         policies.is_authorized_into(&mut self.vm, store, preq, out)
     }
 
+    /// Load the protobuf `Request` message `bytes` (`UncheckedSession::is_authorized` on the
+    /// request `cedarx_kernel::load_request` packs), then `UncheckedPolicySet::is_authorized`.
+    pub fn is_authorized_protobuf(&mut self, bytes: &[u8]) -> Result<Response, AuthzError> {
+        let (policies, store) = (self.policies, self.store);
+        let preq = &*pack_slot_protobuf(&mut self.req, bytes)?;
+        policies.is_authorized(&mut self.vm, store, preq)
+    }
+
+    /// [`UncheckedSession::is_authorized_protobuf`] writing the response into `out`.
+    pub fn is_authorized_protobuf_into(
+        &mut self,
+        bytes: &[u8],
+        out: &mut Response,
+    ) -> Result<(), AuthzError> {
+        let (policies, store) = (self.policies, self.store);
+        let preq = &*pack_slot_protobuf(&mut self.req, bytes)?;
+        policies.is_authorized_into(&mut self.vm, store, preq, out)
+    }
+
     /// Evaluate one policy (by index).
     pub fn evaluate(&mut self, req: &Request, policy: u32) -> Result<PolicyResult, AuthzError> {
         let (policies, store) = (self.policies, self.store);
@@ -1577,6 +1628,13 @@ impl UncheckedSession<'_, kind::DecisionProgram> {
     pub fn decide(&mut self, req: &Request) -> Result<Decision, AuthzError> {
         let (policies, store) = (self.policies, self.store);
         let preq = &*pack_slot(&mut self.req, req)?;
+        policies.decide(&mut self.vm, store, preq)
+    }
+
+    /// Load the protobuf `Request` message `bytes`, then `UncheckedPolicySet::decide`.
+    pub fn decide_protobuf(&mut self, bytes: &[u8]) -> Result<Decision, AuthzError> {
+        let (policies, store) = (self.policies, self.store);
+        let preq = &*pack_slot_protobuf(&mut self.req, bytes)?;
         policies.decide(&mut self.vm, store, preq)
     }
 
@@ -1625,10 +1683,9 @@ impl Store {
         Self::check(schema, store)
     }
 
-    /// Convert cedar-policy's `Entities` and check them against `schema`: the conversion
-    /// of `cedar::entity` for each entity, then the checks of [`Store::from_json`]. The
-    /// store is equal to the one `Store::from_json` loads from the same entities, up to
-    /// the order of set elements.
+    /// Encode cedar-policy's `Entities` with `Protobuf::encode` and check them against
+    /// `schema`: [`Store::from_protobuf`] on the encoded bytes. The store is equal to the one
+    /// `Store::from_json` loads from the same entities, up to the order of set elements.
     #[cfg(feature = "cedar")]
     pub fn from_cedar(
         schema: &CompiledSchema,
@@ -1672,7 +1729,10 @@ impl Store {
 
     /// The ancestors of `uid` in the store: the transitive closure of its parents
     /// (`UncheckedStore::ancestors`). Empty for a UID the store does not hold.
-    pub fn ancestors(&self, uid: &EntityUid) -> std::collections::BTreeSet<EntityUid> {
+    pub fn ancestors(
+        &self,
+        uid: &EntityUid,
+    ) -> Result<std::collections::BTreeSet<EntityUid>, PackError> {
         self.store.ancestors(uid)
     }
 
@@ -2151,6 +2211,34 @@ impl Session<'_, kind::FullProgram> {
         policies.checked_is_authorized_into(&mut self.vm, store, preq, out)
     }
 
+    /// Load the protobuf `Request` message `bytes` (`cedar_policy::Request` encoded with
+    /// `Protobuf::encode`), check the request against the compiled schema, then run the full
+    /// program, as [`Session::is_authorized`] does. The request is the one
+    /// `Cedarx.Proto.request` decodes from the bytes (`ProtoRequest.load_request_correct`), and
+    /// the response is Cedar's on it (`end_to_end_checked_preq`, `end_to_end_proto_checked_preq`
+    /// in `GUARANTEES.md`), or the call returns an `AuthzError`; `AuthzError::Protobuf` if the
+    /// kernel's loader refuses the bytes. A request message that does not have its principal,
+    /// action and resource, repeats a field or a context key, or has an expression that is not
+    /// a value is refused. The overlay variants (`*_with_entities`) have no protobuf form.
+    pub fn is_authorized_protobuf(&mut self, bytes: &[u8]) -> Result<Response, AuthzError> {
+        let (policies, store) = (self.policies, self.store);
+        let preq = &*pack_slot_protobuf(&mut self.req, bytes)?;
+        policies.checked_is_authorized(&mut self.vm, store, preq)
+    }
+
+    /// [`Session::is_authorized_protobuf`] writing the response into `out`
+    /// (`PolicySet::is_authorized_into`): no allocation once `out` has held a response as
+    /// large.
+    pub fn is_authorized_protobuf_into(
+        &mut self,
+        bytes: &[u8],
+        out: &mut Response,
+    ) -> Result<(), AuthzError> {
+        let (policies, store) = (self.policies, self.store);
+        let preq = &*pack_slot_protobuf(&mut self.req, bytes)?;
+        policies.checked_is_authorized_into(&mut self.vm, store, preq, out)
+    }
+
     /// Experimental: the overlay API (`*_with_entities`) may change.
     ///
     /// Pack the request, then `PolicySet::is_authorized_with_entities`: the request is
@@ -2191,6 +2279,16 @@ impl Session<'_, kind::DecisionProgram> {
     pub fn decide(&mut self, req: &Request) -> Result<Decision, AuthzError> {
         let (policies, store) = (self.policies, self.store);
         let preq = &*pack_slot(&mut self.req, req)?;
+        policies.checked_decide(&mut self.vm, store, preq)
+    }
+
+    /// Load the protobuf `Request` message `bytes`, check the request against the compiled
+    /// schema, then run the decision program, as [`Session::decide`] does
+    /// (`end_to_end_checked_decision_preq`, `end_to_end_proto_checked_decision_preq` in
+    /// `GUARANTEES.md`; `AuthzError::Protobuf` if the loader refuses the bytes).
+    pub fn decide_protobuf(&mut self, bytes: &[u8]) -> Result<Decision, AuthzError> {
+        let (policies, store) = (self.policies, self.store);
+        let preq = &*pack_slot_protobuf(&mut self.req, bytes)?;
         policies.checked_decide(&mut self.vm, store, preq)
     }
 

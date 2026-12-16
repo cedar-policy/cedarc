@@ -73,19 +73,30 @@ pub enum At {
     Attr(EntityUid, Vec<String>),
 }
 
-impl At {
-    fn child(&self, k: &str) -> At {
+/// The `At` values that have a path: the context and the attributes of an entity.
+#[derive(Clone)]
+enum Path {
+    Context(Vec<String>),
+    Attr(EntityUid, Vec<String>),
+}
+
+impl Path {
+    fn child(&self, k: &str) -> Path {
         let push = |p: &Vec<String>| {
             let mut p = p.clone();
             p.push(k.to_string());
             p
         };
         match self {
-            At::Context(p) => At::Context(push(p)),
-            At::Attr(u, p) => At::Attr(u.clone(), push(p)),
-            // `Principal` and `Resource` only label the UID holes `var` makes; no
-            // record type is walked from them.
-            At::Principal | At::Resource => unreachable!("a UID has no fields"),
+            Path::Context(p) => Path::Context(push(p)),
+            Path::Attr(u, p) => Path::Attr(u.clone(), push(p)),
+        }
+    }
+
+    fn at(&self) -> At {
+        match self {
+            Path::Context(p) => At::Context(p.clone()),
+            Path::Attr(u, p) => At::Attr(u.clone(), p.clone()),
         }
     }
 }
@@ -183,7 +194,7 @@ impl<I: NewIndex> Low<'_, I> {
     }
 
     /// An unknown value of type `ty`, at `at`.
-    fn shaped(&mut self, ty: &Type, at: At) -> u32 {
+    fn shaped(&mut self, ty: &Type, at: Path) -> u32 {
         match ty {
             Type::Record {
                 attrs,
@@ -191,23 +202,23 @@ impl<I: NewIndex> Low<'_, I> {
             } => {
                 let (fs, open) = self.fields(attrs, &at);
                 if open || *open_attributes == OpenTag::OpenAttributes {
-                    self.holes.push(at);
+                    self.holes.push(at.at());
                     self.p.orec(fs)
                 } else {
                     self.p.rec_of(fs)
                 }
             }
             Type::Entity(EntityKind::Entity(lub)) => match lub.get_single_entity() {
-                Some(t) => self.uidh(t, at),
-                None => self.hole(at),
+                Some(t) => self.uidh(t, at.at()),
+                None => self.hole(at.at()),
             },
-            _ => self.hole(at),
+            _ => self.hole(at.at()),
         }
     }
 
     /// The required fields of a record of type `attrs`, unknown; and whether
     /// some field is optional.
-    fn fields(&mut self, attrs: &Attributes, at: &At) -> (Vec<(Vec<u8>, u32)>, bool) {
+    fn fields(&mut self, attrs: &Attributes, at: &Path) -> (Vec<(Vec<u8>, u32)>, bool) {
         let mut fs = Vec::new();
         let mut open = false;
         for (k, a) in attrs.iter() {
@@ -252,7 +263,7 @@ impl<I: NewIndex> Low<'_, I> {
     fn unknown_attrs(&mut self, pe: &mut PEntity, et: Option<&ValidatorEntityType>, u: &EntityUid) {
         match et {
             Some(et) => {
-                let (fs, open) = self.fields(et.attributes(), &At::Attr(u.clone(), Vec::new()));
+                let (fs, open) = self.fields(et.attributes(), &Path::Attr(u.clone(), Vec::new()));
                 pe.attrs = fs;
                 pe.attrs_open = open || et.open_attributes() == OpenTag::OpenAttributes;
             }
@@ -304,7 +315,7 @@ pub fn from_tpe<I: NewIndex>(
             (lo.p.record(&m).map_err(pack_err)?, Some(m))
         }
         None => match vs.context_type(r.action()) {
-            Some(ty) => (lo.shaped(ty, At::Context(Vec::new())), None),
+            Some(ty) => (lo.shaped(ty, Path::Context(Vec::new())), None),
             None => (lo.hole(At::Context(Vec::new())), None),
         },
     };
