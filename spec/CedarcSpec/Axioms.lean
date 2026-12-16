@@ -108,6 +108,9 @@ import CedarcSpec.OptPassesBytecode
 /-- info: 'Cedarc.Thm.decodeSchema_encodeSchema' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Thm.decodeSchema_encodeSchema
 
+/-- info: 'Cedarc.Proof.decodeLinkTypes_encode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.decodeLinkTypes_encode
+
 /-- info: 'Cedarc.Thm.uidValidIn_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Thm.uidValidIn_iff
 

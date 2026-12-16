@@ -43,6 +43,8 @@ import KernelProofs.ProtoWire
 import KernelProofs.ProtoName
 import KernelProofs.ProtoValue
 import KernelProofs.ProtoLoad
+import KernelProofs.ProtoRequest
+import CedarxProto.Agree
 import KernelProofs.CheckedEndToEnd
 import KernelProofs.SchemaComplete
 import KernelProofs.PackComplete
@@ -82,6 +84,10 @@ import KernelProofs.ProtoStrictVal
 import KernelProofs.ProtoStrictAgree
 import KernelProofs.ProtoStrictRec
 import KernelProofs.ProtoStrictValue
+import KernelProofs.ProtoPackSize
+import KernelProofs.ProtoStrictEnt
+import KernelProofs.ProtoStrictReq
+import KernelProofs.ProtoLoadValid
 
 /-- info: 'KernelProofs.EndToEnd.end_to_end' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.EndToEnd.end_to_end
@@ -1892,6 +1898,9 @@ import KernelProofs.ProtoStrictValue
 /-- info: 'KernelProofs.ArtifactComplete.decode_policy_set_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.ArtifactComplete.decode_policy_set_complete
 
+/-- info: 'KernelProofs.ArtifactComplete.artifact_roundtrip' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ArtifactComplete.artifact_roundtrip
+
 /-- info: 'KernelProofs.JmpActSorted.or_shl' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.JmpActSorted.or_shl
 
@@ -2464,3 +2473,266 @@ import KernelProofs.ProtoStrictValue
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.ProtoLoad.end_to_end_proto_checked_decision_t_packed
+
+/-- info: 'KernelProofs.ProtoRequest.map_entry_expr_loop_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoRequest.map_entry_expr_loop_ok
+
+/-- info: 'KernelProofs.ProtoRequest.map_entry_expr_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoRequest.map_entry_expr_ok
+
+/-- info: 'KernelProofs.ProtoRequest.request_uid_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoRequest.request_uid_ok
+
+/-- info: 'KernelProofs.ProtoRequest.toRequest_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoRequest.toRequest_eq
+
+/-- info: 'KernelProofs.ProtoRequest.ctxOf_empty' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoRequest.ctxOf_empty
+
+/-- info: 'KernelProofs.ProtoRequest.ctxOf_insert' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoRequest.ctxOf_insert
+
+/-- info: 'KernelProofs.ProtoRequest.request_loop_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoRequest.request_loop_ok
+
+/-- info: 'KernelProofs.ProtoRequest.load_request_ok_canon' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoRequest.load_request_ok_canon
+
+/-- info: 'KernelProofs.ProtoRequest.load_request_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoRequest.load_request_correct
+
+/-- info: 'KernelProofs.ProtoRequest.load_request_canonical' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoRequest.load_request_canonical
+
+/-- info: 'KernelProofs.ProtoRequest.load_request_exists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoRequest.load_request_exists
+
+/-- info: 'KernelProofs.ProtoLoad.end_to_end_proto_checked_preq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoLoad.end_to_end_proto_checked_preq
+
+/-- info: 'KernelProofs.ProtoLoad.end_to_end_proto_checked_decision_preq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoLoad.end_to_end_proto_checked_decision_preq
+
+/-- info: 'KernelProofs.ProtoLoad.end_to_end_proto_checked_t_preq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoLoad.end_to_end_proto_checked_t_preq
+
+/-- info: 'KernelProofs.ProtoLoad.end_to_end_proto_checked_decision_t_preq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoLoad.end_to_end_proto_checked_decision_t_preq
+
+/-- info: 'KernelProofs.CheckedEndToEnd.end_to_end_checked_preq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.CheckedEndToEnd.end_to_end_checked_preq
+
+/-- info: 'KernelProofs.CheckedEndToEnd.end_to_end_checked_decision_preq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.CheckedEndToEnd.end_to_end_checked_decision_preq
+
+/-- info: 'KernelProofs.CheckedEndToEnd.end_to_end_checked_t_preq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.CheckedEndToEnd.end_to_end_checked_t_preq
+
+/-- info: 'KernelProofs.CheckedEndToEnd.end_to_end_checked_decision_t_preq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.CheckedEndToEnd.end_to_end_checked_decision_t_preq
+
+/-- info: 'KernelProofs.ManyEndToEnd.end_to_end_many_checked_preq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ManyEndToEnd.end_to_end_many_checked_preq
+
+/-- info: 'Cedarx.Proto.Thm.runs_request_principal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarx.Proto.Thm.runs_request_principal
+
+/-- info: 'Cedarx.Proto.Thm.runs_request_action' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarx.Proto.Thm.runs_request_action
+
+/-- info: 'Cedarx.Proto.Thm.runs_request_resource' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarx.Proto.Thm.runs_request_resource
+
+/-- info: 'Cedarx.Proto.Thm.runs_request_context' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarx.Proto.Thm.runs_request_context
+
+/-- info: 'Cedarx.Proto.Thm.runs_request_skip' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarx.Proto.Thm.runs_request_skip
+
+/-- info: 'Cedarx.Proto.requestMsgWith_cedarProto' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarx.Proto.requestMsgWith_cedarProto
+
+/-- info: 'Cedarx.Proto.requestOf_cedarProto' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarx.Proto.requestOf_cedarProto
+
+/-- info: 'Cedarx.Proto.request_cedarProto' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarx.Proto.request_cedarProto
+
+/-- info: 'Cedarx.Proto.request_eq_requestWith' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarx.Proto.request_eq_requestWith
+
+/-- info: 'KernelProofs.ProtoStrict.uidGo_lb' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.uidGo_lb
+
+/-- info: 'KernelProofs.ProtoStrict.uidParts_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.uidParts_bound
+
+/-- info: 'KernelProofs.ProtoStrict.uidKey_length' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.uidKey_length
+
+/-- info: 'KernelProofs.ProtoStrict.len_not_gt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.len_not_gt
+
+/-- info: 'KernelProofs.ProtoStrict.cast_u32_of' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.cast_u32_of
+
+/-- info: 'KernelProofs.ProtoStrict.entity_end_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.entity_end_complete
+
+/-- info: 'KernelProofs.ProtoStrict.tag_pos' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.tag_pos
+
+/-- info: 'KernelProofs.ProtoSize.sb_mono' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.sb_mono
+
+/-- info: 'KernelProofs.ProtoSize.sb_bool' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.sb_bool
+
+/-- info: 'KernelProofs.ProtoSize.sb_long' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.sb_long
+
+/-- info: 'KernelProofs.ProtoSize.sb_str' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.sb_str
+
+/-- info: 'KernelProofs.ProtoSize.sb_uid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.sb_uid
+
+/-- info: 'KernelProofs.ProtoSize.sb_ext' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.sb_ext
+
+/-- info: 'KernelProofs.ProtoSize.foldr_max_le' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.foldr_max_le
+
+/-- info: 'KernelProofs.ProtoSize.meas_list_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.meas_list_le
+
+/-- info: 'KernelProofs.ProtoSize.sb_set' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.sb_set
+
+/-- info: 'KernelProofs.ProtoSize.sb_record' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.sb_record
+
+/-- info: 'KernelProofs.ProtoSize.sum_insertIdx' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.sum_insertIdx
+
+/-- info: 'KernelProofs.ProtoSize.push_esc_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.push_esc_size
+
+/-- info: 'KernelProofs.ProtoSize.name_into_loop_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.name_into_loop_size
+
+/-- info: 'KernelProofs.ProtoSize.uid_parts_loop_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.uid_parts_loop_size
+
+/-- info: 'KernelProofs.ProtoSize.uid_parts_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.uid_parts_size
+
+/-- info: 'KernelProofs.ProtoSize.literal_loop_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.literal_loop_size
+
+/-- info: 'KernelProofs.ProtoSize.literal_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.literal_size
+
+/-- info: 'KernelProofs.ProtoSize.map_insertIdx'' depends on axioms: [propext] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.map_insertIdx'
+
+/-- info: 'KernelProofs.ProtoSize.value_loop_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.value_loop_size
+
+/-- info: 'KernelProofs.ProtoSize.value_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.value_size
+
+/-- info: 'KernelProofs.ProtoSize.set_value_loop_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.set_value_loop_size
+
+/-- info: 'KernelProofs.ProtoSize.set_value_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.set_value_size
+
+/-- info: 'KernelProofs.ProtoSize.record_value_loop_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.record_value_loop_size
+
+/-- info: 'KernelProofs.ProtoSize.record_value_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.record_value_size
+
+/-- info: 'KernelProofs.ProtoSize.map_entry_loop_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.map_entry_loop_size
+
+/-- info: 'KernelProofs.ProtoSize.map_entry_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoSize.map_entry_size
+
+/-- info: 'KernelProofs.ProtoStrict.entity_loop_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.entity_loop_complete
+
+/-- info: 'KernelProofs.ProtoStrict.entity_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.entity_complete
+
+/-- info: 'KernelProofs.ProtoStrict.bi_mono' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.bi_mono
+
+/-- info: 'KernelProofs.ProtoStrict.fb_insert' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.fb_insert
+
+/-- info: 'KernelProofs.ProtoStrict.map_entry_mb' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.map_entry_mb
+
+/-- info: 'KernelProofs.ProtoStrict.collE_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.collE_size
+
+/-- info: 'KernelProofs.ProtoStrict.collE_fit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.collE_fit
+
+/-- info: 'KernelProofs.ProtoStrict.entities_loop_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.entities_loop_complete
+
+/-- info: 'KernelProofs.ProtoStrict.push_shifted_loop_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.push_shifted_loop_total
+
+/-- info: 'KernelProofs.ProtoStrict.load_entities_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.load_entities_complete
+
+/-- info: 'KernelProofs.ProtoStrict.collR_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.collR_size
+
+/-- info: 'KernelProofs.ProtoStrict.reqFits_of' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.reqFits_of
+
+/-- info: 'KernelProofs.ProtoStrict.pack_uid_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.pack_uid_total
+
+/-- info: 'KernelProofs.ProtoStrict.request_uid_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.request_uid_complete
+
+/-- info: 'KernelProofs.ProtoStrict.request_end_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.request_end_complete
+
+/-- info: 'KernelProofs.ProtoStrict.request_loop_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.request_loop_complete
+
+/-- info: 'KernelProofs.ProtoStrict.load_request_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoStrict.load_request_complete
+
+/-- info: 'KernelProofs.ProtoLoad.gv_of_ends' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoLoad.gv_of_ends
+
+/-- info: 'KernelProofs.ProtoLoad.validOff_of_kcat' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoLoad.validOff_of_kcat
+
+/-- info: 'KernelProofs.ProtoLoad.load_entities_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoLoad.load_entities_valid
+
+/-- info: 'KernelProofs.ProtoLoad.load_entities_ok_parse' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoLoad.load_entities_ok_parse
+
+/-- info: 'KernelProofs.ProtoLoad.load_entities_krel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoLoad.load_entities_krel
+
+/-- info: 'KernelProofs.ProtoLoad.load_entities_build_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ProtoLoad.load_entities_build_complete

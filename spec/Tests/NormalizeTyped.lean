@@ -46,17 +46,26 @@ open Cedarx Cedarc Cedarc.Merged
 open UnitTest
 open Tests.Util Tests.Examples
 
+mutual
+
 /-- The annotations of a typing, node by node in preorder. -/
-partial def flat (m : MTypedExpr) : List (List Merged.Ann) :=
-  m.anns :: (kids m).flatMap flat
-where
-  kids : MTypedExpr → List MTypedExpr
-    | .lit .. | .var .. => []
-    | .ite a b c _ => [a, b, c]
-    | .and a b _ | .or a b _ | .binaryApp _ a b _ => [a, b]
-    | .unaryApp _ a _ | .getAttr a _ _ | .hasAttr a _ _ | .extHasAttr a _ _ _ => [a]
-    | .set xs _ | .call _ xs _ => xs
-    | .record axs _ => axs.map Prod.snd
+def flat : MTypedExpr → List (List Merged.Ann)
+  | .lit _ as | .var _ as => [as]
+  | .ite a b c as => as :: (flat a ++ flat b ++ flat c)
+  | .and a b as | .or a b as | .binaryApp _ a b as => as :: (flat a ++ flat b)
+  | .unaryApp _ a as | .getAttr a _ as | .hasAttr a _ as | .extHasAttr a _ _ as => as :: flat a
+  | .set xs as | .call _ xs as => as :: flatList xs
+  | .record axs as => as :: flatFields axs
+
+def flatList : List MTypedExpr → List (List Merged.Ann)
+  | [] => []
+  | x :: xs => flat x ++ flatList xs
+
+def flatFields : List (Attr × MTypedExpr) → List (List Merged.Ann)
+  | [] => []
+  | (_, x) :: axs => flat x ++ flatFields axs
+
+end
 
 /-- The two typings are of the same expression and have the same annotations. -/
 def sameTyping (m₁ m₂ : MTypedExpr) : Bool :=

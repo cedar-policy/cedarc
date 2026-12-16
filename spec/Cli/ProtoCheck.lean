@@ -17,12 +17,14 @@
 /-
   cedarx-proto-check — check `Cedarx.Proto.entities` (`CedarxProto/Entities.lean`)
   against cedar-spec's `CedarProto` decoder of entities, on files of protobuf
-  `Entities` messages.
+  `Entities` messages, and `Cedarx.Proto.request` (`CedarxProto/Request.lean`) against
+  `CedarProto`'s decoder of requests, on files of protobuf `Request` messages.
 
-      cedarx-proto-check [--dump DIR] <entities.pb>...
+      cedarx-proto-check [--request] [--dump DIR] <file.pb>...
 
-  For each file, both decoders must fail, or both succeed with the same entities.
-  Prints one line per mismatch and a summary; exits with 1 on a mismatch.
+  For each file, both decoders must fail, or both succeed with the same entities (the same
+  request with `--request`). Prints one line per mismatch and a summary; exits with 1 on a
+  mismatch.
 
   With `--dump DIR`, writes the entities `Cedarx.Proto.entities` returns for
   `F.pb`, when it succeeds, to `DIR/F.dump`, so that a Rust test can compare
@@ -33,7 +35,8 @@
   value is an object with one key: `bool`, `long`, `string`, `uid`, `set`,
   `record`, `decimal` (1/10000), `datetime` and `duration` (milliseconds), or
   `ip` (`[v6, address as a decimal string, prefix length]`). `parents` is the
-  spec's ancestor set.
+  spec's ancestor set. With `--request`, the dump is `{"principal", "action", "resource",
+  "context"}`, the context being a record.
 -/
 import CedarProto
 import CedarxProto
@@ -91,10 +94,48 @@ def entitiesDump (es : Entities) : Lean.Json :=
     ("parents", .arr (d.ancestors.toList.map uidDump).toArray),
     ("tags", recordDump d.tags)]).toArray
 
+/-- `CedarProto`'s decoding of a `Request` message. -/
+def cedarProtoRequest (b : ByteArray) : Except String Cedar.Spec.Request :=
+  (Message.interpret? b : Except String Cedar.Spec.Proto.Request) >>=
+    Cedar.Spec.Proto.Request.toRequest
+
+open Cedar.Spec in
+def requestDump (r : Request) : Lean.Json :=
+  Lean.Json.mkObj [("principal", uidDump r.principal), ("action", uidDump r.action),
+    ("resource", uidDump r.resource), ("context", recordDump r.context)]
+
+def checkRequests (out : Option String) (files : List String) : IO UInt32 := do
+  let mut bad := 0
+  let mut oks := 0
+  for f in files do
+    let b ← IO.FS.readBinFile f
+    match cedarProtoRequest b, Cedarx.Proto.request b with
+    | .ok r₁, .ok r₂ =>
+      if let some d := out then
+        let stem := (System.FilePath.mk f).fileStem.getD f
+        IO.FS.writeFile (System.FilePath.mk d / s!"{stem}.dump") (requestDump r₂).compress
+      if r₁ == r₂ then oks := oks + 1
+      else
+        IO.println s!"{f}: the decoders return different requests"
+        bad := bad + 1
+    | .error _, .error _ => pure ()
+    | .ok _, .error e =>
+      IO.println s!"{f}: CedarProto decodes it, Cedarx.Proto fails: {e}"
+      bad := bad + 1
+    | .error e, .ok _ =>
+      IO.println s!"{f}: Cedarx.Proto decodes it, CedarProto fails: {e}"
+      bad := bad + 1
+  IO.println s!"{files.length} files, {oks} decoded alike, {bad} mismatches"
+  return if bad == 0 then 0 else 1
+
 def main (args : List String) : IO UInt32 := do
+  let (isRequest, args) := match args with
+    | "--request" :: fs => (true, fs)
+    | fs => (false, fs)
   let (out, files) := match args with
     | "--dump" :: d :: fs => (some d, fs)
     | fs => (none, fs)
+  if isRequest then return ← checkRequests out files
   let mut bad := 0
   let mut oks := 0
   for f in files do

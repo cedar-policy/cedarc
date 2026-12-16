@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
-//! The Lean specification of the protobuf entity format (`Cedarx.Proto.entities`,
-//! `spec/CedarxProto/Entities.lean`) against cedar-spec's decoder, through
+//! The Lean specifications of the protobuf entity and request formats (`Cedarx.Proto.entities`,
+//! `spec/CedarxProto/Entities.lean`; `Cedarx.Proto.request`, `spec/CedarxProto/Request.lean`)
+//! against cedar-spec's decoders, through
 //! `cedarx-proto-check` (`spec/Cli/ProtoCheck.lean`): on cedar-policy's encodings of
 //! the entities of every fixture and task and of random stores, and on mutations of
 //! them, both must fail or return the same entities.
@@ -35,9 +36,12 @@ use fixture::Rng;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use cedar_policy::Entities;
 use cedar_policy::proto::traits::Protobuf;
-use cedarx::{Entity, EntityTypeName, EntityUid, IpNet, UncheckedStore, Value};
+use cedar_policy::{Context, Entities, Request};
+use cedarx::{
+    Entity, EntityTypeName, EntityUid, IpNet, PackedRequest, Request as XRequest, UncheckedStore,
+    Value,
+};
 use serde_json::{Value as J, json};
 
 /// A random attribute value: every kind of value, nested at most `depth`.
@@ -208,49 +212,51 @@ fn canonical_encoding(b: &[u8]) -> Vec<u8> {
     es.concat()
 }
 
+/// The values of a `--dump` file of `cedarx-proto-check`.
+fn s(j: &J) -> &str {
+    j.as_str().unwrap()
+}
+fn uid(j: &J) -> EntityUid {
+    let path: Vec<&str> = j[0].as_array().unwrap().iter().map(s).collect();
+    EntityUid::new(EntityTypeName::from_components(path, s(&j[1])), s(&j[2]))
+}
+fn record(j: &J) -> std::collections::BTreeMap<String, Value> {
+    let kvs = j.as_array().unwrap();
+    let m: std::collections::BTreeMap<_, _> = kvs
+        .iter()
+        .map(|kv| (s(&kv[0]).to_string(), dump_value(&kv[1])))
+        .collect();
+    assert_eq!(m.len(), kvs.len(), "duplicate key in {j}");
+    m
+}
+fn dump_value(j: &J) -> Value {
+    let (k, v) = j.as_object().unwrap().iter().next().unwrap();
+    let i = || v.as_i64().unwrap();
+    match k.as_str() {
+        "bool" => Value::Bool(v.as_bool().unwrap()),
+        "long" => Value::Long(i()),
+        "string" => Value::String(s(v).to_string()),
+        "uid" => Value::EntityUid(uid(v)),
+        "decimal" => Value::Decimal(i()),
+        "datetime" => Value::Datetime(i()),
+        "duration" => Value::Duration(i()),
+        "ip" => {
+            let addr: u128 = s(&v[1]).parse().unwrap();
+            let pre = v[2].as_u64().unwrap() as u8;
+            Value::Ip(if v[0].as_bool().unwrap() {
+                IpNet::v6(addr, pre).unwrap()
+            } else {
+                IpNet::v4(u32::try_from(addr).unwrap(), pre).unwrap()
+            })
+        }
+        "set" => Value::Set(v.as_array().unwrap().iter().map(dump_value).collect()),
+        "record" => Value::Record(record(v)),
+        _ => panic!("unknown value {j}"),
+    }
+}
+
 /// The entities of a `--dump` file of `cedarx-proto-check`.
 fn dump_entities(j: &J) -> Vec<Entity> {
-    fn s(j: &J) -> &str {
-        j.as_str().unwrap()
-    }
-    fn uid(j: &J) -> EntityUid {
-        let path: Vec<&str> = j[0].as_array().unwrap().iter().map(s).collect();
-        EntityUid::new(EntityTypeName::from_components(path, s(&j[1])), s(&j[2]))
-    }
-    fn record(j: &J) -> std::collections::BTreeMap<String, Value> {
-        let kvs = j.as_array().unwrap();
-        let m: std::collections::BTreeMap<_, _> = kvs
-            .iter()
-            .map(|kv| (s(&kv[0]).to_string(), value(&kv[1])))
-            .collect();
-        assert_eq!(m.len(), kvs.len(), "duplicate key in {j}");
-        m
-    }
-    fn value(j: &J) -> Value {
-        let (k, v) = j.as_object().unwrap().iter().next().unwrap();
-        let i = || v.as_i64().unwrap();
-        match k.as_str() {
-            "bool" => Value::Bool(v.as_bool().unwrap()),
-            "long" => Value::Long(i()),
-            "string" => Value::String(s(v).to_string()),
-            "uid" => Value::EntityUid(uid(v)),
-            "decimal" => Value::Decimal(i()),
-            "datetime" => Value::Datetime(i()),
-            "duration" => Value::Duration(i()),
-            "ip" => {
-                let addr: u128 = s(&v[1]).parse().unwrap();
-                let pre = v[2].as_u64().unwrap() as u8;
-                Value::Ip(if v[0].as_bool().unwrap() {
-                    IpNet::v6(addr, pre).unwrap()
-                } else {
-                    IpNet::v4(u32::try_from(addr).unwrap(), pre).unwrap()
-                })
-            }
-            "set" => Value::Set(v.as_array().unwrap().iter().map(value).collect()),
-            "record" => Value::Record(record(v)),
-            _ => panic!("unknown value {j}"),
-        }
-    }
     j.as_array()
         .unwrap()
         .iter()
@@ -349,6 +355,227 @@ fn proto_spec() {
         "loader: accepts {accepted} files, the same store as the specification on {compared}"
     );
     assert_eq!(compared, accepted);
+    if std::env::var_os("PROTO_SPEC_KEEP").is_none() {
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}
+
+/// The request of a `--request --dump` file of `cedarx-proto-check`.
+fn dump_request(j: &J) -> XRequest {
+    XRequest {
+        principal: uid(&j["principal"]),
+        action: uid(&j["action"]),
+        resource: uid(&j["resource"]),
+        context: record(&j["context"]),
+    }
+}
+
+/// Does a value of the dump hold a set of two or more elements? cedar-policy writes the elements
+/// in its own order and the specification sorts them, so the packed bytes of such a request
+/// differ in the order of the elements.
+fn has_big_set(j: &J) -> bool {
+    match j {
+        J::Object(m) => m.iter().any(|(k, v)| {
+            (k == "set" && v.as_array().is_some_and(|a| a.len() > 1)) || has_big_set(v)
+        }),
+        J::Array(a) => a.iter().any(has_big_set),
+        _ => false,
+    }
+}
+
+/// A random context: up to five attributes.
+fn random_context(r: &mut Rng) -> Context {
+    let mut m = serde_json::Map::new();
+    for _ in 0..r.below(6) {
+        m.insert(
+            ["a", "b", "c", "", "é", "zz"][r.below(6)].to_string(),
+            value(r, 3),
+        );
+    }
+    Context::from_json_value(J::Object(m), None).unwrap()
+}
+
+fn random_request(r: &mut Rng) -> Request {
+    let u = |r: &mut Rng, ty: &str| {
+        format!("{ty}::\"{}\"", ["", "1", "é", "x y"][r.below(4)])
+            .parse::<cedar_policy::EntityUid>()
+            .unwrap()
+    };
+    let (t1, t3) = (["A", "N::B"][r.below(2)], ["N::M::C", "D"][r.below(2)]);
+    let (p, a) = (u(r, t1), u(r, "Action"));
+    let res = u(r, t3);
+    Request::new(p, a, res, random_context(r), None).unwrap()
+}
+
+/// The fields of a `Request` message that are not context entries are 0x0a (principal), 0x12
+/// (action) and 0x1a (resource); a context entry is 0x22.
+fn request_parts(b: &[u8]) -> Vec<(u8, Vec<u8>)> {
+    fields(b)
+        .into_iter()
+        .map(|(f, _)| (f[0], f.to_vec()))
+        .collect()
+}
+
+#[test]
+fn proto_spec_requests() {
+    let check = fixture::require_lean_exe("CEDARX_PROTO_CHECK", "cedarx-proto-check");
+    let dir = std::env::temp_dir().join(format!("cedarx-proto-spec-req-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut n = 0usize;
+    let mut r = Rng(0x2545_F491_4F6C_DD1D);
+    let mut encodings: Vec<(String, Vec<u8>)> = Vec::new();
+    for f in fixture::cases(3).into_iter().flatten() {
+        for (i, q) in f.requests.iter().enumerate() {
+            encodings.push((format!("{} {i}", f.name), q.encode().unwrap()));
+        }
+    }
+    for i in 0..300 {
+        encodings.push((
+            format!("random {i}"),
+            random_request(&mut r).encode().unwrap(),
+        ));
+    }
+    for (name, pb) in &encodings {
+        PackedRequest::from_protobuf(pb).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        write(&dir, &mut n, pb);
+    }
+    let base = n;
+    // Messages that the specification decodes and the loader rejects, and ones that both reject.
+    // Each case: the bytes and whether the loader accepts them.
+    let mk = |ctx: &str, v: i64| {
+        let rq = Request::new(
+            r#"User::"u""#.parse().unwrap(),
+            r#"Action::"a""#.parse().unwrap(),
+            r#"Doc::"d""#.parse().unwrap(),
+            Context::from_json_value(json!({ ctx: v }), None).unwrap(),
+            None,
+        )
+        .unwrap();
+        request_parts(&rq.encode().unwrap())
+    };
+    let one = mk("k", 1);
+    let two = mk("k", 2);
+    let cat = |ps: &[&(u8, Vec<u8>)]| ps.iter().flat_map(|p| p.1.clone()).collect::<Vec<u8>>();
+    let (p, a, d, c1) = (&one[0], &one[1], &one[2], &one[3]);
+    let c2 = &two[3];
+    let mut unknown_in_entry = c1.1.clone();
+    // 0x22 <len> ...: add a field 3 (varint) to the map entry.
+    unknown_in_entry[1] += 2;
+    unknown_in_entry.extend_from_slice(&[0x18, 0x01]);
+    let cases: Vec<(&str, Vec<u8>, bool)> = vec![
+        ("complete", cat(&[p, a, d, c1]), true),
+        ("no context", cat(&[p, a, d]), true),
+        ("reordered", cat(&[c1, d, a, p]), true),
+        (
+            "unknown field",
+            [cat(&[p, a, d, c1]), vec![0x78, 0x05]].concat(),
+            true,
+        ),
+        ("no principal", cat(&[a, d, c1]), false),
+        ("no action", cat(&[p, d, c1]), false),
+        ("no resource", cat(&[p, a, c1]), false),
+        ("empty", vec![], false),
+        ("principal twice", cat(&[p, p, a, d, c1]), false),
+        (
+            "action as principal too",
+            [cat(&[p, a, d, c1]), {
+                let mut x = a.1.clone();
+                x[0] = 0x0a;
+                x
+            }]
+            .concat(),
+            false,
+        ),
+        ("same key twice", cat(&[p, a, d, c1, c1]), false),
+        ("key twice, two values", cat(&[p, a, d, c1, c2]), false),
+        (
+            "map entry field",
+            [cat(&[p, a, d]), unknown_in_entry].concat(),
+            false,
+        ),
+    ];
+    for (_, b, _) in &cases {
+        write(&dir, &mut n, b);
+    }
+    let cases_base = base;
+    for (_, pb) in &encodings {
+        let k = if pb.len() > 100_000 { 2 } else { 10 };
+        for m in mutations(&mut r, pb, k) {
+            write(&dir, &mut n, &m);
+        }
+    }
+    // The cases are written after the encodings, in order.
+    let files: Vec<PathBuf> = (0..n).map(|i| dir.join(format!("{i:06}.pb"))).collect();
+    let out = Command::new(&check)
+        .arg("--request")
+        .arg("--dump")
+        .arg(&dir)
+        .args(&files)
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    eprintln!(
+        "{} encodings, {} cases and {} mutations; {}",
+        base,
+        cases.len(),
+        n - base - cases.len(),
+        stdout.lines().last().unwrap_or("")
+    );
+    assert!(
+        out.status.success(),
+        "{stdout}{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    for (i, (name, _, accepted)) in cases.iter().enumerate() {
+        let f = &files[cases_base + i];
+        let pb = std::fs::read(f).unwrap();
+        assert_eq!(
+            PackedRequest::from_protobuf(&pb).is_ok(),
+            *accepted,
+            "{name}"
+        );
+        // The specification decodes every case but the map entry with a field of its own: it
+        // defaults a missing UID and merges a repeated one, and keeps the first of two values
+        // of a key.
+        assert_eq!(
+            dir.join(format!("{:06}.dump", cases_base + i)).exists(),
+            *name != "map entry field",
+            "{name}"
+        );
+    }
+    // The loader against the specification.
+    let (mut accepted, mut compared, mut skipped) = (0usize, 0usize, 0usize);
+    for (i, f) in files.iter().enumerate() {
+        let pb = std::fs::read(f).unwrap();
+        let Ok(got) = PackedRequest::from_protobuf(&pb) else {
+            assert!(i >= base, "{}: the loader rejects an encoding", f.display());
+            continue;
+        };
+        accepted += 1;
+        let text = std::fs::read_to_string(dir.join(format!("{i:06}.dump"))).unwrap_or_else(|_| {
+            panic!(
+                "{}: the loader accepts it, the specification does not",
+                f.display()
+            )
+        });
+        let dump: J = serde_json::from_str(&text).unwrap();
+        if has_big_set(&dump["context"]) {
+            skipped += 1;
+            continue;
+        }
+        let want = PackedRequest::new(&dump_request(&dump)).unwrap();
+        assert!(
+            got.parts() == want.parts(),
+            "{}: the loader's request is not the specification's",
+            f.display()
+        );
+        compared += 1;
+    }
+    eprintln!(
+        "loader: accepts {accepted} files, the same packed request as the specification on {compared}, {skipped} with a set of two or more elements not compared"
+    );
+    assert_eq!(compared + skipped, accepted);
     if std::env::var_os("PROTO_SPEC_KEEP").is_none() {
         std::fs::remove_dir_all(&dir).unwrap();
     }

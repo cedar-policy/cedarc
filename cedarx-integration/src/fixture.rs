@@ -509,9 +509,10 @@ fn benchmarking_cases(
         .collect()
 }
 
-/// Whether `UncheckedStore::from_json` and `from_protobuf` of the entities of `f` build the same
-/// store as `cedarx::cedar::store`, up to the order of set elements (`UncheckedStore::canonical`).
-/// If an entity has a set of extension values, `cedar::store` lists the elements in the order of
+/// Whether `UncheckedStore::from_json` and `from_protobuf` of the entities of `f`, and
+/// `cedarx::cedar::store_direct`, build the same store as `cedarx::cedar::store` (which encodes
+/// the entities as protobuf), up to the order of set elements (`UncheckedStore::canonical`).
+/// If an entity has a set of extension values, `store_direct` lists the elements in the order of
 /// `EvalResult` (the string of the value, so `"103.0.0.1/32"` before `"17.0.0.1/32"`) and the JSON
 /// and protobuf writers in the order of the values, so the arenas differ in bytes. `bench.rs` and
 /// `tests/differential.rs` accept that difference and check the decisions on both stores.
@@ -525,7 +526,11 @@ fn store_layouts_agree(f: &Fixture) -> Result<(), String> {
     let from_json = cedarx::UncheckedStore::from_json(&json).map_err(|e| e.to_string())?;
     let pb = f.entities.encode().map_err(|e| e.to_string())?;
     let from_pb = cedarx::UncheckedStore::from_protobuf(&pb).map_err(|e| e.to_string())?;
-    if from_json.canonical() == store.canonical() && from_pb.canonical() == store.canonical() {
+    let direct = cedarx::cedar::store_direct(&f.entities).map_err(|e| e.to_string())?;
+    if from_json.canonical() == store.canonical()
+        && from_pb.canonical() == store.canonical()
+        && direct.canonical() == store.canonical()
+    {
         Ok(())
     } else {
         Err("entity store from JSON/protobuf differs from cedar::store".to_string())

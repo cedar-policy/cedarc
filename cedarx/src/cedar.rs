@@ -15,8 +15,10 @@
  */
 
 //! Conversion from cedar-policy types, enabled by the `cedar` feature. [`crate::Store::from_cedar`]
-//! and [`request`] convert entities and requests; [`validation_request`] encodes a schema and a
-//! policy set as the protobuf `ValidationRequest` of cedar-spec's FFI
+//! encodes entities, and [`request_protobuf`] encodes a request, with
+//! cedar-policy's protobuf encoder; the kernel's protobuf loaders read the bytes. [`request`]
+//! converts a request to a [`Request`] value with no protobuf. [`validation_request`] encodes a
+//! schema and a policy set as the protobuf `ValidationRequest` of cedar-spec's FFI
 //! (`cedar-lean-ffi/protobuf_schema/Messages.proto`: schema = 1, policies = 2), the input of
 //! `cedarc --full`. Compiling is not here: call the `cedarc` crate (`cedarc::compile`).
 
@@ -168,18 +170,40 @@ pub fn entity(e: &cedar_policy::Entity) -> Result<Entity, ConvertError> {
     })
 }
 
+/// The store of `es`: `es` is encoded with `Protobuf::encode` and loaded with
+/// `UncheckedStore::from_protobuf`, the loader that `Store::from_protobuf` uses.
 pub(crate) fn unchecked_store(es: &cedar_policy::Entities) -> Result<UncheckedStore, ConvertError> {
+    let bytes = es
+        .encode()
+        .map_err(|e| ConvertError::Convert(format!("entities: {e}")))?;
+    UncheckedStore::from_protobuf(&bytes).map_err(|e| ConvertError::Convert(e.to_string()))
+}
+
+/// The store of `es` built from the values of [`entity`] with `UncheckedStore::new`, with no
+/// protobuf. The conversion is not covered by the theorems; the tests compare it with
+/// [`unchecked_store`].
+#[cfg(any(test, feature = "internals"))]
+pub(crate) fn unchecked_store_direct(
+    es: &cedar_policy::Entities,
+) -> Result<UncheckedStore, ConvertError> {
     let es: Vec<Entity> = es.iter().map(entity).collect::<Result<_, _>>()?;
     UncheckedStore::new(es).map_err(ConvertError::Pack)
 }
 
-/// Pack cedar-policy entities, without the checks. To authorize, build a checked store
-/// with [`crate::Store::from_cedar`], which adds the action entities and checks the store
-/// against the compiled schema.
+/// Pack cedar-policy entities, without the checks, through the protobuf loader. To authorize,
+/// build a checked store with [`crate::Store::from_cedar`], which adds the action entities and
+/// checks the store against the compiled schema.
 #[cfg(feature = "internals")]
 #[doc(hidden)]
 pub fn store(es: &cedar_policy::Entities) -> Result<UncheckedStore, ConvertError> {
     unchecked_store(es)
+}
+
+/// [`store`] by `UncheckedStore::new` on the values of [`entity`], with no protobuf.
+#[cfg(feature = "internals")]
+#[doc(hidden)]
+pub fn store_direct(es: &cedar_policy::Entities) -> Result<UncheckedStore, ConvertError> {
+    unchecked_store_direct(es)
 }
 
 pub fn context(c: &cedar_policy::Context) -> Result<BTreeMap<String, Value>, ConvertError> {
@@ -196,6 +220,39 @@ pub fn context(c: &cedar_policy::Context) -> Result<BTreeMap<String, Value>, Con
     Ok(m)
 }
 
+fn complete(r: &cedar_policy::Request) -> Result<(), ConvertError> {
+    match (r.principal(), r.action(), r.resource(), r.context()) {
+        (Some(_), Some(_), Some(_), Some(_)) => Ok(()),
+        _ => err("partial request"),
+    }
+}
+
+/// The protobuf `Request` message of `r` (`Protobuf::encode`), the input of
+/// `Session::is_authorized_protobuf` and `packed_request`. A request with an unknown part
+/// is refused.
+pub fn request_protobuf(r: &cedar_policy::Request) -> Result<Vec<u8>, ConvertError> {
+    complete(r)?;
+    r.encode()
+        .map_err(|e| ConvertError::Convert(format!("request: {e}")))
+}
+
+#[cfg(feature = "internals")]
+#[doc(hidden)]
+/// The packed request of `r`: [`request_protobuf`], then `PackedRequest::from_protobuf`, the
+/// kernel's `load_request`.
+pub fn packed_request(
+    r: &cedar_policy::Request,
+) -> Result<crate::request::PackedRequest, ConvertError> {
+    let bytes = request_protobuf(r)?;
+    crate::request::PackedRequest::from_protobuf(&bytes).map_err(|e| {
+        let (at, m) = crate::load::proto_error(e, bytes.len(), "the request");
+        ConvertError::Convert(format!("request, byte {at}: {m}"))
+    })
+}
+
+/// The value of `r`, converted attribute by attribute with no protobuf. It is not covered by
+/// the theorems; the value API (`Session::is_authorized`, `PackedRequest::new`) takes it.
+/// [`request_protobuf`] and `packed_request` load the request through the kernel.
 pub fn request(r: &cedar_policy::Request) -> Result<Request, ConvertError> {
     let (Some(p), Some(a), Some(res), Some(c)) =
         (r.principal(), r.action(), r.resource(), r.context())
@@ -293,5 +350,50 @@ mod tests {
             e("datetime(\"1969-12-31T23:59:59.999Z\")"),
             Value::Datetime(-1)
         );
+    }
+
+    const ENTITIES: &str = r#"[
+      {"uid":{"type":"User","id":"a"},"attrs":{"n":1,"s":"x","b":true,
+        "set":[1,2],"rec":{"k":{"__entity":{"type":"User","id":"b"}}},
+        "d":{"__extn":{"fn":"decimal","arg":"1.5"}},
+        "ip":{"__extn":{"fn":"ip","arg":"10.0.0.1/24"}},
+        "dt":{"__extn":{"fn":"datetime","arg":"1970-01-02"}},
+        "du":{"__extn":{"fn":"duration","arg":"1h2ms"}}},
+        "parents":[{"type":"Group","id":"g"}],"tags":{"t":"v","u":[true]}},
+      {"uid":{"type":"User","id":"b"},"attrs":{},"parents":[{"type":"Group","id":"g"}]},
+      {"uid":{"type":"Group","id":"g"},"attrs":{},"parents":[]},
+      {"uid":{"type":"NS::T","id":"quo\"te"},"attrs":{"e":[]},"parents":[]}
+    ]"#;
+
+    #[test]
+    fn store_by_protobuf_equals_direct() {
+        let es = cedar_policy::Entities::from_json_str(ENTITIES, None).unwrap();
+        let p = unchecked_store(&es).unwrap();
+        let d = unchecked_store_direct(&es).unwrap();
+        assert_eq!(p.canonical(), d.canonical());
+    }
+
+    #[test]
+    fn packed_request_equals_value() {
+        use std::str::FromStr;
+        let u = |s| cedar_policy::EntityUid::from_str(s).unwrap();
+        let ctx = cedar_policy::Context::from_json_str(
+            r#"{"n":1,"s":"x","l":[1,2],"r":{"k":true},
+                "d":{"__extn":{"fn":"decimal","arg":"1.5"}}}"#,
+            None,
+        )
+        .unwrap();
+        let r = cedar_policy::Request::new(
+            u(r#"User::"a""#),
+            u(r#"Action::"go""#),
+            u(r#"NS::T::"x""#),
+            ctx,
+            None,
+        )
+        .unwrap();
+        let p = packed_request(&r).unwrap();
+        let d = crate::request::PackedRequest::new(&request(&r).unwrap()).unwrap();
+        assert_eq!(p.parts().1, d.parts().1);
+        assert_eq!(p.parts().0, d.parts().0);
     }
 }

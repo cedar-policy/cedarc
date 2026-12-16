@@ -206,6 +206,10 @@ pub enum PackError {
     /// index the kernel builds (`build_index.rs`, module documentation); this is the error
     /// in place of a panic if they ever do.
     IndexInvariant,
+    /// The fields of a record are not in strictly increasing key order. The callers in this
+    /// crate pack records from `BTreeMap`s or sort the fields first, so they do not give this
+    /// error.
+    Unsorted,
 }
 
 impl std::fmt::Display for PackError {
@@ -215,11 +219,28 @@ impl std::fmt::Display for PackError {
             PackError::TooDeep => write!(f, "value nests deeper than {MAX_DEPTH}"),
             PackError::DuplicateEntity(u) => write!(f, "duplicate entity {u}"),
             PackError::IndexInvariant => write!(f, "the entity index fails its invariant"),
+            PackError::Unsorted => write!(f, "record fields not in strictly increasing key order"),
         }
     }
 }
 
 impl std::error::Error for PackError {}
+
+/// The little-endian `u32` at offset `o` of `d`, or `None` if `d` is too short.
+pub(crate) fn le_u32(d: &[u8], o: usize) -> Option<u32> {
+    d.get(o..o.checked_add(4)?)?
+        .try_into()
+        .ok()
+        .map(u32::from_le_bytes)
+}
+
+/// The little-endian `u64` at offset `o` of `d`, or `None` if `d` is too short.
+pub(crate) fn le_u64(d: &[u8], o: usize) -> Option<u64> {
+    d.get(o..o.checked_add(8)?)?
+        .try_into()
+        .ok()
+        .map(u64::from_le_bytes)
+}
 
 /// The `(v6, prefix, hi, lo)` fields of an IP value (`ipFields` in Lean).
 pub fn ip_net_fields(ip: &IpNet) -> (bool, u8, u64, u64) {
@@ -230,14 +251,12 @@ pub fn ip_net_fields(ip: &IpNet) -> (bool, u8, u64, u64) {
 impl From<cedarx_kernel::PackError> for PackError {
     /// `Unsorted` does not arise from the callers in this crate, which pack
     /// records from `BTreeMap`s (keys in byte order) or sort the fields first
-    /// (`load.rs`, `sort_fields`); see `pack_record`.
+    /// (`load.rs`, `sort_fields`); see `pack_record`. It maps to `PackError::Unsorted`.
     fn from(e: cedarx_kernel::PackError) -> Self {
         match e {
             cedarx_kernel::PackError::TooLarge => PackError::TooLarge,
             cedarx_kernel::PackError::TooDeep => PackError::TooDeep,
-            cedarx_kernel::PackError::Unsorted => {
-                panic!("record fields not in strictly increasing key order")
-            }
+            cedarx_kernel::PackError::Unsorted => PackError::Unsorted,
         }
     }
 }
@@ -480,14 +499,23 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "strictly increasing")]
-    fn unsorted_record_panics() {
+    fn short_reads_are_none() {
+        assert_eq!(le_u32(&[1, 0, 0, 0, 9], 0), Some(1));
+        assert_eq!(le_u32(&[1, 0, 0], 0), None);
+        assert_eq!(le_u32(&[1, 0, 0, 0], usize::MAX), None);
+        assert_eq!(le_u64(&[1, 0, 0, 0, 0, 0, 0, 0], 0), Some(1));
+        assert_eq!(le_u64(&[1, 0, 0, 0, 0, 0, 0], 0), None);
+    }
+
+    #[test]
+    fn unsorted_record_is_an_error() {
         let (a, b) = ("b".to_string(), "a".to_string());
         let v = Value::Long(0);
-        let _ = pack_record(
+        let r = pack_record(
             &mut ArenaBuf::new(SEG_WORK),
             [(&a, &v), (&b, &v)].into_iter(),
             0,
         );
+        assert_eq!(r, Err(PackError::Unsorted));
     }
 }

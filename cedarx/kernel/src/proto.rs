@@ -51,7 +51,7 @@ use vstd::prelude::*;
 
 use crate::build_index::KEntities;
 use crate::mem::push_u32;
-use crate::pack::{PValue, PackError, pack_record_in};
+use crate::pack::{PValue, PackError, pack_record_in, pack_uid};
 use crate::utf8::utf8_ok;
 use cedar_common_kernel::ext::{datetime, decimal, ipaddr};
 
@@ -1187,6 +1187,123 @@ pub fn load_entities(b: &[u8]) -> Result<(Vec<u8>, KEntities), ProtoError> {
             pst,
             attrs: bd.attrs,
             tags: bd.tags,
+        },
+    ))
+}
+
+/// The principal, action or resource `EntityUid` field at `p` (payload type
+/// `wt`, in the message that ends at `e`) of a `Request`, seen already if
+/// `seen`: the position of its id in `b`, the end of the id and the end of
+/// the field. The encoded type name is appended to `ty`.
+#[cfg_attr(verus_keep_ghost, verus_spec(r =>
+    requires e <= b.len(), p < q, q <= e
+    ensures r matches Ok((eo, eq, q2)) ==> eo <= eq && eq <= q2 && p < q2 && q2 <= e
+))]
+fn request_uid(
+    b: &[u8],
+    p: usize,
+    q: usize,
+    e: usize,
+    wt: u8,
+    seen: bool,
+    ty: &mut Vec<u8>,
+) -> Result<(usize, usize, usize), ProtoError> {
+    if seen {
+        return Err(ProtoError::Repeated(p));
+    }
+    let (o, q2) = sub(b, q, e, wt)?;
+    let (eo, eq) = uid_parts(b, o, q2, ty)?;
+    Ok((eo, eq, q2))
+}
+
+/// Load the protobuf `Request` message `b` (`{ EntityUid principal = 1;
+/// EntityUid action = 2; EntityUid resource = 3; map<string, Expr> context =
+/// 4; }`): the request segment (segment 1) with the principal, the action, the
+/// resource and the context packed in this order, and their addresses. The
+/// three UIDs are required; the context is empty if absent.
+pub fn load_request(b: &[u8]) -> Result<(Vec<u8>, crate::exec::Vars), ProtoError> {
+    if b.len() > 0xFFFF_FFFF {
+        return Err(ProtoError::TooLarge);
+    }
+    let e = b.len();
+    let mut ty1: Vec<u8> = Vec::new();
+    let mut ty2: Vec<u8> = Vec::new();
+    let mut ty3: Vec<u8> = Vec::new();
+    let mut r1: (usize, usize) = (0, 0);
+    let mut r2: (usize, usize) = (0, 0);
+    let mut r3: (usize, usize) = (0, 0);
+    let mut s1 = false;
+    let mut s2 = false;
+    let mut s3 = false;
+    let mut ctx: Vec<(Vec<u8>, PValue)> = Vec::new();
+    let mut p: usize = 0;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant p <= e, e == b.len(), r1.0 <= r1.1, r1.1 <= e,
+            r2.0 <= r2.1, r2.1 <= e, r3.0 <= r3.1, r3.1 <= e,
+        decreases e - p
+    ))]
+    while p < e {
+        let (f, wt, q) = tag(b, p, e)?;
+        if f == 1 {
+            let (eo, eq, q2) = request_uid(b, p, q, e, wt, s1, &mut ty1)?;
+            r1 = (eo, eq);
+            s1 = true;
+            p = q2;
+        } else if f == 2 {
+            let (eo, eq, q2) = request_uid(b, p, q, e, wt, s2, &mut ty2)?;
+            r2 = (eo, eq);
+            s2 = true;
+            p = q2;
+        } else if f == 3 {
+            let (eo, eq, q2) = request_uid(b, p, q, e, wt, s3, &mut ty3)?;
+            r3 = (eo, eq);
+            s3 = true;
+            p = q2;
+        } else if f == 4 {
+            let (o, q2) = sub(b, q, e, wt)?;
+            let kv = map_entry(b, o, q2, 0)?;
+            if !insert_field(&mut ctx, kv) {
+                return Err(ProtoError::Duplicate(p));
+            }
+            p = q2;
+        } else {
+            p = skip(b, q, e, wt)?;
+        }
+    }
+    if !s1 || !s2 || !s3 {
+        return Err(ProtoError::Missing(0));
+    }
+    let mut id1: Vec<u8> = Vec::new();
+    push_range(&mut id1, b, r1.0, r1.1);
+    let mut id2: Vec<u8> = Vec::new();
+    push_range(&mut id2, b, r2.0, r2.1);
+    let mut id3: Vec<u8> = Vec::new();
+    push_range(&mut id3, b, r3.0, r3.1);
+    let mut seg: Vec<u8> = Vec::new();
+    let principal = match pack_uid(&mut seg, 1, &ty1, &id1) {
+        Ok(a) => a,
+        Err(x) => return Err(ProtoError::Pack(0, x)),
+    };
+    let action = match pack_uid(&mut seg, 1, &ty2, &id2) {
+        Ok(a) => a,
+        Err(x) => return Err(ProtoError::Pack(0, x)),
+    };
+    let resource = match pack_uid(&mut seg, 1, &ty3, &id3) {
+        Ok(a) => a,
+        Err(x) => return Err(ProtoError::Pack(0, x)),
+    };
+    let mut st: Vec<u32> = Vec::new();
+    let context = match pack_record_in(&mut seg, 1, &ctx, 0, &mut st) {
+        Ok(a) => a,
+        Err(x) => return Err(ProtoError::Pack(0, x)),
+    };
+    Ok((
+        seg,
+        crate::exec::Vars {
+            principal,
+            action,
+            resource,
+            context,
         },
     ))
 }

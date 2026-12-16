@@ -327,10 +327,12 @@ The checked `_packed` and `_ctx` theorems of cedarx do not take `InputsCanonical
 | `end_to_end_proto_checked`, `end_to_end_proto_checked_decision` and their `_t` variants | `cedarx/verif/KernelProofs/ProtoLoad.lean` | Rust kernel with the compiled schema and the protobuf store loader | the same as `end_to_end_checked`, for the entities the protobuf bytes decode to |
 | `end_to_end_proto_ctx`, `end_to_end_proto_checked_ctx` and their `_decision`, `_t` and `_decision_t` variants | `cedarx/verif/KernelProofs/ProtoLoad.lean` | the same, with the canonicity of the entities proved (`load_entities_canonical`) | the same, with `hctx : Canonical (.record req.context)` as the only canonicity hypothesis |
 | `end_to_end_proto_checked_packed` and its `_decision`, `_t` and `_decision_t` variants | `cedarx/verif/KernelProofs/ProtoLoad.lean` | the same, stated from the packed request | a canonical request related to the packed one exists, and the conclusion of `end_to_end_proto_checked` holds for it |
+| `end_to_end_proto_checked_preq` and its `_decision`, `_t` and `_decision_t` variants | `cedarx/verif/KernelProofs/ProtoLoad.lean` | the same, with the request from the protobuf loader `load_request` | the request that `Cedarx.Proto.request` decodes from the bytes `load_request` loaded exists, its context is canonical, and the conclusion of `end_to_end_proto_checked` holds for it; neither `MainCrateRequest` nor `MainCrateRequestP` is a hypothesis |
+| `end_to_end_checked_preq` and its `_decision`, `_t` and `_decision_t` variants | `cedarx/verif/KernelProofs/CheckedEndToEnd.lean` | the same, with a packed store | as `end_to_end_checked_packed`, with the request that `Cedarx.Proto.request` decodes from the bytes `load_request` loaded in place of `MainCrateRequestP` |
 | `end_to_end_overlay`, `end_to_end_overlay_decision` | `cedarx/verif/KernelProofs/OverlayEndToEnd.lean` | Rust kernel with entities added to the store for one request | Cedar's response (or decision), or `OutOfMemory`, for the store of the base plus the added entities with their closed ancestors, when `prepare_overlay` accepts them ([`ENTITY_OVERLAY_DESIGN.md`](ENTITY_OVERLAY_DESIGN.md)) |
 | `end_to_end_overlay_checked`, `end_to_end_overlay_checked_decision` | `cedarx/verif/KernelProofs/OverlayChecked.lean` | the same with the compiled schema | the same, with the kernel's request check and `check_overlay` on the added entities in place of conformance |
 | `overlay_agrees_with_rebuild`, `overlay_agrees_with_rebuild_decision`, and four `end_to_end_overlay_*proto*` variants | `cedarx/verif/KernelProofs/OverlayAgree.lean` | the overlay against `build_index` of the combined list | the same result as the existing theorems on the store built from the base and the added entities, for combined lists whose parent lists are closed; the `_proto` variants take the base from the protobuf loader |
-| `end_to_end_many`, `end_to_end_many_union`, `end_to_end_many_checked`, `end_to_end_many_checked_packed` | `cedarx/verif/KernelProofs/ManyEndToEnd.lean` | Rust kernel on several full programs compiled for one schema | Cedar's response on the concatenated policy lists (`end_to_end_many`), or the union of the parts' results (`end_to_end_many_union`); with fewer than `2^32` policies in all ([`MULTI_POLICY_SET.md`](MULTI_POLICY_SET.md)) |
+| `end_to_end_many`, `end_to_end_many_union`, `end_to_end_many_checked`, `end_to_end_many_checked_packed`, `end_to_end_many_checked_preq` | `cedarx/verif/KernelProofs/ManyEndToEnd.lean` | Rust kernel on several full programs compiled for one schema | Cedar's response on the concatenated policy lists (`end_to_end_many`), or the union of the parts' results (`end_to_end_many_union`); with fewer than `2^32` policies in all ([`MULTI_POLICY_SET.md`](MULTI_POLICY_SET.md)) |
 | `end_to_end_sliced`, `end_to_end_sliced_checked`, `end_to_end_sliced_t` (experimental) | `cedarx/verif/KernelProofs/SliceEnd.lean` | Rust kernel on a full program sliced to fixed principal, action or resource | for a request that agrees with the fixed UIDs, Cedar's response on all the policies, read through the kept indices ([`SLICING_DESIGN.md`](SLICING_DESIGN.md)) |
 | `end_to_end_sliced_decision` (experimental) | `cedarx/verif/KernelProofs/SliceDecision.lean` | Rust kernel on a decision program sliced to fixed principal, action or resource, at `exec_prog_f` with the original fuel and one result slot | for a request that agrees with the fixed UIDs, either the sliced program writes no result slot (`keep` empty) and Cedar's decision is `deny`, or `exec_prog_f` leaves 1 in slot 0 exactly when Cedar allows (or fails with `OutOfMemory`). It ends at `exec_prog_f` and a read of slot 0, not at a kernel `decide` |
 | `slice_matches_sound`, `slice_matches_complete` (experimental) | `cedarx/verif/KernelProofs/SliceEnd.lean` | the per-request check of a sliced set | it returns 0 exactly for the requests that agree with the fixed UIDs |
@@ -464,7 +466,10 @@ its variants do the same to `end_to_end_checked`: the hypotheses of that theorem
 `MainCrateStore` replaced as in `end_to_end_proto`. `end_to_end_checked` takes, in place of A1, the
 kernel's `check_request` and `check_entities` returning `true` on the decoded compiled schema (§4); it keeps
 A2 and A3 and adds that every ancestor set of `es` is well formed (`d.ancestors.WellFormed`). The
-`_packed` variants drop A2 (§3.4).
+`_packed` variants drop A2 (§3.4). The `_preq` variants also replace `MainCrateRequestP` by
+the kernel's protobuf loader `load_request` on the bytes of the request: the request is the one
+`Cedarx.Proto.request` decodes (`load_request_correct`), and its context is canonical
+(`load_request_canonical`).
 
 **With entities added for one request** (`ENTITY_OVERLAY_DESIGN.md`). `UncheckedPolicySet::is_authorized_with_entities`
 and `Session::is_authorized_with_entities` (feature `overlay`; and the `_into`, `decide_with_entities` and unchecked session forms) run a
@@ -837,7 +842,10 @@ On the protobuf path the entities are those of the decoder. We prove `load_entit
 `load_entities` accepts the bytes that `Cedarx.Proto.entities` decodes to `es`, then `es` is canonical
 and its ancestor sets are well formed. The `_ctx` theorems use it and take only
 `hctx : Canonical (.record req.context)`. The `end_to_end_proto_checked*_packed` theorems obtain the
-request from `MainCrateRequestP` as well.
+request from `MainCrateRequestP` as well. The `_preq` theorems obtain it from the bytes of the request:
+`load_request_correct` proves `MainCrateRequest` of the request that `proto::load_request` packs, and
+`load_request_canonical` that its context is canonical, so `MainCrateRequestP` and its `PW` are not
+needed for the request.
 
 A2 stays a hypothesis of the theorems that quantify over Cedar-level inputs. In `end_to_end*` and
 `end_to_end_proto*`, `hwf : InstanceOfWellFormedEnvironment req es env` is about one fixed Cedar
@@ -865,8 +873,8 @@ theorems. This section has the detail of what each trusted part does.
   action entities that the store loaders add (§4.1; the theorems are
   about the store with them, so what is tested is that it is the store
   cedar-policy builds with the schema), the
-  completeness of `decode_policy_set` on artifacts with templates, of the entity layer of the
-  protobuf loader, and of `compileArtifactH` in the kernel of `cedarc`
+  completeness of `decode_policy_set` on artifacts with templates, of the entity and request layers of the
+  protobuf loader above its size bounds, and of `compileArtifactH` in the kernel of `cedarc`
   (§4, "Completeness not proved"), and the agreement of
   the restated protobuf decoder with cedar-spec's
   ([`BYTECODE_DESIGN.md`](BYTECODE_DESIGN.md) §7.6). The extension parsers
@@ -909,9 +917,11 @@ theorems. This section has the detail of what each trusted part does.
   Trusted is that `Hinted::entity` returns what `entity_hint` returned, which
   its docstring states, since the main crate is not translated; the writes to
   the table through `Cell`s then do not change any answer, and the kernel sees
-  an `Entities` instance whose answers depend only on the store. The `cedar` feature's conversions from cedar-policy
-  (`cedar::entity`, `cedar::request`, `Store::from_cedar`, and `ext_value`, which reads the printed
-  extension value with the parsers of `cedar-common-kernel`) and its encoding of
+  an `Entities` instance whose answers depend only on the store. `Store::from_cedar` and `cedar::request_protobuf`
+  encode the cedar-policy value with `Protobuf::encode` and the kernel loaders read the bytes, so the
+  theorems of the protobuf loaders cover the load and cedar-policy's encoder is trusted (G25). The other
+  conversions of the `cedar` feature (`cedar::entity`, `cedar::request`, `cedar::value`, and `ext_value`,
+  which reads the printed extension value with the parsers of `cedar-common-kernel`) and its encoding of
   the `ValidationRequest` are tested, not proved.
 - Trusted for the entity overlay (`cedarx/src/overlay.rs`, `cedarx/src/authz.rs`): the hypothesis
   `OverlayEndToEnd.MainCrateOverlay`. The main crate packs the attributes and tags of the added entities, in
@@ -1023,23 +1033,23 @@ script (about 13 minutes with the Lake caches in place) and change with the sour
 
 | check | command | result |
 |---|---|---|
-| the Lean libraries of `spec/`, with the axiom guards | `cd spec && lake build` | 821 jobs |
-| the executables the Rust tests run | `lake build tests cedarc cedarc-dump cedarx-spec cedarz-spec cedarx-proto-check cedarx-schema-check cedarx-template-check` | 731 jobs |
+| the Lean libraries of `spec/`, with the axiom guards | `cd spec && lake build` | 827 jobs |
+| the executables the Rust tests run | `lake build tests cedarc cedarc-dump cedarx-spec cedarz-spec cedarx-proto-check cedarx-schema-check cedarx-template-check` | 737 jobs |
 | the Lean tests | `cd spec && lake exe tests` | 671 of 671 pass |
 | the Aeneas translations are current | `scripts/extract.sh` in `cedar-common/verif`, `cedarx/verif`, `cedarz/verif` and `cedarc/verif`, then a diff against the checked-in files | no difference |
 | the extension parsers against Cedar's (`cedar-common-kernel`) | `cd cedar-common/verif && lake build` | 3714 jobs |
-| the Rust kernel against the Lean spec | `cd cedarx/verif && lake build` | 4463 jobs |
+| the Rust kernel against the Lean spec | `cd cedarx/verif && lake build` | 4483 jobs |
 | the symbolic VM kernel against `CedarzSpec` | `cd cedarz/verif && lake build` | 4542 jobs |
 | the Rust `cedarc` kernel against the Lean `cedarc` | `cd cedarc/verif && lake build` | 4353 jobs |
-| no `sorry`, `admit`, `native_decide` or `axiom` | a search of the sources of the Lean packages, comments excluded | none, in 470 Lean files |
+| no `sorry`, `admit`, `native_decide` or `axiom` | a search of the sources of the Lean packages, comments excluded | none, in 478 Lean files |
 | Verus on the shared parsers, and their Rust tests | `cedar-common/kernel/verus/verify.sh`, `cargo test --release` in `cedar-common/kernel/` | 73 verified, 0 errors; tests pass |
-| Verus on the cedarx kernel | `cedarx/kernel/verus/verify.sh` | 762 verified (794 with the `turbo` feature), 0 errors |
+| Verus on the cedarx kernel | `cedarx/kernel/verus/verify.sh` | 765 verified (797 with the `turbo` feature), 0 errors |
 | Verus on the cedarz kernel, and its argument checks (`symbolic-vm-design.md` §12.3) | `cedarz/kernel/verus/verify.sh`, `cedarz/kernel/scripts/check.sh` | 305 verified, 0 errors |
 | Verus on the cedarc kernel | `cedarc/kernel/verus/verify.sh` | 1609 verified, 0 errors |
 | the Rust `cedarc` the tests of the command line run | `cargo build --release` in `cedarc/` | built |
-| the Rust tests | `cargo test --release --features cedar,internals,experimental` in `cedarx/`, `cargo test --release --features cedar` in `cedarz/` | 33 tests pass in `cedarx/`, 4 in `cedarz/` |
+| the Rust tests | `cargo test --release --features cedar,internals,experimental` in `cedarx/`, `cargo test --release --features cedar` in `cedarz/` | 34 tests pass in `cedarx/`, 4 in `cedarz/` |
 | the cedarc tests | `cargo test --release --workspace` in `cedarc/` | 142 tests pass |
-| the tests that need both cedarc and cedarx, among them the differential tests against the Lean `cedarc` | `cargo test --release --features experimental,turbo-memo` in `cedarx-integration/` | 90 tests pass |
+| the tests that need both cedarc and cedarx, among them the differential tests against the Lean `cedarc` | `cargo test --release --features experimental,turbo-memo` in `cedarx-integration/` | 94 tests pass |
 | the demo builds and both runtimes agree with their references on its example | `./demo.sh build`, then `ITERS=10 ./demo.sh all` in `demo/` | ok |
 
 What these checks establish is what §3.1 to §3.5 state, and no more: Lean checks the
@@ -1398,6 +1408,43 @@ only if a named size limit is exceeded.
   model does not track the decoded values, and no hypothesis constrains the content of a message.
   The agreement of the loader's result with `Cedarx.Proto.entities` is not part of these
   theorems; `load_entities_correct` relates every `Ok` result to it.
+- The entity and request layers of the protobuf loader (`ProtoStrictEnt.lean`,
+  `ProtoStrictReq.lean`, `ProtoLoadValid.lean`). `entityS`, `entitiesS` and `requestS` extend the
+  model. An entity has its UID once, accepted by `uidKey`, attributes and tags whose map entries
+  `mapEntry` accepts at depth 0 with keys that are all different as bytes, parents accepted by
+  `uidKey`, and other fields, which are skipped. A request has the principal, the action and the
+  resource once each, accepted by `uidParts`, context map entries as for attributes, and other
+  fields, which are skipped. `CollE` and `CollR` are inductive relations that follow the Rust
+  functions `tag`, `sub`, `skip`, `map_entry` and `insert_field` through a message; they relate a message to the
+  fields that the loader collects for an entity or for the context, which `pack_record_in` then
+  packs. `ProtoPackSize.lean` bounds what the value layer returns: when `value`, `set_value`,
+  `record_value` or `map_entry` returns `Ok` at depth `d` on `b[s..e]`, the kernel value nests at
+  most `128 - d` deep, and the bytes `MeasP` bounds for it are at most `10 * (e - s)`, plus 5 for a
+  set or a record (`value_size`, `set_value_size`, `record_value_size`, `map_entry_size`; a literal
+  packs at most `9 + 3 * (e - s)` bytes, `literal_size`, and an encoded type name has at most two
+  bytes per input byte, `uid_parts_size`). From these, the attribute and tag records of an `Entity`
+  message `b[s..e]` nest at most 129 deep and pack at most `10 + 10 * (e - s)` bytes (`collE_fit`),
+  and the context record of a request at most `5 + 10 * b.length` bytes (`collR_size`), so the
+  limits `MAX_DEPTH` (256) and `SEG_MAX` (`2^30`) of the packer follow from the input size.
+  `entity_loop_complete`, `entity_complete`, `entities_loop_complete` and `load_entities_complete`
+  state that, on a 64-bit platform, for an input `b` with `entitiesS (sBytes b) = some ()` and
+  `10 * b.length ≤ 2^30`, `load_entities b` returns `Ok (bf, fe)` with
+  `fe.buf.length ≤ 4 * b.length` and `fe.off.length ≤ b.length + 1`. `request_loop_complete` and
+  `load_request_complete` state that, for `requestS (sBytes b) = some ()` and
+  `13 * b.length + 32 ≤ 2^30`, `load_request b` returns `Ok`; the three packed UIDs take at most
+  `27 + 3 * b.length` bytes of the request segment (`reqFits_of`). The bounds also keep the key
+  buffers below `2^32` bytes, since the key of a UID message of `n` bytes has at most `8 + 3n`
+  bytes (`uidKey_length`), and keep the counts and the offsets in `u32`.
+  `load_entities_valid` states that the `KEntities` `fe` of an `Ok` result satisfies
+  `ValidOff fe.buf fe.off (fe.off.length - 1)`, `fe.pst.length = fe.attrs.length + 1` and
+  `fe.tags.length = fe.attrs.length`. `load_entities_krel` proves `KRel` and `us.Nodup` when the
+  entities of the message that `Message.interpret?` decodes with `Cedarx.Proto.entitiesMsg` have
+  pairwise different UIDs. `load_entities_build_complete` composes these with
+  `build_index_complete`: under the hypotheses of `load_entities_complete` and different UIDs,
+  `load_entities` returns `Ok (bf, fe)`, and `build_index fe` returns an index, or `Err TooLarge`
+  only if `¬ ClosureFits fe`; the item and buffer limits of `build_index_complete` follow from
+  `10 * b.length ≤ 2^30`. The different UIDs are a hypothesis because `load_entities` accepts two
+  entities with one UID and `build_index` rejects them (`DuplicateEntity`).
 - The index builder (`IndexItems.lean`, `IndexFirst.lean`, `IndexSort.lean`, `IndexDedup.lean`,
   `IndexClosure.lean`, `IndexFlat.lean`). Each loop is a `WP.spec` statement, so each also shows that
   the loop returns `ok`. With `KeysOK ks` (the items lie inside the buffer, have at least 8 bytes, and
@@ -1453,18 +1500,14 @@ only if a named size limit is exceeded.
   `LitKind` and of the heights for the packed program of `compileProg` is given for `compileArtifact`
   by `pathOK_heights` and `assembleProg_litKind`, and for the programs of templates by
   `templateBlock_heights`; it is not composed into a theorem about `decode_policy_set`.
-- The entity layer of the protobuf loader: `entity_loop`, `entities` and `load_entities`. They end
-  with two calls of `pack_record_in` on the attributes and the tags, which return `Err (PackError _)`
-  when the packed record is deeper than `MAX_DEPTH` (256) or the segment exceeds `SEG_MAX` (`2^30`).
-  The model of the value layer does not track the decoded value, so it carries no bound on either.
-  No Lean statement bounds the depth or the packed length of the output of `pack_record_in`, or
-  states `load_entities` with the two limits as an `Err (Pack _ _)` alternative. That `load_entities` accepts every entity file that Cedar's decoder
-  accepts is false: the header of `proto.rs` lists inputs it rejects by design (a singular field
-  that appears twice, an expression that is not a value, the wire types 3, 4, 6 and 7, a length
-  of `2^31` or more, nesting beyond `MAX_NEST` = 128, an `offset` that overflows, a duplicate
-  attribute name, a namespaced extension function name).
-- That the loader produces a `KEntities` that satisfies `ValidOff`, the two length equalities, and
-  `KRel` (the hypotheses of `build_index_complete`).
+- The protobuf loader above its size bounds. We do not prove what `load_entities` returns on an
+  input `b` with `10 * b.length > 2^30`, or `load_request` on one with
+  `13 * b.length + 32 > 2^30`. That `load_entities` accepts every entity file that Cedar's decoder
+  accepts is false: the header of
+  `proto.rs` lists inputs it rejects by design (a singular field that appears twice, an expression
+  that is not a value, the wire types 3, 4, 6 and 7, a length of `2^31` or more, nesting beyond
+  `MAX_NEST` = 128, an `offset` that overflows, a duplicate attribute name, a namespaced extension
+  function name).
 - `build_index` returning `TooLarge` when a limit of `build_index_complete_sized` is exceeded.
 - `compileArtifactH` in the kernel of `cedarc`: the functions named in §3 are proved total one by
   one. Not covered: `encode_metadata`, `encode_set_body`, `encode_policy_set`, `with_section`,

@@ -23,7 +23,7 @@
 use cedarx_kernel::{IndexError, PValue, SortedIndex};
 use cedarx_kernel::{KEntities, build_index};
 
-use crate::arena::{ArenaBuf, PackError, SEG_STORE, pack_pfields};
+use crate::arena::{ArenaBuf, PackError, SEG_STORE, le_u32, le_u64, pack_pfields};
 use std::collections::BTreeSet;
 
 use crate::value::{Entity, EntityTypeName, EntityUid, fill_record};
@@ -255,13 +255,14 @@ impl UncheckedStore {
 
     /// The ancestors of `uid`: the entries the index lists for it, which are the transitive
     /// closure of its parents. Empty for a UID that is not in the index, the same meaning as in
-    /// the hierarchy check of a sliced set (`slice_hier_matches`).
-    pub fn ancestors(&self, uid: &EntityUid) -> BTreeSet<EntityUid> {
+    /// the hierarchy check of a sliced set (`slice_hier_matches`). The keys of the index are UID
+    /// keys; a key that is not one gives `PackError::IndexInvariant` and no partial set.
+    pub fn ancestors(&self, uid: &EntityUid) -> Result<BTreeSet<EntityUid>, PackError> {
         let ix = &self.index;
         let mut key = Vec::new();
         push_key(&mut key, uid.ty.encoded().as_bytes(), uid.eid.as_bytes());
         let Some(i) = ix.find(&key, 0, key.len()) else {
-            return BTreeSet::new();
+            return Ok(BTreeSet::new());
         };
         let i = i as usize;
         let (a, b) = (ix.anc_start[i] as usize, ix.anc_start[i + 1] as usize);
@@ -270,12 +271,15 @@ impl UncheckedStore {
             .map(|&id| {
                 let k =
                     &ix.keys[ix.starts[id as usize] as usize..ix.starts[id as usize + 1] as usize];
-                // Keys of the index are UID keys, as in `key_display`.
-                let n = |o: usize| u32::from_le_bytes(k[o..o + 4].try_into().unwrap()) as usize;
-                let t = n(0);
-                let ty = String::from_utf8_lossy(&k[4..4 + t]).into_owned();
-                let eid = String::from_utf8_lossy(&k[8 + t..8 + t + n(4 + t)]).into_owned();
-                EntityUid::new(EntityTypeName::from_encoded(ty), eid)
+                let n = |o: usize| le_u32(k, o).map(|w| w as usize);
+                let uid = (|| {
+                    let t = n(0)?;
+                    let ty = String::from_utf8_lossy(k.get(4..4 + t)?).into_owned();
+                    let eid =
+                        String::from_utf8_lossy(k.get(8 + t..8 + t + n(4 + t)?)?).into_owned();
+                    Some(EntityUid::new(EntityTypeName::from_encoded(ty), eid))
+                })();
+                uid.ok_or(PackError::IndexInvariant)
             })
             .collect()
     }
@@ -306,12 +310,16 @@ impl UncheckedStore {
 
 /// `type::"id"` of a UID key (`uid_key_bytes`), with the encoded type name.
 fn key_display(k: &[u8]) -> String {
-    // `k` is a UID key (`uid_key_bytes`): `[u32 tlen][type][u32 elen][eid]`, so the indexing is
-    // in bounds, and a slice of 4 bytes converts to `[u8; 4]`.
-    let n = |o: usize| u32::from_le_bytes(k[o..o + 4].try_into().unwrap()) as usize;
-    let t = n(0);
-    let ty = String::from_utf8_lossy(&k[4..4 + t]);
-    let eid = String::from_utf8_lossy(&k[8 + t..]);
+    // `k` is a UID key (`uid_key_bytes`): `[u32 tlen][type][u32 elen][eid]`, so the reads are in
+    // bounds. A key that is too short is shown as its bytes.
+    let parts = || {
+        let t = le_u32(k, 0)? as usize;
+        Some((k.get(4..4 + t)?, k.get(8 + t..)?))
+    };
+    let Some((ty, eid)) = parts() else {
+        return format!("{k:?}");
+    };
+    let (ty, eid) = (String::from_utf8_lossy(ty), String::from_utf8_lossy(eid));
     format!("{ty}::{eid:?}")
 }
 
@@ -326,7 +334,7 @@ impl UncheckedStore {
         let ix = &self.index;
         let d = &self.arena.data;
         fn render(d: &[u8], a: u32, out: &mut String) {
-            let u32_at = |o: usize| u32::from_le_bytes(d[o..o + 4].try_into().unwrap());
+            let u32_at = |o: usize| le_u32(d, o).unwrap_or(0);
             let o = (a & cedarx_kernel::OFF_MASK) as usize;
             match d[o] {
                 cedarx_kernel::TAG_BOOL => {
@@ -336,7 +344,7 @@ impl UncheckedStore {
                 | cedarx_kernel::TAG_DEC
                 | cedarx_kernel::TAG_DT
                 | cedarx_kernel::TAG_DUR) => {
-                    let i = i64::from_le_bytes(d[o + 1..o + 9].try_into().unwrap());
+                    let i = le_u64(d, o + 1).unwrap_or(0) as i64;
                     let k = match t {
                         cedarx_kernel::TAG_INT => "",
                         cedarx_kernel::TAG_DEC => "decimal",
@@ -660,6 +668,14 @@ impl cedarx_kernel::Entities for Memoized<'_> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn key_display_of_a_short_key() {
+        assert_eq!(super::key_display(&[1, 0]), "[1, 0]");
+        assert_eq!(super::key_display(&[9, 0, 0, 0, b'a']), "[9, 0, 0, 0, 97]");
+        let k = [1, 0, 0, 0, b'T', 1, 0, 0, 0, b'x'];
+        assert_eq!(super::key_display(&k), "T::\"x\"");
+    }
+
     use std::collections::{BTreeMap, BTreeSet};
 
     use cedarx_kernel::Entities;

@@ -193,17 +193,25 @@ def extType : ExtType → String
   | .datetime => "datetime"
   | .duration => "duration"
 
-/-- `partial`: `CedarType` nests through `Map` and `Qualified`; this printer has no theorem. -/
-partial def cty : CedarType → String
+mutual
+
+/-- `CedarType` nests through `Map` and `Qualified`, so the printer is a mutual definition over
+the list of attributes of a record. -/
+def cty : CedarType → String
   | .bool b => s!"(bool {boolType b})"
   | .int => "int"
   | .string => "string"
   | .entity n => s!"(entity {name n})"
   | .set t => s!"(set {cty t})"
-  | .record rty => s!"(record {list (rty.toList.map fun (a, q) => match q with
-      | .required t => s!"({str a} required {cty t})"
-      | .optional t => s!"({str a} optional {cty t})")})"
+  | .record ⟨kvs⟩ => s!"(record {list (ctyFields kvs)})"
   | .ext x => s!"(ext {extType x})"
+
+def ctyFields : List (Attr × Qualified CedarType) → List String
+  | [] => []
+  | (a, .required t) :: r => s!"({str a} required {cty t})" :: ctyFields r
+  | (a, .optional t) :: r => s!"({str a} optional {cty t})" :: ctyFields r
+
+end
 
 def read (r : Expr × Attr) : String := s!"({expr r.1} {str r.2})"
 

@@ -15,4 +15,6 @@
 -/
 
 import CedarxProto.Entities
+import CedarxProto.Request
+import CedarxProto.Agree
 import CedarxProto.TInput

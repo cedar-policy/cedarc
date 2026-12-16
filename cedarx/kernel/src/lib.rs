@@ -125,7 +125,7 @@ pub mod build_index;
 pub use build_index::{IndexError, KEntities, build_index};
 
 pub mod proto;
-pub use proto::{MAX_NEST, ProtoError, load_entities};
+pub use proto::{MAX_NEST, ProtoError, load_entities, load_request};
 
 pub mod schema;
 pub use schema::{KSchema, SchemaError, check_entities, check_request, decode_schema};

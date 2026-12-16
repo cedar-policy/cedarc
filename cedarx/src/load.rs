@@ -798,31 +798,41 @@ impl UncheckedStore {
     /// the entities that decoder returns on the same bytes
     /// (`KernelProofs.ProtoLoad.load_entities_correct`).
     pub fn from_protobuf(bytes: &[u8]) -> Result<UncheckedStore, EntityLoadError> {
-        use cedarx_kernel::ProtoError as E;
         let (seg, fe) = cedarx_kernel::load_entities(bytes).map_err(|e| {
-            let (offset, msg) = match e {
-                E::Truncated(p) => (p, "a field runs past its message".to_string()),
-                E::Varint(p) => (p, "varint too long".to_string()),
-                E::WireType(p) => (p, "unexpected wire type".to_string()),
-                E::Length(p) => (p, "length of 2^31 bytes or more".to_string()),
-                E::Repeated(p) => (p, "singular field repeated".to_string()),
-                E::Missing(p) => (p, "required field missing".to_string()),
-                E::MapField(p) => (p, "map entry field other than key and value".to_string()),
-                E::Utf8(p) => (p, "string is not UTF-8".to_string()),
-                E::Bool(p) => (p, "boolean other than 0 and 1".to_string()),
-                E::NotValue(p) => (p, "expression is not a value".to_string()),
-                E::Duplicate(p) => (p, "duplicate attribute or field name".to_string()),
-                E::Ext(p) => (p, "bad extension value".to_string()),
-                E::TooDeep(p) => (p, "value nests too deep".to_string()),
-                E::TooLarge => (bytes.len(), "input too large".to_string()),
-                E::Pack(p, x) => (p, format!("entity attributes or tags: {x:?}")),
-            };
+            let (offset, msg) = proto_error(e, bytes.len(), "entity attributes or tags");
             EntityLoadError { offset, msg }
         })?;
         UncheckedStore::from_loaded(seg, fe).map_err(|e| EntityLoadError {
             offset: bytes.len(),
             msg: e.to_string(),
         })
+    }
+}
+
+/// The byte offset and the message of a kernel protobuf loader error on an input of `len` bytes;
+/// `packing` says what the packer was packing when it failed.
+pub(crate) fn proto_error(
+    e: cedarx_kernel::ProtoError,
+    len: usize,
+    packing: &str,
+) -> (usize, String) {
+    use cedarx_kernel::ProtoError as E;
+    match e {
+        E::Truncated(p) => (p, "a field runs past its message".to_string()),
+        E::Varint(p) => (p, "varint too long".to_string()),
+        E::WireType(p) => (p, "unexpected wire type".to_string()),
+        E::Length(p) => (p, "length of 2^31 bytes or more".to_string()),
+        E::Repeated(p) => (p, "singular field repeated".to_string()),
+        E::Missing(p) => (p, "required field missing".to_string()),
+        E::MapField(p) => (p, "map entry field other than key and value".to_string()),
+        E::Utf8(p) => (p, "string is not UTF-8".to_string()),
+        E::Bool(p) => (p, "boolean other than 0 and 1".to_string()),
+        E::NotValue(p) => (p, "expression is not a value".to_string()),
+        E::Duplicate(p) => (p, "duplicate attribute or field name".to_string()),
+        E::Ext(p) => (p, "bad extension value".to_string()),
+        E::TooDeep(p) => (p, "value nests too deep".to_string()),
+        E::TooLarge => (len, "input too large".to_string()),
+        E::Pack(p, x) => (p, format!("{packing}: {x:?}")),
     }
 }
 
