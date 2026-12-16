@@ -564,4 +564,31 @@ theorem decode_policy_set_complete (hplat : System.Platform.numBits = 64) {schem
     (by simpa using hb2) hlk (fun hsz => JmpActAsm.sortOK_of_assembled hasm hsz) (pathOK_heights hpath) hb3
     (by cases kind <;> simp [nresOf, slotsOf]) v hv hvb
 
+/-- What `decode_policy_set_correct` states of the set `kps` decoded from the bytes `v` of
+    `compileArtifact ps schema kind md`. -/
+abbrev DecodedArtifact (schema : Schema) (ps : Policies) (kind : Kind) (md : Wire.Metadata)
+    (v : alloc.vec.Vec Std.U8) (kps : artifact.KPolicySet) : Prop :=
+  ((v.val.drop 8).take 32).map toU8 = md.hash.data.toList ∧
+  ((v.val.drop 40).take 32).map toU8 = md.schemaId.data.toList ∧
+  kps.payload.val.map toU8 = utf8 md.payload ∧
+  kps.version.val = Wire.version.toNat ∧
+  secL v kps.sections = secW md.sections ∧
+  kps.ids.val.map (fun x => x.val.map toU8) = ps.map (fun p => utf8 p.id) ∧
+  kps.effects.val.map (fun x => x.val) = ps.map (fun p => effNat p.effect) ∧
+  kps.kind.val = kindNat kind ∧
+  ArtifactOK schema ps kind kps.prog ∧
+  kps.links.templates.val = [] ∧ kps.links.links.val = []
+
+/-- **Artifact roundtrip.** The decoder returns `Ok` on the bytes of `compileArtifact`, and the
+    decoded set is the compiled one (`DecodedArtifact`). The hypotheses are those of
+    `decode_policy_set_complete`. -/
+theorem artifact_roundtrip (hplat : System.Platform.numBits = 64) {schema : Schema}
+    {ps : Policies} {kind : Kind} {md : Wire.Metadata} {bytes : ByteArray}
+    (h : Cedarc.compileArtifact ps schema kind md = .ok bytes) (hord : Incr 0 md.sections)
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
+    (hvb : v.val.length ≤ 2^30) :
+    ∃ kps, artifact.decode_policy_set v = Result.ok (.Ok kps) ∧ DecodedArtifact schema ps kind md v kps := by
+  obtain ⟨r, hr, kps, rfl⟩ := of_spec (decode_policy_set_complete hplat h hord v hv hvb)
+  exact ⟨kps, hr, ok_of_spec (decode_policy_set_correct hplat h v hv) hr kps rfl⟩
+
 end KernelProofs.ArtifactComplete

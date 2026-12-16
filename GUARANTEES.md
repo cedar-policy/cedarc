@@ -171,7 +171,7 @@ class.
 | entry point | theorems | assumptions | status |
 |---|---|---|---|
 | `CompiledSchema::from_bytes` | [SCHEMA-DEC], [CHECK-IFF]; complete on the bytes of `compileSchemaArtifact` and of `encodeSchema` [SCHEMA-COMPLETE] | A6, C2 | proved |
-| `PolicySet::from_bytes`, `from_vec`, `from_bytes_with`, `from_vec_with` | [E2E] (first conjunct), [FUSE]; `prog::verify` accepts the compiler's output [HEIGHTS]; complete on the bytes of `compileArtifact` [DECODE-COMPLETE] | A5 | proved; not complete for artifacts with templates (G12 (1)) |
+| `PolicySet::from_bytes`, `from_vec`, `from_bytes_with`, `from_vec_with` | [E2E] (first conjunct), [FUSE]; `prog::verify` accepts the compiler's output [HEIGHTS]; complete on the bytes of `compileArtifact` [DECODE-COMPLETE], and the decoded set is the compiled one [ROUNDTRIP] | A5 | proved; not complete for artifacts with templates (G12 (1)) |
 | `PolicySet::reload`, `reload_with` | the code path of the loaders | A5 | tested |
 | `Store::new`, `Store::from_protobuf` | [E2E-PACKED], [E2E-PROTO]; [INDEX-PARTS], [INDEX-COMPLETE]; [PROTO-COMPLETE] | A3, A5 | proved; complete for inputs `b` with `10 * b.length ≤ 2^30` (G12 (2)) |
 | `Store::from_cedar` (feature `cedar`) | the theorems of `Store::from_protobuf`, on the bytes of `Protobuf::encode` | A3, G25 | proved from the encoded bytes; the encoder is tested |
@@ -505,6 +505,12 @@ kernel, to `cedarz/verif/CedarzProofs/` for the cedarz kernel, and to
 - [CHECK-IFF] `check_request_iff`, `check_entities_iff` (`SchemaComplete.lean`), with
   `checkRequest_iff`, `checkEntities_iff` (`CedarcSpec/Thm/SchemaCheck.lean`).
 - [DECODE] `decode_policy_set_correct` (`Artifact.lean`).
+- [ROUNDTRIP] `artifact_roundtrip` (`ArtifactComplete.lean`): on the bytes of `compileArtifact`,
+  under the hypotheses of `decode_policy_set_complete`, `decode_policy_set` returns `Ok` with the
+  set that [DECODE] describes (`DecodedArtifact`). `decodeSchema_encodeSchema`
+  (`CedarcSpec/Thm/SchemaDecode.lean`) and `decode_schema_enc_complete` state the same of the
+  compiled schema, and `decodeLinkTypes_encode` (`CedarcSpec/Thm/Relink/LinkTypes.lean`) of the
+  link-types section.
 - [HEIGHTS] `verify_complete` (`HeightsComplete.lean`), `verify_accepts` (`HeightsVerify.lean`),
   `decisionCode_assembled`, `fullCode_assembled`, `decisionCodeOf_assembled`,
   `fullCodeOf_assembled` (`HeightsFinal.lean`).

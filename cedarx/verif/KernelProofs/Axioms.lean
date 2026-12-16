@@ -1898,6 +1898,9 @@ import KernelProofs.ProtoLoadValid
 /-- info: 'KernelProofs.ArtifactComplete.decode_policy_set_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.ArtifactComplete.decode_policy_set_complete
 
+/-- info: 'KernelProofs.ArtifactComplete.artifact_roundtrip' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ArtifactComplete.artifact_roundtrip
+
 /-- info: 'KernelProofs.JmpActSorted.or_shl' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.JmpActSorted.or_shl
 
