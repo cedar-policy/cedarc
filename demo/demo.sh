@@ -42,9 +42,9 @@ need() { [[ -x "$1" ]] || { echo "missing $1; run ./demo.sh build" >&2; exit 1; 
 
 build() {
   step "cargo build --release (cedarc)"
-  (cd ../cedarc && cargo build --release --offline 2>&1 | tail -1)
+  (cd ../cedarc && cargo build --release 2>&1 | tail -1)
   step "cargo build --release (demo driver, cedarx)"
-  (cd rust && cargo build --release --offline 2>&1 | tail -1)
+  (cd rust && cargo build --release 2>&1 | tail -1)
   if [[ "${1:-}" == lean ]]; then
     step "lake build cedarx-spec"
     (cd "$spec" && lake build cedarx-spec 2>&1 | tail -1)
