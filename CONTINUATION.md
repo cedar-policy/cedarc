@@ -1,7 +1,7 @@
 # Continuation: the Rust typing is complete (issue #8)
 
-Status: paused. One of five steps is done (commit `1440109`). The rest is blocked on the
-duplicated branch of a constant-guard `if` (see "Blocker"). This file is for whoever resumes the
+Status: paused. One of five steps is done (commit `1440109`). The rest can proceed now that the
+dead branch of a constant-guard `if` no longer counts in the reads. This file is for whoever resumes the
 work, and should be deleted before the branch is merged.
 
 ## Goal
@@ -60,42 +60,18 @@ Commit `1440109` defines it (`cedarc/verif/KernelProofs/TotalTypingBound.lean`):
   relating the two through `xsz_rel` and `envCount_eq`. `foldr_max_le` unpacks the hypothesis.
 
 The intended invariant: with input capabilities of length at most `I` and `I + xsz x ≤ Usize.max`,
-every capability, read and guard list produced for `x` has length at most `xsz x`. This holds for
-capabilities and guards, and fails for reads (next section).
+every capability, read and guard list produced for `x` has length at most `xsz x`. For reads this
+needs the dead-branch change of the next section.
 
-## Blocker
+## Dead branch of constant-guard ifs (fixed)
 
-The reads of a constant-guard `if` are not bounded by the size of the node.
-
-- cedar-spec `typeOfIf` (`cedar-lean/Cedar/Validation/Typechecker.lean`, the `.bool .tt` and
-  `.bool .ff` cases) returns `.ite tx₁ ty₂ ty₂ _` and `.ite tx₁ ty₃ ty₃ _`: the taken branch is put
-  in the typed tree twice. cedar-policy 4.15 does the same (`typ_then.clone()`,
-  `typ_else.clone()` in `cedar-policy-core/src/validator/typecheck.rs`). In both, the two copies
-  share memory (Lean sharing, `Arc` children), so the typing itself is linear in time and memory.
-  The typed tree, read as a tree, is exponential in the nesting depth of such `if`s.
-- `readsT` (`spec/CedarcSpec/Exec/Safe.lean`) recurses over that tree:
-  `.ite c t e _ => catReads (andReads (readsT c) (readsT t) (guardsT c)) (readsT e)`. `catReads`
-  and `andReads` append without removing duplicates. The Rust mirror is `ite_slim` and
-  `type_of_if` in `cedarc/kernel/src/comb.rs`, which call `ite_slim(s1, &s2, &s2, ..)` for `TT`
-  and `ite_slim(s1, &s3, &s3, ..)` for `FF`.
-- Example: `principal.a` has reads `[principal.a]`. `if true then principal.a else 0` has 2 reads,
-  and a nest of k such `if`s has 2^k reads, while `xsz` grows linearly in k. The Rust compile then
-  allocates 2^k reads. I have not run this; it follows from the code.
-
-So `I + xsz x ≤ Usize.max` cannot give `cat_reads`/`append_reads` their `len a + len b ≤ Usize.max`
-hypothesis.
-
-Ways to unblock, none chosen:
-
-1. cedar changes `typeOfIf` (cedar-spec) and the validator (cedar-policy) so that the dead branch
-   is not a copy of the taken one. cedarc then follows, and the linear bound holds.
-2. cedarc changes `readsT` and the Rust mirror so that reads do not grow with the copy, for
-   example by removing duplicates in `catReads`/`andReads` (the reads are used as a set by
-   `safeTC_reads`) or by not reading the dead branch. This changes the Lean spec and its proofs,
-   and needs a check that the artifacts stay byte-identical.
-3. A weighted measure that counts both branches of every `if` twice (`w (ite a b c) = w a +
-   2 * (w b + w c) + 1`), in the combined measure or as a separate named bound. No code change,
-   but the bound is exponential in `if` nesting depth.
+`readsT` and `safeTC` (`spec/CedarcSpec/Exec/Safe.lean`) no longer read the dead branch of an `if`
+whose condition has type `tt` or `ff`, and the Rust kernel mirrors this with `ite_slim_tt` and
+`ite_slim_ff` (`cedarc/kernel/src/comb.rs`). The skip is justified by `ConstOK` and
+`typeOf_constOK` (`Thm/Compiler/SafeGuard.lean`). `Funs.lean`, `KernelProofs/Comb.lean` and the
+docs are updated. The reads of every node are now at most `xsz` of the node, so FEAT-002
+(combinators) of issue #8 proceeds with the linear bound. `compare.sh`: 0 of 57 artifacts differ
+in bytes.
 
 ## Remaining work
 
@@ -109,7 +85,7 @@ To do, in order (each step should leave the build green):
 
 1. FEAT-002, combinators: `comb`, `comb_attr`, `comb_call`, with the length posts of the bound,
    including the `ext_has_attr_rest`/`type_of_ext_has_attr` recursion on `attrs.len() - i`.
-   Blocked at `type_of_if`. `comb_attr.rs` and `comb_call.rs` have not been checked against the
+   `type_of_if` now has the linear bound. `comb_attr.rs` and `comb_call.rs` have not been checked against the
    bound yet.
 2. FEAT-003, `walk.rs`: the `*_outs`, `*_ins`, `column`, `rss` loops and the `atype_all`,
    `atype_all_list`, `atype_all_rec` group by induction on `n` with `xsz x < n`. Statement:

@@ -416,6 +416,28 @@ result (`slimRes_typeOfAnd`, `slimRes_not`). An annotation does not
 hold the whole `ResultType`, so a node does not hold the typed expression of its subtree
 ([`COMPILER_PASSES.md`](COMPILER_PASSES.md) §2.1).
 
+*The dead branch of a constant-guard `if`.* A typed expression `tx : TypedExpr` is the tree
+that `typeOf` returns for a source expression, with a type on each node. `typeOfIf (tx₁, c₁) r₂ r₃`
+types `if c then t else e`. When the condition has type `tt` (always `true`), it types only
+`t` and returns `.ite tx₁ tx₂ tx₂ _`; when it has type `ff` (always `false`), it types only
+`e` and returns `.ite tx₁ tx₃ tx₃ _`. So cedar-spec and cedar-policy put the live branch in the
+typed tree twice, and a tree that contains k nested `if`s with such a guard has 2^k leaves when
+read as a tree, although it shares memory and the source expression has size linear in k.
+`readsT` and `safeTC` (§2) recurse over the typed tree. For a `tt` guard they now read the
+condition and the `then` copy only (`readsT` is `andReads (readsT c) (readsT t) (guardsT c)`), and
+for a `ff` guard the condition and the `else` copy (`catReads (readsT c) (readsT e)`). The Rust
+mirrors are `ite_slim_tt` and `ite_slim_ff` (`cedarc/kernel/src/comb.rs`); `ite_slim` stays for a
+condition of type `anyBool`. With this the reads of a node are at most the size of the node, which
+the totality proof of the Rust typing needs. The dead copy can be ignored because the dead branch
+is never evaluated: a condition typed `tt` evaluates to `true` or raises one of the three errors
+that `safeTC` already excludes (`typeOf_constOK`, `Thm/Compiler/SafeGuard.lean`; it says that a
+`tt` condition does not evaluate to `false` and a `ff` condition does not evaluate to `true`).
+One consequence: a policy whose live branch reads an attribute that only a constant-`true` `has`
+guards can now be safe, where the old `readsT` counted that read twice with the guard missing in
+one copy. The artifacts of the corpora and benches did not change (`compare.sh`, 0 of 57 cases
+differ in bytes); a policy of that shape could change bytes with the same decisions. The artifact
+format stays version 1.
+
 The compiler does not build a typing tree per environment and merge them. It
 runs one walk over all environments, `Merged.atypeAll x sts`, which builds the
 `MTypedExpr` directly. `sts` has one entry per environment, `(env, none)` if the

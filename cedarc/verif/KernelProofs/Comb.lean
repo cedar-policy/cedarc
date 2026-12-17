@@ -180,10 +180,24 @@ theorem type_of_var_rel (v : cedarc_kernel.types.Var) {env : cedarc_kernel.types
 
 /-! ### `typeOfIf` and `typeOfAnd` -/
 
-theorem slimT_ite (a b c : TypedExpr) (ty : CedarType) :
+theorem slimT_ite_any (a b c : TypedExpr) (ty : CedarType) (h1 : a.typeOf ≠ .bool .tt)
+    (h2 : a.typeOf ≠ .bool .ff) :
     slimT (.ite a b c ty) = ⟨ty, safeT a && safeT b && safeT c,
       catReads (andReads (readsT a) (readsT b) (guardsT a)) (readsT c), []⟩ := by
-  simp [slimT, TypedExpr.typeOf, safeT, readsT, guardsT]
+  simp only [slimT, TypedExpr.typeOf, safeT, readsT, guardsT]
+  split <;> simp_all [TypedExpr.typeOf]
+
+theorem slimT_ite_tt (a b c : TypedExpr) (ty : CedarType) (h : a.typeOf = .bool .tt) :
+    slimT (.ite a b c ty) = ⟨ty, safeT a && safeT b && safeT c,
+      andReads (readsT a) (readsT b) (guardsT a), []⟩ := by
+  simp only [slimT, TypedExpr.typeOf, safeT, readsT, guardsT]
+  split <;> simp_all [TypedExpr.typeOf]
+
+theorem slimT_ite_ff (a b c : TypedExpr) (ty : CedarType) (h : a.typeOf = .bool .ff) :
+    slimT (.ite a b c ty) = ⟨ty, safeT a && safeT b && safeT c,
+      catReads (readsT a) (readsT c), []⟩ := by
+  simp only [slimT, TypedExpr.typeOf, safeT, readsT, guardsT]
+  split <;> simp_all [TypedExpr.typeOf]
 
 theorem slimT_and (a b : TypedExpr) (ty : CedarType) :
     slimT (.and a b ty) = ⟨ty, safeT a && safeT b, andReads (readsT a) (readsT b) (guardsT a),
@@ -192,6 +206,7 @@ theorem slimT_and (a b : TypedExpr) (ty : CedarType) :
 
 theorem ite_slim_rel {s1 s2 s3 : cedarc_kernel.types.Slim} {a b c : TypedExpr}
     (h1 : RSlim s1 (slimT a)) (h2 : RSlim s2 (slimT b)) (h3 : RSlim s3 (slimT c))
+    (h1' : a.typeOf ≠ .bool .tt) (h2' : a.typeOf ≠ .bool .ff)
     {ty : cedarc_kernel.types.CedarType} {ty' : CedarType} (ht : RTy ty ty') {s}
     (h : cedarc_kernel.comb.ite_slim s1 s2 s3 ty = ok s) : RSlim s (slimT (.ite a b c ty')) := by
   unfold cedarc_kernel.comb.ite_slim at h
@@ -203,11 +218,45 @@ theorem ite_slim_rel {s1 s2 s3 : cedarc_kernel.types.Slim} {a b c : TypedExpr}
   obtain ⟨o, ho, h5⟩ := bind_eq_ok h4
   obtain ⟨o1, ho1, h6⟩ := bind_eq_ok h5
   simp only [Result.ok.injEq] at h6; subst h6
-  rw [slimT_ite]
+  rw [slimT_ite_any _ _ _ _ h1' h2']
   have := and_reads_rel h1.2.2.1 h2.2.2.1 h1.2.2.2 ho
   refine ⟨ht, ?_, cat_reads_rel this h3.2.2.1 ho1, RReads_nil⟩
   simp only [slimT] at h1 h2 h3
   simp [h1.2.1, h2.2.1, h3.2.1]
+
+theorem ite_slim_tt_rel {s1 s2 : cedarc_kernel.types.Slim} {a b : TypedExpr}
+    (h1 : RSlim s1 (slimT a)) (h2 : RSlim s2 (slimT b)) (ha : a.typeOf = .bool .tt)
+    {ty : cedarc_kernel.types.CedarType} {ty' : CedarType} (ht : RTy ty ty') {s}
+    (h : cedarc_kernel.comb.ite_slim_tt s1 s2 ty = ok s) : RSlim s (slimT (.ite a b b ty')) := by
+  unfold cedarc_kernel.comb.ite_slim_tt at h
+  obtain ⟨t, ht', h4⟩ := bind_eq_ok h
+  have e : t = (s2, s1.safe && s2.safe) := by
+    revert ht'; cases s1.safe <;> cases s2.safe <;> simp <;> try (intro h; exact h.symm)
+  subst e
+  try dsimp only at h4
+  obtain ⟨o, ho, h5⟩ := bind_eq_ok h4
+  simp only [Result.ok.injEq] at h5; subst h5
+  rw [slimT_ite_tt _ _ _ _ ha]
+  refine ⟨ht, ?_, and_reads_rel h1.2.2.1 h2.2.2.1 h1.2.2.2 ho, RReads_nil⟩
+  simp only [slimT] at h1 h2
+  simp [h1.2.1, h2.2.1]
+
+theorem ite_slim_ff_rel {s1 s3 : cedarc_kernel.types.Slim} {a c : TypedExpr}
+    (h1 : RSlim s1 (slimT a)) (h3 : RSlim s3 (slimT c)) (ha : a.typeOf = .bool .ff)
+    {ty : cedarc_kernel.types.CedarType} {ty' : CedarType} (ht : RTy ty ty') {s}
+    (h : cedarc_kernel.comb.ite_slim_ff s1 s3 ty = ok s) : RSlim s (slimT (.ite a c c ty')) := by
+  unfold cedarc_kernel.comb.ite_slim_ff at h
+  obtain ⟨t, ht', h4⟩ := bind_eq_ok h
+  have e : t = (s3, s1.safe && s3.safe) := by
+    revert ht'; cases s1.safe <;> cases s3.safe <;> simp <;> try (intro h; exact h.symm)
+  subst e
+  try dsimp only at h4
+  obtain ⟨o, ho, h5⟩ := bind_eq_ok h4
+  simp only [Result.ok.injEq] at h5; subst h5
+  rw [slimT_ite_ff _ _ _ _ ha]
+  refine ⟨ht, ?_, cat_reads_rel h1.2.2.1 h3.2.2.1 ho, RReads_nil⟩
+  simp only [slimT] at h1 h3
+  simp [h1.2.1, h3.2.1]
 
 theorem and_slim_rel {s1 s2 : cedarc_kernel.types.Slim} {a b : TypedExpr}
     (h1 : RSlim s1 (slimT a)) (h2 : RSlim s2 (slimT b)) (bt : cedarc_kernel.types.BoolType) {s}
@@ -285,7 +334,7 @@ theorem type_of_if_rel {s1 : cedarc_kernel.types.Slim} {e1 : cedarc_kernel.types
         obtain ⟨v1, hv1, h8⟩ := bind_eq_ok h7
         simp only [Result.ok.injEq] at h8; subst h8
         simp only [Cedar.Validation.ok, ROut, TypedExpr.toExpr]
-        exact ⟨ite_slim_rel hs h2.1 h3.1 el hs', ite_expr_rel he h2.2.1 h3.2.1 he',
+        exact ⟨ite_slim_rel hs h2.1 h3.1 (by rw [hty]; simp [absBT]) (by rw [hty]; simp [absBT]) el hs', ite_expr_rel he h2.2.1 h3.2.1 he',
           caps_inter_rel (caps_union_rel hc h2.2.2 hv) h3.2.2 hv1⟩
     · -- tt
       cases r2 <;> cases r₂ <;> simp only [RRes] at h2 <;> dsimp only at h1 <;>
@@ -301,7 +350,7 @@ theorem type_of_if_rel {s1 : cedarc_kernel.types.Slim} {e1 : cedarc_kernel.types
       rw [clone_cty_ok' _ _ hct] at hs'
       rw [clone_expr_ok _ _ he0] at he'
       simp only [Bind.bind, Except.bind, Cedar.Validation.ok, ROut, TypedExpr.toExpr]
-      exact ⟨ite_slim_rel hs h2.1 h2.1 h2.1.1 hs', ite_expr_rel he h2.2.1 h2.2.1 he',
+      exact ⟨ite_slim_tt_rel hs h2.1 (by simpa [absBT] using hty) h2.1.1 hs', ite_expr_rel he h2.2.1 h2.2.1 he',
         caps_union_rel hc h2.2.2 hv⟩
     · -- ff
       cases r3 <;> cases r₃ <;> simp only [RRes] at h3 <;> dsimp only at h1 <;>
@@ -316,7 +365,7 @@ theorem type_of_if_rel {s1 : cedarc_kernel.types.Slim} {e1 : cedarc_kernel.types
       rw [clone_cty_ok' _ _ hct] at hs'
       rw [clone_expr_ok _ _ he0] at he'
       simp only [Bind.bind, Except.bind, Cedar.Validation.ok, ROut, TypedExpr.toExpr]
-      exact ⟨ite_slim_rel hs h3.1 h3.1 h3.1.1 hs', ite_expr_rel he h3.2.1 h3.2.1 he', h3.2.2⟩
+      exact ⟨ite_slim_ff_rel hs h3.1 (by simpa [absBT] using hty) h3.1.1 hs', ite_expr_rel he h3.2.1 h3.2.1 he', h3.2.2⟩
 
 
 theorem type_of_and_rel {s1 : cedarc_kernel.types.Slim} {e1 : cedarc_kernel.types.Expr}
