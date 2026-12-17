@@ -100,14 +100,19 @@ theorem reads_contains_loop_tot (g : alloc.vec.Vec types.Read) (p : types.Read) 
 
 theorem caps_inter_loop_tot (c1 c2 : alloc.vec.Vec types.Cap) :
     ∀ (n : Nat) (out : alloc.vec.Vec types.Cap) (i : Usize), c1.val.length - i.val = n →
-      out.val.length ≤ i.val → caps.caps_inter_loop c1 c2 out i ⦃ _ => True ⦄ := by
+      i.val ≤ c1.val.length → out.val.length ≤ i.val →
+      caps.caps_inter_loop c1 c2 out i ⦃ o => o.val.length ≤ c1.val.length ⦄ := by
   have := vec_len_le c1
   clear caps_inter_loop_tot
   intro n
   induction n with
-  | zero => intro out i hn ho; rw [caps.caps_inter_loop.eq_1]; tot3
+  | zero =>
+    intro out i hn hi ho
+    rw [caps.caps_inter_loop.eq_1]
+    have : ¬ i < alloc.vec.Vec.len c1 := by rw [usize_lt_len]; omega
+    simp only [this, ↓reduceIte, WP.spec_ok]; omega
   | succ n ih =>
-    intro out i hn ho
+    intro out i hn hi ho
     rw [caps.caps_inter_loop.eq_1]
     have hlt : i < alloc.vec.Vec.len c1 := by rw [usize_lt_len]; omega
     have hlt' : i.val < c1.val.length := by rw [usize_lt_len] at hlt; exact hlt
@@ -119,16 +124,16 @@ theorem caps_inter_loop_tot (c1 c2 : alloc.vec.Vec types.Cap) :
     cases b
     · simp only [Bool.false_eq_true, ↓reduceIte, Std.bind_ok]
       rw [hi1, Std.bind_ok]
-      exact ih out i1 (by omega) (by omega)
+      exact ih out i1 (by omega) (by omega) (by omega)
     · simp only [↓reduceIte]
       rw [clone_cap_total, Std.bind_ok]
       obtain ⟨o1, ho1, eo1⟩ := push_ok out c1.val[i.val] (by omega)
       rw [ho1, Std.bind_ok, hi1, Std.bind_ok]
-      exact ih o1 i1 (by omega) (by rw [eo1]; simp; omega)
+      exact ih o1 i1 (by omega) (by omega) (by rw [eo1]; simp; omega)
 
 @[step] theorem caps_inter_spec (c1 c2 : alloc.vec.Vec types.Cap) :
-    caps.caps_inter c1 c2 ⦃ _ => True ⦄ := by
-  unfold caps.caps_inter; exact caps_inter_loop_tot c1 c2 _ _ 0#usize rfl (by simp)
+    caps.caps_inter c1 c2 ⦃ o => o.val.length ≤ c1.val.length ⦄ := by
+  unfold caps.caps_inter; exact caps_inter_loop_tot c1 c2 _ _ 0#usize rfl (by simp) (by simp)
 
 theorem unguarded_loop_tot (g r : alloc.vec.Vec types.Read) :
     ∀ (n : Nat) (out : alloc.vec.Vec types.Read) (i : Usize), r.val.length - i.val = n →
@@ -209,7 +214,7 @@ theorem caps_union_loop0_tot (c1 c2 : alloc.vec.Vec types.Cap) :
 theorem caps_union_loop1_tot (c2 : alloc.vec.Vec types.Cap) :
     ∀ (n : Nat) (out : alloc.vec.Vec types.Cap) (j : Usize), c2.val.length - j.val = n →
       j.val ≤ c2.val.length → out.val.length + (c2.val.length - j.val) ≤ Usize.max →
-      caps.caps_union_loop1 c2 out j ⦃ _ => True ⦄ := by
+      caps.caps_union_loop1 c2 out j ⦃ r => r.val.length = out.val.length + (c2.val.length - j.val) ⦄ := by
   have := vec_len_le c2
   clear caps_union_loop1_tot
   intro n
@@ -218,17 +223,19 @@ theorem caps_union_loop1_tot (c2 : alloc.vec.Vec types.Cap) :
   | succ n ih => intro out j hn hj ho; rw [caps.caps_union_loop1.eq_1]; tot3
 
 theorem caps_union_spec (c1 c2 : alloc.vec.Vec types.Cap)
-    (h : c1.val.length + c2.val.length ≤ Usize.max) : caps.caps_union c1 c2 ⦃ _ => True ⦄ := by
+    (h : c1.val.length + c2.val.length ≤ Usize.max) :
+    caps.caps_union c1 c2 ⦃ o => o.val.length ≤ c1.val.length + c2.val.length ⦄ := by
   unfold caps.caps_union
   obtain ⟨out, hout, eout⟩ := spec_ok_exists
     (caps_union_loop0_tot c1 c2 _ (alloc.vec.Vec.new _) 0#usize rfl (by simp) (by simp))
   rw [hout, Std.bind_ok]
-  exact caps_union_loop1_tot c2 _ out 0#usize rfl (by simp) (by simp; omega)
+  refine WP.spec_mono (caps_union_loop1_tot c2 _ out 0#usize rfl (by simp) (by simp; omega)) ?_
+  intro r hr; simp at hr; omega
 
 theorem append_reads_loop_tot (b : alloc.vec.Vec types.Read) :
     ∀ (n : Nat) (out : alloc.vec.Vec types.Read) (i : Usize), b.val.length - i.val = n →
       i.val ≤ b.val.length → out.val.length + (b.val.length - i.val) ≤ Usize.max →
-      caps.append_reads_loop b out i ⦃ _ => True ⦄ := by
+      caps.append_reads_loop b out i ⦃ r => r.val.length = out.val.length + (b.val.length - i.val) ⦄ := by
   have := vec_len_le b
   clear append_reads_loop_tot
   intro n
@@ -237,37 +244,45 @@ theorem append_reads_loop_tot (b : alloc.vec.Vec types.Read) :
   | succ n ih => intro out i hn hi ho; rw [caps.append_reads_loop.eq_1]; tot3
 
 theorem append_reads_spec (a b : alloc.vec.Vec types.Read)
-    (h : a.val.length + b.val.length ≤ Usize.max) : caps.append_reads a b ⦃ _ => True ⦄ := by
+    (h : a.val.length + b.val.length ≤ Usize.max) :
+    caps.append_reads a b ⦃ r => r.val.length = a.val.length + b.val.length ⦄ := by
   unfold caps.append_reads
   rw [clone_reads_total, Std.bind_ok]
-  exact append_reads_loop_tot b _ a 0#usize rfl (by simp) (by simp; omega)
+  refine WP.spec_mono (append_reads_loop_tot b _ a 0#usize rfl (by simp) (by simp; omega)) ?_
+  intro r hr; simp at hr; omega
+
+/-- The length of an optional read list: `0` for `none`. -/
+def rlen : Option (alloc.vec.Vec types.Read) → Nat
+  | none => 0
+  | some a => a.val.length
 
 theorem cat_reads_spec (r1 r2 : Option (alloc.vec.Vec types.Read))
     (h : ∀ a b, r1 = some a → r2 = some b → a.val.length + b.val.length ≤ Usize.max) :
-    caps.cat_reads r1 r2 ⦃ _ => True ⦄ := by
+    caps.cat_reads r1 r2 ⦃ o => rlen o ≤ rlen r1 + rlen r2 ⦄ := by
   unfold caps.cat_reads
   cases r1 with
-  | none => simp
+  | none => simp [rlen]
   | some a =>
     cases r2 with
-    | none => simp
+    | none => simp [rlen]
     | some b =>
       dsimp only
-      obtain ⟨v, hv, -⟩ := spec_ok_exists (append_reads_spec a b (h a b rfl rfl))
-      rw [hv, Std.bind_ok, WP.spec_ok]; trivial
+      obtain ⟨v, hv, ev⟩ := spec_ok_exists (append_reads_spec a b (h a b rfl rfl))
+      rw [hv, Std.bind_ok, WP.spec_ok]; simp [rlen, ev]
 
 theorem and_reads_spec (r1 r2 : Option (alloc.vec.Vec types.Read)) (g : alloc.vec.Vec types.Read)
     (h : ∀ a b, r1 = some a → r2 = some b → a.val.length + b.val.length ≤ Usize.max) :
-    caps.and_reads r1 r2 g ⦃ _ => True ⦄ := by
+    caps.and_reads r1 r2 g ⦃ o => rlen o ≤ rlen r1 + rlen r2 ⦄ := by
   unfold caps.and_reads
   cases r2 with
-  | none => simp
+  | none => simp [rlen]
   | some b =>
     dsimp only
     obtain ⟨v, hv, ev⟩ := spec_ok_exists (unguarded_spec g b)
     rw [hv, Std.bind_ok]
-    exact cat_reads_spec r1 (some v) (fun a b' ha hb' => by
+    refine WP.spec_mono (cat_reads_spec r1 (some v) (fun a b' ha hb' => by
       have := h a b ha rfl
-      simp only [Option.some.injEq] at hb'; subst hb'; omega)
+      simp only [Option.some.injEq] at hb'; subst hb'; omega)) ?_
+    intro o ho; simp [rlen] at ho ⊢; omega
 
 end KernelProofs

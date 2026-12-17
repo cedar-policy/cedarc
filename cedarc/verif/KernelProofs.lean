@@ -107,4 +107,7 @@ import KernelProofs.TotalCanon
 import KernelProofs.TotalEq
 import KernelProofs.TotalLub
 import KernelProofs.TotalCaps
+import KernelProofs.TotalTypingBound
+import KernelProofs.TotalSubst
+import KernelProofs.TotalValidate
 import KernelProofs.Axioms

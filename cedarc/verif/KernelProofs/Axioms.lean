@@ -100,6 +100,9 @@ import KernelProofs.TotalCanon
 import KernelProofs.TotalEq
 import KernelProofs.TotalLub
 import KernelProofs.TotalCaps
+import KernelProofs.TotalTypingBound
+import KernelProofs.TotalSubst
+import KernelProofs.TotalValidate
 
 /-- info: 'KernelProofs.string_lt_iff' depends on axioms: [propext] -/
 #guard_msgs in #print axioms KernelProofs.string_lt_iff
@@ -3676,6 +3679,36 @@ import KernelProofs.TotalCaps
 
 /-- info: 'KernelProofs.and_reads_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.and_reads_spec
+
+/-- info: 'KernelProofs.esz_le_xsz' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.esz_le_xsz
+
+/-- info: 'KernelProofs.xsz_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.xsz_rel
+
+/-- info: 'KernelProofs.policy_to_expr_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.policy_to_expr_size
+
+/-- info: 'KernelProofs.typingMeas_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.typingMeas_eq
+
+/-- info: 'KernelProofs.sub_action_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.sub_action_spec
+
+/-- info: 'KernelProofs.sub_action_vt_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.sub_action_vt_spec
+
+/-- info: 'KernelProofs.check_entities_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.check_entities_spec
+
+/-- info: 'KernelProofs.act_descendent_of_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.act_descendent_of_spec
+
+/-- info: 'KernelProofs.env_descendent_of_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.env_descendent_of_spec
+
+/-- info: 'KernelProofs.conditions_to_expr_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.conditions_to_expr_spec
 
 -- The classes of environments (`Classes.lean`), the class walk (`AtypeAllC.lean`) and the
 -- typing pass by classes (`Typing.lean`).
