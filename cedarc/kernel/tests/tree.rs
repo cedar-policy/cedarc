@@ -89,7 +89,10 @@ fn positions(l: &Vec<Item>) -> Vec<usize> {
 }
 
 fn leaves(t: &Tree) -> Vec<Vec<usize>> {
-    leaf_items_into(t, Vec::new()).iter().map(positions).collect()
+    leaf_items_into(t, Vec::new())
+        .iter()
+        .map(positions)
+        .collect()
 }
 
 fn eid(u: &Uid) -> String {

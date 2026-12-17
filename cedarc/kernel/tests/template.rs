@@ -238,7 +238,11 @@ fn link_validity_and_types() {
     assert_eq!(tc.len(), 2);
     assert_eq!(*tc[1].eid, s("edit"));
     assert!(has_valid_link_with(&info, &t, &sc));
-    assert!(has_valid_link_with(&template_info_live(&static_t(), &sc).0, &static_t(), &sc));
+    assert!(has_valid_link_with(
+        &template_info_live(&static_t(), &sc).0,
+        &static_t(),
+        &sc
+    ));
     let tys = link_types_with(&info, &t, &sc);
     assert_eq!(tys.len(), 1);
     assert_eq!(tys[0].len(), 1);

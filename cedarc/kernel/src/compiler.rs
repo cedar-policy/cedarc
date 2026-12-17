@@ -715,11 +715,7 @@ pub fn attr_exprs_mexprs_eq(a: &Vec<(Vec<u8>, Expr)>, b: &Vec<(Vec<u8>, MTypedEx
 
 /// `min 2 (k + 1)` for `k <= 2`.
 pub fn sat_inc(k: usize) -> usize {
-    if k == 0 {
-        1
-    } else {
-        2
-    }
+    if k == 0 { 1 } else { 2 }
 }
 
 /// `min 2 (k + occE (MTypedExpr.untyped s) (MTypedExpr.untyped x))` for `k <= 2`, without building
