@@ -91,7 +91,7 @@ pub enum CompileErr {
     CtorNeedsLiteral,
     /// A count, depth or index above `usize::MAX`.
     Overflow,
-    /// An index of `cands m` with no node of `leftPath m` (`bind_then`; not reached, as
+    /// An index of `cands m` with no node of `leftPath m` (not reached, as
     /// `cands` returns indices below the length of `leftPath m`).
     NoNode,
 }

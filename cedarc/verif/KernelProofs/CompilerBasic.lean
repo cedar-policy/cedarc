@@ -1014,6 +1014,207 @@ theorem mexpr_eq_rel {a b : cedarc_kernel.types.MTypedExpr} {a' b' : Merged.MTyp
     r = decide (Merged.MTypedExpr.untyped a' = Merged.MTypedExpr.untyped b') :=
   mexpr_eq_rel_n (msz a + 1) a (by omega) b a' b' ha hb r h
 
+/-- `vec_eq_rel` for two vectors of different element types. -/
+theorem vec_eq_rel_het {α α' β : Type} [DecidableEq β] {R : α → β → Prop} {R' : α' → β → Prop}
+    {a : alloc.vec.Vec α} {b : alloc.vec.Vec α'} {l m : List β}
+    (ha : List.Forall₂ R a.val l) (hb : List.Forall₂ R' b.val m)
+    (t : α → α' → Aeneas.Std.Result Bool)
+    (ht : ∀ j (hj : j < a.val.length) (hj' : j < b.val.length) c, t a.val[j] b.val[j] = ok c →
+      (c = true ↔ l[j]? = m[j]?))
+    (L : Usize → Aeneas.Std.Result Bool)
+    (hL : ∀ i, L i = if i < alloc.vec.Vec.len a then (do
+        let x ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice α) a i
+        let y ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice α') b i
+        let c ← t x y
+        if c then (do let i1 ← i + 1#usize; L i1) else ok false) else ok true)
+    {r : Bool}
+    (h : (if (alloc.vec.Vec.len a != alloc.vec.Vec.len b) = true then ok false else L 0#usize) = ok r) :
+    r = decide (l = m) := by
+  have hla := ha.length_eq
+  have hlb := hb.length_eq
+  split at h
+  · rename_i hne
+    simp only [Result.ok.injEq] at h; subst h
+    rw [usize_ne_len] at hne
+    simp only [false_eq_decide_iff]; intro e; subst e; exact hne (by omega)
+  · rename_i hne
+    have hl : a.val.length = b.val.length := by
+      by_contra hc; exact hne ((usize_ne_len a b).mpr hc)
+    have := all_loop a.val.length (fun j => l[j]? = m[j]?) L (by
+      intro i r h
+      rw [hL] at h
+      split at h
+      · rename_i hi; rw [usize_lt_len] at hi
+        obtain ⟨x, hx, h1⟩ := bind_eq_ok h
+        obtain ⟨y, hy, h2⟩ := bind_eq_ok h1
+        obtain ⟨c, hc, h3⟩ := bind_eq_ok h2
+        obtain ⟨_, rfl⟩ := index_eq_ok hx
+        obtain ⟨hlt', rfl⟩ := index_eq_ok hy
+        have e := ht _ hi hlt' c hc
+        refine Or.inl ⟨hi, ?_⟩
+        split at h3
+        · rename_i hc'
+          obtain ⟨i1, hi1, h4⟩ := bind_eq_ok h3
+          exact Or.inr ⟨e.mp hc', i1, add1_eq_ok hi1, h4⟩
+        · rename_i hc'
+          simp only [Result.ok.injEq] at h3; subst h3
+          exact Or.inl ⟨fun h => hc' (e.mpr h), rfl⟩
+      · rename_i hi; rw [usize_lt_len] at hi
+        simp only [Result.ok.injEq] at h
+        exact Or.inr ⟨by omega, h.symm⟩) 0#usize r h
+    have : r = true ↔ l = m := by
+      rw [this, list_eq_iff l m]; simp [← hla, ← hlb, hl]
+    rw [Bool.eq_iff_iff, decide_eq_true_iff]; exact this
+
+theorem expr_ne_of_mctor {a : cedarc_kernel.types.Expr} {b : cedarc_kernel.types.MTypedExpr} {a' : Expr}
+    {b' : Merged.MTypedExpr} (ha : RExpr a a') (hb : RMExpr b b') (hne : ectorR a ≠ mctorR b) :
+    false = decide (a' = Merged.MTypedExpr.untyped b') := by
+  rw [RExpr_ector ha, RMExpr_ctor hb] at hne
+  exact (decide_eq_false (fun e => hne (by rw [e]))).symm
+
+open cedarc_kernel.compiler in
+theorem expr_mexpr_eq_rel_n : ∀ (n : Nat) (b : cedarc_kernel.types.MTypedExpr), msz b < n →
+    ∀ (a : cedarc_kernel.types.Expr) (a' : Expr) (b' : Merged.MTypedExpr), RExpr a a' → RMExpr b b' →
+    ∀ r, expr_mexpr_eq a b = ok r → r = decide (a' = Merged.MTypedExpr.untyped b')
+  | 0, _, h, _, _, _, _, _, _, _ => by omega
+  | n + 1, b, hn, a, a', b', ha, hb, r, h => by
+    have hlist : ∀ (xs : alloc.vec.Vec cedarc_kernel.types.Expr) (ys : alloc.vec.Vec cedarc_kernel.types.MTypedExpr)
+        (xs' : List Expr) (ys' : List Merged.MTypedExpr),
+        mvsz ys < n + 1 → RExprs xs.val xs' → RMExprs ys.val ys' → ∀ {c}, exprs_mexprs_eq xs ys = ok c →
+        c = decide (xs' = Merged.MTypedExpr.untypedList ys') := by
+      intro xs ys xs' ys' hs hx hy c hc
+      rw [RExprs_iff] at hx
+      rw [RMExprs_iff] at hy
+      rw [untypedList_eq]
+      rw [exprs_mexprs_eq.eq_1] at hc
+      refine vec_eq_rel_het (R := RExpr) (R' := fun x e => ∃ x', RMExpr x x' ∧ Merged.MTypedExpr.untyped x' = e)
+        hx (List.forall₂_map_right_iff.mpr (hy.imp fun _ _ h => ⟨_, h, rfl⟩))
+        expr_mexpr_eq (fun j hj hj' c hc => ?_) (exprs_mexprs_eq_loop xs ys)
+        (fun i => by rw [exprs_mexprs_eq_loop.eq_1]) hc
+      have hj1 : j < xs'.length := hx.length_eq ▸ hj
+      have hj2 : j < ys'.length := hy.length_eq ▸ hj'
+      have ea := hx.get hj hj1
+      have eb := hy.get hj' hj2
+      simp only [List.get_eq_getElem] at ea eb
+      have := mvsz_get ys j hj'
+      rw [expr_mexpr_eq_rel_n n _ (by omega) _ _ _ ea eb c hc, List.getElem?_map,
+        List.getElem?_eq_getElem hj1, List.getElem?_eq_getElem hj2]
+      simp
+    rw [expr_mexpr_eq.eq_def] at h
+    cases a <;> cases b <;> dsimp only at h <;>
+      (try (simp only [Result.ok.injEq] at h; subst h; exact expr_ne_of_mctor ha hb (by simp [ectorR, mctorR])))
+    all_goals (cases a' <;> simp only [RExpr] at ha)
+    all_goals (cases b' <;> simp only [RMExpr] at hb)
+    all_goals simp only [msz] at hn
+    all_goals simp only [Merged.MTypedExpr.untyped]
+    all_goals (try simp only [deref_bind] at h)
+    · rw [prim_eq_rel ha hb.1 h]; simp
+    · rw [var_eq_ok _ _ h, ha, hb.1]; simp
+    · obtain ⟨c1, hc1, h1⟩ := bind_eq_ok h
+      have e1 := expr_mexpr_eq_rel_n n _ (by omega) _ _ _ ha.1 hb.1 c1 hc1
+      split at h1
+      · obtain ⟨c2, hc2, h2⟩ := bind_eq_ok h1
+        have e2 := expr_mexpr_eq_rel_n n _ (by omega) _ _ _ ha.2.1 hb.2.1 c2 hc2
+        split at h2
+        · have e3 := expr_mexpr_eq_rel_n n _ (by omega) _ _ _ ha.2.2 hb.2.2.1 r h2
+          subst e1 e2 e3; simp_all
+        · simp only [Result.ok.injEq] at h2; subst h2 e1 e2; simp_all
+      · simp only [Result.ok.injEq] at h1; subst h1 e1; simp_all
+    · obtain ⟨c1, hc1, h1⟩ := bind_eq_ok h
+      have e1 := expr_mexpr_eq_rel_n n _ (by omega) _ _ _ ha.1 hb.1 c1 hc1
+      split at h1
+      · have e2 := expr_mexpr_eq_rel_n n _ (by omega) _ _ _ ha.2 hb.2.1 r h1
+        subst e1 e2; simp_all
+      · simp only [Result.ok.injEq] at h1; subst h1 e1; simp_all
+    · obtain ⟨c1, hc1, h1⟩ := bind_eq_ok h
+      have e1 := expr_mexpr_eq_rel_n n _ (by omega) _ _ _ ha.1 hb.1 c1 hc1
+      split at h1
+      · have e2 := expr_mexpr_eq_rel_n n _ (by omega) _ _ _ ha.2 hb.2.1 r h1
+        subst e1 e2; simp_all
+      · simp only [Result.ok.injEq] at h1; subst h1 e1; simp_all
+    · obtain ⟨c1, hc1, h1⟩ := bind_eq_ok h
+      have e1 := unary_op_eq_rel ha.1 hb.1 hc1
+      split at h1
+      · have e2 := expr_mexpr_eq_rel_n n _ (by omega) _ _ _ ha.2 hb.2.1 r h1
+        subst e1 e2; simp_all
+      · simp only [Result.ok.injEq] at h1; subst h1 e1; simp_all
+    · obtain ⟨c1, hc1, h1⟩ := bind_eq_ok h
+      have e1 := binary_op_eq_ok _ _ hc1
+      rw [ha.1, hb.1] at e1
+      split at h1
+      · obtain ⟨c2, hc2, h2⟩ := bind_eq_ok h1
+        have e2 := expr_mexpr_eq_rel_n n _ (by omega) _ _ _ ha.2.1 hb.2.1 c2 hc2
+        split at h2
+        · have e3 := expr_mexpr_eq_rel_n n _ (by omega) _ _ _ ha.2.2 hb.2.2.1 r h2
+          subst e1 e2 e3; simp_all
+        · simp only [Result.ok.injEq] at h2; subst h2 e1 e2; simp_all
+      · simp only [Result.ok.injEq] at h1; subst h1 e1; simp_all
+    · obtain ⟨c1, hc1, h1⟩ := bind_eq_ok h
+      have e1 := expr_mexpr_eq_rel_n n _ (by omega) _ _ _ ha.1 hb.1 c1 hc1
+      split at h1
+      · have e2 := bytes_eq_rel ha.2 hb.2.1 h1
+        subst e1 e2; simp_all
+      · simp only [Result.ok.injEq] at h1; subst h1 e1; simp_all
+    · obtain ⟨c1, hc1, h1⟩ := bind_eq_ok h
+      have e1 := expr_mexpr_eq_rel_n n _ (by omega) _ _ _ ha.1 hb.1 c1 hc1
+      split at h1
+      · have e2 := bytes_eq_rel ha.2 hb.2.1 h1
+        subst e1 e2; simp_all
+      · simp only [Result.ok.injEq] at h1; subst h1 e1; simp_all
+    · obtain ⟨c1, hc1, h1⟩ := bind_eq_ok h
+      have e1 := expr_mexpr_eq_rel_n n _ (by omega) _ _ _ ha.1 hb.1 c1 hc1
+      split at h1
+      · obtain ⟨c2, hc2, h2⟩ := bind_eq_ok h1
+        have e2 := bytes_eq_rel ha.2.1 hb.2.1 hc2
+        split at h2
+        · have e3 := path_eq_rel ha.2.2 hb.2.2.1 h2
+          subst e1 e2 e3; simp_all
+        · simp only [Result.ok.injEq] at h2; subst h2 e1 e2; simp_all
+      · simp only [Result.ok.injEq] at h1; subst h1 e1; simp_all
+    · rw [hlist _ _ _ _ (by omega) ha hb.1 h]; simp
+    · rename_i xs ys _ xs' ys' _
+      have hx := (RAttrExprs_iff _ _).mp ha
+      have hy := (RAttrMExprs_iff _ _).mp hb.1
+      rw [attr_exprs_mexprs_eq.eq_1] at h
+      have := vec_eq_rel_het (R := RAttrExpr)
+        (R' := fun p q => ∃ p', RAttrMExpr p p' ∧ (p'.1, Merged.MTypedExpr.untyped p'.2) = q)
+        hx (List.forall₂_map_right_iff.mpr (hy.imp fun _ _ h => ⟨_, h, rfl⟩))
+        attr_expr_mexpr_eq (fun j hj hj' c hc => by
+          have hj1 : j < xs'.length := hx.length_eq ▸ hj
+          have hj2 : j < ys'.length := hy.length_eq ▸ hj'
+          have ea := hx.get hj hj1
+          have eb := hy.get hj' hj2
+          simp only [List.get_eq_getElem] at ea eb
+          have := mavsz_get ys j hj'
+          rw [List.getElem?_map, List.getElem?_eq_getElem hj1, List.getElem?_eq_getElem hj2]
+          revert ea eb hc this
+          generalize xs.val[j] = p; generalize ys.val[j] = q
+          generalize xs'[j] = p'; generalize ys'[j] = q'
+          obtain ⟨v, e⟩ := p; obtain ⟨w, f⟩ := q; obtain ⟨v', e'⟩ := p'; obtain ⟨w', f'⟩ := q'
+          intro hc ea eb hsz
+          rw [attr_expr_mexpr_eq.eq_1] at hc
+          obtain ⟨c1, hc1, h1⟩ := bind_eq_ok hc
+          have e1 := bytes_eq_rel ea.1 eb.1 hc1
+          split at h1
+          · have e2 := expr_mexpr_eq_rel_n n _ (by simp only at hsz ⊢; omega) _ _ _ ea.2 eb.2 c h1
+            subst e1 e2; simp_all
+          · simp only [Result.ok.injEq] at h1; subst h1 e1; simp_all)
+        (attr_exprs_mexprs_eq_loop xs ys) (fun i => by rw [attr_exprs_mexprs_eq_loop.eq_1]) h
+      rw [this]; simp [untypedRec_eq]
+    · obtain ⟨c1, hc1, h1⟩ := bind_eq_ok h
+      have e1 := ext_fun_eq_ok _ _ hc1
+      rw [ha.1, hb.1] at e1
+      split at h1
+      · have e2 := hlist _ _ _ _ (by omega) ha.2 hb.2.1 h1
+        subst e1 e2; simp_all
+      · simp only [Result.ok.injEq] at h1; subst h1 e1; simp_all
+
+theorem expr_mexpr_eq_rel {a : cedarc_kernel.types.Expr} {b : cedarc_kernel.types.MTypedExpr} {a' : Expr}
+    {b' : Merged.MTypedExpr} (ha : RExpr a a') (hb : RMExpr b b') {r : Bool}
+    (h : cedarc_kernel.compiler.expr_mexpr_eq a b = ok r) :
+    r = decide (a' = Merged.MTypedExpr.untyped b') :=
+  expr_mexpr_eq_rel_n (msz b + 1) b (by omega) a a' b' ha hb r h
+
 theorem add_nat_ok {a b : Usize} {r} (h : cedarc_kernel.compiler.add_nat a b = ok r) :
     (∃ n : Usize, r = .Ok n ∧ n.val = a.val + b.val) ∨ r = .Err .Overflow := by
   unfold cedarc_kernel.compiler.add_nat at h
@@ -1051,15 +1252,14 @@ theorem shift_loop_rel {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {ctx'
       have ec := hc.get hi hil
       simp only [List.get_eq_getElem] at ec
       rcases add_nat_ok hd with ⟨k, rfl, hk⟩ | rfl
-      · obtain ⟨e, he, h3⟩ := bind_eq_ok h2
-        obtain ⟨out1, ho1, h4⟩ := bind_eq_ok h3
+      · simp only [rc_clone_bind] at h2
+        obtain ⟨out1, ho1, h4⟩ := bind_eq_ok h2
         obtain ⟨i1, hi1, h5⟩ := bind_eq_ok h4
         have hi1' := add1_eq_ok hi1
         refine ih out1 i1 r (by omega) (by omega) ?_ h5
         rw [push_eq_ok ho1, hi1', List.take_succ_eq_append_getElem hil]
         simp only [Compiler.shift, List.map_append, List.map_cons, List.map_nil] at ho ⊢
         refine List.rel_append ho (List.Forall₂.cons ?_ List.Forall₂.nil)
-        rw [clone_expr_ok _ _ he]
         exact ⟨ec.1, by simp [hk, ec.2]⟩
       · simp at h2
     · rename_i hi; rw [usize_lt_len] at hi; omega
@@ -1069,50 +1269,51 @@ theorem shift_rel {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {ctx' : Co
     RSCtx r (Compiler.shift ctx') :=
   shift_loop_rel hc _ _ 0#usize r rfl (Nat.zero_le _) (by simp [Compiler.shift]) h
 
-theorem lookup_s_loop_rel {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {ctx' : Compiler.SCtx}
-    (hc : RSCtx ctx ctx') {x : cedarc_kernel.types.Expr} {x' : Expr} (hx : RExpr x x') :
+theorem lookup_s_m_loop_rel {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {ctx' : Compiler.SCtx}
+    (hc : RSCtx ctx ctx') {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr} (hm : RMExpr m m') :
     ∀ (n : Nat) (i : Usize) r, ctx.val.length - i.val = n →
-      cedarc_kernel.compiler.lookup_s_loop ctx x i = ok r →
-      r.map (·.val) = ((ctx'.drop i.val).find? (·.1 == x')).map (·.2) := by
+      cedarc_kernel.compiler.lookup_s_m_loop ctx m i = ok r →
+      r.map (·.val) = ((ctx'.drop i.val).find? (·.1 == Merged.MTypedExpr.untyped m')).map (·.2) := by
   have hlen := List.Forall₂.length_eq hc
   intro n
   induction n with
   | zero =>
-    intro i r hm h
-    rw [cedarc_kernel.compiler.lookup_s_loop.eq_1] at h
+    intro i r hm' h
+    rw [cedarc_kernel.compiler.lookup_s_m_loop.eq_1] at h
     split at h
     · rename_i hi; rw [usize_lt_len] at hi; omega
     · simp only [Result.ok.injEq] at h; subst h
       rw [List.drop_eq_nil_of_le (by omega)]; rfl
   | succ n ih =>
-    intro i r hm h
-    rw [cedarc_kernel.compiler.lookup_s_loop.eq_1] at h
+    intro i r hm' h
+    rw [cedarc_kernel.compiler.lookup_s_m_loop.eq_1] at h
     split at h
     · rename_i hi; rw [usize_lt_len] at hi
       obtain ⟨s, hs, h1⟩ := bind_eq_ok h
       obtain ⟨_, rfl⟩ := index_eq_ok hs
+      simp only [deref_bind] at h1
       obtain ⟨b, hb, h2⟩ := bind_eq_ok h1
       have hil : i.val < ctx'.length := by omega
       have ec := hc.get hi hil
       simp only [List.get_eq_getElem] at ec
-      have e := expr_eq_rel _ _ _ _ ec.1 hx b hb
+      have e := expr_mexpr_eq_rel ec.1 hm hb
       rw [List.drop_eq_getElem_cons hil, List.find?_cons]
       split at h2
       · simp only [Result.ok.injEq] at h2; subst h2
-        have : (ctx'[i.val].1 == x') = true := by simp_all
+        have : (ctx'[i.val].1 == Merged.MTypedExpr.untyped m') = true := by simp_all
         rw [this]; simp [ec.2]
       · obtain ⟨i1, hi1, h3⟩ := bind_eq_ok h2
-        have : (ctx'[i.val].1 == x') = false := by simp_all
+        have : (ctx'[i.val].1 == Merged.MTypedExpr.untyped m') = false := by simp_all
         rw [this]
         have := ih i1 r (by have := add1_eq_ok hi1; omega) h3
         rw [add1_eq_ok hi1] at this; exact this
     · rename_i hi; rw [usize_lt_len] at hi; omega
 
-theorem lookup_s_rel {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {ctx' : Compiler.SCtx}
-    (hc : RSCtx ctx ctx') {x : cedarc_kernel.types.Expr} {x' : Expr} (hx : RExpr x x') {r}
-    (h : cedarc_kernel.compiler.lookup_s ctx x = ok r) :
-    r.map (·.val) = Compiler.lookupS ctx' x' := by
-  have := lookup_s_loop_rel hc hx _ 0#usize r rfl h
+theorem lookup_s_m_rel {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {ctx' : Compiler.SCtx}
+    (hc : RSCtx ctx ctx') {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr} (hm : RMExpr m m') {r}
+    (h : cedarc_kernel.compiler.lookup_s_m ctx m = ok r) :
+    r.map (·.val) = Compiler.lookupS ctx' (Merged.MTypedExpr.untyped m') := by
+  have := lookup_s_m_loop_rel hc hm _ 0#usize r rfl h
   rw [show (0#usize : Usize).val = 0 from rfl, List.drop_zero] at this
   exact this
 
@@ -1130,8 +1331,7 @@ theorem lookup_m_rel {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {ctx' :
     have : ctx'.length = 0 := by
       have := congrArg UScalar.val h0; simp [alloc.vec.Vec.len] at this; rw [← hlen, this]; rfl
     rw [List.length_eq_zero_iff] at this; subst this; rfl
-  · obtain ⟨e, he, h1⟩ := bind_eq_ok h
-    exact lookup_s_rel hc (untyped_rel hm he) h1
+  · exact lookup_s_m_rel hc hm h
 
 /-! ### Occurrences -/
 
@@ -1288,174 +1488,192 @@ theorem occ_e_rel {e x : cedarc_kernel.types.Expr} {e' x' : Expr} (he : RExpr e 
     {r} (h : cedarc_kernel.compiler.occ_e e x = ok (.Ok r)) : r.val = Compiler.occE e' x' :=
   occ_e_rel_n he (esz x + 1) x (by omega) hx h
 
+theorem sat_inc_ok {k : Usize} (hk : k.val ≤ 2) {r} (h : cedarc_kernel.compiler.sat_inc k = ok r) :
+    r.val = min 2 (k.val + 1) := by
+  unfold cedarc_kernel.compiler.sat_inc at h
+  split at h
+  · rename_i h0
+    simp only [Result.ok.injEq] at h; subst h
+    have : k.val = 0 := by have := congrArg UScalar.val h0; simpa using this
+    simp [this]
+  · rename_i h0
+    simp only [Result.ok.injEq] at h; subst h
+    have : k.val ≠ 0 := fun e => h0 (UScalar.eq_of_val_eq (by simpa using e))
+    simp; omega
+
+theorem occ_ar1 {k n0 r I a : Nat} (e0 : n0 = min 2 (k + I)) (a1 : r = min 2 (n0 + a)) :
+    r = min 2 (k + (I + a)) := by omega
+
+theorem occ_ar2 {k n0 r1 r I a b : Nat} (e0 : n0 = min 2 (k + I)) (a1 : r1 = min 2 (n0 + a))
+    (a2 : r = min 2 (r1 + b)) : r = min 2 (k + (I + a + b)) := by omega
+
+theorem occ_ar3 {k n0 r1 r2 r I a b c : Nat} (e0 : n0 = min 2 (k + I)) (a1 : r1 = min 2 (n0 + a))
+    (a2 : r2 = min 2 (r1 + b)) (a3 : r = min 2 (r2 + c)) : r = min 2 (k + (I + a + b + c)) := by omega
+
 open cedarc_kernel.compiler in
-theorem occ_m_rel_n {s : cedarc_kernel.types.MTypedExpr} {s' : Merged.MTypedExpr} (hs : RMExpr s s') :
+theorem occ_c_rel_n {s : cedarc_kernel.types.MTypedExpr} {s' : Merged.MTypedExpr} (hs : RMExpr s s') :
     ∀ (n : Nat) (x : cedarc_kernel.types.MTypedExpr), msz x < n → ∀ {x' : Merged.MTypedExpr}, RMExpr x x' →
-      ∀ {r}, occ_m s x = ok (.Ok r) →
-        r.val = Compiler.occE (Merged.MTypedExpr.untyped s') (Merged.MTypedExpr.untyped x')
-  | 0, _, h, _, _, _, _ => by omega
-  | n + 1, x, hn, x', hx, r, h => by
-    have h1 : ∀ (k : Usize) (a : cedarc_kernel.types.MTypedExpr) (a' : Merged.MTypedExpr), msz a < n →
-        RMExpr a a' → ∀ {r}, occ_m1 s k a = ok (.Ok r) →
-        r.val = k.val + Compiler.occE (Merged.MTypedExpr.untyped s') (Merged.MTypedExpr.untyped a') := by
-      intro k a a' hsz ha r h
-      rw [occ_m1.eq_def] at h
-      obtain ⟨r0, hr0, h2⟩ := bind_eq_ok h
-      cases r0 with
-      | Ok k' =>
-        rcases add_nat_ok h2 with ⟨m, hm, hmv⟩ | hm
-        · simp only [core.result.Result.Ok.injEq] at hm; subst hm
-          rw [hmv, occ_m_rel_n hs n a hsz ha hr0]
-        · cases hm
-      | Err _ => simp at h2
+      ∀ (k : Usize), k.val ≤ 2 → ∀ {r}, occ_c s k x = ok r →
+        r.val = min 2 (k.val + Compiler.occE (Merged.MTypedExpr.untyped s') (Merged.MTypedExpr.untyped x'))
+  | 0, _, h, _, _, _, _, _, _ => by omega
+  | n + 1, x, hn, x', hx, k, hk, r, h => by
+    have h1 : ∀ (a : cedarc_kernel.types.MTypedExpr) (a' : Merged.MTypedExpr), msz a < n →
+        RMExpr a a' → ∀ (k : Usize), k.val ≤ 2 → ∀ {r}, occ_c s k a = ok r →
+        r.val = min 2 (k.val + Compiler.occE (Merged.MTypedExpr.untyped s') (Merged.MTypedExpr.untyped a')) :=
+      fun a a' hsz ha k hk r h => occ_c_rel_n hs n a hsz ha k hk h
     have hlist : ∀ (xs : alloc.vec.Vec cedarc_kernel.types.MTypedExpr) (xs' : List Merged.MTypedExpr),
-        mvsz xs < n → RMExprs xs.val xs' → ∀ {r}, occ_m_list s xs = ok (.Ok r) →
-        r.val = Compiler.occEList (Merged.MTypedExpr.untyped s') (Merged.MTypedExpr.untypedList xs') := by
-      intro xs xs' hsz hxs r h
+        mvsz xs < n → RMExprs xs.val xs' → ∀ (k : Usize), k.val ≤ 2 → ∀ {r}, occ_c_list s k xs = ok r →
+        r.val = min 2 (k.val + Compiler.occEList (Merged.MTypedExpr.untyped s') (Merged.MTypedExpr.untypedList xs')) := by
+      intro xs xs' hsz hxs k hk r h
       rw [RMExprs_iff] at hxs
       have hlen := hxs.length_eq
-      have key : ∀ (m : Nat) (acc i : Usize) {r}, xs.val.length - i.val = m →
-          occ_m_list_loop s xs acc i = ok (.Ok r) →
-          r.val = acc.val + Compiler.occEList (Merged.MTypedExpr.untyped s') (Merged.MTypedExpr.untypedList (xs'.drop i.val)) := by
+      have key : ∀ (m : Nat) (acc i : Usize) {r}, xs.val.length - i.val = m → acc.val ≤ 2 →
+          occ_c_list_loop s xs acc i = ok r →
+          r.val = min 2 (acc.val + Compiler.occEList (Merged.MTypedExpr.untyped s') (Merged.MTypedExpr.untypedList (xs'.drop i.val))) := by
         intro m
         induction m with
         | zero =>
-          intro acc i r hm h
-          rw [occ_m_list_loop.eq_1] at h
+          intro acc i r hm hacc h
+          rw [occ_c_list_loop.eq_1] at h
           split at h
           · rename_i hi; rw [usize_lt_len] at hi; omega
-          · simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h; subst h
-            rw [List.drop_eq_nil_of_le (by omega)]; simp [Merged.MTypedExpr.untypedList, Compiler.occEList]
+          · simp only [Result.ok.injEq] at h; subst h
+            rw [List.drop_eq_nil_of_le (by omega)]; simp [Merged.MTypedExpr.untypedList, Compiler.occEList]; omega
         | succ m ih =>
-          intro acc i r hm h
-          rw [occ_m_list_loop.eq_1] at h
+          intro acc i r hm hacc h
+          rw [occ_c_list_loop.eq_1] at h
           split at h
           · rename_i hi; rw [usize_lt_len] at hi
             obtain ⟨y, hy, h2⟩ := bind_eq_ok h
             obtain ⟨_, rfl⟩ := index_eq_ok hy
-            obtain ⟨r1, hr1, h3⟩ := bind_eq_ok h2
+            obtain ⟨k1, hk1, h3⟩ := bind_eq_ok h2
+            obtain ⟨i1, hi1, h4⟩ := bind_eq_ok h3
             have hil : i.val < xs'.length := by omega
-            cases r1 with
-            | Ok k =>
-              obtain ⟨i1, hi1, h4⟩ := bind_eq_ok h3
-              have ec := hxs.get hi hil
-              simp only [List.get_eq_getElem] at ec
-              have e1 := h1 acc _ _ (by have := mvsz_get xs i.val hi; omega) ec hr1
-              have e2 := ih k i1 (by have := add1_eq_ok hi1; omega) h4
-              rw [add1_eq_ok hi1] at e2
-              rw [e2, e1, List.drop_eq_getElem_cons hil]
-              simp only [Merged.MTypedExpr.untypedList, Compiler.occEList]; omega
-            | Err _ => simp at h3
+            have ec := hxs.get hi hil
+            simp only [List.get_eq_getElem] at ec
+            have e1 := h1 _ _ (by have := mvsz_get xs i.val hi; omega) ec acc hacc hk1
+            have e2 := ih k1 i1 (by have := add1_eq_ok hi1; omega) (by omega) h4
+            rw [add1_eq_ok hi1] at e2
+            rw [e2, e1, List.drop_eq_getElem_cons hil]
+            simp only [Merged.MTypedExpr.untypedList, Compiler.occEList]; omega
           · rename_i hi; rw [usize_lt_len] at hi; omega
-      rw [occ_m_list.eq_1] at h
-      simpa using key _ 0#usize 0#usize rfl h
+      rw [occ_c_list.eq_1] at h
+      simpa using key _ k 0#usize rfl hk h
     have hrec : ∀ (axs : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.MTypedExpr))
-        (axs' : List (Attr × Merged.MTypedExpr)), mavsz axs < n → RAttrMExprs axs.val axs' → ∀ {r},
-        occ_m_rec s axs = ok (.Ok r) →
-        r.val = Compiler.occERec (Merged.MTypedExpr.untyped s') (Merged.MTypedExpr.untypedRec axs') := by
-      intro xs xs' hsz hxs r h
+        (axs' : List (Attr × Merged.MTypedExpr)), mavsz axs < n → RAttrMExprs axs.val axs' →
+        ∀ (k : Usize), k.val ≤ 2 → ∀ {r}, occ_c_rec s k axs = ok r →
+        r.val = min 2 (k.val + Compiler.occERec (Merged.MTypedExpr.untyped s') (Merged.MTypedExpr.untypedRec axs')) := by
+      intro xs xs' hsz hxs k hk r h
       rw [RAttrMExprs_iff] at hxs
       have hlen := hxs.length_eq
-      have key : ∀ (m : Nat) (acc i : Usize) {r}, xs.val.length - i.val = m →
-          occ_m_rec_loop s xs acc i = ok (.Ok r) →
-          r.val = acc.val + Compiler.occERec (Merged.MTypedExpr.untyped s') (Merged.MTypedExpr.untypedRec (xs'.drop i.val)) := by
+      have key : ∀ (m : Nat) (acc i : Usize) {r}, xs.val.length - i.val = m → acc.val ≤ 2 →
+          occ_c_rec_loop s xs acc i = ok r →
+          r.val = min 2 (acc.val + Compiler.occERec (Merged.MTypedExpr.untyped s') (Merged.MTypedExpr.untypedRec (xs'.drop i.val))) := by
         intro m
         induction m with
         | zero =>
-          intro acc i r hm h
-          rw [occ_m_rec_loop.eq_1] at h
+          intro acc i r hm hacc h
+          rw [occ_c_rec_loop.eq_1] at h
           split at h
           · rename_i hi; rw [usize_lt_len] at hi; omega
-          · simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h; subst h
-            rw [List.drop_eq_nil_of_le (by omega)]; simp [Merged.MTypedExpr.untypedRec, Compiler.occERec]
+          · simp only [Result.ok.injEq] at h; subst h
+            rw [List.drop_eq_nil_of_le (by omega)]; simp [Merged.MTypedExpr.untypedRec, Compiler.occERec]; omega
         | succ m ih =>
-          intro acc i r hm h
-          rw [occ_m_rec_loop.eq_1] at h
+          intro acc i r hm hacc h
+          rw [occ_c_rec_loop.eq_1] at h
           split at h
           · rename_i hi; rw [usize_lt_len] at hi
             obtain ⟨y, hy, h2⟩ := bind_eq_ok h
             obtain ⟨_, rfl⟩ := index_eq_ok hy
-            obtain ⟨r1, hr1, h3⟩ := bind_eq_ok h2
+            obtain ⟨k1, hk1, h3⟩ := bind_eq_ok h2
+            obtain ⟨i1, hi1, h4⟩ := bind_eq_ok h3
             have hil : i.val < xs'.length := by omega
-            cases r1 with
-            | Ok k =>
-              obtain ⟨i1, hi1, h4⟩ := bind_eq_ok h3
-              have ec := hxs.get hi hil
-              simp only [List.get_eq_getElem] at ec
-              have e1 := h1 acc _ _ (by have := mavsz_get xs i.val hi; omega) ec.2 hr1
-              have e2 := ih k i1 (by have := add1_eq_ok hi1; omega) h4
-              rw [add1_eq_ok hi1] at e2
-              rw [e2, e1, List.drop_eq_getElem_cons hil]
-              simp only [Merged.MTypedExpr.untypedRec, Compiler.occERec]; omega
-            | Err _ => simp at h3
+            have ec := hxs.get hi hil
+            simp only [List.get_eq_getElem] at ec
+            have e1 := h1 _ _ (by have := mavsz_get xs i.val hi; omega) ec.2 acc hacc hk1
+            have e2 := ih k1 i1 (by have := add1_eq_ok hi1; omega) (by omega) h4
+            rw [add1_eq_ok hi1] at e2
+            rw [e2, e1, List.drop_eq_getElem_cons hil]
+            simp only [Merged.MTypedExpr.untypedRec, Compiler.occERec]; omega
           · rename_i hi; rw [usize_lt_len] at hi; omega
-      rw [occ_m_rec.eq_1] at h
-      simpa using key _ 0#usize 0#usize rfl h
-    rw [occ_m.eq_def] at h
-    obtain ⟨b0, hb0, h3⟩ := bind_eq_ok h
-    have eb := mexpr_eq_rel hx hs hb0
-    obtain ⟨n0, hn0, h4⟩ := bind_eq_ok h3
-    have e0 : n0.val = if Merged.MTypedExpr.untyped x' == Merged.MTypedExpr.untyped s' then 1 else 0 := by
-      split at hn0 <;> simp only [Result.ok.injEq] at hn0 <;> subst hn0 <;> simp_all
-    cases x <;> cases x' <;> simp only [RMExpr] at hx <;> simp only [msz] at hn <;>
-      simp only [Merged.MTypedExpr.untyped] at e0 <;> simp only [Merged.MTypedExpr.untyped, Compiler.occE] <;> dsimp only at h4
-    · simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h4; subst h4; exact e0
-    · simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h4; subst h4; exact e0
-    · obtain ⟨r1, hr1, h5⟩ := bind_eq_ok h4
-      cases r1 with
-      | Ok k =>
+      rw [occ_c_rec.eq_1] at h
+      simpa using key _ k 0#usize rfl hk h
+    rw [occ_c.eq_def] at h
+    split at h
+    · rename_i hge
+      have := (UScalar.le_equiv _ _).mp hge
+      simp only [Result.ok.injEq] at h; subst h
+      simp at this ⊢; omega
+    · rename_i hge
+      have hk2 : k.val < 2 := by
+        by_contra hc; exact hge ((UScalar.le_equiv _ _).mpr (by simp; omega))
+      obtain ⟨b0, hb0, h3⟩ := bind_eq_ok h
+      have eb := mexpr_eq_rel hx hs hb0
+      obtain ⟨n0, hn0, h4⟩ := bind_eq_ok h3
+      have e0 : n0.val = min 2 (k.val + if Merged.MTypedExpr.untyped x' == Merged.MTypedExpr.untyped s' then 1 else 0) := by
+        split at hn0
+        · rename_i hb
+          have := sat_inc_ok hk hn0
+          subst eb
+          simp_all
+        · rename_i hb
+          simp only [Result.ok.injEq] at hn0; subst hn0
+          subst eb
+          simp_all
+      have hn2 : n0.val ≤ 2 := by omega
+      cases x <;> cases x' <;> simp only [RMExpr] at hx <;> simp only [msz] at hn <;>
+        simp only [Merged.MTypedExpr.untyped] at e0 <;> simp only [Merged.MTypedExpr.untyped, Compiler.occE] <;>
+        dsimp only at h4
+      · simp only [Result.ok.injEq] at h4; subst h4; exact e0
+      · simp only [Result.ok.injEq] at h4; subst h4; exact e0
+      · obtain ⟨r1, hr1, h5⟩ := bind_eq_ok h4
         obtain ⟨r2, hr2, h6⟩ := bind_eq_ok h5
-        cases r2 with
-        | Ok k2 =>
-          rw [h1 _ _ _ (by omega) hx.2.2.1 h6, h1 _ _ _ (by omega) hx.2.1 hr2,
-            h1 _ _ _ (by omega) hx.1 hr1, e0]; rfl
-        | Err _ => simp at h6
-      | Err _ => simp at h5
-    · obtain ⟨r1, hr1, h5⟩ := bind_eq_ok h4
-      cases r1 with
-      | Ok k => rw [h1 _ _ _ (by omega) hx.2.1 h5, h1 _ _ _ (by omega) hx.1 hr1, e0]; rfl
-      | Err _ => simp at h5
-    · obtain ⟨r1, hr1, h5⟩ := bind_eq_ok h4
-      cases r1 with
-      | Ok k => rw [h1 _ _ _ (by omega) hx.2.1 h5, h1 _ _ _ (by omega) hx.1 hr1, e0]; rfl
-      | Err _ => simp at h5
-    · rw [h1 _ _ _ (by omega) hx.2.1 h4, e0]; rfl
-    · obtain ⟨r1, hr1, h5⟩ := bind_eq_ok h4
-      cases r1 with
-      | Ok k => rw [h1 _ _ _ (by omega) hx.2.2.1 h5, h1 _ _ _ (by omega) hx.2.1 hr1, e0]; rfl
-      | Err _ => simp at h5
-    · rw [h1 _ _ _ (by omega) hx.1 h4, e0]; rfl
-    · rw [h1 _ _ _ (by omega) hx.1 h4, e0]; rfl
-    · rw [h1 _ _ _ (by omega) hx.1 h4, e0]; rfl
-    · obtain ⟨r1, hr1, h5⟩ := bind_eq_ok h4
-      cases r1 with
-      | Ok k =>
-        rcases add_nat_ok h5 with ⟨m, hm, hmv⟩ | hm
-        · simp only [core.result.Result.Ok.injEq] at hm; subst hm
-          rw [hmv, e0, hlist _ _ (by omega) hx.1 hr1]; rfl
-        · cases hm
-      | Err _ => simp at h5
-    · obtain ⟨r1, hr1, h5⟩ := bind_eq_ok h4
-      cases r1 with
-      | Ok k =>
-        rcases add_nat_ok h5 with ⟨m, hm, hmv⟩ | hm
-        · simp only [core.result.Result.Ok.injEq] at hm; subst hm
-          rw [hmv, e0, hrec _ _ (by omega) hx.1 hr1]; rfl
-        · cases hm
-      | Err _ => simp at h5
-    · obtain ⟨r1, hr1, h5⟩ := bind_eq_ok h4
-      cases r1 with
-      | Ok k =>
-        rcases add_nat_ok h5 with ⟨m, hm, hmv⟩ | hm
-        · simp only [core.result.Result.Ok.injEq] at hm; subst hm
-          rw [hmv, e0, hlist _ _ (by omega) hx.2.1 hr1]; rfl
-        · cases hm
-      | Err _ => simp at h5
+        have a1 := h1 _ _ (by omega) hx.1 n0 hn2 hr1
+        have a2 := h1 _ _ (by omega) hx.2.1 r1 (by omega) hr2
+        have a3 := h1 _ _ (by omega) hx.2.2.1 r2 (by omega) h6
+        exact occ_ar3 e0 a1 a2 a3
+      · obtain ⟨r1, hr1, h5⟩ := bind_eq_ok h4
+        have a1 := h1 _ _ (by omega) hx.1 n0 hn2 hr1
+        have a2 := h1 _ _ (by omega) hx.2.1 r1 (by omega) h5
+        exact occ_ar2 e0 a1 a2
+      · obtain ⟨r1, hr1, h5⟩ := bind_eq_ok h4
+        have a1 := h1 _ _ (by omega) hx.1 n0 hn2 hr1
+        have a2 := h1 _ _ (by omega) hx.2.1 r1 (by omega) h5
+        exact occ_ar2 e0 a1 a2
+      · have a1 := h1 _ _ (by omega) hx.2.1 n0 hn2 h4
+        exact occ_ar1 e0 a1
+      · obtain ⟨r1, hr1, h5⟩ := bind_eq_ok h4
+        have a1 := h1 _ _ (by omega) hx.2.1 n0 hn2 hr1
+        have a2 := h1 _ _ (by omega) hx.2.2.1 r1 (by omega) h5
+        exact occ_ar2 e0 a1 a2
+      · have a1 := h1 _ _ (by omega) hx.1 n0 hn2 h4
+        exact occ_ar1 e0 a1
+      · have a1 := h1 _ _ (by omega) hx.1 n0 hn2 h4
+        exact occ_ar1 e0 a1
+      · have a1 := h1 _ _ (by omega) hx.1 n0 hn2 h4
+        exact occ_ar1 e0 a1
+      · have a1 := hlist _ _ (by omega) hx.1 n0 hn2 h4
+        exact occ_ar1 e0 a1
+      · have a1 := hrec _ _ (by omega) hx.1 n0 hn2 h4
+        exact occ_ar1 e0 a1
+      · have a1 := hlist _ _ (by omega) hx.2.1 n0 hn2 h4
+        exact occ_ar1 e0 a1
 
-theorem occ_m_rel {s x : cedarc_kernel.types.MTypedExpr} {s' x' : Merged.MTypedExpr} (hs : RMExpr s s')
-    (hx : RMExpr x x') {r} (h : cedarc_kernel.compiler.occ_m s x = ok (.Ok r)) :
-    r.val = Compiler.occE (Merged.MTypedExpr.untyped s') (Merged.MTypedExpr.untyped x') :=
-  occ_m_rel_n hs (msz x + 1) x (by omega) hx h
+theorem occ_ge2_rel {s x : cedarc_kernel.types.MTypedExpr} {s' x' : Merged.MTypedExpr} (hs : RMExpr s s')
+    (hx : RMExpr x x') {r} (h : cedarc_kernel.compiler.occ_ge2 s x = ok r) :
+    r = decide (2 ≤ Compiler.occE (Merged.MTypedExpr.untyped s') (Merged.MTypedExpr.untyped x')) := by
+  unfold cedarc_kernel.compiler.occ_ge2 at h
+  obtain ⟨i, hi, h1⟩ := bind_eq_ok h
+  have := occ_c_rel_n hs (msz x + 1) x (by omega) hx 0#usize (by simp) hi
+  simp only [Result.ok.injEq] at h1; subst h1
+  simp only [show (0#usize : Usize).val = 0 from rfl, Nat.zero_add] at this
+  by_cases hc : 2 ≤ Compiler.occE (Merged.MTypedExpr.untyped s') (Merged.MTypedExpr.untyped x')
+  · simp only [hc, decide_true, decide_eq_true_eq]
+    exact (UScalar.le_equiv _ _).mpr (by simp; omega)
+  · simp only [hc, decide_false, decide_eq_false_iff_not]
+    intro hle
+    have := (UScalar.le_equiv _ _).mp hle
+    simp at this; omega
 
 /-! ### The leftmost path -/
 
@@ -1636,12 +1854,9 @@ theorem cand_rel {s : cedarc_kernel.types.MTypedExpr} {s' : Merged.MTypedExpr} (
       | none =>
         simp only [core.option.Option.is_none, Option.isNone_none, ↓reduceIte] at h3
         obtain ⟨k, hk, h5⟩ := bind_eq_ok h3
-        cases k with
-        | Ok k =>
-          simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h5; subst h5
-          have := occ_m_rel hs hm hk
-          simp_all [UScalar.le_equiv]
-        | Err _ => simp at h5
+        simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h5; subst h5
+        have := occ_ge2_rel hs hm hk
+        simp_all
       | some _ =>
         simp only [core.option.Option.is_none, Option.isNone_some, Bool.false_eq_true, ↓reduceIte,
           Result.ok.injEq, core.result.Result.Ok.injEq] at h3
@@ -1701,9 +1916,8 @@ theorem unshared_len_rel {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {ct
         | none => simp [ROpt] at ho'
         | some s =>
           simp only [ROpt] at ho'
-          obtain ⟨e, he, h2⟩ := bind_eq_ok h1
-          obtain ⟨o1, ho1, h3⟩ := bind_eq_ok h2
-          have el := lookup_s_rel hc (untyped_rel ho' he) ho1
+          obtain ⟨o1, ho1, h3⟩ := bind_eq_ok h1
+          have el := lookup_s_m_rel hc ho' ho1
           cases o1 with
           | none =>
             obtain ⟨i1, hi1, h4⟩ := bind_eq_ok h3
@@ -1885,15 +2099,6 @@ theorem cands_rel {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {ctx' : Co
   rw [← cands_attach L (unsharedL ctx') (candL (Merged.MTypedExpr.untyped m'))] at hc2
   rw [← List.map_reverse, List.forall₂_map_right_iff] at hc2
   exact hc2
-
-theorem cands_e_rel {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {ctx' : Compiler.SCtx}
-    (hc : RSCtx ctx ctx') {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr} (hm : RMExpr m m')
-    {em : cedarc_kernel.types.Expr} (hem' : RExpr em (Merged.MTypedExpr.untyped m')) {r}
-    (h : cedarc_kernel.compiler.cands_e ctx m em = ok (.Ok r)) :
-    List.Forall₂ (fun (k : Usize) (s : { s // s ∈ Compiler.leftPath m' }) =>
-      (Compiler.leftPath m')[k.val]? = some s.1) r.val (Compiler.cands ctx' m') := by
-  unfold cedarc_kernel.compiler.cands_e at h
-  exact cands_rel hc hm h
 
 /-! ### Splitting a connective -/
 

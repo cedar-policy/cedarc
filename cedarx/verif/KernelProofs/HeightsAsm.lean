@@ -342,23 +342,6 @@ theorem compat_z {e1 e2 : Option Nat} {z : Nat} (h1 : e1 = none ∨ e1 = some z)
   intro a b ha hb
   rcases h1 with rfl | rfl <;> rcases h2 with rfl | rfl <;> simp_all
 
-/-- A test and two arms: the test `cc` falls through to the first arm and jumps to the second. -/
-theorem branch_hw {b k h z : Nat} {cc ti ei : List Instr}
-    (clc : Closed b cc (b + cc.length) (· = b + cc.length + ti.length + 1))
-    (cli : Closed (b + cc.length) ti (b + cc.length + ti.length) (fun _ => False))
-    (cle : Closed (b + cc.length + ti.length + 1) ei (b + cc.length + ti.length + 1 + ei.length)
-      (fun _ => False))
-    (hposc : 0 < cc.length)
-    (hcc : HwC b cc (b + cc.length + ti.length + 1) (some k) (some h) (some k))
-    (ht : ∃ e1, (e1 = none ∨ e1 = some z) ∧ Hw (b + cc.length) ti (some k) e1)
-    (he : ∃ e2, (e2 = none ∨ e2 = some z) ∧ Hw (b + cc.length + ti.length + 1) ei (some k) e2) :
-    Closed b (branchCode b cc ti ei) (b + (branchCode b cc ti ei).length) (fun _ => False) ∧
-    ∃ e, (e = none ∨ e = some z) ∧ AsmHw b (branchCode b cc ti ei) [b] (some h) e := by
-  obtain ⟨e1, he1, hw1⟩ := ht
-  obtain ⟨e2, he2, hw2⟩ := he
-  exact ⟨Closed.branch clc cli cle, e1.or e2, or_z he1 he2,
-    AsmHw.ofHw (Hw.branchAny clc cli cle hposc hcc hw1 hw2 (compat_z he1 he2))⟩
-
 /-- A test of an expression with the arm after it: the jump skips the arm. -/
 theorem guard_hw {b k : Nat} {ci ti : List Instr} {m : Option Nat}
     (clci : Closed b ci (b + ci.length) (fun _ => False))

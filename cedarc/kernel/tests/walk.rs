@@ -18,10 +18,17 @@
 //! the `has` chain, sets, records, calls), in two environments: in `e1` the context has an
 //! optional record `a` with an optional `b`; in `e2` the context is empty.
 
+use cedarc_kernel::classes::*;
 use cedarc_kernel::eq::*;
 use cedarc_kernel::types::*;
+use cedarc_kernel::typing::*;
+use cedarc_kernel::validate::*;
 use cedarc_kernel::walk::*;
+use cedarc_kernel::walk_c::*;
 use std::rc::Rc;
+
+#[path = "support/mcmp.rs"]
+mod mcmp;
 
 fn s(x: &str) -> Vec<u8> {
     x.as_bytes().to_vec()
@@ -29,15 +36,15 @@ fn s(x: &str) -> Vec<u8> {
 
 fn name(id: &str) -> Name {
     Name {
-        id: s(id),
-        path: Vec::new(),
+        id: Rc::new(s(id)),
+        path: Rc::new(Vec::new()),
     }
 }
 
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: name(ty),
-        eid: s(eid),
+        eid: Rc::new(s(eid)),
     }
 }
 
@@ -96,7 +103,7 @@ fn int(i: i64) -> Expr {
 }
 
 fn str_(x: &str) -> Expr {
-    Expr::Lit(Prim::Str(s(x)))
+    Expr::Lit(Prim::Str(Rc::new(s(x))))
 }
 
 fn bool_(b: bool) -> Expr {
@@ -306,5 +313,283 @@ fn dead_environment() {
             }
         }
         _ => panic!(),
+    }
+}
+
+// `atype_all_c` against `atype_all` on a schema with three actions, three principal and two
+// resource types (7 environments).
+
+fn std_entry(attrs: Vec<Field>) -> EtsEntry {
+    EtsEntry {
+        ty: name("T"),
+        entry: Entry::Standard(StdEntry {
+            ancestors: Vec::new(),
+            attrs,
+            tags: None,
+        }),
+    }
+}
+
+fn ety(id: &str, attrs: Vec<Field>) -> EtsEntry {
+    let mut e = std_entry(attrs);
+    e.ty = name(id);
+    e
+}
+
+fn action(eid: &str, ps: &[&str], rs: &[&str], context: Vec<Field>) -> ActsEntry {
+    ActsEntry {
+        uid: uid("Action", eid),
+        entry: ActEntry {
+            applies_to_principal: ps.iter().map(|p| name(p)).collect(),
+            applies_to_resource: rs.iter().map(|r| name(r)).collect(),
+            ancestors: Vec::new(),
+            context,
+        },
+    }
+}
+
+fn schema7() -> Schema {
+    let str_f = |a: &str| field(a, true, CedarType::Str);
+    let n_ctx = || vec![field("n", true, CedarType::Int)];
+    Schema {
+        ets: vec![
+            ety(
+                "User",
+                vec![str_f("name"), field("level", true, CedarType::Int)],
+            ),
+            ety("Admin", vec![str_f("name")]),
+            ety(
+                "Doc",
+                vec![
+                    str_f("title"),
+                    field("owner", true, CedarType::Entity(name("User"))),
+                ],
+            ),
+            ety("Folder", vec![str_f("title")]),
+        ],
+        acts: vec![
+            action("view", &["User", "Admin"], &["Doc", "Folder"], n_ctx()),
+            action("edit", &["User"], &["Doc"], Vec::new()),
+            action("list", &["User", "Admin"], &["Folder"], n_ctx()),
+        ],
+    }
+}
+
+fn var(v: Var) -> Rc<Expr> {
+    Rc::new(Expr::Var(v))
+}
+
+fn get(x: Rc<Expr>, a: &str) -> Rc<Expr> {
+    Rc::new(Expr::GetAttr(x, s(a)))
+}
+
+fn has(x: Rc<Expr>, a: &str) -> Rc<Expr> {
+    Rc::new(Expr::HasAttr(x, s(a)))
+}
+
+fn bin(op: BinaryOp, a: Rc<Expr>, b: Rc<Expr>) -> Expr {
+    Expr::BinaryApp(op, a, b)
+}
+
+fn rc(x: Expr) -> Rc<Expr> {
+    Rc::new(x)
+}
+
+fn conds() -> Vec<Expr> {
+    let p = || var(Var::Principal);
+    let r = || var(Var::Resource);
+    let c = || var(Var::Context);
+    let a = || var(Var::Action);
+    let sx = |x: &str| rc(str_(x));
+    vec![
+        // getAttr and has on the principal only
+        Expr::And(
+            has(p(), "name"),
+            rc(bin(BinaryOp::Eq, get(p(), "name"), sx("x"))),
+        ),
+        // attribute that exists for some principal types only
+        bin(BinaryOp::Less, get(p(), "level"), rc(int(3))),
+        // `if`, with the context read under `has`
+        Expr::Ite(
+            has(c(), "n"),
+            rc(bin(BinaryOp::Less, get(c(), "n"), rc(int(1)))),
+            rc(bool_(true)),
+        ),
+        // the action decides which branch is live
+        Expr::And(
+            rc(bin(
+                BinaryOp::Eq,
+                a(),
+                rc(Expr::Lit(Prim::Uid(uid("Action", "view")))),
+            )),
+            rc(bin(BinaryOp::Less, get(c(), "n"), rc(int(2)))),
+        ),
+        // `||` over resource and principal
+        Expr::Or(
+            rc(bin(BinaryOp::Eq, get(r(), "title"), sx("t"))),
+            rc(bin(BinaryOp::Eq, get(p(), "name"), sx("y"))),
+        ),
+        // `in` and `==` between variables
+        Expr::And(
+            rc(bin(BinaryOp::Mem, p(), r())),
+            rc(bin(BinaryOp::Eq, p(), r())),
+        ),
+        // set and record literals
+        bin(
+            BinaryOp::Contains,
+            rc(Expr::Set(vec![
+                Expr::GetAttr(p(), s("name")),
+                Expr::GetAttr(r(), s("title")),
+            ])),
+            sx("x"),
+        ),
+        bin(
+            BinaryOp::Eq,
+            get(
+                rc(Expr::Record(vec![
+                    (s("a"), Expr::GetAttr(p(), s("name"))),
+                    (s("b"), int(1)),
+                ])),
+                "a",
+            ),
+            sx("x"),
+        ),
+        // getAttr on an attribute of the resource's owner (a `Folder` has no `owner`)
+        bin(BinaryOp::Eq, get(get(r(), "owner"), "name"), sx("x")),
+        // `is`, `!`, a call without variables
+        Expr::And(
+            rc(Expr::UnaryApp(
+                UnaryOp::Not,
+                rc(Expr::UnaryApp(UnaryOp::Is(name("User")), p())),
+            )),
+            rc(Expr::Call(
+                ExtFun::IsIpv4,
+                vec![Expr::Call(ExtFun::Ip, vec![str_("1.2.3.4")])],
+            )),
+        ),
+        // no variable at all
+        bool_(false),
+    ]
+}
+
+fn pol(cond: Expr) -> Policy {
+    Policy {
+        id: s("p"),
+        effect: Effect::Permit,
+        principal_scope: Scope::Any,
+        action_scope: ActionScope::ActionScope(Scope::Any),
+        resource_scope: Scope::Any,
+        condition: vec![Condition {
+            kind: ConditionKind::When,
+            body: cond,
+        }],
+    }
+}
+
+#[test]
+fn canon_matches_the_definition() {
+    let envs = environments(&schema7());
+    assert_eq!(envs.len(), 7);
+    let canon = canon_of_envs(&envs);
+    assert_eq!(canon.len(), 16);
+    for code in 0..16usize {
+        for i in 0..envs.len() {
+            let agree = |j: usize| {
+                let (a, b) = (&envs[i].reqty, &envs[j].reqty);
+                (code & 1 == 0 || name_eq(&a.principal, &b.principal))
+                    && (code & 2 == 0 || uid_eq(&a.action, &b.action))
+                    && (code & 4 == 0 || name_eq(&a.resource, &b.resource))
+                    && (code & 8 == 0 || fields_eq(&a.context, &b.context))
+            };
+            let first = (0..envs.len()).find(|&j| agree(j)).unwrap();
+            assert_eq!(canon[code][i], first, "code {code} env {i}");
+        }
+    }
+}
+
+#[test]
+fn class_walk_equals_atype_all() {
+    let sc = schema7();
+    let envs = environments(&sc);
+    let canon = canon_of_envs(&envs);
+    for (k, cond) in conds().into_iter().enumerate() {
+        let p = pol(cond);
+        let (m, rs) = type_all_in(&p, &envs);
+        let (mc, rsc, mem) = type_all_in_c(&p, &envs, &canon);
+        assert!(mcmp::m_eq(&m, &mc), "policy {k}: annotations differ");
+        assert_eq!(mem.len(), envs.len());
+        for e in 0..envs.len() {
+            assert!(
+                mcmp::out_eq(&rs[e], &rsc[mem[e]]),
+                "policy {k} env {e}: root result differs"
+            );
+        }
+    }
+}
+
+#[test]
+fn class_count_follows_the_variables() {
+    let sc = schema7();
+    let envs = environments(&sc);
+    let canon = canon_of_envs(&envs);
+    let classes = |c: Expr| type_all_in_c(&pol(c), &envs, &canon).1.len();
+    // principal only: User, Admin
+    assert_eq!(classes(conds().remove(0)), 2);
+    // no variable
+    assert_eq!(classes(bool_(false)), 1);
+    // principal and resource: (User, Admin) x (Doc, Folder), without (Admin, Doc)
+    assert_eq!(classes(conds().remove(5)), 4);
+    // the action decides everything
+    assert_eq!(classes(conds().remove(3)), 3);
+}
+
+fn err_str(e: &cedarc_kernel::err::Err) -> String {
+    use cedarc_kernel::err::Err;
+    match e {
+        Err::NotBoolean(p, e) => format!("not boolean {p} {e}"),
+        Err::TypeError(p, e) => format!("type error {p} {e}"),
+        _ => "other".to_string(),
+    }
+}
+
+#[test]
+fn merged_in_c_equals_merged_in() {
+    let sc = schema7();
+    let envs = environments(&sc);
+    let canon = canon_of_envs(&envs);
+    for (k, cond) in conds().into_iter().enumerate() {
+        let p = pol(cond);
+        match (merged_in(k, &p, &envs), merged_in_c(k, &p, &envs, &canon)) {
+            (Ok(a), Ok(b)) => assert!(mcmp::m_eq(&a, &b), "policy {k}"),
+            (Err(a), Err(b)) => assert_eq!(err_str(&a), err_str(&b), "policy {k}"),
+            _ => panic!("policy {k}: one accepts and the other rejects"),
+        }
+    }
+}
+
+#[test]
+fn walk_on_all_entries() {
+    // The walk on a table with one entry per environment: the class results are expanded back
+    // to every entry.
+    let sc = schema7();
+    let envs = environments(&sc);
+    let canon = canon_of_envs(&envs);
+    let x = conds().remove(0);
+    let vt = vtree_of(&x);
+    let n = envs.len();
+    let idx: Vec<usize> = (0..n).collect();
+    let sts = (0..n)
+        .map(|_| In::Live(cl(&x), Vec::new()))
+        .collect::<Vec<_>>();
+    let mem: Vec<usize> = (0..n).collect();
+    let (mc, rsc) = atype_all_c(&x, &vt, &envs, n, &canon, &idx, sts, &mem);
+    assert_eq!(rsc.len(), n);
+    let sts = (0..n)
+        .map(|_| In::Live(cl(&x), Vec::new()))
+        .collect::<Vec<_>>();
+    let (m, rs) = atype_all(cl(&x), &envs, &sts);
+    assert!(mcmp::m_eq(&m, &mc));
+    for e in 0..n {
+        assert!(mcmp::out_eq(&rs[e], &rsc[e]));
     }
 }

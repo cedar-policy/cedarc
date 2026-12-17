@@ -29,6 +29,7 @@ public import CedarcSpec.Exec.Authorizer
 public import CedarxSpec.Exec.Authorizer
 import all CedarcSpec.Exec.Policy
 import CedarcSpec.Thm.MergedTyping.All
+import CedarcSpec.Thm.MergedTyping.Classes
 public import CedarcSpec.Thm.Authorization.NormalizeP
 import all CedarxSpec.Exec.Load
 import all CedarcSpec.Exec.Authorizer
@@ -76,7 +77,7 @@ public theorem typePolicies_inv {ps : Policies} {schema : Schema} {ms : List Mer
     schema.validateWellFormed = .ok () ∧
       (∀ p ∈ ps, Cedar.Validation.checkEntities schema p.toExpr = .ok ()) ∧
       List.Forall₂ (fun p m => mergedIn p schema.environments = .ok m) ps ms := by
-  unfold typePolicies at h
+  rw [typePolicies_eq_ref] at h
   simp only [bind, Except.bind] at h
   cases hw : schema.validateWellFormed with
   | error e => simp [hw, Except.mapError] at h

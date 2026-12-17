@@ -753,27 +753,5 @@ theorem eq_ty_rel {t1 t2 : cedarc_kernel.types.CedarType} {t1' t2' : CedarType} 
     · simp only [Result.ok.injEq] at h2; subst h2
       unfold eqTyNL; rw [hl]; rfl
 
-theorem type_of_eq_rel {s1 s2 : cedarc_kernel.types.Slim} {e1 e2 : cedarc_kernel.types.Expr}
-    {tx1 tx2 : TypedExpr} (hs1 : RSlim s1 (slimT tx1)) (he1 : RExpr e1 tx1.toExpr)
-    (hs2 : RSlim s2 (slimT tx2)) (he2 : RExpr e2 tx2.toExpr)
-    {x1 x2 : cedarc_kernel.types.Expr} {x1' x2' : Expr} (hx1 : RExpr x1 x1') (hx2 : RExpr x2 x2') {o}
-    (h : cedarc_kernel.comb.type_of_eq s1 e1 s2 e2 x1 x2 = ok o) :
-    ROut o (some (typeOfEq tx1 tx2 x1' x2')) := by
-  unfold cedarc_kernel.comb.type_of_eq at h
-  simp only [rc_new_bind] at h
-  obtain ⟨ob, hob, h1⟩ := bind_eq_ok h
-  have eb := eq_ty_rel hs1.1 hs2.1 hx1 hx2 hob
-  simp only [slimT] at eb
-  rw [typeOfEq_eq, ← eb]
-  cases ob with
-  | none => simp only [Result.ok.injEq] at h1; subst h1; trivial
-  | some b =>
-    dsimp only at h1
-    obtain ⟨s, hs', h2⟩ := bind_eq_ok h1
-    obtain ⟨e, he', h3⟩ := bind_eq_ok h2
-    simp only [Result.ok.injEq] at h3; subst h3
-    exact ⟨binary_slim_rel _ hs1 hs2 (ty' := .bool (absBT b)) (by simp [RTy]) hs',
-      by simpa [TypedExpr.toExpr, absBinOp] using binary_expr_rel _ he1 he2 he', RCaps_nil⟩
-
 end KernelProofs
 

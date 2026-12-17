@@ -754,9 +754,6 @@ import KernelProofs.ProtoLoadValid
 /-- info: 'KernelProofs.HAsm.compat_z' depends on axioms: [propext] -/
 #guard_msgs in #print axioms KernelProofs.HAsm.compat_z
 
-/-- info: 'KernelProofs.HAsm.branch_hw' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.HAsm.branch_hw
-
 /-- info: 'KernelProofs.HAsm.guard_hw' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.HAsm.guard_hw
 
@@ -989,15 +986,6 @@ import KernelProofs.ProtoLoadValid
 
 /-- info: 'KernelProofs.IndexBuild.item_cmp_eq_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.IndexBuild.item_cmp_eq_one
-
-/-- info: 'KernelProofs.IndexBuild.item_cmp_eq_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.IndexBuild.item_cmp_eq_zero
-
-/-- info: 'KernelProofs.IndexBuild.item_cmp_eq_two' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.IndexBuild.item_cmp_eq_two
-
-/-- info: 'KernelProofs.IndexBuild.item_cmp_lt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.IndexBuild.item_cmp_lt
 
 /-- info: 'KernelProofs.IndexBuild.item_cmp_total_preorder' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.IndexBuild.item_cmp_total_preorder
@@ -1859,9 +1847,6 @@ import KernelProofs.ProtoLoadValid
 /-- info: 'KernelProofs.DecodeProgComplete.lit_get' depends on axioms: [propext] -/
 #guard_msgs in #print axioms KernelProofs.DecodeProgComplete.lit_get
 
-/-- info: 'KernelProofs.DecodeProgComplete.lits_flat_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.DecodeProgComplete.lits_flat_le
-
 /-- info: 'KernelProofs.DecodeProgComplete.lits_start_lt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.DecodeProgComplete.lits_start_lt
 
@@ -1963,9 +1948,6 @@ import KernelProofs.ProtoLoadValid
 
 /-- info: 'KernelProofs.NoJA.compileListL_noJA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.NoJA.compileListL_noJA
-
-/-- info: 'KernelProofs.NoJA.extOps_noJA' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.NoJA.extOps_noJA
 
 /-- info: 'KernelProofs.NoJA.compileAtL_noJA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.NoJA.compileAtL_noJA
@@ -2179,9 +2161,6 @@ import KernelProofs.ProtoLoadValid
 /-- info: 'KernelProofs.ProtoStrict.pip_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.ProtoStrict.pip_complete
 
-/-- info: 'KernelProofs.ProtoStrict.eq_u8_of_val' does not depend on any axioms -/
-#guard_msgs in #print axioms KernelProofs.ProtoStrict.eq_u8_of_val
-
 /-- info: 'KernelProofs.ProtoStrict.app_end_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.ProtoStrict.app_end_complete
 
@@ -2253,12 +2232,6 @@ import KernelProofs.ProtoLoadValid
 /-- info: 'KernelProofs.ProtoStrict.val_both_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.ProtoStrict.val_both_complete
 
-
-/-- info: 'KernelProofs.ProtoStrict.strict_value_agrees' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.ProtoStrict.strict_value_agrees
-
-/-- info: 'KernelProofs.ProtoStrict.strict_map_entry_agrees' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.ProtoStrict.strict_map_entry_agrees
 
 
 /-- info: 'Cedarx.Proto.Thm.within_refl' depends on axioms: [propext] -/
@@ -2336,9 +2309,6 @@ import KernelProofs.ProtoLoadValid
 /-- info: 'Cedarx.Proto.Thm.setOfArray_wf_uid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarx.Proto.Thm.setOfArray_wf_uid
 
-/-- info: 'Cedarx.Proto.Thm.mapOfArray_wf_string' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Cedarx.Proto.Thm.mapOfArray_wf_string
-
 /-- info: 'Cedarx.Proto.Thm.mapOfArray_wf_uid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarx.Proto.Thm.mapOfArray_wf_uid
 
@@ -2396,9 +2366,6 @@ import KernelProofs.ProtoLoadValid
 
 /-- info: 'KernelProofs.Pack.ip_exists' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.Pack.ip_exists
-
-/-- info: 'KernelProofs.Pack.utf8_lt_string' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.Pack.utf8_lt_string
 
 /-- info: 'KernelProofs.Pack.VR.record_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.Pack.VR.record_inv

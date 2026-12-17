@@ -83,17 +83,14 @@ theorem clone_path_ok (a : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (r) (h : clone_
 
 theorem clone_name_ok (n : Name) (r) (h : clone_name n = ok r) : r = n := by
   unfold clone_name at h
-  obtain ⟨v, hv, h1⟩ := bind_eq_ok h
-  obtain ⟨v1, hv1, h2⟩ := bind_eq_ok h1
-  simp only [Result.ok.injEq] at h2; subst h2
-  rw [clone_bytes_ok _ _ hv, clone_path_ok _ _ hv1]
+  simp only [rc_clone_bind, Result.ok.injEq] at h; subst h; rfl
 
 theorem clone_uid_ok (u : Uid) (r) (h : clone_uid u = ok r) : r = u := by
   unfold clone_uid at h
+  simp only [rc_clone_bind] at h
   obtain ⟨v, hv, h1⟩ := bind_eq_ok h
-  obtain ⟨v1, hv1, h2⟩ := bind_eq_ok h1
-  simp only [Result.ok.injEq] at h2; subst h2
-  rw [clone_name_ok _ _ hv, clone_bytes_ok _ _ hv1]
+  simp only [Result.ok.injEq] at h1; subst h1
+  rw [clone_name_ok _ _ hv]
 
 theorem clone_prim_ok (p : Prim) (r) (h : clone_prim p = ok r) : r = p := by
   unfold clone_prim at h
@@ -101,8 +98,7 @@ theorem clone_prim_ok (p : Prim) (r) (h : clone_prim p = ok r) : r = p := by
   | Bool b => simpa using h.symm
   | Int i => simpa using h.symm
   | Str s =>
-    obtain ⟨v, hv, h1⟩ := bind_eq_ok h
-    simp only [Result.ok.injEq] at h1; subst h1; rw [clone_bytes_ok _ _ hv]
+    simp only [rc_clone_bind, Result.ok.injEq] at h; subst h; rfl
   | Uid u =>
     obtain ⟨v, hv, h1⟩ := bind_eq_ok h
     simp only [Result.ok.injEq] at h1; subst h1; rw [clone_uid_ok _ _ hv]

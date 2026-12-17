@@ -25,9 +25,12 @@
   annotations are the slim forms (`slimAnn`) of those results (`merged_root_anns`). The policy-level check that `mergedIn`
   performs succeeds exactly when `typecheckPolicy` does (`checkTyping_agrees`), so it
   only accepts policies that typecheck in every environment (`mergedIn_typechecks`);
-  `typePolicies` calls it with the environments of the schema. Lemmas: `Thm/MergedTyping/Agree.lean`.
+  `typePolicies` calls `mergedInC`, which types each node once per class of environments and is
+  `mergedIn` over the environments of the schema (`mergedInC_eq`, `typePolicies_eq_ref`;
+  `Thm/MergedTyping/Classes.lean`). Lemmas: `Thm/MergedTyping/Agree.lean`.
 -/
 import CedarcSpec.Thm.MergedTyping.Agree
+import CedarcSpec.Thm.MergedTyping.Classes
 
 open Cedarx
 

@@ -15,6 +15,7 @@
 -/
 
 import KernelProofs.TotalRelinkSchema
+import CedarxSpec.Thm.VM.NameEnc
 
 /-!
 # `encName` inverts `decName` on the strings that `decName` accepts
@@ -34,35 +35,10 @@ theorem escChars_append' : ∀ (a b : List Char), escChars (a ++ b) = escChars a
   | c :: cs, b => by
     by_cases hc : c = ':' <;> simp [escChars, hc, escChars_append' cs b]
 
-theorem escChars_of_not_mem' : ∀ {l : List Char}, ':' ∉ l → escChars l = l
-  | [], _ => rfl
-  | c :: cs, h => by
-    have hc : c ≠ ':' := fun e => h (e ▸ List.mem_cons_self)
-    have hcs : ':' ∉ cs := fun m => h (List.mem_cons_of_mem _ m)
-    simp [escChars, hc, escChars_of_not_mem' hcs]
-
-def encL' : List (List Char) → List Char → List Char
-  | [], i => escChars i
-  | p :: ps, i => escChars p ++ ':' :: '/' :: encL' ps i
-
-theorem escComp_toList' (s : String) : (escComp s).toList = escChars s.toList := by
-  unfold escComp
-  split
-  · simp [String.toList_ofList]
-  · next h =>
-    have : ':' ∉ s.toList := by simpa using h
-    rw [escChars_of_not_mem' this]
-
-theorem encComps_toList' : ∀ (ps : List String) (i : String),
-    (encComps ps i).toList = encL' (ps.map String.toList) i.toList
-  | [], i => by simp [encComps, encL', escComp_toList']
-  | p :: ps, i => by
-    simp [encComps, encL', String.toList_append, escComp_toList', encComps_toList' ps i]
-
 theorem go_enc : ∀ (n : Nat) (cs cur : List Char) (acc : List String) (m : Cedar.Spec.Name), cs.length < n →
     (go%) cs cur acc = some m →
     ∃ rest : List String, m.path = acc.reverse ++ rest ∧
-      encL' (rest.map String.toList) m.id.toList = escChars cur.reverse ++ cs := by
+      encL (rest.map String.toList) m.id.toList = escChars cur.reverse ++ cs := by
   intro n
   induction n with
   | zero => intro _ _ _ _ h; omega
@@ -74,7 +50,7 @@ theorem go_enc : ∀ (n : Nat) (cs cur : List Char) (acc : List String) (m : Ced
         go_rw
       rw [e] at h
       cases h
-      exact ⟨[], by simp, by simp [encL', String.toList_ofList]⟩
+      exact ⟨[], by simp, by simp [encL, String.toList_ofList]⟩
     | c :: rest =>
       by_cases hc : c = ':'
       · subst hc
@@ -101,7 +77,7 @@ theorem go_enc : ∀ (n : Nat) (cs cur : List Char) (acc : List String) (m : Ced
               rw [e] at h
               obtain ⟨r, hr1, hr2⟩ := ih rest2 _ _ m (by simp at hn; omega) h
               refine ⟨String.ofList cur.reverse :: r, by simpa using hr1, ?_⟩
-              simp only [List.map_cons, encL', String.toList_ofList, hr2]
+              simp only [List.map_cons, encL, String.toList_ofList, hr2]
               simp [escChars]
             · exfalso
               have e : (go%) (':' :: c2 :: rest2) cur acc = none := by
@@ -120,7 +96,7 @@ theorem encName_of_decName {s : String} {n : Cedar.Spec.Name} (h : decName s = s
   have h0 : (go%) s.toList [] [] = some n := h
   obtain ⟨r, hr1, hr2⟩ := go_enc (s.toList.length + 1) s.toList [] [] n (by omega) h0
   apply String.toList_injective
-  simp only [encName, encComps_toList']
+  simp only [encName, encComps_toList]
   rw [hr1]
   simpa [List.map_map, escChars] using hr2
 
@@ -189,10 +165,6 @@ theorem SMono.mono {b : ByteArray} {α : Type} {F : R α} (h : SMono b F) : Mono
 theorem smono_u32 (b : ByteArray) : SMono b (u32 b) := by
   intro p y q h
   have := u32_run h; omega
-
-theorem smono_str (b : ByteArray) : SMono b (str b) := by
-  intro p y q h
-  have := str_run h; omega
 
 theorem mono_items {α : Type} (b : ByteArray) (f : R α) (hf : Mono b f) :
     ∀ n, Mono b (items f n) := by
@@ -266,11 +238,6 @@ theorem rdName_run {b : ByteArray} {p : Nat} {n : Cedar.Spec.Name} {q : Nat}
     simp only [run_pure, Except.ok.injEq, Prod.mk.injEq] at hB
     obtain ⟨rfl, rfl⟩ := hB
     exact ⟨s, encName_of_decName hd, e, l⟩
-
-theorem smono_rdName (b : ByteArray) : SMono b ((sd% rdName) b) := by
-  intro p y q h
-  obtain ⟨s, -, e, l⟩ := rdName_run h
-  omega
 
 theorem rdUid_run {b : ByteArray} {p : Nat} {u : Cedar.Spec.EntityUID} {q : Nat}
     (h : ((sd% rdUid) b).run p = .ok (u, q)) :

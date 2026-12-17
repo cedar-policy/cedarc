@@ -30,15 +30,15 @@ fn s(x: &str) -> Vec<u8> {
 
 fn name(id: &str) -> Name {
     Name {
-        id: s(id),
-        path: Vec::new(),
+        id: Rc::new(s(id)),
+        path: Rc::new(Vec::new()),
     }
 }
 
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: name(ty),
-        eid: s(eid),
+        eid: Rc::new(s(eid)),
     }
 }
 
@@ -150,7 +150,6 @@ fn policy_sets() {
     };
     assert!(matches!(dec.kind, Kind::Decision));
     assert_eq!(dec.prog.nres, 1);
-    assert!(compile_decision(&ps, &schema()).is_ok());
     // `context.n` in `edit`, which has no context attributes.
     let bad = vec![policy(
         "c",

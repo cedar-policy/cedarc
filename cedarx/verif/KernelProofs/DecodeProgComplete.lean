@@ -118,13 +118,6 @@ theorem lit_get {c : Compiled} {l : Nat} {lit : Cedarx.Lit} (h : c.lits[l]? = so
     c.lits.toList[l]? = some lit := by
   rw [Array.getElem?_toList]; exact h
 
-theorem lits_flat_le {c : Compiled} {l : Nat} :
-    ((c.lits.toList.take l).flatMap litBytes).length ≤ (c.lits.toList.flatMap litBytes).length := by
-  have : c.lits.toList.flatMap litBytes = (c.lits.toList.take l).flatMap litBytes ++
-      (c.lits.toList.drop l).flatMap litBytes := by
-    rw [← List.flatMap_append, List.take_append_drop]
-  rw [this, List.length_append]; omega
-
 theorem lits_start_lt {c : Compiled} {l : Nat} {lit : Cedarx.Lit} (h : c.lits[l]? = some lit) :
     ((c.lits.toList.take l).flatMap litBytes).length < (c.lits.toList.flatMap litBytes).length := by
   have hls := list_split (lit_get h)

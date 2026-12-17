@@ -15,6 +15,7 @@
 -/
 
 import KernelProofs.Readers
+import CommonProofs.Strings
 import CedarxSpec.Thm.VM.ValCorrBasic
 import CedarxSpec.Thm.VM.ValCorrEq
 import CedarxSpec.Thm.VM.NameEnc
@@ -46,6 +47,8 @@ open Cedar.Spec
 open Cedar.Data
 
 namespace KernelProofs
+
+export CommonProofs (le32 le32_length)
 
 /-! ### Memory -/
 
@@ -175,12 +178,6 @@ theorem BExt.of_append {b b' : ByteArray} {xs : List UInt8}
     (h : b'.data.toList = b.data.toList ++ xs) : BExt b b' := ⟨xs, h.symm⟩
 
 /-! #### Strings and UIDs by their bytes -/
-
-/-- The four little-endian bytes of `w` (`pushU32`). -/
-def le32 (w : UInt32) : List UInt8 :=
-  [w.toUInt8, (w >>> 8).toUInt8, (w >>> 16).toUInt8, (w >>> 24).toUInt8]
-
-theorem le32_length (w : UInt32) : (le32 w).length = 4 := rfl
 
 theorem push_toList (b : ByteArray) (v : UInt8) :
     (b.push v).data.toList = b.data.toList ++ [v] := by

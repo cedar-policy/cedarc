@@ -177,7 +177,7 @@ theorem dec_name_loop_tot (s : alloc.vec.Vec Std.U8) : ∀ (n : Nat) (cur : allo
         obtain ⟨r', hr'⟩ := ih cur1 acc i3 (by omega) (by omega) (by rw [ec1]; simp; omega)
           (by omega) ⟨r, by rw [e3, vbs_push ec1]; exact hd⟩
         exact ⟨r', by simp only [h58, ↓reduceIte, hc1, hi3, Std.bind_ok, hr']⟩
-    · exact ⟨_, rfl⟩
+    · exact ⟨{ id := cur, path := acc }, by simp only [rc_new_bind]⟩
 
 theorem dec_name_tot {s : alloc.vec.Vec Std.U8} {str : String} (hs : RStr s str) {n' : Name}
     (h : Cedarx.Packed.decName str = some n') :
@@ -237,7 +237,7 @@ theorem rd_uid_tot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b'
   rw [← hq1] at h2
   obtain ⟨e', q2', he, hq2, re⟩ := str_tot_rel hb h2
   unfold cedarc_kernel.schema_decode.rd_uid
-  exact ⟨_, q2', by simp only [ht, he, Std.bind_ok, Std.uncurry_apply_pair]; rfl⟩
+  exact ⟨_, q2', by simp only [ht, he, Std.bind_ok, Std.uncurry_apply_pair, rc_new_bind]; rfl⟩
 
 theorem rd_uid_inst_tot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b') :
     RdTot (cedarc_kernel.schema_decode.RdUid.Insts.Cedarc_kernelReadRdUid.rd () b) ((sd% rdUid) b') :=

@@ -43,14 +43,14 @@ command -v aeneas >/dev/null || { echo "aeneas not found (set AENEAS_DIR)" >&2; 
 # The entry points of the translation; each unit of the port adds its own.
 starts=(
   cedarc_kernel::walk::atype_all
+  cedarc_kernel::walk_c::atype_all_c
+  cedarc_kernel::classes::vtree_of
+  cedarc_kernel::classes::canon_of_envs
+  cedarc_kernel::classes::group_first_fit
   cedarc_kernel::walk::elems_e
-  cedarc_kernel::walk::fields_e
-  cedarc_kernel::walk::head_e
-  cedarc_kernel::walk::head_re
   cedarc_kernel::policy::policy_to_expr
   cedarc_kernel::subst::subst
   cedarc_kernel::comb::type_of_unary_app
-  cedarc_kernel::comb::type_of_eq
   cedarc_kernel::comb::type_of_in_e
   cedarc_kernel::comb::type_of_in_s
   cedarc_kernel::comb::safe_op1
@@ -78,18 +78,17 @@ starts=(
   cedarc_kernel::validate::environments
   cedarc_kernel::validate::check_entities
   cedarc_kernel::wellformed::schema_wf
-  cedarc_kernel::wellformed::type_env_wf
   cedarc_kernel::wellformed::request_type_wf
   cedarc_kernel::typing::type_policies
   cedarc_kernel::typing::type_in
-  cedarc_kernel::typing::is_tt
+  cedarc_kernel::typing::type_all_in_c
+  cedarc_kernel::typing::merged_in_c
+  cedarc_kernel::typing::merged_in_all_c
   cedarc_kernel::typing::is_ff
   cedarc_kernel::typing::is_bool
   cedarc_kernel::types::Policy
   cedarc_kernel::types::Schema
   cedarc_kernel::err::Err
-  cedarc_kernel::clone::clone_instrs
-  cedarc_kernel::clone::clone_lits
   cedarc_kernel::eq::lit_eq
   cedarc_kernel::bytecode::Compiled
   cedarc_kernel::bytecode::CompiledProg
@@ -117,22 +116,14 @@ starts=(
   cedarc_kernel::compiler::is_true
   cedarc_kernel::compiler::is_false
   cedarc_kernel::compiler::shift
-  cedarc_kernel::compiler::lookup_s
+  cedarc_kernel::compiler::lookup_s_m
   cedarc_kernel::compiler::lookup_m
   cedarc_kernel::compiler::cands
-  cedarc_kernel::compiler::cands_e
   cedarc_kernel::compiler::fill
   cedarc_kernel::compiler::splits
   cedarc_kernel::compiler::Ctx
   cedarc_kernel::compiler::Slot
-  cedarc_kernel::compiler::compile_at
   cedarc_kernel::compiler::cond_at
-  cedarc_kernel::compiler::bind_then
-  cedarc_kernel::compiler::compile_node
-  cedarc_kernel::compiler::compile_one
-  cedarc_kernel::compiler::compile_list
-  cedarc_kernel::compiler::compile_rec
-  cedarc_kernel::compiler::compile_expr
   cedarc_kernel::compiler::intern_lit_a
   cedarc_kernel::compiler::St
   cedarc_kernel::err::CompileErr
@@ -151,10 +142,7 @@ starts=(
   cedarc_kernel::assemble::first_entries
   cedarc_kernel::assemble::entry_key
   cedarc_kernel::assemble::canon_tbl
-  cedarc_kernel::assemble::head_len
   cedarc_kernel::assemble::head_var_is
-  cedarc_kernel::assemble::with_head
-  cedarc_kernel::assemble::asm_x
   cedarc_kernel::assemble::asm
   cedarc_kernel::assemble::assemble
   cedarc_kernel::arena::push_u64
@@ -235,7 +223,6 @@ starts=(
   cedarc_kernel::normalize::split_policy
   cedarc_kernel::normalize::split_policy_m
   cedarc_kernel::normalize::norm_merged
-  cedarc_kernel::irhelp::clone_code
   cedarc_kernel::irhelp::seqs
   cedarc_kernel::irhelp::dispatch_in
   cedarc_kernel::irhelp::uid_chain
@@ -270,7 +257,6 @@ starts=(
   cedarc_kernel::tree::index
   cedarc_kernel::tree::Tree
   cedarc_kernel::tree::lower_tree
-  cedarc_kernel::tree::leaf_items
   cedarc_kernel::tree::index_tree
   cedarc_kernel::tree::phase_tree
   cedarc_kernel::tree::split_tree
@@ -301,13 +287,8 @@ starts=(
   cedarc_kernel::cost::pays_full
   cedarc_kernel::full_path::Mode
   cedarc_kernel::full_path::any_action
-  cedarc_kernel::full_path::action_classes
   cedarc_kernel::full_path::live_in
   cedarc_kernel::full_path::live_refine
-  cedarc_kernel::full_path::class_tree
-  cedarc_kernel::full_path::dispatch_tree
-  cedarc_kernel::full_path::full_tree
-  cedarc_kernel::full_path::arrange
   cedarc_kernel::full_path::false_everywhere
   cedarc_kernel::full_path::code_of
   cedarc_kernel::decision_path::restrict_item
@@ -315,7 +296,6 @@ starts=(
   cedarc_kernel::decision_path::node_profile
   cedarc_kernel::decision_path::profile
   cedarc_kernel::decision_path::class_key
-  cedarc_kernel::decision_path::mflat
   cedarc_kernel::decision_path::conjuncts_m
   cedarc_kernel::decision_path::kept_conj
   cedarc_kernel::decision_path::saved
@@ -377,7 +357,6 @@ starts=(
   cedarc_kernel::decision_path::lower_items
   cedarc_kernel::decision_path::code_of_items
   cedarc_kernel::authorizer::decision_prog
-  cedarc_kernel::authorizer::compile_decision
   cedarc_kernel::authorizer::full_prog
   cedarc_kernel::authorizer::policy_heads
   cedarc_kernel::authorizer::kind_prog
@@ -401,32 +380,21 @@ starts=(
   cedarc_kernel::template::fail_envs_of
   cedarc_kernel::template::fail_envs
   cedarc_kernel::template::TemplateInfo
-  cedarc_kernel::template::template_info
   cedarc_kernel::template::link_valid_with
-  cedarc_kernel::template::link_valid
   cedarc_kernel::template::fresh_eid
   cedarc_kernel::template::slot_candidates
   cedarc_kernel::template::candidate_envs
   cedarc_kernel::template::has_valid_link_with
-  cedarc_kernel::template::has_valid_link
   cedarc_kernel::template::slot_ids
   cedarc_kernel::template::slot_types
   cedarc_kernel::template::type_candidates
   cedarc_kernel::template::link_types_with
-  cedarc_kernel::template::link_types
-  cedarc_kernel::template::link_type_check
   cedarc_kernel::authorizer::slot_test_of
   cedarc_kernel::authorizer::has_slot
   cedarc_kernel::authorizer::live_envs_of
   cedarc_kernel::authorizer::envs_live
-  cedarc_kernel::authorizer::template_block
-  cedarc_kernel::authorizer::template_decision_block
   cedarc_kernel::authorizer::forbids_prog
-  cedarc_kernel::authorizer::compile_template
-  cedarc_kernel::authorizer::compile_templates
   cedarc_kernel::authorizer::link_row
-  cedarc_kernel::authorizer::compile_set_t
-  cedarc_kernel::authorizer::compile_artifact_t
   cedarc_kernel::wire::links_digest_input_rows
   cedarc_kernel::wire::links_digest_input
   cedarc_kernel::wire::bytes_le
@@ -435,8 +403,6 @@ starts=(
   cedarc_kernel::wire::slot_test_code
   cedarc_kernel::wire::encode_links
   cedarc_kernel::wire::encode_set_body
-  cedarc_kernel::authorizer::link_types_entries
-  cedarc_kernel::authorizer::link_types_section
   cedarc_kernel::authorizer::compile_artifact_h_1
   cedarc_kernel::authorizer::compile_artifact_h_2
   cedarc_kernel::read::u8

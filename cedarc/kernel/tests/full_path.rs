@@ -29,15 +29,15 @@ fn s(x: &str) -> Vec<u8> {
 
 fn name(x: &str) -> Name {
     Name {
-        id: s(x),
-        path: Vec::new(),
+        id: Rc::new(s(x)),
+        path: Rc::new(Vec::new()),
     }
 }
 
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: name(ty),
-        eid: s(eid),
+        eid: Rc::new(s(eid)),
     }
 }
 
@@ -96,7 +96,7 @@ fn pm(p: Policy, a: BoolType, n: usize) -> (Policy, MTypedExpr) {
 }
 
 fn eid(u: &Uid) -> String {
-    String::from_utf8(u.eid.clone()).unwrap()
+    String::from_utf8(u.eid.to_vec()).unwrap()
 }
 
 fn show(c: &Code) -> String {
@@ -109,7 +109,7 @@ fn show(c: &Code) -> String {
         Code::TypeIs(_, n, t, e) => {
             format!(
                 "typeIs {} ({}) ({})",
-                String::from_utf8(n.id.clone()).unwrap(),
+                String::from_utf8(n.id.to_vec()).unwrap(),
                 show(t),
                 show(e)
             )
@@ -161,9 +161,6 @@ fn sample() -> Vec<(Policy, MTypedExpr)> {
 fn classes_and_live_items() {
     let envs = envs4();
     let its = items(sample());
-    let cs = action_classes(&envs, &its);
-    let shown: Vec<Vec<String>> = cs.iter().map(|us| us.iter().map(eid).collect()).collect();
-    assert_eq!(shown, vec![vec!["a"], vec!["b"], vec!["c", "d"]]);
     let live: Vec<usize> = live_in(&envs, None, &vec![uid("Action", "b")], &its)
         .iter()
         .map(|it| it.pos)

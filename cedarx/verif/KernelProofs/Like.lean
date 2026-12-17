@@ -46,6 +46,8 @@ open Cedar.Spec
 
 namespace KernelProofs.Like
 
+export CommonProofs (enc enc_cons enc_eq_nil)
+
 /-! ### A structural matcher -/
 
 /-- `like` on a list of characters, by structural recursion. -/
@@ -361,14 +363,8 @@ theorem wildcardMatch_eq_M (t : String) (p : Pattern) : wildcardMatch t p = M t.
 
 /-! ### UTF-8 decoding -/
 
-/-- The UTF-8 encoding of a list of characters. -/
-def enc (cs : List Char) : List UInt8 := cs.flatMap String.utf8EncodeChar
-
 theorem utf8_eq_enc (t : String) : utf8 t = enc t.toList := by
   simp [utf8, enc, ← String.utf8Encode_toList, List.utf8Encode]
-
-theorem enc_cons (c : Char) (cs : List Char) : enc (c :: cs) = String.utf8EncodeChar c ++ enc cs := by
-  simp [enc]
 
 theorem length_enc_cons (c : Char) (cs : List Char) :
     (enc (c :: cs)).length = c.utf8Size + (enc cs).length := by
@@ -616,11 +612,6 @@ def PatCorr (pat : alloc.vec.Vec prog.PatElem) (p : Pattern) : Prop := pat.val =
 /-- The bytes `s[i..e]` are the encoding of `cs`. -/
 def BR (s : alloc.vec.Vec Std.U8) (i e : Nat) (cs : List Char) : Prop :=
   i ≤ e ∧ ((s.val.drop i).take (e - i)).map toU8 = enc cs
-
-theorem enc_eq_nil {cs : List Char} : enc cs = [] ↔ cs = [] := by
-  cases cs with
-  | nil => simp [enc]
-  | cons c cs => simp [enc]
 
 theorem BR.nil_iff {s : alloc.vec.Vec Std.U8} {i e : Nat} {cs : List Char} (he : e ≤ s.length)
     (h : BR s i e cs) : cs = [] ↔ i = e := by

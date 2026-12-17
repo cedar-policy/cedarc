@@ -716,4 +716,31 @@ theorem natL_some {cs : List Char} {n : Nat} (h : natL cs = some n) :
   · rename_i hd; simp only [Option.some.injEq] at h; exact ⟨hd.1, hd.2, h.symm⟩
   · simp at h
 
+/-- The four little-endian bytes of `w`, as `pushU32` appends them. -/
+def le32 (w : UInt32) : List UInt8 :=
+  [w.toUInt8, (w >>> 8).toUInt8, (w >>> 16).toUInt8, (w >>> 24).toUInt8]
+
+theorem le32_length (w : UInt32) : (le32 w).length = 4 := rfl
+
+/-- The eight little-endian bytes of `w`. -/
+def le64 (w : UInt64) : List UInt8 :=
+  [w.toUInt8, (w >>> 8).toUInt8, (w >>> 16).toUInt8, (w >>> 24).toUInt8,
+   (w >>> 32).toUInt8, (w >>> 40).toUInt8, (w >>> 48).toUInt8, (w >>> 56).toUInt8]
+
+/-- Double every `:` byte. -/
+def escB : List UInt8 → List UInt8
+  | [] => []
+  | x :: xs => if x = 58 then 58 :: 58 :: escB xs else x :: escB xs
+
+theorem escB_append (a b : List UInt8) : escB (a ++ b) = escB a ++ escB b := by
+  induction a with
+  | nil => rfl
+  | cons x xs ih => simp only [List.cons_append, escB]; split <;> simp [ih]
+
+theorem escB_of_not_mem : ∀ {l : List UInt8}, 58 ∉ l → escB l = l
+  | [], _ => rfl
+  | x :: xs, h => by
+    simp only [List.mem_cons, not_or] at h
+    simp only [escB, Ne.symm h.1, ↓reduceIte, escB_of_not_mem h.2]
+
 end CommonProofs

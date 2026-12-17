@@ -23,6 +23,7 @@ use cedarc_kernel::read::*;
 use cedarc_kernel::schema_decode::*;
 use cedarc_kernel::schema_tables::*;
 use cedarc_kernel::types::*;
+use std::rc::Rc;
 
 fn w32(b: &mut Vec<u8>, n: u32) {
     b.extend_from_slice(&n.to_le_bytes());
@@ -35,8 +36,8 @@ fn wstr(b: &mut Vec<u8>, s: &[u8]) {
 
 fn name(id: &str) -> Name {
     Name {
-        id: id.as_bytes().to_vec(),
-        path: Vec::new(),
+        id: Rc::new(id.as_bytes().to_vec()),
+        path: Rc::new(Vec::new()),
     }
 }
 
@@ -155,8 +156,8 @@ fn utf8() {
 #[test]
 fn names() {
     let n = dec_name(&b"A::B:/C:/D".to_vec()).unwrap();
-    assert_eq!(n.id, b"D".to_vec());
-    assert_eq!(n.path, vec![b"A:B".to_vec(), b"C".to_vec()]);
+    assert_eq!(*n.id, b"D".to_vec());
+    assert_eq!(*n.path, vec![b"A:B".to_vec(), b"C".to_vec()]);
     assert!(dec_name(&b"A:B".to_vec()).is_none());
     assert!(dec_name(&b"A:".to_vec()).is_none());
     let e = dec_name(&Vec::new()).unwrap();
@@ -173,7 +174,7 @@ fn decode() {
     assert_eq!(id, vec![7; 32]);
     assert_eq!(cs.nodes.len(), 12);
     assert!(
-        matches!(&cs.nodes[5], Node::Entity(n, Eids::OneOf(es)) if n.path == vec![b"A".to_vec()] && es.len() == 1)
+        matches!(&cs.nodes[5], Node::Entity(n, Eids::OneOf(es)) if *n.path == vec![b"A".to_vec()] && es.len() == 1)
     );
     assert!(matches!(&cs.nodes[6], Node::Set(3)));
     assert!(matches!(&cs.nodes[7], Node::Record(fs) if fs.len() == 1 && fs[0].1 && fs[0].2 == 4));
@@ -184,14 +185,14 @@ fn decode() {
     assert_eq!(cs.acts[0].ancestors.len(), 1);
     let user = |eid: &str| Uid {
         ty: Name {
-            id: b"User".to_vec(),
-            path: vec![b"A".to_vec()],
+            id: Rc::new(b"User".to_vec()),
+            path: Rc::new(vec![b"A".to_vec()]),
         },
-        eid: eid.as_bytes().to_vec(),
+        eid: Rc::new(eid.as_bytes().to_vec()),
     };
     let act = |eid: &str| Uid {
         ty: name("Action"),
-        eid: eid.as_bytes().to_vec(),
+        eid: Rc::new(eid.as_bytes().to_vec()),
     };
     assert!(uid_valid_in(&cs, &user("alice")));
     assert!(!uid_valid_in(&cs, &user("bob")));
@@ -201,7 +202,7 @@ fn decode() {
         &cs,
         &Uid {
             ty: name("User"),
-            eid: b"alice".to_vec()
+            eid: Rc::new(b"alice".to_vec())
         }
     ));
 }

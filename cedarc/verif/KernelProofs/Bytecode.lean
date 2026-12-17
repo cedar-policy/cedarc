@@ -147,9 +147,6 @@ def RLit : cedarc_kernel.bytecode.Lit → Cedarx.Lit → Prop
   | .Ip n, .ip n' => RIp n n'
   | _, _ => False
 
-def RCompiled (c : cedarc_kernel.bytecode.Compiled) (c' : Cedarx.Compiled) : Prop :=
-  List.Forall₂ RInstr c.instrs.val c'.instrs.toList ∧ List.Forall₂ RLit c.lits.val c'.lits.toList
-
 def RCompiledProg (c : cedarc_kernel.bytecode.CompiledProg) (c' : Cedarx.CompiledProg) : Prop :=
   List.Forall₂ RInstr c.instrs.val c'.instrs.toList ∧
     List.Forall₂ RLit c.lits.val c'.lits.toList ∧ c.nres.val = c'.nres
@@ -310,41 +307,9 @@ theorem clone_error_ok (e : cedarc_kernel.bytecode.Error) (r) (h : clone_error e
   unfold clone_error at h; cases e <;> simpa using h.symm
 
 open cedarc_kernel.clone in
-theorem clone_opt_u8_ok (p : Option Std.U8) (r) (h : clone_opt_u8 p = ok r) : r = p := by
-  unfold clone_opt_u8 at h; cases p <;> simpa using h.symm
-
 open cedarc_kernel.clone in
-theorem clone_ip_net_ok (n : cedar_common_kernel.ext.ipaddr.IpNet) (r) (h : clone_ip_net n = ok r) :
-    r = n := by
-  unfold clone_ip_net at h
-  cases n with
-  | V4 c =>
-    obtain ⟨v, hv, h1⟩ := bind_eq_ok h
-    simp only [Result.ok.injEq] at h1; subst h1; rw [clone_opt_u8_ok _ _ hv]
-  | V6 c =>
-    obtain ⟨v, hv, h1⟩ := bind_eq_ok h
-    simp only [Result.ok.injEq] at h1; subst h1; rw [clone_opt_u8_ok _ _ hv]
-
 open cedarc_kernel.clone in
-theorem clone_lit_ok (l : cedarc_kernel.bytecode.Lit) (r) (h : clone_lit l = ok r) : r = l := by
-  unfold clone_lit at h
-  cases l with
-  | Str s =>
-    obtain ⟨v, hv, h1⟩ := bind_eq_ok h
-    simp only [Result.ok.injEq] at h1; subst h1; rw [clone_bytes_ok _ _ hv]
-  | Uid u =>
-    obtain ⟨v, hv, h1⟩ := bind_eq_ok h
-    simp only [Result.ok.injEq] at h1; subst h1; rw [clone_uid_ok _ _ hv]
-  | Ip n =>
-    obtain ⟨v, hv, h1⟩ := bind_eq_ok h
-    simp only [Result.ok.injEq] at h1; subst h1; rw [clone_ip_net_ok _ _ hv]
-
 open cedarc_kernel.clone in
-theorem clone_lits_ok (a : alloc.vec.Vec cedarc_kernel.bytecode.Lit) (r) (h : clone_lits a = ok r) :
-    r = a :=
-  clone_loop a clone_lit (fun _ _ y h => clone_lit_ok _ y h) (clone_lits_loop a)
-    (fun out i => by rw [clone_lits_loop.eq_1]) r h
-
 open cedarc_kernel.clone in
 theorem clone_jmp_tbl_ok (a : alloc.vec.Vec (Std.Usize × Std.Usize)) (r)
     (h : clone_jmp_tbl a = ok r) : r = a :=
@@ -395,22 +360,6 @@ theorem clone_instr_ok (x : cedarc_kernel.bytecode.Instr) (r) (h : clone_instr x
   | _ => simpa using h.symm
 
 open cedarc_kernel.clone in
-theorem clone_instrs_ok (a : alloc.vec.Vec cedarc_kernel.bytecode.Instr) (r)
-    (h : clone_instrs a = ok r) : r = a :=
-  clone_loop a clone_instr (fun _ _ y h => clone_instr_ok _ y h) (clone_instrs_loop a)
-    (fun out i => by rw [clone_instrs_loop.eq_1]) r h
-
-/-- A clone of related instructions (literals) is related to the same Lean ones. -/
-theorem clone_instrs_rel {a : alloc.vec.Vec cedarc_kernel.bytecode.Instr} {l : List Cedarx.Instr}
-    (ha : List.Forall₂ RInstr a.val l) {r} (h : cedarc_kernel.clone.clone_instrs a = ok r) :
-    List.Forall₂ RInstr r.val l := by
-  rw [clone_instrs_ok a r h]; exact ha
-
-theorem clone_lits_rel {a : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {l : List Cedarx.Lit}
-    (ha : List.Forall₂ RLit a.val l) {r} (h : cedarc_kernel.clone.clone_lits a = ok r) :
-    List.Forall₂ RLit r.val l := by
-  rw [clone_lits_ok a r h]; exact ha
-
 /-! ### Equality -/
 
 theorem opt_u8_eq_ok (a b : Option Std.U8) {r : Bool} (h : cedarc_kernel.eq.opt_u8_eq a b = ok r) :

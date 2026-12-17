@@ -21,8 +21,8 @@
 //!
 //! The artifacts are those of `cedarc::compile`, `cedarc::compile_schema_from` and
 //! `cedarc::relink`, which write what the `cedarc` command line writes for the same inputs,
-//! except that the input hash of the metadata is that of the policy set's protobuf encoding
-//! (the command line hashes the whole `ValidationRequest`, schema included). The tests that run
+//! except that the input hash of the metadata is `cedarc::input_hash` of the policy set's
+//! protobuf encoding (the command line hashes the whole `ValidationRequest`, schema included). The tests that run
 //! the `cedarc` binary (`cli_diff`, `formats`) find it with [`fixture::cedarc`].
 
 use std::fmt;
@@ -68,11 +68,20 @@ fn cedarc_kind<K: Kind>() -> cedarc::Kind {
 }
 
 /// The artifact of `policies` for `schema`, for the program of kind `K` (`cedarc::compile`).
+/// The input hash is `cedarc::input_hash` of the protobuf encoding of `policies`.
 pub fn compile_bytes<K: Kind>(
     schema: &cedar_policy::Schema,
     policies: &cedar_policy::PolicySet,
 ) -> Result<Vec<u8>, Error> {
-    cedarc::compile(policies, schema, cedarc_kind::<K>()).map_err(|e| Error::Cedarc(e.to_string()))
+    use cedar_policy::proto::traits::Protobuf;
+    let pb = policies
+        .encode()
+        .map_err(|e| Error::Convert(ConvertError::Convert(format!("policies: {e}"))))?;
+    let hash: [u8; 32] = cedarc::input_hash(&pb, None)
+        .try_into()
+        .expect("SHA-256 digests have 32 bytes");
+    cedarc::compile(policies, schema, cedarc_kind::<K>(), hash)
+        .map_err(|e| Error::Cedarc(e.to_string()))
 }
 
 /// The compiled schema's bytes (`cedarc::compile_schema_from`).

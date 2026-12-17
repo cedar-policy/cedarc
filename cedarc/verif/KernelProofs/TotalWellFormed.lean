@@ -34,17 +34,6 @@ macro "loop_tot" v:term:max i:ident eq:ident : tactic => `(tactic| (
   | zero => rw [$eq:ident]; split <;> (try (exfalso; simp_all; scalar_tac)) <;> tot2
   | succ k ih => rw [$eq:ident]; tot2))
 
-@[step] theorem rc_deref_spec {T : Type} (A : Type) (x : alloc.rc.Rc T) :
-    alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref A x ⦃ r => r = x ⦄ := by
-  simp [alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref]
-
-@[step] theorem rc_new_spec {T : Type} (x : T) : alloc.rc.Rc.new x ⦃ r => r = x ⦄ := by
-  simp [alloc.rc.Rc.new]
-
-@[step] theorem rc_clone_spec {T A : Type} (i : core.alloc.AllocatorClone A) (x : alloc.rc.Rc T) :
-    alloc.rc.Rc.Insts.CoreCloneClone.clone i x ⦃ r => r = x ⦄ := by
-  simp [alloc.rc.Rc.Insts.CoreCloneClone.clone]
-
 theorem uid_eq_spec (a b : types.Uid) : eq.uid_eq a b ⦃ _ => True ⦄ := by
   unfold eq.uid_eq; tot
 
@@ -477,14 +466,11 @@ theorem push_loop_total {α β : Type} (a : alloc.vec.Vec α) (g : α → Result
       rw [clone.clone_acts_loop.eq_1]; split <;> try rfl
       simp) _ _ (by simp)
 
-@[step] theorem clone_request_type_spec (r : types.RequestType) : clone.clone_request_type r ⦃ _ => True ⦄ := by
-  unfold clone.clone_request_type; tot
-
-theorem request_types_loop0_loop0_total (action : types.Uid) (v : alloc.vec.Vec types.Field)
+theorem request_types_loop0_loop0_total (action : types.Uid) (ctx : alloc.rc.Rc (alloc.vec.Vec types.Field))
     (ps rs : alloc.vec.Vec types.Name) (i : Usize) (hi : i.val < ps.val.length) :
-    ∀ (out : alloc.vec.Vec types.RequestType) (j : Usize), j.val ≤ rs.val.length →
+    ∀ (out : alloc.vec.Vec (alloc.rc.Rc types.RequestType)) (j : Usize), j.val ≤ rs.val.length →
       out.val.length + (rs.val.length - j.val) ≤ Usize.max →
-      validate.request_types_loop0_loop0 action v ps rs out i j ⦃ r =>
+      validate.request_types_loop0_loop0 action ps rs ctx out i j ⦃ r =>
         r.val.length = out.val.length + (rs.val.length - j.val) ⦄ := by
   intro out j hj hb
   have := vec_len_le rs
@@ -501,20 +487,19 @@ theorem request_types_loop0_loop0_total (action : types.Uid) (v : alloc.vec.Vec 
       obtain ⟨u, hu, -⟩ := spec_ok_exists (clone_uid_spec action)
       rw [index_ok _ _ h]
       obtain ⟨n3, hn3, -⟩ := spec_ok_exists (clone_name_spec rs.val[j.val])
-      obtain ⟨v1, hv1, -⟩ := spec_ok_exists (clone_fields_spec v)
-      obtain ⟨o1, ho1, eo1⟩ := push_ok out ({ principal := n1, action := u, resource := n3, context := v1 } :
+      obtain ⟨o1, ho1, eo1⟩ := push_ok out ({ principal := n1, action := u, resource := n3, context := ctx } :
         types.RequestType) (by omega)
       obtain ⟨j1, hj1, ej1⟩ := add1_ok j (by omega)
-      simp only [hn1, hu, hn3, hv1, Std.bind_ok, rc_new_bind, ho1, hj1]
+      simp only [hn1, hu, hn3, Std.bind_ok, rc_new_bind, rc_clone_bind, ho1, hj1]
       refine WP.spec_mono (ih o1 j1 (by omega) (by rw [eo1]; simp; omega) (by omega)) ?_
       intro r hr; rw [hr, eo1]; simp; omega
     · rename_i h; rw [usize_lt_len] at h; omega
 
-theorem request_types_loop0_total (action : types.Uid) (v : alloc.vec.Vec types.Field)
+theorem request_types_loop0_total (action : types.Uid) (ctx : alloc.rc.Rc (alloc.vec.Vec types.Field))
     (ps rs : alloc.vec.Vec types.Name) :
-    ∀ (out : alloc.vec.Vec types.RequestType) (i : Usize), i.val ≤ ps.val.length →
+    ∀ (out : alloc.vec.Vec (alloc.rc.Rc types.RequestType)) (i : Usize), i.val ≤ ps.val.length →
       out.val.length + (ps.val.length - i.val) * rs.val.length ≤ Usize.max →
-      validate.request_types_loop0 action v ps rs out i ⦃ r =>
+      validate.request_types_loop0 action ps rs ctx out i ⦃ r =>
         r.val.length = out.val.length + (ps.val.length - i.val) * rs.val.length ⦄ := by
   intro out i hi hb
   have := vec_len_le ps
@@ -528,7 +513,7 @@ theorem request_types_loop0_total (action : types.Uid) (v : alloc.vec.Vec types.
     · rename_i h; rw [usize_lt_len] at h
       have hb' : out.val.length + rs.val.length + m * rs.val.length ≤ Usize.max := by
         rw [hm, Nat.add_mul, Nat.one_mul] at hb; omega
-      obtain ⟨o1, ho1, eo1⟩ := spec_ok_exists (request_types_loop0_loop0_total action v ps rs i h out 0#usize
+      obtain ⟨o1, ho1, eo1⟩ := spec_ok_exists (request_types_loop0_loop0_total action ctx ps rs i h out 0#usize
         (by simp) (by simp; omega))
       obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by omega)
       simp only [ho1, hi1, Std.bind_ok]
@@ -544,7 +529,7 @@ def envCount (acts : List types.ActsEntry) : Nat :=
   (acts.map fun a => a.entry.applies_to_principal.val.length * a.entry.applies_to_resource.val.length).sum
 
 theorem environments_loop0_loop0_total (ets_s : alloc.rc.Rc (alloc.vec.Vec types.EtsEntry))
-    (acts_s : alloc.rc.Rc (alloc.vec.Vec types.ActsEntry)) (rts : alloc.vec.Vec types.RequestType) :
+    (acts_s : alloc.rc.Rc (alloc.vec.Vec types.ActsEntry)) (rts : alloc.vec.Vec (alloc.rc.Rc types.RequestType)) :
     ∀ (out : alloc.vec.Vec types.Env) (j : Usize), out.val.length + (rts.val.length - j.val) ≤ Usize.max →
       validate.environments_loop0_loop0 ets_s acts_s out rts j ⦃ r =>
         r.val.length = out.val.length + (rts.val.length - j.val) ⦄ := by
@@ -560,10 +545,9 @@ theorem environments_loop0_loop0_total (ets_s : alloc.rc.Rc (alloc.vec.Vec types
     · rename_i h; rw [usize_lt_len] at h
       simp only [rc_clone_bind]
       rw [index_ok _ _ h, Std.bind_ok]
-      obtain ⟨r1, hr1, -⟩ := spec_ok_exists (clone_request_type_spec rts.val[j.val])
-      obtain ⟨o1, ho1, eo1⟩ := push_ok out ({ ets := ets_s, acts := acts_s, reqty := r1 } : types.Env) (by omega)
+      obtain ⟨o1, ho1, eo1⟩ := push_ok out ({ ets := ets_s, acts := acts_s, reqty := rts.val[j.val] } : types.Env) (by omega)
       obtain ⟨j1, hj1, ej1⟩ := add1_ok j (by omega)
-      simp only [hr1, Std.bind_ok, rc_new_bind, ho1, hj1]
+      simp only [Std.bind_ok, rc_new_bind, rc_clone_bind, ho1, hj1]
       refine WP.spec_mono (ih o1 j1 (by rw [eo1]; simp; omega) (by omega)) ?_
       intro r hr; rw [hr, eo1]; simp; omega
     · rename_i h; rw [usize_lt_len] at h; omega
@@ -586,15 +570,16 @@ theorem environments_loop0_total (acts : alloc.vec.Vec types.ActsEntry)
       rw [index_ok _ _ h, Std.bind_ok]
       rw [List.drop_eq_getElem_cons h] at hb
       simp only [envCount, List.map_cons, List.sum_cons] at hb
+      obtain ⟨cx, hcx, -⟩ := spec_ok_exists (clone_fields_spec acts.val[i.val].entry.context)
       obtain ⟨rts, hrts, ers⟩ := spec_ok_exists (request_types_loop0_total acts.val[i.val].uid
-        acts.val[i.val].entry.context acts.val[i.val].entry.applies_to_principal
+        cx acts.val[i.val].entry.applies_to_principal
         acts.val[i.val].entry.applies_to_resource (alloc.vec.Vec.new _) 0#usize (by simp) (by simp; omega))
       simp at ers
       obtain ⟨o1, ho1, eo1⟩ := spec_ok_exists (environments_loop0_loop0_total ets_s acts_s rts out 0#usize
         (by simp; omega))
       simp at eo1
       obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by omega)
-      simp only [validate.request_types, hrts, ho1, hi1, Std.bind_ok]
+      simp only [validate.request_types, hcx, rc_new_bind, hrts, ho1, hi1, Std.bind_ok]
       exact ih o1 i1 (by rw [eo1, ei1]; simp only [envCount] at hb ⊢; omega) (by omega)
     · simp
 

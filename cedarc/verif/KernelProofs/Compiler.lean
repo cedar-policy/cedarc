@@ -23,22 +23,22 @@ import CommonProofs.DatetimeFmt
 /-!
 # The recursion of the expression compiler
 
-Refinement of the mutual recursion of `kernel/src/compiler.rs` (`compile_at`, `cond_at`,
-`bind_then`, `compile_node`, `compile_one` with the loops `compile_list` and `compile_rec`)
+Refinement of the mutual recursion of `kernel/src/compiler.rs` (`compile_at_acc`, `cond_at`,
+`bind_then_acc`, `compile_node_acc` with the loops `compile_list_acc` and `compile_rec_acc`)
 against `compileAt`, `condAt`, `bindThen`, `compileNode`, `compileOne`
-(`CedarcSpec/Exec/Compiler.lean:365-528`), and of `compile_expr` against `compileExpr` (519).
+(`CedarcSpec/Exec/Compiler.lean:365-528`), and of `compile_expr_acc` against `compileExpr` (519).
 
 The proof is by strong induction on `sizeOf` of the Lean `MTypedExpr`, the first component of the
-lexicographic measure of the Lean definitions. For one `m`, `PNode m` uses the induction
-hypothesis on the children of `m`; `PBind m` uses it on the candidates (`leftPath_lt`) and
-`PNode m`, by induction on the remaining candidates; `PAt m` uses `PBind m`; `PCond m` uses
-`PAt m` and the hypothesis on the children; `POne m` uses `PAt m`. This is the order of the
+lexicographic measure of the Lean definitions. For one `m`, `PNodeA m` uses the induction
+hypothesis on the children of `m`; `PBindA m` uses it on the candidates (`leftPath_lt`) and
+`PNodeA m`, by induction on the remaining candidates; `PAtA m` uses `PBindA m`; `PCond m` uses
+`PAtA m` and the hypothesis on the children. This is the order of the
 second component of the Lean measure (`compileNode` 0, `bindThen` 1, `compileAt` 2,
 `compileOne` 3, `condAt` 4).
 
-The Rust `bind_then c base m ctx cs j` takes the candidates as indices into `leftPath m`
+The Rust `bind_then_acc` takes the candidates as indices into `leftPath m`
 (`cands`); `cands_rel` relates them to the Lean subtypes, and `left_at_rel` gets each
-node. A state of `compileOne` is related by `RSt`.
+node.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -203,10 +203,9 @@ theorem clone_sctx_ok {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {r}
       · rename_i hi; rw [usize_lt_len] at hi
         obtain ⟨x, hx, h1⟩ := bind_eq_ok h
         obtain ⟨_, rfl⟩ := index_eq_ok hx
-        obtain ⟨y, hy, h2⟩ := bind_eq_ok h1
-        obtain ⟨out1, ho, h3⟩ := bind_eq_ok h2
+        simp only [rc_clone_bind] at h1
+        obtain ⟨out1, ho, h3⟩ := bind_eq_ok h1
         obtain ⟨i1, hi1, h4⟩ := bind_eq_ok h3
-        rw [clone_expr_ok _ _ hy] at ho
         exact Or.inl ⟨hi, out1, i1, push_eq_ok ho, add1_eq_ok hi1, h4⟩
       · rename_i hi; rw [usize_lt_len] at hi
         simp only [Result.ok.injEq] at h
@@ -244,8 +243,8 @@ theorem bind_ctx_loop_rel {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {c
       have ec := hc.get hi hil
       simp only [List.get_eq_getElem] at ec
       rcases add_nat_ok hd with ⟨k, rfl, hk⟩ | rfl
-      · obtain ⟨e, he, h3⟩ := bind_eq_ok h2
-        obtain ⟨out1, ho1, h4⟩ := bind_eq_ok h3
+      · simp only [rc_clone_bind] at h2
+        obtain ⟨out1, ho1, h4⟩ := bind_eq_ok h2
         obtain ⟨i1, hi1, h5⟩ := bind_eq_ok h4
         have hi1' := add1_eq_ok hi1
         refine ih out1 i1 r (by omega) (by omega) ?_ h5
@@ -253,7 +252,6 @@ theorem bind_ctx_loop_rel {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {c
         simp only [Compiler.shift, List.map_append, List.map_cons, List.map_nil] at ho ⊢
         rw [← List.cons_append]
         refine List.rel_append ho (List.Forall₂.cons ?_ List.Forall₂.nil)
-        rw [clone_expr_ok _ _ he]
         exact ⟨ec.1, by simp [hk, ec.2]⟩
       · simp at h2
     · rename_i hi; rw [usize_lt_len] at hi; omega
@@ -452,25 +450,11 @@ def RCodeS (p : cedarc_kernel.compiler.Ctx × alloc.vec.Vec cedarc_kernel.compil
     (q : Compiler.Ctx × List Compiler.Slot) : Prop :=
   RCtx p.1 q.1 ∧ List.Forall₂ RSlot p.2.val q.2
 
-/-- A state of `compileOne`: the next index, the literal table and the shared values. -/
-def RSt (st : cedarc_kernel.compiler.St) (s : Nat × Compiler.Ctx × Compiler.SCtx) : Prop :=
-  st.base.val = s.1 ∧ RCtx st.c s.2.1 ∧ RSCtx st.ctx s.2.2
-
-/-- The code of the elements of a list case. -/
-abbrev RBodies (v : List (alloc.vec.Vec cedarc_kernel.bytecode.Instr)) (l : List (List Cedarx.Instr)) :
-    Prop :=
-  List.Forall₂ (fun x y => List.Forall₂ RInstr x.val y) v l
-
 /-- A result of an `_acc` function of the compiler: the context, and `out` followed by the code. -/
 def RAcc (out : alloc.vec.Vec cedarc_kernel.bytecode.Instr)
     (p : cedarc_kernel.compiler.Ctx × alloc.vec.Vec cedarc_kernel.bytecode.Instr)
     (q : Compiler.Ctx × List Cedarx.Instr) : Prop :=
   RCtx p.1 q.1 ∧ ∃ L, p.2.val = out.val ++ L ∧ List.Forall₂ RInstr L q.2
-
-def PAt (m' : Merged.MTypedExpr) : Prop :=
-  ∀ (m : cedarc_kernel.types.MTypedExpr) c c' (base : Usize) ctx ctx' r, RMExpr m m' → RCtx c c' →
-    RSCtx ctx ctx' → cedarc_kernel.compiler.compile_at c base m ctx = ok (.Ok r) →
-    ∃ q, Compiler.compileAt c' base.val m' ctx' = .ok q ∧ RCode2 r q
 
 /-- `compile_at_acc` appends `compileAt` from `off + out.len()` to `out`. -/
 def PAtA (m' : Merged.MTypedExpr) : Prop :=
@@ -498,17 +482,7 @@ def PBindA (m' : Merged.MTypedExpr) : Prop :=
     cedarc_kernel.compiler.bind_then_acc c off m ctx cs j out = ok (.Ok r) →
     ∃ q, Compiler.bindThen c' (off.val + out.val.length) m' ctx' L = .ok q ∧ RAcc out r q
 
-def POne (m' : Merged.MTypedExpr) : Prop :=
-  ∀ (m : cedarc_kernel.types.MTypedExpr) st s r, RMExpr m m' → RSt st s →
-    cedarc_kernel.compiler.compile_one m st = ok (.Ok r) →
-    ∃ q, (Compiler.compileOne m').run s = .ok q ∧ List.Forall₂ RInstr r.1.val q.1 ∧ RSt r.2 q.2
-
 def PAll (m' : Merged.MTypedExpr) : Prop := PAtA m' ∧ PCond m' ∧ PNodeA m'
-
-theorem one_val : (1#usize : Usize).val = 1 := rfl
-
-theorem len_val {α : Type} (v : alloc.vec.Vec α) : (alloc.vec.Vec.len v).val = v.val.length := by
-  simp [alloc.vec.Vec.len]
 
 theorem new_len {α : Type} : (alloc.vec.Vec.new α).val.length = 0 := by
   simp [alloc.vec.Vec.new]
@@ -528,11 +502,6 @@ theorem at_nil {m' : Merged.MTypedExpr} (hat : PAtA m') {m : cedarc_kernel.types
   obtain ⟨q, hq, hr⟩ := hat m c c' base ctx ctx' _ r hm hc hctx h
   rw [new_len, Nat.add_zero] at hq
   exact ⟨q, hq, racc_nil hr⟩
-
-theorem at_wrap {m' : Merged.MTypedExpr} (hat : PAtA m') : PAt m' := by
-  intro m c c' base ctx ctx' r hm hc hctx h
-  unfold cedarc_kernel.compiler.compile_at at h
-  exact at_nil hat hm hc hctx h
 
 /-- The loop of `patch_holes`: from index `k`, `M1` holds the slots before `k` with their
     target, `M2` the slots from `k` still with target `0`. -/
@@ -689,113 +658,6 @@ theorem short_end_ok {ai : alloc.vec.Vec cedarc_kernel.compiler.Slot} {ai' : Lis
     (List.Forall₂.cons (by simp [RInstr]) List.Forall₂.nil))
     (List.Forall₂.cons (by simp [RInstr]) List.Forall₂.nil)
 
-/-- The loop of `compile_list` and `compile_rec`: `L bodies st i` compiles the elements from
-    index `i`, the Lean `g` one element. -/
-theorem mapM_loop_rel {γ : Type} (xs : List γ)
-    (g : γ → StateT (Nat × Compiler.Ctx × Compiler.SCtx) CompileM (List Cedarx.Instr))
-    (L : alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.bytecode.Instr) → cedarc_kernel.compiler.St →
-      Usize → Aeneas.Std.Result (core.result.Result
-        (alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.bytecode.Instr) × cedarc_kernel.compiler.St)
-        cedarc_kernel.err.CompileErr))
-    (step : ∀ bodies st i r, L bodies st i = ok (.Ok r) →
-      (∃ hi : i.val < xs.length, ∀ s, RSt st s → ∃ ei st1 bodies1 i1 q,
-          (g xs[i.val]).run s = .ok q ∧ List.Forall₂ RInstr ei.val q.1 ∧ RSt st1 q.2 ∧
-          bodies1.val = bodies.val ++ [ei] ∧ i1.val = i.val + 1 ∧ L bodies1 st1 i1 = ok (.Ok r)) ∨
-      (xs.length ≤ i.val ∧ r = (bodies, st))) :
-    ∀ n bodies st (i : Usize) s B r, xs.length - i.val = n → RBodies bodies.val B → RSt st s →
-      L bodies st i = ok (.Ok r) →
-      ∃ bs s2, ((xs.drop i.val).mapM g).run s = .ok (bs, s2) ∧ RBodies r.1.val (B ++ bs) ∧
-        RSt r.2 s2 := by
-  intro n
-  induction n with
-  | zero =>
-    intro bodies st i s B r hn hB hs h
-    rcases step bodies st i r h with ⟨hi, _⟩ | ⟨hle, rfl⟩
-    · omega
-    · refine ⟨[], s, ?_, by simpa using hB, hs⟩
-      rw [List.drop_eq_nil_of_le hle]; rfl
-  | succ n ih =>
-    intro bodies st i s B r hn hB hs h
-    rcases step bodies st i r h with ⟨hi, hst⟩ | ⟨hle, rfl⟩
-    · obtain ⟨ei, st1, bodies1, i1, ⟨q1, s1⟩, hq, hei, hs1, hb1, hi1, h1⟩ := hst s hs
-      obtain ⟨bs, s2, hr, hB2, hs2⟩ :=
-        ih bodies1 st1 i1 s1 (B ++ [q1]) r (by omega)
-          (by rw [hb1]; exact List.rel_append hB (List.Forall₂.cons hei List.Forall₂.nil)) hs1 h1
-      refine ⟨q1 :: bs, s2, ?_, by simpa using hB2, hs2⟩
-      rw [List.drop_eq_getElem_cons hi]
-      rw [hi1] at hr
-      exact mapM_cons_run g _ _ s s1 s2 q1 bs hq hr
-    · omega
-
-theorem compile_list_rel {es : alloc.vec.Vec cedarc_kernel.types.MTypedExpr} {es' : List Merged.MTypedExpr}
-    (hes : List.Forall₂ RMExpr es.val es') (hone : ∀ x ∈ es', POne x) {st s r}
-    (hs : RSt st s) (h : cedarc_kernel.compiler.compile_list es st = ok (.Ok r)) :
-    ∃ bs s2, (es'.mapM Compiler.compileOne).run s = .ok (bs, s2) ∧ RBodies r.1.val bs ∧ RSt r.2 s2 := by
-  have hlen := hes.length_eq
-  rw [cedarc_kernel.compiler.compile_list.eq_1] at h
-  have := mapM_loop_rel es' Compiler.compileOne (cedarc_kernel.compiler.compile_list_loop es) (by
-    intro bodies st i r h
-    rw [cedarc_kernel.compiler.compile_list_loop.eq_1] at h
-    split at h
-    · rename_i hi; rw [usize_lt_len] at hi
-      obtain ⟨x, hx, h1⟩ := bind_eq_ok h
-      obtain ⟨_, rfl⟩ := index_eq_ok hx
-      obtain ⟨r1, hr1, h2⟩ := bind_eq_ok h1
-      cases r1 with
-      | Err _ => simp at h2
-      | Ok p =>
-        obtain ⟨ei, st1⟩ := p
-        simp only at h2
-        obtain ⟨bodies1, hb1, h3⟩ := bind_eq_ok h2
-        obtain ⟨i1, hi1, h4⟩ := bind_eq_ok h3
-        have hil : i.val < es'.length := by omega
-        refine Or.inl ⟨hil, fun s hs => ?_⟩
-        have ec := hes.get hi hil
-        simp only [List.get_eq_getElem] at ec
-        obtain ⟨q, hq, hei, hst⟩ := hone _ (List.getElem_mem hil) _ st s _ ec hs hr1
-        exact ⟨ei, st1, bodies1, i1, q, hq, hei, hst, push_eq_ok hb1, add1_eq_ok hi1, h4⟩
-    · rename_i hi; rw [usize_lt_len] at hi
-      simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h
-      exact Or.inr ⟨by omega, h.symm⟩) _ _ st 0#usize s [] r rfl List.Forall₂.nil hs h
-  simpa using this
-
-theorem compile_rec_rel {axs : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.MTypedExpr)}
-    {axs' : List (Attr × Merged.MTypedExpr)} (hes : List.Forall₂ RAttrMExpr axs.val axs')
-    (hone : ∀ x ∈ axs', POne x.2) {st s r}
-    (hs : RSt st s) (h : cedarc_kernel.compiler.compile_rec axs st = ok (.Ok r)) :
-    ∃ bs s2, (axs'.mapM (fun x => Compiler.compileOne x.2)).run s = .ok (bs, s2) ∧
-      RBodies r.1.val bs ∧ RSt r.2 s2 := by
-  have hlen := hes.length_eq
-  rw [cedarc_kernel.compiler.compile_rec.eq_1] at h
-  have := mapM_loop_rel axs' (fun x => Compiler.compileOne x.2)
-    (cedarc_kernel.compiler.compile_rec_loop axs) (by
-    intro bodies st i r h
-    rw [cedarc_kernel.compiler.compile_rec_loop.eq_1] at h
-    split at h
-    · rename_i hi; rw [usize_lt_len] at hi
-      obtain ⟨x, hx, h1⟩ := bind_eq_ok h
-      obtain ⟨_, hxe⟩ := index_eq_ok hx
-      obtain ⟨a, m⟩ := x
-      obtain ⟨r1, hr1, h2⟩ := bind_eq_ok h1
-      cases r1 with
-      | Err _ => simp at h2
-      | Ok p =>
-        obtain ⟨ei, st1⟩ := p
-        simp only at h2
-        obtain ⟨bodies1, hb1, h3⟩ := bind_eq_ok h2
-        obtain ⟨i1, hi1, h4⟩ := bind_eq_ok h3
-        have hil : i.val < axs'.length := by omega
-        refine Or.inl ⟨hil, fun s hs => ?_⟩
-        have ec := hes.get hi hil
-        simp only [List.get_eq_getElem] at ec
-        rw [← hxe] at ec
-        obtain ⟨q, hq, hei, hst⟩ := hone _ (List.getElem_mem hil) _ st s _ ec.2 hs hr1
-        exact ⟨ei, st1, bodies1, i1, q, hq, hei, hst, push_eq_ok hb1, add1_eq_ok hi1, h4⟩
-    · rename_i hi; rw [usize_lt_len] at hi
-      simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h
-      exact Or.inr ⟨by omega, h.symm⟩) _ _ st 0#usize s [] r rfl List.Forall₂.nil hs h
-  simpa using this
-
 /-- The loop of `compile_list_acc` and `compile_rec_acc`: `L c ctx out i` appends the code of
     the elements from index `i` to `out`, the Lean `g` compiles one element. -/
 theorem mapM_acc_rel {γ : Type} (xs : List γ)
@@ -949,6 +811,7 @@ theorem node_acc_rel (m' : Merged.MTypedExpr) (IH : ∀ x, sizeOf x < sizeOf m' 
       rw [Compiler.compileNode]
       exact ⟨_, rfl, hc, [_], push_instr_ok hv, .cons (by simp only [RInstr, RI64]; exact hp) .nil⟩
     · rename_i sR sL
+      simp only [deref_bind] at h
       obtain ⟨v, hv, h1⟩ := bind_eq_ok h
       rw [clone_bytes_ok _ _ hv] at h1
       obtain ⟨⟨c1, k⟩, hk, h2⟩ := bind_eq_ok h1
@@ -1457,6 +1320,7 @@ theorem bind_acc_rel (m' : Merged.MTypedExpr) (IH : ∀ x, sizeOf x < sizeOf m' 
     dsimp only at hL1 hLq1
     zs h3
     obtain ⟨e, he, h5⟩ := bind_eq_ok h3
+    simp only [rc_new_bind] at h5
     obtain ⟨r3, hr3, h6⟩ := bind_eq_ok h5
     cases r3 with
     | Err _ => simp at h6
@@ -1665,33 +1529,6 @@ theorem cond_rel (m' : Merged.MTypedExpr) (IH : ∀ x, sizeOf x < sizeOf m' → 
       simp only [hq, eok_bind]
       exact ⟨_, rfl, hc1, value_slots_rel hmi on hv⟩
 
-theorem compile_one_step_rel (m' : Merged.MTypedExpr) (hat : PAt m') : POne m' := by
-  intro m st s r hm hs h
-  obtain ⟨base', c', ctx'⟩ := s
-  obtain ⟨hb, hc, hctx⟩ := hs
-  simp only at hb hc hctx
-  subst hb
-  rw [cedarc_kernel.compiler.compile_one.eq_1] at h
-  obtain ⟨r1, hr1, h1⟩ := bind_eq_ok h
-  cases r1 with
-  | Err _ => simp at h1
-  | Ok p =>
-  obtain ⟨c1, ei⟩ := p
-  obtain ⟨⟨c1', ei'⟩, hq, hc1, hei⟩ := hat _ _ _ _ _ _ _ hm hc hctx hr1
-  dsimp only at hei
-  zs h1
-  obtain ⟨r2, hr2, h2⟩ := bind_eq_ok h1
-  rcases add_nat_ok hr2 with ⟨b1, rfl, hb1⟩ | rfl
-  swap; · simp at h2
-  zs h2
-  obtain ⟨r3, hr3, h3⟩ := bind_eq_ok h2
-  cases r3 with
-  | Err _ => simp at h3
-  | Ok ctx1 =>
-  simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h3; subst h3
-  refine ⟨_, compileOne_run m' _ c' ctx' hq, hei, ?_, hc1, shift_rel hctx hr3⟩
-  have := hei.length_eq; simp only [len_val] at *; omega
-
 theorem compiler_all_rel : ∀ (n : Nat) (m' : Merged.MTypedExpr), sizeOf m' = n → PAll m' := by
   intro n
   induction n using Nat.strong_induction_on with
@@ -1711,51 +1548,6 @@ theorem compile_at_acc_rel {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTy
     (h : cedarc_kernel.compiler.compile_at_acc c off m ctx out = ok (.Ok r)) :
     ∃ q, Compiler.compileAt c' (off.val + out.val.length) m' ctx' = .ok q ∧ RAcc out r q :=
   (compiler_all_rel _ m' rfl).1 m c c' off ctx ctx' out r hm hc hctx h
-
-theorem compile_at_rel {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr} (hm : RMExpr m m')
-    {c : cedarc_kernel.compiler.Ctx} {c' : Compiler.Ctx} (hc : RCtx c c')
-    {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {ctx' : Compiler.SCtx} (hctx : RSCtx ctx ctx')
-    (base : Usize) {r} (h : cedarc_kernel.compiler.compile_at c base m ctx = ok (.Ok r)) :
-    ∃ q, Compiler.compileAt c' base.val m' ctx' = .ok q ∧ RCode2 r q :=
-  at_wrap (compiler_all_rel _ m' rfl).1 m c c' base ctx ctx' r hm hc hctx h
-
-theorem cond_at_rel {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr} (hm : RMExpr m m')
-    {c : cedarc_kernel.compiler.Ctx} {c' : Compiler.Ctx} (hc : RCtx c c')
-    {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {ctx' : Compiler.SCtx} (hctx : RSCtx ctx ctx')
-    (base : Usize) (on : Bool) {r} (h : cedarc_kernel.compiler.cond_at c base m ctx on = ok (.Ok r)) :
-    ∃ q, Compiler.condAt c' base.val m' ctx' on = .ok q ∧ RCodeS r q :=
-  (compiler_all_rel _ m' rfl).2.1 m c c' base ctx ctx' on r hm hc hctx h
-
-theorem compile_node_rel {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr} (hm : RMExpr m m')
-    {c : cedarc_kernel.compiler.Ctx} {c' : Compiler.Ctx} (hc : RCtx c c')
-    {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {ctx' : Compiler.SCtx} (hctx : RSCtx ctx ctx')
-    (base : Usize) {r} (h : cedarc_kernel.compiler.compile_node c base m ctx = ok (.Ok r)) :
-    ∃ q, Compiler.compileNode c' base.val m' ctx' = .ok q ∧ RCode2 r q := by
-  unfold cedarc_kernel.compiler.compile_node at h
-  obtain ⟨q, hq, hr⟩ := (compiler_all_rel _ m' rfl).2.2 m c c' base ctx ctx' _ r hm hc hctx h
-  rw [new_len, Nat.add_zero] at hq
-  exact ⟨q, hq, racc_nil hr⟩
-
-theorem bind_then_rel {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr} (hm : RMExpr m m')
-    {c : cedarc_kernel.compiler.Ctx} {c' : Compiler.Ctx} (hc : RCtx c c')
-    {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {ctx' : Compiler.SCtx} (hctx : RSCtx ctx ctx')
-    (base : Usize) {cs : alloc.vec.Vec Usize} {L : List { s // s ∈ Compiler.leftPath m' }}
-    (hL : List.Forall₂ (fun (k : Usize) (s : { s // s ∈ Compiler.leftPath m' }) =>
-      (Compiler.leftPath m')[k.val]? = some s.1) cs.val L) {r}
-    (h : cedarc_kernel.compiler.bind_then c base m ctx cs 0#usize = ok (.Ok r)) :
-    ∃ q, Compiler.bindThen c' base.val m' ctx' L = .ok q ∧ RCode2 r q := by
-  have IH : ∀ x, sizeOf x < sizeOf m' → PAll x := fun x _ => compiler_all_rel _ x rfl
-  unfold cedarc_kernel.compiler.bind_then at h
-  obtain ⟨q, hq, hr⟩ := bind_acc_rel m' IH (node_acc_rel m' IH) L m c c' base ctx ctx' cs 0#usize _ r
-    hm hc hctx (by simpa using hL) h
-  rw [new_len, Nat.add_zero] at hq
-  exact ⟨q, hq, racc_nil hr⟩
-
-theorem compile_one_rel {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr} (hm : RMExpr m m')
-    {st : cedarc_kernel.compiler.St} {s : Nat × Compiler.Ctx × Compiler.SCtx} (hs : RSt st s) {r}
-    (h : cedarc_kernel.compiler.compile_one m st = ok (.Ok r)) :
-    ∃ q, (Compiler.compileOne m').run s = .ok q ∧ List.Forall₂ RInstr r.1.val q.1 ∧ RSt r.2 q.2 :=
-  compile_one_step_rel m' (at_wrap (compiler_all_rel _ m' rfl).1) m st s r hm hs h
 
 /-- `compile_expr_acc` appends `compileExpr` (`Compiler.lean:535`) from `off + out.len()` to
     `out`. -/
@@ -1780,18 +1572,5 @@ theorem compile_expr_acc_rel {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {
   unfold compileExpr
   rw [hq]
   exact ⟨_, rfl, hc1, L, hL, hLq⟩
-
-/-- `compile_expr` is `compileExpr` (`Compiler.lean:535`): the literal table and the code. -/
-theorem compile_expr_rel {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {lits' : Array Cedarx.Lit}
-    (hl : List.Forall₂ RLit lits.val lits'.toList) (base : Usize) {m : cedarc_kernel.types.MTypedExpr}
-    {m' : Merged.MTypedExpr} (hm : RMExpr m m') {r}
-    (h : cedarc_kernel.compiler.compile_expr lits base m = ok (.Ok r)) :
-    ∃ q, compileExpr lits' base.val m' = .ok q ∧
-      List.Forall₂ RLit r.1.val q.1.toList ∧ List.Forall₂ RInstr r.2.val q.2 := by
-  unfold cedarc_kernel.compiler.compile_expr at h
-  obtain ⟨q, hq, hl1, L, hL, hLq⟩ := compile_expr_acc_rel hl base hm h
-  rw [new_len, Nat.add_zero] at hq
-  refine ⟨q, hq, hl1, ?_⟩
-  rw [hL]; simpa [alloc.vec.Vec.new] using hLq
 
 end KernelProofs

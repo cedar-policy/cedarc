@@ -229,15 +229,6 @@ decreasing_by
 
 end
 
-/-- Equality of two stack cells, total version. Scalars compare inline; composites
-    go through `refEqWF`. Mirrors `cellEq` in `VM.lean`. -/
-public def cellEqWF (a : Arena) (t₁ : UInt8) (p₁ : UInt64) (t₂ : UInt8) (p₂ : UInt64)
-    (h₁ : ValidAt a p₁.toUInt32) (h₂ : ValidAt a p₂.toUInt32) : Bool :=
-  if t₁ != t₂ then false
-  else if t₁ == TAG_BOOL then (p₁ != 0) == (p₂ != 0)
-  else if t₁ == TAG_INT then p₁ == p₂
-  else refEqWF a t₁ p₁.toUInt32 t₂ p₂.toUInt32 h₁ h₂
-
 /-- Any element of set `rb` (count `nb`) is in set `ra`. Total: decreasing on
     `nb - j`; the inner membership is `setMemWF`. Mirrors `anyInSet` in `VM.lean`.
 

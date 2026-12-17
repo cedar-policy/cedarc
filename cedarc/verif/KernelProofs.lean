@@ -35,6 +35,8 @@ import KernelProofs.CombAttr
 import KernelProofs.CombSet
 import KernelProofs.CombCall
 import KernelProofs.AtypeAll
+import KernelProofs.Classes
+import KernelProofs.AtypeAllC
 import KernelProofs.Validate
 import KernelProofs.WellFormed
 import KernelProofs.Typing

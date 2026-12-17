@@ -288,10 +288,6 @@ theorem rd_entry_inst_tot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RByt
       ((sd% rdEntry) b') :=
   rd_entry_tot hb
 
-theorem rd_uid_inst_tot' {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b') :
-    RdTot (cedarc_kernel.schema_decode.RdUid.Insts.Cedarc_kernelReadRdUid.rd () b) ((sd% rdUid) b') :=
-  rd_uid_tot hb
-
 theorem rd_action_tot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b') :
     RdTot (cedarc_kernel.schema_decode.rd_action b) ((sd% rdAction) b') := by
   intro p y q h

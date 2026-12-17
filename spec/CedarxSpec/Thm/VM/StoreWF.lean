@@ -43,42 +43,6 @@ public def WF (s : Store) : Prop :=
     (∀ kr ∈ e.attrs, ValidAt s.arena kr.2) ∧
     (∀ kr ∈ e.tags,  ValidAt s.arena kr.2)
 
-/-- From `Store.WF`, an attribute ref produced by `attrRef?` is `ValidAt`. -/
-public theorem attrRef?_validAt {s : Store} (h : s.WF) {ty eid attr : String} {r : Ref}
-    (hr : s.attrRef? ty eid attr = some r) : ValidAt s.arena r := by
-  unfold Store.attrRef? at hr
-  cases hfind : s.find? ty eid with
-  | none => rw [hfind] at hr; simp at hr
-  | some e =>
-    rw [hfind] at hr
-    simp only [Option.map_eq_some_iff] at hr
-    obtain ⟨kr, hkr, hsnd⟩ := hr
-    -- e ∈ s.index
-    have hmem : e ∈ s.index := by
-      unfold Store.find? at hfind
-      exact Array.mem_of_find?_eq_some hfind
-    -- kr ∈ e.attrs
-    have hkrmem : kr ∈ e.attrs := Array.mem_of_find?_eq_some hkr
-    have := (h e hmem).1 kr hkrmem
-    rw [← hsnd]; exact this
-
-/-- From `Store.WF`, a tag ref produced by `tagRef?` is `ValidAt`. -/
-public theorem tagRef?_validAt {s : Store} (h : s.WF) {ty eid tag : String} {r : Ref}
-    (hr : s.tagRef? ty eid tag = some r) : ValidAt s.arena r := by
-  unfold Store.tagRef? at hr
-  cases hfind : s.find? ty eid with
-  | none => rw [hfind] at hr; simp at hr
-  | some e =>
-    rw [hfind] at hr
-    simp only [Option.map_eq_some_iff] at hr
-    obtain ⟨kr, hkr, hsnd⟩ := hr
-    have hmem : e ∈ s.index := by
-      unfold Store.find? at hfind
-      exact Array.mem_of_find?_eq_some hfind
-    have hkrmem : kr ∈ e.tags := Array.mem_of_find?_eq_some hkr
-    have := (h e hmem).2 kr hkrmem
-    rw [← hsnd]; exact this
-
 /-! ### `ofEntities` establishes `Store.WF`
 
 `ofEntities` erases every entity's attrs then tags into one arena via `eraseKVs`,
@@ -243,12 +207,6 @@ public theorem ofEntities_some {es : Entities} {s : Store} (h : Store.ofEntities
     · next hf => cases h; exact ⟨hs', Arena.fits_lt hf⟩
     · cases h
   · cases h
-
-public theorem ofEntities_wf (es : Entities) (s : Store)
-    (h : Store.ofEntities es = some s) : s.WF := by
-  obtain ⟨h, hsz⟩ := ofEntities_some h
-  refine ofEntitiesList_wf {} #[] es.toList ?_ h hsz
-  intro e he; simp at he
 
 end Store
 

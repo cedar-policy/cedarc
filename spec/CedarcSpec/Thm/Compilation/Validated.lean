@@ -332,7 +332,7 @@ theorem typePolicies_ok_of_accepted {ps : Policies} {schema : Schema}
     exact ⟨m, hm⟩
   obtain ⟨ms, hms⟩ := mapM_ok_of_all hm
   refine ⟨ms, ?_⟩
-  unfold typePolicies
+  rw [typePolicies_eq_ref]
   simp only [hw, Except.mapError, bind, Except.bind]
   rw [forM_ok_of_all (fun p hp => by
     unfold checkNames

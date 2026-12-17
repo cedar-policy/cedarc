@@ -559,20 +559,7 @@ pub fn request_type_wf(env: &Env, r: &RequestType) -> Result<(), WfErr> {
     }
 }
 
-/// `TypeEnv.validateWellFormed` (209).
-pub fn type_env_wf(env: &Env) -> Result<(), WfErr> {
-    match entity_schema_wf(env, &env.ets) {
-        Ok(()) => {}
-        Err(e) => return Err(e),
-    }
-    match action_schema_wf(env, &env.acts) {
-        Ok(()) => {}
-        Err(e) => return Err(e),
-    }
-    request_type_wf(env, &env.reqty)
-}
-
-/// `Schema.validateWellFormed` (216): `type_env_wf` on each environment of
+/// `Schema.validateWellFormed` (216): `TypeEnv.validateWellFormed` (209) on each environment of
 /// `Schema.environments`, the first error in their order. Every environment holds the
 /// schema's `ets` and `acts`, and their checks do not read `reqty`, so they are done once,
 /// on the first environment, then `request_type_wf` on each.

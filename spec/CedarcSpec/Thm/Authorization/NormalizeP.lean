@@ -35,12 +35,6 @@ open Cedar.Spec Cedar.Validation Cedarc Cedarc.Normalize
 @[expose] public def Normed (p q : Policy) : Prop :=
   q = rassocPolicy p ∨ ∃ k, q = splitPolicy k (rassocPolicy p)
 
-public theorem normed_length {ps qs : Policies} (h : List.Forall₂ Normed ps qs) :
-    ps.length = qs.length := by
-  induction h with
-  | nil => rfl
-  | cons _ _ ih => simp [ih]
-
 /-- What `normMerged` returns: the policy is `Normed`, and its typing is its merged typing, if
     `m` is that of `p`. -/
 public theorem normMerged_inv {envs : List TypeEnv} {p : Policy} {m : Merged.MTypedExpr}

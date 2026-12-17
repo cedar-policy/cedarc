@@ -771,8 +771,8 @@ fn flags() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// `cedarc::compile` returns the bytes of the command line on the protobuf encoding of the
-/// same policy set, in both kinds, and `compile_schema_from` those of `cedarc schema`.
+/// `cedarc::compile`, given the hash of the protobuf file, returns the bytes of the command line
+/// on that file, in both kinds, and `compile_schema_from` those of `cedarc schema`.
 #[test]
 fn library_agrees_with_cli() {
     let dir = tmp("formats-lib");
@@ -781,6 +781,8 @@ fn library_agrees_with_cli() {
     let ps = PolicySet::from_str(POLICIES).unwrap();
     std::fs::write(dir.join("p.pb"), ps.encode().unwrap()).unwrap();
     std::fs::write(dir.join("s.cedarschema"), SCHEMA).unwrap();
+    let bytes = std::fs::read(dir.join("p.pb")).unwrap();
+    let hash: [u8; 32] = cedarc::input_hash(&bytes, None).try_into().unwrap();
     for (flag, kind) in [
         ("--full", cedarc::Kind::Full),
         ("--decision", cedarc::Kind::Decision),
@@ -797,7 +799,11 @@ fn library_agrees_with_cli() {
             ],
         )
         .unwrap();
-        assert_eq!(cedarc::compile(&ps, &schema, kind).unwrap(), cli, "{flag}");
+        assert_eq!(
+            cedarc::compile(&ps, &schema, kind, hash).unwrap(),
+            cli,
+            "{flag}"
+        );
     }
     let cli = out_of(&dir, &["schema", "--schema", &p("s.cedarschema")]).unwrap();
     assert_eq!(cedarc::compile_schema_from(&schema).unwrap(), cli);

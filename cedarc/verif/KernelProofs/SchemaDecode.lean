@@ -267,7 +267,7 @@ theorem dec_name_loop_ok (s : alloc.vec.Vec Std.U8) : ∀ (n : Nat) (cur : alloc
         simpa [vbs, push_eq_ok hc1] using this
     · rename_i hge
       have hge' : ¬ i.val < s.val.length := hge
-      simp only [Result.ok.injEq, Option.some.injEq] at h
+      simp only [rc_new_bind, Result.ok.injEq, Option.some.injEq] at h
       subst h
       rw [List.drop_eq_nil_of_le (by simp [vbs]; omega)]
       rfl
@@ -577,7 +577,7 @@ theorem rd_uid_rel {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b'
   obtain ⟨ty', h1', r1⟩ := rd_name_rel hb p ty q1 h1
   rok h eid q2 h2
   obtain ⟨eid', h2', r2⟩ := read_str_rel hb q1 eid q2 h2
-  simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
+  simp only [rc_new_bind, Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
   obtain ⟨rfl, rfl⟩ := h
   refine ⟨{ ty := ty', eid := eid' }, ?_, r1, r2⟩
   sd_unfold rdUid
@@ -796,10 +796,6 @@ theorem forall₂_rnat_fun : ∀ {l : List Usize} {a b : List Nat},
   | _ :: _, _ :: _, _ :: _, .cons h1 t1, .cons h2 t2 => by
     rw [forall₂_rnat_fun t1 t2]; simp only [RNat] at h1 h2; rw [← h1, ← h2]
 
-theorem run_unless_true {c : Bool} (hc : c = true) (x : R Unit) (p : Nat) :
-    (unless c do x).run p = .ok ((), p) := by
-  subst hc; rfl
-
 theorem cesc_magic_ok {m : alloc.vec.Vec Std.U8} (h : cedarc_kernel.schema_decode.cesc_magic = ok m) :
     m.val.map toU8 = "CESC".toUTF8.data.toList := by
   unfold cedarc_kernel.schema_decode.cesc_magic at h
@@ -1008,6 +1004,7 @@ theorem entity_valid_in_rel {cs : cedarc_kernel.schema_tables.CompiledSchema} {c
       exact this ⟨by omega, by simpa using hc⟩
     rw [this]
     have hx : REntityEntry cs.ets.val[k.val] cs'.ets[k.val] := List.forall₂_iff_get.mp he |>.2 _ _ _
+    simp only [deref_bind] at h
     exact eid_ok_rel hx.2.1 hu.2 h
 
 theorem schema_any_action_rel {acts : alloc.vec.Vec cedarc_kernel.schema_tables.ActionEntry}

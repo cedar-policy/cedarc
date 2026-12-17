@@ -22,7 +22,7 @@
   reads the shape: a tree of leaves, `uid` nodes on a variable other than `context`, and
   `seq` nodes (`Phased P`), whose items have `P`. `Level2P P` is the level with that shape as
   its invariant: a step of `Level2P P` takes a `Phased` tree to a `Phased` tree, so the
-  lowering theorem applies to the tree it returns (`lowerTree_phase_step`).
+  lowering theorem applies to the tree it returns.
 
   The trees the compiler builds that are phases are `indexTree`'s (`phased_indexTree`). A leaf
   of the decision program (`branchTree`) is two phases and a `halt`, which is not `Phased`
@@ -175,23 +175,6 @@ theorem mapGroups_phased {α : Type} (P : α → Prop) (r : Tree α → Tree α)
   | [], _ => trivial
   | (u, t) :: gs, ⟨h1, h2⟩ => ⟨mapTree_phased P r hr t h1, mapGroups_phased P r hr gs h2⟩
 end
-
-/-- A step of `Level2P P` from a local rule that keeps what a tree means, and keeps `Phased P`. -/
-def treeStep {α : Type} (P : α → Prop) (r : Tree α → Tree α)
-    (hsim : ∀ t req (q : α → Prop), holds req q (r t) ↔ holds req q t)
-    (hph : ∀ t, Phased P t → Phased P (r t)) : Step (Level2P P) where
-  run _ t := mapTree r t
-  inv _ t h := mapTree_phased P r hph t h
-  sim _ t _ := fun req q => mapTree_holds r hsim t req q
-
-/-- A step of `Level2P P` returns a tree whose lowering the lowering theorem covers. -/
-theorem lowerTree_phase_step {α : Type} {req : Request} {es : Entities} (blk : α → Code)
-    (codeIn : List EntityUID → α → Code) (sat P : α → Prop) (allow : Bool)
-    (hb : ∀ it, P it → ItemRuns blk sat allow req es it) (s : Step (Level2P P))
-    (t : Tree α) (ht : Phased P t) (f : Frame) (h0 : 0 < f.res.size) :
-    PhaseT allow (holds req sat t) f ((lowerTree codeIn blk (s.run () t)).exec req es false f) := by
-  have := lowerTree_phase blk codeIn sat P allow hb (s.run () t) (s.inv () t ht) f h0
-  rwa [(s.sim () t ht) req sat] at this
 
 theorem dropEmptyLeaf_holds {α : Type} (t : Tree α) (req : Request) (q : α → Prop) :
     holds req q (dropEmptyLeaf t) ↔ holds req q t := by

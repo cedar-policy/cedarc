@@ -21,7 +21,8 @@
 //! `compileNode`, `compileOne` (351-517) with `compileExpr` and `internLitA` (519-528). A
 //! Lean `List Instr` is a `Vec<Instr>`; a `Nat` sum that does not fit in a `usize` is
 //! `CompileErr::Overflow`. The CSE compares and counts subexpressions on the `MTypedExpr`
-//! (`mexpr_eq`, `occ_m`) instead of building their `MTypedExpr.untyped`.
+//! (`mexpr_eq`, `occ_ge2`) and the context's expressions with an `MTypedExpr` (`expr_mexpr_eq`)
+//! instead of building their `MTypedExpr.untyped`.
 
 use crate::bytecode::*;
 use crate::clone::*;
@@ -43,7 +44,7 @@ pub struct Ctx {
 /// One entry of `SCtx` (`Compiler.lean:295`): a shared expression and its depth below the
 /// top of the stack.
 pub struct Shared {
-    pub e: Expr,
+    pub e: Rc<Expr>,
     pub depth: usize,
 }
 
@@ -602,64 +603,150 @@ pub fn attr_mexprs_eq(a: &Vec<(Vec<u8>, MTypedExpr)>, b: &Vec<(Vec<u8>, MTypedEx
     true
 }
 
-/// `occE (MTypedExpr.untyped s) (MTypedExpr.untyped x)`, without building either expression.
+/// `expr_eq e (MTypedExpr.untyped m)`, without building the expression.
+#[cfg_attr(verus_keep_ghost, verus_spec(decreases m))]
+pub fn expr_mexpr_eq(e: &Expr, m: &MTypedExpr) -> bool {
+    match e {
+        Expr::Lit(p) => match m {
+            MTypedExpr::Lit(q, _) => prim_eq(p, q),
+            _ => false,
+        },
+        Expr::Var(v) => match m {
+            MTypedExpr::Var(w, _) => var_eq(v, w),
+            _ => false,
+        },
+        Expr::Ite(a1, a2, a3) => match m {
+            MTypedExpr::Ite(b1, b2, b3, _) => {
+                expr_mexpr_eq(a1, b1) && expr_mexpr_eq(a2, b2) && expr_mexpr_eq(a3, b3)
+            }
+            _ => false,
+        },
+        Expr::And(a1, a2) => match m {
+            MTypedExpr::And(b1, b2, _) => expr_mexpr_eq(a1, b1) && expr_mexpr_eq(a2, b2),
+            _ => false,
+        },
+        Expr::Or(a1, a2) => match m {
+            MTypedExpr::Or(b1, b2, _) => expr_mexpr_eq(a1, b1) && expr_mexpr_eq(a2, b2),
+            _ => false,
+        },
+        Expr::UnaryApp(o, a1) => match m {
+            MTypedExpr::UnaryApp(p, b1, _) => unary_op_eq(o, p) && expr_mexpr_eq(a1, b1),
+            _ => false,
+        },
+        Expr::BinaryApp(o, a1, a2) => match m {
+            MTypedExpr::BinaryApp(p, b1, b2, _) => {
+                binary_op_eq(o, p) && expr_mexpr_eq(a1, b1) && expr_mexpr_eq(a2, b2)
+            }
+            _ => false,
+        },
+        Expr::GetAttr(a1, s) => match m {
+            MTypedExpr::GetAttr(b1, t, _) => expr_mexpr_eq(a1, b1) && bytes_eq(s, t),
+            _ => false,
+        },
+        Expr::HasAttr(a1, s) => match m {
+            MTypedExpr::HasAttr(b1, t, _) => expr_mexpr_eq(a1, b1) && bytes_eq(s, t),
+            _ => false,
+        },
+        Expr::ExtHasAttr(a1, s, l) => match m {
+            MTypedExpr::ExtHasAttr(b1, t, k, _) => {
+                expr_mexpr_eq(a1, b1) && bytes_eq(s, t) && path_eq(l, k)
+            }
+            _ => false,
+        },
+        Expr::Set(xs) => match m {
+            MTypedExpr::Set(ys, _) => exprs_mexprs_eq(xs, ys),
+            _ => false,
+        },
+        Expr::Record(xs) => match m {
+            MTypedExpr::Record(ys, _) => attr_exprs_mexprs_eq(xs, ys),
+            _ => false,
+        },
+        Expr::Call(f, xs) => match m {
+            MTypedExpr::Call(g, ys, _) => ext_fun_eq(f, g) && exprs_mexprs_eq(xs, ys),
+            _ => false,
+        },
+    }
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(decreases b))]
+pub fn exprs_mexprs_eq(a: &Vec<Expr>, b: &Vec<MTypedExpr>) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant i <= a.len(), a.len() == b.len(),
+        decreases a.len() - i
+    ))]
+    while i < a.len() {
+        proof! { assert(decreases_to!(b => b[i as int])); }
+        if !expr_mexpr_eq(&a[i], &b[i]) {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(decreases q))]
+pub fn attr_expr_mexpr_eq(p: &(Vec<u8>, Expr), q: &(Vec<u8>, MTypedExpr)) -> bool {
+    bytes_eq(&p.0, &q.0) && expr_mexpr_eq(&p.1, &q.1)
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(decreases b))]
+pub fn attr_exprs_mexprs_eq(a: &Vec<(Vec<u8>, Expr)>, b: &Vec<(Vec<u8>, MTypedExpr)>) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant i <= a.len(), a.len() == b.len(),
+        decreases a.len() - i
+    ))]
+    while i < a.len() {
+        proof! { assert(decreases_to!(b => b[i as int])); }
+        if !attr_expr_mexpr_eq(&a[i], &b[i]) {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+/// `min 2 (k + 1)` for `k <= 2`.
+pub fn sat_inc(k: usize) -> usize {
+    if k == 0 { 1 } else { 2 }
+}
+
+/// `min 2 (k + occE (MTypedExpr.untyped s) (MTypedExpr.untyped x))` for `k <= 2`, without building
+/// either expression; it stops counting at the second occurrence.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases x, 0int))]
-pub fn occ_m(s: &MTypedExpr, x: &MTypedExpr) -> Result<usize, CompileErr> {
-    let n = if mexpr_eq(x, s) { 1 } else { 0 };
+pub fn occ_c(s: &MTypedExpr, k: usize, x: &MTypedExpr) -> usize {
+    if k >= 2 {
+        return 2;
+    }
+    let n = if mexpr_eq(x, s) { sat_inc(k) } else { k };
     match x {
-        MTypedExpr::Lit(_, _) => Ok(n),
-        MTypedExpr::Var(_, _) => Ok(n),
-        MTypedExpr::Ite(a, b, c, _) => match occ_m1(s, n, a) {
-            Ok(k) => match occ_m1(s, k, b) {
-                Ok(k) => occ_m1(s, k, c),
-                Err(r) => Err(r),
-            },
-            Err(r) => Err(r),
-        },
-        MTypedExpr::And(a, b, _) => match occ_m1(s, n, a) {
-            Ok(k) => occ_m1(s, k, b),
-            Err(r) => Err(r),
-        },
-        MTypedExpr::Or(a, b, _) => match occ_m1(s, n, a) {
-            Ok(k) => occ_m1(s, k, b),
-            Err(r) => Err(r),
-        },
-        MTypedExpr::BinaryApp(_, a, b, _) => match occ_m1(s, n, a) {
-            Ok(k) => occ_m1(s, k, b),
-            Err(r) => Err(r),
-        },
-        MTypedExpr::UnaryApp(_, a, _) => occ_m1(s, n, a),
-        MTypedExpr::GetAttr(a, _, _) => occ_m1(s, n, a),
-        MTypedExpr::HasAttr(a, _, _) => occ_m1(s, n, a),
-        MTypedExpr::ExtHasAttr(a, _, _, _) => occ_m1(s, n, a),
-        MTypedExpr::Set(xs, _) => match occ_m_list(s, xs) {
-            Ok(k) => add_nat(n, k),
-            Err(r) => Err(r),
-        },
-        MTypedExpr::Call(_, xs, _) => match occ_m_list(s, xs) {
-            Ok(k) => add_nat(n, k),
-            Err(r) => Err(r),
-        },
-        MTypedExpr::Record(axs, _) => match occ_m_rec(s, axs) {
-            Ok(k) => add_nat(n, k),
-            Err(r) => Err(r),
-        },
+        MTypedExpr::Lit(_, _) => n,
+        MTypedExpr::Var(_, _) => n,
+        MTypedExpr::Ite(a, b, c, _) => occ_c(s, occ_c(s, occ_c(s, n, a), b), c),
+        MTypedExpr::And(a, b, _) => occ_c(s, occ_c(s, n, a), b),
+        MTypedExpr::Or(a, b, _) => occ_c(s, occ_c(s, n, a), b),
+        MTypedExpr::BinaryApp(_, a, b, _) => occ_c(s, occ_c(s, n, a), b),
+        MTypedExpr::UnaryApp(_, a, _) => occ_c(s, n, a),
+        MTypedExpr::GetAttr(a, _, _) => occ_c(s, n, a),
+        MTypedExpr::HasAttr(a, _, _) => occ_c(s, n, a),
+        MTypedExpr::ExtHasAttr(a, _, _, _) => occ_c(s, n, a),
+        MTypedExpr::Set(xs, _) => occ_c_list(s, n, xs),
+        MTypedExpr::Call(_, xs, _) => occ_c_list(s, n, xs),
+        MTypedExpr::Record(axs, _) => occ_c_rec(s, n, axs),
     }
 }
 
-/// `n + occ_m(s, a)`.
-#[cfg_attr(verus_keep_ghost, verus_spec(decreases a, 1int))]
-pub fn occ_m1(s: &MTypedExpr, n: usize, a: &MTypedExpr) -> Result<usize, CompileErr> {
-    match occ_m(s, a) {
-        Ok(k) => add_nat(n, k),
-        Err(r) => Err(r),
-    }
-}
-
-/// `occEList (MTypedExpr.untyped s) (MTypedExpr.untypedList xs)`.
+/// `min 2 (k + occEList (MTypedExpr.untyped s) (MTypedExpr.untypedList xs))` for `k <= 2`.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases xs, 1int))]
-pub fn occ_m_list(s: &MTypedExpr, xs: &Vec<MTypedExpr>) -> Result<usize, CompileErr> {
-    let mut n = 0;
+pub fn occ_c_list(s: &MTypedExpr, k: usize, xs: &Vec<MTypedExpr>) -> usize {
+    let mut n = k;
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= xs.len(),
@@ -667,19 +754,16 @@ pub fn occ_m_list(s: &MTypedExpr, xs: &Vec<MTypedExpr>) -> Result<usize, Compile
     ))]
     while i < xs.len() {
         proof! { assert(decreases_to!(xs => xs[i as int])); }
-        match occ_m1(s, n, &xs[i]) {
-            Ok(k) => n = k,
-            Err(r) => return Err(r),
-        }
+        n = occ_c(s, n, &xs[i]);
         i += 1;
     }
-    Ok(n)
+    n
 }
 
-/// `occERec (MTypedExpr.untyped s) (MTypedExpr.untypedRec axs)`.
+/// `min 2 (k + occERec (MTypedExpr.untyped s) (MTypedExpr.untypedRec axs))` for `k <= 2`.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases axs, 1int))]
-pub fn occ_m_rec(s: &MTypedExpr, axs: &Vec<(Vec<u8>, MTypedExpr)>) -> Result<usize, CompileErr> {
-    let mut n = 0;
+pub fn occ_c_rec(s: &MTypedExpr, k: usize, axs: &Vec<(Vec<u8>, MTypedExpr)>) -> usize {
+    let mut n = k;
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= axs.len(),
@@ -687,13 +771,15 @@ pub fn occ_m_rec(s: &MTypedExpr, axs: &Vec<(Vec<u8>, MTypedExpr)>) -> Result<usi
     ))]
     while i < axs.len() {
         proof! { assert(decreases_to!(axs => axs[i as int].1)); }
-        match occ_m1(s, n, &axs[i].1) {
-            Ok(k) => n = k,
-            Err(r) => return Err(r),
-        }
+        n = occ_c(s, n, &axs[i].1);
         i += 1;
     }
-    Ok(n)
+    n
+}
+
+/// `2 ≤ occE (MTypedExpr.untyped s) (MTypedExpr.untyped m)`.
+pub fn occ_ge2(s: &MTypedExpr, m: &MTypedExpr) -> bool {
+    2 <= occ_c(s, 0, m)
 }
 
 /// The first child of `m` on its leftmost path, if any (the head of `leftPath m`).
@@ -815,7 +901,7 @@ pub fn shift(ctx: &Vec<Shared>) -> Result<Vec<Shared>, CompileErr> {
         let p = &ctx[i];
         match add_nat(p.depth, 1) {
             Ok(d) => out.push(Shared {
-                e: clone_expr(&p.e),
+                e: Rc::clone(&p.e),
                 depth: d,
             }),
             Err(r) => return Err(r),
@@ -825,16 +911,16 @@ pub fn shift(ctx: &Vec<Shared>) -> Result<Vec<Shared>, CompileErr> {
     Ok(out)
 }
 
-/// `lookupS` (`Compiler.lean:301`).
+/// `lookupS` (`Compiler.lean:301`) of `MTypedExpr.untyped m`, without building the expression.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn lookup_s(ctx: &Vec<Shared>, x: &Expr) -> Option<usize> {
+pub fn lookup_s_m(ctx: &Vec<Shared>, m: &MTypedExpr) -> Option<usize> {
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= ctx.len(),
         decreases ctx.len() - i
     ))]
     while i < ctx.len() {
-        if expr_eq(&ctx[i].e, x) {
+        if expr_mexpr_eq(&ctx[i].e, m) {
             return Some(ctx[i].depth);
         }
         i += 1;
@@ -847,7 +933,7 @@ pub fn lookup_m(ctx: &Vec<Shared>, m: &MTypedExpr) -> Option<usize> {
     if ctx.len() == 0 {
         None
     } else {
-        lookup_s(ctx, &untyped(m))
+        lookup_s_m(ctx, m)
     }
 }
 
@@ -865,7 +951,7 @@ pub fn unshared_len(ctx: &Vec<Shared>, m: &MTypedExpr, n: usize) -> usize {
     ))]
     while i < n {
         match left_at(m, i) {
-            Some(s) => match lookup_s(ctx, &untyped(s)) {
+            Some(s) => match lookup_s_m(ctx, s) {
                 Some(_) => {
                     return i;
                 }
@@ -882,10 +968,7 @@ pub fn unshared_len(ctx: &Vec<Shared>, m: &MTypedExpr, n: usize) -> usize {
 /// 2 ≤ occE (MTypedExpr.untyped s) (MTypedExpr.untyped m)`.
 pub fn cand(s: &MTypedExpr, m: &MTypedExpr) -> Result<bool, CompileErr> {
     if worth(s) && !dead_everywhere(s) && fold_b(s).is_none() {
-        match occ_m(s, m) {
-            Ok(k) => Ok(2 <= k),
-            Err(r) => Err(r),
-        }
+        Ok(occ_ge2(s, m))
     } else {
         Ok(false)
     }
@@ -918,12 +1001,6 @@ pub fn cands(ctx: &Vec<Shared>, m: &MTypedExpr) -> Result<Vec<usize>, CompileErr
         i += 1;
     }
     Ok(rev_idx(&kept))
-}
-
-/// `cands`, `em` being `MTypedExpr.untyped m` (not read).
-#[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn cands_e(ctx: &Vec<Shared>, m: &MTypedExpr, _em: &Expr) -> Result<Vec<usize>, CompileErr> {
-    cands(ctx, m)
 }
 
 /// `xs.reverse`.
@@ -1095,7 +1172,7 @@ pub fn or_slots(on: bool, l: usize, ai: Vec<Slot>, bi: &Vec<Slot>) -> Vec<Slot> 
 
 /// `(e, 0) :: shift ctx`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn bind_ctx(e: Expr, ctx: &Vec<Shared>) -> Result<Vec<Shared>, CompileErr> {
+pub fn bind_ctx(e: Rc<Expr>, ctx: &Vec<Shared>) -> Result<Vec<Shared>, CompileErr> {
     let mut out = Vec::new();
     out.push(Shared { e, depth: 0 });
     let mut i = 0;
@@ -1107,7 +1184,7 @@ pub fn bind_ctx(e: Expr, ctx: &Vec<Shared>) -> Result<Vec<Shared>, CompileErr> {
         let p = &ctx[i];
         match add_nat(p.depth, 1) {
             Ok(d) => out.push(Shared {
-                e: clone_expr(&p.e),
+                e: Rc::clone(&p.e),
                 depth: d,
             }),
             Err(r) => return Err(r),
@@ -1128,7 +1205,7 @@ pub fn clone_sctx(ctx: &Vec<Shared>) -> Vec<Shared> {
     ))]
     while i < ctx.len() {
         out.push(Shared {
-            e: clone_expr(&ctx[i].e),
+            e: Rc::clone(&ctx[i].e),
             depth: ctx[i].depth,
         });
         i += 1;
@@ -1199,16 +1276,6 @@ pub fn compile_at_acc(
             },
         }
     }
-}
-
-/// `compileAt` (`Compiler.lean:367`).
-pub fn compile_at(
-    c: Ctx,
-    base: usize,
-    m: &MTypedExpr,
-    ctx: &Vec<Shared>,
-) -> Result<(Ctx, Vec<Instr>), CompileErr> {
-    compile_at_acc(c, base, m, ctx, Vec::new())
 }
 
 /// `condAt` (`Compiler.lean:385`).
@@ -1283,7 +1350,7 @@ pub fn bind_then_acc(
     if j < cs.len() {
         match left_at(m, cs[j]) {
             Some(s) => match compile_at_acc(c, off, s, ctx, out) {
-                Ok((c, out)) => match bind_ctx(untyped(s), ctx) {
+                Ok((c, out)) => match bind_ctx(Rc::new(untyped(s)), ctx) {
                     Ok(ctx1) => match bind_then_acc(c, off, m, &ctx1, cs, j + 1, out) {
                         Ok((c, out)) => Ok((c, push_instr(out, Instr::Nip))),
                         Err(r) => Err(r),
@@ -1297,18 +1364,6 @@ pub fn bind_then_acc(
     } else {
         compile_node_acc(c, off, m, ctx, out)
     }
-}
-
-/// `bindThen c base m ctx (cs[j..])` (`Compiler.lean:416`).
-pub fn bind_then(
-    c: Ctx,
-    base: usize,
-    m: &MTypedExpr,
-    ctx: &Vec<Shared>,
-    cs: &Vec<usize>,
-    j: usize,
-) -> Result<(Ctx, Vec<Instr>), CompileErr> {
-    bind_then_acc(c, base, m, ctx, cs, j, Vec::new())
 }
 
 /// Sets the holes of the jumping code `xs`, pushed at `p` as `fill 0 xs`, to `l`: `out` is
@@ -1550,16 +1605,6 @@ pub fn compile_node_acc(
     }
 }
 
-/// `compileNode` (`Compiler.lean:430`).
-pub fn compile_node(
-    c: Ctx,
-    base: usize,
-    m: &MTypedExpr,
-    ctx: &Vec<Shared>,
-) -> Result<(Ctx, Vec<Instr>), CompileErr> {
-    compile_node_acc(c, base, m, ctx, Vec::new())
-}
-
 /// `(es.mapM₁ fun x => compileOne x.val).run (off + out.len(), c, ctx)`, the code appended to
 /// `out`.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases es, 0int, 0int))]
@@ -1632,80 +1677,6 @@ pub fn compile_rec_acc(
     Ok((c, out))
 }
 
-/// `compileOne` (`Compiler.lean:521`), the `StateT` as the state passed and returned.
-#[cfg_attr(verus_keep_ghost, verus_spec(decreases m, 3int, 0int))]
-pub fn compile_one(m: &MTypedExpr, st: St) -> Result<(Vec<Instr>, St), CompileErr> {
-    let St { base, c, ctx } = st;
-    match compile_at(c, base, m, &ctx) {
-        Ok((c, ei)) => match add_nat(base, ei.len()) {
-            Ok(b1) => match shift(&ctx) {
-                Ok(ctx1) => Ok((
-                    ei,
-                    St {
-                        base: b1,
-                        c,
-                        ctx: ctx1,
-                    },
-                )),
-                Err(r) => Err(r),
-            },
-            Err(r) => Err(r),
-        },
-        Err(r) => Err(r),
-    }
-}
-
-/// `(es.mapM₁ fun x => compileOne x.val).run st`.
-#[cfg_attr(verus_keep_ghost, verus_spec(decreases es, 0int, 0int))]
-pub fn compile_list(es: &Vec<MTypedExpr>, st: St) -> Result<(Vec<Vec<Instr>>, St), CompileErr> {
-    let mut bodies = Vec::new();
-    let mut st = st;
-    let mut i = 0;
-    #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant i <= es.len(),
-        decreases es.len() - i
-    ))]
-    while i < es.len() {
-        proof! { assert(decreases_to!(es => es[i as int])); }
-        match compile_one(&es[i], st) {
-            Ok((ei, st1)) => {
-                bodies.push(ei);
-                st = st1;
-            }
-            Err(r) => return Err(r),
-        }
-        i += 1;
-    }
-    Ok((bodies, st))
-}
-
-/// `(axs.mapM₁ fun x => compileOne x.val.2).run st`.
-#[cfg_attr(verus_keep_ghost, verus_spec(decreases axs, 0int, 0int))]
-pub fn compile_rec(
-    axs: &Vec<(Vec<u8>, MTypedExpr)>,
-    st: St,
-) -> Result<(Vec<Vec<Instr>>, St), CompileErr> {
-    let mut bodies = Vec::new();
-    let mut st = st;
-    let mut i = 0;
-    #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant i <= axs.len(),
-        decreases axs.len() - i
-    ))]
-    while i < axs.len() {
-        proof! { assert(decreases_to!(axs => axs[i as int].1)); }
-        match compile_one(&axs[i].1, st) {
-            Ok((ei, st1)) => {
-                bodies.push(ei);
-                st = st1;
-            }
-            Err(r) => return Err(r),
-        }
-        i += 1;
-    }
-    Ok((bodies, st))
-}
-
 /// `compileExpr` (`Compiler.lean:535`) from `off + out.len()`, appended to `out`.
 pub fn compile_expr_acc(
     lits: Vec<Lit>,
@@ -1717,15 +1688,6 @@ pub fn compile_expr_acc(
         Ok((c, out)) => Ok((c.lits, out)),
         Err(r) => Err(r),
     }
-}
-
-/// `compileExpr` (`Compiler.lean:535`).
-pub fn compile_expr(
-    lits: Vec<Lit>,
-    base: usize,
-    m: &MTypedExpr,
-) -> Result<(Vec<Lit>, Vec<Instr>), CompileErr> {
-    compile_expr_acc(lits, base, m, Vec::new())
 }
 
 /// `internLitA` (`Compiler.lean:540`).

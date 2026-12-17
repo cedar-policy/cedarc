@@ -22,10 +22,7 @@ import CedarxSpec.Exec.Wire
 
 Refinement of `kernel/src/wire.rs` against `CedarxSpec/Exec/Wire.lean:137-393`: when a Rust
 writer returns `ok (.Ok r)` on a buffer holding the bytes of `b'` and on related operands, the
-Lean writer returns `.ok y` and `r` holds the bytes of `y` (`WRel r`). `encode_policy_set_rel`
-is the whole artifact of a set without templates, and `compile_encode_rel` composes it with
-`compile_prog_rel` (`Authorizer.lean`): `compile_prog` then `encode_policy_set` writes the
-bytes of `compileProg` then `Wire.encodePolicySet`.
+Lean writer returns `.ok y` and `r` holds the bytes of `y` (`WRel r`).
 
 `u32`, `str`, `varCode`, `errCode`, `pattern`, `strs`, `optStrs` and `effectCode` are private
 to `CedarxSpec.Exec.Wire`; `wire% f` names `f` and `wire_delta f` unfolds it in the goal, as
@@ -900,69 +897,5 @@ theorem magic_rel {r : alloc.vec.Vec Std.U8} (h : cedarc_kernel.wire.magic = ok 
   rw [push_eq_ok h, push_eq_ok hb3, push_eq_ok hb2, push_eq_ok hb1]
   decide
 
-
-/-- `encode_policy_set` writes the bytes of `encodePolicySet` on a set without templates
-    (`encode_policy_set_t_rel` in `WireLinks.lean` is the set with or without templates). -/
-theorem encode_policy_set_rel {md : cedarc_kernel.bytecode.Metadata} {md' : Wire.Metadata}
-    (hm : RMetadata md md') {cps : cedarc_kernel.bytecode.PCompiledPolicySet}
-    {cps' : PCompiledPolicySet} (hc : RPCompiledPolicySet cps cps') (hT' : cps'.templates = [])
-    {r : alloc.vec.Vec Std.U8}
-    (h : cedarc_kernel.wire.encode_policy_set md cps = ok (.Ok r)) :
-    WRel r (Wire.encodePolicySet md' cps') := by
-  obtain ⟨hk, hp, hps, ht, -, -, -⟩ := hc
-  rw [hT'] at ht
-  have hT : cps.templates.val = [] := List.forall₂_nil_right_iff.mp ht
-  unfold cedarc_kernel.wire.encode_policy_set at h
-  obtain ⟨crit, hcrit, h⟩ := bind_eq_ok h
-  cases crit
-  case true => simp at h
-  simp only [Bool.false_eq_true, ↓reduceIte] at h
-  split at h
-  · rename_i hlen
-    simp [alloc.vec.Vec.len, hT] at hlen
-  unfold cedarc_kernel.wire.encode_set_body at h
-  obtain ⟨v, hv, h⟩ := bind_eq_ok h
-  wok h b1 hb1
-  wok h b2 hb2
-  wok h b3 hb3
-  obtain ⟨c, hcd, h⟩ := bind_eq_ok h
-  obtain ⟨b4, hb4, h⟩ := bind_eq_ok h
-  have hnc := any_critical_false hm.2.2.2 hcrit
-  unfold Wire.encodePolicySet
-  simp only [hnc, Bool.false_eq_true, ↓reduceIte, hT', List.isEmpty_nil, pure_bind]
-  obtain ⟨y0, hy0, e0⟩ := encode_metadata_wrel (magic_rel hv) hm hb1
-  have hl : (alloc.vec.Vec.len cps.policies).val = cps'.policies.length := by
-    simp [alloc.vec.Vec.len, hps.length_eq]
-  obtain ⟨e1, e2⟩ := u32_rel e0 hb2
-  rw [hl] at e1 e2
-  simp only [Bind.bind, Except.bind, hy0, e1]
-  rw [forIn_foldE polStep _ (by
-    intro y b; simp only [polStep]; cases (wire% str) b y.1 <;> rfl)]
-  obtain ⟨y3, hy3, e3⟩ := encode_policies_wrel e2 hps hb3
-  simp only [hy3]
-  rw [← hk]
-  exact encode_prog_wrel (push_u8_lit e3 hb4 _ (kind_code_rel hcd)) hp h
-
-/-- `compile_prog` then `encode_policy_set`, as the glue's `encode_from_code` calls them
-    (`cedarc/src/lib.rs`), writes the bytes of `compileProg` then `Wire.encodePolicySet`. -/
-theorem compile_encode_rel {ets : alloc.vec.Vec cedarc_kernel.types.EtsEntry}
-    {ets' : Cedar.Validation.EntitySchema} (he : REts ets ets') {c : cedarc_kernel.ir.Code}
-    {c' : Cedarc.IR.Code} (hc : RCode c c') (nres : Usize) {md : cedarc_kernel.bytecode.Metadata}
-    {md' : Wire.Metadata} (hm : RMetadata md md') (kind : cedarc_kernel.bytecode.Kind)
-    {ps : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Effect)}
-    {ps' : List (PolicyID × Effect)} (hps : List.Forall₂ RHeader ps.val ps')
-    {p : cedarc_kernel.bytecode.PProg} {r : alloc.vec.Vec Std.U8}
-    (h1 : cedarc_kernel.prog.compile_prog ets nres c = ok (.Ok p))
-    (h2 : cedarc_kernel.wire.encode_policy_set md
-      { kind, prog := p, policies := ps, templates := alloc.vec.Vec.new _,
-        links := alloc.vec.Vec.new _, forbids := none, links_digest := alloc.vec.Vec.new _ } =
-      ok (.Ok r)) :
-    WRel r (Cedarc.compileProg ets' nres.val c' >>= fun q =>
-      Wire.encodePolicySet md' { kind := absProgKind kind, prog := q, policies := ps' }) := by
-  obtain ⟨q, hq, hpq⟩ := compile_prog_rel he hc nres h1
-  rw [hq]
-  refine encode_policy_set_rel (cps' := { kind := absProgKind kind, prog := q, policies := ps' })
-    hm ?_ rfl h2
-  exact ⟨rfl, hpq, hps, .nil, .nil, trivial, by simp [RBytes, alloc.vec.Vec.new]⟩
 
 end KernelProofs

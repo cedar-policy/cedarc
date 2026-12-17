@@ -27,7 +27,7 @@ fn s(x: &str) -> Vec<u8> {
 }
 
 fn str_lit(x: &str) -> Expr {
-    Expr::Lit(Prim::Str(s(x)))
+    Expr::Lit(Prim::Str(Rc::new(s(x))))
 }
 
 fn read(a: &str) -> Read {

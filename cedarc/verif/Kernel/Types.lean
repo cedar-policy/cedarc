@@ -54,8 +54,8 @@ inductive types.BoolType where
     Source: 'kernel/src/types.rs', lines 28:0-31:1
     Visibility: public -/
 structure types.Name where
-  id : alloc.vec.Vec Std.U8
-  path : alloc.vec.Vec (alloc.vec.Vec Std.U8)
+  id : alloc.rc.Rc (alloc.vec.Vec Std.U8)
+  path : alloc.rc.Rc (alloc.vec.Vec (alloc.vec.Vec Std.U8))
 
 mutual
 
@@ -109,7 +109,7 @@ theorem types.Field.ty._simpLemma_ (attr : alloc.vec.Vec Std.U8) (required :
     Visibility: public -/
 structure types.Uid where
   ty : types.Name
-  eid : alloc.vec.Vec Std.U8
+  eid : alloc.rc.Rc (alloc.vec.Vec Std.U8)
 
 /-- [cedarc_kernel::types::ActEntry]
     Source: 'kernel/src/types.rs', lines 212:0-217:1
@@ -276,7 +276,7 @@ inductive types.Var where
 inductive types.Prim where
 | Bool : Bool → types.Prim
 | Int : Std.I64 → types.Prim
-| Str : alloc.vec.Vec Std.U8 → types.Prim
+| Str : alloc.rc.Rc (alloc.vec.Vec Std.U8) → types.Prim
 | Uid : types.Uid → types.Prim
 
 /-- [cedarc_kernel::types::Expr]
@@ -352,7 +352,7 @@ inductive bytecode.Lit where
 | Ip : cedar_common_kernel.ext.ipaddr.IpNet → bytecode.Lit
 
 /-- [cedarc_kernel::compiler::Ctx]
-    Source: 'kernel/src/compiler.rs', lines 39:0-41:1
+    Source: 'kernel/src/compiler.rs', lines 40:0-42:1
     Visibility: public -/
 structure compiler.Ctx where
   lits : alloc.vec.Vec bytecode.Lit
@@ -460,11 +460,11 @@ inductive types.MTypedExpr where
   types.MTypedExpr
 
 /-- [cedarc_kernel::ir::Code]
-    Source: 'kernel/src/ir.rs', lines 26:0-41:1
+    Source: 'kernel/src/ir.rs', lines 27:0-42:1
     Visibility: public -/
 @[discriminant isize]
 inductive ir.Code where
-| Expr : types.MTypedExpr → ir.Code
+| Expr : alloc.rc.Rc types.MTypedExpr → ir.Code
 | ActionEq : types.Uid → ir.Code
 | UidIn :
   types.Var →
@@ -480,9 +480,22 @@ inductive ir.Code where
 | Seq : ir.Code → ir.Code → ir.Code
 | Cond : ir.Code → ir.Code → ir.Code
 | Handle : ir.Code → ir.Code → ir.Code
-| Guard : types.MTypedExpr → ir.Code → ir.Code
+| Guard : alloc.rc.Rc types.MTypedExpr → ir.Code → ir.Code
 | Halt : ir.Code
 | Skip : ir.Code
+
+/-- [cedarc_kernel::err::CompileErr]
+    Source: 'kernel/src/err.rs', lines 81:0-97:1
+    Visibility: public -/
+@[discriminant isize]
+inductive err.CompileErr where
+| InvalidDecimal : err.CompileErr
+| InvalidDatetime : err.CompileErr
+| InvalidDuration : err.CompileErr
+| InvalidIp : err.CompileErr
+| CtorNeedsLiteral : err.CompileErr
+| Overflow : err.CompileErr
+| NoNode : err.CompileErr
 
 /-- [cedarc_kernel::bytecode::Error]
     Source: 'kernel/src/bytecode.rs', lines 66:0-73:1
@@ -595,21 +608,8 @@ inductive bytecode.Instr where
 | Pick : Std.Usize → bytecode.Instr
 | Halt : bytecode.Instr
 
-/-- [cedarc_kernel::err::CompileErr]
-    Source: 'kernel/src/err.rs', lines 81:0-97:1
-    Visibility: public -/
-@[discriminant isize]
-inductive err.CompileErr where
-| InvalidDecimal : err.CompileErr
-| InvalidDatetime : err.CompileErr
-| InvalidDuration : err.CompileErr
-| InvalidIp : err.CompileErr
-| CtorNeedsLiteral : err.CompileErr
-| Overflow : err.CompileErr
-| NoNode : err.CompileErr
-
 /-- [cedarc_kernel::compiler::Slot]
-    Source: 'kernel/src/compiler.rs', lines 51:0-55:1
+    Source: 'kernel/src/compiler.rs', lines 52:0-56:1
     Visibility: public -/
 @[discriminant isize]
 inductive compiler.Slot where
@@ -618,10 +618,10 @@ inductive compiler.Slot where
 | Jt : compiler.Slot
 
 /-- [cedarc_kernel::compiler::Shared]
-    Source: 'kernel/src/compiler.rs', lines 45:0-48:1
+    Source: 'kernel/src/compiler.rs', lines 46:0-49:1
     Visibility: public -/
 structure compiler.Shared where
-  e : types.Expr
+  e : alloc.rc.Rc types.Expr
   depth : Std.Usize
 
 /-- [cedarc_kernel::bytecode::CompiledProg]
@@ -759,13 +759,13 @@ inductive tree.Tree where
 | Halt : tree.Tree
 
 /-- [cedarc_kernel::decision_path::DecisionLower]
-    Source: 'kernel/src/decision_path.rs', lines 1103:0-1103:25
+    Source: 'kernel/src/decision_path.rs', lines 1098:0-1098:25
     Visibility: public -/
 @[reducible]
 def decision_path.DecisionLower := Unit
 
 /-- [cedarc_kernel::structure::Tail]
-    Source: 'kernel/src/structure.rs', lines 98:0-101:1
+    Source: 'kernel/src/structure.rs', lines 99:0-102:1
     Visibility: public -/
 @[discriminant isize]
 inductive structure.Tail where
@@ -773,7 +773,7 @@ inductive structure.Tail where
 | Stop : Bool → structure.Tail
 
 /-- Trait declaration: [cedarc_kernel::tree::Split]
-    Source: 'kernel/src/tree.rs', lines 555:0-564:1
+    Source: 'kernel/src/tree.rs', lines 550:0-559:1
     Visibility: public -/
 structure tree.Split (Self : Type _) where
   base : Self → alloc.vec.Vec types.Env → alloc.vec.Vec tree.Item →
@@ -785,32 +785,32 @@ structure tree.Split (Self : Type _) where
     Result (core.result.Result Bool err.CompileErr)
 
 /-- [cedarc_kernel::irhelp::EnvGroupSize]
-    Source: 'kernel/src/irhelp.rs', lines 440:0-440:24
+    Source: 'kernel/src/irhelp.rs', lines 421:0-421:24
     Visibility: public -/
 @[reducible]
 def irhelp.EnvGroupSize := Unit
 
 /-- Trait declaration: [cedarc_kernel::irhelp::SizeOf]
-    Source: 'kernel/src/irhelp.rs', lines 265:0-268:1
+    Source: 'kernel/src/irhelp.rs', lines 246:0-249:1
     Visibility: public -/
 structure irhelp.SizeOf (Self : Type _) (T : Type _) where
   size : Self → T → Result Std.Usize
   dup : Self → T → Result T
 
 /-- [cedarc_kernel::decision_path::BranchSplit]
-    Source: 'kernel/src/decision_path.rs', lines 485:0-485:23
+    Source: 'kernel/src/decision_path.rs', lines 480:0-480:23
     Visibility: public -/
 @[reducible]
 def decision_path.BranchSplit := Unit
 
 /-- [cedarc_kernel::tree::ItemClass]
-    Source: 'kernel/src/tree.rs', lines 445:0-445:21
+    Source: 'kernel/src/tree.rs', lines 440:0-440:21
     Visibility: public -/
 @[reducible]
 def tree.ItemClass := Unit
 
 /-- Trait declaration: [cedarc_kernel::irhelp::Class]
-    Source: 'kernel/src/irhelp.rs', lines 204:0-208:1
+    Source: 'kernel/src/irhelp.rs', lines 185:0-189:1
     Visibility: public -/
 structure irhelp.Class (Self : Type _) (K : Type _) (A : Type _) where
   key_eq : Self → K → K → Result Bool
@@ -825,37 +825,37 @@ structure schedule.Phase (Self : Type _) where
   stops : Self → tree.Item → Result Bool
 
 /-- [cedarc_kernel::decision_path::DecisionPhase]
-    Source: 'kernel/src/decision_path.rs', lines 448:0-448:25
+    Source: 'kernel/src/decision_path.rs', lines 443:0-443:25
     Visibility: public -/
 @[reducible]
 def decision_path.DecisionPhase := Unit
 
 /-- [cedarc_kernel::decision_path::CostLe]
-    Source: 'kernel/src/decision_path.rs', lines 392:0-392:18
+    Source: 'kernel/src/decision_path.rs', lines 387:0-387:18
     Visibility: public -/
 @[reducible]
 def decision_path.CostLe := Unit
 
 /-- [cedarc_kernel::decision_path::FallSplit]
-    Source: 'kernel/src/decision_path.rs', lines 975:0-977:1
+    Source: 'kernel/src/decision_path.rs', lines 970:0-972:1
     Visibility: public -/
 structure decision_path.FallSplit where
   s : alloc.vec.Vec Std.Usize
 
 /-- [cedarc_kernel::decision_path::RawSplit]
-    Source: 'kernel/src/decision_path.rs', lines 818:0-818:20
+    Source: 'kernel/src/decision_path.rs', lines 813:0-813:20
     Visibility: public -/
 @[reducible]
 def decision_path.RawSplit := Unit
 
 /-- [cedarc_kernel::decision_path::ActionClassSize]
-    Source: 'kernel/src/decision_path.rs', lines 695:0-695:27
+    Source: 'kernel/src/decision_path.rs', lines 690:0-690:27
     Visibility: public -/
 @[reducible]
 def decision_path.ActionClassSize := Unit
 
 /-- [cedarc_kernel::decision_path::ActionKeyClass]
-    Source: 'kernel/src/decision_path.rs', lines 680:0-680:26
+    Source: 'kernel/src/decision_path.rs', lines 675:0-675:26
     Visibility: public -/
 @[reducible]
 def decision_path.ActionKeyClass := Unit
@@ -940,37 +940,14 @@ structure bytecode.PProg where
   arena : bytecode.Arena
   nres : Std.Usize
 
-/-- [cedarc_kernel::err::WireErr]
-    Source: 'kernel/src/err.rs', lines 125:0-142:1
-    Visibility: public -/
-@[discriminant isize]
-inductive err.WireErr where
-| NotU32 : Std.Usize → err.WireErr
-| JmpactContext : err.WireErr
-| SectionTooLarge : Std.Usize → err.WireErr
-| HashSize : Std.Usize → Std.Usize → err.WireErr
-| CriticalSection : err.WireErr
-| TplRange : alloc.vec.Vec Std.U8 → Std.Usize → err.WireErr
-| DigestSize : Std.Usize → err.WireErr
-| NoForbids : err.WireErr
-
-/-- [cedarc_kernel::err::PolicySetErr]
-    Source: 'kernel/src/err.rs', lines 147:0-151:1
-    Visibility: public -/
-@[discriminant isize]
-inductive err.PolicySetErr where
-| Typing : err.Err → err.PolicySetErr
-| Compile : err.CompileErr → err.PolicySetErr
-| Wire : err.WireErr → err.PolicySetErr
-
 /-- [cedarc_kernel::full_path::FullLower]
-    Source: 'kernel/src/full_path.rs', lines 472:0-474:1
+    Source: 'kernel/src/full_path.rs', lines 452:0-454:1
     Visibility: public -/
 structure full_path.FullLower where
   envs : alloc.vec.Vec types.Env
 
 /-- [cedarc_kernel::full_path::FullSplit]
-    Source: 'kernel/src/full_path.rs', lines 343:0-343:21
+    Source: 'kernel/src/full_path.rs', lines 338:0-338:21
     Visibility: public -/
 @[reducible]
 def full_path.FullSplit := Unit
@@ -1041,6 +1018,68 @@ structure bytecode.PCompiledPolicySet where
   links : alloc.vec.Vec bytecode.PLink
   forbids : Option bytecode.PProg
   links_digest : alloc.vec.Vec Std.U8
+
+/-- [cedarc_kernel::classes::VarSet]
+    Source: 'kernel/src/classes.rs', lines 30:0-35:1
+    Visibility: public -/
+structure classes.VarSet where
+  principal : Bool
+  action : Bool
+  resource : Bool
+  context : Bool
+
+/-- [cedarc_kernel::classes::VTree]
+    Source: 'kernel/src/classes.rs', lines 118:0-121:1
+    Visibility: public -/
+inductive classes.VTree where
+| mk : classes.VarSet → alloc.vec.Vec classes.VTree → classes.VTree
+
+def classes.VTree.vs (x : classes.VTree) :=
+  match x with | classes.VTree.mk x1 _ => x1
+
+def classes.VTree.kids (x : classes.VTree) :=
+  match x with | classes.VTree.mk _ x1 => x1
+
+@[simp]
+theorem classes.VTree.vs._simpLemma_ (vs : classes.VarSet) (kids :
+  alloc.vec.Vec classes.VTree) : (classes.VTree.mk vs kids).vs = vs := by rfl
+
+@[simp]
+theorem classes.VTree.kids._simpLemma_ (vs : classes.VarSet) (kids :
+  alloc.vec.Vec classes.VTree) : (classes.VTree.mk vs kids).kids = kids :=
+  by rfl
+
+/-- [cedarc_kernel::classes::EnvIds]
+    Source: 'kernel/src/classes.rs', lines 239:0-244:1
+    Visibility: public -/
+structure classes.EnvIds where
+  principal : alloc.vec.Vec Std.Usize
+  action : alloc.vec.Vec Std.Usize
+  resource : alloc.vec.Vec Std.Usize
+  context : alloc.vec.Vec Std.Usize
+
+/-- [cedarc_kernel::err::WireErr]
+    Source: 'kernel/src/err.rs', lines 125:0-142:1
+    Visibility: public -/
+@[discriminant isize]
+inductive err.WireErr where
+| NotU32 : Std.Usize → err.WireErr
+| JmpactContext : err.WireErr
+| SectionTooLarge : Std.Usize → err.WireErr
+| HashSize : Std.Usize → Std.Usize → err.WireErr
+| CriticalSection : err.WireErr
+| TplRange : alloc.vec.Vec Std.U8 → Std.Usize → err.WireErr
+| DigestSize : Std.Usize → err.WireErr
+| NoForbids : err.WireErr
+
+/-- [cedarc_kernel::err::PolicySetErr]
+    Source: 'kernel/src/err.rs', lines 147:0-151:1
+    Visibility: public -/
+@[discriminant isize]
+inductive err.PolicySetErr where
+| Typing : err.Err → err.PolicySetErr
+| Compile : err.CompileErr → err.PolicySetErr
+| Wire : err.WireErr → err.PolicySetErr
 
 /-- [cedarc_kernel::bytecode::Metadata]
     Source: 'kernel/src/bytecode.rs', lines 260:0-265:1
@@ -1141,7 +1180,7 @@ structure bytecode.Compiled where
   lits : alloc.vec.Vec bytecode.Lit
 
 /-- [cedarc_kernel::compiler::St]
-    Source: 'kernel/src/compiler.rs', lines 993:0-997:1
+    Source: 'kernel/src/compiler.rs', lines 1074:0-1078:1
     Visibility: public -/
 structure compiler.St where
   base : Std.Usize
@@ -1286,7 +1325,7 @@ def relink.RdPolicy := Unit
 def relink.RdTemplate := Unit
 
 /-- [cedarc_kernel::schema_decode::RdUid]
-    Source: 'kernel/src/schema_decode.rs', lines 238:0-238:17
+    Source: 'kernel/src/schema_decode.rs', lines 248:0-248:17
     Visibility: public -/
 @[reducible]
 def schema_decode.RdUid := Unit
@@ -1354,31 +1393,31 @@ structure schema_tables.CompiledSchema where
   acts : alloc.vec.Vec schema_tables.ActionEntry
 
 /-- [cedarc_kernel::schema_decode::RdAction]
-    Source: 'kernel/src/schema_decode.rs', lines 277:0-277:20
+    Source: 'kernel/src/schema_decode.rs', lines 287:0-287:20
     Visibility: public -/
 @[reducible]
 def schema_decode.RdAction := Unit
 
 /-- [cedarc_kernel::schema_decode::RdEntry]
-    Source: 'kernel/src/schema_decode.rs', lines 217:0-217:19
+    Source: 'kernel/src/schema_decode.rs', lines 221:0-221:19
     Visibility: public -/
 @[reducible]
 def schema_decode.RdEntry := Unit
 
 /-- [cedarc_kernel::schema_decode::RdNode]
-    Source: 'kernel/src/schema_decode.rs', lines 164:0-164:18
+    Source: 'kernel/src/schema_decode.rs', lines 168:0-168:18
     Visibility: public -/
 @[reducible]
 def schema_decode.RdNode := Unit
 
 /-- [cedarc_kernel::schema_decode::RdField]
-    Source: 'kernel/src/schema_decode.rs', lines 116:0-116:19
+    Source: 'kernel/src/schema_decode.rs', lines 120:0-120:19
     Visibility: public -/
 @[reducible]
 def schema_decode.RdField := Unit
 
 /-- [cedarc_kernel::schema_check::OrderLe]
-    Source: 'kernel/src/schema_check.rs', lines 704:0-707:1
+    Source: 'kernel/src/schema_check.rs', lines 685:0-688:1
     Visibility: public -/
 structure schema_check.OrderLe where
   ks : alloc.vec.Vec (alloc.vec.Vec Std.U8)
@@ -1392,50 +1431,50 @@ structure schema_check.Tbl where
   buckets : alloc.vec.Vec (alloc.vec.Vec Std.Usize)
 
 /-- Trait declaration: [cedarc_kernel::schema_check::Wr]
-    Source: 'kernel/src/schema_check.rs', lines 782:0-784:1
+    Source: 'kernel/src/schema_check.rs', lines 763:0-765:1
     Visibility: public -/
 structure schema_check.Wr (Self : Type _) (T : Type _) where
   w : Self → alloc.vec.Vec Std.U8 → T → Result (core.result.Result
     (alloc.vec.Vec Std.U8) err.SchemaErr)
 
 /-- [cedarc_kernel::schema_check::WStr]
-    Source: 'kernel/src/schema_check.rs', lines 815:0-815:16
+    Source: 'kernel/src/schema_check.rs', lines 796:0-796:16
     Visibility: public -/
 @[reducible]
 def schema_check.WStr := Unit
 
 /-- [cedarc_kernel::schema_check::WU32]
-    Source: 'kernel/src/schema_check.rs', lines 824:0-824:16
+    Source: 'kernel/src/schema_check.rs', lines 805:0-805:16
     Visibility: public -/
 @[reducible]
 def schema_check.WU32 := Unit
 
 /-- [cedarc_kernel::schema_check::WField]
-    Source: 'kernel/src/schema_check.rs', lines 851:0-851:18
+    Source: 'kernel/src/schema_check.rs', lines 832:0-832:18
     Visibility: public -/
 @[reducible]
 def schema_check.WField := Unit
 
 /-- [cedarc_kernel::schema_check::WNode]
-    Source: 'kernel/src/schema_check.rs', lines 882:0-882:17
+    Source: 'kernel/src/schema_check.rs', lines 863:0-863:17
     Visibility: public -/
 @[reducible]
 def schema_check.WNode := Unit
 
 /-- [cedarc_kernel::schema_check::WEntry]
-    Source: 'kernel/src/schema_check.rs', lines 918:0-918:18
+    Source: 'kernel/src/schema_check.rs', lines 899:0-899:18
     Visibility: public -/
 @[reducible]
 def schema_check.WEntry := Unit
 
 /-- [cedarc_kernel::schema_check::WUid]
-    Source: 'kernel/src/schema_check.rs', lines 936:0-936:16
+    Source: 'kernel/src/schema_check.rs', lines 917:0-917:16
     Visibility: public -/
 @[reducible]
 def schema_check.WUid := Unit
 
 /-- [cedarc_kernel::schema_check::WAction]
-    Source: 'kernel/src/schema_check.rs', lines 963:0-963:19
+    Source: 'kernel/src/schema_check.rs', lines 944:0-944:19
     Visibility: public -/
 @[reducible]
 def schema_check.WAction := Unit

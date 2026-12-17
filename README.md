@@ -105,7 +105,10 @@ a *main crate* around it, which we test and do not verify.
   that its kernel `cedarc-kernel`, when it returns, returns the bytes cedarc-spec returns. The
   differential tests compare the Rust `cedarc` with the Lean `cedarc` executable
   (`spec/.lake/build/bin/cedarc`).
-- **cedarx**, the runtime. It loads an artifact and answers authorization requests. The Rust
+- **cedarx**, the runtime. It loads an artifact and answers authorization requests. The VM runs
+  programs in a loop with its own stack, and the loaders reject values nested more than 128 levels
+  deep, so authorization does not overflow the native stack however deep the policies are; only
+  compiling with `cedarc` recurses on them. The Rust
   implementation is the crate `cedarx` (`cedarx/`); the Lean implementation is the Lean VM
   (`spec/CedarxSpec`, the `cedarx-spec` executable). We prove that the kernel `cedarx-kernel`
   simulates the semantics of the bytecode (`InstrSem`, `ProgSem`), and that the Lean VM

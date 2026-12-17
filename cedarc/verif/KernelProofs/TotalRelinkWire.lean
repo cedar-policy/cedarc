@@ -38,10 +38,6 @@ elab "wire_unfold_at" i:ident "at" h:ident : tactic => do
   let n := (Lean.Name.mkNum `_private.CedarxSpec.Exec.Wire 0) ++ `Cedarx.Packed.Wire ++ i.getId
   evalTactic (← `(tactic| unfold $(mkIdent n):ident at $h:ident))
 
-theorem rbytes_of_wrel {r : alloc.vec.Vec Std.U8} {x : Except String ByteArray} {y : ByteArray}
-    (h : WRel r x) (hx : x = .ok y) : RBytes r y := by
-  obtain ⟨y', e, hr⟩ := h; rw [hx] at e; simp only [Except.ok.injEq] at e; subst e; exact hr
-
 theorem foldE_grows {β : Type} (f : ByteArray → β → Except String ByteArray)
     (hf : ∀ b y z, f b y = .ok z → b.size ≤ z.size) :
     ∀ (l : List β) b z, foldE f b l = .ok z → b.size ≤ z.size := by
@@ -183,7 +179,7 @@ theorem encode_uid_total_w {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBy
     obtain ⟨r2, hr2, e2⟩ := str_total_w e1 hu.2 h hy
     refine ⟨r2, ?_, e2⟩
     unfold wire.encode_uid
-    simp only [hv, Std.bind_ok, hr1, hr2]
+    simp only [hv, Std.bind_ok, hr1, hr2, deref_bind]
 
 theorem encode_uids_total_w {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b')
     {us : alloc.vec.Vec types.Uid} {us' : List Cedar.Spec.EntityUID} (hu : List.Forall₂ RUid us.val us')

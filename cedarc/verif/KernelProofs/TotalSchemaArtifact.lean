@@ -145,15 +145,6 @@ theorem compile_schema_artifact_total {id : alloc.vec.Vec Std.U8} {id' : ByteArr
 def Shift {β : Type} (lw : ByteArray → β → Except String ByteArray) : Prop :=
   ∀ b x y, lw b x = .ok y → ∀ c, ∃ z, lw c x = .ok z ∧ z.size + b.size = y.size + c.size
 
-theorem shift_bind {α : Type} {lw : ByteArray → α → Except String ByteArray}
-    {lw2 : ByteArray → α → Except String ByteArray} (h1 : Shift lw) (h2 : Shift lw2) :
-    Shift (fun b x => lw b x >>= fun b => lw2 b x) := by
-  intro b x y h c
-  obtain ⟨v, hv, h⟩ := bind_ok_ex h
-  obtain ⟨z1, hz1, e1⟩ := h1 b x v hv c
-  obtain ⟨z2, hz2, e2⟩ := h2 v x y h z1
-  exact ⟨z2, by simp [Bind.bind, Except.bind, hz1, hz2], by omega⟩
-
 theorem wu32_shift : Shift Cedarc.Schema.wu32 := by
   intro b n y h c
   unfold Cedarc.Schema.wu32 at h ⊢

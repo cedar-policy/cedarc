@@ -1043,9 +1043,6 @@ theorem action_bound {envs : List TypeEnv} {all : List Item} (K : Nat)
     rw [sum_map_mul] at h1
     omega
 
-theorem sum_map_le_of_forall {α : Type} (f g : α → Nat) {l : List α} (h : ∀ x ∈ l, f x ≤ g x) :
-    (l.map f).sum ≤ (l.map g).sum := sum_le_sum h
-
 /-- The decision program of items whose blocks total at most `dsize ps`: at most `E` branches,
     each with every item at most once. -/
 theorem _root_.Cedarc.DecisionPath.codeOfItems_bound {envs : List TypeEnv} {ps : Policies}

@@ -246,9 +246,6 @@ theorem to_epoch_day_total (year month day : Std.U32) (hy : year.val ≤ 9999)
     simp at hm
     omega
 
-theorem MAX_OFFSET_val : cedar_common_kernel.ext.datetime.MAX_OFFSET_SECONDS.val = 86400 := by
-  unfold cedar_common_kernel.ext.datetime.MAX_OFFSET_SECONDS; rfl
-
 @[step]
 theorem build_total (f : cedar_common_kernel.ext.datetime.Fields) (hf : WfF f) :
     cedar_common_kernel.ext.datetime.build f ⦃ _ => True ⦄ := by

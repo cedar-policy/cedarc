@@ -294,6 +294,7 @@ theorem name_lt_iff (a b : Name) :
 theorem name_lt_rel {a b : cedarc_kernel.types.Name} {a' b' : Name} (ha : RName a a') (hb : RName b b')
     {r : Bool} (h : cedarc_kernel.wellformed.name_lt a b = ok r) : r = decide (a' < b') := by
   unfold cedarc_kernel.wellformed.name_lt at h
+  simp only [deref_bind] at h
   obtain ⟨b1, hb1, h1⟩ := bind_eq_ok h
   have e1 := bytes_lt_rel ha.1 hb.1 hb1
   apply Bool.eq_iff_iff.mpr
@@ -317,6 +318,7 @@ theorem name_lt_rel {a b : cedarc_kernel.types.Name} {a' b' : Name} (ha : RName 
 theorem uid_lt_rel {a b : cedarc_kernel.types.Uid} {a' b' : EntityUID} (ha : RUid a a') (hb : RUid b b')
     {r : Bool} (h : cedarc_kernel.wellformed.uid_lt a b = ok r) : r = decide (a' < b') := by
   unfold cedarc_kernel.wellformed.uid_lt at h
+  simp only [deref_bind] at h
   obtain ⟨b1, hb1, h1⟩ := bind_eq_ok h
   have e1 := name_lt_rel ha.1 hb.1 hb1
   have key : a' < b' ↔ a'.ty < b'.ty ∨ a'.ty = b'.ty ∧ a'.eid < b'.eid := by
@@ -449,13 +451,13 @@ theorem acts_sorted_rel {acts : alloc.vec.Vec cedarc_kernel.types.ActsEntry} {ac
     (cedarc_kernel.wellformed.acts_sorted_loop acts)
     (fun i => by rw [cedarc_kernel.wellformed.acts_sorted_loop.eq_1]) h
 
-/-! ### Types -/
-
 theorem actionType?_eq (acts : ActionSchema) (n : Name) :
     acts.actionType? n = acts.toList.any (fun (uid, _) => uid.ty == n) := by
   unfold ActionSchema.actionType? Map.keys Cedar.Data.Set.any
   show (List.map Prod.fst acts.toList).any _ = _
   rw [List.any_map]; rfl
+
+/-! ### Types -/
 
 /-- The part of `REnv` that the entity and action schema checks read: they do not read
     `reqty`, so one kernel environment relates to every environment of a schema. -/
@@ -1215,21 +1217,6 @@ theorem request_type_wf_rel {env : cedarc_kernel.types.Env} {env' : TypeEnv} (he
       simp only [Bool.not_eq_true] at hbt2
       rw [eb2] at hbt2
       simp only [hbt2, Bool.false_eq_true, ↓reduceIte]; trivial
-
-theorem type_env_wf_rel {env : cedarc_kernel.types.Env} {env' : TypeEnv} (he : REnv env env') {r}
-    (h : cedarc_kernel.wellformed.type_env_wf env = ok r) : RWf r env'.validateWellFormed := by
-  unfold cedarc_kernel.wellformed.type_env_wf at h
-  unfold TypeEnv.validateWellFormed
-  simp only [deref_bind] at h
-  obtain ⟨r1, hr1, h1⟩ := bind_eq_ok h
-  refine wf_then (entity_schema_wf_rel ⟨he.1, he.2.1⟩ he.1 hr1) (fun u hu => ?_) (fun x hx => ?_)
-  swap
-  · subst hx; simp only [Result.ok.injEq] at h1; exact h1.symm
-  subst hu; dsimp only at h1
-  obtain ⟨r2, hr2, h2⟩ := bind_eq_ok h1
-  refine wf_then (action_schema_wf_rel ⟨he.1, he.2.1⟩ he.2.1 hr2) (fun u hu => ?_) (fun x hx => ?_)
-  · subst hu; dsimp only at h2; exact request_type_wf_rel he he.2.2 h2
-  · subst hx; simp only [Result.ok.injEq] at h2; exact h2.symm
 
 theorem environments_schema (s' : Schema) {e : TypeEnv} (h : e ∈ s'.environments) :
     e.ets = s'.ets ∧ e.acts = s'.acts := by

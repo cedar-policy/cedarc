@@ -32,73 +32,7 @@ use vstd::prelude::*;
 
 /// `kid0E`, `kid1E`, `kid2E` (`MergedTyping.lean:319-333`; `k` = 0, 1, 2), cloned.
 pub fn kid(k: u8, y: &Expr) -> Expr {
-    match y {
-        Expr::Ite(a, b, c) => {
-            if k == 0 {
-                clone_expr(a)
-            } else if k == 1 {
-                clone_expr(b)
-            } else {
-                clone_expr(c)
-            }
-        }
-        Expr::And(a, b) => {
-            if k == 0 {
-                clone_expr(a)
-            } else if k == 1 {
-                clone_expr(b)
-            } else {
-                clone_expr(y)
-            }
-        }
-        Expr::Or(a, b) => {
-            if k == 0 {
-                clone_expr(a)
-            } else if k == 1 {
-                clone_expr(b)
-            } else {
-                clone_expr(y)
-            }
-        }
-        Expr::UnaryApp(_, a) => {
-            if k == 0 {
-                clone_expr(a)
-            } else {
-                clone_expr(y)
-            }
-        }
-        Expr::BinaryApp(_, a, b) => {
-            if k == 0 {
-                clone_expr(a)
-            } else if k == 1 {
-                clone_expr(b)
-            } else {
-                clone_expr(y)
-            }
-        }
-        Expr::GetAttr(a, _) => {
-            if k == 0 {
-                clone_expr(a)
-            } else {
-                clone_expr(y)
-            }
-        }
-        Expr::HasAttr(a, _) => {
-            if k == 0 {
-                clone_expr(a)
-            } else {
-                clone_expr(y)
-            }
-        }
-        Expr::ExtHasAttr(a, _, _) => {
-            if k == 0 {
-                clone_expr(a)
-            } else {
-                clone_expr(y)
-            }
-        }
-        _ => clone_expr(y),
-    }
+    clone_expr(kid_ref(k, y))
 }
 
 /// `kid k y` by reference.
@@ -192,36 +126,10 @@ pub fn elems_e(y: &Expr) -> Vec<Expr> {
     }
 }
 
-/// `fieldsE` (`MergedTyping.lean:340`), cloned.
-pub fn fields_e(y: &Expr) -> Vec<(Vec<u8>, Expr)> {
-    match y {
-        Expr::Record(axs) => clone_attr_exprs(axs),
-        _ => Vec::new(),
-    }
-}
-
-/// `headE` (`MergedTyping.lean:344`), cloned.
-pub fn head_e(xs: &Vec<Expr>) -> Expr {
-    if xs.len() == 0 {
-        Expr::Lit(Prim::Bool(false))
-    } else {
-        clone_expr(&xs[0])
-    }
-}
-
-/// `headRE` (`MergedTyping.lean:348`), cloned.
-pub fn head_re(axs: &Vec<(Vec<u8>, Expr)>) -> Expr {
-    if axs.len() == 0 {
-        Expr::Lit(Prim::Bool(false))
-    } else {
-        clone_expr(&axs[0].1)
-    }
-}
-
 /// `downE (kid k) sts`.
 #[cfg_attr(verus_keep_ghost, verus_spec(r => ensures r.len() == sts.len()))]
 pub fn down(k: u8, sts: &Vec<In>) -> Vec<In> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i,
@@ -267,7 +175,7 @@ pub fn tt_in(k: u8, st: &In, r1: &Out) -> In {
 
 #[cfg_attr(verus_keep_ghost, verus_spec(r => requires rs1.len() == sts.len() ensures r.len() == sts.len()))]
 pub fn ff_ins(k: u8, sts: &Vec<In>, rs1: &Vec<Out>) -> Vec<In> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i, rs1.len() == sts.len(),
@@ -282,7 +190,7 @@ pub fn ff_ins(k: u8, sts: &Vec<In>, rs1: &Vec<Out>) -> Vec<In> {
 
 #[cfg_attr(verus_keep_ghost, verus_spec(r => requires rs1.len() == sts.len() ensures r.len() == sts.len()))]
 pub fn tt_ins(k: u8, sts: &Vec<In>, rs1: &Vec<Out>) -> Vec<In> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i, rs1.len() == sts.len(),
@@ -306,7 +214,7 @@ pub fn slim_ann(r: &Out) -> Ann {
 /// `rs.map slimAnn`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn anns_of(rs: &Vec<Out>) -> Vec<Ann> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(rs.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= rs.len(), out.len() == i,
@@ -322,7 +230,7 @@ pub fn anns_of(rs: &Vec<Out>) -> Vec<Ann> {
 /// `sts.map (leafOut (typeOfLit p))`.
 #[cfg_attr(verus_keep_ghost, verus_spec(r => requires envs.len() == sts.len() ensures r.len() == sts.len()))]
 pub fn lit_outs(p: &Prim, envs: &Vec<Env>, sts: &Vec<In>) -> Vec<Out> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i, envs.len() == sts.len(),
@@ -348,7 +256,7 @@ pub fn var_out(v: &Var, env: &Env) -> Out {
 
 #[cfg_attr(verus_keep_ghost, verus_spec(r => requires envs.len() == sts.len() ensures r.len() == sts.len()))]
 pub fn var_outs(v: &Var, envs: &Vec<Env>, sts: &Vec<In>) -> Vec<Out> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i, envs.len() == sts.len(),
@@ -377,7 +285,7 @@ pub fn and_out(st: &In, r1: Out, r2: Out) -> Out {
 
 #[cfg_attr(verus_keep_ghost, verus_spec(r => requires rs1.len() == sts.len(), rs2.len() == sts.len() ensures r.len() == sts.len()))]
 pub fn and_outs(sts: &Vec<In>, mut rs1: Vec<Out>, mut rs2: Vec<Out>) -> Vec<Out> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i, rs1.len() == sts.len(), rs2.len() == sts.len(),
@@ -410,7 +318,7 @@ pub fn ite_outs(
     mut rs2: Vec<Out>,
     mut rs3: Vec<Out>,
 ) -> Vec<Out> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i, rs1.len() == sts.len(), rs2.len() == sts.len(), rs3.len() == sts.len(),
@@ -439,7 +347,7 @@ pub fn get_attr_out(a: &Vec<u8>, env: &Env, st: &In, r1: Out) -> Out {
 
 #[cfg_attr(verus_keep_ghost, verus_spec(r => requires envs.len() == sts.len(), rs1.len() == sts.len() ensures r.len() == sts.len()))]
 pub fn get_attr_outs(a: &Vec<u8>, envs: &Vec<Env>, sts: &Vec<In>, mut rs1: Vec<Out>) -> Vec<Out> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i, envs.len() == sts.len(), rs1.len() == sts.len(),
@@ -466,7 +374,7 @@ pub fn or_out(st: &In, r1: Out, r2: Out) -> Out {
 
 #[cfg_attr(verus_keep_ghost, verus_spec(r => requires rs1.len() == sts.len(), rs2.len() == sts.len() ensures r.len() == sts.len()))]
 pub fn or_outs(sts: &Vec<In>, mut rs1: Vec<Out>, mut rs2: Vec<Out>) -> Vec<Out> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i, rs1.len() == sts.len(), rs2.len() == sts.len(),
@@ -494,7 +402,7 @@ pub fn unary_out(op: &UnaryOp, st: &In, r1: Out) -> Out {
 
 #[cfg_attr(verus_keep_ghost, verus_spec(r => requires rs1.len() == sts.len() ensures r.len() == sts.len()))]
 pub fn unary_outs(op: &UnaryOp, sts: &Vec<In>, mut rs1: Vec<Out>) -> Vec<Out> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i, rs1.len() == sts.len(),
@@ -532,7 +440,7 @@ pub fn binary_outs(
     mut rs1: Vec<Out>,
     mut rs2: Vec<Out>,
 ) -> Vec<Out> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i, envs.len() == sts.len(), rs1.len() == sts.len(), rs2.len() == sts.len(),
@@ -560,7 +468,7 @@ pub fn has_attr_out(a: &Vec<u8>, env: &Env, st: &In, r1: Out) -> Out {
 
 #[cfg_attr(verus_keep_ghost, verus_spec(r => requires envs.len() == sts.len(), rs1.len() == sts.len() ensures r.len() == sts.len()))]
 pub fn has_attr_outs(a: &Vec<u8>, envs: &Vec<Env>, sts: &Vec<In>, mut rs1: Vec<Out>) -> Vec<Out> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i, envs.len() == sts.len(), rs1.len() == sts.len(),
@@ -595,7 +503,7 @@ pub fn ext_has_attr_outs(
     sts: &Vec<In>,
     mut rs1: Vec<Out>,
 ) -> Vec<Out> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i, envs.len() == sts.len(), rs1.len() == sts.len(),
@@ -653,7 +561,7 @@ pub fn field_e(j: usize, y: &Expr) -> Expr {
 /// (`downE headRE` for a record).
 #[cfg_attr(verus_keep_ghost, verus_spec(r => ensures r.len() == sts.len()))]
 pub fn elem_ins(rec: bool, j: usize, sts: &Vec<In>) -> Vec<In> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i,
@@ -688,7 +596,7 @@ pub fn elem_in(rec: bool, j: usize, st: &In) -> In {
         forall|q: int| 0 <= q < final(cols).len() ==> (#[trigger] final(cols)@[q]).len() == old(cols)@[q].len()
 ))]
 pub fn column(i: usize, cols: &mut Vec<Vec<Out>>) -> Vec<Out> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(cols.len());
     let mut k = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant k <= cols.len(), cols.len() == old(cols).len(),
@@ -710,7 +618,7 @@ pub fn column(i: usize, cols: &mut Vec<Vec<Out>>) -> Vec<Out> {
     ensures r.len() == sts.len()
 ))]
 pub fn list_rss(sts: &Vec<In>, mut cols: Vec<Vec<Out>>) -> Vec<Option<Vec<Out>>> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i,
@@ -739,7 +647,7 @@ pub fn rec_column(
     axs: &Vec<(Vec<u8>, Expr)>,
     cols: &mut Vec<Vec<Out>>,
 ) -> Vec<(Vec<u8>, Out)> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(cols.len());
     let mut k = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant k <= cols.len(), axs.len() == cols.len(), cols.len() == old(cols).len(),
@@ -764,7 +672,7 @@ pub fn rec_rss(
     axs: &Vec<(Vec<u8>, Expr)>,
     mut cols: Vec<Vec<Out>>,
 ) -> Vec<Option<Vec<(Vec<u8>, Out)>>> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i, axs.len() == cols.len(),
@@ -803,7 +711,7 @@ pub fn set_out(r: Option<Vec<Out>>) -> Out {
 /// `rss.map setOut`.
 #[cfg_attr(verus_keep_ghost, verus_spec(r => ensures r.len() == rss.len()))]
 pub fn set_outs(mut rss: Vec<Option<Vec<Out>>>) -> Vec<Out> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(rss.len());
     let mut i = 0;
     proof_decl! { let ghost n = rss.len(); }
     #[cfg_attr(verus_keep_ghost, verus_spec(
@@ -828,7 +736,7 @@ pub fn record_out(r: &Option<Vec<(Vec<u8>, Out)>>) -> Out {
 /// `rss.map recordOut`.
 #[cfg_attr(verus_keep_ghost, verus_spec(r => ensures r.len() == rss.len()))]
 pub fn record_outs(rss: &Vec<Option<Vec<(Vec<u8>, Out)>>>) -> Vec<Out> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(rss.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= rss.len(), out.len() == i,
@@ -854,7 +762,7 @@ pub fn call_out(f: &ExtFun, st: &In, r: &Option<Vec<Out>>) -> Out {
 
 #[cfg_attr(verus_keep_ghost, verus_spec(r => requires rss.len() == sts.len() ensures r.len() == sts.len()))]
 pub fn call_outs(f: &ExtFun, sts: &Vec<In>, rss: &Vec<Option<Vec<Out>>>) -> Vec<Out> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= sts.len(), out.len() == i, rss.len() == sts.len(),
@@ -980,8 +888,8 @@ pub fn atype_all_list(
     envs: &Vec<Env>,
     sts: &Vec<In>,
 ) -> (Vec<MTypedExpr>, Vec<Vec<Out>>) {
-    let mut ms = Vec::new();
-    let mut cols: Vec<Vec<Out>> = Vec::new();
+    let mut ms = Vec::with_capacity(xs.len());
+    let mut cols: Vec<Vec<Out>> = Vec::with_capacity(xs.len());
     let mut j = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant j <= xs.len(), envs.len() == sts.len(),
@@ -1010,8 +918,8 @@ pub fn atype_all_rec(
     envs: &Vec<Env>,
     sts: &Vec<In>,
 ) -> (Vec<(Vec<u8>, MTypedExpr)>, Vec<Vec<Out>>) {
-    let mut ms = Vec::new();
-    let mut cols: Vec<Vec<Out>> = Vec::new();
+    let mut ms = Vec::with_capacity(axs.len());
+    let mut cols: Vec<Vec<Out>> = Vec::with_capacity(axs.len());
     let mut j = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant j <= axs.len(), cols.len() == j, envs.len() == sts.len(),

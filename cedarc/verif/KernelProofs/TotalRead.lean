@@ -26,7 +26,7 @@ bound beyond the length of the buffer. `utf8_at_zero` is the case `utf8_at` retu
 byte at `i` does not start a valid UTF-8 sequence.
 -/
 open Aeneas Aeneas.Std Result
-open CommonProofs (usub_ok uadd_ok)
+open CommonProofs (usub_ok uadd_ok vat_two_false vat_three_false vat_four_false vat_none go_step_eq go_bad shl_ok)
 open Cedarc.Read Cedarc.Proof
 namespace KernelProofs
 open cedarc_kernel
@@ -72,7 +72,7 @@ theorem utf8_at_zero {s : alloc.vec.Vec Std.U8} {d : ByteArray} (hs : RBytes s d
         split at h
         · rename_i hc'
           obtain ⟨i9, hi9, h⟩ := bind_eq_ok h
-          rw [shl_ok' _ _ (by decide) (by decide)] at hi9
+          rw [shl_ok _ _ (by decide) (by decide)] at hi9
           simp only [Result.ok.injEq] at hi9; subst hi9
           obtain ⟨y, hy, h⟩ := bind_eq_ok h
           obtain ⟨_, rfl⟩ := index_eq_ok hy
@@ -120,12 +120,12 @@ theorem utf8_at_zero {s : alloc.vec.Vec Std.U8} {d : ByteArray} (hs : RBytes s d
             split at h
             · rename_i hc1'
               obtain ⟨i12, hi12, h⟩ := bind_eq_ok h
-              rw [shl_ok' _ _ (by decide) (by decide)] at hi12
+              rw [shl_ok _ _ (by decide) (by decide)] at hi12
               simp only [Result.ok.injEq] at hi12; subst hi12
               obtain ⟨y1, hy1, h⟩ := bind_eq_ok h
               obtain ⟨_, rfl⟩ := index_eq_ok hy1
               obtain ⟨i16, hi16, h⟩ := bind_eq_ok h
-              rw [shl_ok' _ _ (by decide) (by decide)] at hi16
+              rw [shl_ok _ _ (by decide) (by decide)] at hi16
               simp only [Result.ok.injEq] at hi16; subst hi16
               obtain ⟨y2, hy2, h⟩ := bind_eq_ok h
               obtain ⟨_, rfl⟩ := index_eq_ok hy2
@@ -200,17 +200,17 @@ theorem utf8_at_zero {s : alloc.vec.Vec Std.U8} {d : ByteArray} (hs : RBytes s d
                 split at h
                 · rename_i hc2'
                   obtain ⟨i15, hi15, h⟩ := bind_eq_ok h
-                  rw [shl_ok' _ _ (by decide) (by decide)] at hi15
+                  rw [shl_ok _ _ (by decide) (by decide)] at hi15
                   simp only [Result.ok.injEq] at hi15; subst hi15
                   obtain ⟨y1, hy1, h⟩ := bind_eq_ok h
                   obtain ⟨_, rfl⟩ := index_eq_ok hy1
                   obtain ⟨i19, hi19, h⟩ := bind_eq_ok h
-                  rw [shl_ok' _ _ (by decide) (by decide)] at hi19
+                  rw [shl_ok _ _ (by decide) (by decide)] at hi19
                   simp only [Result.ok.injEq] at hi19; subst hi19
                   obtain ⟨y2, hy2, h⟩ := bind_eq_ok h
                   obtain ⟨_, rfl⟩ := index_eq_ok hy2
                   obtain ⟨i24, hi24, h⟩ := bind_eq_ok h
-                  rw [shl_ok' _ _ (by decide) (by decide)] at hi24
+                  rw [shl_ok _ _ (by decide) (by decide)] at hi24
                   simp only [Result.ok.injEq] at hi24; subst hi24
                   obtain ⟨y3, hy3, h⟩ := bind_eq_ok h
                   obtain ⟨_, rfl⟩ := index_eq_ok hy3
@@ -249,25 +249,6 @@ theorem utf8_at_spec (s : alloc.vec.Vec Std.U8) (i : Usize) (hi : i.val < s.val.
     read.utf8_at s i ⦃ r => r.val ≤ s.val.length - i.val ⦄ := by
   unfold read.utf8_at read.is_cont
   step*
-
-theorem validate_utf8_loop_spec (s : alloc.vec.Vec Std.U8) (i : Usize) (hi : i.val ≤ s.val.length) :
-    read.validate_utf8_loop s i ⦃ _ => True ⦄ := by
-  induction hm : s.val.length - i.val using Nat.strong_induction_on generalizing i with
-  | _ m ih =>
-    rw [read.validate_utf8_loop.eq_1]
-    split
-    · rename_i h; rw [usize_lt_len] at h
-      obtain ⟨k, hk, ek⟩ := spec_ok_exists (utf8_at_spec s i h)
-      rw [hk, Std.bind_ok]
-      split
-      · simp
-      · rename_i hk0
-        have hk0' : k.val ≠ 0 := fun e => hk0 (UScalar.eq_of_val_eq (by simpa using e))
-        obtain ⟨i2, hi2, ei2⟩ := spec_ok_exists (UScalar.add_spec (x := i) (y := k)
-          (by have := vec_len_le s; scalar_tac))
-        rw [hi2, Std.bind_ok]
-        exact ih (s.val.length - i2.val) (by omega) i2 (by omega) rfl
-    · simp
 
 theorem u8_tot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b') :
     RdTot (read.u8 b) (u8 b') := by

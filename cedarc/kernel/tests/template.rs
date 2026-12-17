@@ -34,15 +34,15 @@ fn s(x: &str) -> Vec<u8> {
 
 fn name(id: &str) -> Name {
     Name {
-        id: s(id),
-        path: Vec::new(),
+        id: Rc::new(s(id)),
+        path: Rc::new(Vec::new()),
     }
 }
 
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: name(ty),
-        eid: s(eid),
+        eid: Rc::new(s(eid)),
     }
 }
 
@@ -147,18 +147,18 @@ fn of_lists_splits_and_links() {
         Err(_) => panic!("ofLists failed"),
     };
     assert_eq!(inp.statics.len(), 1);
-    assert_eq!(inp.statics[0].id, s("t1"));
+    assert_eq!(*inp.statics[0].id, s("t1"));
     assert_eq!(inp.templates.len(), 1);
     assert_eq!(inp.templates[0].0, s("t2"));
     assert_eq!(inp.links.len(), 1);
-    assert_eq!(inp.links[0].id, s("l1"));
+    assert_eq!(*inp.links[0].id, s("l1"));
     let ps = match tinput_linked(&inp) {
         Ok(ps) => ps,
         Err(_) => panic!("linked failed"),
     };
-    assert_eq!(ps[0].id, s("l1"));
+    assert_eq!(*ps[0].id, s("l1"));
     match &ps[0].principal_scope {
-        Scope::Eq(u) => assert_eq!(u.eid, s("alice")),
+        Scope::Eq(u) => assert_eq!(*u.eid, s("alice")),
         _ => panic!("principal scope"),
     }
 }
@@ -187,7 +187,7 @@ fn slot_typing() {
     let t = template(n_lt_1());
     let fe = fail_envs(&t, &sc);
     assert_eq!(fe.len(), 1);
-    assert_eq!(fe[0].reqty.action.eid, s("edit"));
+    assert_eq!(*fe[0].reqty.action.eid, s("edit"));
     let edit = vec![(s("?principal"), uid("Action", "edit"))];
     let alice = vec![(s("?principal"), uid("User", "alice"))];
     let other = vec![(s("?principal"), uid("Other", "x"))];
@@ -222,31 +222,31 @@ fn link_validity_and_types() {
     let edit = vec![(s("?principal"), uid("Action", "edit"))];
     let view = vec![(s("?principal"), uid("Action", "view"))];
     let alice = vec![(s("?principal"), uid("User", "alice"))];
-    let info = template_info(&t, &sc);
+    let info = template_info_live(&t, &sc).0;
     assert!(info.entities_ok);
     assert_eq!(info.fail_envs.len(), 1);
-    assert!(link_valid(&t, &edit, &sc));
-    assert!(!link_valid(&t, &alice, &sc));
     assert!(link_valid_with(&info, &t, &edit, &sc));
+    assert!(link_valid_with(&info, &t, &view, &sc));
+    assert!(!link_valid_with(&info, &t, &alice, &sc));
     assert_eq!(fresh_eid(&sc), s("xxxxx"));
     let cs = slot_candidates(&sc);
     assert_eq!(cs.len(), 3);
-    assert_eq!(cs[0].ty.id, s("User"));
-    assert_eq!(cs[0].eid, s("xxxxx"));
-    assert_eq!(cs[2].eid, s("view"));
+    assert_eq!(*cs[0].ty.id, s("User"));
+    assert_eq!(*cs[0].eid, s("xxxxx"));
+    assert_eq!(*cs[2].eid, s("view"));
     let tc = type_candidates(&sc);
     assert_eq!(tc.len(), 2);
-    assert_eq!(tc[1].eid, s("edit"));
-    assert!(has_valid_link(&t, &sc));
-    assert!(has_valid_link(&static_t(), &sc));
-    let tys = link_types(&t, &sc);
+    assert_eq!(*tc[1].eid, s("edit"));
+    assert!(has_valid_link_with(&info, &t, &sc));
+    assert!(has_valid_link_with(
+        &template_info_live(&static_t(), &sc).0,
+        &static_t(),
+        &sc
+    ));
+    let tys = link_types_with(&info, &t, &sc);
     assert_eq!(tys.len(), 1);
     assert_eq!(tys[0].len(), 1);
-    assert_eq!(tys[0][0].id, s("Action"));
-    assert!(link_type_check(&tys, &t, &edit, &sc));
-    assert!(link_type_check(&tys, &t, &view, &sc));
-    assert!(!link_type_check(&tys, &t, &alice, &sc));
-    assert!(!link_type_check(&tys, &t, &Vec::new(), &sc));
+    assert_eq!(*tys[0][0].id, s("Action"));
     match slot_types(&t, &Vec::new()) {
         None => {}
         Some(_) => panic!("slot types of an unbound slot"),
@@ -263,8 +263,8 @@ fn fresh_eid_counts_chars() {
     assert_eq!(fresh_eid(&sc), s("xxxxxx"));
     let cs = slot_candidates(&sc);
     assert_eq!(cs.len(), 5);
-    assert_eq!(cs[1].eid, s("ééééé"));
-    assert_eq!(cs[2].eid, s("red"));
+    assert_eq!(*cs[1].eid, s("ééééé"));
+    assert_eq!(*cs[2].eid, s("red"));
 }
 
 #[test]
@@ -279,14 +279,14 @@ fn candidate_envs_order() {
     let envs = candidate_envs(&two_slots("?principal", "?resource"), &cs);
     assert_eq!(envs.len(), 4);
     assert_eq!(envs[1][0].0, s("?principal"));
-    assert_eq!(envs[1][0].1.eid, s("a"));
-    assert_eq!(envs[1][1].1.eid, s("b"));
+    assert_eq!(*envs[1][0].1.eid, s("a"));
+    assert_eq!(*envs[1][1].1.eid, s("b"));
     let swapped = candidate_envs(&two_slots("?resource", "?principal"), &cs);
     assert_eq!(swapped[1][0].0, s("?principal"));
-    assert_eq!(swapped[1][0].1.eid, s("b"));
+    assert_eq!(*swapped[1][0].1.eid, s("b"));
     let same = candidate_envs(&two_slots("?s", "?s"), &cs);
     assert_eq!(same[1].len(), 1);
-    assert_eq!(same[1][0].1.eid, s("a"));
+    assert_eq!(*same[1][0].1.eid, s("a"));
     assert_eq!(slot_ids(&two_slots("?principal", "?resource")).len(), 2);
 }
 
@@ -316,6 +316,15 @@ fn set_t_err(r: Result<PCompiledPolicySet, SetTErr>) -> String {
     }
 }
 
+fn compile_set_t(
+    inp: &TInput,
+    sc: &Schema,
+    kind: Kind,
+    mode: &Mode,
+) -> Result<PCompiledPolicySet, SetTErr> {
+    compile_set_t_i(inp, sc, kind, mode).map(|r| r.0)
+}
+
 fn md() -> Metadata {
     Metadata {
         hash: vec![7; 32],
@@ -338,7 +347,7 @@ fn compiled_set_with_templates() {
     }
     let live = envs_live(&t1, &sc);
     assert_eq!(live.len(), 1);
-    assert_eq!(live[0].reqty.action.eid, s("view"));
+    assert_eq!(*live[0].reqty.action.eid, s("view"));
     let edit = vec![(s("?principal"), uid("Action", "edit"))];
     let inp = TInput {
         statics: vec![f1],
@@ -359,7 +368,7 @@ fn compiled_set_with_templates() {
     assert_eq!(full.templates[0].prog.nres, 1);
     assert_eq!(full.links.len(), 1);
     assert_eq!(full.links[0].tpl, 0);
-    assert_eq!(full.links[0].uids[0].eid, s("edit"));
+    assert_eq!(*full.links[0].uids[0].eid, s("edit"));
     assert!(full.forbids.is_none());
     let dec = match compile_set_t(&inp, &sc, Kind::Decision, &Mode::Dispatch) {
         Ok(cps) => cps,
@@ -385,22 +394,26 @@ fn compiled_set_with_templates() {
         let mut head = vec![1, 0, 0, 0, 10, 0, 0, 0];
         head.extend(s("?principal"));
         assert!(md2.sections[0].1.starts_with(&head));
+        let infos = match compile_set_t_i(&inp, &sc, k2, &Mode::Dispatch) {
+            Ok(r) => r.1,
+            Err(_) => panic!("compile_set_t_i"),
+        };
         assert!(
-            matches!(link_types_section(&inp, &sc), Ok(lt) if lt.len() == 1 && lt[0].1 == md2.sections[0].1)
+            matches!(link_types_section_with(&inp, &infos, &sc), Ok(lt) if lt.len() == 1 && lt[0].1 == md2.sections[0].1)
         );
         assert!(matches!(cedarc_kernel::wire::links_digest_input(&cps), Ok(x) if x == di));
         let a = match compile_artifact_h_2(cps, &md2, &vec![1; 32]) {
             Ok(b) => b,
             Err(_) => panic!("compile_artifact_h_2"),
         };
-        let b = match compile_artifact_t(&inp, &sc, k2, &md2, &vec![1; 32]) {
-            Ok(b) => b,
-            Err(_) => panic!("compileArtifactT with templates"),
+        let (cps2, md3, _) = match compile_artifact_h_1(&inp, &sc, k3, md()) {
+            Ok(r) => r,
+            Err(_) => panic!("compile_artifact_h_1"),
         };
-        assert_eq!(a, b);
-        let c = match compile_artifact_t(&inp, &sc, k3, &md2, &vec![2; 32]) {
+        assert_eq!(md2.sections, md3.sections);
+        let c = match compile_artifact_h_2(cps2, &md3, &vec![2; 32]) {
             Ok(b) => b,
-            Err(_) => panic!("compileArtifactT with templates"),
+            Err(_) => panic!("compile_artifact_h_2"),
         };
         assert_ne!(a, c);
     }
@@ -409,15 +422,10 @@ fn compiled_set_with_templates() {
         templates: Vec::new(),
         links: Vec::new(),
     };
-    let a = match compile_artifact_t(&statics, &sc, Kind::Full, &md(), &vec![1; 32]) {
-        Ok(b) => b,
-        Err(_) => panic!("compileArtifactT without templates"),
-    };
-    let b = match compile_artifact(&statics.statics, &sc, Kind::Full, &md()) {
+    let a = match compile_artifact(&statics.statics, &sc, Kind::Full, &md()) {
         Ok(b) => b,
         Err(_) => panic!("compileArtifact"),
     };
-    assert_eq!(a, b);
     let (cps, md2, di) = match compile_artifact_h_1(&statics, &sc, Kind::Full, md()) {
         Ok(r) => r,
         Err(_) => panic!("compile_artifact_h_1 without templates"),

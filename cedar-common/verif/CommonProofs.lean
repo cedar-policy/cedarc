@@ -16,6 +16,7 @@
 
 import CommonProofs.Basic
 import CommonProofs.Strings
+import CommonProofs.Utf8
 import CommonProofs.Decimal
 import CommonProofs.IpAddr
 import CommonProofs.Duration

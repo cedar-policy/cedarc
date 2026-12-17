@@ -236,6 +236,7 @@ theorem wuid_rel {b r : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b'
   unfold cedarc_kernel.schema_check.wuid at h
   obtain ⟨v, hv, h⟩ := bind_eq_ok h
   wok h b1 hb1
+  simp only [deref_bind] at h
   unfold wuid
   exact wrel_bind (wstr_rel hb (enc_name_rel hu.1 hv) hb1) fun y hy => wstr_rel hy hu.2 h
 

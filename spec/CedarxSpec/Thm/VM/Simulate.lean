@@ -193,10 +193,6 @@ public theorem stepInstr_fits (env : SemEnv) (cfg : Config) (i : PInstr)
     | (left; simp only [Fits]; exact fits_default)
     | (right; exact ⟨_, rfl⟩))
 
-/-- Anything relates to a packed `outOfMemory`. -/
-public theorem outRel_oom (o : Outcome) (a : Arena) : OutRel o .outOfMemory a := by
-  cases o <;> exact True.intro
-
 /-- The packed environment of a single-expression program. -/
 @[expose] public def envP (c : Compiled) (req : Request) (store : Store) : SemEnv :=
   { prog := (toPacked c).1, req, store }

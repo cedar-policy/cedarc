@@ -514,7 +514,7 @@ theorem wire_optStrs_grows : Grows (wire% optStrs) := by
   omega
 
 theorem size_pushU64 (b : ByteArray) (v : UInt64) : (pushU64 b v).size = b.size + 8 := by
-  rw [size_eq_length, size_eq_length, pushU64_toList]; simp [le64B]
+  rw [size_eq_length, size_eq_length, pushU64_toList]; simp [le64]
 
 theorem size_pushI64 (b : ByteArray) (v : Int64) : (pushI64 b v).size = b.size + 8 := by
   simp [pushI64, size_pushU64]

@@ -669,7 +669,7 @@ theorem lookup_rel {t : cedarc_kernel.schema_check.Tbl} {t' : Tbl} (ht : RTbl t 
     obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hmem
     exact ⟨u, hu, rfl, hx⟩
 
-/-! ### `last_index_of`, `push` and `intern` -/
+/-! ### `push` and `intern` -/
 
 theorem push_rel {t : cedarc_kernel.schema_check.Tbl} {t' : Tbl} (ht : RTbl t t')
     {n : cedarc_kernel.schema_tables.Node} {n' : Node} (hn : RNode n n') {h : Usize}

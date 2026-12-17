@@ -17,6 +17,7 @@
 import Kernel
 import KernelProofs.Readers
 import KernelProofs.Mem
+import CommonProofs.Utf8
 
 /-!
 # UTF-8 validation
@@ -49,6 +50,8 @@ theorem sBytes_getElem (s : Slice Std.U8) (i : Nat) (h : i < s.length) :
 
 namespace Utf8
 
+open CommonProofs (shl_ok vat_one vat_two vat_three vat_four vat_none vat_two_false vat_three_false vat_four_false go_step_eq go_bad go_end)
+
 theorem bad_cont_eq (y : Std.U8) :
     utf8.bad_cont y = ok (!(toU8 y).isUTF8ContinuationByte) := by
   unfold utf8.bad_cont
@@ -70,11 +73,6 @@ theorem verify2_eq (w x : Std.U8) : utf8.verify2 w x = ok (verify₂ (toU8 w) (t
     have h2 : ((6#i32 : Std.I32).toNat < UScalarTy.U32.numBits) = True := by simp
     simp only [h1, h2, ↓reduceIte, Std.bind_ok]
     congr 1
-
-theorem shl_ok (x : Std.U32) (k : Std.I32) (h0 : k.val ≥ 0) (h1 : k.toNat < 32) :
-    (x <<< k : Result Std.U32) = ok ⟨x.bv.shiftLeft k.toNat⟩ := by
-  simp only [HShiftLeft.hShiftLeft, UScalar.shiftLeft_IScalar, UScalar.shiftLeft, h0,
-    show k.toNat < UScalarTy.U32.numBits from h1, ↓reduceIte]
 
 theorem lt_u32 (a r : Std.U32) : (a < r) ↔ toU32 a < toU32 r := by
   rw [UScalar.lt_equiv]; rfl
@@ -145,91 +143,6 @@ theorem ex_getElem {b : Slice Std.U8} {o q j : Nat} (h : o ≤ q) (hq : q ≤ b.
       toU8 (b.val[o + j]'(by have : b.length = b.val.length := rfl; omega)) := by
   simp only [ex, ByteArray.getElem_extract]
   rw [sBytes_getElem b (o + j) (by omega)]
-
-section VAt
-variable {d : ByteArray} {j : Nat} (hj : j < d.size)
-include hj
-
-theorem vat_one (h : d[j] &&& 0x80 = 0) :
-    ∃ hv : d.validateUTF8At j = true,
-      (d[j]'(ByteArray.lt_size_of_validateUTF8At hv)).utf8ByteSize
-        (ByteArray.isUTF8FirstByte_of_validateUTF8At hv) = 1 := by
-  have hp : parseFirstByte d[j] = .done := by simp [parseFirstByte, h]
-  have hv : d.validateUTF8At j = true := by
-    unfold ByteArray.validateUTF8At; simp only [hj, ↓reduceDIte]
-    split <;> rename_i heq <;> rw [hp] at heq <;> first | rfl | cases heq
-  exact ⟨hv, by simp [UInt8.utf8ByteSize, h]⟩
-
-theorem vat_two (h1 : ¬ d[j] &&& 0x80 = 0) (h2 : d[j] &&& 0xe0 = 0xc0) (hj1 : j + 1 < d.size)
-    (hv2 : verify₂ d[j] d[j + 1] = true) :
-    ∃ hv : d.validateUTF8At j = true,
-      (d[j]'(ByteArray.lt_size_of_validateUTF8At hv)).utf8ByteSize
-        (ByteArray.isUTF8FirstByte_of_validateUTF8At hv) = 2 := by
-  have hp : parseFirstByte d[j] = .oneMore := by simp [parseFirstByte, h1, h2]
-  have hv : d.validateUTF8At j = true := by
-    unfold ByteArray.validateUTF8At; simp only [hj, ↓reduceDIte]
-    split <;> rename_i heq <;> rw [hp] at heq <;> first | (simp only [hj1, ↓reduceDIte, hv2]) | cases heq
-  exact ⟨hv, by simp [UInt8.utf8ByteSize, h1, h2]⟩
-
-theorem vat_three (h1 : ¬ d[j] &&& 0x80 = 0) (h2 : ¬ d[j] &&& 0xe0 = 0xc0)
-    (h3 : d[j] &&& 0xf0 = 0xe0) (hj2 : j + 2 < d.size)
-    (hv3 : verify₃ d[j] d[j + 1] d[j + 2] = true) :
-    ∃ hv : d.validateUTF8At j = true,
-      (d[j]'(ByteArray.lt_size_of_validateUTF8At hv)).utf8ByteSize
-        (ByteArray.isUTF8FirstByte_of_validateUTF8At hv) = 3 := by
-  have hp : parseFirstByte d[j] = .twoMore := by simp [parseFirstByte, h1, h2, h3]
-  have hv : d.validateUTF8At j = true := by
-    unfold ByteArray.validateUTF8At; simp only [hj, ↓reduceDIte]
-    split <;> rename_i heq <;> rw [hp] at heq <;> first | (simp only [hj2, ↓reduceDIte, hv3]) | cases heq
-  exact ⟨hv, by simp [UInt8.utf8ByteSize, h1, h2, h3]⟩
-
-theorem vat_four (h1 : ¬ d[j] &&& 0x80 = 0) (h2 : ¬ d[j] &&& 0xe0 = 0xc0)
-    (h3 : ¬ d[j] &&& 0xf0 = 0xe0) (h4 : d[j] &&& 0xf8 = 0xf0) (hj3 : j + 3 < d.size)
-    (hv4 : verify₄ d[j] d[j + 1] d[j + 2] d[j + 3] = true) :
-    ∃ hv : d.validateUTF8At j = true,
-      (d[j]'(ByteArray.lt_size_of_validateUTF8At hv)).utf8ByteSize
-        (ByteArray.isUTF8FirstByte_of_validateUTF8At hv) = 4 := by
-  have hp : parseFirstByte d[j] = .threeMore := by simp [parseFirstByte, h1, h2, h3, h4]
-  have hv : d.validateUTF8At j = true := by
-    unfold ByteArray.validateUTF8At; simp only [hj, ↓reduceDIte]
-    split <;> rename_i heq <;> rw [hp] at heq <;> first | (simp only [hj3, ↓reduceDIte, hv4]) | cases heq
-  exact ⟨hv, by simp [UInt8.utf8ByteSize, h1, h2, h3]⟩
-
-end VAt
-
-section VAtF
-variable {d : ByteArray} {j : Nat} (hj : j < d.size)
-include hj
-
-theorem vat_none (h1 : ¬ d[j] &&& 0x80 = 0) (h2 : ¬ d[j] &&& 0xe0 = 0xc0)
-    (h3 : ¬ d[j] &&& 0xf0 = 0xe0) (h4 : ¬ d[j] &&& 0xf8 = 0xf0) : d.validateUTF8At j = false := by
-  have hp : parseFirstByte d[j] = .invalid := by simp [parseFirstByte, h1, h2, h3, h4]
-  unfold ByteArray.validateUTF8At; simp only [hj, ↓reduceDIte]
-  split <;> rename_i heq <;> rw [hp] at heq <;> cases heq
-
-theorem vat_two_false (h1 : ¬ d[j] &&& 0x80 = 0) (h2 : d[j] &&& 0xe0 = 0xc0)
-    (hf : ∀ hj1 : j + 1 < d.size, verify₂ d[j] d[j + 1] = false) : d.validateUTF8At j = false := by
-  have hp : parseFirstByte d[j] = .oneMore := by simp [parseFirstByte, h1, h2]
-  unfold ByteArray.validateUTF8At; simp only [hj, ↓reduceDIte]
-  split <;> rename_i heq <;> rw [hp] at heq <;> first | (cases heq; done) | (split <;> first | rfl | exact hf _)
-
-theorem vat_three_false (h1 : ¬ d[j] &&& 0x80 = 0) (h2 : ¬ d[j] &&& 0xe0 = 0xc0)
-    (h3 : d[j] &&& 0xf0 = 0xe0)
-    (hf : ∀ hj2 : j + 2 < d.size, verify₃ d[j] d[j + 1] d[j + 2] = false) :
-    d.validateUTF8At j = false := by
-  have hp : parseFirstByte d[j] = .twoMore := by simp [parseFirstByte, h1, h2, h3]
-  unfold ByteArray.validateUTF8At; simp only [hj, ↓reduceDIte]
-  split <;> rename_i heq <;> rw [hp] at heq <;> first | (cases heq; done) | (split <;> first | rfl | exact hf _)
-
-theorem vat_four_false (h1 : ¬ d[j] &&& 0x80 = 0) (h2 : ¬ d[j] &&& 0xe0 = 0xc0)
-    (h3 : ¬ d[j] &&& 0xf0 = 0xe0) (h4 : d[j] &&& 0xf8 = 0xf0)
-    (hf : ∀ hj3 : j + 3 < d.size, verify₄ d[j] d[j + 1] d[j + 2] d[j + 3] = false) :
-    d.validateUTF8At j = false := by
-  have hp : parseFirstByte d[j] = .threeMore := by simp [parseFirstByte, h1, h2, h3, h4]
-  unfold ByteArray.validateUTF8At; simp only [hj, ↓reduceDIte]
-  split <;> rename_i heq <;> rw [hp] at heq <;> first | (cases heq; done) | (split <;> first | rfl | exact hf _)
-
-end VAtF
 
 theorem ex_get {b : Slice Std.U8} {o q j k : Nat} (h : o ≤ q) (hq : q ≤ b.length)
     (hj : j < (ex b o q).size) (hk : o + j = k) (hk' : k < b.val.length) :
@@ -349,28 +262,6 @@ theorem utf8_at_zero (b : Slice Std.U8) (o q i : Std.Usize) (hoi : o.val ≤ i.v
   · exact vat_none hj (by rw [hW]; exact mask_ne (hp := i1_post) ‹_›)
       (by rw [hW]; exact mask_ne (hp := i2_post) ‹_›) (by rw [hW]; exact mask_ne (hp := i3_post) ‹_›)
       (by rw [hW]; exact mask_ne (hp := i4_post) ‹_›)
-
-theorem go_step_eq {d : ByteArray} {j k : Nat} (hj : j < d.size) (hv : d.validateUTF8At j = true)
-    (hk : k = (d[j]'hj).utf8ByteSize (ByteArray.isUTF8FirstByte_of_validateUTF8At hv))
-    (hjk : j + k ≤ d.size) (hj' : j ≤ d.size) :
-    ByteArray.validateUTF8.go d j hj' = ByteArray.validateUTF8.go d (j + k) hjk := by
-  rw [ByteArray.validateUTF8.go]
-  simp only [hj, ↓reduceDIte]
-  split
-  · rename_i heq; rw [hv] at heq; cases heq
-  · subst hk; rfl
-
-theorem go_bad {d : ByteArray} {j : Nat} (hj : j < d.size) (hv : d.validateUTF8At j = false)
-    (hj' : j ≤ d.size) : ByteArray.validateUTF8.go d j hj' = false := by
-  rw [ByteArray.validateUTF8.go]
-  simp only [hj, ↓reduceDIte]
-  split
-  · rfl
-  · rename_i heq; rw [hv] at heq; cases heq
-
-theorem go_end {d : ByteArray} {j : Nat} (hj : ¬ j < d.size) (hj' : j ≤ d.size) :
-    ByteArray.validateUTF8.go d j hj' = true := by
-  rw [ByteArray.validateUTF8.go]; simp only [hj, ↓reduceDIte]
 
 /-- `validateUTF8.go` skips a run of ASCII bytes. -/
 theorem go_ascii {d : ByteArray} : ∀ (n j : Nat) (hjn : j + n ≤ d.size),

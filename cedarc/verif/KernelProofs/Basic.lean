@@ -33,6 +33,15 @@ namespace KernelProofs
 export CommonProofs (bind_eq_ok push_eq_ok index_eq_ok add1_eq_ok ok_of_spec toU8 RStr toU8_inj
   usize_lt_len)
 
+theorem one_val : (1#usize : Usize).val = 1 := rfl
+theorem two_val : (2#usize : Usize).val = 2 := rfl
+
+theorem len_val {α : Type} (v : alloc.vec.Vec α) : (alloc.vec.Vec.len v).val = v.val.length := by
+  simp [alloc.vec.Vec.len]
+
+theorem usize_eq_iff (a b : Usize) : a = b ↔ a.val = b.val :=
+  ⟨fun h => h ▸ rfl, fun h => UScalar.eq_of_val_eq h⟩
+
 /-- The `Deref` of an `Rc` (`Kernel/FunsExternal.lean`) returns its argument. -/
 @[simp] theorem deref_bind {T β : Type} (A : Type) (x : alloc.rc.Rc T) (f : T → Result β) :
     (do let v ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref A x; f v) = f x := by

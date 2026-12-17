@@ -1733,10 +1733,6 @@ theorem find_dcolon_pieces {s : Slice Std.U8} {i p : Usize} {rest : List (List C
     rw [List.map_cons, List.cons.injEq] at hr
     exact ⟨x, rest', rfl, by simpa using hr.1.symm, hr.2⟩
 
-theorem foldl_seg_append (a b : List Nat) (acc : Nat) :
-    (a ++ b).foldl (fun a x => a * 2 ^ 16 + x) acc =
-      b.foldl (fun a x => a * 2 ^ 16 + x) (a.foldl (fun a x => a * 2 ^ 16 + x) acc) := List.foldl_append
-
 /-- The kernel's `parse_segs_v6` is `parseSegsV6` (`IPAddr.lean:204`) on the value. -/
 theorem parse_segs_v6_rel {s : Slice Std.U8} {cs : List Char} (hs : bs s = enc cs)
     {o : Option Std.U128} (h : cedar_common_kernel.ext.ipaddr.parse_segs_v6 s = ok o) :

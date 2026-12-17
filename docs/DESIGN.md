@@ -768,6 +768,11 @@ The other top-level theorems:
   `compileArtifact` can still fail on the limits of the format ([`BYTECODE_DESIGN.md`](BYTECODE_DESIGN.md) §4.5).
 - `atype_agrees`, `mergedIn_typechecks` (`CedarcSpec/Thm/MergedTyping.lean`):
   the merged typing computes Cedar's `typeOf` in every environment.
+- `atype_congr`, `atypeC_eq`, `mergedInC_eq` (`CedarcSpec/Thm/MergedTyping/Classes.lean`): the typing of
+  a node depends on the environment only through the request-type fields its variables name, and the
+  typing pass, which types one environment per class of environments, is `mergedIn` over all the
+  environments ([`COMPILER_DESIGN.md`](COMPILER_DESIGN.md) §3). `atype_all_c_rel`, `merged_in_all_c_rel`
+  and `type_policies_rel` (`cedarc/verif/KernelProofs`) relate the Rust kernel's class walk to it.
 - `full_size`, `decision_size`, `environments_le` (`CedarcSpec/Thm/Size.lean`):
   worst-case bounds on the number of instructions, at most linear in the size
   of the policies times the number `E` of request environments, with `E` at
@@ -1512,7 +1517,7 @@ only if a named size limit is exceeded.
 - `compileArtifactH` in the kernel of `cedarc`: the functions named in §3 are proved total one by
   one. Not covered: `encode_metadata`, `encode_set_body`, `encode_policy_set`, `with_section`,
   `links_digest_input`; `compile_artifact_h_1` and `_2`; the link-type and template functions
-  (`link_types_entries_with`, `template_infos`, `slot_candidates`, `fresh_eid`, `valid_uids`,
+  (`link_types_entries_with`, `template_infos_live`, `slot_candidates`, `fresh_eid`, `valid_uids`,
   `candidate_envs`) and the typing pass they call (`check_entities`, `type_in`, `root_types`);
   the expression compiler (`compile_expr_acc`) and the assembler recursion (`asm_*`);
   `steps.rs`, the tree functions, `normalize`, `restrict`, `simplify`, `structure`, `walk`,

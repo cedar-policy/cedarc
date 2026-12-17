@@ -46,6 +46,8 @@ open Cedar.Data
 
 namespace KernelProofs
 
+export CommonProofs (le64)
+
 /-- `(∃ j', j1 ≤ j' ∧ …) ↔ (∃ j', j ≤ j' ∧ …)` for `j1 = j + 1`, the case `j' = j` by
     `simp_all`. -/
 local macro "from_succ_iff" : tactic => `(tactic| (
@@ -57,11 +59,6 @@ local macro "from_succ_iff" : tactic => `(tactic| (
     · exact ⟨j', by omega, h2, h3⟩))
 
 /-! ### The ordered value relation -/
-
-/-- The eight little-endian bytes of `w` (`pushU64`). -/
-def le64 (w : UInt64) : List UInt8 :=
-  [w.toUInt8, (w >>> 8).toUInt8, (w >>> 16).toUInt8, (w >>> 24).toUInt8,
-   (w >>> 32).toUInt8, (w >>> 40).toUInt8, (w >>> 48).toUInt8, (w >>> 56).toUInt8]
 
 /-- The 18 payload bytes of an IP address: `[is_v6 as 0/1][prefix][u64 hi][u64 lo]`. -/
 def ipBytes (ip : IPAddr) : List UInt8 :=

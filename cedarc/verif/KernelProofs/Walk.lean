@@ -66,15 +66,6 @@ def kidE : Nat → Expr → Expr
   | 1 => kid1E
   | _ => kid2E
 
-theorem kid_rel {k : Std.U8} {n : Nat} (hk : k = 0#u8 ∧ n = 0 ∨ k = 1#u8 ∧ n = 1 ∨ k = 2#u8 ∧ n = 2)
-    {y : cedarc_kernel.types.Expr} {y' : Expr} (hy : RExpr y y') {z} (h : cedarc_kernel.walk.kid k y = ok z) :
-    RExpr z (kidE n y') := by
-  unfold cedarc_kernel.walk.kid at h
-  rcases hk with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-    cases y <;> cases y' <;> simp only [RExpr] at hy <;> (try dsimp only at h) <;> (try simp only [deref_bind] at h) <;>
-    (try simp (config := { decide := true }) only [↓reduceIte] at h) <;>
-    rw [clone_expr_ok _ _ h] <;> simp_all [kidE, kid0E, kid1E, kid2E, RExpr]
-
 theorem kid_ref_rel {k : Std.U8} {n : Nat} (hk : k = 0#u8 ∧ n = 0 ∨ k = 1#u8 ∧ n = 1 ∨ k = 2#u8 ∧ n = 2)
     {y : cedarc_kernel.types.Expr} {y' : Expr} (hy : RExpr y y') {z} (h : cedarc_kernel.walk.kid_ref k y = ok z) :
     RExpr z (kidE n y') := by
@@ -83,6 +74,14 @@ theorem kid_ref_rel {k : Std.U8} {n : Nat} (hk : k = 0#u8 ∧ n = 0 ∨ k = 1#u8
     cases y <;> cases y' <;> simp only [RExpr] at hy <;> (try dsimp only at h) <;> (try simp only [deref_bind] at h) <;>
     (try simp (config := { decide := true }) only [↓reduceIte] at h) <;>
     (try simp only [alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref, Result.ok.injEq] at h) <;> subst h <;> simp_all [kidE, kid0E, kid1E, kid2E, RExpr]
+
+theorem kid_rel {k : Std.U8} {n : Nat} (hk : k = 0#u8 ∧ n = 0 ∨ k = 1#u8 ∧ n = 1 ∨ k = 2#u8 ∧ n = 2)
+    {y : cedarc_kernel.types.Expr} {y' : Expr} (hy : RExpr y y') {z} (h : cedarc_kernel.walk.kid k y = ok z) :
+    RExpr z (kidE n y') := by
+  unfold cedarc_kernel.walk.kid at h
+  obtain ⟨e, he, h⟩ := bind_eq_ok h
+  rw [clone_expr_ok _ _ h]
+  exact kid_ref_rel hk hy he
 
 /-- `downE (kidE k) sts'`. -/
 theorem down_rel {k : Std.U8} {n : Nat} (hk : k = 0#u8 ∧ n = 0 ∨ k = 1#u8 ∧ n = 1 ∨ k = 2#u8 ∧ n = 2)
@@ -472,7 +471,7 @@ theorem and_outs_rel {envs sts sts'} (hs : RSts envs sts sts')
   have l2 := h2.length_eq
   refine imap_loop_st sts.val.length _ (by simp [hls, hl1, hl2]) ROut
     (fun j s => RFrom j s.1 rs1 ∧ RFrom j s.2 rs2)
-    (fun s => cedarc_kernel.walk.and_outs_loop sts s.1 s.2) ?_ (rs1, rs2) r ⟨RFrom.refl _, RFrom.refl _⟩ h
+    (fun s => cedarc_kernel.walk.and_outs_loop sts s.1 s.2) ?_ (rs1, rs2) r ⟨RFrom.refl _, RFrom.refl _⟩ (show cedarc_kernel.walk.and_outs_loop sts rs1 rs2 (alloc.vec.Vec.new _) 0#usize = ok r from h)
   rintro ⟨a1, a2⟩ out i r ⟨f1, f2⟩ h
   dsimp only at h
   rw [cedarc_kernel.walk.and_outs_loop.eq_1] at h
@@ -510,7 +509,7 @@ theorem ite_outs_rel {envs sts sts'} (hs : RSts envs sts sts')
   have l3 := h3.length_eq
   refine imap_loop_st sts.val.length _ (by simp [hls, hl1, hl2, hl3]) ROut
     (fun j s => RFrom j s.1 rs1 ∧ RFrom j s.2.1 rs2 ∧ RFrom j s.2.2 rs3)
-    (fun s => cedarc_kernel.walk.ite_outs_loop sts s.1 s.2.1 s.2.2) ?_ (rs1, rs2, rs3) r ⟨RFrom.refl _, RFrom.refl _, RFrom.refl _⟩ h
+    (fun s => cedarc_kernel.walk.ite_outs_loop sts s.1 s.2.1 s.2.2) ?_ (rs1, rs2, rs3) r ⟨RFrom.refl _, RFrom.refl _, RFrom.refl _⟩ (show cedarc_kernel.walk.ite_outs_loop sts rs1 rs2 rs3 (alloc.vec.Vec.new _) 0#usize = ok r from h)
   rintro ⟨a1, a2, a3⟩ out i r ⟨f1, f2, f3⟩ h
   dsimp only at h
   rw [cedarc_kernel.walk.ite_outs_loop.eq_1] at h
@@ -757,7 +756,7 @@ theorem or_outs_rel {envs sts sts'} (hs : RSts envs sts sts')
   have l2 := h2.length_eq
   refine imap_loop_st sts.val.length _ (by simp [hls, hl1, hl2]) ROut
     (fun j s => RFrom j s.1 rs1 ∧ RFrom j s.2 rs2)
-    (fun s => cedarc_kernel.walk.or_outs_loop sts s.1 s.2) ?_ (rs1, rs2) r ⟨RFrom.refl _, RFrom.refl _⟩ h
+    (fun s => cedarc_kernel.walk.or_outs_loop sts s.1 s.2) ?_ (rs1, rs2) r ⟨RFrom.refl _, RFrom.refl _⟩ (show cedarc_kernel.walk.or_outs_loop sts rs1 rs2 (alloc.vec.Vec.new _) 0#usize = ok r from h)
   rintro ⟨a1, a2⟩ out i r ⟨f1, f2⟩ h
   dsimp only at h
   rw [cedarc_kernel.walk.or_outs_loop.eq_1] at h
@@ -824,7 +823,7 @@ theorem binary_outs_rel (op : cedarc_kernel.types.BinaryOp) {envs sts sts'} (hs 
   have l2 := h2.length_eq
   refine imap_loop_st sts.val.length _ (by simp [hls, hl1, hl2]) ROut
     (fun j s => RFrom j s.1 rs1 ∧ RFrom j s.2 rs2)
-    (fun s => cedarc_kernel.walk.binary_outs_loop op envs sts s.1 s.2) ?_ (rs1, rs2) r ⟨RFrom.refl _, RFrom.refl _⟩ h
+    (fun s => cedarc_kernel.walk.binary_outs_loop op envs sts s.1 s.2) ?_ (rs1, rs2) r ⟨RFrom.refl _, RFrom.refl _⟩ (show cedarc_kernel.walk.binary_outs_loop op envs sts rs1 rs2 (alloc.vec.Vec.new _) 0#usize = ok r from h)
   rintro ⟨a1, a2⟩ out i r ⟨f1, f2⟩ h
   dsimp only at h
   rw [cedarc_kernel.walk.binary_outs_loop.eq_1] at h

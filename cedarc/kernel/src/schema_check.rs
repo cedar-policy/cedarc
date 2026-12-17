@@ -332,25 +332,6 @@ pub fn node_below(i: usize, n: &Node) -> bool {
     }
 }
 
-/// The last index of `n` in `ns`: what `t.idx[n]?` holds in `intern`, and what `lookup`
-/// answers (checked in `kernel/tests/schema_check.rs`).
-#[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn last_index_of(ns: &Vec<Node>, n: &Node) -> Option<usize> {
-    let mut r = None;
-    let mut i = 0;
-    #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant i <= ns.len(),
-        decreases ns.len() - i
-    ))]
-    while i < ns.len() {
-        if node_eq(&ns[i], n) {
-            r = Some(i);
-        }
-        i += 1;
-    }
-    r
-}
-
 /// `intern` (`SchemaCheck.lean:133`). `lookup` answers the last index of `n` in `t.nodes`,
 /// where the node is `n`, so the check `t.nodes[j]? == some n` of Lean always holds here and
 /// is left out.

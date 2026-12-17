@@ -44,12 +44,6 @@ theorem map_leaves_ok_n : ∀ (n : Nat) (t : cedarc_kernel.tree.Tree), trsz t < 
   unfold cedarc_kernel.schedule.map_leaves at h
   simp only [Result.ok.injEq] at h; exact h.symm
 
-/-- `map_leaves` refines `mapLeaves scheduleLeaf`. -/
-theorem map_leaves_rel {t t'} (ht : RTree t t') {r} (h : cedarc_kernel.schedule.map_leaves t = ok r) :
-    RTree r (mapLeaves scheduleLeaf t') := by
-  rw [map_leaves_ok_n (trsz t + 1) t (by omega) r h, mapLeaves_id scheduleLeaf (fun _ _ => rfl) t']
-  exact ht
-
 /-- `schedule` refines `schedule`. -/
 theorem schedule_rel {t t'} (ht : RTree t t') {r} (h : cedarc_kernel.schedule.schedule t = ok r) :
     RTree r (schedule t') := by

@@ -39,6 +39,7 @@
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 use cedar_policy_core::ast;
 use cedar_policy_core::validator::types as vt;
@@ -56,11 +57,12 @@ fn bytes(s: &str) -> Vec<u8> {
 
 pub fn internal_name(n: &ast::InternalName) -> Name {
     Name {
-        id: bytes(n.basename().as_ref()),
-        path: n
-            .namespace_components()
-            .map(|c| bytes(c.as_ref()))
-            .collect(),
+        id: Rc::new(bytes(n.basename().as_ref())),
+        path: Rc::new(
+            n.namespace_components()
+                .map(|c| bytes(c.as_ref()))
+                .collect(),
+        ),
     }
 }
 
@@ -71,7 +73,7 @@ pub fn entity_type(t: &ast::EntityType) -> Name {
 pub fn uid(u: &ast::EntityUID) -> Uid {
     Uid {
         ty: entity_type(u.entity_type()),
-        eid: bytes(u.eid().as_ref()),
+        eid: Rc::new(bytes(u.eid().as_ref())),
     }
 }
 
@@ -159,18 +161,18 @@ pub fn schema(s: &ValidatorSchema) -> Result<Schema, ConvErr> {
     for e in s.entity_types() {
         let n = entity_type(e.name());
         desc.insert(
-            (n.id, n.path),
+            (n.id.to_vec(), n.path.to_vec()),
             e.descendants.iter().map(entity_type).collect(),
         );
     }
     let mut anc: BTreeMap<NameKey, Vec<Name>> = BTreeMap::new();
     for ((id, path), ds) in &desc {
         for d in ds {
-            anc.entry((d.id.clone(), d.path.clone()))
+            anc.entry((d.id.to_vec(), d.path.to_vec()))
                 .or_default()
                 .push(Name {
-                    id: id.clone(),
-                    path: path.clone(),
+                    id: Rc::new(id.clone()),
+                    path: Rc::new(path.clone()),
                 });
         }
     }
@@ -178,7 +180,7 @@ pub fn schema(s: &ValidatorSchema) -> Result<Schema, ConvErr> {
     for e in s.entity_types() {
         let ty = entity_type(e.name());
         let ancestors = name_set(
-            anc.remove(&(ty.id.clone(), ty.path.clone()))
+            anc.remove(&(ty.id.to_vec(), ty.path.to_vec()))
                 .unwrap_or_default(),
         );
         let entry = match &e.kind {
@@ -215,10 +217,10 @@ pub fn schema(s: &ValidatorSchema) -> Result<Schema, ConvErr> {
             if ds.iter().any(|d| uid_cmp(d, &me) == Ordering::Equal) {
                 ancestors.push(Uid {
                     ty: Name {
-                        id: b.ty.id.clone(),
-                        path: b.ty.path.clone(),
+                        id: Rc::clone(&b.ty.id),
+                        path: Rc::clone(&b.ty.path),
                     },
-                    eid: b.eid.clone(),
+                    eid: Rc::clone(&b.eid),
                 });
             }
         }
@@ -258,7 +260,7 @@ fn prim(l: &ast::Literal) -> Prim {
     match l {
         ast::Literal::Bool(b) => Prim::Bool(*b),
         ast::Literal::Long(i) => Prim::Int(*i),
-        ast::Literal::String(s) => Prim::Str(bytes(s)),
+        ast::Literal::String(s) => Prim::Str(Rc::new(bytes(s))),
         ast::Literal::EntityUID(u) => Prim::Uid(uid(u)),
     }
 }

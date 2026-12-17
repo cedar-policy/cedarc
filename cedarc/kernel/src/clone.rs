@@ -17,7 +17,6 @@
 //! Clones of the kernel types, element by element (no derives).
 
 use crate::bytecode::*;
-use crate::ext::ipaddr::*;
 use crate::types::*;
 use alloc::boxed::Box;
 use alloc::rc::Rc;
@@ -49,15 +48,15 @@ pub fn clone_path(a: &Vec<Vec<u8>>) -> Vec<Vec<u8>> {
 
 pub fn clone_name(n: &Name) -> Name {
     Name {
-        id: clone_bytes(&n.id),
-        path: clone_path(&n.path),
+        id: Rc::clone(&n.id),
+        path: Rc::clone(&n.path),
     }
 }
 
 pub fn clone_uid(u: &Uid) -> Uid {
     Uid {
         ty: clone_name(&u.ty),
-        eid: clone_bytes(&u.eid),
+        eid: Rc::clone(&u.eid),
     }
 }
 
@@ -65,7 +64,7 @@ pub fn clone_prim(p: &Prim) -> Prim {
     match p {
         Prim::Bool(b) => Prim::Bool(*b),
         Prim::Int(i) => Prim::Int(*i),
-        Prim::Str(s) => Prim::Str(clone_bytes(s)),
+        Prim::Str(s) => Prim::Str(Rc::clone(s)),
         Prim::Uid(u) => Prim::Uid(clone_uid(u)),
     }
 }
@@ -441,15 +440,6 @@ pub fn clone_acts(acts: &Vec<ActsEntry>) -> Vec<ActsEntry> {
     out
 }
 
-pub fn clone_request_type(r: &RequestType) -> RequestType {
-    RequestType {
-        principal: clone_name(&r.principal),
-        action: clone_uid(&r.action),
-        resource: clone_name(&r.resource),
-        context: Rc::clone(&r.context),
-    }
-}
-
 pub fn clone_env(env: &Env) -> Env {
     Env {
         ets: Rc::clone(&env.ets),
@@ -506,49 +496,6 @@ pub fn clone_error(e: &Error) -> Error {
         Error::ArithBoundsError => Error::ArithBoundsError,
         Error::ExtensionError => Error::ExtensionError,
     }
-}
-
-pub fn clone_opt_u8(p: &Option<u8>) -> Option<u8> {
-    match p {
-        None => None,
-        Some(x) => Some(*x),
-    }
-}
-
-pub fn clone_ip_net(n: &IpNet) -> IpNet {
-    match n {
-        IpNet::V4(c) => IpNet::V4(Cidr4 {
-            addr: c.addr,
-            pre: clone_opt_u8(&c.pre),
-        }),
-        IpNet::V6(c) => IpNet::V6(Cidr6 {
-            addr: c.addr,
-            pre: clone_opt_u8(&c.pre),
-        }),
-    }
-}
-
-pub fn clone_lit(l: &Lit) -> Lit {
-    match l {
-        Lit::Str(s) => Lit::Str(clone_bytes(s)),
-        Lit::Uid(u) => Lit::Uid(clone_uid(u)),
-        Lit::Ip(n) => Lit::Ip(clone_ip_net(n)),
-    }
-}
-
-#[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn clone_lits(a: &Vec<Lit>) -> Vec<Lit> {
-    let mut out = Vec::new();
-    let mut i = 0;
-    #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant i <= a.len(),
-        decreases a.len() - i
-    ))]
-    while i < a.len() {
-        out.push(clone_lit(&a[i]));
-        i += 1;
-    }
-    out
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec)]
@@ -613,21 +560,6 @@ pub fn clone_instr(x: &Instr) -> Instr {
         Instr::Pick(d) => Instr::Pick(*d),
         Instr::Halt => Instr::Halt,
     }
-}
-
-#[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn clone_instrs(a: &Vec<Instr>) -> Vec<Instr> {
-    let mut out = Vec::new();
-    let mut i = 0;
-    #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant i <= a.len(),
-        decreases a.len() - i
-    ))]
-    while i < a.len() {
-        out.push(clone_instr(&a[i]));
-        i += 1;
-    }
-    out
 }
 
 pub fn clone_scope(s: &Scope) -> Scope {

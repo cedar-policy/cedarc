@@ -134,14 +134,6 @@ def RAttrExprs : List (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Expr) → Lis
   | _, _ => False
 end
 
-/-- The constructors the walk types so far: `lit`, `var`, `ite`, `and`, `getAttr`. -/
-def Frag : Expr → Prop
-  | .lit _ | .var _ => True
-  | .ite a b c => Frag a ∧ Frag b ∧ Frag c
-  | .and a b => Frag a ∧ Frag b
-  | .getAttr a _ => Frag a
-  | _ => False
-
 def absBT : cedarc_kernel.types.BoolType → BoolType
   | .AnyBool => .anyBool
   | .TT => .tt

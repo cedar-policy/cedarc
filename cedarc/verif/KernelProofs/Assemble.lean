@@ -25,7 +25,7 @@ import CedarcSpec.Exec.Assemble
 Refinement of `kernel/src/assemble.rs` against `CedarcSpec/Exec/Assemble.lean`: the sort key of
 a `jmpAct` entry (`uid_key`, `le64`, `words64`, `key_view`, `nats_le` against `uidKey`, `le64`,
 `words64`, `keyView`, `natsLe`), the table of a `jmpAct` (`canon_tbl` against `canonTbl`, through
-`merge_sort_rel`), and `asm_x_acc`, `asm_head_acc`, `asm_x`, `asm`, `assemble` against `asmX`,
+`merge_sort_rel`), and `asm_x_acc`, `asm_head_acc`, `asm`, `assemble` against `asmX`,
 `asm`, `assemble`.
 
 A key view is related by the values of its `u64`s (the Lean view is a `List Nat`); a table
@@ -40,8 +40,8 @@ function per case), from the index `off + out.len()`; a forward jump is pushed a
 and set (`set_instr`) once its target is known. `asm_x_acc` is proved by induction on the Rust
 `Code`, with the invariant that the result is `out` followed by the code of `asmX` from that
 index (`XA`); `asm_head_acc` (`asmX` on `b + headLen c`, then `withHead`) is `asm_x_acc` after a
-placeholder for the `jmpAct` of a `uidIn`, and each case uses it on the children. `asm_x` and
-`asm` are the `_acc` functions from an empty `out`.
+placeholder for the `jmpAct` of a `uidIn`, and each case uses it on the children. `asm`
+is `asm_head_acc` from an empty `out`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -461,7 +461,7 @@ theorem first_entries_rel {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {lit
 theorem uid_key_rel {u : cedarc_kernel.types.Uid} {u' : EntityUID} (hu : RUid u u') {r}
     (h : cedarc_kernel.assemble.uid_key u = ok r) : r.val.map toU8 = uidKey u' := by
   unfold cedarc_kernel.assemble.uid_key at h
-  simp only [lift, Std.bind_ok] at h
+  simp only [lift, Std.bind_ok, deref_bind] at h
   obtain ⟨tb, htb, h⟩ := bind_eq_ok h
   obtain ⟨b, hb, h⟩ := bind_eq_ok h
   obtain ⟨b1, hb1, h⟩ := bind_eq_ok h
@@ -668,11 +668,6 @@ theorem canon_tbl_rel {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {lits' :
 
 /-! ### Heads -/
 
-theorem head_len_rel {c : cedarc_kernel.ir.Code} {c' : Code} (hc : RCode c c') {n}
-    (h : cedarc_kernel.assemble.head_len c = ok n) : n.val = headLen c' := by
-  cases c <;> cases c' <;> simp only [RCode] at hc <;>
-    simp only [cedarc_kernel.assemble.head_len, Result.ok.injEq] at h <;> subst h <;> rfl
-
 theorem head_var_is_rel {e : cedarc_kernel.ir.Code} {e' : Code} (he : RCode e e')
     (v : cedarc_kernel.types.Var) {b} (h : cedarc_kernel.assemble.head_var_is e v = ok b) :
     b = (headVar e' == some (absVar v)) := by
@@ -682,25 +677,6 @@ theorem head_var_is_rel {e : cedarc_kernel.ir.Code} {e' : Code} (he : RCode e e'
   rename_i w _ _ _ w' _ _ _
   rw [var_eq_ok _ _ h, ← he.1]
   simp [headVar, beq_eq_decide]
-
-theorem with_head_rel {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {lits' : Array Cedarx.Lit}
-    (hl : RLits lits lits') {c : cedarc_kernel.ir.Code} {c' : Code} (hc : RCode c c')
-    {tbl : alloc.vec.Vec (Usize × Usize)} {tbl' : List (Nat × Nat)}
-    (ht : List.Forall₂ RNatPair tbl.val tbl') (d : Usize)
-    {body : alloc.vec.Vec cedarc_kernel.bytecode.Instr} {body' : List Cedarx.Instr}
-    (hb : List.Forall₂ RInstr body.val body') {r}
-    (h : cedarc_kernel.assemble.with_head lits c tbl d body = ok r) :
-    List.Forall₂ RInstr r.val (withHead lits' c' tbl' d.val body') := by
-  cases c <;> cases c' <;> simp only [RCode] at hc <;>
-    simp only [cedarc_kernel.assemble.with_head] at h
-  all_goals try (simp only [Result.ok.injEq] at h; subst h; exact hb)
-  obtain ⟨v1, hv1, h1⟩ := bind_eq_ok h
-  obtain ⟨v2, hv2, h2⟩ := bind_eq_ok h1
-  obtain ⟨out, ho, h3⟩ := bind_eq_ok h2
-  rw [clone_var_ok _ _ hv1] at ho
-  rw [push_instrs_ok h3, push_instr_ok ho]
-  simp only [withHead, alloc.vec.Vec.new]
-  exact List.Forall₂.cons ⟨hc.1, canon_tbl_rel hl ht hv2, rfl⟩ hb
 
 theorem tbl_of_rel {ur : alloc.vec.Vec Usize} (b : Usize) {et : alloc.vec.Vec (Usize × Usize)}
     {et' : List (Nat × Nat)} (het : List.Forall₂ RNatPair et.val et') {r}
@@ -802,13 +778,6 @@ theorem intern_uids_rel {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {lits'
 
 /-! ### `asmX` -/
 
-/-- A result of `asmX`: the literal table, the table and default of the head, the body. -/
-def RAsm (p : alloc.vec.Vec cedarc_kernel.bytecode.Lit × alloc.vec.Vec (Usize × Usize) × Usize ×
-      alloc.vec.Vec cedarc_kernel.bytecode.Instr)
-    (q : Array Cedarx.Lit × List (Nat × Nat) × Nat × List Cedarx.Instr) : Prop :=
-  RLits p.1 q.1 ∧ List.Forall₂ RNatPair p.2.1.val q.2.1 ∧ p.2.2.1.val = q.2.2.1 ∧
-    List.Forall₂ RInstr p.2.2.2.val q.2.2.2
-
 /-- A result of an `_acc` function of the assembler: `asmX lits' base c'`, with the body
     appended to `out`. -/
 def XA (c' : Code) (lits' : Array Cedarx.Lit) (base : Nat)
@@ -835,9 +804,6 @@ theorem okOk_inj {α ε : Type} {a b : α}
     (h : (ok (core.result.Result.Ok a) : Aeneas.Std.Result (core.result.Result α ε)) = ok (.Ok b)) :
     a = b := by
   simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h; exact h
-
-theorem two_val : (2#usize : Usize).val = 2 := rfl
-theorem three_val : (3#usize : Usize).val = 3 := rfl
 
 /-- `asm_head_acc` is `asm_x_acc`, after a placeholder for the head of a `uidIn` that is set
     to its `jmpAct` at the end. -/
@@ -1314,6 +1280,7 @@ theorem asm_x_acc_all (c : cedarc_kernel.ir.Code) : PXA c := by
     swap; · simp at h0
     zs h0
     rw [len_val] at hb
+    simp only [deref_bind] at h0
     obtain ⟨r1, hr1, h1⟩ := bind_eq_ok h0
     cases r1 with
     | Err _ => simp at h1
@@ -1455,6 +1422,7 @@ theorem asm_x_acc_all (c : cedarc_kernel.ir.Code) : PXA c := by
     swap; · simp at h0
     zs h0
     rw [len_val] at hb
+    simp only [deref_bind] at h0
     exact asm_guard_acc_rel (head_acc_rel t iht) hc.1 hc.2 hl hb h0
   | Halt =>
     intro c' lits lits' off out r hc hl h
@@ -1479,33 +1447,6 @@ theorem asm_x_acc_all (c : cedarc_kernel.ir.Code) : PXA c := by
     have := okOk_inj h0; subst this
     unfold XA; rw [asmX]
     exact ⟨_, rfl, hl, List.Forall₂.nil, hb, [], by simp, List.Forall₂.nil⟩
-
-/-- `asm_x_acc` appends `asmX` (`Assemble.lean:157`) from `off + out.len()` to `out`. -/
-theorem asm_x_acc_rel {c : cedarc_kernel.ir.Code} {c' : Code} (hc : RCode c c')
-    {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {lits' : Array Cedarx.Lit} (hl : RLits lits lits')
-    (off : Usize) (out : alloc.vec.Vec cedarc_kernel.bytecode.Instr) {r}
-    (h : cedarc_kernel.assemble.asm_x_acc lits off c out = ok (.Ok r)) :
-    XA c' lits' (off.val + out.val.length) out r :=
-  asm_x_acc_all c c' lits lits' off out r hc hl h
-
-/-- `asm_head_acc` appends `asmX` from `off + out.len() + headLen c` with its head. -/
-theorem asm_head_acc_rel {c : cedarc_kernel.ir.Code} {c' : Code} (hc : RCode c c')
-    {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {lits' : Array Cedarx.Lit} (hl : RLits lits lits')
-    (off : Usize) (out : alloc.vec.Vec cedarc_kernel.bytecode.Instr) {r}
-    (h : cedarc_kernel.assemble.asm_head_acc lits off c out = ok (.Ok r)) :
-    ∃ q, asmX lits' (off.val + out.val.length + headLen c') c' = .ok q ∧ RLits r.1 q.1 ∧
-      ∃ L, r.2.val = out.val ++ L ∧ List.Forall₂ RInstr L (withHead q.1 c' q.2.1 q.2.2.1 q.2.2.2) :=
-  head_acc_rel c (asm_x_acc_all c) c' lits lits' off out r hc hl h
-
-/-- `asm_x` is `asmX` (`Assemble.lean:157`): the literal table, the table and default of the
-    head, and the body. -/
-theorem asm_x_rel {c : cedarc_kernel.ir.Code} {c' : Code} (hc : RCode c c')
-    {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {lits' : Array Cedarx.Lit} (hl : RLits lits lits')
-    (b : Usize) {r} (h : cedarc_kernel.assemble.asm_x lits b c = ok (.Ok r)) :
-    ∃ q, asmX lits' b.val c' = .ok q ∧ RAsm r q := by
-  unfold cedarc_kernel.assemble.asm_x at h
-  obtain ⟨q, hq, h1, h2, h3, L, hL, hLq⟩ := asm_x_acc_all c c' lits lits' b _ r hc hl h
-  exact ⟨q, hq, h1, h2, h3, by rw [hL]; exact hLq⟩
 
 /-- `asm` is `asm` (`Assemble.lean:217`). -/
 theorem asm_rel {c : cedarc_kernel.ir.Code} {c' : Code} (hc : RCode c c')

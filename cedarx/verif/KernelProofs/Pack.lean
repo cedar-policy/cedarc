@@ -1955,38 +1955,6 @@ theorem pack_value_in_ok (hplat : System.Platform.numBits = 64) :
       exact CanonicalFields_iff.mp hc.2
     exact pack_record_in_ok hplat hl hk (fun i h1 h2 => ih i h1 h2 (hcf _ (List.getElem_mem h2))) hs h
 
-/-- `pack_record_in` on fields related to the canonical record `kvs`. -/
-theorem pack_record_in_spec (hplat : System.Platform.numBits = 64) {kvs : List (Attr × Value)}
-    {fs : alloc.vec.Vec (alloc.vec.Vec Std.U8 × pack.PValue)} (hr : RR kvs fs)
-    (hc : Canonical (.record (.mk kvs)))
-    {buf buf' : alloc.vec.Vec Std.U8} {seg depth a : Std.U32} {st st' : alloc.vec.Vec Std.U32}
-    (hs : seg.val < 4) (h : pack.pack_record_in buf seg fs depth st = ok (.Ok a, buf', st')) :
-    st' = st ∧ Packed seg buf buf' (.record (.mk kvs)) a := by
-  have hv := pack_value_in_ok hplat (VR.record_iff.mpr hr) hc
-  refine hv buf seg depth st a buf' st' hs ?_
-  rw [pack.pack_value_in]; exact h
-
-/-- `pack_set_in` on elements related to the canonical set `vs`. -/
-theorem pack_set_in_spec (hplat : System.Platform.numBits = 64) {vs : List Value}
-    {es : alloc.vec.Vec pack.PValue} (hr : VR (.set (.mk vs)) (.Set es))
-    (hc : Canonical (.set (.mk vs)))
-    {buf buf' : alloc.vec.Vec Std.U8} {seg depth a : Std.U32} {st st' : alloc.vec.Vec Std.U32}
-    (hs : seg.val < 4) (h : pack.pack_set_in buf seg es depth st = ok (.Ok a, buf', st')) :
-    st' = st ∧ Packed seg buf buf' (.set (.mk vs)) a := by
-  have hv := pack_value_in_ok hplat hr hc
-  refine hv buf seg depth st a buf' st' hs ?_
-  rw [pack.pack_value_in]; exact h
-
-/-- `pack_value` (a fresh field stack). -/
-theorem pack_value_spec (hplat : System.Platform.numBits = 64) {v : Value} {pv : pack.PValue}
-    (hr : VR v pv) (hc : Canonical v) {buf buf' : alloc.vec.Vec Std.U8} {seg depth a : Std.U32}
-    (hs : seg.val < 4) (h : pack.pack_value buf seg pv depth = ok (.Ok a, buf')) :
-    Packed seg buf buf' v a := by
-  unfold pack.pack_value at h
-  obtain ⟨⟨r, buf1, st1⟩, h1, h⟩ := bind_eq_ok.mp h
-  obtain ⟨rfl, rfl⟩ : r = .Ok a ∧ buf1 = buf' := by simpa using h
-  exact (pack_value_in_ok hplat hr hc _ _ _ _ _ _ _ hs h1).2
-
 /-- `pack_uid` (the request's principal, action and resource). -/
 theorem pack_uid_spec (hplat : System.Platform.numBits = 64) {u : EntityUID}
     {ty eid buf buf' : alloc.vec.Vec Std.U8} (ht : ty.val.map toU8 = utf8 (encName u.ty))

@@ -536,8 +536,6 @@ theorem pip_complete (b : Slice Std.U8) (x y : Std.Usize) (hxy : x.val ≤ y.val
     exact ⟨v6, pre, hi, lo, h1⟩
   · simp at h
 
-theorem eq_u8_of_val {f : Std.U8} {c : Std.U8} (h : f.val = c.val) : f = c := UScalar.eq_of_val_eq h
-
 theorem app_end_complete (b : Slice Std.U8) (s e : Std.Usize) (depth : Std.U32) (f : Std.U8)
     (nargs : Std.Usize) (a1 a2 : proto.Arg) (p : Std.Usize) (ma1 ma2 : MArg) (hp : ¬ p < e)
     (hr1 : ma1.rel a1) (hr2 : ma2.rel a2) (hw1 : ma1.wf b) (hw2 : ma2.wf b) {v : EVal}

@@ -66,11 +66,6 @@ theorem compileListL_noJA :
     · exact (hx x (by simp) _ _ _ _ _ h₁ i hi)
     · exact compileListL_noJA (fun y hy => hx y (by simp [hy])) h₂ i hi
 
-theorem extOps_noJA {lits : Array Lit} {xfn : ExtFun} {n : Nat} {ops : List Instr}
-    (h : Cedarc.Compiler.extOps xfn n = some ops) : ∀ i ∈ ops, NoJA i := by
-  cases xfn <;> simp only [Cedarc.Compiler.extOps, Option.some.injEq, reduceCtorEq] at h <;> subst h <;>
-    simp [NoJA]
-
 section
 open Cedar.Validation
 

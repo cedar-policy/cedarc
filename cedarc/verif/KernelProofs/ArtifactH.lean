@@ -19,8 +19,8 @@ import KernelProofs.WireLinks
 /-!
 # What `cedarc` writes
 
-Refinement of `enc_names`, `enc_sigs`, `link_types_entries`, `link_types_entries_with`,
-`link_types_section`, `link_types_section_with`, `append_sections`, `compile_artifact_h_1` and `compile_artifact_h_2`
+Refinement of `enc_names`, `enc_sigs`, `link_types_entries_with`,
+`link_types_section_with`, `append_sections`, `compile_artifact_h_1` and `compile_artifact_h_2`
 (`kernel/src/authorizer.rs`) against `CedarcSpec/Exec/Authorizer.lean:272-289`
 (`linkTypesSection`, `compileArtifactH`).
 
@@ -160,16 +160,6 @@ theorem link_types_entries_with_rel
   rw [show ts.val.length = L.length by omega] at hq
   exact map_loop_forall₂ (by simpa using hq) (fun j hj y hy => by obtain ⟨_, hy⟩ := hy; exact hy)
 
-theorem link_types_entries_rel
-    {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.tinput.Template)}
-    {ts' : List (TemplateID × Template)} (ht : RTemplates ts ts')
-    {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
-    (h : cedarc_kernel.authorizer.link_types_entries ts s = ok r) :
-    List.Forall₂ RLTEntry r.val (linkTypesEntries ts' s') := by
-  unfold cedarc_kernel.authorizer.link_types_entries at h
-  obtain ⟨v, hv, h1⟩ := bind_eq_ok h
-  exact link_types_entries_with_rel ht hs (template_infos_rel ht hs hv) h1
-
 /-- `link_types_section_with` on the `templateInfo` of each template is `linkTypesSection`. -/
 theorem link_types_section_with_rel {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput}
     (hi : RTInput inp inp') {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
@@ -214,15 +204,6 @@ theorem link_types_section_with_rel {inp : cedarc_kernel.tinput.TInput} {inp' : 
     simp only [alloc.vec.Vec.new]
     exact List.Forall₂.cons ⟨by simp [cedarc_kernel.wire.SECTION_LINK_TYPES, Wire.sectionLinkTypes],
       e⟩ List.Forall₂.nil
-
-/-- `link_types_section` is `linkTypesSection` (`Authorizer.lean:272`). -/
-theorem link_types_section_rel {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput}
-    (hi : RTInput inp inp') {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
-    {r} (h : cedarc_kernel.authorizer.link_types_section inp s = ok (.Ok r)) :
-    ∃ lt, linkTypesSection inp' s' = .ok lt ∧ List.Forall₂ RSection r.val lt := by
-  unfold cedarc_kernel.authorizer.link_types_section at h
-  obtain ⟨v, hv, h1⟩ := bind_eq_ok h
-  exact link_types_section_with_rel hi hs (template_infos_rel hi.2.1 hs hv) h1
 
 theorem append_sections_ok {ss xs : alloc.vec.Vec (Std.U32 × alloc.vec.Vec Std.U8)} {r}
     (h : cedarc_kernel.authorizer.append_sections ss xs = ok r) : r.val = ss.val ++ xs.val := by

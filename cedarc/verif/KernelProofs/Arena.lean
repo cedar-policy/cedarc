@@ -32,11 +32,9 @@ open CommonProofs
 
 namespace KernelProofs
 
-/-! ### Integers and byte strings -/
+export CommonProofs (le32 le32_length le64 escB escB_append escB_of_not_mem)
 
-/-- The four little-endian bytes of `w`, as `pushU32` appends them. -/
-def le32 (w : UInt32) : List UInt8 :=
-  [w.toUInt8, (w >>> 8).toUInt8, (w >>> 16).toUInt8, (w >>> 24).toUInt8]
+/-! ### Integers and byte strings -/
 
 theorem pushU32_toList (b : ByteArray) (w : UInt32) :
     (Cedarx.Packed.pushU32 b w).data.toList = b.data.toList ++ le32 w := by
@@ -76,13 +74,9 @@ theorem push_u32_ok {b r : alloc.vec.Vec Std.U8} {v : Std.U32}
     simp [UInt32.toBitVec_toUInt8, UInt32.toBitVec_shiftRight, hw]
 
 /-- The eight little-endian bytes of `w`, as `pushU64` appends them. -/
-def le64B (w : UInt64) : List UInt8 :=
-  [w.toUInt8, (w >>> 8).toUInt8, (w >>> 16).toUInt8, (w >>> 24).toUInt8,
-   (w >>> 32).toUInt8, (w >>> 40).toUInt8, (w >>> 48).toUInt8, (w >>> 56).toUInt8]
-
 theorem pushU64_toList (b : ByteArray) (w : UInt64) :
-    (Cedarx.Packed.pushU64 b w).data.toList = b.data.toList ++ le64B w := by
-  simp [Cedarx.Packed.pushU64, ByteArray.push, le64B]
+    (Cedarx.Packed.pushU64 b w).data.toList = b.data.toList ++ le64 w := by
+  simp [Cedarx.Packed.pushU64, ByteArray.push, le64]
 
 theorem shr64_ok {v r : Std.U64} {s : Std.I32} (h : (v >>> s : Result Std.U64) = ok r)
     (h0 : 0 ≤ s.val) (h1 : s.val < 64) : r.bv = v.bv >>> s.toNat :=
@@ -93,7 +87,7 @@ theorem toU8_cast64 (x : Std.U64) : toU8 (UScalar.cast .U8 x) = ⟨x.bv.setWidth
 
 theorem push_u64_ok {b r : alloc.vec.Vec Std.U8} {v : Std.U64}
     (h : cedarc_kernel.arena.push_u64 b v = ok r) (w : UInt64) (hw : w.toBitVec = v.bv) :
-    r.val.map toU8 = b.val.map toU8 ++ le64B w := by
+    r.val.map toU8 = b.val.map toU8 ++ le64 w := by
   unfold cedarc_kernel.arena.push_u64 at h
   simp only [lift, Std.bind_ok] at h
   obtain ⟨b1, hb1, h⟩ := bind_eq_ok h
@@ -120,7 +114,7 @@ theorem push_u64_ok {b r : alloc.vec.Vec Std.U8} {v : Std.U64}
   rw [push_eq_ok h, push_eq_ok hb7, push_eq_ok hb6, push_eq_ok hb5, push_eq_ok hb4,
     push_eq_ok hb3, push_eq_ok hb2, push_eq_ok hb1]
   simp only [List.map_append, List.map_cons, List.map_nil, List.append_assoc, List.cons_append,
-    List.nil_append, le64B]
+    List.nil_append, le64]
   congr 1
   simp only [toU8_cast64, e1, e3, e5, e7, e9, e11, e13, List.cons.injEq, and_true]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> apply UInt8.toBitVec_inj.mp <;>
@@ -167,22 +161,6 @@ theorem size_of_rstr {v : alloc.vec.Vec Std.U8} {s : String} (h : RStr v s) :
   rw [ByteArray.size, this]
 
 /-! ### Names -/
-
-/-- Double every `:` byte. -/
-def escB : List UInt8 → List UInt8
-  | [] => []
-  | x :: xs => if x = 58 then 58 :: 58 :: escB xs else x :: escB xs
-
-theorem escB_append (a b : List UInt8) : escB (a ++ b) = escB a ++ escB b := by
-  induction a with
-  | nil => rfl
-  | cons x xs ih => simp only [List.cons_append, escB]; split <;> simp [ih]
-
-theorem escB_of_not_mem : ∀ {l : List UInt8}, 58 ∉ l → escB l = l
-  | [], _ => rfl
-  | x :: xs, h => by
-    simp only [List.mem_cons, not_or] at h
-    simp only [escB, Ne.symm h.1, ↓reduceIte, escB_of_not_mem h.2]
 
 theorem not_mem_enc_ne_colon {c : Char} (h : c ≠ ':') : 58 ∉ String.utf8EncodeChar c :=
   fun hm => enc_ne_colon h 58 hm rfl
@@ -281,6 +259,7 @@ theorem esc_comp_ok {out s r : alloc.vec.Vec Std.U8}
 theorem enc_name_rel {n : cedarc_kernel.types.Name} {n' : Cedar.Spec.Name} (hn : RName n n') {r}
     (h : cedarc_kernel.arena.enc_name n = ok r) : RStr r (Cedarx.Packed.encName n') := by
   unfold cedarc_kernel.arena.enc_name at h
+  simp only [deref_bind] at h
   obtain ⟨⟨v, out⟩, hl, h1⟩ := bind_eq_ok h
   have hlen := hn.2.length_eq
   have : ∀ k (out : alloc.vec.Vec Std.U8) (i : Usize) r, n.path.val.length - i.val = k →
@@ -292,6 +271,7 @@ theorem enc_name_rel {n : cedarc_kernel.types.Name} {n' : Cedar.Spec.Name} (hn :
     | zero =>
       intro out i r hk h
       rw [cedarc_kernel.arena.enc_name_loop.eq_1] at h
+      simp only [deref_bind] at h
       split at h
       · rename_i hi; rw [usize_lt_len] at hi; omega
       · simp only [Result.ok.injEq] at h; subst h
@@ -299,6 +279,7 @@ theorem enc_name_rel {n : cedarc_kernel.types.Name} {n' : Cedar.Spec.Name} (hn :
     | succ k ih =>
       intro out i r hk h
       rw [cedarc_kernel.arena.enc_name_loop.eq_1] at h
+      simp only [deref_bind] at h
       split at h
       · rename_i hi; rw [usize_lt_len] at hi
         obtain ⟨x, hx, h1⟩ := bind_eq_ok h

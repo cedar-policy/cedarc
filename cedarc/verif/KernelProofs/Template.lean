@@ -27,10 +27,9 @@ Refinement of `kernel/src/template.rs` against `CedarcSpec/Exec/Template.lean:53
 `slotTest`, `testFF`, `slotFF`, `failEnvsOf`, `failEnvs`; and `root_types` (`typing.rs`)
 against `rootTypes` (`Policy.lean:82`).
 
-Then `Template.lean:135-229`: `template_info` (relation `RTemplateInfo`), `link_valid_with`,
-`link_valid`, `fresh_eid`, `slot_candidates`, `candidate_envs`, `has_valid_link_with`,
-`has_valid_link`, `slot_ids`, `slot_types`, `type_candidates`, `link_types_with`,
-`link_types`, `link_type_check`. `utf8_length` counts the bytes that do not continue a code
+Then `Template.lean:135-229`: the relation `RTemplateInfo`, `link_valid_with`,
+`fresh_eid`, `slot_candidates`, `candidate_envs`, `has_valid_link_with`,
+`slot_ids`, `slot_types`, `type_candidates`, `link_types_with`. `utf8_length` counts the bytes that do not continue a code
 point (`b &&& 0xC0 ≠ 0x80`); every character's UTF-8 encoding has exactly one such byte
 (`countP_utf8EncodeChar`), so it is `String.length` (`utf8_length_rel`). `slot_env2` is
 `Map.make` of two bindings: `List.canonicalize` of two pairs puts the smaller slot first and
@@ -304,43 +303,10 @@ theorem root_types_rel {p : cedarc_kernel.types.Policy} {p' : Policy} (hp : RPol
   simp only [Result.ok.injEq] at h2; subst h2
   exact (type_all_in_rel hp he hw).2
 
-/-- `fail_envs` (`Template.lean:129`). -/
-theorem fail_envs_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
-    {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
-    (h : cedarc_kernel.template.fail_envs t s = ok r) : List.Forall₂ REnv r.val (failEnvs t' s') := by
-  unfold cedarc_kernel.template.fail_envs at h
-  obtain ⟨p, hp, h1⟩ := bind_eq_ok h
-  obtain ⟨envs, henvs, h2⟩ := bind_eq_ok h1
-  obtain ⟨rs, hrs, h3⟩ := bind_eq_ok h2
-  have ep := trueified_rel RStr_empty ht hp
-  have ee := environments_rel hs henvs
-  exact fail_envs_of_rel _ ee (root_types_rel ep ee hrs) h3
-
 /-! ### `TemplateInfo` and link validity -/
 
 def RTemplateInfo (i : cedarc_kernel.template.TemplateInfo) (i' : TemplateInfo) : Prop :=
   i.entities_ok = i'.entitiesOk ∧ List.Forall₂ REnv i.fail_envs.val i'.failEnvs
-
-/-- `template_info` (`Template.lean:139`). -/
-theorem template_info_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
-    {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
-    (h : cedarc_kernel.template.template_info t s = ok r) : RTemplateInfo r (templateInfo t' s') := by
-  unfold cedarc_kernel.template.template_info at h
-  obtain ⟨p, hp, h1⟩ := bind_eq_ok h
-  obtain ⟨e, he, h2⟩ := bind_eq_ok h1
-  obtain ⟨c, hc, h3⟩ := bind_eq_ok h2
-  obtain ⟨b, hb, h4⟩ := bind_eq_ok h3
-  obtain ⟨v, hv, h5⟩ := bind_eq_ok h4
-  simp only [Result.ok.injEq] at h5; subst h5
-  have ep := trueified_rel RStr_empty ht hp
-  have ee := policy_to_expr_rel ep he
-  have ec := check_entities_rel hs ee hc
-  refine ⟨?_, fail_envs_rel ht hs hv⟩
-  unfold cedarc_kernel.template.is_ok_entities at hb
-  simp only [templateInfo]
-  generalize checkEntities s' _ = c' at ec
-  rcases c with _ | n <;> rcases c' with _ | _ <;> simp only [RChk] at ec <;>
-    simp only [Result.ok.injEq] at hb <;> subst hb <;> rfl
 
 theorem all_of_idx {α} (l : List α) (p : α → Bool) (r : Bool)
     (h : r = true ↔ ∀ j, 0 ≤ j → j < l.length → ∃ hj : j < l.length, p l[j] = true) :
@@ -416,15 +382,6 @@ theorem link_valid_with_rel {i : cedarc_kernel.template.TemplateInfo} {i' : Temp
     · rename_i h2; rw [h2, Bool.true_and]; exact all_slot_ff_rel hf ht hσ h1
     · rename_i h2; simp only [Result.ok.injEq] at h1; subst h1; simp [h2]
   · rename_i h0; simp only [Result.ok.injEq] at h; subst h; simp [h0]
-
-/-- `link_valid` (`Template.lean:150`). -/
-theorem link_valid_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
-    {senv : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Uid)} {σ : SlotEnv}
-    (hσ : RSlotEnv senv σ) {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
-    (h : cedarc_kernel.template.link_valid t senv s = ok r) : r = linkValid t' σ s' := by
-  unfold cedarc_kernel.template.link_valid at h
-  obtain ⟨i, hi, h1⟩ := bind_eq_ok h
-  exact link_valid_with_rel (template_info_rel ht hs hi) ht hσ hs h1
 
 /-! ### `freshEid` -/
 
@@ -561,6 +518,7 @@ theorem max_len_acts_loop_ok {acts : alloc.vec.Vec cedarc_kernel.types.ActsEntry
     · rename_i hi; rw [usize_lt_len] at hi
       obtain ⟨x, hx1, h1⟩ := bind_eq_ok h
       obtain ⟨_, rfl⟩ := index_eq_ok hx1
+      simp only [deref_bind] at h1
       obtain ⟨n, hn, h2⟩ := bind_eq_ok h1
       obtain ⟨m1, hm1, h3⟩ := bind_eq_ok h2
       obtain ⟨i1, hi1, h4⟩ := bind_eq_ok h3
@@ -679,6 +637,7 @@ theorem enum_uids_into_loop_ok {ty : cedarc_kernel.types.Name} {ty' : Name} (hty
         obtain ⟨n, hn, h1⟩ := bind_eq_ok h
         obtain ⟨v, hv, h2⟩ := bind_eq_ok h1
         obtain ⟨v1, hv1, h3⟩ := bind_eq_ok h2
+        simp only [rc_new_bind] at h3
         obtain ⟨out1, ho, h4⟩ := bind_eq_ok h3
         obtain ⟨i1, hi1, h5⟩ := bind_eq_ok h4
         obtain ⟨_, rfl⟩ := index_eq_ok hv
@@ -731,7 +690,8 @@ theorem slot_candidates_loop0_ok {s : cedarc_kernel.types.Schema} {s' : Schema} 
       cases s.ets.val[i.val].entry <;> cases e' <;> intro ho hen <;> simp only [REntry] at hen
       · obtain ⟨n, hn, h4⟩ := bind_eq_ok ho
         obtain ⟨v1, hv1, h5⟩ := bind_eq_ok h4
-        rw [clone_name_ok _ _ hn, clone_bytes_ok _ _ hv1] at h5
+        simp only [alloc.rc.Rc.Insts.CoreCloneClone.clone, Result.ok.injEq] at hv1; subst hv1
+        rw [clone_name_ok _ _ hn] at h5
         refine ⟨{ ty := s.ets.val[i.val].ty, eid := fresh } :: zs, by rw [hr, push_eq_ok h5]; simp, ?_⟩
         exact List.Forall₂.cons ⟨hty, hf⟩ hz
       · rename_i es es'
@@ -746,6 +706,7 @@ theorem slot_candidates_rel {s : cedarc_kernel.types.Schema} {s' : Schema} (hs :
     List.Forall₂ RUid r.val (slotCandidates s') := by
   unfold cedarc_kernel.template.slot_candidates at h
   obtain ⟨fresh, hf, h1⟩ := bind_eq_ok h
+  simp only [rc_new_bind] at h1
   obtain ⟨⟨v, out⟩, ho, h2⟩ := bind_eq_ok h1
   have ef := fresh_eid_rel hs hf
   obtain ⟨rfl, ys, hr, hy⟩ := slot_candidates_loop0_ok hs ef _ 0#usize v out ho
@@ -1006,14 +967,6 @@ theorem has_valid_link_with_rel {i : cedarc_kernel.template.TemplateInfo} {i' : 
     obtain ⟨envs, henvs, h2⟩ := bind_eq_ok h1
     exact any_link_valid_rel hi ht (candidate_envs_rel ht (slot_candidates_rel hs hcs) henvs) hs h2
   · rename_i h0; simp only [Result.ok.injEq] at h; subst h; simp [h0]
-
-/-- `has_valid_link` (`Template.lean:189`). -/
-theorem has_valid_link_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
-    {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
-    (h : cedarc_kernel.template.has_valid_link t s = ok r) : r = hasValidLink t' s' := by
-  unfold cedarc_kernel.template.has_valid_link at h
-  obtain ⟨i, hi, h1⟩ := bind_eq_ok h
-  exact has_valid_link_with_rel (template_info_rel ht hs hi) ht hs h1
 
 /-! ### The link types table -/
 
@@ -1331,16 +1284,6 @@ theorem link_types_with_rel {i : cedarc_kernel.template.TemplateInfo} {i' : Temp
   rw [List.drop_zero] at this
   exact this
 
-/-- `link_types` (`Template.lean:218`). -/
-theorem link_types_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
-    {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
-    (h : cedarc_kernel.template.link_types t s = ok r) :
-    List.Forall₂ (fun (v : alloc.vec.Vec cedarc_kernel.types.Name) l => List.Forall₂ RName v.val l) r.val
-      (linkTypes t' s') := by
-  unfold cedarc_kernel.template.link_types at h
-  obtain ⟨i, hi, h1⟩ := bind_eq_ok h
-  exact link_types_with_rel (template_info_rel ht hs hi) ht hs h1
-
 theorem names_eq_rel {a b : alloc.vec.Vec cedarc_kernel.types.Name} {l m : List EntityType}
     (ha : List.Forall₂ RName a.val l) (hb : List.Forall₂ RName b.val m) {r : Bool}
     (h : cedarc_kernel.eq.names_eq a b = ok r) : r = decide (l = m) := by
@@ -1351,71 +1294,5 @@ theorem names_eq_rel {a b : alloc.vec.Vec cedarc_kernel.types.Name} {l m : List 
   have hj2 : j < m.length := hb.length_eq ▸ hj'
   rw [name_eq_rel (forall₂_get ha j hj hj1) (forall₂_get hb j hj' hj2) hc, getElem?_eq_iff hj1 hj2]
   simp
-
-/-- `names_list_contains`: `tys.contains ts`. -/
-theorem names_list_contains_rel {tys : alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.types.Name)}
-    {tys' : List (List EntityType)}
-    (htys : List.Forall₂ (fun (v : alloc.vec.Vec cedarc_kernel.types.Name) l => List.Forall₂ RName v.val l)
-      tys.val tys')
-    {ts : alloc.vec.Vec cedarc_kernel.types.Name} {ts' : List EntityType} (hts : List.Forall₂ RName ts.val ts')
-    {r} (h : cedarc_kernel.template.names_list_contains tys ts = ok r) : r = tys'.contains ts' := by
-  have hl := htys.length_eq
-  have := any_loop tys'.length (fun j => ∃ hj : j < tys'.length, tys'[j] = ts')
-    (cedarc_kernel.template.names_list_contains_loop tys ts) (by
-      intro k r h
-      rw [cedarc_kernel.template.names_list_contains_loop.eq_1] at h
-      split at h
-      · rename_i hk; rw [usize_lt_len] at hk
-        obtain ⟨v, hv, h1⟩ := bind_eq_ok h
-        obtain ⟨b, hb, h2⟩ := bind_eq_ok h1
-        obtain ⟨_, rfl⟩ := index_eq_ok hv
-        have eb := names_eq_rel (forall₂_get htys k.val hk (by omega)) hts hb
-        refine Or.inl ⟨by omega, ?_⟩
-        split at h2
-        · rename_i hb1
-          simp only [Result.ok.injEq] at h2; subst h2
-          rw [eb] at hb1
-          exact Or.inl ⟨⟨by omega, by simpa using hb1⟩, rfl⟩
-        · rename_i hb1
-          obtain ⟨k1, hk1, h3⟩ := bind_eq_ok h2
-          refine Or.inr ⟨fun ⟨_, hh⟩ => hb1 (by rw [eb]; simpa using hh), k1, add1_eq_ok hk1, h3⟩
-      · rename_i hk; rw [usize_lt_len] at hk
-        simp only [Result.ok.injEq] at h
-        exact Or.inr ⟨by omega, h.symm⟩) 0#usize r h
-  have e : tys'.contains ts' = true ↔ ∃ j, (0#usize : Usize).val ≤ j ∧ j < tys'.length ∧
-      ∃ hj : j < tys'.length, tys'[j] = ts' := by
-    rw [List.contains_iff_mem, List.mem_iff_getElem]
-    constructor
-    · rintro ⟨j, hj, e⟩; exact ⟨j, Nat.zero_le _, hj, hj, e⟩
-    · rintro ⟨j, _, hj, _, e⟩; exact ⟨j, hj, e⟩
-  exact Bool.eq_iff_iff.mpr (this.trans e.symm)
-
-/-- `link_type_check` (`Template.lean:223`). -/
-theorem link_type_check_rel {tys : alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.types.Name)}
-    {tys' : List (List EntityType)}
-    (htys : List.Forall₂ (fun (v : alloc.vec.Vec cedarc_kernel.types.Name) l => List.Forall₂ RName v.val l)
-      tys.val tys')
-    {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
-    {senv : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Uid)} {σ : SlotEnv}
-    (hσ : RSlotEnv senv σ) {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
-    (h : cedarc_kernel.template.link_type_check tys t senv s = ok r) :
-    r = linkTypeCheck tys' t' σ s' := by
-  unfold cedarc_kernel.template.link_type_check at h
-  obtain ⟨b, hb, h1⟩ := bind_eq_ok h
-  rw [slots_valid_rel ht hσ hs hb] at h1
-  simp only [linkTypeCheck]
-  split at h1
-  · rename_i hb1
-    rw [hb1, Bool.true_and]
-    obtain ⟨o, ho, h2⟩ := bind_eq_ok h1
-    have eo := slot_types_rel ht hσ ho
-    revert eo
-    generalize slotTypes t' σ = q
-    rcases o with _ | w <;> rcases q with _ | z <;> simp only [ROpt, false_imp_iff] <;> intro eo
-    · simp only [Result.ok.injEq] at h2; exact h2.symm
-    · exact names_list_contains_rel htys eo h2
-  · rename_i hb1
-    simp only [Result.ok.injEq] at h1; subst h1
-    simp only [Bool.not_eq_true] at hb1; simp [hb1]
 
 end KernelProofs

@@ -38,6 +38,17 @@ macro "tot" : tactic => `(tactic| (step* <;> (try simp_all) <;> (try omega)))
 /-- `tot`, splitting the conditionals `step*` stops at. -/
 macro "tot2" : tactic => `(tactic| ((repeat' (first | step | split)) <;> (try simp_all) <;> (try omega)))
 
+@[step] theorem rc_deref_spec {T : Type} (A : Type) (x : alloc.rc.Rc T) :
+    alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref A x ⦃ r => r = x ⦄ := by
+  simp [alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref]
+
+@[step] theorem rc_new_spec {T : Type} (x : T) : alloc.rc.Rc.new x ⦃ r => r = x ⦄ := by
+  simp [alloc.rc.Rc.new]
+
+@[step] theorem rc_clone_spec {T A : Type} (i : core.alloc.AllocatorClone A) (x : alloc.rc.Rc T) :
+    alloc.rc.Rc.Insts.CoreCloneClone.clone i x ⦃ r => r = x ⦄ := by
+  simp [alloc.rc.Rc.Insts.CoreCloneClone.clone]
+
 theorem spec_ok_exists {α} {m : Result α} {p : α → Prop} (h : WP.spec m p) : ∃ v, m = ok v ∧ p v := by
   induction m using Result.cases with
   | ret v => exact ⟨v, rfl, by simpa using h⟩
@@ -448,7 +459,7 @@ theorem action_eids_loop_total {acts : alloc.vec.Vec types.ActsEntry} {acts' : A
         obtain ⟨w, hw, ew⟩ := push_ok out acts.val[i.val].uid.eid (by omega)
         obtain ⟨c, hc, -⟩ := spec_ok_exists (clone_bytes_spec acts.val[i.val].uid.eid)
         rw [clone_bytes_ok _ _ hc] at hc
-        simp only [↓reduceIte, hc, Std.bind_ok, hw, hi1]
+        simp only [↓reduceIte, deref_bind, hc, Std.bind_ok, hw, hi1]
         exact ih i1 w (by rw [ew]; simp only [List.length_append, List.length_singleton]; omega) (by omega)
       | false =>
         have ht : ¬ acts'.toList[i.val].1.ty = ety' := by simpa using eb.symm

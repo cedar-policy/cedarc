@@ -69,13 +69,14 @@ applies the checks of `cedarx`'s loader (UTF-8 of the strings, the kind). A fail
 ```rust
 let (schema, _) = cedar_policy::Schema::from_cedarschema_str(&schema_text)?;
 let policies: cedar_policy::PolicySet = policy_text.parse()?;
-let artifact: Vec<u8> = cedarc::compile(&policies, &schema, cedarc::Kind::Decision)?;
+let hash: [u8; 32] = cedarc::input_hash(&policy_bytes, None).try_into().unwrap(); // the caller hashes its input
+let artifact: Vec<u8> = cedarc::compile(&policies, &schema, cedarc::Kind::Decision, hash)?;
 let cesc: Vec<u8> = cedarc::compile_schema_from(&schema)?;
 ```
 
-- `compile(&PolicySet, &Schema, Kind)` gives the bytes of `cedarc compile --policies <p.pb> --schema <s>` for
-  `p.pb` the protobuf encoding of the policy set, with no payload. Its input hash is the SHA-256 of that
-  encoding.
+- `compile(&PolicySet, &Schema, Kind, [u8; 32])` gives the artifact of the policy set, with no payload. The
+  caller provides the 32-byte hash of its input, which the artifact has as input hash. For the bytes of
+  `cedarc compile --policies <p.pb> --schema <s>`, pass `cedarc::input_hash(&contents_of_p_pb, None)`, a `Vec<u8>` of 32 bytes, converted with `try_into()`.
 - `compile_schema_from(&Schema)` gives the bytes of `cedarc schema`.
 - `Format` (`Cedar`, `Json`, `Protobuf`; `FromStr` and `as_str` use the names `cedar`, `json`, `pb`), `parse_policies`
   and `parse_schema` read the formats of the command line.

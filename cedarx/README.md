@@ -58,8 +58,8 @@ With no features enabled, `cedarx` has no dependency but the two kernel crates, 
 - run several sets of one schema as their union with `MultiPolicySet`.
 
 Other uses need more than the default features. Compiling is not in the default API: run the `cedarc` binary (`cedarc/README.md`), call the
-Rust library `cedarc::compile` from the `cedarc` crate (`cedarc::compile(&policy_set, &schema, Kind::Full)`
-returns the artifact bytes; `cedarx` does not depend on `cedarc`, so a program that compiles and runs depends on
+Rust library `cedarc::compile` from the `cedarc` crate (`cedarc::compile(&policy_set, &schema, Kind::Full, hash)`
+returns the artifact bytes, with the caller's hash of its input as input hash; `cedarx` does not depend on `cedarc`, so a program that compiles and runs depends on
 both). `Store::from_cedar` and the conversions of cedar-policy values need `cedar`. Slicing and the
 per-request entity overlay need `slicing` and `overlay`, which are experimental.
 

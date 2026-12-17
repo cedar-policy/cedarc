@@ -59,18 +59,6 @@ pub fn decision_prog(
     }
 }
 
-/// `compileDecision` (`Authorizer.lean:106`).
-#[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn compile_decision(ps: &Vec<Policy>, schema: &Schema) -> Result<PProg, PolicySetErr> {
-    match type_policies(ps, schema) {
-        Ok(ms) => match decision_prog(ps, ms, schema) {
-            Ok(p) => Ok(p),
-            Err(r) => Err(PolicySetErr::Compile(r)),
-        },
-        Err(e) => Err(PolicySetErr::Typing(e)),
-    }
-}
-
 /// `fullProg` (`Authorizer.lean:112`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn full_prog(
@@ -255,17 +243,6 @@ fn block_prog(ets: &Vec<EtsEntry>, c: Result<Code, CompileErr>) -> Result<PProg,
     }
 }
 
-/// `templateBlock` (`Authorizer.lean:178`) of template `i` of the set.
-pub fn template_block(
-    i: usize,
-    id: &Vec<u8>,
-    t: &Template,
-    schema: &Schema,
-    mode: &Mode,
-) -> Result<PProg, SetTErr> {
-    template_block_with(i, id, t, &envs_live(t, schema), schema, mode)
-}
-
 /// `templateBlock` with `envs` = `envsLive t schema`: the trueified template through
 /// `norm_merged`, as the static policies go through `normStep` (`steps.rs`).
 pub fn template_block_with(
@@ -289,16 +266,6 @@ pub fn template_block_with(
         },
         Err(e) => Err(SetTErr::TemplateTyping(e)),
     }
-}
-
-/// `templateDecisionBlock` (`Authorizer.lean:188`) of template `i` of the set.
-pub fn template_decision_block(
-    i: usize,
-    id: &Vec<u8>,
-    t: &Template,
-    schema: &Schema,
-) -> Result<PProg, SetTErr> {
-    template_decision_block_with(i, id, t, &envs_live(t, schema), schema)
 }
 
 /// `templateDecisionBlock` with `envs` = `envsLive t schema`: the trueified template with effect
@@ -360,18 +327,6 @@ pub fn forbids_prog(
         &schema.ets,
         decision_path::code_of(&environments(schema), forbids_as_permits(ps, ms)),
     )
-}
-
-/// `compileTemplate` (`Authorizer.lean:204`) of template `i` of the set.
-pub fn compile_template(
-    i: usize,
-    id: &Vec<u8>,
-    t: &Template,
-    schema: &Schema,
-    kind: &Kind,
-    mode: &Mode,
-) -> Result<PTemplate, SetTErr> {
-    compile_template_with(i, id, t, &envs_live(t, schema), schema, kind, mode)
 }
 
 /// `compileTemplate` with `envs` = `envsLive t schema`.
@@ -474,31 +429,7 @@ pub fn link_rows(
     Ok(out)
 }
 
-/// `inp.templates.mapM fun (id, t) => compileTemplate id t schema kind mode`
-/// (`Authorizer.lean:253`).
-pub fn compile_templates(
-    ts: &Vec<(Vec<u8>, Template)>,
-    schema: &Schema,
-    kind: &Kind,
-    mode: &Mode,
-) -> Result<Vec<PTemplate>, SetTErr> {
-    let mut out = Vec::new();
-    let mut i = 0;
-    #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant i <= ts.len(),
-        decreases ts.len() - i
-    ))]
-    while i < ts.len() {
-        match compile_template(i, &ts[i].0, &ts[i].1, schema, kind, mode) {
-            Ok(r) => out.push(r),
-            Err(e) => return Err(e),
-        }
-        i += 1;
-    }
-    Ok(out)
-}
-
-/// `compile_templates` with `lives[i]` = `envsLive ts[i].1 schema`.
+/// `compileTemplates` with `lives[i]` = `envsLive ts[i].1 schema`.
 pub fn compile_templates_with(
     ts: &Vec<(Vec<u8>, Template)>,
     lives: &Vec<Vec<Env>>,
@@ -522,24 +453,7 @@ pub fn compile_templates_with(
     Ok(out)
 }
 
-/// `inp.templates.map fun (id, t) => (id, t, templateInfo t schema)` (`Authorizer.lean:241`);
-/// the ids and templates stay in `inp.templates`.
-#[cfg_attr(verus_keep_ghost, verus_spec(r => ensures r.len() == ts.len()))]
-pub fn template_infos(ts: &Vec<(Vec<u8>, Template)>, schema: &Schema) -> Vec<TemplateInfo> {
-    let mut out = Vec::new();
-    let mut i = 0;
-    #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant i <= ts.len(), out.len() == i,
-        decreases ts.len() - i
-    ))]
-    while i < ts.len() {
-        out.push(template_info(&ts[i].1, schema));
-        i += 1;
-    }
-    out
-}
-
-/// `template_infos`, and the `envsLive` of each template (`template_info_live`).
+/// `templateInfo` of each template, and the `envsLive` of each template (`template_info_live`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn template_infos_live(
     ts: &Vec<(Vec<u8>, Template)>,
@@ -668,19 +582,6 @@ pub fn forbids_of(
     }
 }
 
-/// `compileSetT` (`Authorizer.lean:237`).
-pub fn compile_set_t(
-    inp: &TInput,
-    schema: &Schema,
-    kind: Kind,
-    mode: &Mode,
-) -> Result<PCompiledPolicySet, SetTErr> {
-    match compile_set_t_i(inp, schema, kind, mode) {
-        Ok((cps, _)) => Ok(cps),
-        Err(e) => Err(e),
-    }
-}
-
 /// `compileSetT`, and the `templateInfo` of each template, for `link_types_section_with`.
 pub fn compile_set_t_i(
     inp: &TInput,
@@ -745,28 +646,6 @@ pub fn compile_set_t_i(
     ))
 }
 
-/// `compileArtifactT` (`Authorizer.lean:265`), with the default mode `.dispatch`.
-pub fn compile_artifact_t(
-    inp: &TInput,
-    schema: &Schema,
-    kind: Kind,
-    md: &Metadata,
-    ld: &Vec<u8>,
-) -> Result<Vec<u8>, SetTErr> {
-    match compile_set_t(inp, schema, kind, &Mode::Dispatch) {
-        Ok(mut cps) => {
-            if cps.templates.len() != 0 {
-                cps.links_digest = clone_bytes(ld);
-            }
-            match encode_policy_set(md, &cps) {
-                Ok(b) => Ok(b),
-                Err(r) => Err(SetTErr::Wire(r)),
-            }
-        }
-        Err(e) => Err(e),
-    }
-}
-
 /// `ns.map encName`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn enc_names(ns: &Vec<Name>) -> Vec<Vec<u8>> {
@@ -799,17 +678,7 @@ pub fn enc_sigs(sigs: &Vec<Vec<Name>>) -> Vec<Vec<Vec<u8>>> {
     out
 }
 
-/// `inp.templates.map fun (_, t) => (slotIds t, (linkTypes t schema).map (·.map encName))`
-/// (`Authorizer.lean:276-277`).
-#[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn link_types_entries(
-    ts: &Vec<(Vec<u8>, Template)>,
-    schema: &Schema,
-) -> Vec<(Vec<Vec<u8>>, Vec<Vec<Vec<u8>>>)> {
-    link_types_entries_with(ts, &template_infos(ts, schema), schema)
-}
-
-/// `link_types_entries` with `infos[i]` = `templateInfo ts[i].1 schema`
+/// The link types entries of `ts`, with `infos[i]` = `templateInfo ts[i].1 schema`
 /// (`linkTypes t schema = linkTypesWith (templateInfo t schema) t schema`, `Template.lean:218`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn link_types_entries_with(
@@ -831,11 +700,6 @@ pub fn link_types_entries_with(
         i += 1;
     }
     out
-}
-
-/// `linkTypesSection` (`Authorizer.lean:272`).
-pub fn link_types_section(inp: &TInput, schema: &Schema) -> Result<Vec<(u32, Vec<u8>)>, WireErr> {
-    link_types_section_with(inp, &template_infos(&inp.templates, schema), schema)
 }
 
 /// `linkTypesSection` with `infos[i]` = `templateInfo inp.templates[i].1 schema`.

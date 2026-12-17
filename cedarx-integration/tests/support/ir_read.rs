@@ -177,7 +177,10 @@ impl<'a> P<'a> {
         self.sp();
         let path = self.list(|p| p.str());
         self.lit(")");
-        Name { id, path }
+        Name {
+            id: Rc::new(id),
+            path: Rc::new(path),
+        }
     }
 
     fn uid(&mut self) -> Uid {
@@ -186,14 +189,17 @@ impl<'a> P<'a> {
         self.sp();
         let eid = self.str();
         self.lit(")");
-        Uid { ty, eid }
+        Uid {
+            ty,
+            eid: Rc::new(eid),
+        }
     }
 
     fn prim(&mut self) -> Prim {
         let p = match self.tag().as_slice() {
             b"bool" => Prim::Bool(self.bool()),
             b"int" => Prim::Int(self.num() as i64),
-            b"string" => Prim::Str(self.str()),
+            b"string" => Prim::Str(Rc::new(self.str())),
             b"entityUID" => Prim::Uid(self.uid()),
             a => self.bad(a),
         };
@@ -566,7 +572,7 @@ impl<'a> P<'a> {
             };
         }
         let c = match self.tag().as_slice() {
-            b"expr" => Code::Expr(self.mexpr()),
+            b"expr" => Code::Expr(Rc::new(self.mexpr())),
             b"actionEq" => Code::ActionEq(self.uid()),
             b"uidIn" => {
                 let v = self.var();
@@ -603,7 +609,7 @@ impl<'a> P<'a> {
             b"guard" => {
                 let m = self.mexpr();
                 self.sp();
-                Code::Guard(m, self.bc())
+                Code::Guard(Rc::new(m), self.bc())
             }
             a => self.bad(a),
         };

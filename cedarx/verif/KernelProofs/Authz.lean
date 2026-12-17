@@ -633,11 +633,6 @@ theorem filterMap_err_map (ps : List Policy) (req : Request) (es : Entities)
 theorem clear_eq {α : Type} (v : alloc.vec.Vec α) :
     alloc.vec.Vec.clear alloc.alloc.Global v = Result.ok (alloc.vec.Vec.from [] (by simp)) := rfl
 
-/-- What `exec_prog` returns. -/
-abbrev ProgOut := core.result.Result Unit exec.VmFailure × alloc.vec.Vec Std.U8 ×
-  alloc.vec.Vec prog.Cell × alloc.vec.Vec Std.U32 × alloc.vec.Vec (Std.U32 × Std.U32) ×
-  alloc.vec.Vec Std.U8
-
 /-- The empty vector `clear` returns. -/
 abbrev empty (α : Type) : alloc.vec.Vec α := alloc.vec.Vec.from [] (by simp)
 
@@ -990,16 +985,6 @@ theorem is_authorized_ordered_f {E : Type} (EI : exec.Entities E) {p : prog.Prog
     res tres permits forbids erroring) (orderedPost_of_run hmax)
 
 /-! ### `decide` -/
-
-/-- What `decide` returns. -/
-abbrev DecideOut := core.result.Result Bool exec.VmFailure × alloc.vec.Vec Std.U8 ×
-  alloc.vec.Vec prog.Cell × alloc.vec.Vec Std.U32 × alloc.vec.Vec (Std.U32 × Std.U32) ×
-  alloc.vec.Vec Std.U8 × alloc.vec.Vec Std.U8
-
-/-- The postcondition of `decide`: every VM failure is `OutOfMemory`, and on `Ok allow`,
-    `allow` is "the decision `d` is allow". -/
-def DecidePost (d : Decision) (r : DecideOut) : Prop :=
-  (∀ f, r.1 = .Err f → f = .OutOfMemory) ∧ (∀ allow, r.1 = .Ok allow → (allow = true ↔ d = .allow))
 
 /-- The one slot of a run of a decision program, read as a decision. -/
 theorem slot_decision {res1 : alloc.vec.Vec Std.U8} {b : Bool}

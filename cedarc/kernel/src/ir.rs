@@ -18,13 +18,14 @@
 
 use crate::types::*;
 use alloc::boxed::Box;
+use alloc::rc::Rc;
 use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
 /// `IR.Code` (`IR.lean:46`). The expression of a leaf is `MTypedExpr::untyped` of its `MTypedExpr`.
 pub enum Code {
-    Expr(MTypedExpr),
+    Expr(Rc<MTypedExpr>),
     ActionEq(Uid),
     UidIn(Var, Vec<Uid>, Box<Code>, Box<Code>),
     TypeIs(Var, Name, Box<Code>, Box<Code>),
@@ -35,7 +36,7 @@ pub enum Code {
     Seq(Box<Code>, Box<Code>),
     Cond(Box<Code>, Box<Code>),
     Handle(Box<Code>, Box<Code>),
-    Guard(MTypedExpr, Box<Code>),
+    Guard(Rc<MTypedExpr>, Box<Code>),
     Halt,
     Skip,
 }

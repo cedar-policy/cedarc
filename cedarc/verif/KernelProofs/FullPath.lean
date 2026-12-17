@@ -345,15 +345,6 @@ theorem action_classes_sa_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {en
   have el := largest_last_rel class_size_rel eg hv
   exact class_actions_rel el h4
 
-/-- `action_classes` refines `actionClasses`. -/
-theorem action_classes_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv}
-    (he : List.Forall₂ REnv envs.val envs') {l : alloc.vec.Vec cedarc_kernel.tree.Item}
-    {l' : List Item} (hl : List.Forall₂ RItem l.val l') {r}
-    (h : cedarc_kernel.full_path.action_classes envs l = ok r) :
-    List.Forall₂ RUidList r.val (actionClasses envs' l') := by
-  unfold cedarc_kernel.full_path.action_classes at h
-  exact action_classes_sa_rel he (sharedActs_none envs') hl h
-
 /-! ### The trees of the classes -/
 
 theorem any_may_hold_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv}
@@ -616,17 +607,6 @@ theorem class_tree_sa_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' 
   simp only [show (0#usize : Usize).val = 0 from rfl, List.drop_zero, split_vars_rel hv] at this
   exact this
 
-/-- `class_tree` refines `classTree`. -/
-theorem class_tree_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv}
-    (he : List.Forall₂ REnv envs.val envs') {us : alloc.vec.Vec cedarc_kernel.types.Uid}
-    {us' : List EntityUID} (hu : List.Forall₂ RUid us.val us')
-    {l : alloc.vec.Vec cedarc_kernel.tree.Item} {l' : List Item}
-    (hl : List.Forall₂ RItem l.val l') {t}
-    (h : cedarc_kernel.full_path.class_tree envs us l = ok (.Ok t)) :
-    RTree t (classTree envs' us' l') := by
-  unfold cedarc_kernel.full_path.class_tree at h
-  exact class_tree_sa_rel he (sharedActs_none envs') hu hl h
-
 theorem class_trees_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv}
     (he : List.Forall₂ REnv envs.val envs') {sa} (hsa : SharedActs sa envs')
     {cs : alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.types.Uid)} {cs' : List (List EntityUID)}
@@ -687,15 +667,6 @@ theorem dispatch_tree_sa_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {env
       · rename_i hz; rw [hz] at hn; simp at hn; simp [hn] at h0
       · simp only [RTree]; rw [RTClasses_iff]; exact et
     | Err _ => simp at h2
-
-/-- `dispatch_tree` refines `dispatchTree`. -/
-theorem dispatch_tree_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv}
-    (he : List.Forall₂ REnv envs.val envs') {l : alloc.vec.Vec cedarc_kernel.tree.Item}
-    {l' : List Item} (hl : List.Forall₂ RItem l.val l') {t}
-    (h : cedarc_kernel.full_path.dispatch_tree envs l = ok (.Ok t)) :
-    RTree t (dispatchTree envs' l') := by
-  unfold cedarc_kernel.full_path.dispatch_tree at h
-  exact dispatch_tree_sa_rel he (sharedActs_none envs') hl h
 
 theorem any_action_rel {p : cedarc_kernel.types.Policy} {p' : Policy} (hp : RPolicy p p') {b}
     (h : cedarc_kernel.full_path.any_action p = ok b) : b = anyAction p' := by
@@ -781,16 +752,6 @@ theorem full_tree_sa_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' :
       | Err _ => simp at h5
     | Err _ => simp at h2
 
-/-- `full_tree` refines `fullTree`. -/
-theorem full_tree_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv}
-    (he : List.Forall₂ REnv envs.val envs') (mode : cedarc_kernel.full_path.Mode)
-    {l : alloc.vec.Vec cedarc_kernel.tree.Item} {l' : List Item}
-    (hl : List.Forall₂ RItem l.val l') {t}
-    (h : cedarc_kernel.full_path.full_tree envs mode l = ok (.Ok t)) :
-    RTree t (fullTree envs' (absMode mode) l') := by
-  unfold cedarc_kernel.full_path.full_tree at h
-  exact full_tree_sa_rel he (sharedActs_none envs') mode hl h
-
 /-! ### Lowering -/
 
 theorem full_lower_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv}
@@ -829,16 +790,6 @@ theorem arrange_sa_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : L
     have et := schedule_rel (full_tree_sa_rel he hsa mode hl hrt) ht1
     exact lower_tree_rel (full_lower_rel he) (cls := none) (cur := fullBlock) rfl et h3
   | Err _ => simp at h1
-
-/-- `arrange` refines `arrange envs mode fullBlock (classBlock envs)`, its call in `codeOf`. -/
-theorem arrange_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv}
-    (he : List.Forall₂ REnv envs.val envs') (mode : cedarc_kernel.full_path.Mode)
-    {l : alloc.vec.Vec cedarc_kernel.tree.Item} {l' : List Item}
-    (hl : List.Forall₂ RItem l.val l') {c}
-    (h : cedarc_kernel.full_path.arrange envs mode l = ok (.Ok c)) :
-    RCode c (arrange envs' (absMode mode) fullBlock (classBlock envs') l') := by
-  unfold cedarc_kernel.full_path.arrange at h
-  exact arrange_sa_rel he (sharedActs_none envs') mode hl h
 
 /-! ### `codeOf` -/
 

@@ -21,15 +21,15 @@ import KernelProofs.Template
 
 Refinement of the template part of `kernel/src/authorizer.rs` against
 `CedarcSpec/Exec/Authorizer.lean:151-263`: `slot_test_of`, `has_slot`, `live_envs_of`,
-`envs_live`, `template_info_live`, `template_block`, `template_decision_block`,
-`forbids_as_permits`, `forbids_prog`, `compile_template`, `find_template_idx`, `link_row`,
-`link_rows`, `compile_templates`, `template_infos`, `template_infos_live`, `check_templates`,
-`check_links`, `link_heads`, `compile_set_t_i` and `compile_set_t` against `slotTestOf`, `hasSlot`, `liveEnvsOf`, `envsLive`, `templateBlock`,
+`envs_live`, `template_info_live`, `template_block_with`, `template_decision_block_with`,
+`forbids_as_permits`, `forbids_prog`, `compile_template_with`, `find_template_idx`, `link_row`,
+`link_rows`, `compile_templates_with`, `template_infos_live`, `check_templates`,
+`check_links`, `link_heads` and `compile_set_t_i` against `slotTestOf`, `hasSlot`, `liveEnvsOf`, `envsLive`, `templateBlock`,
 `templateDecisionBlock`, the forbids of `forbidsProg`, `forbidsProg`, `compileTemplate`,
 `findIdx?`, `linkRow`, the two `mapM`, the `map` to `infos`, the two `forM`, the header of
 the links and `compileSetT`.
 
-`compile_set_t_rel`: on related inputs and schema, if the Rust `compile_set_t` returns a set,
+`compile_set_t_i_rel`: on related inputs and schema, if the Rust `compile_set_t_i` returns a set,
 `compileSetT` returns `.ok` of a related set (`RPCompiledPolicySet`).
 
 The `_with` variants of the block and template functions take the live environments of the
@@ -108,12 +108,6 @@ theorem find?_of_findIdx? {α : Type} {l : List α} {p : α → Bool} {i : Nat}
   obtain ⟨hi, he⟩ := List.findIdx?_eq_some_iff_findIdx_eq.mp h
   refine ⟨hi, ?_⟩
   rw [List.find?_eq_getElem?_findIdx, he, List.getElem?_eq_getElem hi]
-
-theorem find?_of_findIdx?_none {α : Type} {l : List α} {p : α → Bool}
-    (h : l.findIdx? p = none) : l.find? p = none := by
-  rw [List.findIdx?_eq_none_iff] at h
-  rw [List.find?_eq_none]
-  intro x hx; simp [h x hx]
 
 /-! ### Slot tests and live environments -/
 
@@ -210,18 +204,6 @@ theorem live_envs_of_rel (p : Policy) {envs : alloc.vec.Vec cedarc_kernel.types.
   unfold liveEnvsOf
   exact List.forall₂_map_right_iff.mpr this
 
-/-- `envs_live` is `envsLive` (`Authorizer.lean:172`). -/
-theorem envs_live_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
-    {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
-    (h : cedarc_kernel.authorizer.envs_live t s = ok r) : List.Forall₂ REnv r.val (envsLive t' s') := by
-  unfold cedarc_kernel.authorizer.envs_live at h
-  obtain ⟨p, hp, h1⟩ := bind_eq_ok h
-  obtain ⟨envs, henvs, h2⟩ := bind_eq_ok h1
-  obtain ⟨rs, hrs, h3⟩ := bind_eq_ok h2
-  have ep := trueified_rel RStr_empty ht hp
-  have ee := environments_rel hs henvs
-  exact live_envs_of_rel _ ee (root_types_rel ep ee hrs) h3
-
 /-- `template_info_live` is `(templateInfo t schema, envsLive t schema)`. -/
 theorem template_info_live_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
     {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
@@ -305,17 +287,6 @@ theorem template_block_with_rel {i : Usize} {id : alloc.vec.Vec Std.U8} {id' : P
             simp only [Bind.bind, Except.bind]
             exact compile_prog_rel hs.1 ec 1#usize hr2
 
-/-- `template_block` is `templateBlock` (`Authorizer.lean:178`). -/
-theorem template_block_rel {i : Usize} {id : alloc.vec.Vec Std.U8} {id' : PolicyID} (hid : RStr id id')
-    {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
-    {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
-    (mode : cedarc_kernel.full_path.Mode) {r}
-    (h : cedarc_kernel.authorizer.template_block i id t s mode = ok (.Ok r)) :
-    ∃ q, templateBlock id' t' s' (absMode mode) = .ok q ∧ RPProg r q := by
-  unfold cedarc_kernel.authorizer.template_block at h
-  obtain ⟨envs, henvs, h1⟩ := bind_eq_ok h
-  exact template_block_with_rel hid ht hs (envs_live_rel ht hs henvs) mode h1
-
 /-- `template_decision_block_with` on `envs` related to `envsLive t schema` is
     `templateDecisionBlock`. -/
 theorem template_decision_block_with_rel {i : Usize} {id : alloc.vec.Vec Std.U8} {id' : PolicyID}
@@ -365,16 +336,6 @@ theorem template_decision_block_with_rel {i : Usize} {id : alloc.vec.Vec Std.U8}
             have ec := decision_path_code_of_rel ee (one_pm_rel en.1 en.2 hv) hc
             simp only [Bind.bind, Except.bind]
             exact compile_prog_rel hs.1 ec 1#usize hr2
-
-/-- `template_decision_block` is `templateDecisionBlock` (`Authorizer.lean:188`). -/
-theorem template_decision_block_rel {i : Usize} {id : alloc.vec.Vec Std.U8} {id' : PolicyID}
-    (hid : RStr id id') {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
-    {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
-    (h : cedarc_kernel.authorizer.template_decision_block i id t s = ok (.Ok r)) :
-    ∃ q, templateDecisionBlock id' t' s' = .ok q ∧ RPProg r q := by
-  unfold cedarc_kernel.authorizer.template_decision_block at h
-  obtain ⟨envs, henvs, h1⟩ := bind_eq_ok h
-  exact template_decision_block_with_rel hid ht hs (envs_live_rel ht hs henvs) h1
 
 /-- The static forbids as permits, with their typings (`Authorizer.lean:201`). -/
 def forbidsAsPermits (ps : Policies) (ms : List Merged.MTypedExpr) : List (Policy × Merged.MTypedExpr) :=
@@ -496,17 +457,6 @@ theorem compile_template_with_rel {i : Usize} {id : alloc.vec.Vec Std.U8} {id' :
       unfold compileTemplate
       simp only [absProgKind, hq, Bind.bind, Except.bind]
       exact ⟨_, rfl, hid, hef, hs1, hs2, hrel⟩
-
-/-- `compile_template` is `compileTemplate` (`Authorizer.lean:204`). -/
-theorem compile_template_rel {i : Usize} {id : alloc.vec.Vec Std.U8} {id' : PolicyID} (hid : RStr id id')
-    {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
-    {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
-    (kind : cedarc_kernel.bytecode.Kind) (mode : cedarc_kernel.full_path.Mode) {r}
-    (h : cedarc_kernel.authorizer.compile_template i id t s kind mode = ok (.Ok r)) :
-    ∃ q, compileTemplate id' t' s' (absProgKind kind) (absMode mode) = .ok q ∧ RPTemplate r q := by
-  unfold cedarc_kernel.authorizer.compile_template at h
-  obtain ⟨envs, henvs, h1⟩ := bind_eq_ok h
-  exact compile_template_with_rel hid ht hs (envs_live_rel ht hs henvs) kind mode h1
 
 /-! ### Links -/
 
@@ -743,42 +693,6 @@ theorem link_rows_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel
 
 /-! ### Templates -/
 
-/-- `compile_templates` is `ts.mapM fun (id, t) => compileTemplate id t schema kind mode`
-    (`Authorizer.lean:253`). -/
-theorem compile_templates_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.tinput.Template)}
-    {ts' : List (TemplateID × Template)} (hts : RTemplates ts ts')
-    {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
-    (kind : cedarc_kernel.bytecode.Kind) (mode : cedarc_kernel.full_path.Mode) {r}
-    (h : cedarc_kernel.authorizer.compile_templates ts s kind mode = ok (.Ok r)) :
-    ∃ ys, ts'.mapM (fun p => compileTemplate p.1 p.2 s' (absProgKind kind) (absMode mode)) = .ok ys ∧
-      List.Forall₂ RPTemplate r.val ys := by
-  have hlen := hts.length_eq
-  have := mapM_loop_ok RPTemplate ts' (fun p => compileTemplate p.1 p.2 s' (absProgKind kind) (absMode mode))
-    (cedarc_kernel.authorizer.compile_templates_loop ts s kind mode) (by
-    intro out i r h
-    rw [cedarc_kernel.authorizer.compile_templates_loop.eq_1] at h
-    split at h
-    · rename_i hi; rw [usize_lt_len] at hi
-      obtain ⟨⟨v, t⟩, hx, h1⟩ := bind_eq_ok h
-      obtain ⟨r0, hr0, h2⟩ := bind_eq_ok h1
-      obtain ⟨_, hx⟩ := index_eq_ok hx
-      have hil : i.val < ts'.length := by omega
-      have ec := forall₂_get hts i.val hi hil
-      rw [← hx] at ec
-      rcases r0 with p | x
-      · obtain ⟨q, hq, hrel⟩ := compile_template_rel ec.1 ec.2 hs kind mode hr0
-        obtain ⟨out1, ho, h3⟩ := bind_eq_ok h2
-        obtain ⟨i1, hi1, h4⟩ := bind_eq_ok h3
-        exact Or.inl ⟨hil, p, q, hq, hrel, out1, i1, push_eq_ok ho, add1_eq_ok hi1, h4⟩
-      · simp at h2
-    · rename_i hi; rw [usize_lt_len] at hi
-      simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h
-      exact Or.inr ⟨by omega, h.symm⟩) _ 0#usize r h
-  obtain ⟨ys0, ys, hr, hys, hf⟩ := this
-  simp only [show (0#usize : Usize).val = 0 from rfl, List.drop_zero] at hys
-  simp only [alloc.vec.Vec.new] at hr
-  exact ⟨ys, hys, by rw [hr]; exact hf⟩
-
 /-- The live environments of each template, as `template_infos_live` returns them. -/
 def RLives (lives : alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.types.Env)) (ts' : List (TemplateID × Template))
     (s' : Schema) : Prop :=
@@ -889,39 +803,6 @@ theorem template_infos_live_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × ced
   simp only [alloc.vec.Vec.new] at hr1 hr2
   simp only [show (0#usize : Usize).val = 0 from rfl, List.drop_zero] at hy hz
   exact ⟨by rw [hr1]; exact hy, by unfold RLives; rw [hr2]; exact hz⟩
-
-/-- `template_infos` is `ts.map fun (_, t) => templateInfo t schema` (`Authorizer.lean:241`,
-    without the ids and templates, which stay in `ts`). -/
-theorem template_infos_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.tinput.Template)}
-    {ts' : List (TemplateID × Template)} (hts : RTemplates ts ts')
-    {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
-    (h : cedarc_kernel.authorizer.template_infos ts s = ok r) :
-    List.Forall₂ RTemplateInfo r.val (ts'.map fun p => templateInfo p.2 s') := by
-  have hlen := hts.length_eq
-  have := map_loop ts'.length (fun j y => ∃ hj : j < ts'.length, RTemplateInfo y (templateInfo ts'[j].2 s'))
-    (cedarc_kernel.authorizer.template_infos_loop ts s) (by
-    intro out i r h
-    rw [cedarc_kernel.authorizer.template_infos_loop.eq_1] at h
-    split at h
-    · rename_i hi; rw [usize_lt_len] at hi
-      obtain ⟨⟨v, t⟩, hx, h1⟩ := bind_eq_ok h
-      obtain ⟨ti, hti, h2⟩ := bind_eq_ok h1
-      obtain ⟨out1, ho, h3⟩ := bind_eq_ok h2
-      obtain ⟨i1, hi1, h4⟩ := bind_eq_ok h3
-      obtain ⟨_, hx⟩ := index_eq_ok hx
-      have hil : i.val < ts'.length := by omega
-      have ec := forall₂_get hts i.val hi hil
-      rw [← hx] at ec
-      exact Or.inl ⟨hil, ti, out1, i1, ⟨hil, template_info_rel ec.2 hs hti⟩, push_eq_ok ho,
-        add1_eq_ok hi1, h4⟩
-    · rename_i hi; rw [usize_lt_len] at hi
-      simp only [Result.ok.injEq] at h
-      exact Or.inr ⟨by omega, h.symm⟩) _ 0#usize r h
-  obtain ⟨ys, hr, hf⟩ := this
-  simp only [alloc.vec.Vec.new] at hr
-  rw [hr]
-  exact map_loop_forall₂ (l := ts'.map fun p => templateInfo p.2 s') (by simpa using hf)
-    (fun j hj y hy => by obtain ⟨_, hy⟩ := hy; simpa using hy)
 
 /-- If `check_templates` returns `Ok`, every template has a slot and a valid link
     (`Authorizer.lean:242-244`). -/
@@ -1240,21 +1121,5 @@ theorem compile_set_t_i_rel {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.T
     obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
     obtain ⟨a, b⟩ := ect p hp
     simp [a, b]
-
-/-- `compile_set_t` is `compileSetT` (`Authorizer.lean:237`). -/
-theorem compile_set_t_rel {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput} (hi : RTInput inp inp')
-    {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
-    (kind : cedarc_kernel.bytecode.Kind) (mode : cedarc_kernel.full_path.Mode) {r}
-    (h : cedarc_kernel.authorizer.compile_set_t inp s kind mode = ok (.Ok r)) :
-    ∃ q, compileSetT inp' s' (absProgKind kind) (absMode mode) = .ok q ∧ RPCompiledPolicySet r q := by
-  unfold cedarc_kernel.authorizer.compile_set_t at h
-  obtain ⟨r0, hr0, h1⟩ := bind_eq_ok h
-  cases r0 with
-  | Err _ => simp at h1
-  | Ok p =>
-    obtain ⟨cps, infos⟩ := p
-    have := okOk_inj h1; subst this
-    obtain ⟨q, hq, hc, _⟩ := compile_set_t_i_rel hi hs kind mode hr0
-    exact ⟨q, hq, hc⟩
 
 end KernelProofs

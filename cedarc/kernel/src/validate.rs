@@ -28,9 +28,10 @@ use vstd::prelude::*;
 /// `ActionSchemaEntry.requestTypes` (`Cedar/Validation/Validator.lean:36`): one request type
 /// per principal and resource type, principals in the outer loop (`List.product`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn request_types(action: &Uid, entry: &ActEntry) -> Vec<RequestType> {
+pub fn request_types(action: &Uid, entry: &ActEntry) -> Vec<Rc<RequestType>> {
     let ps = &entry.applies_to_principal;
     let rs = &entry.applies_to_resource;
+    let ctx = Rc::new(clone_fields(&entry.context));
     let mut out = Vec::new();
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
@@ -44,12 +45,12 @@ pub fn request_types(action: &Uid, entry: &ActEntry) -> Vec<RequestType> {
             decreases rs.len() - j
         ))]
         while j < rs.len() {
-            out.push(RequestType {
+            out.push(Rc::new(RequestType {
                 principal: clone_name(&ps[i]),
                 action: clone_uid(action),
                 resource: clone_name(&rs[j]),
-                context: Rc::new(clone_fields(&entry.context)),
-            });
+                context: Rc::clone(&ctx),
+            }));
             j += 1;
         }
         i += 1;
@@ -81,7 +82,7 @@ pub fn environments(schema: &Schema) -> Vec<Env> {
             out.push(Env {
                 ets: Rc::clone(&ets_s),
                 acts: Rc::clone(&acts_s),
-                reqty: Rc::new(clone_request_type(&rts[j])),
+                reqty: Rc::clone(&rts[j]),
             });
             j += 1;
         }

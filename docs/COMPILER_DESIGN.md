@@ -436,6 +436,44 @@ and look up are whole expressions, and `atype_agrees` equates them with those
 of `typeOf` on the substituted expression. `atypeAll_merge` states that the
 walk is `merge` of the per-environment `atype` (§11.1).
 
+The typing of a node depends on few of the fields of an environment. Every combinator
+`atype` calls reads the entity types and actions of the schema, which are the same in all
+environments of `schema.environments`, and the request-type fields (principal, action,
+resource, context) that the `var` leaves under the node name (`varsOf x : VarSet`, four booleans).
+`atype_congr` states that `atype env x c = atype env' x c` when the two environments agree on the
+fields of `varsOf x` (`projAgree`), with one lemma per combinator
+(`typeOfLit_env_congr`, `typeOfVar_proj_congr`, `typeOfBinaryApp_env_congr`,
+`typeOfHasAttr_env_congr`, `typeOfGetAttr_env_congr`, `typeOfExtHasAttr_env_congr`) and
+`subst_congr` for the substituted action.
+
+<a id="def-env-class"></a>
+We say that two live entries of a node are in the same *environment class* when their
+environments agree on `varsOf x` and their capabilities are equal; all dead entries are one class.
+`groupFirstFit keys` numbers the classes in order of first occurrence (an entry's class is the
+first earlier entry with an equal key). `canonTab envs` gives, for each of the 16 `VarSet`s and
+each environment, the position of the first environment that agrees with it on those fields, so
+that the key of an entry is a number and the capabilities.
+
+`Merged.atypeC canon x sts idx mem` is the walk `atypeAll` runs on classes. Its table `sts` has one
+entry per class of the parent, `idx` the position of each entry's environment in `envs`, and `mem`
+maps each environment to its entry. At each node `group` partitions the entries by class, the
+combinators run once per class, the children receive the class table, and the annotation of the
+node is built for all environments from `mem` (`classAnns`), so every node is expanded once and
+the passes after the typing see the same `MTypedExpr` as before. The root (`typeAllC`) groups the
+environments by `varsOf x` and substitutes the action once per class. `atypeC_eq` states that
+`atypeC` on a table that is faithful to the environments equals `atypeAll` on all of them,
+expanded with `mem`, and `mergedInC_eq` that `mergedInC canon p schema` is `mergedIn p
+schema.environments`, with `canon = canonTab schema.environments`. `typePolicies` calls `mergedInC`;
+`mergedIn` and `atypeAll` stay as the reference and for the retyping paths, which take arbitrary
+environment lists.
+
+The Rust kernel has the same functions (`classes.rs`: `vtree_of`, `env_ids`, `canon_tab`,
+`group_first_fit`; `walk_c.rs`: `atype_all_c`; `typing.rs`: `merged_in_all_c`). `vtree_of` computes
+`varsOf` of every node once per policy. `env_ids` gives each distinct value of a request-type field a
+number, so the key of an entry is compared as integers. The refinement theorems are
+`atype_all_c_rel`, `group_first_fit_rel`, `canon_tab_rel`, `merged_in_all_c_rel`, and
+`type_policies_rel` states that the kernel's `type_policies` is `typePolicies`.
+
 `mergedIn p envs` (`Exec/Policy.lean`) types `p` in all environments of `envs`
 with one call of `atypeAll` (`typeAllIn`, from `subst env p.toExpr` and empty
 capabilities in each), and fails where `typecheckPolicy` would: `checkRoot`
@@ -1384,6 +1422,10 @@ The compiler runs `atypeAll` and keeps slim annotations; the theorems above are 
   tree, and `merge` of the trees, which is the specification of the typing pass; `rootTypes_eq`
   gives the roots as `(atype env p.toExpr ∅).res`, and `typeIn_eq` gives `typeIn` as
   `typeOf` on the substituted expression.
+- `atypeC_eq`, `mergedInC_eq` (`Thm/MergedTyping/Classes.lean`): the walk by classes (`atypeC`) is
+  `atypeAll` expanded to all environments, and `mergedInC canon p schema` is `mergedIn p
+  schema.environments`, from `atype_congr` and `groupFirstFit_agree`; `typePolicies_eq_ref` states that
+  `typePolicies` is the check of §1.3 with `mergedIn` over `schema.environments` for each policy.
 - `safeTC_reads`: `safeTC caps t = (readsT t).any (·.all caps.contains)`.
 - `slimRes_typeOfAnd`, `slimRes_not`: `andSlim` and `notSlim` commute with `slimRes`;
   `slimAnn_andAnnR` and `slimAnn_notAnnR` (`NormalizeTyped.lean`) lift them to `Normalize`'s
