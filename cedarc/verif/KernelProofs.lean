@@ -110,4 +110,7 @@ import KernelProofs.TotalCaps
 import KernelProofs.TotalTypingBound
 import KernelProofs.TotalSubst
 import KernelProofs.TotalValidate
+import KernelProofs.TotalComb
+import KernelProofs.TotalCombAttr
+import KernelProofs.TotalCombCall
 import KernelProofs.Axioms

@@ -103,6 +103,7 @@ import KernelProofs.TotalCaps
 import KernelProofs.TotalTypingBound
 import KernelProofs.TotalSubst
 import KernelProofs.TotalValidate
+import KernelProofs.TotalCombCall
 
 /-- info: 'KernelProofs.string_lt_iff' depends on axioms: [propext] -/
 #guard_msgs in #print axioms KernelProofs.string_lt_iff
@@ -3700,6 +3701,45 @@ import KernelProofs.TotalValidate
 
 /-- info: 'KernelProofs.check_entities_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.check_entities_spec
+
+/-- info: 'KernelProofs.type_of_if_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.type_of_if_spec
+
+/-- info: 'KernelProofs.type_of_and_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.type_of_and_spec
+
+/-- info: 'KernelProofs.type_of_or_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.type_of_or_spec
+
+/-- info: 'KernelProofs.type_of_get_attr_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.type_of_get_attr_spec
+
+/-- info: 'KernelProofs.type_of_binary_app_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.type_of_binary_app_spec
+
+/-- info: 'KernelProofs.ext_has_attr_tot' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.ext_has_attr_tot
+
+/-- info: 'KernelProofs.type_of_ext_has_attr_node_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.type_of_ext_has_attr_node_spec
+
+/-- info: 'KernelProofs.outs_reads_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.outs_reads_spec
+
+/-- info: 'KernelProofs.type_of_set_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.type_of_set_spec
+
+/-- info: 'KernelProofs.type_of_record_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.type_of_record_spec
+
+/-- info: 'KernelProofs.type_of_call_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.type_of_call_spec
+
+/-- info: 'KernelProofs.type_of_if_outLe' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.type_of_if_outLe
+
+/-- info: 'KernelProofs.type_of_ext_has_attr_node_outLe' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.type_of_ext_has_attr_node_outLe
 
 /-- info: 'KernelProofs.act_descendent_of_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.act_descendent_of_spec
