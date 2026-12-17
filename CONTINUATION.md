@@ -1,8 +1,12 @@
 # Continuation: the Rust typing is complete (issue #8)
 
-Status: paused. One of five steps is done (commit `1440109`). The rest can proceed now that the
-dead branch of a constant-guard `if` no longer counts in the reads. This file is for whoever resumes the
-work, and should be deleted before the branch is merged.
+Status: the proofs of issue #8 are done and the build is green. `type_policies_total` and
+`type_policies_complete` are in `cedarc/verif/KernelProofs/TotalTyping.lean`, with guards in
+`Axioms.lean` (only `propext`, `Classical.choice`, `Quot.sound`), and `GUARANTEES.md` ([TYPING-TOTAL],
+A7, G7) and `docs/CEDARC_RUST.md` §5 describe them. The remaining gaps toward the totality of
+`compileArtifactH` are inventoried in the local backlog and are not part of this issue. What is left
+for the user: run `scripts/verify_all.sh`, run `cargo fmt --all -- --check` as in CI, and delete this
+file before the branch is merged.
 
 ## Goal
 
@@ -73,7 +77,7 @@ docs are updated. The reads of every node are now at most `xsz` of the node, so 
 (combinators) of issue #8 proceeds with the linear bound. `compare.sh`: 0 of 57 artifacts differ
 in bytes.
 
-## Remaining work
+## Work list (all items done)
 
 Done in `1440109` (FEAT-001): the measure above; length posts for `caps_union`, `caps_inter`,
 `append_reads`, `cat_reads`, `and_reads` (`TotalCaps.lean`); totality of `lookup`, `subst`, `policy`

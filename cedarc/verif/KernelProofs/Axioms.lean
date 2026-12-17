@@ -108,6 +108,7 @@ import KernelProofs.TotalWalk
 import KernelProofs.TotalAtypeAll
 import KernelProofs.TotalClasses
 import KernelProofs.TotalWalkC
+import KernelProofs.TotalTyping
 
 /-- info: 'KernelProofs.string_lt_iff' depends on axioms: [propext] -/
 #guard_msgs in #print axioms KernelProofs.string_lt_iff
@@ -3870,6 +3871,42 @@ import KernelProofs.TotalWalkC
 
 /-- info: 'KernelProofs.atype_all_c_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.atype_all_c_spec
+
+/-- info: 'KernelProofs.root_ins_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.root_ins_spec
+
+/-- info: 'KernelProofs.res_ofs_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.res_ofs_spec
+
+/-- info: 'KernelProofs.range_idx_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.range_idx_spec
+
+/-- info: 'KernelProofs.raw_ins_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.raw_ins_spec
+
+/-- info: 'KernelProofs.root_ins_c_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.root_ins_c_spec
+
+/-- info: 'KernelProofs.root_envs_c_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.root_envs_c_spec
+
+/-- info: 'KernelProofs.type_all_in_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.type_all_in_spec
+
+/-- info: 'KernelProofs.type_all_in_c_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.type_all_in_c_spec
+
+/-- info: 'KernelProofs.merged_in_c_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.merged_in_c_spec
+
+/-- info: 'KernelProofs.merged_in_all_c_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.merged_in_all_c_spec
+
+/-- info: 'KernelProofs.type_policies_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.type_policies_total
+
+/-- info: 'KernelProofs.type_policies_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.type_policies_complete
 
 /-- info: 'KernelProofs.act_descendent_of_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.act_descendent_of_spec

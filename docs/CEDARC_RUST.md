@@ -254,8 +254,14 @@ diverge, by induction on the measure above and bottom-up, since each needs the l
 `clone_expr_ok_n` (`KernelProofs/Clone.lean`) has that shape for one group of three functions, and the
 `Total*.lean` files have it for the functions that `tables_of`, `compile_schema_artifact` and
 `compile_relink_1`, `compile_relink_2` call, and for the functions at the bottom of the call graph
-of `compileArtifactH` (§3). The expression compiler, the assembler recursion, the typing pass and the
-tree functions of the policy compile path have no such lemma. Such
+of `compileArtifactH` (§3). The typing pass (`type_policies`, `typing.rs` and the functions it calls in
+`walk.rs`, `walk_c.rs`, `classes.rs`, `comb*.rs`, `subst.rs`, `validate.rs`) has them too:
+`type_policies_total` states that it returns `ok` when `typingMeas ps s ≤ Usize.max`, the number of
+environments and the size of the expression of each policy, and `type_policies_complete` that it then
+accepts whatever `typePolicies` accepts. The bound exists because `Vec.push` fails at `Usize.max` in
+Aeneas, and the capability and read lists of a node grow with the size of its subtree. The expression
+compiler, the assembler recursion and the remaining tree functions of the policy compile path have no
+such lemma. Such
 lemmas would not close the gap of §3 either: Verus also proves that the Rust code does not panic or
 overflow, but Aeneas's `Vec.push` fails past `Usize.max` where Verus's does not, and a Rust `Err` where
 Lean succeeds is a separate question.

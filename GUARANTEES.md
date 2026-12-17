@@ -122,16 +122,25 @@ comparison detects a mismatched pair and a corrupted file.
 
 **A7, the bytes come from `cedarc`.** The refinement theorems of the Rust compiler [RUST-CEDARC]
 are partial: they hold when `cedarc-kernel` returns bytes. We prove the converse for two modes
-[RUST-TOTAL]:
+[RUST-TOTAL] and for the typing pass [TYPING-TOTAL]:
 1. `--schema`: if `tablesOf` followed by `compileSchemaArtifact` returns bytes, then `tables_of`
    and `compile_schema_artifact` return `ok (.Ok _)` with those bytes;
 2. `--relink`: if `compileRelink` returns bytes `b` and the bounds of §3 hold, then
    `compile_relink_1` returns `ok (.Ok (sp, rows, di))`, and for every digest `d` that is the
    image under `H` of `di`, `compile_relink_2` returns `ok (.Ok r)` with `r` related to `b`.
+3. the typing pass (`type_policies`: schema check, name check, typing walk of every policy in every
+   environment): `type_policies_total` states that it returns `ok` on every input with
+   `typingMeas ps s ≤ Usize.max`, and `type_policies_complete` that if `typePolicies` accepts
+   related inputs within the same bound, it returns `ok (.Ok ms)` with `ms` related to the Lean
+   result [TYPING-TOTAL]. The bound is one number: the larger of the number of environments of the
+   schema and the size of the expression of each policy. This is the guarantee for a user of the
+   typing pass as a library: it never fails or diverges within the bound, whatever the schema and
+   the policies.
 
-We do not prove the converse for the policy compile path (`compileArtifactH`: `--full`,
-`--decision`, `--trusted-cesc`). We prove the totality of some of the functions that
-`compileArtifactH` calls [TOTAL-PARTS], not of `compileArtifactH`.
+We do not prove the converse for the rest of the policy compile path (`compileArtifactH`: `--full`,
+`--decision`, `--trusted-cesc`): the expression compiler, the assembler recursion and the
+remaining tree functions. We prove the totality of some of the functions that `compileArtifactH`
+calls [TOTAL-PARTS] and of its typing pass [TYPING-TOTAL], not of `compileArtifactH`.
 
 Three further conditions are not hypotheses of any theorem. The caller has to ensure them.
 
@@ -198,7 +207,7 @@ In the experimental APIs, the sliced decision kind with `Memoized`, `MultiSessio
 
 | entry point | theorems | assumptions | status |
 |---|---|---|---|
-| `cedarc --full`, `--decision` | [RUST-CEDARC], [AUTHZ] through `compileArtifactH`; the run semantics do not read the links digest [DIGEST]; the optimization passes [STEPS]; totality of functions below `compileArtifactH` [TOTAL-PARTS] | A7 | proved after the conversion of the inputs; `compileArtifactH` is not proved total |
+| `cedarc --full`, `--decision` | [RUST-CEDARC], [AUTHZ] through `compileArtifactH`; the run semantics do not read the links digest [DIGEST]; the optimization passes [STEPS]; totality of functions below `compileArtifactH` [TOTAL-PARTS]; totality and completeness of its typing pass [TYPING-TOTAL] | A7 | proved after the conversion of the inputs; `compileArtifactH` is not proved total (the typing pass is, the compilation after it is not) |
 | `cedarc --schema` | [RUST-CEDARC], [RUST-TOTAL] | A7 | proved, and total under the bounds below |
 | `cedarc --relink` | [RUST-CEDARC], [RELINK], [RUST-TOTAL] | A7 | proved for an artifact with templates whose metadata has no section, when every removed id is a link of the artifact and every added link has a fresh id. The converse holds under the bounds below and does not take these conditions |
 | `cedarc compile --trusted-cesc` | [TRUSTED-CESC] | C2 | proved |
@@ -251,6 +260,7 @@ The completeness and totality theorems take the following hypotheses in addition
 | `rust_cedarc_schema_total` | the artifact bytes satisfy `b.size ≤ Usize.max`; `s'.environments.length ≤ Usize.max` for the Lean schema `s'` | a `Vec<u8>` has at most `usize::MAX` bytes, and a Lean `ByteArray` has no bound. The bounds of the intermediate vectors follow from the first hypothesis. `schema_wf` builds the list of environments in a `Vec`, whose length does not appear in the output bytes |
 | `rust_tables_of_total` | `t'.size ≤ Usize.max` for the bytes `t'` of `tablesOf` | as for `rust_cedarc_schema_total` |
 | `compile_relink_total` | `b.size ≤ Usize.max` for the bytes `b` of `compileRelink`; `hdisz`: the digest input `di` of `relinkStage1` has `di.size ≤ Usize.max` | the digest input repeats the id of a template once per row that uses it, so `b.size` does not bound it, and we do not prove that `hdisz` follows from the first bound. The theorem has no hypothesis on the old rows, the added rows or the sizes of the action keys of the schema (`new_rows_tot'`, `decodeSchema_acts_bound`) |
+| [TYPING-TOTAL] `type_policies_total`, `type_policies_complete` | `typingMeas ps.val s ≤ Usize.max` for the kernel inputs, `TypingFits ps' s'` for the Lean inputs (`typingMeas_eq`: they are the same number on related inputs). The number is the maximum of `envCount s.acts.val` (the number of environments) and of `polMeas p` over the policies. `polMeas p` is the size `xsz` of the expression of `p`: the number of nodes of the condition tree, with one more per attribute of an `ExtHasAttr` path. `type_policies_complete` also takes `RPolicy`/`RSchema` on the inputs and `typePolicies ps' s' = .ok ms'` | the capability, read and guard lists of a node have at most `xsz` of the node elements, so every `Vec.push` of the walk stays below `Usize.max` (`atype_all_spec`, `atype_all_c_spec`). This needs the skip of the dead branch of an `if` whose condition has type `tt` or `ff` (`ite_slim_tt`, `ite_slim_ff`): it does not read that branch. There is no hypothesis on the schema (`schema_wf_total` has none) or on the policies, and none on the class table of `group_first_fit`, whose postcondition gives the indices that `walk_c` uses. `type_policies_total` concludes only that the kernel returns `ok`; `type_policies_complete` adds that the result is `Ok` and related, through `type_policies_rel` |
 | [TOTAL-PARTS] | `clone_loop_total`: the element clone returns each element unchanged (`hg`), and the loop satisfies its unfolding equation (`hL`). The other lemmas: the Lean writer returns bytes `y` with `y.size ≤ Usize.max`; the lengths of two appended vectors sum to at most `Usize.max` (`append_sections_total`); each escaped name fits in a `Vec` (`enc_names_total`, `enc_sigs_total`, `to_packed_prog_total`); `(seedLits lits).1.data.size ≤ Usize.max` (`seed_lits_total`, `to_packed_prog_total`); `instrs.length < Usize.max` (`prefix_counts_spec`, `drop_nop_jumps_spec`); `UidKeysOk lits`, the key of every UID literal fits in a `Vec` (`sort_tbl_spec`, `canon_tbl_spec`) | the Lean writers return a `ByteArray` of any length. The bound on `instrs.length` does not follow from the size of the output, since `drop_nop_jumps` removes instructions. We do not prove `UidKeysOk` from the bound on the arena. `prefix_counts_spec`, `drop_nop_jumps_spec`, `sort_tbl_spec` and `canon_tbl_spec` conclude only that the kernel function returns `ok`, and do not mention a Lean result |
 
 ## 4. Known gaps
@@ -353,7 +363,8 @@ return `ok`: the four extension parsers [EXT]; `prog::verify` on the output of t
 of `build_index` [INDEX-COMPLETE]; the value, entity and request layers of the protobuf loader
 within the size bounds of §3 [PROTO-COMPLETE]; `compile_relink_1` and `compile_relink_2`, `tables_of`
 and `compile_schema_artifact` [RUST-TOTAL]; the byte reader `read.rs` of the cedarc kernel and the
-functions of `compileArtifactH` named in [TOTAL-PARTS].
+functions of `compileArtifactH` named in [TOTAL-PARTS]; and `type_policies`, the typing pass of
+`compileArtifactH`, within the bound `typingMeas ps s ≤ Usize.max` [TYPING-TOTAL].
 
 *G12.* We do not prove three statements: that `decode_policy_set` is complete for artifacts with
 templates; that the entity and request layers of the protobuf loader are complete on inputs above
@@ -465,6 +476,9 @@ kernel, to `cedarz/verif/CedarzProofs/` for the cedarz kernel, and to
   `rust_tables_of_fails` (cedarc `Totality.lean`), `compile_relink_total` (cedarc
   `TotalRelinkNameEnc.lean`).
 - [DIGEST] `isAuthorizedP_linksDigest`, `decideP_linksDigest` (cedarc `Totality.lean`).
+- [TYPING-TOTAL] `type_policies_total`, `type_policies_complete` (cedarc `TotalTyping.lean`), with
+  `typingMeas_eq` (`TotalTypingBound.lean`), `atype_all_spec` (`TotalAtypeAll.lean`) and
+  `atype_all_c_spec` (`TotalWalkC.lean`) for the size bound.
 - [TOTAL-PARTS] totality lemmas below `compileArtifactH` (cedarc `TotalClone.lean` to
   `TotalCaps.lean`): `clone_*_total`, which state that the clone functions return their argument, and
   `clone_loop_total` (`TotalClone.lean`); `encode_program_total`, `encode_instr_total`
