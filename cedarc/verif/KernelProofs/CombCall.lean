@@ -179,6 +179,7 @@ theorem lit_str_ok {xs : alloc.vec.Vec cedarc_kernel.types.Expr} {xs' : List Exp
     rename_i p
     cases p <;> try (simp only [Result.ok.injEq] at h2; subst h2; exact hk)
     rename_i s
+    simp only [deref_bind] at h2
     obtain ⟨v, hv, h3⟩ := bind_eq_ok h2
     simp only [Result.ok.injEq] at h3; subst h3
     rw [clone_bytes_ok _ _ hv]; exact hk
@@ -218,7 +219,7 @@ theorem type_of_constructor_ok (f : cedarc_kernel.types.ExtFun)
     refine ctorE_of hk f rfl (fun v hv => ?_) (fun hv => ?_)
     · cases x <;> simp only [litK, reduceCtorEq] at hv
       rename_i p; cases p <;> simp only [reduceCtorEq, Option.some.injEq] at hv
-      subst hv; exact h2
+      subst hv; simp only [deref_bind] at h2; exact h2
     · cases x <;> try (simp only [Result.ok.injEq] at h2; exact h2.symm)
       rename_i p; cases p <;> try (simp only [Result.ok.injEq] at h2; exact h2.symm)
       simp [litK] at hv

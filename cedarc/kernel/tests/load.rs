@@ -23,6 +23,7 @@ use cedarc_kernel::ir::*;
 use cedarc_kernel::load::*;
 use cedarc_kernel::prog::*;
 use cedarc_kernel::types::*;
+use std::rc::Rc;
 
 fn s(x: &str) -> Vec<u8> {
     x.as_bytes().to_vec()
@@ -30,8 +31,8 @@ fn s(x: &str) -> Vec<u8> {
 
 fn name(id: &str) -> Name {
     Name {
-        id: s(id),
-        path: Vec::new(),
+        id: Rc::new(s(id)),
+        path: Rc::new(Vec::new()),
     }
 }
 
@@ -49,10 +50,10 @@ fn seed_lits_writes_the_layout() {
         Lit::Str(s("ab")),
         Lit::Uid(Uid {
             ty: Name {
-                id: s("U"),
-                path: vec![s("N")],
+                id: Rc::new(s("U")),
+                path: Rc::new(vec![s("N")]),
             },
-            eid: s("x"),
+            eid: Rc::new(s("x")),
         }),
         Lit::Ip(IpNet::V4(Cidr4 {
             addr: 0x0A00_0001,
@@ -127,8 +128,8 @@ fn to_p_instr_resolves_refs_and_hints() {
     match to_p_instr(
         &refs,
         &Instr::IsType(Name {
-            id: s("B"),
-            path: vec![s("A")],
+            id: Rc::new(s("B")),
+            path: Rc::new(vec![s("A")]),
         }),
     ) {
         PInstr::Istype(n) => assert_eq!(n, s("A:/B")),

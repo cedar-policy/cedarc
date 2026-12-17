@@ -281,6 +281,7 @@ theorem esc_comp_ok {out s r : alloc.vec.Vec Std.U8}
 theorem enc_name_rel {n : cedarc_kernel.types.Name} {n' : Cedar.Spec.Name} (hn : RName n n') {r}
     (h : cedarc_kernel.arena.enc_name n = ok r) : RStr r (Cedarx.Packed.encName n') := by
   unfold cedarc_kernel.arena.enc_name at h
+  simp only [deref_bind] at h
   obtain ⟨⟨v, out⟩, hl, h1⟩ := bind_eq_ok h
   have hlen := hn.2.length_eq
   have : ∀ k (out : alloc.vec.Vec Std.U8) (i : Usize) r, n.path.val.length - i.val = k →
@@ -292,6 +293,7 @@ theorem enc_name_rel {n : cedarc_kernel.types.Name} {n' : Cedar.Spec.Name} (hn :
     | zero =>
       intro out i r hk h
       rw [cedarc_kernel.arena.enc_name_loop.eq_1] at h
+      simp only [deref_bind] at h
       split at h
       · rename_i hi; rw [usize_lt_len] at hi; omega
       · simp only [Result.ok.injEq] at h; subst h
@@ -299,6 +301,7 @@ theorem enc_name_rel {n : cedarc_kernel.types.Name} {n' : Cedar.Spec.Name} (hn :
     | succ k ih =>
       intro out i r hk h
       rw [cedarc_kernel.arena.enc_name_loop.eq_1] at h
+      simp only [deref_bind] at h
       split at h
       · rename_i hi; rw [usize_lt_len] at hi
         obtain ⟨x, hx, h1⟩ := bind_eq_ok h

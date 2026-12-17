@@ -21,6 +21,7 @@
 use cedarc_kernel::eq::*;
 use cedarc_kernel::types::*;
 use cedarc_kernel::validate::*;
+use std::rc::Rc;
 
 fn s(x: &str) -> Vec<u8> {
     x.as_bytes().to_vec()
@@ -28,15 +29,15 @@ fn s(x: &str) -> Vec<u8> {
 
 fn name(id: &str) -> Name {
     Name {
-        id: s(id),
-        path: Vec::new(),
+        id: Rc::new(s(id)),
+        path: Rc::new(Vec::new()),
     }
 }
 
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: name(ty),
-        eid: s(eid),
+        eid: Rc::new(s(eid)),
     }
 }
 
@@ -98,7 +99,7 @@ fn request_types_product_order() {
     let rts = request_types(&sc.acts[0].uid, &sc.acts[0].entry);
     let got: Vec<(Vec<u8>, Vec<u8>)> = rts
         .iter()
-        .map(|r| (r.principal.id.clone(), r.resource.id.clone()))
+        .map(|r| (r.principal.id.to_vec(), r.resource.id.to_vec()))
         .collect();
     assert_eq!(
         got,
@@ -136,7 +137,7 @@ fn environments_in_action_order() {
 fn err_of(r: Result<(), Name>) -> Option<Vec<u8>> {
     match r {
         Ok(()) => None,
-        Err(n) => Some(n.id),
+        Err(n) => Some(n.id.to_vec()),
     }
 }
 
@@ -180,7 +181,10 @@ fn check_entities_names() {
     assert_eq!(ck(&ite), Some(s("F")));
     let get = Expr::GetAttr(bx(Expr::HasAttr(bx(lit(uid("G", "g"))), s("a"))), s("a"));
     assert_eq!(ck(&get), Some(s("G")));
-    let call = Expr::Call(ExtFun::Decimal, vec![Expr::Lit(Prim::Str(s("1.0")))]);
+    let call = Expr::Call(
+        ExtFun::Decimal,
+        vec![Expr::Lit(Prim::Str(Rc::new(s("1.0"))))],
+    );
     assert_eq!(ck(&call), None);
     let bin = Expr::BinaryApp(
         BinaryOp::Mem,

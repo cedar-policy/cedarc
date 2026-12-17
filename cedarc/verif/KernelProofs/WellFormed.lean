@@ -294,6 +294,7 @@ theorem name_lt_iff (a b : Name) :
 theorem name_lt_rel {a b : cedarc_kernel.types.Name} {a' b' : Name} (ha : RName a a') (hb : RName b b')
     {r : Bool} (h : cedarc_kernel.wellformed.name_lt a b = ok r) : r = decide (a' < b') := by
   unfold cedarc_kernel.wellformed.name_lt at h
+  simp only [deref_bind] at h
   obtain ⟨b1, hb1, h1⟩ := bind_eq_ok h
   have e1 := bytes_lt_rel ha.1 hb.1 hb1
   apply Bool.eq_iff_iff.mpr
@@ -317,6 +318,7 @@ theorem name_lt_rel {a b : cedarc_kernel.types.Name} {a' b' : Name} (ha : RName 
 theorem uid_lt_rel {a b : cedarc_kernel.types.Uid} {a' b' : EntityUID} (ha : RUid a a') (hb : RUid b b')
     {r : Bool} (h : cedarc_kernel.wellformed.uid_lt a b = ok r) : r = decide (a' < b') := by
   unfold cedarc_kernel.wellformed.uid_lt at h
+  simp only [deref_bind] at h
   obtain ⟨b1, hb1, h1⟩ := bind_eq_ok h
   have e1 := name_lt_rel ha.1 hb.1 hb1
   have key : a' < b' ↔ a'.ty < b'.ty ∨ a'.ty = b'.ty ∧ a'.eid < b'.eid := by

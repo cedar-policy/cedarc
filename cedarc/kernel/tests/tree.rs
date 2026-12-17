@@ -32,15 +32,15 @@ fn s(x: &str) -> Vec<u8> {
 
 fn name(x: &str) -> Name {
     Name {
-        id: s(x),
-        path: Vec::new(),
+        id: Rc::new(s(x)),
+        path: Rc::new(Vec::new()),
     }
 }
 
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: name(ty),
-        eid: s(eid),
+        eid: Rc::new(s(eid)),
     }
 }
 
@@ -93,7 +93,7 @@ fn leaves(t: &Tree) -> Vec<Vec<usize>> {
 }
 
 fn eid(u: &Uid) -> String {
-    String::from_utf8(u.eid.clone()).unwrap()
+    String::from_utf8(u.eid.to_vec()).unwrap()
 }
 
 /// A rendering of a code, to compare codes in tests.
@@ -113,7 +113,7 @@ fn show(c: &Code) -> String {
             format!(
                 "typeIs {} {} ({}) ({})",
                 var(v),
-                String::from_utf8(n.id.clone()).unwrap(),
+                String::from_utf8(n.id.to_vec()).unwrap(),
                 show(t),
                 show(e)
             )
@@ -305,7 +305,7 @@ fn split() {
         Tree::TypeIs(Var::Principal, cs) => {
             let ns: Vec<String> = cs
                 .iter()
-                .map(|c| String::from_utf8(c.0.id.clone()).unwrap())
+                .map(|c| String::from_utf8(c.0.id.to_vec()).unwrap())
                 .collect();
             assert_eq!(ns, vec!["User", "Admin"]);
             // The resource has one type: no split under the principal's.

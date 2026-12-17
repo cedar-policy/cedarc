@@ -322,7 +322,7 @@ pub fn enum_uids_into(acc: Vec<Uid>, ty: &Name, eids: &Vec<Vec<u8>>) -> Vec<Uid>
     while i < eids.len() {
         out.push(Uid {
             ty: clone_name(ty),
-            eid: clone_bytes(&eids[i]),
+            eid: Rc::new(clone_bytes(&eids[i])),
         });
         i += 1;
     }
@@ -332,7 +332,7 @@ pub fn enum_uids_into(acc: Vec<Uid>, ty: &Name, eids: &Vec<Vec<u8>>) -> Vec<Uid>
 /// `slotCandidates` (`Template.lean:165`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn slot_candidates(schema: &Schema) -> Vec<Uid> {
-    let fresh = fresh_eid(schema);
+    let fresh = Rc::new(fresh_eid(schema));
     let mut out = Vec::new();
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
@@ -343,7 +343,7 @@ pub fn slot_candidates(schema: &Schema) -> Vec<Uid> {
         match &schema.ets[i].entry {
             Entry::Standard(_) => out.push(Uid {
                 ty: clone_name(&schema.ets[i].ty),
-                eid: clone_bytes(&fresh),
+                eid: Rc::clone(&fresh),
             }),
             Entry::Enum(eids) => out = enum_uids_into(out, &schema.ets[i].ty, eids),
         }

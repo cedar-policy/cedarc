@@ -81,6 +81,7 @@ theorem action_eids_loop_rel {acts : alloc.vec.Vec cedarc_kernel.types.ActsEntry
         subst eb
         split at ho1
         · rename_i hb'
+          simp only [deref_bind] at ho1
           obtain ⟨v, hv, hp⟩ := bind_eq_ok ho1
           rw [clone_bytes_ok _ _ hv] at hp
           simp only [decide_eq_true_eq] at hb'

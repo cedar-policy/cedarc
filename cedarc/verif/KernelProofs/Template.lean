@@ -561,6 +561,7 @@ theorem max_len_acts_loop_ok {acts : alloc.vec.Vec cedarc_kernel.types.ActsEntry
     · rename_i hi; rw [usize_lt_len] at hi
       obtain ⟨x, hx1, h1⟩ := bind_eq_ok h
       obtain ⟨_, rfl⟩ := index_eq_ok hx1
+      simp only [deref_bind] at h1
       obtain ⟨n, hn, h2⟩ := bind_eq_ok h1
       obtain ⟨m1, hm1, h3⟩ := bind_eq_ok h2
       obtain ⟨i1, hi1, h4⟩ := bind_eq_ok h3
@@ -679,6 +680,7 @@ theorem enum_uids_into_loop_ok {ty : cedarc_kernel.types.Name} {ty' : Name} (hty
         obtain ⟨n, hn, h1⟩ := bind_eq_ok h
         obtain ⟨v, hv, h2⟩ := bind_eq_ok h1
         obtain ⟨v1, hv1, h3⟩ := bind_eq_ok h2
+        simp only [rc_new_bind] at h3
         obtain ⟨out1, ho, h4⟩ := bind_eq_ok h3
         obtain ⟨i1, hi1, h5⟩ := bind_eq_ok h4
         obtain ⟨_, rfl⟩ := index_eq_ok hv
@@ -731,7 +733,8 @@ theorem slot_candidates_loop0_ok {s : cedarc_kernel.types.Schema} {s' : Schema} 
       cases s.ets.val[i.val].entry <;> cases e' <;> intro ho hen <;> simp only [REntry] at hen
       · obtain ⟨n, hn, h4⟩ := bind_eq_ok ho
         obtain ⟨v1, hv1, h5⟩ := bind_eq_ok h4
-        rw [clone_name_ok _ _ hn, clone_bytes_ok _ _ hv1] at h5
+        simp only [alloc.rc.Rc.Insts.CoreCloneClone.clone, Result.ok.injEq] at hv1; subst hv1
+        rw [clone_name_ok _ _ hn] at h5
         refine ⟨{ ty := s.ets.val[i.val].ty, eid := fresh } :: zs, by rw [hr, push_eq_ok h5]; simp, ?_⟩
         exact List.Forall₂.cons ⟨hty, hf⟩ hz
       · rename_i es es'
@@ -746,6 +749,7 @@ theorem slot_candidates_rel {s : cedarc_kernel.types.Schema} {s' : Schema} (hs :
     List.Forall₂ RUid r.val (slotCandidates s') := by
   unfold cedarc_kernel.template.slot_candidates at h
   obtain ⟨fresh, hf, h1⟩ := bind_eq_ok h
+  simp only [rc_new_bind] at h1
   obtain ⟨⟨v, out⟩, ho, h2⟩ := bind_eq_ok h1
   have ef := fresh_eid_rel hs hf
   obtain ⟨rfl, ys, hr, hy⟩ := slot_candidates_loop0_ok hs ef _ 0#usize v out ho

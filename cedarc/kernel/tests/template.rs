@@ -34,15 +34,15 @@ fn s(x: &str) -> Vec<u8> {
 
 fn name(id: &str) -> Name {
     Name {
-        id: s(id),
-        path: Vec::new(),
+        id: Rc::new(s(id)),
+        path: Rc::new(Vec::new()),
     }
 }
 
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: name(ty),
-        eid: s(eid),
+        eid: Rc::new(s(eid)),
     }
 }
 
@@ -147,18 +147,18 @@ fn of_lists_splits_and_links() {
         Err(_) => panic!("ofLists failed"),
     };
     assert_eq!(inp.statics.len(), 1);
-    assert_eq!(inp.statics[0].id, s("t1"));
+    assert_eq!(*inp.statics[0].id, s("t1"));
     assert_eq!(inp.templates.len(), 1);
     assert_eq!(inp.templates[0].0, s("t2"));
     assert_eq!(inp.links.len(), 1);
-    assert_eq!(inp.links[0].id, s("l1"));
+    assert_eq!(*inp.links[0].id, s("l1"));
     let ps = match tinput_linked(&inp) {
         Ok(ps) => ps,
         Err(_) => panic!("linked failed"),
     };
-    assert_eq!(ps[0].id, s("l1"));
+    assert_eq!(*ps[0].id, s("l1"));
     match &ps[0].principal_scope {
-        Scope::Eq(u) => assert_eq!(u.eid, s("alice")),
+        Scope::Eq(u) => assert_eq!(*u.eid, s("alice")),
         _ => panic!("principal scope"),
     }
 }
@@ -187,7 +187,7 @@ fn slot_typing() {
     let t = template(n_lt_1());
     let fe = fail_envs(&t, &sc);
     assert_eq!(fe.len(), 1);
-    assert_eq!(fe[0].reqty.action.eid, s("edit"));
+    assert_eq!(*fe[0].reqty.action.eid, s("edit"));
     let edit = vec![(s("?principal"), uid("Action", "edit"))];
     let alice = vec![(s("?principal"), uid("User", "alice"))];
     let other = vec![(s("?principal"), uid("Other", "x"))];
@@ -231,18 +231,18 @@ fn link_validity_and_types() {
     assert_eq!(fresh_eid(&sc), s("xxxxx"));
     let cs = slot_candidates(&sc);
     assert_eq!(cs.len(), 3);
-    assert_eq!(cs[0].ty.id, s("User"));
-    assert_eq!(cs[0].eid, s("xxxxx"));
-    assert_eq!(cs[2].eid, s("view"));
+    assert_eq!(*cs[0].ty.id, s("User"));
+    assert_eq!(*cs[0].eid, s("xxxxx"));
+    assert_eq!(*cs[2].eid, s("view"));
     let tc = type_candidates(&sc);
     assert_eq!(tc.len(), 2);
-    assert_eq!(tc[1].eid, s("edit"));
+    assert_eq!(*tc[1].eid, s("edit"));
     assert!(has_valid_link(&t, &sc));
     assert!(has_valid_link(&static_t(), &sc));
     let tys = link_types(&t, &sc);
     assert_eq!(tys.len(), 1);
     assert_eq!(tys[0].len(), 1);
-    assert_eq!(tys[0][0].id, s("Action"));
+    assert_eq!(*tys[0][0].id, s("Action"));
     assert!(link_type_check(&tys, &t, &edit, &sc));
     assert!(link_type_check(&tys, &t, &view, &sc));
     assert!(!link_type_check(&tys, &t, &alice, &sc));
@@ -263,8 +263,8 @@ fn fresh_eid_counts_chars() {
     assert_eq!(fresh_eid(&sc), s("xxxxxx"));
     let cs = slot_candidates(&sc);
     assert_eq!(cs.len(), 5);
-    assert_eq!(cs[1].eid, s("ééééé"));
-    assert_eq!(cs[2].eid, s("red"));
+    assert_eq!(*cs[1].eid, s("ééééé"));
+    assert_eq!(*cs[2].eid, s("red"));
 }
 
 #[test]
@@ -279,14 +279,14 @@ fn candidate_envs_order() {
     let envs = candidate_envs(&two_slots("?principal", "?resource"), &cs);
     assert_eq!(envs.len(), 4);
     assert_eq!(envs[1][0].0, s("?principal"));
-    assert_eq!(envs[1][0].1.eid, s("a"));
-    assert_eq!(envs[1][1].1.eid, s("b"));
+    assert_eq!(*envs[1][0].1.eid, s("a"));
+    assert_eq!(*envs[1][1].1.eid, s("b"));
     let swapped = candidate_envs(&two_slots("?resource", "?principal"), &cs);
     assert_eq!(swapped[1][0].0, s("?principal"));
-    assert_eq!(swapped[1][0].1.eid, s("b"));
+    assert_eq!(*swapped[1][0].1.eid, s("b"));
     let same = candidate_envs(&two_slots("?s", "?s"), &cs);
     assert_eq!(same[1].len(), 1);
-    assert_eq!(same[1][0].1.eid, s("a"));
+    assert_eq!(*same[1][0].1.eid, s("a"));
     assert_eq!(slot_ids(&two_slots("?principal", "?resource")).len(), 2);
 }
 
@@ -338,7 +338,7 @@ fn compiled_set_with_templates() {
     }
     let live = envs_live(&t1, &sc);
     assert_eq!(live.len(), 1);
-    assert_eq!(live[0].reqty.action.eid, s("view"));
+    assert_eq!(*live[0].reqty.action.eid, s("view"));
     let edit = vec![(s("?principal"), uid("Action", "edit"))];
     let inp = TInput {
         statics: vec![f1],
@@ -359,7 +359,7 @@ fn compiled_set_with_templates() {
     assert_eq!(full.templates[0].prog.nres, 1);
     assert_eq!(full.links.len(), 1);
     assert_eq!(full.links[0].tpl, 0);
-    assert_eq!(full.links[0].uids[0].eid, s("edit"));
+    assert_eq!(*full.links[0].uids[0].eid, s("edit"));
     assert!(full.forbids.is_none());
     let dec = match compile_set_t(&inp, &sc, Kind::Decision, &Mode::Dispatch) {
         Ok(cps) => cps,

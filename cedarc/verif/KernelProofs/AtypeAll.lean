@@ -530,7 +530,7 @@ theorem atype_all_list_rel (n : Nat)
     RColsG RCol sts r.2.val (atypeAllList xs' (downE elemsE sts')).2 := by
   rw [cedarc_kernel.walk.atype_all_list.eq_def] at h
   obtain ⟨mt, ct, h1, h2, h3, h4⟩ := atype_all_list_loop_rel n ih xs hn hx hs _ 0#usize _ _ r rfl h
-  simp only [alloc.vec.Vec.new, alloc.vec.Vec.from_val, List.nil_append] at h1 h2
+  simp only [alloc.vec.Vec.with_capacity, alloc.vec.Vec.new, alloc.vec.Vec.from_val, List.nil_append] at h1 h2
   have e0 : (0#usize : Usize).val = 0 := rfl
   simp only [e0, List.drop_zero] at h3 h4
   rw [h1, h2]
@@ -608,7 +608,7 @@ theorem atype_all_rec_rel (n : Nat)
     RColsG RColF sts ((axs.val.map Prod.fst).zip r.2.val) (atypeAllRec axs' (downE fieldsE sts')).2 := by
   rw [cedarc_kernel.walk.atype_all_rec.eq_def] at h
   obtain ⟨mt, ct, h1, h2, h3, h4, h5⟩ := atype_all_rec_loop_rel n ih axs hn hx hs _ 0#usize _ _ r rfl h
-  simp only [alloc.vec.Vec.new, alloc.vec.Vec.from_val, List.nil_append] at h1 h2
+  simp only [alloc.vec.Vec.with_capacity, alloc.vec.Vec.new, alloc.vec.Vec.from_val, List.nil_append] at h1 h2
   have e0 : (0#usize : Usize).val = 0 := rfl
   simp only [e0, List.drop_zero, Nat.sub_zero] at h3 h4 h5
   rw [h1, h2]

@@ -461,7 +461,7 @@ theorem first_entries_rel {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {lit
 theorem uid_key_rel {u : cedarc_kernel.types.Uid} {u' : EntityUID} (hu : RUid u u') {r}
     (h : cedarc_kernel.assemble.uid_key u = ok r) : r.val.map toU8 = uidKey u' := by
   unfold cedarc_kernel.assemble.uid_key at h
-  simp only [lift, Std.bind_ok] at h
+  simp only [lift, Std.bind_ok, deref_bind] at h
   obtain ⟨tb, htb, h⟩ := bind_eq_ok h
   obtain ⟨b, hb, h⟩ := bind_eq_ok h
   obtain ⟨b1, hb1, h⟩ := bind_eq_ok h

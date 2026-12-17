@@ -250,12 +250,14 @@ theorem enc_name_total {n : types.Name} {n' : Name} (hn : RName n n')
     induction hm : n.path.val.length - i.val generalizing out i with
     | zero =>
       rw [arena.enc_name_loop.eq_1]
+      simp only [deref_bind]
       split
       · rename_i hi; rw [usize_lt_len] at hi; omega
       · rw [List.drop_eq_nil_of_le (by omega)] at hb
         exact ⟨_, _, rfl, rfl, by simpa using hb⟩
     | succ m ih =>
       rw [arena.enc_name_loop.eq_1]
+      simp only [deref_bind]
       split
       · rename_i hi; rw [usize_lt_len] at hi
         have hil : i.val < n'.path.length := by omega

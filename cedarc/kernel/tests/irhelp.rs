@@ -31,15 +31,15 @@ fn s(x: &str) -> Vec<u8> {
 
 fn name(x: &str) -> Name {
     Name {
-        id: s(x),
-        path: Vec::new(),
+        id: Rc::new(s(x)),
+        path: Rc::new(Vec::new()),
     }
 }
 
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: name(ty),
-        eid: s(eid),
+        eid: Rc::new(s(eid)),
     }
 }
 
@@ -84,7 +84,7 @@ fn policy(ps: Scope, a: ActionScope, rs: Scope) -> Policy {
 fn show(c: &Code) -> String {
     let us = |us: &Vec<Uid>| {
         us.iter()
-            .map(|u| String::from_utf8(u.eid.clone()).ok().unwrap())
+            .map(|u| String::from_utf8(u.eid.to_vec()).ok().unwrap())
             .collect::<Vec<_>>()
             .join(",")
     };
@@ -98,7 +98,7 @@ fn show(c: &Code) -> String {
             format!(
                 "typeIs {} {} ({}) ({})",
                 var(v),
-                String::from_utf8(n.id.clone()).unwrap(),
+                String::from_utf8(n.id.to_vec()).unwrap(),
                 show(t),
                 show(e)
             )
@@ -270,11 +270,11 @@ fn pinned() {
     ];
     let keys: Vec<Option<Uid>> = ps.iter().map(|p| pin_of(&Var::Principal, p)).collect();
     assert!(keys[1].is_none());
-    assert_eq!(pin_of(&Var::Resource, &ps[1]).unwrap().eid, s("d"));
+    assert_eq!(pin_of(&Var::Resource, &ps[1]).unwrap().eid, Rc::new(s("d")));
     let gs = pinned_groups(&ByNum, &keys, &vec!['0', '1', '2', '3']);
     let r: Vec<(Vec<u8>, String)> = gs
         .iter()
-        .map(|g| (g.0.eid.clone(), g.1.iter().collect()))
+        .map(|g| (g.0.eid.to_vec(), g.1.iter().collect()))
         .collect();
     assert_eq!(r, vec![(s("x"), "03".into()), (s("y"), "2".into())]);
 }
@@ -291,15 +291,15 @@ fn environments() {
     let ids = |es: &Vec<Env>| {
         es.iter()
             .map(|e| {
-                String::from_utf8(e.reqty.principal.id.clone()).unwrap()
+                String::from_utf8(e.reqty.principal.id.to_vec()).unwrap()
                     + "/"
-                    + &String::from_utf8(e.reqty.action.eid.clone()).ok().unwrap()
+                    + &String::from_utf8(e.reqty.action.eid.to_vec()).ok().unwrap()
             })
             .collect::<Vec<_>>()
     };
     let acts = env_actions(&envs);
     assert_eq!(
-        acts.iter().map(|u| u.eid.clone()).collect::<Vec<_>>(),
+        acts.iter().map(|u| u.eid.to_vec()).collect::<Vec<_>>(),
         vec![s("read"), s("write")]
     );
     assert_eq!(
@@ -308,7 +308,7 @@ fn environments() {
     );
     let gs = groups_of(&Var::Principal, &envs);
     assert_eq!(
-        gs.iter().map(|g| g.0.id.clone()).collect::<Vec<_>>(),
+        gs.iter().map(|g| g.0.id.to_vec()).collect::<Vec<_>>(),
         vec![s("User"), s("Admin")]
     );
     assert_eq!(
@@ -317,11 +317,11 @@ fn environments() {
     );
     let gs = groups_of(&Var::Resource, &envs);
     assert_eq!(
-        gs.iter().map(|g| g.0.id.clone()).collect::<Vec<_>>(),
+        gs.iter().map(|g| g.0.id.to_vec()).collect::<Vec<_>>(),
         vec![s("Pic"), s("Doc")]
     );
-    assert_eq!(var_type(&Var::Context, &envs[3]).id, s("Pic"));
-    assert_eq!(var_type(&Var::Action, &envs[3]).id, s("Action"));
+    assert_eq!(var_type(&Var::Context, &envs[3]).id.to_vec(), s("Pic"));
+    assert_eq!(*var_type(&Var::Action, &envs[3]).id, s("Action"));
 }
 
 #[test]

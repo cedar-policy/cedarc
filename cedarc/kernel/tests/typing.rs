@@ -30,15 +30,15 @@ fn s(x: &str) -> Vec<u8> {
 
 fn name(id: &str) -> Name {
     Name {
-        id: s(id),
-        path: Vec::new(),
+        id: Rc::new(s(id)),
+        path: Rc::new(Vec::new()),
     }
 }
 
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: name(ty),
-        eid: s(eid),
+        eid: Rc::new(s(eid)),
     }
 }
 
@@ -121,7 +121,11 @@ fn code(r: Result<Vec<MTypedExpr>, Err>) -> String {
         Ok(ms) => format!("ok {}", ms.len()),
         Err(Err::SchemaNotWellFormed(_)) => "schema".to_string(),
         Err(Err::UndeclaredName(p, n)) => {
-            format!("undeclared {} {}", p, String::from_utf8(n.id).unwrap())
+            format!(
+                "undeclared {} {}",
+                p,
+                String::from_utf8(n.id.to_vec()).unwrap()
+            )
         }
         Err(Err::NotBoolean(p, e)) => format!("not boolean {} {}", p, e),
         Err(Err::TypeError(p, e)) => format!("type error {} {}", p, e),

@@ -49,15 +49,15 @@ pub fn clone_path(a: &Vec<Vec<u8>>) -> Vec<Vec<u8>> {
 
 pub fn clone_name(n: &Name) -> Name {
     Name {
-        id: clone_bytes(&n.id),
-        path: clone_path(&n.path),
+        id: Rc::clone(&n.id),
+        path: Rc::clone(&n.path),
     }
 }
 
 pub fn clone_uid(u: &Uid) -> Uid {
     Uid {
         ty: clone_name(&u.ty),
-        eid: clone_bytes(&u.eid),
+        eid: Rc::clone(&u.eid),
     }
 }
 
@@ -65,7 +65,7 @@ pub fn clone_prim(p: &Prim) -> Prim {
     match p {
         Prim::Bool(b) => Prim::Bool(*b),
         Prim::Int(i) => Prim::Int(*i),
-        Prim::Str(s) => Prim::Str(clone_bytes(s)),
+        Prim::Str(s) => Prim::Str(Rc::clone(s)),
         Prim::Uid(u) => Prim::Uid(clone_uid(u)),
     }
 }
@@ -439,15 +439,6 @@ pub fn clone_acts(acts: &Vec<ActsEntry>) -> Vec<ActsEntry> {
         i += 1;
     }
     out
-}
-
-pub fn clone_request_type(r: &RequestType) -> RequestType {
-    RequestType {
-        principal: clone_name(&r.principal),
-        action: clone_uid(&r.action),
-        resource: clone_name(&r.resource),
-        context: Rc::clone(&r.context),
-    }
 }
 
 pub fn clone_env(env: &Env) -> Env {

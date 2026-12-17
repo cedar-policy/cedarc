@@ -23,6 +23,7 @@ use cedarc_kernel::bytecode::*;
 use cedarc_kernel::ir::*;
 use cedarc_kernel::sort::*;
 use cedarc_kernel::types::*;
+use std::rc::Rc;
 
 fn s(x: &str) -> Vec<u8> {
     x.as_bytes().to_vec()
@@ -30,15 +31,15 @@ fn s(x: &str) -> Vec<u8> {
 
 fn name(id: &str) -> Name {
     Name {
-        id: s(id),
-        path: Vec::new(),
+        id: Rc::new(s(id)),
+        path: Rc::new(Vec::new()),
     }
 }
 
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: name(ty),
-        eid: s(eid),
+        eid: Rc::new(s(eid)),
     }
 }
 
@@ -99,8 +100,8 @@ fn merge_sort_is_stable() {
 #[test]
 fn names_and_keys() {
     let n = Name {
-        id: s("C"),
-        path: vec![s("A:B")],
+        id: Rc::new(s("C")),
+        path: Rc::new(vec![s("A:B")]),
     };
     assert_eq!(enc_name(&n), s("A::B:/C"));
     let k = uid_key(&uid("User", "a"));

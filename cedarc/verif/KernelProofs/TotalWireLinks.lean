@@ -52,7 +52,7 @@ theorem encode_uid_wtot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes
   obtain ⟨r2, hr2⟩ := wire_str_total hr1' hu.2 h2 hy
   refine ⟨r2, ?_⟩
   unfold cedarc_kernel.wire.encode_uid
-  simp only [hv, hr1, hr2, Std.bind_ok]
+  simp only [hv, hr1, hr2, Std.bind_ok, deref_bind]
 
 theorem encode_uids_wtot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b')
     {us : alloc.vec.Vec cedarc_kernel.types.Uid} {us' : List EntityUID}

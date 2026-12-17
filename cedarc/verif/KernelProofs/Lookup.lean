@@ -183,6 +183,7 @@ theorem valid_uid_rel {ets : alloc.vec.Vec cedarc_kernel.types.EtsEntry} {ets' :
     · simp only [Result.ok.injEq] at h2; subst h2; simp [EntitySchemaEntry.isValidEntityEID]
     · rename_i es es'
       simp only [EntitySchemaEntry.isValidEntityEID, Set.contains]
+      simp only [deref_bind] at h2
       rw [eids_contain_rel hen hu.2 h2]
 
 theorem acts_contain_rel {acts : alloc.vec.Vec cedarc_kernel.types.ActsEntry} {acts' : ActionSchema}

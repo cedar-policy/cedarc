@@ -100,15 +100,6 @@ theorem clone_acts_ok (a : alloc.vec.Vec cedarc_kernel.types.ActsEntry) (r) (h :
       rw [clone_uid_ok _ _ hv, clone_act_entry_ok _ _ hv1])
     (clone_acts_loop a) (fun out i => by rw [clone_acts_loop.eq_1]; split <;> simp) r h
 
-theorem clone_request_type_ok (t : cedarc_kernel.types.RequestType) (r) (h : clone_request_type t = ok r) : r = t := by
-  unfold clone_request_type at h
-  simp only [rc_clone_bind] at h
-  obtain ⟨v, hv, h1⟩ := bind_eq_ok h
-  obtain ⟨v1, hv1, h2⟩ := bind_eq_ok h1
-  obtain ⟨v2, hv2, h3⟩ := bind_eq_ok h2
-  simp only [Result.ok.injEq] at h3; subst h3
-  rw [clone_name_ok _ _ hv, clone_uid_ok _ _ hv1, clone_name_ok _ _ hv2]
-
 theorem clone_env_ok (e : cedarc_kernel.types.Env) (r) (h : clone_env e = ok r) : r = e := by
   unfold clone_env at h
   simp only [rc_clone_bind, Result.ok.injEq] at h; subst h; rfl
@@ -168,8 +159,8 @@ theorem request_types_inner_rel {a : cedarc_kernel.types.Uid} {a' : EntityUID}
     {e : cedarc_kernel.types.ActEntry} {e' : ActionSchemaEntry} (ha : RUid a a') (he : RActEntry e e')
     {i : Usize} {p' : EntityType} (hp : ∃ h : i.val < e.applies_to_principal.val.length,
       RName e.applies_to_principal.val[i.val] p') :
-    ∀ out j r, cedarc_kernel.validate.request_types_loop0_loop0 a e.context e.applies_to_principal
-        e.applies_to_resource out i j = ok r →
+    ∀ out j r, cedarc_kernel.validate.request_types_loop0_loop0 a e.applies_to_principal
+        e.applies_to_resource e.context out i j = ok r →
       ∃ ys, r.val = out.val ++ ys ∧
         List.Forall₂ RReqTy ys ((e'.appliesToResource.elts.drop j.val).flatMap (fun r => [rtOf a' e' p' r])) := by
   have hrl := he.2.1.length_eq
@@ -177,19 +168,18 @@ theorem request_types_inner_rel {a : cedarc_kernel.types.Uid} {a' : EntityUID}
   rw [cedarc_kernel.validate.request_types_loop0_loop0.eq_1] at h
   split at h
   · rename_i hj; rw [usize_lt_len] at hj
-    simp only [rc_new_bind] at h
+    simp only [rc_new_bind, rc_clone_bind] at h
     obtain ⟨n, hn, h1⟩ := bind_eq_ok h
     obtain ⟨n1, hn1, h2⟩ := bind_eq_ok h1
     obtain ⟨u, hu, h3⟩ := bind_eq_ok h2
     obtain ⟨n2, hn2, h4⟩ := bind_eq_ok h3
     obtain ⟨n3, hn3, h5⟩ := bind_eq_ok h4
-    obtain ⟨v1, hv1, h6⟩ := bind_eq_ok h5
-    obtain ⟨out1, ho, h7⟩ := bind_eq_ok h6
+    obtain ⟨out1, ho, h7⟩ := bind_eq_ok h5
     obtain ⟨j1, hj1, h8⟩ := bind_eq_ok h7
     obtain ⟨_, rfl⟩ := index_eq_ok hn
     obtain ⟨_, rfl⟩ := index_eq_ok hn2
     rw [clone_name_ok _ _ hn1] at ho
-    rw [clone_uid_ok _ _ hu, clone_name_ok _ _ hn3, clone_fields_ok _ _ hv1] at ho
+    rw [clone_uid_ok _ _ hu, clone_name_ok _ _ hn3] at ho
     have hjl : j.val < e'.appliesToResource.elts.length := by omega
     have er := he.2.1.get hj hjl
     simp only [List.get_eq_getElem] at er
@@ -206,6 +196,9 @@ theorem request_types_rel {a : cedarc_kernel.types.Uid} {a' : EntityUID}
     {r} (h : cedarc_kernel.validate.request_types a e = ok r) :
     List.Forall₂ RReqTy r.val (requestTypesC a' e') := by
   have hpl := he.1.length_eq
+  unfold cedarc_kernel.validate.request_types at h
+  obtain ⟨v, hv, h⟩ := bind_eq_ok h
+  rw [clone_fields_ok _ _ hv, rc_new_bind] at h
   obtain ⟨ys, hr, hf⟩ := concat_loop e'.appliesToPrincipal.elts RReqTy
     (fun p => e'.appliesToResource.elts.map (rtOf a' e' p)) _ (fun out i r h => by
       rw [cedarc_kernel.validate.request_types_loop0.eq_1] at h
@@ -272,13 +265,11 @@ theorem environments_rel {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RS
               obtain ⟨v2, hv2, h2⟩ := bind_eq_ok h1
               obtain ⟨rt, hrt', h3⟩ := bind_eq_ok h2
               obtain ⟨rt1, hrt1, h4⟩ := bind_eq_ok h3
-              simp only [rc_new_bind] at h4
               obtain ⟨out1, ho, h5⟩ := bind_eq_ok h4
               obtain ⟨j1, hj1, h6⟩ := bind_eq_ok h5
               obtain ⟨_, rfl⟩ := index_eq_ok hrt'
-              simp only [alloc.rc.Rc.Insts.CoreCloneClone.clone, Result.ok.injEq] at hv1 hv2
-              subst hv1 hv2
-              rw [clone_request_type_ok _ _ hrt1] at ho
+              simp only [alloc.rc.Rc.Insts.CoreCloneClone.clone, Result.ok.injEq] at hv1 hv2 hrt1
+              subst hv1 hv2 hrt1
               have hjl : j.val < (requestTypesC s'.acts.toList[i.val].1 s'.acts.toList[i.val].2).length := by
                 omega
               have er := hrt.get hj hjl

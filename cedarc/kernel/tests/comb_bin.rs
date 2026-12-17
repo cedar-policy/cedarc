@@ -29,15 +29,15 @@ fn s(x: &str) -> Vec<u8> {
 
 fn name(id: &str) -> Name {
     Name {
-        id: s(id),
-        path: Vec::new(),
+        id: Rc::new(s(id)),
+        path: Rc::new(Vec::new()),
     }
 }
 
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: name(ty),
-        eid: s(eid),
+        eid: Rc::new(s(eid)),
     }
 }
 
@@ -105,7 +105,7 @@ fn set(t: CedarType) -> CedarType {
 }
 
 fn str_lit(x: &str) -> Expr {
-    Expr::Lit(Prim::Str(s(x)))
+    Expr::Lit(Prim::Str(Rc::new(s(x))))
 }
 
 /// The type of `o`, if typed, and its number of capabilities.

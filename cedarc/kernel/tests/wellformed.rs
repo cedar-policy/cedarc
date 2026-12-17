@@ -19,7 +19,6 @@
 //! schema has entity types `Color` (an enum), `Group` and `User` (ancestor `Group`, two
 //! attributes, string tags), and actions `edit` (ancestor `view`) and `view`.
 
-use cedarc_kernel::clone::clone_request_type;
 use cedarc_kernel::err::*;
 use cedarc_kernel::types::*;
 use cedarc_kernel::validate::*;
@@ -32,15 +31,15 @@ fn s(x: &str) -> Vec<u8> {
 
 fn name(id: &str) -> Name {
     Name {
-        id: s(id),
-        path: Vec::new(),
+        id: Rc::new(s(id)),
+        path: Rc::new(Vec::new()),
     }
 }
 
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: name(ty),
-        eid: s(eid),
+        eid: Rc::new(s(eid)),
     }
 }
 
@@ -127,14 +126,14 @@ fn schema() -> Schema {
 }
 
 fn show_name(n: &Name) -> String {
-    String::from_utf8(n.id.clone()).unwrap()
+    String::from_utf8(n.id.to_vec()).unwrap()
 }
 
 fn show_uid(u: &Uid) -> String {
     format!(
         "{}::{}",
         show_name(&u.ty),
-        String::from_utf8(u.eid.clone()).unwrap()
+        String::from_utf8(u.eid.to_vec()).unwrap()
     )
 }
 
@@ -328,19 +327,25 @@ fn request_type_errors() {
     assert_eq!(envs.len(), 3);
     let mut env = environments(&sc).remove(0);
     assert_eq!(show(request_type_wf(&env, &env.reqty)), "ok");
-    let mut r = clone_request_type(&environments(&sc).remove(0).reqty);
+    let mut r = Rc::try_unwrap(environments(&sc).remove(0).reqty)
+        .ok()
+        .unwrap();
     r.principal = name("Group");
     assert_eq!(
         show(request_type_wf(&env, &r)),
         "principal Action::edit Group"
     );
-    let mut r = clone_request_type(&environments(&sc).remove(0).reqty);
+    let mut r = Rc::try_unwrap(environments(&sc).remove(0).reqty)
+        .ok()
+        .unwrap();
     r.resource = name("User");
     assert_eq!(
         show(request_type_wf(&env, &r)),
         "resource Action::edit User"
     );
-    let mut r = clone_request_type(&environments(&sc).remove(0).reqty);
+    let mut r = Rc::try_unwrap(environments(&sc).remove(0).reqty)
+        .ok()
+        .unwrap();
     r.context = Rc::new(vec![field("n", true, CedarType::Int)]);
     assert_eq!(show(request_type_wf(&env, &r)), "context Action::edit");
     Rc::get_mut(&mut env.reqty).unwrap().action = uid("Action", "delete");
@@ -350,8 +355,8 @@ fn request_type_errors() {
 #[test]
 fn orders() {
     let n = |id: &str, path: &[&str]| Name {
-        id: s(id),
-        path: path.iter().map(|p| s(p)).collect(),
+        id: Rc::new(s(id)),
+        path: Rc::new(path.iter().map(|p| s(p)).collect()),
     };
     assert!(name_lt(&n("A", &[]), &n("A", &["B"])));
     assert!(name_lt(&n("A", &["Z"]), &n("B", &[])));

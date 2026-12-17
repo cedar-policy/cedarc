@@ -29,15 +29,15 @@ fn s(x: &str) -> Vec<u8> {
 
 fn name(x: &str) -> Name {
     Name {
-        id: s(x),
-        path: Vec::new(),
+        id: Rc::new(s(x)),
+        path: Rc::new(Vec::new()),
     }
 }
 
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: name(ty),
-        eid: s(eid),
+        eid: Rc::new(s(eid)),
     }
 }
 
@@ -96,7 +96,7 @@ fn pm(p: Policy, a: BoolType, n: usize) -> (Policy, MTypedExpr) {
 }
 
 fn eid(u: &Uid) -> String {
-    String::from_utf8(u.eid.clone()).unwrap()
+    String::from_utf8(u.eid.to_vec()).unwrap()
 }
 
 fn show(c: &Code) -> String {
@@ -109,7 +109,7 @@ fn show(c: &Code) -> String {
         Code::TypeIs(_, n, t, e) => {
             format!(
                 "typeIs {} ({}) ({})",
-                String::from_utf8(n.id.clone()).unwrap(),
+                String::from_utf8(n.id.to_vec()).unwrap(),
                 show(t),
                 show(e)
             )

@@ -29,8 +29,8 @@ fn s(x: &str) -> Vec<u8> {
 
 fn name(id: &str) -> Name {
     Name {
-        id: s(id),
-        path: Vec::new(),
+        id: Rc::new(s(id)),
+        path: Rc::new(Vec::new()),
     }
 }
 
@@ -367,7 +367,7 @@ fn compile_control_flow() {
 fn compile_lists_and_literals() {
     let str_lit = |x: &str| {
         MTypedExpr::Lit(
-            Prim::Str(s(x)),
+            Prim::Str(Rc::new(s(x))),
             vec![typed(CedarType::Str, true), Ann::Dead],
         )
     };

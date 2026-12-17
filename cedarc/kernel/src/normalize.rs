@@ -442,7 +442,7 @@ pub fn not_ann(a: &Ann) -> Ann {
 /// `List.zipWith andAnn a b`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn and_anns(a: &Vec<Ann>, b: &Vec<Ann>) -> Vec<Ann> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(a.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= a.len(),
@@ -458,7 +458,7 @@ pub fn and_anns(a: &Vec<Ann>, b: &Vec<Ann>) -> Vec<Ann> {
 /// `a.map notAnn`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn not_anns(a: &Vec<Ann>) -> Vec<Ann> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(a.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= a.len(),

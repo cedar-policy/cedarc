@@ -26,19 +26,19 @@ use alloc::vec::Vec;
 use vstd::prelude::*;
 
 pub struct Name {
-    pub id: Vec<u8>,
-    pub path: Vec<Vec<u8>>,
+    pub id: Rc<Vec<u8>>,
+    pub path: Rc<Vec<Vec<u8>>>,
 }
 
 pub struct Uid {
     pub ty: Name,
-    pub eid: Vec<u8>,
+    pub eid: Rc<Vec<u8>>,
 }
 
 pub enum Prim {
     Bool(bool),
     Int(i64),
-    Str(Vec<u8>),
+    Str(Rc<Vec<u8>>),
     Uid(Uid),
 }
 

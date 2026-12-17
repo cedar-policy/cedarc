@@ -43,6 +43,11 @@ command -v aeneas >/dev/null || { echo "aeneas not found (set AENEAS_DIR)" >&2; 
 # The entry points of the translation; each unit of the port adds its own.
 starts=(
   cedarc_kernel::walk::atype_all
+  cedarc_kernel::walk_c::atype_all_c
+  cedarc_kernel::classes::vars_of
+  cedarc_kernel::classes::vtree_of
+  cedarc_kernel::classes::canon_of_envs
+  cedarc_kernel::classes::group_first_fit
   cedarc_kernel::walk::elems_e
   cedarc_kernel::walk::fields_e
   cedarc_kernel::walk::head_e
@@ -82,6 +87,9 @@ starts=(
   cedarc_kernel::wellformed::request_type_wf
   cedarc_kernel::typing::type_policies
   cedarc_kernel::typing::type_in
+  cedarc_kernel::typing::type_all_in_c
+  cedarc_kernel::typing::merged_in_c
+  cedarc_kernel::typing::merged_in_all_c
   cedarc_kernel::typing::is_tt
   cedarc_kernel::typing::is_ff
   cedarc_kernel::typing::is_bool

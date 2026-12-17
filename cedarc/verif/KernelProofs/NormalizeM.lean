@@ -211,7 +211,7 @@ theorem and_anns_rel {a b : alloc.vec.Vec cedarc_kernel.types.Ann} {a' b' : List
   have e := forall₂_of_range (List.zipWith andAnn a' b')
     (by simpa [show (0#usize : Usize).val = 0 from rfl, la, lb] using hg)
   unfold RAnns
-  rw [hzs]; simpa [alloc.vec.Vec.new] using e
+  rw [hzs]; simpa [alloc.vec.Vec.with_capacity, alloc.vec.Vec.new] using e
 
 theorem not_anns_rel {a : alloc.vec.Vec cedarc_kernel.types.Ann} {a' : List Merged.Ann}
     (ha : RAnns a a') {o} (h : not_anns a = ok o) : RAnns o (a'.map notAnn) :=
@@ -886,7 +886,7 @@ theorem split_policy_rel (k : Usize) {p : cedarc_kernel.types.Policy} {p' : Poli
     (by simpa [show (0#usize : Usize).val = 0 from rfl, hlen, hsl] using hg)
   rw [splitPolicy_eq]
   refine with_conditions_rel hp ?_ h1
-  rw [hzs]; simpa [alloc.vec.Vec.new] using e
+  rw [hzs]; simpa [alloc.vec.Vec.with_capacity, alloc.vec.Vec.new] using e
 
 theorem split_policy_m_rel (k : Usize) {p : cedarc_kernel.types.Policy} {p' : Policy}
     (hp : RPolicy p p') {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr} (hm : RMExpr m m') {r}

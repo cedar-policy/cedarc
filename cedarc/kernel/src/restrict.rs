@@ -35,7 +35,7 @@ pub fn clone_ann(a: &Ann) -> Ann {
 
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn clone_anns(a: &Vec<Ann>) -> Vec<Ann> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(a.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= a.len(),
@@ -100,7 +100,7 @@ pub fn clone_mexpr(m: &MTypedExpr) -> MTypedExpr {
 
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases xs))]
 pub fn clone_mexprs(xs: &Vec<MTypedExpr>) -> Vec<MTypedExpr> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(xs.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= xs.len(),
@@ -135,7 +135,7 @@ pub fn clone_mexpr_rec(axs: &Vec<(Vec<u8>, MTypedExpr)>) -> Vec<(Vec<u8>, MTyped
 /// `true`, up to the shorter of the two lists (`zip`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn pick(keep: &Vec<bool>, l: &Vec<Ann>) -> Vec<Ann> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(l.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i <= keep.len(),

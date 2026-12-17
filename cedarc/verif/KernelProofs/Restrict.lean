@@ -247,8 +247,9 @@ theorem pick_loop_rel (keep : alloc.vec.Vec Bool) (l : alloc.vec.Vec cedarc_kern
 theorem pick_rel {keep : alloc.vec.Vec Bool} {l : alloc.vec.Vec cedarc_kernel.types.Ann}
     {L : List Merged.Ann} (hl : RAnns l L) {r} (h : pick keep l = ok r) :
     RAnns r (Merged.pick keep.val L) := by
+  unfold pick at h
+  simp only [alloc.vec.Vec.with_capacity, alloc.vec.Vec.new] at h
   obtain ⟨ys, hr, hf⟩ := pick_loop_rel keep l L hl _ _ r h
-  simp only [alloc.vec.Vec.new] at hr
   unfold RAnns; rw [hr]; simpa using hf
 
 /-! ### `restrict` -/

@@ -28,6 +28,7 @@ use cedarc_kernel::relink::*;
 use cedarc_kernel::schema_tables::{CompiledSchema, Eids, EntityEntry};
 use cedarc_kernel::tinput::TemplateLinkedPolicy;
 use cedarc_kernel::types::{Effect, Name, Uid};
+use std::rc::Rc;
 
 fn w32(b: &mut Vec<u8>, n: u32) {
     b.extend_from_slice(&n.to_le_bytes());
@@ -127,7 +128,7 @@ fn templates_and_rows() {
     }
     match rd_row(&b, &ts, 0) {
         Ok((r, q)) => assert!(
-            q == b.len() && r.tpl == 0 && r.uids.len() == 2 && r.uids[1].eid == b"y".to_vec()
+            q == b.len() && r.tpl == 0 && r.uids.len() == 2 && *r.uids[1].eid == b"y".to_vec()
         ),
         _ => panic!("rd_row failed"),
     }
@@ -243,7 +244,7 @@ fn link_types() {
         Ok(es) => {
             assert_eq!(es.len(), 1);
             assert_eq!(es[0].0, vec![b"?principal".to_vec(), b"?resource".to_vec()]);
-            assert!(es[0].1.len() == 2 && es[0].1[1][1].id == b"C".to_vec());
+            assert!(es[0].1.len() == 2 && es[0].1[1][1].id.as_slice() == b"C");
         }
         _ => panic!("decode_link_types failed"),
     }
@@ -303,15 +304,15 @@ fn fresh() {
 
 fn name(id: &str) -> Name {
     Name {
-        id: id.as_bytes().to_vec(),
-        path: Vec::new(),
+        id: Rc::new(id.as_bytes().to_vec()),
+        path: Rc::new(Vec::new()),
     }
 }
 
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: name(ty),
-        eid: eid.as_bytes().to_vec(),
+        eid: Rc::new(eid.as_bytes().to_vec()),
     }
 }
 

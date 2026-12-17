@@ -94,9 +94,86 @@ def cases : List (String × Schema × Expr) := [
   ("extended has", flagSchema, extHasX)
 ]
 
+open Cedar.Data in
+/-- `read` applies to principals `User`, `Group` and resources `Doc`, `User`, with a context
+    attribute `flag`; `write` applies to `User` and to `Doc`, `Group`. Six environments. -/
+def multiSchema : Schema :=
+  let entry (ps rs : List EntityType) (ctx : RecordType) : ActionSchemaEntry :=
+    { appliesToPrincipal := Set.make ps, appliesToResource := Set.make rs,
+      ancestors := Set.empty, context := ctx }
+  { ets := (readEnv).ets,
+    acts := Map.make [
+      (readAct, entry [ety "User", ety "Group"] [ety "Doc", ety "User"]
+        (Map.make [("flag", .required (.bool .anyBool))])),
+      (writeAct, entry [ety "User"] [ety "Doc", ety "Group"] (Map.make []))] }
+
+/-- The root of the typing by classes (`typeAllC`) is the root of `atypeAll` on every
+    environment, with the substituted expression. -/
+def classAgrees (schema : Schema) (x : Expr) : Bool :=
+  let envs := schema.environments
+  let (m, rs) := typeAllC (canonTab envs) envs x
+  let (m', rs') := atypeAll x (envs.map fun env => (env, some (subst env x, ∅)))
+  sameTyping m m' && rs.map reprStr == rs'.map fun r => reprStr (resOf r)
+
+/-- The number of classes of environments at the root of `x`. -/
+def rootClasses (schema : Schema) (x : Expr) : Nat :=
+  let envs := schema.environments
+  (group (varsOf x) (canonTab envs) (envs.map fun env => (env, some (x, ∅)))
+    (List.range envs.length) (List.range envs.length)).sts.length
+
+/-- `atypeC` over a table with a non-trivial `mem` (each environment of the class table
+    twice, in reverse) is `atypeAll` on the table, expanded. -/
+def memAgrees (schema : Schema) (x : Expr) : Bool :=
+  let envs := schema.environments
+  let canon := canonTab envs
+  let sts := (envs.map fun env => (env, some (subst env x, ∅)))
+  let idx := List.range envs.length
+  let mem := (List.range envs.length).reverse ++ List.range envs.length
+  let (m, rs) := atypeC canon x sts idx mem
+  let (m', rs') := atypeAll x sts
+  MTypedExpr.untyped m == MTypedExpr.untyped m' &&
+    flat m == (flat m').map (fun a => mem.map fun k => a.getD k none) &&
+    rs.map reprStr == rs'.map reprStr
+
+def ctxFlag : Expr := .getAttr ctx "flag"
+/-- `action == read && principal.age < 60`. -/
+def readYoung : Expr := .and (actionIs readAct) (ageLt 60)
+/-- `if context has flag then context.flag else resource.owner == principal`. -/
+def iteFlag : Expr := .ite (.hasAttr ctx "flag") ctxFlag ownerIsP
+
+def classCases : List (String × Schema × Expr) := [
+  ("true", multiSchema, .lit (.bool true)),
+  ("action only", multiSchema, actionIs readAct),
+  ("principal only", multiSchema, ageAtLeast 18),
+  ("principal and resource", multiSchema, ownerIsP),
+  ("action and principal", multiSchema, readYoung),
+  ("context", multiSchema, .hasAttr ctx "flag"),
+  ("if on context", multiSchema, iteFlag),
+  ("set", multiSchema, setX),
+  ("record", multiSchema, recordX),
+  ("call", multiSchema, callX),
+  ("error everywhere", multiSchema, errX),
+  ("shared", sampleSchema, shared.toExpr),
+  ("readAdults", sampleSchema, readAdults.toExpr),
+  ("writeOrOld", sampleSchema, writeOrOld.toExpr),
+  ("flagged", flagSchema, flagged.toExpr)
+]
+
 def tests : List (TestSuite IO) := [
   suite "atypeAll is merge of the per-environment atype" (cases.map fun (name, schema, x) =>
-    test name ⟨fun _ => checkEq (agrees schema x) true⟩)
+    test name ⟨fun _ => checkEq (agrees schema x) true⟩),
+  suite "typing by classes is atypeAll" (classCases.map fun (name, schema, x) =>
+    test name ⟨fun _ => checkEq (classAgrees schema x) true⟩),
+  suite "atypeC with a non-trivial mem is atypeAll, expanded" (classCases.map fun (name, schema, x) =>
+    test name ⟨fun _ => checkEq (memAgrees schema x) true⟩),
+  suite "the root classes are the environments with equal named fields" [
+    test "six environments" ⟨fun _ => checkEq multiSchema.environments.length 6⟩,
+    test "no variable: one class" ⟨fun _ => checkEq (rootClasses multiSchema (.lit (.bool true))) 1⟩,
+    test "action: two classes" ⟨fun _ => checkEq (rootClasses multiSchema (actionIs readAct)) 2⟩,
+    test "principal: two classes" ⟨fun _ => checkEq (rootClasses multiSchema (ageAtLeast 18)) 2⟩,
+    test "principal and resource" ⟨fun _ => checkEq (rootClasses multiSchema ownerIsP) 5⟩,
+    test "context: two classes" ⟨fun _ => checkEq (rootClasses multiSchema (.hasAttr ctx "flag")) 2⟩
+  ]
 ]
 
 end Tests.AtypeAll

@@ -620,3 +620,75 @@ import CedarcSpec.OptPassesBytecode
 
 /-- info: 'Cedarx.evaluate_error_isAst' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarx.evaluate_error_isAst
+
+/-- info: 'Cedarc.Proof.Merged.typeOfLit_env_congr' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.typeOfLit_env_congr
+
+/-- info: 'Cedarc.Proof.Merged.typeOfVar_proj_congr' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.typeOfVar_proj_congr
+
+/-- info: 'Cedarc.Proof.Merged.typeOfBinaryApp_env_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.typeOfBinaryApp_env_congr
+
+/-- info: 'Cedarc.Proof.Merged.typeOfHasAttr_env_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.typeOfHasAttr_env_congr
+
+/-- info: 'Cedarc.Proof.Merged.typeOfGetAttr_env_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.typeOfGetAttr_env_congr
+
+/-- info: 'Cedarc.Proof.Merged.typeOfExtHasAttr_env_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.typeOfExtHasAttr_env_congr
+
+/-- info: 'Cedarc.Proof.Merged.subst_congr' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.subst_congr
+
+/-- info: 'Cedarc.Proof.Merged.subst_congr_list' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.subst_congr_list
+
+/-- info: 'Cedarc.Proof.Merged.subst_congr_rec' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.subst_congr_rec
+
+/-- info: 'Cedarc.Proof.Merged.atype_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.atype_congr
+
+/-- info: 'Cedarc.Proof.Merged.atypeList_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.atypeList_congr
+
+/-- info: 'Cedarc.Proof.Merged.atypeRec_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.atypeRec_congr
+
+/-- info: 'Cedarc.Proof.Merged.groupFirstFit_len' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.groupFirstFit_len
+
+/-- info: 'Cedarc.Proof.Merged.groupFirstFit_agree' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.groupFirstFit_agree
+
+/-- info: 'Cedarc.Proof.Merged.groupFirstFit_distinct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.groupFirstFit_distinct
+
+/-- info: 'Cedarc.Proof.Merged.canonTab_iff' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.canonTab_iff
+
+/-- info: 'Cedarc.Proof.Merged.atypeC_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.atypeC_eq
+
+/-- info: 'Cedarc.Proof.Merged.atypeCList_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.atypeCList_eq
+
+/-- info: 'Cedarc.Proof.Merged.atypeCRec_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.atypeCRec_eq
+
+/-- info: 'Cedarc.Proof.Merged.typeAllC_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.Merged.typeAllC_eq
+
+/-- info: 'Cedarc.Proof.sameEA_environments' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.sameEA_environments
+
+/-- info: 'Cedarc.Proof.typeAllInC_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.typeAllInC_eq
+
+/-- info: 'Cedarc.Proof.mergedInC_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.mergedInC_eq
+
+/-- info: 'Cedarc.Proof.typePolicies_eq_ref' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.typePolicies_eq_ref

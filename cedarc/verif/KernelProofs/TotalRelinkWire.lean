@@ -183,7 +183,7 @@ theorem encode_uid_total_w {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBy
     obtain ⟨r2, hr2, e2⟩ := str_total_w e1 hu.2 h hy
     refine ⟨r2, ?_, e2⟩
     unfold wire.encode_uid
-    simp only [hv, Std.bind_ok, hr1, hr2]
+    simp only [hv, Std.bind_ok, hr1, hr2, deref_bind]
 
 theorem encode_uids_total_w {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b')
     {us : alloc.vec.Vec types.Uid} {us' : List Cedar.Spec.EntityUID} (hu : List.Forall₂ RUid us.val us')

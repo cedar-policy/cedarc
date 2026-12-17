@@ -50,6 +50,7 @@ use cedarc_kernel::types::{Effect, Name, Schema, Uid};
 use cedarc_kernel::wire::encode_policy_set;
 use prost::Message;
 use sha2::{Digest, Sha256};
+use std::rc::Rc;
 
 /// The artifact of `ps` for `schema`, as `cedarc compile --policies <ps.pb> --schema <schema>`
 /// writes it for the protobuf encoding of `ps`: typed against `schema`, compiled for `kind`, and
@@ -333,17 +334,17 @@ impl std::error::Error for RelinkError {}
 fn proto_uid(u: &models::EntityUid) -> Uid {
     let ty = match &u.ty {
         Some(n) => Name {
-            id: n.id.as_bytes().to_vec(),
-            path: n.path.iter().map(|c| c.as_bytes().to_vec()).collect(),
+            id: Rc::new(n.id.as_bytes().to_vec()),
+            path: Rc::new(n.path.iter().map(|c| c.as_bytes().to_vec()).collect()),
         },
         None => Name {
-            id: Vec::new(),
-            path: Vec::new(),
+            id: Rc::new(Vec::new()),
+            path: Rc::new(Vec::new()),
         },
     };
     Uid {
         ty,
-        eid: u.eid.as_bytes().to_vec(),
+        eid: Rc::new(u.eid.as_bytes().to_vec()),
     }
 }
 

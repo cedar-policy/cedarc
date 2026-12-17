@@ -29,15 +29,15 @@ fn s(x: &str) -> Vec<u8> {
 
 fn name(id: &str) -> Name {
     Name {
-        id: s(id),
-        path: Vec::new(),
+        id: Rc::new(s(id)),
+        path: Rc::new(Vec::new()),
     }
 }
 
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: name(ty),
-        eid: s(eid),
+        eid: Rc::new(s(eid)),
     }
 }
 
@@ -259,6 +259,9 @@ fn kid_accessors() {
         &Expr::Lit(Prim::Bool(false))
     ));
     assert_eq!(fields_e(&set).len(), 0);
-    let call = Expr::Call(ExtFun::Ip, vec![Expr::Lit(Prim::Str(s("1.2.3.4")))]);
+    let call = Expr::Call(
+        ExtFun::Ip,
+        vec![Expr::Lit(Prim::Str(Rc::new(s("1.2.3.4"))))],
+    );
     assert_eq!(elems_e(&call).len(), 1);
 }

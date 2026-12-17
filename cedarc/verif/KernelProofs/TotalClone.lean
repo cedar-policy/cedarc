@@ -97,18 +97,18 @@ theorem clone_path_total (a : alloc.vec.Vec (alloc.vec.Vec Std.U8)) : clone_path
 
 theorem clone_name_total (n : Name) : clone_name n = ok n := by
   unfold clone_name
-  simp only [clone_bytes_total, clone_path_total, Std.bind_ok]
+  simp only [rc_clone_bind]
 
 theorem clone_uid_total (u : Uid) : clone_uid u = ok u := by
   unfold clone_uid
-  simp only [clone_name_total, clone_bytes_total, Std.bind_ok]
+  simp only [clone_name_total, rc_clone_bind, Std.bind_ok]
 
 theorem clone_prim_total (p : Prim) : clone_prim p = ok p := by
   unfold clone_prim
   cases p with
   | Bool b => rfl
   | Int i => rfl
-  | Str s => simp only [clone_bytes_total, Std.bind_ok]
+  | Str s => simp only [rc_clone_bind]
   | Uid u => simp only [clone_uid_total, Std.bind_ok]
 
 theorem clone_var_total (v : Var) : clone_var v = ok v := by
@@ -337,11 +337,6 @@ theorem with_conditions_total (p : Policy) (cs : alloc.vec.Vec Condition) :
 theorem clone_policy_total (p : Policy) : clone_policy p = ok p := by
   unfold clone_policy
   simp only [clone_conditions_total, with_conditions_total, Std.bind_ok]
-
-theorem clone_request_type_total (r : RequestType) : clone_request_type r = ok r := by
-  unfold clone_request_type
-  obtain ⟨_, _, _, _⟩ := r
-  simp only [clone_name_total, clone_uid_total, rc_clone_bind, Std.bind_ok]
 
 theorem clone_env_total (e : Env) : clone_env e = ok e := by
   unfold clone_env

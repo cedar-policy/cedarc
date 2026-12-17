@@ -56,7 +56,8 @@ theorem seed_lit_rel {a : cedarc_kernel.bytecode.Arena} {a' : Arena} (ha : RAren
   unfold cedarc_kernel.load.seed_lit at h
   cases l <;> cases l' <;> simp only [RLit] at hl
   · exact push_str_rel ha hl h
-  · obtain ⟨v, hv, h1⟩ := bind_eq_ok h
+  · simp only [deref_bind] at h
+    obtain ⟨v, hv, h1⟩ := bind_eq_ok h
     exact push_uid_rel ha (enc_name_rel hl.1 hv) hl.2 h1
   · exact push_ip_net_rel ha hl h
 

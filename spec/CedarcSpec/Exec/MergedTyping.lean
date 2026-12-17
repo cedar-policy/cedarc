@@ -319,8 +319,9 @@ a typing tree per environment. `sts` holds, per environment, `none` if `x` is de
 otherwise `x` with the environment's action substituted and the capabilities. The walk returns
 the `MTypedExpr` and, per environment, the full result of the node (`none` where dead), which the
 parent's combinator consumes. It equals `merge` of the per-environment `atype`
-(`Thm/MergedTyping/All.lean`, `atypeAll_merge`). It is the walk the typing pass runs
-(`typeAllIn` in `Exec/Policy.lean`). -/
+(`Thm/MergedTyping/All.lean`, `atypeAll_merge`). It is the reference walk (`typeAllIn` in
+`Exec/Policy.lean`); the typing pass runs `atypeC` below, which is equal to it over the environments
+of a schema (`Thm/MergedTyping/Classes.lean`, `typeAllC_eq`). -/
 
 /-- One environment at a node: `none` if the node is dead there, otherwise the node's
     expression with the action substituted, and the capabilities. -/
@@ -540,6 +541,263 @@ public def atypeAllRec : List (Attr × Expr) → List (AIn (List (Attr × Expr))
     ((a, m) :: ms, List.zipWith (fun r rs => rs.map ((a, resOf r) :: ·)) rs rss)
 
 end
+
+/-! ### Classes of environments
+
+Two request environments of a schema have the same `ets` and `acts`, and differ only in the four
+fields of `reqty`. The typing of a node reads of `reqty` only the fields that the variables of
+the node's subtree name (`varsOf`; `Thm/MergedTyping/Classes.lean`, `atype_congr`). So at each node
+the entries of the parent are grouped by the projection of their environment onto `varsOf x`, by
+their liveness and by their capabilities. The node is typed once per group, and its result is
+copied to the group's members.
+
+`canonTab envs` gives, for each of the 16 sets of fields and each environment, the least
+position of an environment with the same projection; the projections agree iff the entries
+have equal numbers (`canonTab_iff`). `groupFirstFit` assigns every entry to the class of the first
+entry with an equal key. `atypeC` is `atypeAll` over the classes of each node. `mem` maps each
+environment to its entry of the table, and each node expands its annotations by `mem` once. -/
+
+/-- A subset of the four fields of a request type. -/
+public structure VarSet where
+  principal : Bool
+  action : Bool
+  resource : Bool
+  context : Bool
+deriving DecidableEq, Repr
+
+namespace VarSet
+
+public def empty : VarSet := ⟨false, false, false, false⟩
+
+public def union (a b : VarSet) : VarSet :=
+  ⟨a.principal || b.principal, a.action || b.action, a.resource || b.resource,
+    a.context || b.context⟩
+
+/-- The position of `v` in `canonTab`. -/
+public def code (v : VarSet) : Nat :=
+  (if v.principal then 1 else 0) + (if v.action then 2 else 0) +
+    (if v.resource then 4 else 0) + (if v.context then 8 else 0)
+
+public def ofCode (n : Nat) : VarSet :=
+  ⟨n % 2 == 1, n / 2 % 2 == 1, n / 4 % 2 == 1, n / 8 % 2 == 1⟩
+
+end VarSet
+
+mutual
+
+/-- The fields of the request type that the variables of `x` name. -/
+public def varsOf : Expr → VarSet
+  | .lit _ => .empty
+  | .var .principal => ⟨true, false, false, false⟩
+  | .var .action => ⟨false, true, false, false⟩
+  | .var .resource => ⟨false, false, true, false⟩
+  | .var .context => ⟨false, false, false, true⟩
+  | .ite x₁ x₂ x₃ => ((varsOf x₁).union (varsOf x₂)).union (varsOf x₃)
+  | .and x₁ x₂ | .or x₁ x₂ | .binaryApp _ x₁ x₂ => (varsOf x₁).union (varsOf x₂)
+  | .unaryApp _ x₁ | .hasAttr x₁ _ | .extHasAttr x₁ _ _ | .getAttr x₁ _ => varsOf x₁
+  | .set xs | .call _ xs => varsOfList xs
+  | .record axs => varsOfRec axs
+
+public def varsOfList : List Expr → VarSet
+  | [] => .empty
+  | x :: xs => (varsOf x).union (varsOfList xs)
+
+public def varsOfRec : List (Attr × Expr) → VarSet
+  | [] => .empty
+  | (_, x) :: axs => (varsOf x).union (varsOfRec axs)
+
+end
+
+/-- The two environments have equal values for the fields named by `vs`. -/
+public def projAgree (vs : VarSet) (env env' : TypeEnv) : Bool :=
+  (!vs.principal || env.reqty.principal == env'.reqty.principal) &&
+  (!vs.action || env.reqty.action == env'.reqty.action) &&
+  (!vs.resource || env.reqty.resource == env'.reqty.resource) &&
+  (!vs.context || env.reqty.context == env'.reqty.context)
+
+/-- For each set of fields (by `VarSet.code`) and each environment of `envs`, the position of the
+    first environment of `envs` that agrees with it on those fields. -/
+public def canonTab (envs : List TypeEnv) : List (List Nat) :=
+  (List.range 16).map fun c =>
+    envs.map fun env => envs.findIdx (projAgree (VarSet.ofCode c) env)
+
+/-- The row of `canonTab` for `vs`. -/
+public def canonRow (canon : List (List Nat)) (vs : VarSet) : List Nat :=
+  canon.getD vs.code []
+
+public def capsEq (c c' : Capabilities) : Bool := c == c'
+
+/-- What distinguishes an entry of a node from another: nothing for a dead entry, the number of
+    its environment's projection and its capabilities for a live one. -/
+public abbrev CKey := Option (Nat × Capabilities)
+
+public def ckeyEq : CKey → CKey → Bool
+  | none, none => true
+  | some (n, c), some (n', c') => n == n' && capsEq c c'
+  | _, _ => false
+
+/-- For each entry, the position of the first entry with an equal key. -/
+public def firstOcc (keys : List CKey) : List Nat :=
+  keys.map fun k => keys.findIdx (ckeyEq k)
+
+/-- The positions `i` with `first[i] = i`, in order. -/
+public def repsOf (first : List Nat) : List Nat :=
+  (List.range first.length).filter fun i => first.getD i 0 == i
+
+/-- The entries that are the first of their key, in order. -/
+public def firstReps (keys : List CKey) : List Nat := repsOf (firstOcc keys)
+
+/-- First fit: the representatives `reps` (`firstReps`), and for each entry the position in `reps`
+    of the first entry with an equal key. -/
+public def groupFirstFit (keys : List CKey) : List Nat × List Nat :=
+  let first := firstOcc keys
+  let reps := repsOf first
+  (reps, first.map fun f => reps.findIdx (· == f))
+
+/-- The keys of the entries `sts`, whose environments are the environments of `envs` at `idx`
+    (`row` is a row of `canonTab envs`). -/
+public def keysOf (row : List Nat) (sts : List (AIn Expr)) (idx : List Nat) : List CKey :=
+  (sts.zip idx).map fun (s, i) => s.2.map fun (_, c) => (row.getD i 0, c)
+
+/-- The entries of a node after grouping: the representatives `sts` (and their positions `idx` in
+    the environments), the map `mem` from the environments to the representatives, and `own`,
+    the map from the entries before grouping. -/
+public structure Grouped where
+  sts : List (AIn Expr)
+  idx : List Nat
+  mem : List Nat
+  own : List Nat
+
+public def group (vs : VarSet) (canon : List (List Nat)) (sts : List (AIn Expr))
+    (idx mem : List Nat) : Grouped :=
+  let g := groupFirstFit (keysOf (canonRow canon vs) sts idx)
+  { sts := g.1.map fun r => sts.getD r default
+    idx := g.1.map fun r => idx.getD r 0
+    mem := mem.map fun k => g.2.getD k 0
+    own := g.2 }
+
+/-- The slim annotations of the environments, from the results of the entries. -/
+public def classAnns (mem : List Nat) (rs : List (Option ResultType)) : List Ann :=
+  mem.map fun k => slimAnn (rs.getD k none)
+
+/-- The result of each entry before grouping, from the results of the representatives. -/
+public def classRes {β : Type} (own : List Nat) (rs : List (Option β)) : List (Option β) :=
+  own.map fun k => rs.getD k none
+
+mutual
+
+/-- `atypeAll` over the classes of environments of each node: `sts` are the entries of the
+    node's parent, one per class, `idx` the position in the environments of each entry's
+    environment, and `mem` maps each environment to its entry. It returns the `MTypedExpr` for all
+    environments and the result of the node per entry of `sts`. -/
+public def atypeC (canon : List (List Nat)) :
+    Expr → List (AIn Expr) → List Nat → List Nat → MTypedExpr × List (Option ResultType)
+  | .lit p, sts, idx, mem =>
+    let g := group (varsOf (.lit p)) canon sts idx mem
+    let rs := g.sts.map (leafOut (typeOfLit p))
+    (.lit p (classAnns g.mem rs), classRes g.own rs)
+  | .var .action, sts, idx, mem =>
+    let g := group (varsOf (.var .action)) canon sts idx mem
+    let rs := g.sts.map (leafOut fun env => typeOfLit (.entityUID env.reqty.action) env)
+    (.var .action (classAnns g.mem rs), classRes g.own rs)
+  | .var v, sts, idx, mem =>
+    let g := group (varsOf (.var v)) canon sts idx mem
+    let rs := g.sts.map (leafOut (typeOfVar v))
+    (.var v (classAnns g.mem rs), classRes g.own rs)
+  | .ite x₁ x₂ x₃, sts, idx, mem =>
+    let g := group (varsOf (.ite x₁ x₂ x₃)) canon sts idx mem
+    let (m₁, rs₁) := atypeC canon x₁ (downE kid0E g.sts) g.idx g.mem
+    let (m₂, rs₂) := atypeC canon x₂ (List.zipWith (ffIn kid1E) g.sts rs₁) g.idx g.mem
+    let (m₃, rs₃) := atypeC canon x₃ (List.zipWith (ttIn kid2E) g.sts rs₁) g.idx g.mem
+    let rs := List.zipWith (fun ((s, r₁), r₂) r₃ => iteOut s r₁ r₂ r₃)
+      ((g.sts.zip rs₁).zip rs₂) rs₃
+    (.ite m₁ m₂ m₃ (classAnns g.mem rs), classRes g.own rs)
+  | .and x₁ x₂, sts, idx, mem =>
+    let g := group (varsOf (.and x₁ x₂)) canon sts idx mem
+    let (m₁, rs₁) := atypeC canon x₁ (downE kid0E g.sts) g.idx g.mem
+    let (m₂, rs₂) := atypeC canon x₂ (List.zipWith (ffIn kid1E) g.sts rs₁) g.idx g.mem
+    let rs := List.zipWith (fun (s, r₁) r₂ => andOut s r₁ r₂) (g.sts.zip rs₁) rs₂
+    (.and m₁ m₂ (classAnns g.mem rs), classRes g.own rs)
+  | .or x₁ x₂, sts, idx, mem =>
+    let g := group (varsOf (.or x₁ x₂)) canon sts idx mem
+    let (m₁, rs₁) := atypeC canon x₁ (downE kid0E g.sts) g.idx g.mem
+    let (m₂, rs₂) := atypeC canon x₂ (List.zipWith (ttIn kid1E) g.sts rs₁) g.idx g.mem
+    let rs := List.zipWith (fun (s, r₁) r₂ => orOut s r₁ r₂) (g.sts.zip rs₁) rs₂
+    (.or m₁ m₂ (classAnns g.mem rs), classRes g.own rs)
+  | .unaryApp op x₁, sts, idx, mem =>
+    let g := group (varsOf (.unaryApp op x₁)) canon sts idx mem
+    let (m₁, rs₁) := atypeC canon x₁ (downE kid0E g.sts) g.idx g.mem
+    let rs := List.zipWith (unaryOut op) g.sts rs₁
+    (.unaryApp op m₁ (classAnns g.mem rs), classRes g.own rs)
+  | .binaryApp op x₁ x₂, sts, idx, mem =>
+    let g := group (varsOf (.binaryApp op x₁ x₂)) canon sts idx mem
+    let (m₁, rs₁) := atypeC canon x₁ (downE kid0E g.sts) g.idx g.mem
+    let (m₂, rs₂) := atypeC canon x₂ (downE kid1E g.sts) g.idx g.mem
+    let rs := List.zipWith (fun (s, r₁) r₂ => binaryOut op s r₁ r₂) (g.sts.zip rs₁) rs₂
+    (.binaryApp op m₁ m₂ (classAnns g.mem rs), classRes g.own rs)
+  | .hasAttr x₁ a, sts, idx, mem =>
+    let g := group (varsOf (.hasAttr x₁ a)) canon sts idx mem
+    let (m₁, rs₁) := atypeC canon x₁ (downE kid0E g.sts) g.idx g.mem
+    let rs := List.zipWith (hasAttrOut a) g.sts rs₁
+    (.hasAttr m₁ a (classAnns g.mem rs), classRes g.own rs)
+  | .extHasAttr x₁ a as, sts, idx, mem =>
+    let g := group (varsOf (.extHasAttr x₁ a as)) canon sts idx mem
+    let (m₁, rs₁) := atypeC canon x₁ (downE kid0E g.sts) g.idx g.mem
+    let rs := List.zipWith (extHasAttrOut a as) g.sts rs₁
+    (.extHasAttr m₁ a as (classAnns g.mem rs), classRes g.own rs)
+  | .getAttr x₁ a, sts, idx, mem =>
+    let g := group (varsOf (.getAttr x₁ a)) canon sts idx mem
+    let (m₁, rs₁) := atypeC canon x₁ (downE kid0E g.sts) g.idx g.mem
+    let rs := List.zipWith (getAttrOut a) g.sts rs₁
+    (.getAttr m₁ a (classAnns g.mem rs), classRes g.own rs)
+  | .set xs, sts, idx, mem =>
+    let g := group (varsOf (.set xs)) canon sts idx mem
+    let (ms, rss) := atypeCList canon xs (downE elemsE g.sts) g.idx g.mem
+    let rs := rss.map setOut
+    (.set ms (classAnns g.mem rs), classRes g.own rs)
+  | .record axs, sts, idx, mem =>
+    let g := group (varsOf (.record axs)) canon sts idx mem
+    let (ms, rss) := atypeCRec canon axs (downE fieldsE g.sts) g.idx g.mem
+    let rs := rss.map recordOut
+    (.record ms (classAnns g.mem rs), classRes g.own rs)
+  | .call xfn xs, sts, idx, mem =>
+    let g := group (varsOf (.call xfn xs)) canon sts idx mem
+    let (ms, rss) := atypeCList canon xs (downE elemsE g.sts) g.idx g.mem
+    let rs := List.zipWith (callOut xfn) g.sts rss
+    (.call xfn ms (classAnns g.mem rs), classRes g.own rs)
+
+/-- `atypeC` on each element; per entry, the list of the elements' results. -/
+public def atypeCList (canon : List (List Nat)) : List Expr → List (AIn (List Expr)) →
+    List Nat → List Nat → List MTypedExpr × List (Option (List ResultType))
+  | [], sts, _, _ => ([], sts.map fun s => s.2.map fun _ => [])
+  | x :: xs, sts, idx, mem =>
+    let (m, rs) := atypeC canon x (downE headE sts) idx mem
+    let (ms, rss) := atypeCList canon xs (downE List.tail sts) idx mem
+    (m :: ms, List.zipWith (fun r rs => rs.map (resOf r :: ·)) rs rss)
+
+/-- `atypeC` on each field value; per entry, the list of the fields' results. -/
+public def atypeCRec (canon : List (List Nat)) : List (Attr × Expr) →
+    List (AIn (List (Attr × Expr))) → List Nat → List Nat →
+    List (Attr × MTypedExpr) × List (Option (List (Attr × ResultType)))
+  | [], sts, _, _ => ([], sts.map fun s => s.2.map fun _ => [])
+  | (a, x) :: axs, sts, idx, mem =>
+    let (m, rs) := atypeC canon x (downE headRE sts) idx mem
+    let (ms, rss) := atypeCRec canon axs (downE List.tail sts) idx mem
+    ((a, m) :: ms, List.zipWith (fun r rs => rs.map ((a, resOf r) :: ·)) rs rss)
+
+end
+
+/-- The typing of `x` in all of `envs` from empty capabilities, by classes (`canon` is
+    `canonTab envs`, computed once for all policies). The environments are
+    grouped by `varsOf x` first, and `x` is substituted once per class. It returns the
+    `MTypedExpr` and the root result in each environment. -/
+public def typeAllC (canon : List (List Nat)) (envs : List TypeEnv) (x : Expr) :
+    MTypedExpr × List ResultType :=
+  let n := envs.length
+  let g := group (varsOf x) canon (envs.map fun env => (env, some (x, ∅))) (List.range n) (List.range n)
+  let sts := g.sts.map fun (env, _) => (env, some (subst env x, ∅))
+  let r := atypeC canon x sts g.idx g.mem
+  (r.1, g.mem.map fun k => resOf (r.2.getD k none))
 
 /-! ### The typing over some of the environments -/
 

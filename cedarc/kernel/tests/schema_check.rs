@@ -21,11 +21,12 @@
 use cedarc_kernel::schema_check::*;
 use cedarc_kernel::schema_tables::*;
 use cedarc_kernel::types::*;
+use std::rc::Rc;
 
 fn name(id: &str) -> Name {
     Name {
-        id: id.as_bytes().to_vec(),
-        path: Vec::new(),
+        id: Rc::new(id.as_bytes().to_vec()),
+        path: Rc::new(Vec::new()),
     }
 }
 
@@ -33,7 +34,7 @@ fn act(ty: &str, eid: &str) -> ActsEntry {
     ActsEntry {
         uid: Uid {
             ty: name(ty),
-            eid: eid.as_bytes().to_vec(),
+            eid: Rc::new(eid.as_bytes().to_vec()),
         },
         entry: ActEntry {
             applies_to_principal: Vec::new(),
@@ -327,11 +328,11 @@ fn errors() {
     a.entry.ancestors = vec![
         Uid {
             ty: name("Action"),
-            eid: b"b".to_vec(),
+            eid: Rc::new(b"b".to_vec()),
         },
         Uid {
             ty: name("Action"),
-            eid: b"a".to_vec(),
+            eid: Rc::new(b"a".to_vec()),
         },
     ];
     let s = Schema {

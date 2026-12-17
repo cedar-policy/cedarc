@@ -181,8 +181,8 @@ fn exec_order_and_pays() {
     assert_eq!(covers(3, &z, 0).ok(), Some(false));
     assert_eq!(covers(0, &z, 0).ok(), Some(true));
     let name = Name {
-        id: s("User"),
-        path: Vec::new(),
+        id: Rc::new(s("User")),
+        path: Rc::new(Vec::new()),
     };
     let grp = vec![((name, Vec::new()), g)];
     // One group: the test costs 0 (`testCost 0 1`).
@@ -209,15 +209,15 @@ fn sort_by_block_cost() {
 
 fn name(x: &str) -> Name {
     Name {
-        id: s(x),
-        path: Vec::new(),
+        id: Rc::new(s(x)),
+        path: Rc::new(Vec::new()),
     }
 }
 
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: name(ty),
-        eid: s(eid),
+        eid: Rc::new(s(eid)),
     }
 }
 
@@ -243,7 +243,7 @@ fn scoped(effect: Effect, a: Option<&str>) -> Policy {
 }
 
 fn eid(u: &Uid) -> String {
-    String::from_utf8(u.eid.clone()).unwrap()
+    String::from_utf8(u.eid.to_vec()).unwrap()
 }
 
 fn show(c: &Code) -> String {

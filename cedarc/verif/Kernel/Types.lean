@@ -54,8 +54,8 @@ inductive types.BoolType where
     Source: 'kernel/src/types.rs', lines 28:0-31:1
     Visibility: public -/
 structure types.Name where
-  id : alloc.vec.Vec Std.U8
-  path : alloc.vec.Vec (alloc.vec.Vec Std.U8)
+  id : alloc.rc.Rc (alloc.vec.Vec Std.U8)
+  path : alloc.rc.Rc (alloc.vec.Vec (alloc.vec.Vec Std.U8))
 
 mutual
 
@@ -109,7 +109,7 @@ theorem types.Field.ty._simpLemma_ (attr : alloc.vec.Vec Std.U8) (required :
     Visibility: public -/
 structure types.Uid where
   ty : types.Name
-  eid : alloc.vec.Vec Std.U8
+  eid : alloc.rc.Rc (alloc.vec.Vec Std.U8)
 
 /-- [cedarc_kernel::types::ActEntry]
     Source: 'kernel/src/types.rs', lines 212:0-217:1
@@ -276,7 +276,7 @@ inductive types.Var where
 inductive types.Prim where
 | Bool : Bool → types.Prim
 | Int : Std.I64 → types.Prim
-| Str : alloc.vec.Vec Std.U8 → types.Prim
+| Str : alloc.rc.Rc (alloc.vec.Vec Std.U8) → types.Prim
 | Uid : types.Uid → types.Prim
 
 /-- [cedarc_kernel::types::Expr]
@@ -940,6 +940,45 @@ structure bytecode.PProg where
   arena : bytecode.Arena
   nres : Std.Usize
 
+/-- [cedarc_kernel::classes::VarSet]
+    Source: 'kernel/src/classes.rs', lines 30:0-35:1
+    Visibility: public -/
+structure classes.VarSet where
+  principal : Bool
+  action : Bool
+  resource : Bool
+  context : Bool
+
+/-- [cedarc_kernel::classes::VTree]
+    Source: 'kernel/src/classes.rs', lines 172:0-175:1
+    Visibility: public -/
+inductive classes.VTree where
+| mk : classes.VarSet → alloc.vec.Vec classes.VTree → classes.VTree
+
+def classes.VTree.vs (x : classes.VTree) :=
+  match x with | classes.VTree.mk x1 _ => x1
+
+def classes.VTree.kids (x : classes.VTree) :=
+  match x with | classes.VTree.mk _ x1 => x1
+
+@[simp]
+theorem classes.VTree.vs._simpLemma_ (vs : classes.VarSet) (kids :
+  alloc.vec.Vec classes.VTree) : (classes.VTree.mk vs kids).vs = vs := by rfl
+
+@[simp]
+theorem classes.VTree.kids._simpLemma_ (vs : classes.VarSet) (kids :
+  alloc.vec.Vec classes.VTree) : (classes.VTree.mk vs kids).kids = kids :=
+  by rfl
+
+/-- [cedarc_kernel::classes::EnvIds]
+    Source: 'kernel/src/classes.rs', lines 293:0-298:1
+    Visibility: public -/
+structure classes.EnvIds where
+  principal : alloc.vec.Vec Std.Usize
+  action : alloc.vec.Vec Std.Usize
+  resource : alloc.vec.Vec Std.Usize
+  context : alloc.vec.Vec Std.Usize
+
 /-- [cedarc_kernel::err::WireErr]
     Source: 'kernel/src/err.rs', lines 125:0-142:1
     Visibility: public -/
@@ -1286,7 +1325,7 @@ def relink.RdPolicy := Unit
 def relink.RdTemplate := Unit
 
 /-- [cedarc_kernel::schema_decode::RdUid]
-    Source: 'kernel/src/schema_decode.rs', lines 238:0-238:17
+    Source: 'kernel/src/schema_decode.rs', lines 248:0-248:17
     Visibility: public -/
 @[reducible]
 def schema_decode.RdUid := Unit
@@ -1354,25 +1393,25 @@ structure schema_tables.CompiledSchema where
   acts : alloc.vec.Vec schema_tables.ActionEntry
 
 /-- [cedarc_kernel::schema_decode::RdAction]
-    Source: 'kernel/src/schema_decode.rs', lines 277:0-277:20
+    Source: 'kernel/src/schema_decode.rs', lines 287:0-287:20
     Visibility: public -/
 @[reducible]
 def schema_decode.RdAction := Unit
 
 /-- [cedarc_kernel::schema_decode::RdEntry]
-    Source: 'kernel/src/schema_decode.rs', lines 217:0-217:19
+    Source: 'kernel/src/schema_decode.rs', lines 221:0-221:19
     Visibility: public -/
 @[reducible]
 def schema_decode.RdEntry := Unit
 
 /-- [cedarc_kernel::schema_decode::RdNode]
-    Source: 'kernel/src/schema_decode.rs', lines 164:0-164:18
+    Source: 'kernel/src/schema_decode.rs', lines 168:0-168:18
     Visibility: public -/
 @[reducible]
 def schema_decode.RdNode := Unit
 
 /-- [cedarc_kernel::schema_decode::RdField]
-    Source: 'kernel/src/schema_decode.rs', lines 116:0-116:19
+    Source: 'kernel/src/schema_decode.rs', lines 120:0-120:19
     Visibility: public -/
 @[reducible]
 def schema_decode.RdField := Unit

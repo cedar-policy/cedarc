@@ -23,6 +23,7 @@ use crate::read::*;
 use crate::schema_check::{ID_SIZE, VERSION, action_order};
 use crate::schema_tables::*;
 use crate::types::*;
+use alloc::rc::Rc;
 use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
@@ -57,7 +58,10 @@ pub fn dec_name(s: &Vec<u8>) -> Option<Name> {
             i += 1;
         }
     }
-    Some(Name { id: cur, path: acc })
+    Some(Name {
+        id: Rc::new(cur),
+        path: Rc::new(acc),
+    })
 }
 
 /// `rdName` (`SchemaDecode.lean:44`).
@@ -227,7 +231,13 @@ impl Rd<EntityEntry> for RdEntry {
 pub fn rd_uid(b: &Vec<u8>, p: usize) -> Result<(Uid, usize), ReadErr> {
     match rd_name(b, p) {
         Ok((ty, q)) => match str(b, q) {
-            Ok((eid, r)) => Ok((Uid { ty, eid }, r)),
+            Ok((eid, r)) => Ok((
+                Uid {
+                    ty,
+                    eid: Rc::new(eid),
+                },
+                r,
+            )),
             Err(e) => Err(e),
         },
         Err(e) => Err(e),

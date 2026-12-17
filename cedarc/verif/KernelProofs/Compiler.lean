@@ -949,6 +949,7 @@ theorem node_acc_rel (m' : Merged.MTypedExpr) (IH : ∀ x, sizeOf x < sizeOf m' 
       rw [Compiler.compileNode]
       exact ⟨_, rfl, hc, [_], push_instr_ok hv, .cons (by simp only [RInstr, RI64]; exact hp) .nil⟩
     · rename_i sR sL
+      simp only [deref_bind] at h
       obtain ⟨v, hv, h1⟩ := bind_eq_ok h
       rw [clone_bytes_ok _ _ hv] at h1
       obtain ⟨⟨c1, k⟩, hk, h2⟩ := bind_eq_ok h1

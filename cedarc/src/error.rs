@@ -43,7 +43,7 @@ fn text(b: &[u8]) -> String {
 /// `ToString Name` (`Cedar/Spec/Value.lean:46`).
 pub fn name(n: &Name) -> String {
     let mut s = String::new();
-    for p in &n.path {
+    for p in n.path.iter() {
         s.push_str(&text(p));
         s.push_str("::");
     }

@@ -112,9 +112,16 @@ def eq.path_eq
     Source: 'kernel/src/eq.rs', lines 65:0-67:1
     Visibility: public -/
 def eq.name_eq (a : types.Name) (b : types.Name) : Result Bool := do
-  let b1 ← eq.bytes_eq a.id b.id
+  let v ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a.id
+  let v1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b.id
+  let b1 ← eq.bytes_eq v v1
   if b1
-  then eq.path_eq a.path b.path
+  then
+    let v2 ←
+      alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a.path
+    let v3 ←
+      alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b.path
+    eq.path_eq v2 v3
   else ok false
 
 /-- [cedarc_kernel::eq::uid_eq]:
@@ -123,7 +130,12 @@ def eq.name_eq (a : types.Name) (b : types.Name) : Result Bool := do
 def eq.uid_eq (a : types.Uid) (b : types.Uid) : Result Bool := do
   let b1 ← eq.name_eq a.ty b.ty
   if b1
-  then eq.bytes_eq a.eid b.eid
+  then
+    let v ←
+      alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a.eid
+    let v1 ←
+      alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b.eid
+    eq.bytes_eq v v1
   else ok false
 
 /-- [cedarc_kernel::lookup::uids_contain]: loop 0:
@@ -512,15 +524,16 @@ def arena.esc_comp
 @[rust_loop]
 def arena.enc_name_loop
   (n : types.Name) (out : alloc.vec.Vec Std.U8) (i : Std.Usize) :
-  Result ((alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8))
+  Result ((alloc.rc.Rc (alloc.vec.Vec Std.U8)) × (alloc.vec.Vec Std.U8))
   := do
-  let i1 := alloc.vec.Vec.len n.path
+  let v ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global n.path
+  let i1 := alloc.vec.Vec.len v
   if i < i1
   then
-    let v ←
+    let v1 ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (alloc.vec.Vec
-        Std.U8)) n.path i
-    let out1 ← arena.esc_comp out v
+        Std.U8)) v i
+    let out1 ← arena.esc_comp out v1
     let out2 ← alloc.vec.Vec.push out1 58#u8
     let out3 ← alloc.vec.Vec.push out2 47#u8
     let i2 ← i + 1#usize
@@ -532,7 +545,8 @@ partial_fixpoint
     Source: 'kernel/src/arena.rs', lines 96:0-110:1
     Visibility: public -/
 def arena.enc_name (n : types.Name) : Result (alloc.vec.Vec Std.U8) := do
-  let (v, out) ← arena.enc_name_loop n (alloc.vec.Vec.new Std.U8) 0#usize
+  let (r, out) ← arena.enc_name_loop n (alloc.vec.Vec.new Std.U8) 0#usize
+  let v ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global r
   arena.esc_comp out v
 
 /-- [cedarc_kernel::arena::TAG_STR]
@@ -752,63 +766,27 @@ def compiler.intern_lit_a
   let (c, r) ← compiler.intern_lit { lits } l
   ok (c.lits, r)
 
-/-- [cedarc_kernel::clone::clone_bytes]:
-    Source: 'kernel/src/clone.rs', lines 29:0-33:1
-    Visibility: public -/
-def clone.clone_bytes
-  (a : alloc.vec.Vec Std.U8) : Result (alloc.vec.Vec Std.U8) := do
-  let i := alloc.vec.Vec.len a
-  let out := alloc.vec.Vec.with_capacity Std.U8 i
-  let s := alloc.vec.Vec.deref a
-  alloc.vec.Vec.extend_from_slice core.clone.CloneU8 out s
-
-/-- [cedarc_kernel::clone::clone_path]: loop 0:
-    Source: 'kernel/src/clone.rs', lines 43:4-46:5
-    Visibility: public -/
-@[rust_loop]
-def clone.clone_path_loop
-  (a : alloc.vec.Vec (alloc.vec.Vec Std.U8))
-  (out : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (i : Std.Usize) :
-  Result (alloc.vec.Vec (alloc.vec.Vec Std.U8))
-  := do
-  let i1 := alloc.vec.Vec.len a
-  if i < i1
-  then
-    let v ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (alloc.vec.Vec
-        Std.U8)) a i
-    let v1 ← clone.clone_bytes v
-    let out1 ← alloc.vec.Vec.push out v1
-    let i2 ← i + 1#usize
-    clone.clone_path_loop a out1 i2
-  else ok out
-partial_fixpoint
-
-/-- [cedarc_kernel::clone::clone_path]:
-    Source: 'kernel/src/clone.rs', lines 36:0-48:1
-    Visibility: public -/
-@[reducible]
-def clone.clone_path
-  (a : alloc.vec.Vec (alloc.vec.Vec Std.U8)) :
-  Result (alloc.vec.Vec (alloc.vec.Vec Std.U8))
-  := do
-  clone.clone_path_loop a (alloc.vec.Vec.new (alloc.vec.Vec Std.U8)) 0#usize
-
 /-- [cedarc_kernel::clone::clone_name]:
     Source: 'kernel/src/clone.rs', lines 50:0-55:1
     Visibility: public -/
 def clone.clone_name (n : types.Name) : Result types.Name := do
-  let v ← clone.clone_bytes n.id
-  let v1 ← clone.clone_path n.path
-  ok { id := v, path := v1 }
+  let r ←
+    alloc.rc.Rc.Insts.CoreCloneClone.clone
+      alloc.alloc.Global.Insts.CoreAllocAllocatorClone n.id
+  let r1 ←
+    alloc.rc.Rc.Insts.CoreCloneClone.clone
+      alloc.alloc.Global.Insts.CoreAllocAllocatorClone n.path
+  ok { id := r, path := r1 }
 
 /-- [cedarc_kernel::clone::clone_uid]:
     Source: 'kernel/src/clone.rs', lines 57:0-62:1
     Visibility: public -/
 def clone.clone_uid (u : types.Uid) : Result types.Uid := do
   let n ← clone.clone_name u.ty
-  let v ← clone.clone_bytes u.eid
-  ok { ty := n, eid := v }
+  let r ←
+    alloc.rc.Rc.Insts.CoreCloneClone.clone
+      alloc.alloc.Global.Insts.CoreAllocAllocatorClone u.eid
+  ok { ty := n, eid := r }
 
 /-- [cedarc_kernel::assemble::intern_uids]: loop 0:
     Source: 'kernel/src/assemble.rs', lines 44:4-49:5
@@ -852,10 +830,11 @@ def assemble.uid_key (u : types.Uid) : Result (alloc.vec.Vec Std.U8) := do
   let i1 ← lift (UScalar.cast .U32 i)
   let b ← arena.push_u32 (alloc.vec.Vec.new Std.U8) i1
   let b1 ← arena.push_bytes b tb
-  let i2 := alloc.vec.Vec.len u.eid
+  let v ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global u.eid
+  let i2 := alloc.vec.Vec.len v
   let i3 ← lift (UScalar.cast .U32 i2)
   let b2 ← arena.push_u32 b1 i3
-  arena.push_bytes b2 u.eid
+  arena.push_bytes b2 v
 
 /-- [cedarc_kernel::assemble::le64]: loop 0:
     Source: 'kernel/src/assemble.rs', lines 74:4-77:5
@@ -1905,7 +1884,10 @@ def compiler.ctor_arg
       match p with
       | types.Prim.Bool _ => ok none
       | types.Prim.Int _ => ok none
-      | types.Prim.Str s => ok (some s)
+      | types.Prim.Str s =>
+        let v ←
+          alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global s
+        ok (some v)
       | types.Prim.Uid _ => ok none
     | types.MTypedExpr.Var _ _ => ok none
     | types.MTypedExpr.Ite _ _ _ _ => ok none
@@ -1920,6 +1902,16 @@ def compiler.ctor_arg
     | types.MTypedExpr.Record _ _ => ok none
     | types.MTypedExpr.Call _ _ _ => ok none
   else ok none
+
+/-- [cedarc_kernel::clone::clone_bytes]:
+    Source: 'kernel/src/clone.rs', lines 29:0-33:1
+    Visibility: public -/
+def clone.clone_bytes
+  (a : alloc.vec.Vec Std.U8) : Result (alloc.vec.Vec Std.U8) := do
+  let i := alloc.vec.Vec.len a
+  let out := alloc.vec.Vec.with_capacity Std.U8 i
+  let s := alloc.vec.Vec.deref a
+  alloc.vec.Vec.extend_from_slice core.clone.CloneU8 out s
 
 /-- [cedarc_kernel::compiler::rec_keys]: loop 0:
     Source: 'kernel/src/compiler.rs', lines 1148:4-1151:5
@@ -2061,10 +2053,45 @@ def clone.clone_prim (p : types.Prim) : Result types.Prim := do
   match p with
   | types.Prim.Bool _ => ok p
   | types.Prim.Int _ => ok p
-  | types.Prim.Str s => let v ← clone.clone_bytes s
-                        ok (types.Prim.Str v)
+  | types.Prim.Str s =>
+    let r ←
+      alloc.rc.Rc.Insts.CoreCloneClone.clone
+        alloc.alloc.Global.Insts.CoreAllocAllocatorClone s
+    ok (types.Prim.Str r)
   | types.Prim.Uid u => let u1 ← clone.clone_uid u
                         ok (types.Prim.Uid u1)
+
+/-- [cedarc_kernel::clone::clone_path]: loop 0:
+    Source: 'kernel/src/clone.rs', lines 43:4-46:5
+    Visibility: public -/
+@[rust_loop]
+def clone.clone_path_loop
+  (a : alloc.vec.Vec (alloc.vec.Vec Std.U8))
+  (out : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (i : Std.Usize) :
+  Result (alloc.vec.Vec (alloc.vec.Vec Std.U8))
+  := do
+  let i1 := alloc.vec.Vec.len a
+  if i < i1
+  then
+    let v ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (alloc.vec.Vec
+        Std.U8)) a i
+    let v1 ← clone.clone_bytes v
+    let out1 ← alloc.vec.Vec.push out v1
+    let i2 ← i + 1#usize
+    clone.clone_path_loop a out1 i2
+  else ok out
+partial_fixpoint
+
+/-- [cedarc_kernel::clone::clone_path]:
+    Source: 'kernel/src/clone.rs', lines 36:0-48:1
+    Visibility: public -/
+@[reducible]
+def clone.clone_path
+  (a : alloc.vec.Vec (alloc.vec.Vec Std.U8)) :
+  Result (alloc.vec.Vec (alloc.vec.Vec Std.U8))
+  := do
+  clone.clone_path_loop a (alloc.vec.Vec.new (alloc.vec.Vec Std.U8)) 0#usize
 
 mutual
 
@@ -2289,7 +2316,7 @@ def compiler.bind_ctx
   compiler.bind_ctx_loop ctx out 0#usize
 
 /-- [cedarc_kernel::clone::clone_jmp_tbl]: loop 0:
-    Source: 'kernel/src/clone.rs', lines 562:4-565:5
+    Source: 'kernel/src/clone.rs', lines 553:4-556:5
     Visibility: public -/
 @[rust_loop]
 def clone.clone_jmp_tbl_loop
@@ -2310,7 +2337,7 @@ def clone.clone_jmp_tbl_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::clone::clone_jmp_tbl]:
-    Source: 'kernel/src/clone.rs', lines 555:0-567:1
+    Source: 'kernel/src/clone.rs', lines 546:0-558:1
     Visibility: public -/
 @[reducible]
 def clone.clone_jmp_tbl
@@ -2321,7 +2348,7 @@ def clone.clone_jmp_tbl
     0#usize
 
 /-- [cedarc_kernel::clone::clone_error]:
-    Source: 'kernel/src/clone.rs', lines 500:0-509:1
+    Source: 'kernel/src/clone.rs', lines 491:0-500:1
     Visibility: public -/
 def clone.clone_error (e : bytecode.Error) : Result bytecode.Error := do
   match e with
@@ -2333,7 +2360,7 @@ def clone.clone_error (e : bytecode.Error) : Result bytecode.Error := do
   | bytecode.Error.ExtensionError => ok bytecode.Error.ExtensionError
 
 /-- [cedarc_kernel::clone::clone_num_kind]:
-    Source: 'kernel/src/clone.rs', lines 492:0-498:1
+    Source: 'kernel/src/clone.rs', lines 483:0-489:1
     Visibility: public -/
 def clone.clone_num_kind (k : bytecode.NumKind) : Result bytecode.NumKind := do
   match k with
@@ -2342,7 +2369,7 @@ def clone.clone_num_kind (k : bytecode.NumKind) : Result bytecode.NumKind := do
   | bytecode.NumKind.Duration => ok bytecode.NumKind.Duration
 
 /-- [cedarc_kernel::clone::clone_attr_hint]:
-    Source: 'kernel/src/clone.rs', lines 484:0-490:1
+    Source: 'kernel/src/clone.rs', lines 475:0-481:1
     Visibility: public -/
 def clone.clone_attr_hint
   (h : bytecode.AttrHint) : Result bytecode.AttrHint := do
@@ -2354,7 +2381,7 @@ def clone.clone_attr_hint
     ok (bytecode.AttrHint.Ety n)
 
 /-- [cedarc_kernel::clone::clone_ext_op]:
-    Source: 'kernel/src/clone.rs', lines 461:0-482:1
+    Source: 'kernel/src/clone.rs', lines 452:0-473:1
     Visibility: public -/
 def clone.clone_ext_op (o : bytecode.ExtOp) : Result bytecode.ExtOp := do
   match o with
@@ -2378,7 +2405,7 @@ def clone.clone_ext_op (o : bytecode.ExtOp) : Result bytecode.ExtOp := do
   | bytecode.ExtOp.IsInRange _ => ok o
 
 /-- [cedarc_kernel::clone::clone_instr]:
-    Source: 'kernel/src/clone.rs', lines 569:0-616:1
+    Source: 'kernel/src/clone.rs', lines 560:0-607:1
     Visibility: public -/
 def clone.clone_instr (x : bytecode.Instr) : Result bytecode.Instr := do
   match x with
@@ -3663,7 +3690,10 @@ def eq.prim_eq (a : types.Prim) (b : types.Prim) : Result Bool := do
     match b with
     | types.Prim.Bool _ => ok false
     | types.Prim.Int _ => ok false
-    | types.Prim.Str y => eq.bytes_eq x y
+    | types.Prim.Str y =>
+      let v ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global x
+      let v1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global y
+      eq.bytes_eq v v1
     | types.Prim.Uid _ => ok false
   | types.Prim.Uid x =>
     match b with
@@ -5517,10 +5547,11 @@ def compiler.compile_node_acc
       let v ← compiler.push_instr out (bytecode.Instr.PushInt i)
       ok (core.result.Result.Ok (c, v))
     | types.Prim.Str s =>
-      let v ← clone.clone_bytes s
-      let (c1, r) ← compiler.intern_lit c (bytecode.Lit.Str v)
-      let v1 ← compiler.push_instr out (bytecode.Instr.PushStr r)
-      ok (core.result.Result.Ok (c1, v1))
+      let v ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global s
+      let v1 ← clone.clone_bytes v
+      let (c1, r) ← compiler.intern_lit c (bytecode.Lit.Str v1)
+      let v2 ← compiler.push_instr out (bytecode.Instr.PushStr r)
+      ok (core.result.Result.Ok (c1, v2))
     | types.Prim.Uid u =>
       let u1 ← clone.clone_uid u
       let (c1, r) ← compiler.intern_lit c (bytecode.Lit.Uid u1)
@@ -6419,14 +6450,16 @@ def clone.clone_fields
   clone.clone_fields_loop fs (alloc.vec.Vec.new types.Field) 0#usize
 
 /-- [cedarc_kernel::validate::request_types]: loop 1:
-    Source: 'kernel/src/validate.rs', lines 46:8-54:9
+    Source: 'kernel/src/validate.rs', lines 47:8-55:9
     Visibility: public -/
 @[rust_loop]
 def validate.request_types_loop0_loop0
-  (action : types.Uid) (v : alloc.vec.Vec types.Field)
-  (ps : alloc.vec.Vec types.Name) (rs : alloc.vec.Vec types.Name)
-  (out : alloc.vec.Vec types.RequestType) (i : Std.Usize) (j : Std.Usize) :
-  Result (alloc.vec.Vec types.RequestType)
+  (action : types.Uid) (ps : alloc.vec.Vec types.Name)
+  (rs : alloc.vec.Vec types.Name)
+  (ctx : alloc.rc.Rc (alloc.vec.Vec types.Field))
+  (out : alloc.vec.Vec (alloc.rc.Rc types.RequestType)) (i : Std.Usize)
+  (j : Std.Usize) :
+  Result (alloc.vec.Vec (alloc.rc.Rc types.RequestType))
   := do
   let i1 := alloc.vec.Vec.len rs
   if j < i1
@@ -6440,60 +6473,52 @@ def validate.request_types_loop0_loop0
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Name) rs
         j
     let n3 ← clone.clone_name n2
-    let v1 ← clone.clone_fields v
-    let r ← alloc.rc.Rc.new v1
-    let out1 ←
-      alloc.vec.Vec.push out
+    let r ←
+      alloc.rc.Rc.Insts.CoreCloneClone.clone
+        alloc.alloc.Global.Insts.CoreAllocAllocatorClone ctx
+    let r1 ←
+      alloc.rc.Rc.new
         ({ principal := n1, action := u, resource := n3, context := r } :
         types.RequestType)
+    let out1 ← alloc.vec.Vec.push out r1
     let j1 ← j + 1#usize
-    validate.request_types_loop0_loop0 action v ps rs out1 i j1
+    validate.request_types_loop0_loop0 action ps rs ctx out1 i j1
   else ok out
 partial_fixpoint
 
 /-- [cedarc_kernel::validate::request_types]: loop 0:
-    Source: 'kernel/src/validate.rs', lines 40:4-56:5
+    Source: 'kernel/src/validate.rs', lines 41:4-57:5
     Visibility: public -/
 @[rust_loop]
 def validate.request_types_loop0
-  (action : types.Uid) (v : alloc.vec.Vec types.Field)
-  (ps : alloc.vec.Vec types.Name) (rs : alloc.vec.Vec types.Name)
-  (out : alloc.vec.Vec types.RequestType) (i : Std.Usize) :
-  Result (alloc.vec.Vec types.RequestType)
+  (action : types.Uid) (ps : alloc.vec.Vec types.Name)
+  (rs : alloc.vec.Vec types.Name)
+  (ctx : alloc.rc.Rc (alloc.vec.Vec types.Field))
+  (out : alloc.vec.Vec (alloc.rc.Rc types.RequestType)) (i : Std.Usize) :
+  Result (alloc.vec.Vec (alloc.rc.Rc types.RequestType))
   := do
   let i1 := alloc.vec.Vec.len ps
   if i < i1
   then
     let out1 ←
-      validate.request_types_loop0_loop0 action v ps rs out i 0#usize
+      validate.request_types_loop0_loop0 action ps rs ctx out i 0#usize
     let i2 ← i + 1#usize
-    validate.request_types_loop0 action v ps rs out1 i2
+    validate.request_types_loop0 action ps rs ctx out1 i2
   else ok out
 partial_fixpoint
 
 /-- [cedarc_kernel::validate::request_types]:
-    Source: 'kernel/src/validate.rs', lines 31:0-58:1
+    Source: 'kernel/src/validate.rs', lines 31:0-59:1
     Visibility: public -/
-@[reducible]
 def validate.request_types
   (action : types.Uid) (entry : types.ActEntry) :
-  Result (alloc.vec.Vec types.RequestType)
+  Result (alloc.vec.Vec (alloc.rc.Rc types.RequestType))
   := do
-  validate.request_types_loop0 action entry.context entry.applies_to_principal
-    entry.applies_to_resource (alloc.vec.Vec.new types.RequestType) 0#usize
-
-/-- [cedarc_kernel::clone::clone_request_type]:
-    Source: 'kernel/src/clone.rs', lines 444:0-451:1
-    Visibility: public -/
-def clone.clone_request_type
-  (r : types.RequestType) : Result types.RequestType := do
-  let n ← clone.clone_name r.principal
-  let u ← clone.clone_uid r.action
-  let n1 ← clone.clone_name r.resource
-  let r1 ←
-    alloc.rc.Rc.Insts.CoreCloneClone.clone
-      alloc.alloc.Global.Insts.CoreAllocAllocatorClone r.context
-  ok { principal := n, action := u, resource := n1, context := r1 }
+  let v ← clone.clone_fields entry.context
+  let ctx ← alloc.rc.Rc.new v
+  validate.request_types_loop0 action entry.applies_to_principal
+    entry.applies_to_resource ctx (alloc.vec.Vec.new (alloc.rc.Rc
+    types.RequestType)) 0#usize
 
 /-- [cedarc_kernel::clone::clone_uids]: loop 0:
     Source: 'kernel/src/clone.rs', lines 372:4-375:5
@@ -6664,14 +6689,14 @@ def clone.clone_ets
   clone.clone_ets_loop ets (alloc.vec.Vec.new types.EtsEntry) 0#usize
 
 /-- [cedarc_kernel::validate::environments]: loop 1:
-    Source: 'kernel/src/validate.rs', lines 80:8-87:9
+    Source: 'kernel/src/validate.rs', lines 81:8-88:9
     Visibility: public -/
 @[rust_loop]
 def validate.environments_loop0_loop0
   (ets_s : alloc.rc.Rc (alloc.vec.Vec types.EtsEntry))
   (acts_s : alloc.rc.Rc (alloc.vec.Vec types.ActsEntry))
-  (out : alloc.vec.Vec types.Env) (rts : alloc.vec.Vec types.RequestType)
-  (j : Std.Usize) :
+  (out : alloc.vec.Vec types.Env)
+  (rts : alloc.vec.Vec (alloc.rc.Rc types.RequestType)) (j : Std.Usize) :
   Result (alloc.vec.Vec types.Env)
   := do
   let i := alloc.vec.Vec.len rts
@@ -6683,13 +6708,14 @@ def validate.environments_loop0_loop0
     let r1 ←
       alloc.rc.Rc.Insts.CoreCloneClone.clone
         alloc.alloc.Global.Insts.CoreAllocAllocatorClone acts_s
-    let rt ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        types.RequestType) rts j
-    let rt1 ← clone.clone_request_type rt
-    let r2 ← alloc.rc.Rc.new rt1
+    let r2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (alloc.rc.Rc
+        types.RequestType)) rts j
+    let r3 ←
+      alloc.rc.Rc.Insts.CoreCloneClone.clone
+        alloc.alloc.Global.Insts.CoreAllocAllocatorClone r2
     let out1 ←
-      alloc.vec.Vec.push out ({ ets := r, acts := r1, reqty := r2 } :
+      alloc.vec.Vec.push out ({ ets := r, acts := r1, reqty := r3 } :
         types.Env)
     let j1 ← j + 1#usize
     validate.environments_loop0_loop0 ets_s acts_s out1 rts j1
@@ -6697,7 +6723,7 @@ def validate.environments_loop0_loop0
 partial_fixpoint
 
 /-- [cedarc_kernel::validate::environments]: loop 0:
-    Source: 'kernel/src/validate.rs', lines 73:4-89:5
+    Source: 'kernel/src/validate.rs', lines 74:4-90:5
     Visibility: public -/
 @[rust_loop]
 def validate.environments_loop0
@@ -6721,7 +6747,7 @@ def validate.environments_loop0
 partial_fixpoint
 
 /-- [cedarc_kernel::validate::environments]:
-    Source: 'kernel/src/validate.rs', lines 63:0-91:1
+    Source: 'kernel/src/validate.rs', lines 64:0-92:1
     Visibility: public -/
 def validate.environments
   (schema : types.Schema) : Result (alloc.vec.Vec types.Env) := do
@@ -7239,12 +7265,13 @@ partial_fixpoint
 /-- [cedarc_kernel::normalize::and_anns]:
     Source: 'kernel/src/normalize.rs', lines 444:0-456:1
     Visibility: public -/
-@[reducible]
 def normalize.and_anns
   (a : alloc.vec.Vec types.Ann) (b : alloc.vec.Vec types.Ann) :
   Result (alloc.vec.Vec types.Ann)
   := do
-  normalize.and_anns_loop a b (alloc.vec.Vec.new types.Ann) 0#usize
+  let i := alloc.vec.Vec.len a
+  let out := alloc.vec.Vec.with_capacity types.Ann i
+  normalize.and_anns_loop a b out 0#usize
 
 /-- [cedarc_kernel::normalize::and_m]:
     Source: 'kernel/src/normalize.rs', lines 475:0-478:1
@@ -7387,10 +7414,11 @@ partial_fixpoint
 /-- [cedarc_kernel::normalize::not_anns]:
     Source: 'kernel/src/normalize.rs', lines 460:0-472:1
     Visibility: public -/
-@[reducible]
 def normalize.not_anns
   (a : alloc.vec.Vec types.Ann) : Result (alloc.vec.Vec types.Ann) := do
-  normalize.not_anns_loop a (alloc.vec.Vec.new types.Ann) 0#usize
+  let i := alloc.vec.Vec.len a
+  let out := alloc.vec.Vec.with_capacity types.Ann i
+  normalize.not_anns_loop a out 0#usize
 
 /-- [cedarc_kernel::normalize::not_m]:
     Source: 'kernel/src/normalize.rs', lines 481:0-484:1
@@ -7647,7 +7675,7 @@ def normalize.rassoc_at
   else clone.clone_expr b
 
 /-- [cedarc_kernel::clone::clone_effect]:
-    Source: 'kernel/src/clone.rs', lines 657:0-662:1
+    Source: 'kernel/src/clone.rs', lines 648:0-653:1
     Visibility: public -/
 def clone.clone_effect (e : types.Effect) : Result types.Effect := do
   match e with
@@ -7655,7 +7683,7 @@ def clone.clone_effect (e : types.Effect) : Result types.Effect := do
   | types.Effect.Forbid => ok types.Effect.Forbid
 
 /-- [cedarc_kernel::clone::clone_scope]:
-    Source: 'kernel/src/clone.rs', lines 633:0-641:1
+    Source: 'kernel/src/clone.rs', lines 624:0-632:1
     Visibility: public -/
 def clone.clone_scope (s : types.Scope) : Result types.Scope := do
   match s with
@@ -7672,7 +7700,7 @@ def clone.clone_scope (s : types.Scope) : Result types.Scope := do
     ok (types.Scope.IsMem n1 u1)
 
 /-- [cedarc_kernel::clone::clone_action_scope]:
-    Source: 'kernel/src/clone.rs', lines 643:0-648:1
+    Source: 'kernel/src/clone.rs', lines 634:0-639:1
     Visibility: public -/
 def clone.clone_action_scope
   (s : types.ActionScope) : Result types.ActionScope := do
@@ -7685,7 +7713,7 @@ def clone.clone_action_scope
     ok (types.ActionScope.ActionInAny v)
 
 /-- [cedarc_kernel::clone::with_conditions]:
-    Source: 'kernel/src/clone.rs', lines 687:0-696:1
+    Source: 'kernel/src/clone.rs', lines 678:0-687:1
     Visibility: public -/
 def clone.with_conditions
   (p : types.Policy) (cs : alloc.vec.Vec types.Condition) :
@@ -7707,7 +7735,7 @@ def clone.with_conditions
     }
 
 /-- [cedarc_kernel::clone::clone_condition_kind]:
-    Source: 'kernel/src/clone.rs', lines 650:0-655:1
+    Source: 'kernel/src/clone.rs', lines 641:0-646:1
     Visibility: public -/
 def clone.clone_condition_kind
   (k : types.ConditionKind) : Result types.ConditionKind := do
@@ -7716,7 +7744,7 @@ def clone.clone_condition_kind
   | types.ConditionKind.Unless => ok types.ConditionKind.Unless
 
 /-- [cedarc_kernel::clone::clone_condition]:
-    Source: 'kernel/src/clone.rs', lines 664:0-669:1
+    Source: 'kernel/src/clone.rs', lines 655:0-660:1
     Visibility: public -/
 def clone.clone_condition (c : types.Condition) : Result types.Condition := do
   let ck ← clone.clone_condition_kind c.kind
@@ -8826,8 +8854,11 @@ def comb_call.lit_str
       match p with
       | types.Prim.Bool _ => ok none
       | types.Prim.Int _ => ok none
-      | types.Prim.Str s => let v ← clone.clone_bytes s
-                            ok (some v)
+      | types.Prim.Str s =>
+        let v ←
+          alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global s
+        let v1 ← clone.clone_bytes v
+        ok (some v1)
       | types.Prim.Uid _ => ok none
     | types.Expr.Var _ => ok none
     | types.Expr.Ite _ _ _ => ok none
@@ -9154,7 +9185,10 @@ def comb_call.type_of_constructor
       match p with
       | types.Prim.Bool _ => ok false
       | types.Prim.Int _ => ok false
-      | types.Prim.Str s => comb_call.ctor_accepts f s
+      | types.Prim.Str s =>
+        let v ←
+          alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global s
+        comb_call.ctor_accepts f v
       | types.Prim.Uid _ => ok false
     | types.Expr.Var _ => ok false
     | types.Expr.Ite _ _ _ => ok false
@@ -9376,13 +9410,14 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::call_outs]:
     Source: 'kernel/src/walk.rs', lines 856:0-868:1
     Visibility: public -/
-@[reducible]
 def walk.call_outs
   (f : types.ExtFun) (sts : alloc.vec.Vec types.In)
   (rss : alloc.vec.Vec (Option (alloc.vec.Vec types.Out))) :
   Result (alloc.vec.Vec types.Out)
   := do
-  walk.call_outs_loop f sts rss (alloc.vec.Vec.new types.Out) 0#usize
+  let i := alloc.vec.Vec.len sts
+  let out := alloc.vec.Vec.with_capacity types.Out i
+  walk.call_outs_loop f sts rss out 0#usize
 
 /-- [cedarc_kernel::comb_attr::rec_parts]: loop 0:
     Source: 'kernel/src/comb_attr.rs', lines 526:4-539:5
@@ -9760,13 +9795,14 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::record_outs]:
     Source: 'kernel/src/walk.rs', lines 830:0-842:1
     Visibility: public -/
-@[reducible]
 def walk.record_outs
   (rss : alloc.vec.Vec (Option (alloc.vec.Vec ((alloc.vec.Vec Std.U8) ×
   types.Out)))) :
   Result (alloc.vec.Vec types.Out)
   := do
-  walk.record_outs_loop rss (alloc.vec.Vec.new types.Out) 0#usize
+  let i := alloc.vec.Vec.len rss
+  let out := alloc.vec.Vec.with_capacity types.Out i
+  walk.record_outs_loop rss out 0#usize
 
 /-- [cedarc_kernel::eq::bt_eq]:
     Source: 'kernel/src/eq.rs', lines 460:0-475:1
@@ -10209,12 +10245,13 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::set_outs]:
     Source: 'kernel/src/walk.rs', lines 805:0-818:1
     Visibility: public -/
-@[reducible]
 def walk.set_outs
   (rss : alloc.vec.Vec (Option (alloc.vec.Vec types.Out))) :
   Result (alloc.vec.Vec types.Out)
   := do
-  walk.set_outs_loop rss (alloc.vec.Vec.new types.Out) 0#usize
+  let i := alloc.vec.Vec.len rss
+  let out := alloc.vec.Vec.with_capacity types.Out i
+  walk.set_outs_loop rss out 0#usize
 
 /-- [cedarc_kernel::walk::res_of]:
     Source: 'kernel/src/walk.rs', lines 613:0-618:1
@@ -10258,15 +10295,16 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::rec_column]:
     Source: 'kernel/src/walk.rs', lines 737:0-755:1
     Visibility: public -/
-@[reducible]
 def walk.rec_column
   (i : Std.Usize) (axs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr))
   (cols : alloc.vec.Vec (alloc.vec.Vec types.Out)) :
   Result ((alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Out)) ×
     (alloc.vec.Vec (alloc.vec.Vec types.Out)))
   := do
-  walk.rec_column_loop i axs cols (alloc.vec.Vec.new ((alloc.vec.Vec Std.U8) ×
-    types.Out)) 0#usize
+  let i1 := alloc.vec.Vec.len cols
+  let out :=
+    alloc.vec.Vec.with_capacity ((alloc.vec.Vec Std.U8) × types.Out) i1
+  walk.rec_column_loop i axs cols out 0#usize
 
 /-- [cedarc_kernel::walk::rec_rss]: loop 0:
     Source: 'kernel/src/walk.rs', lines 774:4-780:5
@@ -10306,7 +10344,6 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::rec_rss]:
     Source: 'kernel/src/walk.rs', lines 762:0-782:1
     Visibility: public -/
-@[reducible]
 def walk.rec_rss
   (sts : alloc.vec.Vec types.In)
   (axs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr))
@@ -10314,8 +10351,11 @@ def walk.rec_rss
   Result (alloc.vec.Vec (Option (alloc.vec.Vec ((alloc.vec.Vec Std.U8) ×
     types.Out))))
   := do
-  walk.rec_rss_loop sts axs cols (alloc.vec.Vec.new (Option (alloc.vec.Vec
-    ((alloc.vec.Vec Std.U8) × types.Out)))) 0#usize
+  let i := alloc.vec.Vec.len sts
+  let out :=
+    alloc.vec.Vec.with_capacity (Option (alloc.vec.Vec ((alloc.vec.Vec Std.U8)
+      × types.Out))) i
+  walk.rec_rss_loop sts axs cols out 0#usize
 
 /-- [cedarc_kernel::walk::column]: loop 0:
     Source: 'kernel/src/walk.rs', lines 699:4-702:5
@@ -10345,13 +10385,14 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::column]:
     Source: 'kernel/src/walk.rs', lines 690:0-704:1
     Visibility: public -/
-@[reducible]
 def walk.column
   (i : Std.Usize) (cols : alloc.vec.Vec (alloc.vec.Vec types.Out)) :
   Result ((alloc.vec.Vec types.Out) × (alloc.vec.Vec (alloc.vec.Vec
     types.Out)))
   := do
-  walk.column_loop i cols (alloc.vec.Vec.new types.Out) 0#usize
+  let i1 := alloc.vec.Vec.len cols
+  let out := alloc.vec.Vec.with_capacity types.Out i1
+  walk.column_loop i cols out 0#usize
 
 /-- [cedarc_kernel::walk::list_rss]: loop 0:
     Source: 'kernel/src/walk.rs', lines 720:4-726:5
@@ -10388,14 +10429,14 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::list_rss]:
     Source: 'kernel/src/walk.rs', lines 712:0-728:1
     Visibility: public -/
-@[reducible]
 def walk.list_rss
   (sts : alloc.vec.Vec types.In)
   (cols : alloc.vec.Vec (alloc.vec.Vec types.Out)) :
   Result (alloc.vec.Vec (Option (alloc.vec.Vec types.Out)))
   := do
-  walk.list_rss_loop sts cols (alloc.vec.Vec.new (Option (alloc.vec.Vec
-    types.Out))) 0#usize
+  let i := alloc.vec.Vec.len sts
+  let out := alloc.vec.Vec.with_capacity (Option (alloc.vec.Vec types.Out)) i
+  walk.list_rss_loop sts cols out 0#usize
 
 /-- [cedarc_kernel::walk::field_e]:
     Source: 'kernel/src/walk.rs', lines 638:0-649:1
@@ -10500,12 +10541,13 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::elem_ins]:
     Source: 'kernel/src/walk.rs', lines 655:0-667:1
     Visibility: public -/
-@[reducible]
 def walk.elem_ins
   (rec : Bool) (j : Std.Usize) (sts : alloc.vec.Vec types.In) :
   Result (alloc.vec.Vec types.In)
   := do
-  walk.elem_ins_loop rec j sts (alloc.vec.Vec.new types.In) 0#usize
+  let i := alloc.vec.Vec.len sts
+  let out := alloc.vec.Vec.with_capacity types.In i
+  walk.elem_ins_loop rec j sts out 0#usize
 
 /-- [cedarc_kernel::walk::kid_ref]:
     Source: 'kernel/src/walk.rs', lines 105:0-173:1
@@ -11187,15 +11229,15 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::ext_has_attr_outs]:
     Source: 'kernel/src/walk.rs', lines 591:0-610:1
     Visibility: public -/
-@[reducible]
 def walk.ext_has_attr_outs
   (a : alloc.vec.Vec Std.U8) (rest : alloc.vec.Vec (alloc.vec.Vec Std.U8))
   (envs : alloc.vec.Vec types.Env) (sts : alloc.vec.Vec types.In)
   (rs1 : alloc.vec.Vec types.Out) :
   Result (alloc.vec.Vec types.Out)
   := do
-  walk.ext_has_attr_outs_loop a rest envs sts rs1 (alloc.vec.Vec.new types.Out)
-    0#usize
+  let i := alloc.vec.Vec.len sts
+  let out := alloc.vec.Vec.with_capacity types.Out i
+  walk.ext_has_attr_outs_loop a rest envs sts rs1 out 0#usize
 
 /-- [cedarc_kernel::comb_attr::has_attr_slim]:
     Source: 'kernel/src/comb_attr.rs', lines 143:0-155:1
@@ -11281,13 +11323,14 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::has_attr_outs]:
     Source: 'kernel/src/walk.rs', lines 562:0-575:1
     Visibility: public -/
-@[reducible]
 def walk.has_attr_outs
   (a : alloc.vec.Vec Std.U8) (envs : alloc.vec.Vec types.Env)
   (sts : alloc.vec.Vec types.In) (rs1 : alloc.vec.Vec types.Out) :
   Result (alloc.vec.Vec types.Out)
   := do
-  walk.has_attr_outs_loop a envs sts rs1 (alloc.vec.Vec.new types.Out) 0#usize
+  let i := alloc.vec.Vec.len sts
+  let out := alloc.vec.Vec.with_capacity types.Out i
+  walk.has_attr_outs_loop a envs sts rs1 out 0#usize
 
 /-- [cedarc_kernel::comb::if_lub_then_bool]:
     Source: 'kernel/src/comb.rs', lines 568:0-573:1
@@ -12177,15 +12220,15 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::binary_outs]:
     Source: 'kernel/src/walk.rs', lines 528:0-548:1
     Visibility: public -/
-@[reducible]
 def walk.binary_outs
   (op : types.BinaryOp) (envs : alloc.vec.Vec types.Env)
   (sts : alloc.vec.Vec types.In) (rs1 : alloc.vec.Vec types.Out)
   (rs2 : alloc.vec.Vec types.Out) :
   Result (alloc.vec.Vec types.Out)
   := do
-  walk.binary_outs_loop op envs sts rs1 rs2 (alloc.vec.Vec.new types.Out)
-    0#usize
+  let i := alloc.vec.Vec.len sts
+  let out := alloc.vec.Vec.with_capacity types.Out i
+  walk.binary_outs_loop op envs sts rs1 rs2 out 0#usize
 
 /-- [cedarc_kernel::comb::unary_ty]:
     Source: 'kernel/src/comb.rs', lines 323:0-346:1
@@ -12342,13 +12385,14 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::unary_outs]:
     Source: 'kernel/src/walk.rs', lines 496:0-509:1
     Visibility: public -/
-@[reducible]
 def walk.unary_outs
   (op : types.UnaryOp) (sts : alloc.vec.Vec types.In)
   (rs1 : alloc.vec.Vec types.Out) :
   Result (alloc.vec.Vec types.Out)
   := do
-  walk.unary_outs_loop op sts rs1 (alloc.vec.Vec.new types.Out) 0#usize
+  let i := alloc.vec.Vec.len sts
+  let out := alloc.vec.Vec.with_capacity types.Out i
+  walk.unary_outs_loop op sts rs1 out 0#usize
 
 /-- [cedarc_kernel::comb_attr::or_expr]:
     Source: 'kernel/src/comb_attr.rs', lines 44:0-46:1
@@ -12517,13 +12561,14 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::or_outs]:
     Source: 'kernel/src/walk.rs', lines 468:0-482:1
     Visibility: public -/
-@[reducible]
 def walk.or_outs
   (sts : alloc.vec.Vec types.In) (rs1 : alloc.vec.Vec types.Out)
   (rs2 : alloc.vec.Vec types.Out) :
   Result (alloc.vec.Vec types.Out)
   := do
-  walk.or_outs_loop sts rs1 rs2 (alloc.vec.Vec.new types.Out) 0#usize
+  let i := alloc.vec.Vec.len sts
+  let out := alloc.vec.Vec.with_capacity types.Out i
+  walk.or_outs_loop sts rs1 rs2 out 0#usize
 
 /-- [cedarc_kernel::lub::is_record_ty]:
     Source: 'kernel/src/lub.rs', lines 102:0-107:1
@@ -12726,13 +12771,14 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::get_attr_outs]:
     Source: 'kernel/src/walk.rs', lines 441:0-454:1
     Visibility: public -/
-@[reducible]
 def walk.get_attr_outs
   (a : alloc.vec.Vec Std.U8) (envs : alloc.vec.Vec types.Env)
   (sts : alloc.vec.Vec types.In) (rs1 : alloc.vec.Vec types.Out) :
   Result (alloc.vec.Vec types.Out)
   := do
-  walk.get_attr_outs_loop a envs sts rs1 (alloc.vec.Vec.new types.Out) 0#usize
+  let i := alloc.vec.Vec.len sts
+  let out := alloc.vec.Vec.with_capacity types.Out i
+  walk.get_attr_outs_loop a envs sts rs1 out 0#usize
 
 /-- [cedarc_kernel::comb::ite_expr]:
     Source: 'kernel/src/comb.rs', lines 86:0-88:1
@@ -12875,13 +12921,14 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::ite_outs]:
     Source: 'kernel/src/walk.rs', lines 407:0-427:1
     Visibility: public -/
-@[reducible]
 def walk.ite_outs
   (sts : alloc.vec.Vec types.In) (rs1 : alloc.vec.Vec types.Out)
   (rs2 : alloc.vec.Vec types.Out) (rs3 : alloc.vec.Vec types.Out) :
   Result (alloc.vec.Vec types.Out)
   := do
-  walk.ite_outs_loop sts rs1 rs2 rs3 (alloc.vec.Vec.new types.Out) 0#usize
+  let i := alloc.vec.Vec.len sts
+  let out := alloc.vec.Vec.with_capacity types.Out i
+  walk.ite_outs_loop sts rs1 rs2 rs3 out 0#usize
 
 /-- [cedarc_kernel::comb::and_expr]:
     Source: 'kernel/src/comb.rs', lines 137:0-139:1
@@ -13007,13 +13054,14 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::and_outs]:
     Source: 'kernel/src/walk.rs', lines 379:0-393:1
     Visibility: public -/
-@[reducible]
 def walk.and_outs
   (sts : alloc.vec.Vec types.In) (rs1 : alloc.vec.Vec types.Out)
   (rs2 : alloc.vec.Vec types.Out) :
   Result (alloc.vec.Vec types.Out)
   := do
-  walk.and_outs_loop sts rs1 rs2 (alloc.vec.Vec.new types.Out) 0#usize
+  let i := alloc.vec.Vec.len sts
+  let out := alloc.vec.Vec.with_capacity types.Out i
+  walk.and_outs_loop sts rs1 rs2 out 0#usize
 
 /-- [cedarc_kernel::comb::leaf_slim]:
     Source: 'kernel/src/comb.rs', lines 33:0-40:1
@@ -13111,7 +13159,10 @@ def lookup.valid_uid
         types.EtsEntry) ets i
     match ee.entry with
     | types.Entry.Standard _ => ok true
-    | types.Entry.Enum eids => lookup.eids_contain eids u.eid
+    | types.Entry.Enum eids =>
+      let v ←
+        alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global u.eid
+      lookup.eids_contain eids v
 
 /-- [cedarc_kernel::comb::type_of_lit]:
     Source: 'kernel/src/comb.rs', lines 43:0-63:1
@@ -13210,13 +13261,14 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::var_outs]:
     Source: 'kernel/src/walk.rs', lines 350:0-365:1
     Visibility: public -/
-@[reducible]
 def walk.var_outs
   (v : types.Var) (envs : alloc.vec.Vec types.Env)
   (sts : alloc.vec.Vec types.In) :
   Result (alloc.vec.Vec types.Out)
   := do
-  walk.var_outs_loop v envs sts (alloc.vec.Vec.new types.Out) 0#usize
+  let i := alloc.vec.Vec.len sts
+  let out := alloc.vec.Vec.with_capacity types.Out i
+  walk.var_outs_loop v envs sts out 0#usize
 
 /-- [cedarc_kernel::walk::lit_outs]: loop 0:
     Source: 'kernel/src/walk.rs', lines 331:4-337:5
@@ -13252,13 +13304,14 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::lit_outs]:
     Source: 'kernel/src/walk.rs', lines 324:0-339:1
     Visibility: public -/
-@[reducible]
 def walk.lit_outs
   (p : types.Prim) (envs : alloc.vec.Vec types.Env)
   (sts : alloc.vec.Vec types.In) :
   Result (alloc.vec.Vec types.Out)
   := do
-  walk.lit_outs_loop p envs sts (alloc.vec.Vec.new types.Out) 0#usize
+  let i := alloc.vec.Vec.len sts
+  let out := alloc.vec.Vec.with_capacity types.Out i
+  walk.lit_outs_loop p envs sts out 0#usize
 
 /-- [cedarc_kernel::walk::slim_ann]:
     Source: 'kernel/src/walk.rs', lines 298:0-304:1
@@ -13298,10 +13351,11 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::anns_of]:
     Source: 'kernel/src/walk.rs', lines 308:0-320:1
     Visibility: public -/
-@[reducible]
 def walk.anns_of
   (rs : alloc.vec.Vec types.Out) : Result (alloc.vec.Vec types.Ann) := do
-  walk.anns_of_loop rs (alloc.vec.Vec.new types.Ann) 0#usize
+  let i := alloc.vec.Vec.len rs
+  let out := alloc.vec.Vec.with_capacity types.Ann i
+  walk.anns_of_loop rs out 0#usize
 
 /-- [cedarc_kernel::walk::kid]:
     Source: 'kernel/src/walk.rs', lines 34:0-102:1
@@ -13448,12 +13502,13 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::tt_ins]:
     Source: 'kernel/src/walk.rs', lines 284:0-296:1
     Visibility: public -/
-@[reducible]
 def walk.tt_ins
   (k : Std.U8) (sts : alloc.vec.Vec types.In) (rs1 : alloc.vec.Vec types.Out) :
   Result (alloc.vec.Vec types.In)
   := do
-  walk.tt_ins_loop k sts rs1 (alloc.vec.Vec.new types.In) 0#usize
+  let i := alloc.vec.Vec.len sts
+  let out := alloc.vec.Vec.with_capacity types.In i
+  walk.tt_ins_loop k sts rs1 out 0#usize
 
 /-- [cedarc_kernel::walk::ff_in]:
     Source: 'kernel/src/walk.rs', lines 241:0-252:1
@@ -13514,12 +13569,13 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::ff_ins]:
     Source: 'kernel/src/walk.rs', lines 269:0-281:1
     Visibility: public -/
-@[reducible]
 def walk.ff_ins
   (k : Std.U8) (sts : alloc.vec.Vec types.In) (rs1 : alloc.vec.Vec types.Out) :
   Result (alloc.vec.Vec types.In)
   := do
-  walk.ff_ins_loop k sts rs1 (alloc.vec.Vec.new types.In) 0#usize
+  let i := alloc.vec.Vec.len sts
+  let out := alloc.vec.Vec.with_capacity types.In i
+  walk.ff_ins_loop k sts rs1 out 0#usize
 
 /-- [cedarc_kernel::walk::down]: loop 0:
     Source: 'kernel/src/walk.rs', lines 230:4-236:5
@@ -13552,12 +13608,13 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::down]:
     Source: 'kernel/src/walk.rs', lines 223:0-238:1
     Visibility: public -/
-@[reducible]
 def walk.down
   (k : Std.U8) (sts : alloc.vec.Vec types.In) :
   Result (alloc.vec.Vec types.In)
   := do
-  walk.down_loop k sts (alloc.vec.Vec.new types.In) 0#usize
+  let i := alloc.vec.Vec.len sts
+  let out := alloc.vec.Vec.with_capacity types.In i
+  walk.down_loop k sts out 0#usize
 
 mutual
 
@@ -13712,15 +13769,17 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::atype_all_list]:
     Source: 'kernel/src/walk.rs', lines 978:0-999:1
     Visibility: public -/
-@[reducible]
 def walk.atype_all_list
   (xs : alloc.vec.Vec types.Expr) (envs : alloc.vec.Vec types.Env)
   (sts : alloc.vec.Vec types.In) :
   Result ((alloc.vec.Vec types.MTypedExpr) × (alloc.vec.Vec (alloc.vec.Vec
     types.Out)))
   := do
-  walk.atype_all_list_loop xs envs sts (alloc.vec.Vec.new types.MTypedExpr)
-    (alloc.vec.Vec.new (alloc.vec.Vec types.Out)) 0#usize
+  let i := alloc.vec.Vec.len xs
+  let ms := alloc.vec.Vec.with_capacity types.MTypedExpr i
+  let i1 := alloc.vec.Vec.len xs
+  let cols := alloc.vec.Vec.with_capacity (alloc.vec.Vec types.Out) i1
+  walk.atype_all_list_loop xs envs sts ms cols 0#usize
 partial_fixpoint
 
 /-- [cedarc_kernel::walk::atype_all_rec]: loop 0:
@@ -13755,22 +13814,24 @@ partial_fixpoint
 /-- [cedarc_kernel::walk::atype_all_rec]:
     Source: 'kernel/src/walk.rs', lines 1008:0-1029:1
     Visibility: public -/
-@[reducible]
 def walk.atype_all_rec
   (axs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr))
   (envs : alloc.vec.Vec types.Env) (sts : alloc.vec.Vec types.In) :
   Result ((alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.MTypedExpr)) ×
     (alloc.vec.Vec (alloc.vec.Vec types.Out)))
   := do
-  walk.atype_all_rec_loop axs envs sts (alloc.vec.Vec.new ((alloc.vec.Vec
-    Std.U8) × types.MTypedExpr)) (alloc.vec.Vec.new (alloc.vec.Vec types.Out))
-    0#usize
+  let i := alloc.vec.Vec.len axs
+  let ms :=
+    alloc.vec.Vec.with_capacity ((alloc.vec.Vec Std.U8) × types.MTypedExpr) i
+  let i1 := alloc.vec.Vec.len axs
+  let cols := alloc.vec.Vec.with_capacity (alloc.vec.Vec types.Out) i1
+  walk.atype_all_rec_loop axs envs sts ms cols 0#usize
 partial_fixpoint
 
 end
 
 /-- [cedarc_kernel::typing::res_ofs]: loop 0:
-    Source: 'kernel/src/typing.rs', lines 75:4-78:5
+    Source: 'kernel/src/typing.rs', lines 77:4-80:5
     Visibility: public -/
 @[rust_loop]
 def typing.res_ofs_loop
@@ -13790,15 +13851,70 @@ def typing.res_ofs_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::typing::res_ofs]:
-    Source: 'kernel/src/typing.rs', lines 67:0-80:1
+    Source: 'kernel/src/typing.rs', lines 69:0-82:1
     Visibility: public -/
-@[reducible]
 def typing.res_ofs
   (rs : alloc.vec.Vec types.Out) : Result (alloc.vec.Vec types.Out) := do
-  typing.res_ofs_loop rs (alloc.vec.Vec.new types.Out) 0#usize
+  let i := alloc.vec.Vec.len rs
+  let out := alloc.vec.Vec.with_capacity types.Out i
+  typing.res_ofs_loop rs out 0#usize
+
+/-- [cedarc_kernel::subst::rc_or]:
+    Source: 'kernel/src/subst.rs', lines 46:0-51:1 -/
+def subst.rc_or
+  (o : Option types.Expr) (a : alloc.rc.Rc types.Expr) :
+  Result (alloc.rc.Rc types.Expr)
+  := do
+  match o with
+  | none =>
+    alloc.rc.Rc.Insts.CoreCloneClone.clone
+      alloc.alloc.Global.Insts.CoreAllocAllocatorClone a
+  | some e => alloc.rc.Rc.new e
+
+/-- [cedarc_kernel::subst::changed]:
+    Source: 'kernel/src/subst.rs', lines 38:0-43:1 -/
+def subst.changed (o : Option types.Expr) : Result Bool := do
+  match o with
+  | none => ok false
+  | some _ => ok true
+
+/-- [cedarc_kernel::subst::rc3]:
+    Source: 'kernel/src/subst.rs', lines 68:0-81:1 -/
+def subst.rc3
+  (ra : Option types.Expr) (rb : Option types.Expr) (rc : Option types.Expr)
+  (a : alloc.rc.Rc types.Expr) (b : alloc.rc.Rc types.Expr)
+  (c : alloc.rc.Rc types.Expr) :
+  Result (Option ((alloc.rc.Rc types.Expr) × (alloc.rc.Rc types.Expr) ×
+    (alloc.rc.Rc types.Expr)))
+  := do
+  let b1 ← subst.changed ra
+  let b2 ← subst.changed rb
+  let b3 ← subst.changed rc
+  if (b1 || b2) || b3
+  then
+    let r ← subst.rc_or ra a
+    let r1 ← subst.rc_or rb b
+    let r2 ← subst.rc_or rc c
+    ok (some (r, r1, r2))
+  else ok none
+
+/-- [cedarc_kernel::subst::rc2]:
+    Source: 'kernel/src/subst.rs', lines 54:0-65:1 -/
+def subst.rc2
+  (ra : Option types.Expr) (rb : Option types.Expr)
+  (a : alloc.rc.Rc types.Expr) (b : alloc.rc.Rc types.Expr) :
+  Result (Option ((alloc.rc.Rc types.Expr) × (alloc.rc.Rc types.Expr)))
+  := do
+  let b1 ← subst.changed ra
+  let b2 ← subst.changed rb
+  if b1 || b2
+  then let r ← subst.rc_or ra a
+       let r1 ← subst.rc_or rb b
+       ok (some (r, r1))
+  else ok none
 
 /-- [cedarc_kernel::subst::subst_var]:
-    Source: 'kernel/src/subst.rs', lines 29:0-34:1
+    Source: 'kernel/src/subst.rs', lines 30:0-35:1
     Visibility: public -/
 def subst.subst_var (uid : types.Uid) (v : types.Var) : Result types.Expr := do
   match v with
@@ -13817,96 +13933,129 @@ def subst.subst_var (uid : types.Uid) (v : types.Var) : Result types.Expr := do
 
 mutual
 
-/-- [cedarc_kernel::subst::substitute_action]:
-    Source: 'kernel/src/subst.rs', lines 38:0-74:1
+/-- [cedarc_kernel::subst::sub_action]:
+    Source: 'kernel/src/subst.rs', lines 87:0-156:1
     Visibility: public -/
-def subst.substitute_action
-  (uid : types.Uid) (x : types.Expr) : Result types.Expr := do
+def subst.sub_action
+  (uid : types.Uid) (x : types.Expr) : Result (Option types.Expr) := do
   match x with
-  | types.Expr.Lit p => let p1 ← clone.clone_prim p
-                        ok (types.Expr.Lit p1)
-  | types.Expr.Var v => subst.subst_var uid v
+  | types.Expr.Lit _ => ok none
+  | types.Expr.Var v =>
+    match v with
+    | types.Var.Principal => ok none
+    | types.Var.Action =>
+      let e ← subst.subst_var uid types.Var.Action
+      ok (some e)
+    | types.Var.Resource => ok none
+    | types.Var.Context => ok none
   | types.Expr.Ite a b c =>
     let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
-    let e1 ← subst.substitute_action uid e
-    let r ← alloc.rc.Rc.new e1
-    let e2 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
-    let e3 ← subst.substitute_action uid e2
-    let r1 ← alloc.rc.Rc.new e3
-    let e4 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global c
-    let e5 ← subst.substitute_action uid e4
-    let r2 ← alloc.rc.Rc.new e5
-    ok (types.Expr.Ite r r1 r2)
+    let ra ← subst.sub_action uid e
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+    let rb ← subst.sub_action uid e1
+    let e2 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global c
+    let rc ← subst.sub_action uid e2
+    let o ← subst.rc3 ra rb rc a b c
+    match o with
+    | none => ok none
+    | some t => let (a1, b1, c1) := t
+                ok (some (types.Expr.Ite a1 b1 c1))
   | types.Expr.And a b =>
     let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
-    let e1 ← subst.substitute_action uid e
-    let r ← alloc.rc.Rc.new e1
-    let e2 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
-    let e3 ← subst.substitute_action uid e2
-    let r1 ← alloc.rc.Rc.new e3
-    ok (types.Expr.And r r1)
+    let ra ← subst.sub_action uid e
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+    let rb ← subst.sub_action uid e1
+    let o ← subst.rc2 ra rb a b
+    match o with
+    | none => ok none
+    | some p => let (a1, b1) := p
+                ok (some (types.Expr.And a1 b1))
   | types.Expr.Or a b =>
     let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
-    let e1 ← subst.substitute_action uid e
-    let r ← alloc.rc.Rc.new e1
-    let e2 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
-    let e3 ← subst.substitute_action uid e2
-    let r1 ← alloc.rc.Rc.new e3
-    ok (types.Expr.Or r r1)
+    let ra ← subst.sub_action uid e
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+    let rb ← subst.sub_action uid e1
+    let o ← subst.rc2 ra rb a b
+    match o with
+    | none => ok none
+    | some p => let (a1, b1) := p
+                ok (some (types.Expr.Or a1 b1))
   | types.Expr.UnaryApp o a =>
-    let uo ← clone.clone_unary_op o
     let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
-    let e1 ← subst.substitute_action uid e
-    let r ← alloc.rc.Rc.new e1
-    ok (types.Expr.UnaryApp uo r)
+    let o1 ← subst.sub_action uid e
+    match o1 with
+    | none => ok none
+    | some e1 =>
+      let uo ← clone.clone_unary_op o
+      let r ← alloc.rc.Rc.new e1
+      ok (some (types.Expr.UnaryApp uo r))
   | types.Expr.BinaryApp o a b =>
-    let bo ← clone.clone_binary_op o
     let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
-    let e1 ← subst.substitute_action uid e
-    let r ← alloc.rc.Rc.new e1
-    let e2 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
-    let e3 ← subst.substitute_action uid e2
-    let r1 ← alloc.rc.Rc.new e3
-    ok (types.Expr.BinaryApp bo r r1)
+    let ra ← subst.sub_action uid e
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+    let rb ← subst.sub_action uid e1
+    let o1 ← subst.rc2 ra rb a b
+    match o1 with
+    | none => ok none
+    | some p =>
+      let (a1, b1) := p
+      let bo ← clone.clone_binary_op o
+      ok (some (types.Expr.BinaryApp bo a1 b1))
   | types.Expr.GetAttr a s =>
     let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
-    let e1 ← subst.substitute_action uid e
-    let r ← alloc.rc.Rc.new e1
-    let v ← clone.clone_bytes s
-    ok (types.Expr.GetAttr r v)
+    let o ← subst.sub_action uid e
+    match o with
+    | none => ok none
+    | some e1 =>
+      let r ← alloc.rc.Rc.new e1
+      let v ← clone.clone_bytes s
+      ok (some (types.Expr.GetAttr r v))
   | types.Expr.HasAttr a s =>
     let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
-    let e1 ← subst.substitute_action uid e
-    let r ← alloc.rc.Rc.new e1
-    let v ← clone.clone_bytes s
-    ok (types.Expr.HasAttr r v)
+    let o ← subst.sub_action uid e
+    match o with
+    | none => ok none
+    | some e1 =>
+      let r ← alloc.rc.Rc.new e1
+      let v ← clone.clone_bytes s
+      ok (some (types.Expr.HasAttr r v))
   | types.Expr.ExtHasAttr a s l =>
     let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
-    let e1 ← subst.substitute_action uid e
-    let r ← alloc.rc.Rc.new e1
-    let v ← clone.clone_bytes s
-    let v1 ← clone.clone_path l
-    ok (types.Expr.ExtHasAttr r v v1)
+    let o ← subst.sub_action uid e
+    match o with
+    | none => ok none
+    | some e1 =>
+      let r ← alloc.rc.Rc.new e1
+      let v ← clone.clone_bytes s
+      let v1 ← clone.clone_path l
+      ok (some (types.Expr.ExtHasAttr r v v1))
   | types.Expr.Set xs =>
-    let v ← subst.substitute_action_list uid xs
-    ok (types.Expr.Set v)
+    let o ← subst.sub_action_list uid xs
+    match o with
+    | none => ok none
+    | some v => ok (some (types.Expr.Set v))
   | types.Expr.Record axs =>
-    let v ← subst.substitute_action_rec uid axs
-    ok (types.Expr.Record v)
+    let o ← subst.sub_action_rec uid axs
+    match o with
+    | none => ok none
+    | some v => ok (some (types.Expr.Record v))
   | types.Expr.Call f xs =>
-    let ef ← clone.clone_ext_fun f
-    let v ← subst.substitute_action_list uid xs
-    ok (types.Expr.Call ef v)
+    let o ← subst.sub_action_list uid xs
+    match o with
+    | none => ok none
+    | some v =>
+      let ef ← clone.clone_ext_fun f
+      ok (some (types.Expr.Call ef v))
 partial_fixpoint
 
-/-- [cedarc_kernel::subst::substitute_action_list]: loop 0:
-    Source: 'kernel/src/subst.rs', lines 88:4-92:5
+/-- [cedarc_kernel::subst::sub_action_list]: loop 0:
+    Source: 'kernel/src/subst.rs', lines 176:4-186:5
     Visibility: public -/
 @[rust_loop]
-def subst.substitute_action_list_loop
+def subst.sub_action_list_loop
   (uid : types.Uid) (xs : alloc.vec.Vec types.Expr)
-  (out : alloc.vec.Vec types.Expr) (i : Std.Usize) :
-  Result (alloc.vec.Vec types.Expr)
+  (out : alloc.vec.Vec types.Expr) (any : Bool) (i : Std.Usize) :
+  Result ((alloc.vec.Vec types.Expr) × Bool)
   := do
   let i1 := alloc.vec.Vec.len xs
   if i < i1
@@ -13914,35 +14063,47 @@ def subst.substitute_action_list_loop
     let e ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Expr) xs
         i
-    let e1 ← subst.substitute_action uid e
-    let out1 ← alloc.vec.Vec.push out e1
+    let o ← subst.sub_action uid e
+    let (out1, any1) ←
+      match o with
+      | none =>
+        do
+        let e1 ← clone.clone_expr e
+        let out2 ← alloc.vec.Vec.push out e1
+        ok (out2, any)
+      | some e1 => do
+                   let out2 ← alloc.vec.Vec.push out e1
+                   ok (out2, true)
     let i2 ← i + 1#usize
-    subst.substitute_action_list_loop uid xs out1 i2
-  else ok out
+    subst.sub_action_list_loop uid xs out1 any1 i2
+  else ok (out, any)
 partial_fixpoint
 
-/-- [cedarc_kernel::subst::substitute_action_list]:
-    Source: 'kernel/src/subst.rs', lines 81:0-94:1
+/-- [cedarc_kernel::subst::sub_action_list]:
+    Source: 'kernel/src/subst.rs', lines 168:0-188:1
     Visibility: public -/
-@[reducible]
-def subst.substitute_action_list
+def subst.sub_action_list
   (uid : types.Uid) (xs : alloc.vec.Vec types.Expr) :
-  Result (alloc.vec.Vec types.Expr)
+  Result (Option (alloc.vec.Vec types.Expr))
   := do
-  subst.substitute_action_list_loop uid xs (alloc.vec.Vec.new types.Expr)
-    0#usize
+  let i := alloc.vec.Vec.len xs
+  let out := alloc.vec.Vec.with_capacity types.Expr i
+  let (out1, any) ← subst.sub_action_list_loop uid xs out false 0#usize
+  if any
+  then ok (some out1)
+  else ok none
 partial_fixpoint
 
-/-- [cedarc_kernel::subst::substitute_action_rec]: loop 0:
-    Source: 'kernel/src/subst.rs', lines 108:4-113:5
+/-- [cedarc_kernel::subst::sub_action_rec]: loop 0:
+    Source: 'kernel/src/subst.rs', lines 201:4-212:5
     Visibility: public -/
 @[rust_loop]
-def subst.substitute_action_rec_loop
+def subst.sub_action_rec_loop
   (uid : types.Uid)
   (axs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr))
-  (out : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr)) (i : Std.Usize)
-  :
-  Result (alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr))
+  (out : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr)) (any : Bool)
+  (i : Std.Usize) :
+  Result ((alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr)) × Bool)
   := do
   let i1 := alloc.vec.Vec.len axs
   if i < i1
@@ -13950,31 +14111,56 @@ def subst.substitute_action_rec_loop
     let (v, e) ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
         ((alloc.vec.Vec Std.U8) × types.Expr)) axs i
-    let v1 ← clone.clone_bytes v
-    let e1 ← subst.substitute_action uid e
-    let out1 ← alloc.vec.Vec.push out (v1, e1)
+    let o ← subst.sub_action uid e
+    let (out1, any1) ←
+      match o with
+      | none =>
+        do
+        let v1 ← clone.clone_bytes v
+        let e1 ← clone.clone_expr e
+        let out2 ← alloc.vec.Vec.push out (v1, e1)
+        ok (out2, any)
+      | some e1 =>
+        do
+        let v1 ← clone.clone_bytes v
+        let out2 ← alloc.vec.Vec.push out (v1, e1)
+        ok (out2, true)
     let i2 ← i + 1#usize
-    subst.substitute_action_rec_loop uid axs out1 i2
-  else ok out
+    subst.sub_action_rec_loop uid axs out1 any1 i2
+  else ok (out, any)
 partial_fixpoint
 
-/-- [cedarc_kernel::subst::substitute_action_rec]:
-    Source: 'kernel/src/subst.rs', lines 101:0-115:1
+/-- [cedarc_kernel::subst::sub_action_rec]:
+    Source: 'kernel/src/subst.rs', lines 193:0-214:1
     Visibility: public -/
-@[reducible]
-def subst.substitute_action_rec
+def subst.sub_action_rec
   (uid : types.Uid)
   (axs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr)) :
-  Result (alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr))
+  Result (Option (alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr)))
   := do
-  subst.substitute_action_rec_loop uid axs (alloc.vec.Vec.new ((alloc.vec.Vec
-    Std.U8) × types.Expr)) 0#usize
+  let i := alloc.vec.Vec.len axs
+  let out :=
+    alloc.vec.Vec.with_capacity ((alloc.vec.Vec Std.U8) × types.Expr) i
+  let (out1, any) ← subst.sub_action_rec_loop uid axs out false 0#usize
+  if any
+  then ok (some out1)
+  else ok none
 partial_fixpoint
 
 end
 
+/-- [cedarc_kernel::subst::substitute_action]:
+    Source: 'kernel/src/subst.rs', lines 159:0-164:1
+    Visibility: public -/
+def subst.substitute_action
+  (uid : types.Uid) (x : types.Expr) : Result types.Expr := do
+  let o ← subst.sub_action uid x
+  match o with
+  | none => clone.clone_expr x
+  | some e => ok e
+
 /-- [cedarc_kernel::subst::subst]:
-    Source: 'kernel/src/subst.rs', lines 118:0-120:1
+    Source: 'kernel/src/subst.rs', lines 217:0-219:1
     Visibility: public -/
 def subst.subst (env : types.Env) (x : types.Expr) : Result types.Expr := do
   let rt ←
@@ -13982,7 +14168,7 @@ def subst.subst (env : types.Env) (x : types.Expr) : Result types.Expr := do
   subst.substitute_action rt.action x
 
 /-- [cedarc_kernel::typing::root_ins]: loop 0:
-    Source: 'kernel/src/typing.rs', lines 58:4-61:5
+    Source: 'kernel/src/typing.rs', lines 60:4-63:5
     Visibility: public -/
 @[rust_loop]
 def typing.root_ins_loop
@@ -14005,14 +14191,15 @@ def typing.root_ins_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::typing::root_ins]:
-    Source: 'kernel/src/typing.rs', lines 51:0-63:1
+    Source: 'kernel/src/typing.rs', lines 53:0-65:1
     Visibility: public -/
-@[reducible]
 def typing.root_ins
   (envs : alloc.vec.Vec types.Env) (x : types.Expr) :
   Result (alloc.vec.Vec types.In)
   := do
-  typing.root_ins_loop envs x (alloc.vec.Vec.new types.In) 0#usize
+  let i := alloc.vec.Vec.len envs
+  let out := alloc.vec.Vec.with_capacity types.In i
+  typing.root_ins_loop envs x out 0#usize
 
 /-- [cedarc_kernel::policy::condition_to_expr]:
     Source: 'kernel/src/policy.rs', lines 106:0-111:1
@@ -14187,7 +14374,7 @@ def policy.policy_to_expr (p : types.Policy) : Result types.Expr := do
   ok (types.Expr.And r r5)
 
 /-- [cedarc_kernel::typing::type_all_in]:
-    Source: 'kernel/src/typing.rs', lines 84:0-89:1
+    Source: 'kernel/src/typing.rs', lines 86:0-91:1
     Visibility: public -/
 def typing.type_all_in
   (p : types.Policy) (envs : alloc.vec.Vec types.Env) :
@@ -14209,7 +14396,7 @@ def lub.subty (a : types.CedarType) (b : types.CedarType) : Result Bool := do
   | some t => eq.cty_eq t b
 
 /-- [cedarc_kernel::typing::check_root]:
-    Source: 'kernel/src/typing.rs', lines 36:0-47:1
+    Source: 'kernel/src/typing.rs', lines 38:0-49:1
     Visibility: public -/
 def typing.check_root
   (p : Std.Usize) (e : Std.Usize) (r : types.Out) :
@@ -14226,7 +14413,7 @@ def typing.check_root
     else ok (core.result.Result.Err (err.Err.NotBoolean p e))
 
 /-- [cedarc_kernel::typing::merged_in]: loop 0:
-    Source: 'kernel/src/typing.rs', lines 106:4-114:1
+    Source: 'kernel/src/typing.rs', lines 108:4-116:1
     Visibility: public -/
 @[rust_loop]
 def typing.merged_in_loop
@@ -14250,7 +14437,7 @@ def typing.merged_in_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::typing::merged_in]:
-    Source: 'kernel/src/typing.rs', lines 99:0-114:1
+    Source: 'kernel/src/typing.rs', lines 101:0-116:1
     Visibility: public -/
 def typing.merged_in
   (i : Std.Usize) (p : types.Policy) (envs : alloc.vec.Vec types.Env) :
@@ -14534,7 +14721,7 @@ def normalize.take_mexpr
   ok (m, ms1)
 
 /-- [cedarc_kernel::clone::clone_conditions]: loop 0:
-    Source: 'kernel/src/clone.rs', lines 679:4-682:5
+    Source: 'kernel/src/clone.rs', lines 670:4-673:5
     Visibility: public -/
 @[rust_loop]
 def clone.clone_conditions_loop
@@ -14556,7 +14743,7 @@ def clone.clone_conditions_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::clone::clone_conditions]:
-    Source: 'kernel/src/clone.rs', lines 672:0-684:1
+    Source: 'kernel/src/clone.rs', lines 663:0-675:1
     Visibility: public -/
 @[reducible]
 def clone.clone_conditions
@@ -14566,7 +14753,7 @@ def clone.clone_conditions
   clone.clone_conditions_loop cs (alloc.vec.Vec.new types.Condition) 0#usize
 
 /-- [cedarc_kernel::clone::clone_policy]:
-    Source: 'kernel/src/clone.rs', lines 698:0-700:1
+    Source: 'kernel/src/clone.rs', lines 689:0-691:1
     Visibility: public -/
 def clone.clone_policy (p : types.Policy) : Result types.Policy := do
   let v ← clone.clone_conditions p.condition
@@ -15626,10 +15813,11 @@ partial_fixpoint
 /-- [cedarc_kernel::restrict::clone_anns]:
     Source: 'kernel/src/restrict.rs', lines 37:0-49:1
     Visibility: public -/
-@[reducible]
 def restrict.clone_anns
   (a : alloc.vec.Vec types.Ann) : Result (alloc.vec.Vec types.Ann) := do
-  restrict.clone_anns_loop a (alloc.vec.Vec.new types.Ann) 0#usize
+  let i := alloc.vec.Vec.len a
+  let out := alloc.vec.Vec.with_capacity types.Ann i
+  restrict.clone_anns_loop a out 0#usize
 
 mutual
 
@@ -15729,12 +15917,13 @@ partial_fixpoint
 /-- [cedarc_kernel::restrict::clone_mexprs]:
     Source: 'kernel/src/restrict.rs', lines 102:0-115:1
     Visibility: public -/
-@[reducible]
 def restrict.clone_mexprs
   (xs : alloc.vec.Vec types.MTypedExpr) :
   Result (alloc.vec.Vec types.MTypedExpr)
   := do
-  restrict.clone_mexprs_loop xs (alloc.vec.Vec.new types.MTypedExpr) 0#usize
+  let i := alloc.vec.Vec.len xs
+  let out := alloc.vec.Vec.with_capacity types.MTypedExpr i
+  restrict.clone_mexprs_loop xs out 0#usize
 partial_fixpoint
 
 /-- [cedarc_kernel::restrict::clone_mexpr_rec]: loop 0:
@@ -16339,7 +16528,7 @@ def decision_path.DecisionLower.Insts.Cedarc_kernelTreeLower : tree.Lower
 }
 
 /-- [cedarc_kernel::clone::clone_env]:
-    Source: 'kernel/src/clone.rs', lines 453:0-459:1
+    Source: 'kernel/src/clone.rs', lines 444:0-450:1
     Visibility: public -/
 def clone.clone_env (env : types.Env) : Result types.Env := do
   let r ←
@@ -16524,12 +16713,13 @@ partial_fixpoint
 /-- [cedarc_kernel::restrict::pick]:
     Source: 'kernel/src/restrict.rs', lines 137:0-151:1
     Visibility: public -/
-@[reducible]
 def restrict.pick
   (keep : alloc.vec.Vec Bool) (l : alloc.vec.Vec types.Ann) :
   Result (alloc.vec.Vec types.Ann)
   := do
-  restrict.pick_loop keep l (alloc.vec.Vec.new types.Ann) 0#usize
+  let i := alloc.vec.Vec.len l
+  let out := alloc.vec.Vec.with_capacity types.Ann i
+  restrict.pick_loop keep l out 0#usize
 
 mutual
 
@@ -21055,7 +21245,9 @@ def load.seed_lit
   | bytecode.Lit.Str s => arena.push_str a s
   | bytecode.Lit.Uid u =>
     let v ← arena.enc_name u.ty
-    arena.push_uid a v u.eid
+    let v1 ←
+      alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global u.eid
+    arena.push_uid a v v1
   | bytecode.Lit.Ip net => arena.push_ip_net a net
 
 /-- [cedarc_kernel::load::seed_lits_list]: loop 0:
@@ -21387,7 +21579,7 @@ def wellformed.ancestors_actions
   wellformed.ancestors_actions_loop env us 0#usize
 
 /-- [cedarc_kernel::validate::ets_contain]:
-    Source: 'kernel/src/validate.rs', lines 94:0-99:1
+    Source: 'kernel/src/validate.rs', lines 95:0-100:1
     Visibility: public -/
 def validate.ets_contain
   (ets : alloc.vec.Vec types.EtsEntry) (ety : types.Name) : Result Bool := do
@@ -21676,13 +21868,20 @@ def wellformed.path_lt
     Source: 'kernel/src/wellformed.rs', lines 59:0-67:1
     Visibility: public -/
 def wellformed.name_lt (a : types.Name) (b : types.Name) : Result Bool := do
-  let b1 ← canon.bytes_lt a.id b.id
+  let v ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a.id
+  let v1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b.id
+  let b1 ← canon.bytes_lt v v1
   if b1
   then ok true
   else
-    let b2 ← eq.bytes_eq a.id b.id
+    let b2 ← eq.bytes_eq v v1
     if b2
-    then wellformed.path_lt a.path b.path
+    then
+      let v2 ←
+        alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a.path
+      let v3 ←
+        alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b.path
+      wellformed.path_lt v2 v3
     else ok false
 
 /-- [cedarc_kernel::wellformed::uid_lt]:
@@ -21695,7 +21894,12 @@ def wellformed.uid_lt (a : types.Uid) (b : types.Uid) : Result Bool := do
   else
     let b2 ← eq.name_eq a.ty b.ty
     if b2
-    then canon.bytes_lt a.eid b.eid
+    then
+      let v ←
+        alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a.eid
+      let v1 ←
+        alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b.eid
+      canon.bytes_lt v v1
     else ok false
 
 /-- [cedarc_kernel::wellformed::uids_sorted]: loop 0:
@@ -22116,12 +22320,1675 @@ def wellformed.schema_wf
       | core.result.Result.Err _ => ok r1
     | core.result.Result.Err _ => ok r
 
-/-- [cedarc_kernel::typing::merged_in_all]: loop 0:
-    Source: 'kernel/src/typing.rs', lines 149:4-157:1
+/-- [cedarc_kernel::walk_c::clone_out]:
+    Source: 'kernel/src/walk_c.rs', lines 136:0-142:1
+    Visibility: public -/
+def walk_c.clone_out (o : types.Out) : Result types.Out := do
+  match o with
+  | types.Out.Dead => ok types.Out.Dead
+  | types.Out.Error => ok types.Out.Error
+  | types.Out.Typed s e c =>
+    let r ←
+      alloc.rc.Rc.Insts.CoreCloneClone.clone
+        alloc.alloc.Global.Insts.CoreAllocAllocatorClone s
+    let e1 ← clone.clone_expr e
+    let v ← clone.clone_caps c
+    ok (types.Out.Typed r e1 v)
+
+/-- [cedarc_kernel::classes::get0]:
+    Source: 'kernel/src/classes.rs', lines 301:0-303:1
+    Visibility: public -/
+def classes.get0
+  (v : alloc.vec.Vec Std.Usize) (i : Std.Usize) : Result Std.Usize := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize) v i
+  else ok 0#usize
+
+/-- [cedarc_kernel::walk_c::expand_outs]: loop 0:
+    Source: 'kernel/src/walk_c.rs', lines 154:4-162:5
     Visibility: public -/
 @[rust_loop]
-def typing.merged_in_all_loop
+def walk_c.expand_outs_loop0
+  (own : alloc.vec.Vec Std.Usize) (reps : alloc.vec.Vec Std.Usize)
+  (rs : alloc.vec.Vec types.Out) (out : alloc.vec.Vec types.Out)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec types.Out)
+  := do
+  let i1 := alloc.vec.Vec.len own
+  if i < i1
+  then
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize) own
+        i
+    let i2 := alloc.vec.Vec.len rs
+    let out1 ←
+      if c < i2
+      then
+        do
+        let i3 ← classes.get0 reps c
+        if i3 != i
+        then
+          let o ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+              types.Out) rs c
+          let o1 ← walk_c.clone_out o
+          alloc.vec.Vec.push out o1
+        else alloc.vec.Vec.push out types.Out.Dead
+      else alloc.vec.Vec.push out types.Out.Dead
+    let i3 ← i + 1#usize
+    walk_c.expand_outs_loop0 own reps rs out1 i3
+  else ok out
+partial_fixpoint
+
+/-- [cedarc_kernel::walk_c::expand_outs]: loop 1:
+    Source: 'kernel/src/walk_c.rs', lines 169:4-175:5
+    Visibility: public -/
+@[rust_loop]
+def walk_c.expand_outs_loop1
+  (reps : alloc.vec.Vec Std.Usize) (rs : alloc.vec.Vec types.Out)
+  (out : alloc.vec.Vec types.Out) (c : Std.Usize) :
+  Result (alloc.vec.Vec types.Out)
+  := do
+  let i := alloc.vec.Vec.len rs
+  if c < i
+  then
+    let p ← classes.get0 reps c
+    let i1 := alloc.vec.Vec.len out
+    let (rs1, out1) ←
+      if p < i1
+      then
+        do
+        let (o, rs2) ← walk.take_out rs c
+        let (_, index_mut_back) ←
+          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+            types.Out) out p
+        let out2 := index_mut_back o
+        ok (rs2, out2)
+      else ok (rs, out)
+    let c1 ← c + 1#usize
+    walk_c.expand_outs_loop1 reps rs1 out1 c1
+  else ok out
+partial_fixpoint
+
+/-- [cedarc_kernel::walk_c::expand_outs]:
+    Source: 'kernel/src/walk_c.rs', lines 147:0-177:1
+    Visibility: public -/
+def walk_c.expand_outs
+  (own : alloc.vec.Vec Std.Usize) (reps : alloc.vec.Vec Std.Usize)
+  (rs : alloc.vec.Vec types.Out) :
+  Result (alloc.vec.Vec types.Out)
+  := do
+  let i := alloc.vec.Vec.len own
+  let out := alloc.vec.Vec.with_capacity types.Out i
+  let out1 ← walk_c.expand_outs_loop0 own reps rs out 0#usize
+  walk_c.expand_outs_loop1 reps rs out1 0#usize
+
+/-- [cedarc_kernel::walk_c::anns_via]: loop 0:
+    Source: 'kernel/src/walk_c.rs', lines 123:4-131:5
+    Visibility: public -/
+@[rust_loop]
+def walk_c.anns_via_loop
+  (mem : alloc.vec.Vec Std.Usize) (rs : alloc.vec.Vec types.Out)
+  (out : alloc.vec.Vec types.Ann) (i : Std.Usize) :
+  Result (alloc.vec.Vec types.Ann)
+  := do
+  let i1 := alloc.vec.Vec.len mem
+  if i < i1
+  then
+    let k ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize) mem
+        i
+    let i2 := alloc.vec.Vec.len rs
+    let out1 ←
+      if k < i2
+      then
+        do
+        let o ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Out)
+            rs k
+        let a ← walk.slim_ann o
+        alloc.vec.Vec.push out a
+      else alloc.vec.Vec.push out types.Ann.Dead
+    let i3 ← i + 1#usize
+    walk_c.anns_via_loop mem rs out1 i3
+  else ok out
+partial_fixpoint
+
+/-- [cedarc_kernel::walk_c::anns_via]:
+    Source: 'kernel/src/walk_c.rs', lines 116:0-133:1
+    Visibility: public -/
+def walk_c.anns_via
+  (mem : alloc.vec.Vec Std.Usize) (rs : alloc.vec.Vec types.Out) :
+  Result (alloc.vec.Vec types.Ann)
+  := do
+  let i := alloc.vec.Vec.len mem
+  let out := alloc.vec.Vec.with_capacity types.Ann i
+  walk_c.anns_via_loop mem rs out 0#usize
+
+/-- [cedarc_kernel::walk_c::compose_mem]: loop 0:
+    Source: 'kernel/src/walk_c.rs', lines 107:4-110:5
+    Visibility: public -/
+@[rust_loop]
+def walk_c.compose_mem_loop
+  (mem : alloc.vec.Vec Std.Usize) (own : alloc.vec.Vec Std.Usize)
+  (out : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len mem
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize) mem
+        i
+    let i3 ← classes.get0 own i2
+    let out1 ← alloc.vec.Vec.push out i3
+    let i4 ← i + 1#usize
+    walk_c.compose_mem_loop mem own out1 i4
+  else ok out
+partial_fixpoint
+
+/-- [cedarc_kernel::walk_c::compose_mem]:
+    Source: 'kernel/src/walk_c.rs', lines 100:0-112:1
+    Visibility: public -/
+def walk_c.compose_mem
+  (mem : alloc.vec.Vec Std.Usize) (own : alloc.vec.Vec Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i := alloc.vec.Vec.len mem
+  let out := alloc.vec.Vec.with_capacity Std.Usize i
+  walk_c.compose_mem_loop mem own out 0#usize
+
+/-- [cedarc_kernel::walk_c::mem_below]: loop 0:
+    Source: 'kernel/src/walk_c.rs', lines 89:4-96:1
+    Visibility: public -/
+@[rust_loop]
+def walk_c.mem_below_loop
+  (mem : alloc.vec.Vec Std.Usize) (n : Std.Usize) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len mem
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize) mem
+        i
+    if i2 >= n
+    then ok false
+    else let i3 ← i + 1#usize
+         walk_c.mem_below_loop mem n i3
+  else ok true
+partial_fixpoint
+
+/-- [cedarc_kernel::walk_c::mem_below]:
+    Source: 'kernel/src/walk_c.rs', lines 83:0-96:1
+    Visibility: public -/
+@[reducible]
+def walk_c.mem_below
+  (mem : alloc.vec.Vec Std.Usize) (n : Std.Usize) : Result Bool := do
+  walk_c.mem_below_loop mem n 0#usize
+
+/-- [cedarc_kernel::walk_c::take_in]:
+    Source: 'kernel/src/walk_c.rs', lines 41:0-45:1
+    Visibility: public -/
+def walk_c.take_in
+  (sts : alloc.vec.Vec types.In) (i : Std.Usize) :
+  Result (types.In × (alloc.vec.Vec types.In))
+  := do
+  let (i1, index_mut_back) ←
+    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice types.In)
+      sts i
+  let (i2, o) := core.mem.swap i1 types.In.Dead
+  let sts1 := index_mut_back i2
+  ok (o, sts1)
+
+/-- [cedarc_kernel::walk_c::select_reps]: loop 0:
+    Source: 'kernel/src/walk_c.rs', lines 71:4-77:5
+    Visibility: public -/
+@[rust_loop]
+def walk_c.select_reps_loop
+  (reps : alloc.vec.Vec Std.Usize) (idx : alloc.vec.Vec Std.Usize)
+  (sts : alloc.vec.Vec types.In) (ea : alloc.vec.Vec types.Env)
+  (idx_c : alloc.vec.Vec Std.Usize) (sts_c : alloc.vec.Vec types.In)
+  (envs_c : alloc.vec.Vec types.Env) (j : Std.Usize) :
+  Result ((alloc.vec.Vec Std.Usize) × (alloc.vec.Vec types.In) ×
+    (alloc.vec.Vec types.Env))
+  := do
+  let i := alloc.vec.Vec.len reps
+  if j < i
+  then
+    let r ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        reps j
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize) idx
+        r
+    let idx_c1 ← alloc.vec.Vec.push idx_c i1
+    let e ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Env) ea
+        r
+    let e1 ← clone.clone_env e
+    let envs_c1 ← alloc.vec.Vec.push envs_c e1
+    let (i2, sts1) ← walk_c.take_in sts r
+    let sts_c1 ← alloc.vec.Vec.push sts_c i2
+    let j1 ← j + 1#usize
+    walk_c.select_reps_loop reps idx sts1 ea idx_c1 sts_c1 envs_c1 j1
+  else ok (idx_c, sts_c, envs_c)
+partial_fixpoint
+
+/-- [cedarc_kernel::walk_c::select_reps]:
+    Source: 'kernel/src/walk_c.rs', lines 54:0-79:1
+    Visibility: public -/
+def walk_c.select_reps
+  (reps : alloc.vec.Vec Std.Usize) (idx : alloc.vec.Vec Std.Usize)
+  (sts : alloc.vec.Vec types.In) (ea : alloc.vec.Vec types.Env) :
+  Result ((alloc.vec.Vec Std.Usize) × (alloc.vec.Vec types.In) ×
+    (alloc.vec.Vec types.Env))
+  := do
+  let i := alloc.vec.Vec.len reps
+  let idx_c := alloc.vec.Vec.with_capacity Std.Usize i
+  let i1 := alloc.vec.Vec.len reps
+  let sts_c := alloc.vec.Vec.with_capacity types.In i1
+  let i2 := alloc.vec.Vec.len reps
+  let envs_c := alloc.vec.Vec.with_capacity types.Env i2
+  walk_c.select_reps_loop reps idx sts ea idx_c sts_c envs_c 0#usize
+
+/-- [cedarc_kernel::classes::canon_at]:
+    Source: 'kernel/src/classes.rs', lines 470:0-476:1
+    Visibility: public -/
+def classes.canon_at
+  (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize)) (code : Std.Usize)
+  (k : Std.Usize) :
+  Result Std.Usize
+  := do
+  let i := alloc.vec.Vec.len canon
+  if code < i
+  then
+    let v ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (alloc.vec.Vec
+        Std.Usize)) canon code
+    classes.get0 v k
+  else ok 0#usize
+
+/-- [cedarc_kernel::classes::caps_eq]: loop 0:
+    Source: 'kernel/src/classes.rs', lines 460:4-467:1
+    Visibility: public -/
+@[rust_loop]
+def classes.caps_eq_loop
+  (a : alloc.vec.Vec types.Cap) (b : alloc.vec.Vec types.Cap) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len a
+  if i < i1
+  then
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Cap) a i
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Cap) b i
+    let b1 ← eq.cap_eq c c1
+    if b1
+    then let i2 ← i + 1#usize
+         classes.caps_eq_loop a b i2
+    else ok false
+  else ok true
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::caps_eq]:
+    Source: 'kernel/src/classes.rs', lines 451:0-467:1
+    Visibility: public -/
+def classes.caps_eq
+  (a : alloc.vec.Vec types.Cap) (b : alloc.vec.Vec types.Cap) :
+  Result Bool
+  := do
+  let i := alloc.vec.Vec.len a
+  let i1 := alloc.vec.Vec.len b
+  if i != i1
+  then ok false
+  else classes.caps_eq_loop a b 0#usize
+
+/-- [cedarc_kernel::classes::same_key]:
+    Source: 'kernel/src/classes.rs', lines 479:0-496:1 -/
+def classes.same_key
+  (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize)) (code : Std.Usize)
+  (idx : alloc.vec.Vec Std.Usize) (sts : alloc.vec.Vec types.In)
+  (r : Std.Usize) (n : Std.Usize) (c : alloc.vec.Vec types.Cap) :
+  Result Bool
+  := do
+  let i := alloc.vec.Vec.len sts
+  if r < i
+  then
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.In) sts
+        r
+    match i1 with
+    | types.In.Dead => ok false
+    | types.In.Live _ c2 =>
+      let i2 ← classes.get0 idx r
+      let i3 ← classes.canon_at canon code i2
+      if i3 = n
+      then classes.caps_eq c c2
+      else ok false
+  else ok false
+
+/-- [cedarc_kernel::classes::scan_classes]: loop 0:
+    Source: 'kernel/src/classes.rs', lines 514:4-521:1 -/
+@[rust_loop]
+def classes.scan_classes_loop
+  (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize)) (code : Std.Usize)
+  (idx : alloc.vec.Vec Std.Usize) (sts : alloc.vec.Vec types.In)
+  (reps : alloc.vec.Vec Std.Usize) (n : Std.Usize)
+  (c : alloc.vec.Vec types.Cap) (j : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  let i := alloc.vec.Vec.len reps
+  if j < i
+  then
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        reps j
+    let b ← classes.same_key canon code idx sts i1 n c
+    if b
+    then ok (some j)
+    else
+      let j1 ← j + 1#usize
+      classes.scan_classes_loop canon code idx sts reps n c j1
+  else ok none
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::scan_classes]:
+    Source: 'kernel/src/classes.rs', lines 500:0-521:1 -/
+@[reducible]
+def classes.scan_classes
+  (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize)) (code : Std.Usize)
+  (idx : alloc.vec.Vec Std.Usize) (sts : alloc.vec.Vec types.In)
+  (reps : alloc.vec.Vec Std.Usize) (n : Std.Usize)
+  (c : alloc.vec.Vec types.Cap) :
+  Result (Option Std.Usize)
+  := do
+  classes.scan_classes_loop canon code idx sts reps n c 0#usize
+
+/-- [cedarc_kernel::classes::find_hit]:
+    Source: 'kernel/src/classes.rs', lines 526:0-551:1 -/
+def classes.find_hit
+  (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize)) (code : Std.Usize)
+  (idx : alloc.vec.Vec Std.Usize) (sts : alloc.vec.Vec types.In)
+  (reps : alloc.vec.Vec Std.Usize) (slot : alloc.vec.Vec (Option Std.Usize))
+  (n : Std.Usize) (c : alloc.vec.Vec types.Cap) :
+  Result ((Option Std.Usize) × Bool)
+  := do
+  let i := alloc.vec.Vec.len slot
+  if n < i
+  then
+    let sl ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Option
+        Std.Usize)) slot n
+    match sl with
+    | none => ok (none, true)
+    | some h =>
+      let i1 := alloc.vec.Vec.len reps
+      if h < i1
+      then
+        let i2 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+            reps h
+        let b ← classes.same_key canon code idx sts i2 n c
+        if b
+        then ok (sl, false)
+        else
+          let o ← classes.scan_classes canon code idx sts reps n c
+          ok (o, false)
+      else
+        let o ← classes.scan_classes canon code idx sts reps n c
+        ok (o, false)
+  else let o ← classes.scan_classes canon code idx sts reps n c
+       ok (o, false)
+
+/-- [cedarc_kernel::classes::class_of]:
+    Source: 'kernel/src/classes.rs', lines 560:0-593:1 -/
+def classes.class_of
+  (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize)) (code : Std.Usize)
+  (idx : alloc.vec.Vec Std.Usize) (sts : alloc.vec.Vec types.In)
+  (i : Std.Usize) (reps : alloc.vec.Vec Std.Usize)
+  (slot : alloc.vec.Vec (Option Std.Usize)) (dead : Option Std.Usize) :
+  Result (Std.Usize × (alloc.vec.Vec (Option Std.Usize)) × (Option
+    Std.Usize))
+  := do
+  let i1 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.In) sts i
+  match i1 with
+  | types.In.Dead =>
+    match dead with
+    | none => let k := alloc.vec.Vec.len reps
+              ok (k, slot, some k)
+    | some k => ok (k, slot, dead)
+  | types.In.Live _ c =>
+    let i2 ← classes.get0 idx i
+    let n ← classes.canon_at canon code i2
+    let (hit, fresh) ← classes.find_hit canon code idx sts reps slot n c
+    match hit with
+    | none =>
+      let slot1 ←
+        if fresh
+        then
+          let i3 := alloc.vec.Vec.len slot
+          if n < i3
+          then
+            do
+            let i4 := alloc.vec.Vec.len reps
+            let (_, index_mut_back) ←
+              alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+                (Option Std.Usize)) slot n
+            ok (index_mut_back (some i4))
+          else ok slot
+        else ok slot
+      let k := alloc.vec.Vec.len reps
+      ok (k, slot1, dead)
+    | some k => ok (k, slot, dead)
+
+/-- [cedarc_kernel::classes::vs_code]:
+    Source: 'kernel/src/classes.rs', lines 58:0-74:1
+    Visibility: public -/
+def classes.vs_code (v : classes.VarSet) : Result Std.Usize := do
+  let lo ←
+    if v.principal
+    then if v.action
+         then ok 3#usize
+         else ok 1#usize
+    else if v.action
+         then ok 2#usize
+         else ok 0#usize
+  let hi ←
+    if v.resource
+    then if v.context
+         then ok 12#usize
+         else ok 4#usize
+    else if v.context
+         then ok 8#usize
+         else ok 0#usize
+  lo + hi
+
+/-- [cedarc_kernel::classes::group_first_fit]: loop 0:
+    Source: 'kernel/src/classes.rs', lines 620:4-623:5
+    Visibility: public -/
+@[rust_loop]
+def classes.group_first_fit_loop0
+  (ns : Std.Usize) (slot : alloc.vec.Vec (Option Std.Usize)) (s : Std.Usize) :
+  Result (alloc.vec.Vec (Option Std.Usize))
+  := do
+  if s < ns
+  then
+    let slot1 ← alloc.vec.Vec.push slot none
+    let s1 ← s + 1#usize
+    classes.group_first_fit_loop0 ns slot1 s1
+  else ok slot
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::group_first_fit]: loop 1:
+    Source: 'kernel/src/classes.rs', lines 633:4-640:5
+    Visibility: public -/
+@[rust_loop]
+def classes.group_first_fit_loop1
+  (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize))
+  (idx : alloc.vec.Vec Std.Usize) (sts : alloc.vec.Vec types.In)
+  (code : Std.Usize) (slot : alloc.vec.Vec (Option Std.Usize))
+  (reps : alloc.vec.Vec Std.Usize) (own : alloc.vec.Vec Std.Usize)
+  (dead : Option Std.Usize) (i : Std.Usize) :
+  Result ((alloc.vec.Vec Std.Usize) × (alloc.vec.Vec Std.Usize))
+  := do
+  let i1 := alloc.vec.Vec.len sts
+  if i < i1
+  then
+    let (k, slot1, dead1) ←
+      classes.class_of canon code idx sts i reps slot dead
+    let own1 ← alloc.vec.Vec.push own k
+    let i2 := alloc.vec.Vec.len reps
+    let reps1 ← if k = i2
+                  then alloc.vec.Vec.push reps i
+                  else ok reps
+    let i3 ← i + 1#usize
+    classes.group_first_fit_loop1 canon idx sts code slot1 reps1 own1 dead1 i3
+  else ok (reps, own)
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::group_first_fit]:
+    Source: 'kernel/src/classes.rs', lines 605:0-642:1
+    Visibility: public -/
+def classes.group_first_fit
+  (vs : classes.VarSet) (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize))
+  (nenv : Std.Usize) (idx : alloc.vec.Vec Std.Usize)
+  (sts : alloc.vec.Vec types.In) :
+  Result ((alloc.vec.Vec Std.Usize) × (alloc.vec.Vec Std.Usize))
+  := do
+  let code ← classes.vs_code vs
+  let i := alloc.vec.Vec.len sts
+  let ns ← if i > 16#usize
+             then ok nenv
+             else ok 0#usize
+  let slot := alloc.vec.Vec.with_capacity (Option Std.Usize) ns
+  let slot1 ← classes.group_first_fit_loop0 ns slot 0#usize
+  let i1 := alloc.vec.Vec.len sts
+  let reps := alloc.vec.Vec.with_capacity Std.Usize i1
+  let i2 := alloc.vec.Vec.len sts
+  let own := alloc.vec.Vec.with_capacity Std.Usize i2
+  classes.group_first_fit_loop1 canon idx sts code slot1 reps own none 0#usize
+
+/-- [cedarc_kernel::classes::vt_at]:
+    Source: 'kernel/src/classes.rs', lines 228:0-230:1
+    Visibility: public -/
+def classes.vt_at
+  (vts : alloc.vec.Vec classes.VTree) (k : Std.Usize) (leaf : classes.VTree) :
+  Result classes.VTree
+  := do
+  let i := alloc.vec.Vec.len vts
+  if k < i
+  then
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice classes.VTree)
+      vts k
+  else ok leaf
+
+/-- [cedarc_kernel::classes::vt_kid]:
+    Source: 'kernel/src/classes.rs', lines 233:0-235:1
+    Visibility: public -/
+def classes.vt_kid
+  (vt : classes.VTree) (k : Std.Usize) (leaf : classes.VTree) :
+  Result classes.VTree
+  := do
+  classes.vt_at vt.kids k leaf
+
+/-- [cedarc_kernel::classes::vt_leaf]:
+    Source: 'kernel/src/classes.rs', lines 199:0-204:1
+    Visibility: public -/
+def classes.vt_leaf (vs : classes.VarSet) : Result classes.VTree := do
+  ok (classes.VTree.mk vs (alloc.vec.Vec.new classes.VTree))
+
+/-- [cedarc_kernel::classes::vs_empty]:
+    Source: 'kernel/src/classes.rs', lines 38:0-45:1
+    Visibility: public -/
+def classes.vs_empty : Result classes.VarSet := do
+  ok
+    { principal := false, action := false, resource := false, context := false
+    }
+
+mutual
+
+/-- [cedarc_kernel::walk_c::atype_all_c]:
+    Source: 'kernel/src/walk_c.rs', lines 186:0-215:1
+    Visibility: public -/
+def walk_c.atype_all_c
+  (x : types.Expr) (vt : classes.VTree) (ea : alloc.vec.Vec types.Env)
+  (nenv : Std.Usize) (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize))
+  (idx : alloc.vec.Vec Std.Usize) (sts : alloc.vec.Vec types.In)
+  (mem : alloc.vec.Vec Std.Usize) :
+  Result (types.MTypedExpr × (alloc.vec.Vec types.Out))
+  := do
+  let i := alloc.vec.Vec.len sts
+  if i <= 1#usize
+  then
+    let i1 := alloc.vec.Vec.len sts
+    let b ← walk_c.mem_below mem i1
+    if b
+    then walk_c.atype_node_c x vt ea nenv canon idx sts mem
+    else
+      let (reps, own) ← classes.group_first_fit vt.vs canon nenv idx sts
+      let i2 := alloc.vec.Vec.len reps
+      let i3 := alloc.vec.Vec.len sts
+      if i2 = i3
+      then
+        let i4 := alloc.vec.Vec.len sts
+        let b1 ← walk_c.mem_below mem i4
+        if b1
+        then walk_c.atype_node_c x vt ea nenv canon idx sts mem
+        else
+          let mem2 ← walk_c.compose_mem mem own
+          walk_c.atype_node_c x vt ea nenv canon idx sts mem2
+      else
+        let (idx_c, sts_c, ea_c) ← walk_c.select_reps reps idx sts ea
+        let mem2 ← walk_c.compose_mem mem own
+        let (m, rs) ←
+          walk_c.atype_node_c x vt ea_c nenv canon idx_c sts_c mem2
+        let v ← walk_c.expand_outs own reps rs
+        ok (m, v)
+  else
+    let (reps, own) ← classes.group_first_fit vt.vs canon nenv idx sts
+    let i1 := alloc.vec.Vec.len reps
+    let i2 := alloc.vec.Vec.len sts
+    if i1 = i2
+    then
+      let i3 := alloc.vec.Vec.len sts
+      let b ← walk_c.mem_below mem i3
+      if b
+      then walk_c.atype_node_c x vt ea nenv canon idx sts mem
+      else
+        let mem2 ← walk_c.compose_mem mem own
+        walk_c.atype_node_c x vt ea nenv canon idx sts mem2
+    else
+      let (idx_c, sts_c, ea_c) ← walk_c.select_reps reps idx sts ea
+      let mem2 ← walk_c.compose_mem mem own
+      let (m, rs) ← walk_c.atype_node_c x vt ea_c nenv canon idx_c sts_c mem2
+      let v ← walk_c.expand_outs own reps rs
+      ok (m, v)
+partial_fixpoint
+
+/-- [cedarc_kernel::walk_c::atype_node_c]:
+    Source: 'kernel/src/walk_c.rs', lines 224:0-450:1
+    Visibility: public -/
+def walk_c.atype_node_c
+  (x : types.Expr) (vt : classes.VTree) (ea : alloc.vec.Vec types.Env)
+  (nenv : Std.Usize) (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize))
+  (idx : alloc.vec.Vec Std.Usize) (sts : alloc.vec.Vec types.In)
+  (mem : alloc.vec.Vec Std.Usize) :
+  Result (types.MTypedExpr × (alloc.vec.Vec types.Out))
+  := do
+  let vs ← classes.vs_empty
+  let leaf ← classes.vt_leaf vs
+  match x with
+  | types.Expr.Lit p =>
+    let rs ← walk.lit_outs p ea sts
+    let anns ← walk_c.anns_via mem rs
+    let p1 ← clone.clone_prim p
+    ok (types.MTypedExpr.Lit p1 anns, rs)
+  | types.Expr.Var v =>
+    let rs ← walk.var_outs v ea sts
+    let anns ← walk_c.anns_via mem rs
+    let v1 ← clone.clone_var v
+    ok (types.MTypedExpr.Var v1 anns, rs)
+  | types.Expr.Ite x1 x2 x3 =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global x1
+    let v ← classes.vt_kid vt 0#usize leaf
+    let v1 ← walk.down 0#u8 sts
+    let (m1, rs1) ← walk_c.atype_all_c e v ea nenv canon idx v1 mem
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global x2
+    let v2 ← classes.vt_kid vt 1#usize leaf
+    let v3 ← walk.ff_ins 1#u8 sts rs1
+    let (m2, rs2) ← walk_c.atype_all_c e1 v2 ea nenv canon idx v3 mem
+    let e2 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global x3
+    let v4 ← classes.vt_kid vt 2#usize leaf
+    let v5 ← walk.tt_ins 2#u8 sts rs1
+    let (m3, rs3) ← walk_c.atype_all_c e2 v4 ea nenv canon idx v5 mem
+    let rs ← walk.ite_outs sts rs1 rs2 rs3
+    let anns ← walk_c.anns_via mem rs
+    ok (types.MTypedExpr.Ite m1 m2 m3 anns, rs)
+  | types.Expr.And x1 x2 =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global x1
+    let v ← classes.vt_kid vt 0#usize leaf
+    let v1 ← walk.down 0#u8 sts
+    let (m1, rs1) ← walk_c.atype_all_c e v ea nenv canon idx v1 mem
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global x2
+    let v2 ← classes.vt_kid vt 1#usize leaf
+    let v3 ← walk.ff_ins 1#u8 sts rs1
+    let (m2, rs2) ← walk_c.atype_all_c e1 v2 ea nenv canon idx v3 mem
+    let rs ← walk.and_outs sts rs1 rs2
+    let anns ← walk_c.anns_via mem rs
+    ok (types.MTypedExpr.And m1 m2 anns, rs)
+  | types.Expr.Or x1 x2 =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global x1
+    let v ← classes.vt_kid vt 0#usize leaf
+    let v1 ← walk.down 0#u8 sts
+    let (m1, rs1) ← walk_c.atype_all_c e v ea nenv canon idx v1 mem
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global x2
+    let v2 ← classes.vt_kid vt 1#usize leaf
+    let v3 ← walk.tt_ins 1#u8 sts rs1
+    let (m2, rs2) ← walk_c.atype_all_c e1 v2 ea nenv canon idx v3 mem
+    let rs ← walk.or_outs sts rs1 rs2
+    let anns ← walk_c.anns_via mem rs
+    ok (types.MTypedExpr.Or m1 m2 anns, rs)
+  | types.Expr.UnaryApp op x1 =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global x1
+    let v ← classes.vt_kid vt 0#usize leaf
+    let v1 ← walk.down 0#u8 sts
+    let (m1, rs1) ← walk_c.atype_all_c e v ea nenv canon idx v1 mem
+    let rs ← walk.unary_outs op sts rs1
+    let anns ← walk_c.anns_via mem rs
+    let uo ← clone.clone_unary_op op
+    ok (types.MTypedExpr.UnaryApp uo m1 anns, rs)
+  | types.Expr.BinaryApp op x1 x2 =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global x1
+    let v ← classes.vt_kid vt 0#usize leaf
+    let v1 ← walk.down 0#u8 sts
+    let (m1, rs1) ← walk_c.atype_all_c e v ea nenv canon idx v1 mem
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global x2
+    let v2 ← classes.vt_kid vt 1#usize leaf
+    let v3 ← walk.down 1#u8 sts
+    let (m2, rs2) ← walk_c.atype_all_c e1 v2 ea nenv canon idx v3 mem
+    let rs ← walk.binary_outs op ea sts rs1 rs2
+    let anns ← walk_c.anns_via mem rs
+    let bo ← clone.clone_binary_op op
+    ok (types.MTypedExpr.BinaryApp bo m1 m2 anns, rs)
+  | types.Expr.GetAttr x1 a =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global x1
+    let v ← classes.vt_kid vt 0#usize leaf
+    let v1 ← walk.down 0#u8 sts
+    let (m1, rs1) ← walk_c.atype_all_c e v ea nenv canon idx v1 mem
+    let rs ← walk.get_attr_outs a ea sts rs1
+    let anns ← walk_c.anns_via mem rs
+    let v2 ← clone.clone_bytes a
+    ok (types.MTypedExpr.GetAttr m1 v2 anns, rs)
+  | types.Expr.HasAttr x1 a =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global x1
+    let v ← classes.vt_kid vt 0#usize leaf
+    let v1 ← walk.down 0#u8 sts
+    let (m1, rs1) ← walk_c.atype_all_c e v ea nenv canon idx v1 mem
+    let rs ← walk.has_attr_outs a ea sts rs1
+    let anns ← walk_c.anns_via mem rs
+    let v2 ← clone.clone_bytes a
+    ok (types.MTypedExpr.HasAttr m1 v2 anns, rs)
+  | types.Expr.ExtHasAttr x1 a rest =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global x1
+    let v ← classes.vt_kid vt 0#usize leaf
+    let v1 ← walk.down 0#u8 sts
+    let (m1, rs1) ← walk_c.atype_all_c e v ea nenv canon idx v1 mem
+    let rs ← walk.ext_has_attr_outs a rest ea sts rs1
+    let anns ← walk_c.anns_via mem rs
+    let v2 ← clone.clone_bytes a
+    let v3 ← clone.clone_path rest
+    ok (types.MTypedExpr.ExtHasAttr m1 v2 v3 anns, rs)
+  | types.Expr.Set xs =>
+    let (ms, cols) ←
+      walk_c.atype_all_list_c xs vt.kids ea nenv canon idx sts mem
+    let rss ← walk.list_rss sts cols
+    let rs ← walk.set_outs rss
+    let anns ← walk_c.anns_via mem rs
+    ok (types.MTypedExpr.Set ms anns, rs)
+  | types.Expr.Record axs =>
+    let (ms, cols) ←
+      walk_c.atype_all_rec_c axs vt.kids ea nenv canon idx sts mem
+    let rss ← walk.rec_rss sts axs cols
+    let rs ← walk.record_outs rss
+    let anns ← walk_c.anns_via mem rs
+    ok (types.MTypedExpr.Record ms anns, rs)
+  | types.Expr.Call f xs =>
+    let (ms, cols) ←
+      walk_c.atype_all_list_c xs vt.kids ea nenv canon idx sts mem
+    let rss ← walk.list_rss sts cols
+    let rs ← walk.call_outs f sts rss
+    let anns ← walk_c.anns_via mem rs
+    let ef ← clone.clone_ext_fun f
+    ok (types.MTypedExpr.Call ef ms anns, rs)
+partial_fixpoint
+
+/-- [cedarc_kernel::walk_c::atype_all_list_c]: loop 0:
+    Source: 'kernel/src/walk_c.rs', lines 478:4-493:5
+    Visibility: public -/
+@[rust_loop]
+def walk_c.atype_all_list_c_loop
+  (xs : alloc.vec.Vec types.Expr) (vts : alloc.vec.Vec classes.VTree)
+  (ea : alloc.vec.Vec types.Env) (nenv : Std.Usize)
+  (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize))
+  (idx : alloc.vec.Vec Std.Usize) (sts : alloc.vec.Vec types.In)
+  (mem : alloc.vec.Vec Std.Usize) (leaf : classes.VTree)
+  (ms : alloc.vec.Vec types.MTypedExpr)
+  (cols : alloc.vec.Vec (alloc.vec.Vec types.Out)) (j : Std.Usize) :
+  Result ((alloc.vec.Vec types.MTypedExpr) × (alloc.vec.Vec (alloc.vec.Vec
+    types.Out)))
+  := do
+  let i := alloc.vec.Vec.len xs
+  if j < i
+  then
+    let e ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Expr) xs
+        j
+    let v ← classes.vt_at vts j leaf
+    let v1 ← walk.elem_ins false j sts
+    let (m, rs) ← walk_c.atype_all_c e v ea nenv canon idx v1 mem
+    let ms1 ← alloc.vec.Vec.push ms m
+    let cols1 ← alloc.vec.Vec.push cols rs
+    let j1 ← j + 1#usize
+    walk_c.atype_all_list_c_loop xs vts ea nenv canon idx sts mem leaf ms1
+      cols1 j1
+  else ok (ms, cols)
+partial_fixpoint
+
+/-- [cedarc_kernel::walk_c::atype_all_list_c]:
+    Source: 'kernel/src/walk_c.rs', lines 459:0-495:1
+    Visibility: public -/
+def walk_c.atype_all_list_c
+  (xs : alloc.vec.Vec types.Expr) (vts : alloc.vec.Vec classes.VTree)
+  (ea : alloc.vec.Vec types.Env) (nenv : Std.Usize)
+  (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize))
+  (idx : alloc.vec.Vec Std.Usize) (sts : alloc.vec.Vec types.In)
+  (mem : alloc.vec.Vec Std.Usize) :
+  Result ((alloc.vec.Vec types.MTypedExpr) × (alloc.vec.Vec (alloc.vec.Vec
+    types.Out)))
+  := do
+  let vs ← classes.vs_empty
+  let leaf ← classes.vt_leaf vs
+  let i := alloc.vec.Vec.len xs
+  let ms := alloc.vec.Vec.with_capacity types.MTypedExpr i
+  let i1 := alloc.vec.Vec.len xs
+  let cols := alloc.vec.Vec.with_capacity (alloc.vec.Vec types.Out) i1
+  walk_c.atype_all_list_c_loop xs vts ea nenv canon idx sts mem leaf ms cols
+    0#usize
+partial_fixpoint
+
+/-- [cedarc_kernel::walk_c::atype_all_rec_c]: loop 0:
+    Source: 'kernel/src/walk_c.rs', lines 523:4-538:5
+    Visibility: public -/
+@[rust_loop]
+def walk_c.atype_all_rec_c_loop
+  (axs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr))
+  (vts : alloc.vec.Vec classes.VTree) (ea : alloc.vec.Vec types.Env)
+  (nenv : Std.Usize) (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize))
+  (idx : alloc.vec.Vec Std.Usize) (sts : alloc.vec.Vec types.In)
+  (mem : alloc.vec.Vec Std.Usize) (leaf : classes.VTree)
+  (ms : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.MTypedExpr))
+  (cols : alloc.vec.Vec (alloc.vec.Vec types.Out)) (j : Std.Usize) :
+  Result ((alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.MTypedExpr)) ×
+    (alloc.vec.Vec (alloc.vec.Vec types.Out)))
+  := do
+  let i := alloc.vec.Vec.len axs
+  if j < i
+  then
+    let (v, e) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        ((alloc.vec.Vec Std.U8) × types.Expr)) axs j
+    let v1 ← classes.vt_at vts j leaf
+    let v2 ← walk.elem_ins true j sts
+    let (m, rs) ← walk_c.atype_all_c e v1 ea nenv canon idx v2 mem
+    let v3 ← clone.clone_bytes v
+    let ms1 ← alloc.vec.Vec.push ms (v3, m)
+    let cols1 ← alloc.vec.Vec.push cols rs
+    let j1 ← j + 1#usize
+    walk_c.atype_all_rec_c_loop axs vts ea nenv canon idx sts mem leaf ms1
+      cols1 j1
+  else ok (ms, cols)
+partial_fixpoint
+
+/-- [cedarc_kernel::walk_c::atype_all_rec_c]:
+    Source: 'kernel/src/walk_c.rs', lines 504:0-540:1
+    Visibility: public -/
+def walk_c.atype_all_rec_c
+  (axs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr))
+  (vts : alloc.vec.Vec classes.VTree) (ea : alloc.vec.Vec types.Env)
+  (nenv : Std.Usize) (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize))
+  (idx : alloc.vec.Vec Std.Usize) (sts : alloc.vec.Vec types.In)
+  (mem : alloc.vec.Vec Std.Usize) :
+  Result ((alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.MTypedExpr)) ×
+    (alloc.vec.Vec (alloc.vec.Vec types.Out)))
+  := do
+  let vs ← classes.vs_empty
+  let leaf ← classes.vt_leaf vs
+  let i := alloc.vec.Vec.len axs
+  let ms :=
+    alloc.vec.Vec.with_capacity ((alloc.vec.Vec Std.U8) × types.MTypedExpr) i
+  let i1 := alloc.vec.Vec.len axs
+  let cols := alloc.vec.Vec.with_capacity (alloc.vec.Vec types.Out) i1
+  walk_c.atype_all_rec_c_loop axs vts ea nenv canon idx sts mem leaf ms cols
+    0#usize
+partial_fixpoint
+
+end
+
+/-- [cedarc_kernel::typing::root_envs_c]: loop 0:
+    Source: 'kernel/src/typing.rs', lines 262:4-265:5
+    Visibility: public -/
+@[rust_loop]
+def typing.root_envs_c_loop
+  (envs : alloc.vec.Vec types.Env) (reps : alloc.vec.Vec Std.Usize)
+  (out : alloc.vec.Vec types.Env) (j : Std.Usize) :
+  Result (alloc.vec.Vec types.Env)
+  := do
+  let i := alloc.vec.Vec.len reps
+  if j < i
+  then
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        reps j
+    let e ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Env)
+        envs i1
+    let e1 ← clone.clone_env e
+    let out1 ← alloc.vec.Vec.push out e1
+    let j1 ← j + 1#usize
+    typing.root_envs_c_loop envs reps out1 j1
+  else ok out
+partial_fixpoint
+
+/-- [cedarc_kernel::typing::root_envs_c]:
+    Source: 'kernel/src/typing.rs', lines 254:0-267:1
+    Visibility: public -/
+def typing.root_envs_c
+  (envs : alloc.vec.Vec types.Env) (reps : alloc.vec.Vec Std.Usize) :
+  Result (alloc.vec.Vec types.Env)
+  := do
+  let i := alloc.vec.Vec.len reps
+  let out := alloc.vec.Vec.with_capacity types.Env i
+  typing.root_envs_c_loop envs reps out 0#usize
+
+mutual
+
+/-- [cedarc_kernel::subst::sub_action_vt]:
+    Source: 'kernel/src/subst.rs', lines 224:0-297:1
+    Visibility: public -/
+def subst.sub_action_vt
+  (uid : types.Uid) (x : types.Expr) (vt : classes.VTree) :
+  Result (Option types.Expr)
+  := do
+  if vt.vs.action
+  then
+    let vs ← classes.vs_empty
+    let leaf ← classes.vt_leaf vs
+    match x with
+    | types.Expr.Lit _ => ok none
+    | types.Expr.Var v =>
+      match v with
+      | types.Var.Principal => ok none
+      | types.Var.Action =>
+        let e ← subst.subst_var uid types.Var.Action
+        ok (some e)
+      | types.Var.Resource => ok none
+      | types.Var.Context => ok none
+    | types.Expr.Ite a b c =>
+      let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+      let v ← classes.vt_kid vt 0#usize leaf
+      let ra ← subst.sub_action_vt uid e v
+      let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+      let v1 ← classes.vt_kid vt 1#usize leaf
+      let rb ← subst.sub_action_vt uid e1 v1
+      let e2 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global c
+      let v2 ← classes.vt_kid vt 2#usize leaf
+      let rc ← subst.sub_action_vt uid e2 v2
+      let o ← subst.rc3 ra rb rc a b c
+      match o with
+      | none => ok none
+      | some t => let (a1, b1, c1) := t
+                  ok (some (types.Expr.Ite a1 b1 c1))
+    | types.Expr.And a b =>
+      let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+      let v ← classes.vt_kid vt 0#usize leaf
+      let ra ← subst.sub_action_vt uid e v
+      let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+      let v1 ← classes.vt_kid vt 1#usize leaf
+      let rb ← subst.sub_action_vt uid e1 v1
+      let o ← subst.rc2 ra rb a b
+      match o with
+      | none => ok none
+      | some p => let (a1, b1) := p
+                  ok (some (types.Expr.And a1 b1))
+    | types.Expr.Or a b =>
+      let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+      let v ← classes.vt_kid vt 0#usize leaf
+      let ra ← subst.sub_action_vt uid e v
+      let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+      let v1 ← classes.vt_kid vt 1#usize leaf
+      let rb ← subst.sub_action_vt uid e1 v1
+      let o ← subst.rc2 ra rb a b
+      match o with
+      | none => ok none
+      | some p => let (a1, b1) := p
+                  ok (some (types.Expr.Or a1 b1))
+    | types.Expr.UnaryApp o a =>
+      let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+      let v ← classes.vt_kid vt 0#usize leaf
+      let o1 ← subst.sub_action_vt uid e v
+      match o1 with
+      | none => ok none
+      | some e1 =>
+        let uo ← clone.clone_unary_op o
+        let r ← alloc.rc.Rc.new e1
+        ok (some (types.Expr.UnaryApp uo r))
+    | types.Expr.BinaryApp o a b =>
+      let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+      let v ← classes.vt_kid vt 0#usize leaf
+      let ra ← subst.sub_action_vt uid e v
+      let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+      let v1 ← classes.vt_kid vt 1#usize leaf
+      let rb ← subst.sub_action_vt uid e1 v1
+      let o1 ← subst.rc2 ra rb a b
+      match o1 with
+      | none => ok none
+      | some p =>
+        let (a1, b1) := p
+        let bo ← clone.clone_binary_op o
+        ok (some (types.Expr.BinaryApp bo a1 b1))
+    | types.Expr.GetAttr a s =>
+      let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+      let v ← classes.vt_kid vt 0#usize leaf
+      let o ← subst.sub_action_vt uid e v
+      match o with
+      | none => ok none
+      | some e1 =>
+        let r ← alloc.rc.Rc.new e1
+        let v1 ← clone.clone_bytes s
+        ok (some (types.Expr.GetAttr r v1))
+    | types.Expr.HasAttr a s =>
+      let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+      let v ← classes.vt_kid vt 0#usize leaf
+      let o ← subst.sub_action_vt uid e v
+      match o with
+      | none => ok none
+      | some e1 =>
+        let r ← alloc.rc.Rc.new e1
+        let v1 ← clone.clone_bytes s
+        ok (some (types.Expr.HasAttr r v1))
+    | types.Expr.ExtHasAttr a s l =>
+      let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+      let v ← classes.vt_kid vt 0#usize leaf
+      let o ← subst.sub_action_vt uid e v
+      match o with
+      | none => ok none
+      | some e1 =>
+        let r ← alloc.rc.Rc.new e1
+        let v1 ← clone.clone_bytes s
+        let v2 ← clone.clone_path l
+        ok (some (types.Expr.ExtHasAttr r v1 v2))
+    | types.Expr.Set xs =>
+      let o ← subst.sub_action_list_vt uid xs vt.kids
+      match o with
+      | none => ok none
+      | some v => ok (some (types.Expr.Set v))
+    | types.Expr.Record axs =>
+      let o ← subst.sub_action_rec_vt uid axs vt.kids
+      match o with
+      | none => ok none
+      | some v => ok (some (types.Expr.Record v))
+    | types.Expr.Call f xs =>
+      let o ← subst.sub_action_list_vt uid xs vt.kids
+      match o with
+      | none => ok none
+      | some v =>
+        let ef ← clone.clone_ext_fun f
+        ok (some (types.Expr.Call ef v))
+  else ok none
+partial_fixpoint
+
+/-- [cedarc_kernel::subst::sub_action_list_vt]: loop 0:
+    Source: 'kernel/src/subst.rs', lines 310:4-320:5
+    Visibility: public -/
+@[rust_loop]
+def subst.sub_action_list_vt_loop
+  (uid : types.Uid) (xs : alloc.vec.Vec types.Expr)
+  (vts : alloc.vec.Vec classes.VTree) (leaf : classes.VTree)
+  (out : alloc.vec.Vec types.Expr) (any : Bool) (i : Std.Usize) :
+  Result ((alloc.vec.Vec types.Expr) × Bool)
+  := do
+  let i1 := alloc.vec.Vec.len xs
+  if i < i1
+  then
+    let e ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Expr) xs
+        i
+    let v ← classes.vt_at vts i leaf
+    let o ← subst.sub_action_vt uid e v
+    let (out1, any1) ←
+      match o with
+      | none =>
+        do
+        let e1 ← clone.clone_expr e
+        let out2 ← alloc.vec.Vec.push out e1
+        ok (out2, any)
+      | some e1 => do
+                   let out2 ← alloc.vec.Vec.push out e1
+                   ok (out2, true)
+    let i2 ← i + 1#usize
+    subst.sub_action_list_vt_loop uid xs vts leaf out1 any1 i2
+  else ok (out, any)
+partial_fixpoint
+
+/-- [cedarc_kernel::subst::sub_action_list_vt]:
+    Source: 'kernel/src/subst.rs', lines 301:0-322:1
+    Visibility: public -/
+def subst.sub_action_list_vt
+  (uid : types.Uid) (xs : alloc.vec.Vec types.Expr)
+  (vts : alloc.vec.Vec classes.VTree) :
+  Result (Option (alloc.vec.Vec types.Expr))
+  := do
+  let vs ← classes.vs_empty
+  let leaf ← classes.vt_leaf vs
+  let i := alloc.vec.Vec.len xs
+  let out := alloc.vec.Vec.with_capacity types.Expr i
+  let (out1, any) ←
+    subst.sub_action_list_vt_loop uid xs vts leaf out false 0#usize
+  if any
+  then ok (some out1)
+  else ok none
+partial_fixpoint
+
+/-- [cedarc_kernel::subst::sub_action_rec_vt]: loop 0:
+    Source: 'kernel/src/subst.rs', lines 339:4-350:5
+    Visibility: public -/
+@[rust_loop]
+def subst.sub_action_rec_vt_loop
+  (uid : types.Uid)
+  (axs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr))
+  (vts : alloc.vec.Vec classes.VTree) (leaf : classes.VTree)
+  (out : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr)) (any : Bool)
+  (i : Std.Usize) :
+  Result ((alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr)) × Bool)
+  := do
+  let i1 := alloc.vec.Vec.len axs
+  if i < i1
+  then
+    let (v, e) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        ((alloc.vec.Vec Std.U8) × types.Expr)) axs i
+    let v1 ← classes.vt_at vts i leaf
+    let o ← subst.sub_action_vt uid e v1
+    let (out1, any1) ←
+      match o with
+      | none =>
+        do
+        let v2 ← clone.clone_bytes v
+        let e1 ← clone.clone_expr e
+        let out2 ← alloc.vec.Vec.push out (v2, e1)
+        ok (out2, any)
+      | some e1 =>
+        do
+        let v2 ← clone.clone_bytes v
+        let out2 ← alloc.vec.Vec.push out (v2, e1)
+        ok (out2, true)
+    let i2 ← i + 1#usize
+    subst.sub_action_rec_vt_loop uid axs vts leaf out1 any1 i2
+  else ok (out, any)
+partial_fixpoint
+
+/-- [cedarc_kernel::subst::sub_action_rec_vt]:
+    Source: 'kernel/src/subst.rs', lines 326:0-352:1
+    Visibility: public -/
+def subst.sub_action_rec_vt
+  (uid : types.Uid)
+  (axs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr))
+  (vts : alloc.vec.Vec classes.VTree) :
+  Result (Option (alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr)))
+  := do
+  let vs ← classes.vs_empty
+  let leaf ← classes.vt_leaf vs
+  let i := alloc.vec.Vec.len axs
+  let out :=
+    alloc.vec.Vec.with_capacity ((alloc.vec.Vec Std.U8) × types.Expr) i
+  let (out1, any) ←
+    subst.sub_action_rec_vt_loop uid axs vts leaf out false 0#usize
+  if any
+  then ok (some out1)
+  else ok none
+partial_fixpoint
+
+end
+
+/-- [cedarc_kernel::subst::subst_vt]:
+    Source: 'kernel/src/subst.rs', lines 355:0-360:1
+    Visibility: public -/
+def subst.subst_vt
+  (env : types.Env) (x : types.Expr) (vt : classes.VTree) :
+  Result types.Expr
+  := do
+  let rt ←
+    alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global env.reqty
+  let o ← subst.sub_action_vt rt.action x vt
+  match o with
+  | none => clone.clone_expr x
+  | some e => ok e
+
+/-- [cedarc_kernel::typing::root_expr]:
+    Source: 'kernel/src/typing.rs', lines 180:0-204:1
+    Visibility: public -/
+def typing.root_expr
+  (envs : alloc.vec.Vec types.Env) (x : types.Expr) (vt : classes.VTree)
+  (r : Std.Usize) (a : Std.Usize) (slot : alloc.vec.Vec (Option types.Expr)) :
+  Result (types.Expr × (alloc.vec.Vec (Option types.Expr)))
+  := do
+  let i := alloc.vec.Vec.len slot
+  if a < i
+  then
+    let o ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Option
+        types.Expr)) slot a
+    let hit ←
+      match o with
+      | none => ok none
+      | some e => do
+                  let e1 ← clone.clone_expr e
+                  ok (some e1)
+    match hit with
+    | none =>
+      let e ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Env)
+          envs r
+      let e1 ← subst.subst_vt e x vt
+      let e2 ← clone.clone_expr e1
+      let (_, index_mut_back) ←
+        alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice (Option
+          types.Expr)) slot a
+      let slot1 := index_mut_back (some e2)
+      ok (e1, slot1)
+    | some e => ok (e, slot)
+  else
+    let e ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Env)
+        envs r
+    let e1 ← subst.subst_vt e x vt
+    ok (e1, slot)
+
+/-- [cedarc_kernel::typing::root_ins_c]: loop 0:
+    Source: 'kernel/src/typing.rs', lines 225:4-228:5
+    Visibility: public -/
+@[rust_loop]
+def typing.root_ins_c_loop0
+  (nenv : Std.Usize) (slot : alloc.vec.Vec (Option types.Expr)) (s : Std.Usize)
+  :
+  Result (alloc.vec.Vec (Option types.Expr))
+  := do
+  if s < nenv
+  then
+    let slot1 ← alloc.vec.Vec.push slot none
+    let s1 ← s + 1#usize
+    typing.root_ins_c_loop0 nenv slot1 s1
+  else ok slot
+partial_fixpoint
+
+/-- [cedarc_kernel::typing::root_ins_c]: loop 1:
+    Source: 'kernel/src/typing.rs', lines 235:4-245:5
+    Visibility: public -/
+@[rust_loop]
+def typing.root_ins_c_loop1
+  (envs : alloc.vec.Vec types.Env) (x : types.Expr) (vt : classes.VTree)
+  (reps : alloc.vec.Vec Std.Usize)
+  (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize))
+  (slot : alloc.vec.Vec (Option types.Expr)) (out : alloc.vec.Vec types.In)
+  (j : Std.Usize) :
+  Result (alloc.vec.Vec types.In)
+  := do
+  let i := alloc.vec.Vec.len reps
+  if j < i
+  then
+    let r ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        reps j
+    let i1 := alloc.vec.Vec.len envs
+    let (slot1, out1) ←
+      if r < i1
+      then
+        do
+        let a ← classes.canon_at canon 2#usize r
+        let (e, slot2) ← typing.root_expr envs x vt r a slot
+        let out2 ←
+          alloc.vec.Vec.push out (types.In.Live e (alloc.vec.Vec.new
+            types.Cap))
+        ok (slot2, out2)
+      else do
+           let out2 ← alloc.vec.Vec.push out types.In.Dead
+           ok (slot, out2)
+    let j1 ← j + 1#usize
+    typing.root_ins_c_loop1 envs x vt reps canon slot1 out1 j1
+  else ok out
+partial_fixpoint
+
+/-- [cedarc_kernel::typing::root_ins_c]:
+    Source: 'kernel/src/typing.rs', lines 211:0-247:1
+    Visibility: public -/
+def typing.root_ins_c
+  (envs : alloc.vec.Vec types.Env) (x : types.Expr) (vt : classes.VTree)
+  (reps : alloc.vec.Vec Std.Usize)
+  (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize)) (nenv : Std.Usize) :
+  Result (alloc.vec.Vec types.In)
+  := do
+  let slot := alloc.vec.Vec.with_capacity (Option types.Expr) nenv
+  let slot1 ← typing.root_ins_c_loop0 nenv slot 0#usize
+  let i := alloc.vec.Vec.len reps
+  let out := alloc.vec.Vec.with_capacity types.In i
+  typing.root_ins_c_loop1 envs x vt reps canon slot1 out 0#usize
+
+/-- [cedarc_kernel::typing::range_idx]: loop 0:
+    Source: 'kernel/src/typing.rs', lines 170:4-173:5
+    Visibility: public -/
+@[rust_loop]
+def typing.range_idx_loop
+  (n : Std.Usize) (out : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  if i < n
+  then
+    let out1 ← alloc.vec.Vec.push out i
+    let i1 ← i + 1#usize
+    typing.range_idx_loop n out1 i1
+  else ok out
+partial_fixpoint
+
+/-- [cedarc_kernel::typing::range_idx]:
+    Source: 'kernel/src/typing.rs', lines 162:0-175:1
+    Visibility: public -/
+def typing.range_idx (n : Std.Usize) : Result (alloc.vec.Vec Std.Usize) := do
+  let out := alloc.vec.Vec.with_capacity Std.Usize n
+  typing.range_idx_loop n out 0#usize
+
+/-- [cedarc_kernel::typing::raw_ins]: loop 0:
+    Source: 'kernel/src/typing.rs', lines 153:4-156:5
+    Visibility: public -/
+@[rust_loop]
+def typing.raw_ins_loop
+  (n : Std.Usize) (out : alloc.vec.Vec types.In) (i : Std.Usize) :
+  Result (alloc.vec.Vec types.In)
+  := do
+  if i < n
+  then
+    let out1 ←
+      alloc.vec.Vec.push out (types.In.Live (types.Expr.Lit (types.Prim.Bool
+        false)) (alloc.vec.Vec.new types.Cap))
+    let i1 ← i + 1#usize
+    typing.raw_ins_loop n out1 i1
+  else ok out
+partial_fixpoint
+
+/-- [cedarc_kernel::typing::raw_ins]:
+    Source: 'kernel/src/typing.rs', lines 146:0-158:1
+    Visibility: public -/
+def typing.raw_ins (n : Std.Usize) : Result (alloc.vec.Vec types.In) := do
+  let out := alloc.vec.Vec.with_capacity types.In n
+  typing.raw_ins_loop n out 0#usize
+
+/-- [cedarc_kernel::classes::vs_union]:
+    Source: 'kernel/src/classes.rs', lines 48:0-55:1
+    Visibility: public -/
+def classes.vs_union
+  (a : classes.VarSet) (b : classes.VarSet) : Result classes.VarSet := do
+  let (b1, b2) ← if a.principal
+                   then ok (b, true)
+                   else ok (b, b.principal)
+  let (b3, b4) ← if a.action
+                   then ok (b1, true)
+                   else ok (b1, b1.action)
+  let (b5, b6) ← if a.resource
+                   then ok (b3, true)
+                   else ok (b3, b3.resource)
+  if a.context
+  then ok { principal := b2, action := b4, resource := b6, context := true }
+  else ok { b5 with principal := b2, action := b4, resource := b6 }
+
+/-- [cedarc_kernel::classes::vs_of_kids]: loop 0:
+    Source: 'kernel/src/classes.rs', lines 186:4-189:5
+    Visibility: public -/
+@[rust_loop]
+def classes.vs_of_kids_loop
+  (kids : alloc.vec.Vec classes.VTree) (vs : classes.VarSet) (i : Std.Usize) :
+  Result classes.VarSet
+  := do
+  let i1 := alloc.vec.Vec.len kids
+  if i < i1
+  then
+    let v ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice classes.VTree)
+        kids i
+    let vs1 ← classes.vs_union vs v.vs
+    let i2 ← i + 1#usize
+    classes.vs_of_kids_loop kids vs1 i2
+  else ok vs
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::vs_of_kids]:
+    Source: 'kernel/src/classes.rs', lines 179:0-191:1
+    Visibility: public -/
+def classes.vs_of_kids
+  (kids : alloc.vec.Vec classes.VTree) : Result classes.VarSet := do
+  let vs ← classes.vs_empty
+  classes.vs_of_kids_loop kids vs 0#usize
+
+/-- [cedarc_kernel::classes::vt_node]:
+    Source: 'kernel/src/classes.rs', lines 194:0-197:1
+    Visibility: public -/
+def classes.vt_node
+  (kids : alloc.vec.Vec classes.VTree) : Result classes.VTree := do
+  let vs ← classes.vs_of_kids kids
+  ok (classes.VTree.mk vs kids)
+
+/-- [cedarc_kernel::classes::vt_three]:
+    Source: 'kernel/src/classes.rs', lines 219:0-225:1
+    Visibility: public -/
+def classes.vt_three
+  (a : classes.VTree) (b : classes.VTree) (c : classes.VTree) :
+  Result classes.VTree
+  := do
+  let kids := alloc.vec.Vec.with_capacity classes.VTree 3#usize
+  let kids1 ← alloc.vec.Vec.push kids a
+  let kids2 ← alloc.vec.Vec.push kids1 b
+  let kids3 ← alloc.vec.Vec.push kids2 c
+  classes.vt_node kids3
+
+/-- [cedarc_kernel::classes::vt_two]:
+    Source: 'kernel/src/classes.rs', lines 212:0-217:1
+    Visibility: public -/
+def classes.vt_two
+  (a : classes.VTree) (b : classes.VTree) : Result classes.VTree := do
+  let kids := alloc.vec.Vec.with_capacity classes.VTree 2#usize
+  let kids1 ← alloc.vec.Vec.push kids a
+  let kids2 ← alloc.vec.Vec.push kids1 b
+  classes.vt_node kids2
+
+/-- [cedarc_kernel::classes::vt_one]:
+    Source: 'kernel/src/classes.rs', lines 206:0-210:1
+    Visibility: public -/
+def classes.vt_one (a : classes.VTree) : Result classes.VTree := do
+  let kids := alloc.vec.Vec.with_capacity classes.VTree 1#usize
+  let kids1 ← alloc.vec.Vec.push kids a
+  classes.vt_node kids1
+
+/-- [cedarc_kernel::classes::vs_of_var]:
+    Source: 'kernel/src/classes.rs', lines 87:0-114:1
+    Visibility: public -/
+def classes.vs_of_var (v : types.Var) : Result classes.VarSet := do
+  match v with
+  | types.Var.Principal =>
+    ok
+      { principal := true, action := false, resource := false, context := false
+      }
+  | types.Var.Action =>
+    ok
+      { principal := false, action := true, resource := false, context := false
+      }
+  | types.Var.Resource =>
+    ok
+      { principal := false, action := false, resource := true, context := false
+      }
+  | types.Var.Context =>
+    ok
+      { principal := false, action := false, resource := false, context := true
+      }
+
+mutual
+
+/-- [cedarc_kernel::classes::vtree_of]:
+    Source: 'kernel/src/classes.rs', lines 239:0-255:1
+    Visibility: public -/
+def classes.vtree_of (x : types.Expr) : Result classes.VTree := do
+  match x with
+  | types.Expr.Lit _ => let vs ← classes.vs_empty
+                        classes.vt_leaf vs
+  | types.Expr.Var v => let vs ← classes.vs_of_var v
+                        classes.vt_leaf vs
+  | types.Expr.Ite a b c =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let v ← classes.vtree_of e
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+    let v1 ← classes.vtree_of e1
+    let e2 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global c
+    let v2 ← classes.vtree_of e2
+    classes.vt_three v v1 v2
+  | types.Expr.And a b =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let v ← classes.vtree_of e
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+    let v1 ← classes.vtree_of e1
+    classes.vt_two v v1
+  | types.Expr.Or a b =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let v ← classes.vtree_of e
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+    let v1 ← classes.vtree_of e1
+    classes.vt_two v v1
+  | types.Expr.UnaryApp _ a =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let v ← classes.vtree_of e
+    classes.vt_one v
+  | types.Expr.BinaryApp _ a b =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let v ← classes.vtree_of e
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+    let v1 ← classes.vtree_of e1
+    classes.vt_two v v1
+  | types.Expr.GetAttr a _ =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let v ← classes.vtree_of e
+    classes.vt_one v
+  | types.Expr.HasAttr a _ =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let v ← classes.vtree_of e
+    classes.vt_one v
+  | types.Expr.ExtHasAttr a _ _ =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let v ← classes.vtree_of e
+    classes.vt_one v
+  | types.Expr.Set xs => let v ← classes.vtrees_of xs
+                         classes.vt_node v
+  | types.Expr.Record axs =>
+    let v ← classes.vtrees_of_rec axs
+    classes.vt_node v
+  | types.Expr.Call _ xs => let v ← classes.vtrees_of xs
+                            classes.vt_node v
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::vtrees_of]: loop 0:
+    Source: 'kernel/src/classes.rs', lines 266:4-270:5
+    Visibility: public -/
+@[rust_loop]
+def classes.vtrees_of_loop
+  (xs : alloc.vec.Vec types.Expr) (out : alloc.vec.Vec classes.VTree)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec classes.VTree)
+  := do
+  let i1 := alloc.vec.Vec.len xs
+  if i < i1
+  then
+    let e ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Expr) xs
+        i
+    let v ← classes.vtree_of e
+    let out1 ← alloc.vec.Vec.push out v
+    let i2 ← i + 1#usize
+    classes.vtrees_of_loop xs out1 i2
+  else ok out
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::vtrees_of]:
+    Source: 'kernel/src/classes.rs', lines 259:0-272:1
+    Visibility: public -/
+def classes.vtrees_of
+  (xs : alloc.vec.Vec types.Expr) : Result (alloc.vec.Vec classes.VTree) := do
+  let i := alloc.vec.Vec.len xs
+  let out := alloc.vec.Vec.with_capacity classes.VTree i
+  classes.vtrees_of_loop xs out 0#usize
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::vtrees_of_rec]: loop 0:
+    Source: 'kernel/src/classes.rs', lines 283:4-287:5
+    Visibility: public -/
+@[rust_loop]
+def classes.vtrees_of_rec_loop
+  (axs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr))
+  (out : alloc.vec.Vec classes.VTree) (i : Std.Usize) :
+  Result (alloc.vec.Vec classes.VTree)
+  := do
+  let i1 := alloc.vec.Vec.len axs
+  if i < i1
+  then
+    let (_, e) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        ((alloc.vec.Vec Std.U8) × types.Expr)) axs i
+    let v ← classes.vtree_of e
+    let out1 ← alloc.vec.Vec.push out v
+    let i2 ← i + 1#usize
+    classes.vtrees_of_rec_loop axs out1 i2
+  else ok out
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::vtrees_of_rec]:
+    Source: 'kernel/src/classes.rs', lines 276:0-289:1
+    Visibility: public -/
+def classes.vtrees_of_rec
+  (axs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr)) :
+  Result (alloc.vec.Vec classes.VTree)
+  := do
+  let i := alloc.vec.Vec.len axs
+  let out := alloc.vec.Vec.with_capacity classes.VTree i
+  classes.vtrees_of_rec_loop axs out 0#usize
+partial_fixpoint
+
+end
+
+/-- [cedarc_kernel::typing::type_all_in_c]:
+    Source: 'kernel/src/typing.rs', lines 274:0-291:1
+    Visibility: public -/
+def typing.type_all_in_c
+  (p : types.Policy) (envs : alloc.vec.Vec types.Env)
+  (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize)) :
+  Result (types.MTypedExpr × (alloc.vec.Vec types.Out) × (alloc.vec.Vec
+    Std.Usize))
+  := do
+  let n := alloc.vec.Vec.len envs
+  if n <= 1#usize
+  then
+    let (m, rs) ← typing.type_all_in p envs
+    let v ← typing.range_idx n
+    ok (m, rs, v)
+  else
+    let x ← policy.policy_to_expr p
+    let vt ← classes.vtree_of x
+    let v ← typing.range_idx n
+    let v1 ← typing.raw_ins n
+    let (reps, own) ← classes.group_first_fit vt.vs canon n v v1
+    let sts ← typing.root_ins_c envs x vt reps canon n
+    let ea ← typing.root_envs_c envs reps
+    let (m, rs) ← walk_c.atype_all_c x vt ea n canon reps sts own
+    let v2 ← typing.res_ofs rs
+    ok (m, v2, own)
+
+/-- [cedarc_kernel::typing::merged_in_c]: loop 0:
+    Source: 'kernel/src/typing.rs', lines 307:4-320:1
+    Visibility: public -/
+@[rust_loop]
+def typing.merged_in_c_loop
+  (i : Std.Usize) (m : types.MTypedExpr) (rs : alloc.vec.Vec types.Out)
+  (mem : alloc.vec.Vec Std.Usize) (e : Std.Usize) :
+  Result (core.result.Result types.MTypedExpr err.Err)
+  := do
+  let i1 := alloc.vec.Vec.len mem
+  if e < i1
+  then
+    let k ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize) mem
+        e
+    let i2 := alloc.vec.Vec.len rs
+    if k < i2
+    then
+      let o ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Out)
+          rs k
+      let r ← typing.check_root i e o
+      match r with
+      | core.result.Result.Ok _ =>
+        let e1 ← e + 1#usize
+        typing.merged_in_c_loop i m rs mem e1
+      | core.result.Result.Err err => ok (core.result.Result.Err err)
+    else ok (core.result.Result.Err (err.Err.TypeError i e))
+  else ok (core.result.Result.Ok m)
+partial_fixpoint
+
+/-- [cedarc_kernel::typing::merged_in_c]:
+    Source: 'kernel/src/typing.rs', lines 295:0-320:1
+    Visibility: public -/
+def typing.merged_in_c
+  (i : Std.Usize) (p : types.Policy) (envs : alloc.vec.Vec types.Env)
+  (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize)) :
+  Result (core.result.Result types.MTypedExpr err.Err)
+  := do
+  let (m, rs, mem) ← typing.type_all_in_c p envs canon
+  typing.merged_in_c_loop i m rs mem 0#usize
+
+/-- [cedarc_kernel::typing::merged_in_all_c]: loop 0:
+    Source: 'kernel/src/typing.rs', lines 334:4-342:1
+    Visibility: public -/
+@[rust_loop]
+def typing.merged_in_all_c_loop
   (ps : alloc.vec.Vec types.Policy) (envs : alloc.vec.Vec types.Env)
+  (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize))
   (out : alloc.vec.Vec types.MTypedExpr) (i : Std.Usize) :
   Result (core.result.Result (alloc.vec.Vec types.MTypedExpr) err.Err)
   := do
@@ -22131,31 +23998,32 @@ def typing.merged_in_all_loop
     let p ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Policy)
         ps i
-    let r ← typing.merged_in i p envs
+    let r ← typing.merged_in_c i p envs canon
     match r with
     | core.result.Result.Ok m =>
       let out1 ← alloc.vec.Vec.push out m
       let i2 ← i + 1#usize
-      typing.merged_in_all_loop ps envs out1 i2
+      typing.merged_in_all_c_loop ps envs canon out1 i2
     | core.result.Result.Err e => ok (core.result.Result.Err e)
   else ok (core.result.Result.Ok out)
 partial_fixpoint
 
-/-- [cedarc_kernel::typing::merged_in_all]:
-    Source: 'kernel/src/typing.rs', lines 142:0-157:1
+/-- [cedarc_kernel::typing::merged_in_all_c]:
+    Source: 'kernel/src/typing.rs', lines 323:0-342:1
     Visibility: public -/
-@[reducible]
-def typing.merged_in_all
-  (ps : alloc.vec.Vec types.Policy) (envs : alloc.vec.Vec types.Env) :
+def typing.merged_in_all_c
+  (ps : alloc.vec.Vec types.Policy) (envs : alloc.vec.Vec types.Env)
+  (canon : alloc.vec.Vec (alloc.vec.Vec Std.Usize)) :
   Result (core.result.Result (alloc.vec.Vec types.MTypedExpr) err.Err)
   := do
-  typing.merged_in_all_loop ps envs (alloc.vec.Vec.new types.MTypedExpr)
-    0#usize
+  let i := alloc.vec.Vec.len ps
+  let out := alloc.vec.Vec.with_capacity types.MTypedExpr i
+  typing.merged_in_all_c_loop ps envs canon out 0#usize
 
 mutual
 
 /-- [cedarc_kernel::validate::check_entities]:
-    Source: 'kernel/src/validate.rs', lines 104:0-140:1
+    Source: 'kernel/src/validate.rs', lines 105:0-141:1
     Visibility: public -/
 def validate.check_entities
   (schema : types.Schema) (x : types.Expr) :
@@ -22250,7 +24118,7 @@ def validate.check_entities
 partial_fixpoint
 
 /-- [cedarc_kernel::validate::check_entities2]:
-    Source: 'kernel/src/validate.rs', lines 144:0-149:1
+    Source: 'kernel/src/validate.rs', lines 145:0-150:1
     Visibility: public -/
 def validate.check_entities2
   (schema : types.Schema) (x1 : types.Expr) (x2 : types.Expr) :
@@ -22263,7 +24131,7 @@ def validate.check_entities2
 partial_fixpoint
 
 /-- [cedarc_kernel::validate::check_entities_list]: loop 0:
-    Source: 'kernel/src/validate.rs', lines 159:4-168:1
+    Source: 'kernel/src/validate.rs', lines 160:4-169:1
     Visibility: public -/
 @[rust_loop]
 def validate.check_entities_list_loop
@@ -22286,7 +24154,7 @@ def validate.check_entities_list_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::validate::check_entities_list]:
-    Source: 'kernel/src/validate.rs', lines 153:0-168:1
+    Source: 'kernel/src/validate.rs', lines 154:0-169:1
     Visibility: public -/
 @[reducible]
 def validate.check_entities_list
@@ -22297,7 +24165,7 @@ def validate.check_entities_list
 partial_fixpoint
 
 /-- [cedarc_kernel::validate::check_entities_rec]: loop 0:
-    Source: 'kernel/src/validate.rs', lines 178:4-187:1
+    Source: 'kernel/src/validate.rs', lines 179:4-188:1
     Visibility: public -/
 @[rust_loop]
 def validate.check_entities_rec_loop
@@ -22322,7 +24190,7 @@ def validate.check_entities_rec_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::validate::check_entities_rec]:
-    Source: 'kernel/src/validate.rs', lines 172:0-187:1
+    Source: 'kernel/src/validate.rs', lines 173:0-188:1
     Visibility: public -/
 @[reducible]
 def validate.check_entities_rec
@@ -22336,7 +24204,7 @@ partial_fixpoint
 end
 
 /-- [cedarc_kernel::typing::check_names]:
-    Source: 'kernel/src/typing.rs', lines 117:0-122:1
+    Source: 'kernel/src/typing.rs', lines 119:0-124:1
     Visibility: public -/
 def typing.check_names
   (schema : types.Schema) (i : Std.Usize) (p : types.Policy) :
@@ -22350,7 +24218,7 @@ def typing.check_names
     ok (core.result.Result.Err (err.Err.UndeclaredName i ety))
 
 /-- [cedarc_kernel::typing::check_names_all]: loop 0:
-    Source: 'kernel/src/typing.rs', lines 131:4-139:1
+    Source: 'kernel/src/typing.rs', lines 133:4-141:1
     Visibility: public -/
 @[rust_loop]
 def typing.check_names_all_loop
@@ -22373,7 +24241,7 @@ def typing.check_names_all_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::typing::check_names_all]:
-    Source: 'kernel/src/typing.rs', lines 125:0-139:1
+    Source: 'kernel/src/typing.rs', lines 127:0-141:1
     Visibility: public -/
 @[reducible]
 def typing.check_names_all
@@ -22382,8 +24250,317 @@ def typing.check_names_all
   := do
   typing.check_names_all_loop schema ps 0#usize
 
+/-- [cedarc_kernel::classes::ids_agree_one]:
+    Source: 'kernel/src/classes.rs', lines 377:0-379:1
+    Visibility: public -/
+def classes.ids_agree_one
+  (ids : alloc.vec.Vec Std.Usize) (on : Bool) (i : Std.Usize) (j : Std.Usize) :
+  Result Bool
+  := do
+  if on
+  then let i1 ← classes.get0 ids i
+       let i2 ← classes.get0 ids j
+       ok (i1 = i2)
+  else ok true
+
+/-- [cedarc_kernel::classes::ids_agree]:
+    Source: 'kernel/src/classes.rs', lines 383:0-388:1
+    Visibility: public -/
+def classes.ids_agree
+  (ids : classes.EnvIds) (vs : classes.VarSet) (i : Std.Usize) (j : Std.Usize)
+  :
+  Result Bool
+  := do
+  let b ← classes.ids_agree_one ids.principal vs.principal i j
+  if b
+  then
+    let b1 ← classes.ids_agree_one ids.action vs.action i j
+    if b1
+    then
+      let b2 ← classes.ids_agree_one ids.resource vs.resource i j
+      if b2
+      then classes.ids_agree_one ids.context vs.context i j
+      else ok false
+    else ok false
+  else ok false
+
+/-- [cedarc_kernel::classes::vs_of_code]:
+    Source: 'kernel/src/classes.rs', lines 77:0-84:1
+    Visibility: public -/
+def classes.vs_of_code (c : Std.Usize) : Result classes.VarSet := do
+  let i ← c % 2#usize
+  let i1 ← c / 2#usize
+  let i2 ← i1 % 2#usize
+  let i3 ← c / 4#usize
+  let i4 ← i3 % 2#usize
+  let i5 ← c / 8#usize
+  let i6 ← i5 % 2#usize
+  ok
+    {
+      principal := (i = 1#usize),
+      action := (i2 = 1#usize),
+      resource := (i4 = 1#usize),
+      context := (i6 = 1#usize)
+    }
+
+/-- [cedarc_kernel::classes::canon_row]: loop 1:
+    Source: 'kernel/src/classes.rs', lines 411:8-418:9
+    Visibility: public -/
+@[rust_loop]
+def classes.canon_row_loop0_loop0
+  (ids : classes.EnvIds) (vs : classes.VarSet) (reps : alloc.vec.Vec Std.Usize)
+  (i : Std.Usize) (found : Std.Usize) (j : Std.Usize) :
+  Result (Std.Usize × Bool)
+  := do
+  let i1 := alloc.vec.Vec.len reps
+  if j < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        reps j
+    let b ← classes.ids_agree ids vs i i2
+    if b
+    then ok (i2, false)
+    else
+      let j1 ← j + 1#usize
+      classes.canon_row_loop0_loop0 ids vs reps i found j1
+  else ok (found, true)
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::canon_row]: loop 0:
+    Source: 'kernel/src/classes.rs', lines 403:4-424:5
+    Visibility: public -/
+@[rust_loop]
+def classes.canon_row_loop0
+  (ids : classes.EnvIds) (n : Std.Usize) (vs : classes.VarSet)
+  (row : alloc.vec.Vec Std.Usize) (reps : alloc.vec.Vec Std.Usize)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  if i < n
+  then
+    let (found, is_new) ←
+      classes.canon_row_loop0_loop0 ids vs reps i i 0#usize
+    let reps1 ← if is_new
+                  then alloc.vec.Vec.push reps i
+                  else ok reps
+    let row1 ← alloc.vec.Vec.push row found
+    let i1 ← i + 1#usize
+    classes.canon_row_loop0 ids n vs row1 reps1 i1
+  else ok row
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::canon_row]:
+    Source: 'kernel/src/classes.rs', lines 394:0-426:1
+    Visibility: public -/
+def classes.canon_row
+  (ids : classes.EnvIds) (code : Std.Usize) (n : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let vs ← classes.vs_of_code code
+  let row := alloc.vec.Vec.with_capacity Std.Usize n
+  classes.canon_row_loop0 ids n vs row (alloc.vec.Vec.new Std.Usize) 0#usize
+
+/-- [cedarc_kernel::classes::canon_tab]: loop 0:
+    Source: 'kernel/src/classes.rs', lines 437:4-440:5
+    Visibility: public -/
+@[rust_loop]
+def classes.canon_tab_loop
+  (ids : classes.EnvIds) (n : Std.Usize)
+  (out : alloc.vec.Vec (alloc.vec.Vec Std.Usize)) (c : Std.Usize) :
+  Result (alloc.vec.Vec (alloc.vec.Vec Std.Usize))
+  := do
+  if c < 16#usize
+  then
+    let v ← classes.canon_row ids c n
+    let out1 ← alloc.vec.Vec.push out v
+    let c1 ← c + 1#usize
+    classes.canon_tab_loop ids n out1 c1
+  else ok out
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::canon_tab]:
+    Source: 'kernel/src/classes.rs', lines 430:0-442:1
+    Visibility: public -/
+def classes.canon_tab
+  (ids : classes.EnvIds) (n : Std.Usize) :
+  Result (alloc.vec.Vec (alloc.vec.Vec Std.Usize))
+  := do
+  let out := alloc.vec.Vec.with_capacity (alloc.vec.Vec Std.Usize) 16#usize
+  classes.canon_tab_loop ids n out 0#usize
+
+/-- [cedarc_kernel::classes::field_eq]:
+    Source: 'kernel/src/classes.rs', lines 308:0-318:1
+    Visibility: public -/
+def classes.field_eq
+  (envs : alloc.vec.Vec types.Env) (which : Std.Usize) (i : Std.Usize)
+  (r : Std.Usize) :
+  Result Bool
+  := do
+  if which = 0#usize
+  then
+    let e ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Env)
+        envs i
+    let rt ←
+      alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global e.reqty
+    let e1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Env)
+        envs r
+    let rt1 ←
+      alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global e1.reqty
+    eq.name_eq rt.principal rt1.principal
+  else
+    if which = 1#usize
+    then
+      let e ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Env)
+          envs i
+      let rt ←
+        alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global e.reqty
+      let e1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Env)
+          envs r
+      let rt1 ←
+        alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global e1.reqty
+      eq.uid_eq rt.action rt1.action
+    else
+      if which = 2#usize
+      then
+        let e ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Env)
+            envs i
+        let rt ←
+          alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global e.reqty
+        let e1 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Env)
+            envs r
+        let rt1 ←
+          alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global e1.reqty
+        eq.name_eq rt.resource rt1.resource
+      else
+        let e ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Env)
+            envs i
+        let rt ←
+          alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global e.reqty
+        let v ←
+          alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global
+            rt.context
+        let e1 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Env)
+            envs r
+        let rt1 ←
+          alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global e1.reqty
+        let v1 ←
+          alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global
+            rt1.context
+        eq.fields_eq v v1
+
+/-- [cedarc_kernel::classes::intern]: loop 0:
+    Source: 'kernel/src/classes.rs', lines 329:4-338:1
+    Visibility: public -/
+@[rust_loop]
+def classes.intern_loop
+  (envs : alloc.vec.Vec types.Env) (which : Std.Usize) (i : Std.Usize)
+  (reps : alloc.vec.Vec Std.Usize) (j : Std.Usize) :
+  Result (Std.Usize × (alloc.vec.Vec Std.Usize))
+  := do
+  let i1 := alloc.vec.Vec.len reps
+  if j < i1
+  then
+    let r ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        reps j
+    let i2 := alloc.vec.Vec.len envs
+    if r < i2
+    then
+      let b ← classes.field_eq envs which i r
+      if b
+      then ok (j, reps)
+      else let j1 ← j + 1#usize
+           classes.intern_loop envs which i reps j1
+    else let j1 ← j + 1#usize
+         classes.intern_loop envs which i reps j1
+  else
+    let reps1 ← alloc.vec.Vec.push reps i
+    let i2 := alloc.vec.Vec.len reps1
+    let j1 ← i2 - 1#usize
+    ok (j1, reps1)
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::intern]:
+    Source: 'kernel/src/classes.rs', lines 323:0-338:1
+    Visibility: public -/
+@[reducible]
+def classes.intern
+  (envs : alloc.vec.Vec types.Env) (which : Std.Usize) (i : Std.Usize)
+  (reps : alloc.vec.Vec Std.Usize) :
+  Result (Std.Usize × (alloc.vec.Vec Std.Usize))
+  := do
+  classes.intern_loop envs which i reps 0#usize
+
+/-- [cedarc_kernel::classes::env_ids]: loop 0:
+    Source: 'kernel/src/classes.rs', lines 362:4-372:5
+    Visibility: public -/
+@[rust_loop]
+def classes.env_ids_loop
+  (envs : alloc.vec.Vec types.Env) (v : alloc.vec.Vec Std.Usize)
+  (v1 : alloc.vec.Vec Std.Usize) (v2 : alloc.vec.Vec Std.Usize)
+  (v3 : alloc.vec.Vec Std.Usize) (rp : alloc.vec.Vec Std.Usize)
+  (ra : alloc.vec.Vec Std.Usize) (rr : alloc.vec.Vec Std.Usize)
+  (rc : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
+  Result ((alloc.vec.Vec Std.Usize) × (alloc.vec.Vec Std.Usize) ×
+    (alloc.vec.Vec Std.Usize) × (alloc.vec.Vec Std.Usize))
+  := do
+  let i1 := alloc.vec.Vec.len envs
+  if i < i1
+  then
+    let (p, rp1) ← classes.intern envs 0#usize i rp
+    let (a, ra1) ← classes.intern envs 1#usize i ra
+    let (r, rr1) ← classes.intern envs 2#usize i rr
+    let (c, rc1) ← classes.intern envs 3#usize i rc
+    let v4 ← alloc.vec.Vec.push v p
+    let v5 ← alloc.vec.Vec.push v1 a
+    let v6 ← alloc.vec.Vec.push v2 r
+    let v7 ← alloc.vec.Vec.push v3 c
+    let i2 ← i + 1#usize
+    classes.env_ids_loop envs v4 v5 v6 v7 rp1 ra1 rr1 rc1 i2
+  else ok (v, v1, v2, v3)
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::env_ids]:
+    Source: 'kernel/src/classes.rs', lines 345:0-374:1
+    Visibility: public -/
+def classes.env_ids
+  (envs : alloc.vec.Vec types.Env) : Result classes.EnvIds := do
+  let i := alloc.vec.Vec.len envs
+  let v := alloc.vec.Vec.with_capacity Std.Usize i
+  let i1 := alloc.vec.Vec.len envs
+  let v1 := alloc.vec.Vec.with_capacity Std.Usize i1
+  let i2 := alloc.vec.Vec.len envs
+  let v2 := alloc.vec.Vec.with_capacity Std.Usize i2
+  let i3 := alloc.vec.Vec.len envs
+  let v3 := alloc.vec.Vec.with_capacity Std.Usize i3
+  let (v4, v5, v6, v7) ←
+    classes.env_ids_loop envs v v1 v2 v3 (alloc.vec.Vec.new Std.Usize)
+      (alloc.vec.Vec.new Std.Usize) (alloc.vec.Vec.new Std.Usize)
+      (alloc.vec.Vec.new Std.Usize) 0#usize
+  ok { principal := v4, action := v5, resource := v6, context := v7 }
+
+/-- [cedarc_kernel::classes::canon_of_envs]:
+    Source: 'kernel/src/classes.rs', lines 445:0-447:1
+    Visibility: public -/
+def classes.canon_of_envs
+  (envs : alloc.vec.Vec types.Env) :
+  Result (alloc.vec.Vec (alloc.vec.Vec Std.Usize))
+  := do
+  let ei ← classes.env_ids envs
+  let i := alloc.vec.Vec.len envs
+  classes.canon_tab ei i
+
 /-- [cedarc_kernel::typing::type_policies]:
-    Source: 'kernel/src/typing.rs', lines 161:0-171:1
+    Source: 'kernel/src/typing.rs', lines 347:0-363:1
     Visibility: public -/
 def typing.type_policies
   (ps : alloc.vec.Vec types.Policy) (schema : types.Schema) :
@@ -22395,8 +24572,13 @@ def typing.type_policies
     let r1 ← typing.check_names_all schema ps
     match r1 with
     | core.result.Result.Ok _ =>
-      let v ← validate.environments schema
-      typing.merged_in_all ps v
+      let envs ← validate.environments schema
+      let i := alloc.vec.Vec.len envs
+      let canon ←
+        if i > 1#usize
+        then classes.canon_of_envs envs
+        else ok (alloc.vec.Vec.new (alloc.vec.Vec Std.Usize))
+      typing.merged_in_all_c ps envs canon
     | core.result.Result.Err e => ok (core.result.Result.Err e)
   | core.result.Result.Err e =>
     ok (core.result.Result.Err (err.Err.SchemaNotWellFormed e))
@@ -22802,7 +24984,7 @@ def cost.block_min (it : tree.Item) : Result Std.Usize := do
   else ok 2#usize
 
 /-- [cedarc_kernel::typing::is_ff]:
-    Source: 'kernel/src/typing.rs', lines 204:0-209:1
+    Source: 'kernel/src/typing.rs', lines 396:0-401:1
     Visibility: public -/
 def typing.is_ff (t : Option types.CedarType) : Result Bool := do
   match t with
@@ -22822,7 +25004,7 @@ def typing.is_ff (t : Option types.CedarType) : Result Bool := do
     | types.CedarType.Ext _ => ok false
 
 /-- [cedarc_kernel::typing::root_type]:
-    Source: 'kernel/src/typing.rs', lines 174:0-183:1
+    Source: 'kernel/src/typing.rs', lines 366:0-375:1
     Visibility: public -/
 def typing.root_type
   (rs : alloc.vec.Vec types.Out) : Result (Option types.CedarType) := do
@@ -22842,7 +25024,7 @@ def typing.root_type
   else ok none
 
 /-- [cedarc_kernel::typing::type_in]:
-    Source: 'kernel/src/typing.rs', lines 186:0-193:1
+    Source: 'kernel/src/typing.rs', lines 378:0-385:1
     Visibility: public -/
 def typing.type_in
   (env : types.Env) (x : types.Expr) : Result (Option types.CedarType) := do
@@ -24614,7 +26796,10 @@ def wire.encode_uid
   let v ← arena.enc_name u.ty
   let r ← wire.str b v
   match r with
-  | core.result.Result.Ok b1 => wire.str b1 u.eid
+  | core.result.Result.Ok b1 =>
+    let v1 ←
+      alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global u.eid
+    wire.str b1 v1
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::wire::encode_uids]: loop 0:
@@ -24980,7 +27165,7 @@ def authorizer.live_envs_of
   authorizer.live_envs_of_loop envs rs (alloc.vec.Vec.new types.Env) 0#usize
 
 /-- [cedarc_kernel::typing::root_types]:
-    Source: 'kernel/src/typing.rs', lines 93:0-96:1
+    Source: 'kernel/src/typing.rs', lines 95:0-98:1
     Visibility: public -/
 def typing.root_types
   (p : types.Policy) (envs : alloc.vec.Vec types.Env) :
@@ -25735,7 +27920,7 @@ def authorizer.template_infos_live
     0#usize
 
 /-- [cedarc_kernel::typing::is_bool]:
-    Source: 'kernel/src/typing.rs', lines 212:0-217:1
+    Source: 'kernel/src/typing.rs', lines 404:0-409:1
     Visibility: public -/
 def typing.is_bool (t : Option types.CedarType) : Result Bool := do
   match t with
@@ -26142,7 +28327,8 @@ def template.enum_uids_into_loop
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (alloc.vec.Vec
         Std.U8)) eids i
     let v1 ← clone.clone_bytes v
-    let out1 ← alloc.vec.Vec.push out ({ ty := n, eid := v1 } : types.Uid)
+    let r ← alloc.rc.Rc.new v1
+    let out1 ← alloc.vec.Vec.push out ({ ty := n, eid := r } : types.Uid)
     let i2 ← i + 1#usize
     template.enum_uids_into_loop ty eids out1 i2
   else ok out
@@ -26271,7 +28457,9 @@ def template.max_len_acts_loop
     let ae ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
         types.ActsEntry) acts i
-    let i2 ← template.utf8_length ae.uid.eid
+    let v ←
+      alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global ae.uid.eid
+    let i2 ← template.utf8_length v
     let m1 ← template.max_usize m i2
     let i3 ← i + 1#usize
     template.max_len_acts_loop acts m1 i3
@@ -26319,7 +28507,7 @@ def template.fresh_eid
     Visibility: public -/
 @[rust_loop]
 def template.slot_candidates_loop0
-  (schema : types.Schema) (fresh : alloc.vec.Vec Std.U8)
+  (schema : types.Schema) (fresh : alloc.rc.Rc (alloc.vec.Vec Std.U8))
   (out : alloc.vec.Vec types.Uid) (i : Std.Usize) :
   Result ((alloc.vec.Vec types.ActsEntry) × (alloc.vec.Vec types.Uid))
   := do
@@ -26334,8 +28522,10 @@ def template.slot_candidates_loop0
       | types.Entry.Standard _ =>
         do
         let n ← clone.clone_name ee.ty
-        let v ← clone.clone_bytes fresh
-        alloc.vec.Vec.push out ({ ty := n, eid := v } : types.Uid)
+        let r ←
+          alloc.rc.Rc.Insts.CoreCloneClone.clone
+            alloc.alloc.Global.Insts.CoreAllocAllocatorClone fresh
+        alloc.vec.Vec.push out ({ ty := n, eid := r } : types.Uid)
       | types.Entry.Enum eids => template.enum_uids_into out ee.ty eids
     let i2 ← i + 1#usize
     template.slot_candidates_loop0 schema fresh out1 i2
@@ -26369,11 +28559,12 @@ partial_fixpoint
     Visibility: public -/
 def template.slot_candidates
   (schema : types.Schema) : Result (alloc.vec.Vec types.Uid) := do
-  let fresh ← template.fresh_eid schema
-  let (v, out) ←
+  let v ← template.fresh_eid schema
+  let fresh ← alloc.rc.Rc.new v
+  let (v1, out) ←
     template.slot_candidates_loop0 schema fresh (alloc.vec.Vec.new types.Uid)
       0#usize
-  template.slot_candidates_loop1 v out 0#usize
+  template.slot_candidates_loop1 v1 out 0#usize
 
 /-- [cedarc_kernel::template::has_valid_link_with]:
     Source: 'kernel/src/template.rs', lines 482:0-490:1
@@ -27661,8 +29852,126 @@ def authorizer.compile_artifact_h_2
   | core.result.Result.Err r1 =>
     ok (core.result.Result.Err (err.SetTErr.Wire r1))
 
+mutual
+
+/-- [cedarc_kernel::classes::vars_of]:
+    Source: 'kernel/src/classes.rs', lines 118:0-134:1
+    Visibility: public -/
+def classes.vars_of (x : types.Expr) : Result classes.VarSet := do
+  match x with
+  | types.Expr.Lit _ => classes.vs_empty
+  | types.Expr.Var v => classes.vs_of_var v
+  | types.Expr.Ite a b c =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let vs ← classes.vars_of e
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+    let vs1 ← classes.vars_of e1
+    let vs2 ← classes.vs_union vs vs1
+    let e2 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global c
+    let vs3 ← classes.vars_of e2
+    classes.vs_union vs2 vs3
+  | types.Expr.And a b =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let vs ← classes.vars_of e
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+    let vs1 ← classes.vars_of e1
+    classes.vs_union vs vs1
+  | types.Expr.Or a b =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let vs ← classes.vars_of e
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+    let vs1 ← classes.vars_of e1
+    classes.vs_union vs vs1
+  | types.Expr.UnaryApp _ a =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    classes.vars_of e
+  | types.Expr.BinaryApp _ a b =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let vs ← classes.vars_of e
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+    let vs1 ← classes.vars_of e1
+    classes.vs_union vs vs1
+  | types.Expr.GetAttr a _ =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    classes.vars_of e
+  | types.Expr.HasAttr a _ =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    classes.vars_of e
+  | types.Expr.ExtHasAttr a _ _ =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    classes.vars_of e
+  | types.Expr.Set xs => classes.vars_of_list xs
+  | types.Expr.Record axs => classes.vars_of_rec axs
+  | types.Expr.Call _ xs => classes.vars_of_list xs
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::vars_of_list]: loop 0:
+    Source: 'kernel/src/classes.rs', lines 145:4-149:5
+    Visibility: public -/
+@[rust_loop]
+def classes.vars_of_list_loop
+  (xs : alloc.vec.Vec types.Expr) (vs : classes.VarSet) (i : Std.Usize) :
+  Result classes.VarSet
+  := do
+  let i1 := alloc.vec.Vec.len xs
+  if i < i1
+  then
+    let e ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Expr) xs
+        i
+    let vs1 ← classes.vars_of e
+    let vs2 ← classes.vs_union vs vs1
+    let i2 ← i + 1#usize
+    classes.vars_of_list_loop xs vs2 i2
+  else ok vs
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::vars_of_list]:
+    Source: 'kernel/src/classes.rs', lines 138:0-151:1
+    Visibility: public -/
+def classes.vars_of_list
+  (xs : alloc.vec.Vec types.Expr) : Result classes.VarSet := do
+  let vs ← classes.vs_empty
+  classes.vars_of_list_loop xs vs 0#usize
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::vars_of_rec]: loop 0:
+    Source: 'kernel/src/classes.rs', lines 162:4-166:5
+    Visibility: public -/
+@[rust_loop]
+def classes.vars_of_rec_loop
+  (axs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr))
+  (vs : classes.VarSet) (i : Std.Usize) :
+  Result classes.VarSet
+  := do
+  let i1 := alloc.vec.Vec.len axs
+  if i < i1
+  then
+    let (_, e) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        ((alloc.vec.Vec Std.U8) × types.Expr)) axs i
+    let vs1 ← classes.vars_of e
+    let vs2 ← classes.vs_union vs vs1
+    let i2 ← i + 1#usize
+    classes.vars_of_rec_loop axs vs2 i2
+  else ok vs
+partial_fixpoint
+
+/-- [cedarc_kernel::classes::vars_of_rec]:
+    Source: 'kernel/src/classes.rs', lines 155:0-168:1
+    Visibility: public -/
+def classes.vars_of_rec
+  (axs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr)) :
+  Result classes.VarSet
+  := do
+  let vs ← classes.vs_empty
+  classes.vars_of_rec_loop axs vs 0#usize
+partial_fixpoint
+
+end
+
 /-- [cedarc_kernel::clone::clone_opt_u8]:
-    Source: 'kernel/src/clone.rs', lines 511:0-516:1
+    Source: 'kernel/src/clone.rs', lines 502:0-507:1
     Visibility: public -/
 def clone.clone_opt_u8 (p : Option Std.U8) : Result (Option Std.U8) := do
   match p with
@@ -27670,7 +29979,7 @@ def clone.clone_opt_u8 (p : Option Std.U8) : Result (Option Std.U8) := do
   | some _ => ok p
 
 /-- [cedarc_kernel::clone::clone_ip_net]:
-    Source: 'kernel/src/clone.rs', lines 518:0-529:1
+    Source: 'kernel/src/clone.rs', lines 509:0-520:1
     Visibility: public -/
 def clone.clone_ip_net
   (n : cedar_common_kernel.ext.ipaddr.IpNet) :
@@ -27685,7 +29994,7 @@ def clone.clone_ip_net
     ok (cedar_common_kernel.ext.ipaddr.IpNet.V6 { c with pre := o })
 
 /-- [cedarc_kernel::clone::clone_lit]:
-    Source: 'kernel/src/clone.rs', lines 531:0-537:1
+    Source: 'kernel/src/clone.rs', lines 522:0-528:1
     Visibility: public -/
 def clone.clone_lit (l : bytecode.Lit) : Result bytecode.Lit := do
   match l with
@@ -27698,7 +30007,7 @@ def clone.clone_lit (l : bytecode.Lit) : Result bytecode.Lit := do
     ok (bytecode.Lit.Ip «in»)
 
 /-- [cedarc_kernel::clone::clone_lits]: loop 0:
-    Source: 'kernel/src/clone.rs', lines 547:4-550:5
+    Source: 'kernel/src/clone.rs', lines 538:4-541:5
     Visibility: public -/
 @[rust_loop]
 def clone.clone_lits_loop
@@ -27720,7 +30029,7 @@ def clone.clone_lits_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::clone::clone_lits]:
-    Source: 'kernel/src/clone.rs', lines 540:0-552:1
+    Source: 'kernel/src/clone.rs', lines 531:0-543:1
     Visibility: public -/
 @[reducible]
 def clone.clone_lits
@@ -27728,7 +30037,7 @@ def clone.clone_lits
   clone.clone_lits_loop a (alloc.vec.Vec.new bytecode.Lit) 0#usize
 
 /-- [cedarc_kernel::clone::clone_instrs]: loop 0:
-    Source: 'kernel/src/clone.rs', lines 626:4-629:5
+    Source: 'kernel/src/clone.rs', lines 617:4-620:5
     Visibility: public -/
 @[rust_loop]
 def clone.clone_instrs_loop
@@ -27750,7 +30059,7 @@ def clone.clone_instrs_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::clone::clone_instrs]:
-    Source: 'kernel/src/clone.rs', lines 619:0-631:1
+    Source: 'kernel/src/clone.rs', lines 610:0-622:1
     Visibility: public -/
 @[reducible]
 def clone.clone_instrs
@@ -28680,7 +30989,7 @@ def relink.RdTemplate.Insts.Cedarc_kernelReadRdRawTemplate : read.Rd
 }
 
 /-- [cedarc_kernel::schema_decode::dec_name]: loop 0:
-    Source: 'kernel/src/schema_decode.rs', lines 43:4-61:1
+    Source: 'kernel/src/schema_decode.rs', lines 44:4-65:1
     Visibility: public -/
 @[rust_loop]
 def schema_decode.dec_name_loop
@@ -28743,11 +31052,14 @@ def schema_decode.dec_name_loop
       let cur1 ← alloc.vec.Vec.push cur i2
       let i3 ← i + 1#usize
       schema_decode.dec_name_loop s cur1 acc i3
-  else ok (some { id := cur, path := acc })
+  else
+    let r ← alloc.rc.Rc.new cur
+    let r1 ← alloc.rc.Rc.new acc
+    ok (some { id := r, path := r1 })
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_decode::dec_name]:
-    Source: 'kernel/src/schema_decode.rs', lines 35:0-61:1
+    Source: 'kernel/src/schema_decode.rs', lines 36:0-65:1
     Visibility: public -/
 @[reducible]
 def schema_decode.dec_name
@@ -28756,7 +31068,7 @@ def schema_decode.dec_name
     (alloc.vec.Vec Std.U8)) 0#usize
 
 /-- [cedarc_kernel::schema_decode::rd_name]:
-    Source: 'kernel/src/schema_decode.rs', lines 65:0-73:1
+    Source: 'kernel/src/schema_decode.rs', lines 69:0-77:1
     Visibility: public -/
 def schema_decode.rd_name
   (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -28773,7 +31085,7 @@ def schema_decode.rd_name
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::schema_decode::rd_uid]:
-    Source: 'kernel/src/schema_decode.rs', lines 227:0-235:1
+    Source: 'kernel/src/schema_decode.rs', lines 231:0-245:1
     Visibility: public -/
 def schema_decode.rd_uid
   (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -28787,12 +31099,13 @@ def schema_decode.rd_uid
     match r1 with
     | core.result.Result.Ok p2 =>
       let (eid, r2) := p2
-      ok (core.result.Result.Ok ({ ty, eid }, r2))
+      let r3 ← alloc.rc.Rc.new eid
+      ok (core.result.Result.Ok ({ ty, eid := r3 }, r2))
     | core.result.Result.Err e => ok (core.result.Result.Err e)
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::schema_decode::{impl cedarc_kernel::read::Rd<cedarc_kernel::types::Uid> for cedarc_kernel::schema_decode::RdUid}::rd]:
-    Source: 'kernel/src/schema_decode.rs', lines 241:4-243:5
+    Source: 'kernel/src/schema_decode.rs', lines 251:4-253:5
     Visibility: public -/
 def schema_decode.RdUid.Insts.Cedarc_kernelReadRdUid.rd
   (self : schema_decode.RdUid) (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -28801,7 +31114,7 @@ def schema_decode.RdUid.Insts.Cedarc_kernelReadRdUid.rd
   schema_decode.rd_uid b p
 
 /-- Trait implementation: [cedarc_kernel::schema_decode::{impl cedarc_kernel::read::Rd<cedarc_kernel::types::Uid> for cedarc_kernel::schema_decode::RdUid}]
-    Source: 'kernel/src/schema_decode.rs', lines 240:0-244:1 -/
+    Source: 'kernel/src/schema_decode.rs', lines 250:0-254:1 -/
 @[reducible]
 def schema_decode.RdUid.Insts.Cedarc_kernelReadRdUid : read.Rd
   schema_decode.RdUid types.Uid := {
@@ -29804,7 +32117,7 @@ def schema_tables.eid_ok
   | schema_tables.Eids.OneOf es1 => schema_tables.contains_bytes es1 e
 
 /-- [cedarc_kernel::schema_decode::find_ety]: loop 0:
-    Source: 'kernel/src/schema_decode.rs', lines 390:4-397:1
+    Source: 'kernel/src/schema_decode.rs', lines 400:4-407:1
     Visibility: public -/
 @[rust_loop]
 def schema_decode.find_ety_loop
@@ -29827,7 +32140,7 @@ def schema_decode.find_ety_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_decode::find_ety]:
-    Source: 'kernel/src/schema_decode.rs', lines 384:0-397:1
+    Source: 'kernel/src/schema_decode.rs', lines 394:0-407:1
     Visibility: public -/
 @[reducible]
 def schema_decode.find_ety
@@ -29837,7 +32150,7 @@ def schema_decode.find_ety
   schema_decode.find_ety_loop ets ty 0#usize
 
 /-- [cedarc_kernel::schema_decode::entity_valid_in]:
-    Source: 'kernel/src/schema_decode.rs', lines 418:0-423:1
+    Source: 'kernel/src/schema_decode.rs', lines 428:0-433:1
     Visibility: public -/
 def schema_decode.entity_valid_in
   (cs : schema_tables.CompiledSchema) (u : types.Uid) : Result Bool := do
@@ -29848,10 +32161,12 @@ def schema_decode.entity_valid_in
     let ee ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
         schema_tables.EntityEntry) cs.ets i
-    schema_tables.eid_ok ee.eids u.eid
+    let v ←
+      alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global u.eid
+    schema_tables.eid_ok ee.eids v
 
 /-- [cedarc_kernel::schema_decode::any_action]: loop 0:
-    Source: 'kernel/src/schema_decode.rs', lines 407:4-414:1
+    Source: 'kernel/src/schema_decode.rs', lines 417:4-424:1
     Visibility: public -/
 @[rust_loop]
 def schema_decode.any_action_loop
@@ -29874,7 +32189,7 @@ def schema_decode.any_action_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_decode::any_action]:
-    Source: 'kernel/src/schema_decode.rs', lines 401:0-414:1
+    Source: 'kernel/src/schema_decode.rs', lines 411:0-424:1
     Visibility: public -/
 @[reducible]
 def schema_decode.any_action
@@ -29884,7 +32199,7 @@ def schema_decode.any_action
   schema_decode.any_action_loop acts u 0#usize
 
 /-- [cedarc_kernel::schema_decode::uid_valid_in]:
-    Source: 'kernel/src/schema_decode.rs', lines 427:0-429:1
+    Source: 'kernel/src/schema_decode.rs', lines 437:0-439:1
     Visibility: public -/
 def schema_decode.uid_valid_in
   (cs : schema_tables.CompiledSchema) (u : types.Uid) : Result Bool := do
@@ -30419,7 +32734,7 @@ def relink.find_section
   relink.find_section_loop ss id 0#usize
 
 /-- [cedarc_kernel::schema_decode::nats_eq]: loop 0:
-    Source: 'kernel/src/schema_decode.rs', lines 296:4-303:1
+    Source: 'kernel/src/schema_decode.rs', lines 306:4-313:1
     Visibility: public -/
 @[rust_loop]
 def schema_decode.nats_eq_loop
@@ -30444,7 +32759,7 @@ def schema_decode.nats_eq_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_decode::nats_eq]:
-    Source: 'kernel/src/schema_decode.rs', lines 287:0-303:1
+    Source: 'kernel/src/schema_decode.rs', lines 297:0-313:1
     Visibility: public -/
 def schema_decode.nats_eq
   (xs : alloc.vec.Vec Std.Usize) (ys : alloc.vec.Vec Std.Usize) :
@@ -30457,7 +32772,7 @@ def schema_decode.nats_eq
   else schema_decode.nats_eq_loop xs ys 0#usize
 
 /-- [cedarc_kernel::schema_decode::rd_action]:
-    Source: 'kernel/src/schema_decode.rs', lines 248:0-274:1
+    Source: 'kernel/src/schema_decode.rs', lines 258:0-284:1
     Visibility: public -/
 def schema_decode.rd_action
   (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -30494,7 +32809,7 @@ def schema_decode.rd_action
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::schema_decode::{impl cedarc_kernel::read::Rd<cedarc_kernel::schema_tables::ActionEntry> for cedarc_kernel::schema_decode::RdAction}::rd]:
-    Source: 'kernel/src/schema_decode.rs', lines 280:4-282:5
+    Source: 'kernel/src/schema_decode.rs', lines 290:4-292:5
     Visibility: public -/
 def schema_decode.RdAction.Insts.Cedarc_kernelReadRdActionEntry.rd
   (self : schema_decode.RdAction) (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -30504,7 +32819,7 @@ def schema_decode.RdAction.Insts.Cedarc_kernelReadRdActionEntry.rd
   schema_decode.rd_action b p
 
 /-- Trait implementation: [cedarc_kernel::schema_decode::{impl cedarc_kernel::read::Rd<cedarc_kernel::schema_tables::ActionEntry> for cedarc_kernel::schema_decode::RdAction}]
-    Source: 'kernel/src/schema_decode.rs', lines 279:0-283:1 -/
+    Source: 'kernel/src/schema_decode.rs', lines 289:0-293:1 -/
 @[reducible]
 def schema_decode.RdAction.Insts.Cedarc_kernelReadRdActionEntry : read.Rd
   schema_decode.RdAction schema_tables.ActionEntry := {
@@ -30512,7 +32827,7 @@ def schema_decode.RdAction.Insts.Cedarc_kernelReadRdActionEntry : read.Rd
 }
 
 /-- [cedarc_kernel::schema_decode::rd_tags]:
-    Source: 'kernel/src/schema_decode.rs', lines 174:0-184:1
+    Source: 'kernel/src/schema_decode.rs', lines 178:0-188:1
     Visibility: public -/
 def schema_decode.rd_tags
   (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -30535,7 +32850,7 @@ def schema_decode.rd_tags
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::schema_decode::rd_eids]:
-    Source: 'kernel/src/schema_decode.rs', lines 77:0-87:1
+    Source: 'kernel/src/schema_decode.rs', lines 81:0-91:1
     Visibility: public -/
 def schema_decode.rd_eids
   (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -30558,7 +32873,7 @@ def schema_decode.rd_eids
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::schema_decode::rd_entry]:
-    Source: 'kernel/src/schema_decode.rs', lines 188:0-214:1
+    Source: 'kernel/src/schema_decode.rs', lines 192:0-218:1
     Visibility: public -/
 def schema_decode.rd_entry
   (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -30594,7 +32909,7 @@ def schema_decode.rd_entry
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::schema_decode::{impl cedarc_kernel::read::Rd<cedarc_kernel::schema_tables::EntityEntry> for cedarc_kernel::schema_decode::RdEntry}::rd]:
-    Source: 'kernel/src/schema_decode.rs', lines 220:4-222:5
+    Source: 'kernel/src/schema_decode.rs', lines 224:4-226:5
     Visibility: public -/
 def schema_decode.RdEntry.Insts.Cedarc_kernelReadRdEntityEntry.rd
   (self : schema_decode.RdEntry) (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -30604,7 +32919,7 @@ def schema_decode.RdEntry.Insts.Cedarc_kernelReadRdEntityEntry.rd
   schema_decode.rd_entry b p
 
 /-- Trait implementation: [cedarc_kernel::schema_decode::{impl cedarc_kernel::read::Rd<cedarc_kernel::schema_tables::EntityEntry> for cedarc_kernel::schema_decode::RdEntry}]
-    Source: 'kernel/src/schema_decode.rs', lines 219:0-223:1 -/
+    Source: 'kernel/src/schema_decode.rs', lines 223:0-227:1 -/
 @[reducible]
 def schema_decode.RdEntry.Insts.Cedarc_kernelReadRdEntityEntry : read.Rd
   schema_decode.RdEntry schema_tables.EntityEntry := {
@@ -30612,7 +32927,7 @@ def schema_decode.RdEntry.Insts.Cedarc_kernelReadRdEntityEntry : read.Rd
 }
 
 /-- [cedarc_kernel::schema_decode::rd_entity_node]:
-    Source: 'kernel/src/schema_decode.rs', lines 126:0-134:1
+    Source: 'kernel/src/schema_decode.rs', lines 130:0-138:1
     Visibility: public -/
 def schema_decode.rd_entity_node
   (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -30631,7 +32946,7 @@ def schema_decode.rd_entity_node
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::schema_decode::rd_req]:
-    Source: 'kernel/src/schema_decode.rs', lines 91:0-98:1
+    Source: 'kernel/src/schema_decode.rs', lines 95:0-102:1
     Visibility: public -/
 def schema_decode.rd_req
   (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -30648,7 +32963,7 @@ def schema_decode.rd_req
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::schema_decode::rd_field]:
-    Source: 'kernel/src/schema_decode.rs', lines 102:0-113:1
+    Source: 'kernel/src/schema_decode.rs', lines 106:0-117:1
     Visibility: public -/
 def schema_decode.rd_field
   (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -30673,7 +32988,7 @@ def schema_decode.rd_field
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::schema_decode::{impl cedarc_kernel::read::Rd<(alloc::vec::Vec<u8>, bool, usize)> for cedarc_kernel::schema_decode::RdField}::rd]:
-    Source: 'kernel/src/schema_decode.rs', lines 119:4-121:5
+    Source: 'kernel/src/schema_decode.rs', lines 123:4-125:5
     Visibility: public -/
 def schema_decode.RdField.Insts.Cedarc_kernelReadRdTupleVecU8BoolUsize.rd
   (self : schema_decode.RdField) (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -30683,7 +32998,7 @@ def schema_decode.RdField.Insts.Cedarc_kernelReadRdTupleVecU8BoolUsize.rd
   schema_decode.rd_field b p
 
 /-- Trait implementation: [cedarc_kernel::schema_decode::{impl cedarc_kernel::read::Rd<(alloc::vec::Vec<u8>, bool, usize)> for cedarc_kernel::schema_decode::RdField}]
-    Source: 'kernel/src/schema_decode.rs', lines 118:0-122:1 -/
+    Source: 'kernel/src/schema_decode.rs', lines 122:0-126:1 -/
 @[reducible]
 def schema_decode.RdField.Insts.Cedarc_kernelReadRdTupleVecU8BoolUsize :
   read.Rd schema_decode.RdField ((alloc.vec.Vec Std.U8) × Bool × Std.Usize)
@@ -30692,7 +33007,7 @@ def schema_decode.RdField.Insts.Cedarc_kernelReadRdTupleVecU8BoolUsize :
 }
 
 /-- [cedarc_kernel::schema_decode::rd_node]:
-    Source: 'kernel/src/schema_decode.rs', lines 138:0-161:1
+    Source: 'kernel/src/schema_decode.rs', lines 142:0-165:1
     Visibility: public -/
 def schema_decode.rd_node
   (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -30734,7 +33049,7 @@ def schema_decode.rd_node
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::schema_decode::{impl cedarc_kernel::read::Rd<cedarc_kernel::schema_tables::Node> for cedarc_kernel::schema_decode::RdNode}::rd]:
-    Source: 'kernel/src/schema_decode.rs', lines 167:4-169:5
+    Source: 'kernel/src/schema_decode.rs', lines 171:4-173:5
     Visibility: public -/
 def schema_decode.RdNode.Insts.Cedarc_kernelReadRdNode.rd
   (self : schema_decode.RdNode) (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -30743,7 +33058,7 @@ def schema_decode.RdNode.Insts.Cedarc_kernelReadRdNode.rd
   schema_decode.rd_node b p
 
 /-- Trait implementation: [cedarc_kernel::schema_decode::{impl cedarc_kernel::read::Rd<cedarc_kernel::schema_tables::Node> for cedarc_kernel::schema_decode::RdNode}]
-    Source: 'kernel/src/schema_decode.rs', lines 166:0-170:1 -/
+    Source: 'kernel/src/schema_decode.rs', lines 170:0-174:1 -/
 @[reducible]
 def schema_decode.RdNode.Insts.Cedarc_kernelReadRdNode : read.Rd
   schema_decode.RdNode schema_tables.Node := {
@@ -30878,7 +33193,7 @@ def schema_check.action_order
     { ks := v, empty := (alloc.vec.Vec.new Std.U8) } v1
 
 /-- [cedarc_kernel::schema_decode::rd_tables]:
-    Source: 'kernel/src/schema_decode.rs', lines 318:0-341:1
+    Source: 'kernel/src/schema_decode.rs', lines 328:0-351:1
     Visibility: public -/
 def schema_decode.rd_tables
   (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -30922,7 +33237,7 @@ def schema_decode.rd_tables
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::schema_decode::cesc_magic]:
-    Source: 'kernel/src/schema_decode.rs', lines 307:0-314:1
+    Source: 'kernel/src/schema_decode.rs', lines 317:0-324:1
     Visibility: public -/
 def schema_decode.cesc_magic : Result (alloc.vec.Vec Std.U8) := do
   let m ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U8) 67#u8
@@ -30941,7 +33256,7 @@ def schema_decode.cesc_magic : Result (alloc.vec.Vec Std.U8) := do
 @[global_simps, irreducible] def schema_check.VERSION : Std.Usize := 1#usize
 
 /-- [cedarc_kernel::schema_decode::rd_schema]:
-    Source: 'kernel/src/schema_decode.rs', lines 345:0-371:1
+    Source: 'kernel/src/schema_decode.rs', lines 355:0-381:1
     Visibility: public -/
 def schema_decode.rd_schema
   (b : alloc.vec.Vec Std.U8) (p : Std.Usize) :
@@ -30979,7 +33294,7 @@ def schema_decode.rd_schema
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::schema_decode::decode_schema]:
-    Source: 'kernel/src/schema_decode.rs', lines 375:0-380:1
+    Source: 'kernel/src/schema_decode.rs', lines 385:0-390:1
     Visibility: public -/
 def schema_decode.decode_schema
   (b : alloc.vec.Vec Std.U8) :
@@ -31119,9 +33434,13 @@ def schema_check.action_eids_loop
     let b ← eq.name_eq ae.uid.ty ety
     let out1 ←
       if b
-      then do
-           let v ← clone.clone_bytes ae.uid.eid
-           alloc.vec.Vec.push out v
+      then
+        do
+        let v ←
+          alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global
+            ae.uid.eid
+        let v1 ← clone.clone_bytes v
+        alloc.vec.Vec.push out v1
       else ok out
     let i2 ← i + 1#usize
     schema_check.action_eids_loop acts ety out1 i2
@@ -31535,12 +33854,20 @@ def schema_check.node_hash (n : schema_tables.Node) : Result Std.Usize := do
     match e with
     | schema_tables.Eids.Any =>
       let i ← schema_check.hash_word 2166136261#usize 5#usize
-      let i1 ← schema_check.hash_bytes i t.id
-      schema_check.hash_path i1 t.path
+      let v ←
+        alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global t.id
+      let i1 ← schema_check.hash_bytes i v
+      let v1 ←
+        alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global t.path
+      schema_check.hash_path i1 v1
     | schema_tables.Eids.OneOf es =>
       let i ← schema_check.hash_word 2166136261#usize 6#usize
-      let i1 ← schema_check.hash_bytes i t.id
-      let i2 ← schema_check.hash_path i1 t.path
+      let v ←
+        alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global t.id
+      let i1 ← schema_check.hash_bytes i v
+      let v1 ←
+        alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global t.path
+      let i2 ← schema_check.hash_path i1 v1
       schema_check.hash_path i2 es
   | schema_tables.Node.Set i =>
     let i1 ← schema_check.hash_word 2166136261#usize 7#usize
@@ -32526,7 +34853,10 @@ def schema_check.wuid
   let v ← arena.enc_name u.ty
   let r ← schema_check.wstr b v
   match r with
-  | core.result.Result.Ok b1 => schema_check.wstr b1 u.eid
+  | core.result.Result.Ok b1 =>
+    let v1 ←
+      alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global u.eid
+    schema_check.wstr b1 v1
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::schema_check::{impl cedarc_kernel::schema_check::Wr<cedarc_kernel::types::Uid> for cedarc_kernel::schema_check::WUid}::w]:
@@ -33412,7 +35742,7 @@ def tree.leaf_items
   tree.leaf_items_into t (alloc.vec.Vec.new (alloc.vec.Vec tree.Item))
 
 /-- [cedarc_kernel::typing::is_tt]:
-    Source: 'kernel/src/typing.rs', lines 196:0-201:1
+    Source: 'kernel/src/typing.rs', lines 388:0-393:1
     Visibility: public -/
 def typing.is_tt (t : Option types.CedarType) : Result Bool := do
   match t with

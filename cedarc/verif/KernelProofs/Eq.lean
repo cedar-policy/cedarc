@@ -173,6 +173,7 @@ theorem path_eq_rel {a b : alloc.vec.Vec (alloc.vec.Vec Std.U8)} {s t : List Str
 theorem name_eq_rel {a b : cedarc_kernel.types.Name} {a' b' : Name} (ha : RName a a') (hb : RName b b')
     {r : Bool} (h : cedarc_kernel.eq.name_eq a b = ok r) : r = decide (a' = b') := by
   unfold cedarc_kernel.eq.name_eq at h
+  simp only [deref_bind] at h
   obtain ⟨b1, hb1, h1⟩ := bind_eq_ok h
   have e1 := bytes_eq_rel ha.1 hb.1 hb1
   split at h1
@@ -187,6 +188,7 @@ theorem name_eq_rel {a b : cedarc_kernel.types.Name} {a' b' : Name} (ha : RName 
 theorem uid_eq_rel {a b : cedarc_kernel.types.Uid} {a' b' : EntityUID} (ha : RUid a a') (hb : RUid b b')
     {r : Bool} (h : cedarc_kernel.eq.uid_eq a b = ok r) : r = decide (a' = b') := by
   unfold cedarc_kernel.eq.uid_eq at h
+  simp only [deref_bind] at h
   obtain ⟨b1, hb1, h1⟩ := bind_eq_ok h
   have e1 := name_eq_rel ha.1 hb.1 hb1
   split at h1
@@ -208,7 +210,7 @@ theorem prim_eq_rel {a b : cedarc_kernel.types.Prim} {a' b' : Prim} (ha : RPrim 
     have : (x = y) ↔ (i = j) := by
       rw [← Int64.toBitVec_inj, ← ha, ← hb, IScalar.eq_equiv_bv_eq]
     simp [this]
-  · rw [bytes_eq_rel ha hb h]; simp
+  · simp only [deref_bind] at h; rw [bytes_eq_rel ha hb h]; simp
   · rw [uid_eq_rel ha hb h]; simp
 
 theorem var_eq_ok (a b : cedarc_kernel.types.Var) {r : Bool} (h : cedarc_kernel.eq.var_eq a b = ok r) :

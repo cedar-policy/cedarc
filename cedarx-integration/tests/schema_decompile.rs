@@ -37,6 +37,7 @@ use cedarc_kernel::types::Name;
 use cedarc_kernel::typing::type_policies;
 use cedarx::cedar::validation_request;
 use sha2::{Digest, Sha256};
+use std::rc::Rc;
 
 #[test]
 fn decompile_inverts_compile() {
@@ -104,8 +105,8 @@ fn decompile_inverts_compile() {
 
 fn name(s: &str) -> Name {
     Name {
-        id: s.as_bytes().to_vec(),
-        path: Vec::new(),
+        id: Rc::new(s.as_bytes().to_vec()),
+        path: Rc::new(Vec::new()),
     }
 }
 

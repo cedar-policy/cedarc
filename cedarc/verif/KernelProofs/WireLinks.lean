@@ -63,6 +63,7 @@ theorem encode_uid_wrel {b r : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RByt
   wok h b1 hb1
   obtain ⟨y, hy, e1⟩ := str_wrel hb (enc_name_rel hu.1 hv) hb1
   simp only [uidStep, hy, Except.bind]
+  simp only [deref_bind] at h
   exact str_wrel e1 hu.2 h
 
 theorem encode_uids_wrel {b r : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b')

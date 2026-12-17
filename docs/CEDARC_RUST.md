@@ -105,8 +105,9 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
   `Kernel/FunsExternal.lean` defines `Rc::new`, `Rc::clone` and the `Deref` of `Rc` as `ok` of their
   argument, and `Vec::append v other` as `ok (v ++ other, [])`, a failure when the length would pass
   `Usize.max` (Rust panics on a capacity overflow). The kernel shares through `Rc` the environments'
-  `ets` and `acts`, the `Slim` of a typed annotation, record types and the context, each
-  environment's request type, and the policy and typing of a dispatch-tree item. It never mutates
+  `ets` and `acts`, the `Slim` of a typed annotation, record types, the context of each action, each
+  request type, the identifier and path of a `Name`, the `eid` of a `Uid`, the string of a `Prim::Str`,
+  and the policy and typing of a dispatch-tree item. It never mutates
   through an `Rc`: `cedarc/kernel/src` has no `Rc::get_mut`, `Rc::make_mut` or interior mutability.
   These models are trusted like Aeneas's own models of `Vec` and the integers (`GUARANTEES.md` G3).
 - **Tools.** Charon, Aeneas, Verus and Z3.
@@ -276,8 +277,13 @@ function computes, so the theorem statements of `cedarc/verif` do not depend on 
   request type depends on the environment. Cedar's `Schema.validateWellFormed` checks the whole schema
   once per environment. The lemmas take the environment's `ets` and `acts` (`REnvS`), so one kernel
   environment relates to every Lean one.
-- Annotations, record types, the context, the request type and the items of the dispatch tree are
-  shared through `Rc` (§3), and the per-environment loops take their children's results by value.
+- Annotations, record types, the context, the request type, the names, `eid`s and strings of `Name`,
+  `Uid` and `Prim::Str`, and the items of the dispatch tree are shared through `Rc` (§3), and the
+  per-environment loops take their children's results by value and are allocated with
+  `Vec::with_capacity` (in the Aeneas model `with_capacity` is `Vec::new`, so the capacity is not
+  part of any statement). `type_policies` runs the class walk (`atype_all_c`, `classes.rs`,
+  `walk_c.rs`), whose loops have the same shape: the kernel types each class once and expands the
+  result to the environments of the class.
 - Instruction lists are built into an accumulator passed by value (`asm_x_acc`, `asm_head_acc`: the
   result is `out` followed by the code of `asmX` from that index), with forward jumps pushed as
   placeholders and set (`set_instr`) once the target is known, and `push_instrs` appends by moving

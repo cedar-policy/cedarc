@@ -21,6 +21,7 @@ use cedarc_kernel::bytecode::*;
 use cedarc_kernel::err::WireErr;
 use cedarc_kernel::types::*;
 use cedarc_kernel::wire::*;
+use std::rc::Rc;
 
 fn s(x: &str) -> Vec<u8> {
     x.as_bytes().to_vec()
@@ -178,10 +179,10 @@ fn empty_prog() -> PProg {
 fn uid(ty: &str, eid: &str) -> Uid {
     Uid {
         ty: Name {
-            id: s(ty),
-            path: Vec::new(),
+            id: Rc::new(s(ty)),
+            path: Rc::new(Vec::new()),
         },
-        eid: s(eid),
+        eid: Rc::new(s(eid)),
     }
 }
 
