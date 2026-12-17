@@ -106,6 +106,8 @@ import KernelProofs.TotalValidate
 import KernelProofs.TotalCombCall
 import KernelProofs.TotalWalk
 import KernelProofs.TotalAtypeAll
+import KernelProofs.TotalClasses
+import KernelProofs.TotalWalkC
 
 /-- info: 'KernelProofs.string_lt_iff' depends on axioms: [propext] -/
 #guard_msgs in #print axioms KernelProofs.string_lt_iff
@@ -3823,6 +3825,51 @@ import KernelProofs.TotalAtypeAll
 
 /-- info: 'KernelProofs.atype_all_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.atype_all_spec
+
+/-- info: 'KernelProofs.vtree_of_total_n' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.vtree_of_total_n
+
+/-- info: 'KernelProofs.vtree_of_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.vtree_of_spec
+
+/-- info: 'KernelProofs.env_ids_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.env_ids_spec
+
+/-- info: 'KernelProofs.canon_row_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.canon_row_spec
+
+/-- info: 'KernelProofs.canon_tab_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.canon_tab_spec
+
+/-- info: 'KernelProofs.group_first_fit_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.group_first_fit_spec
+
+/-- info: 'KernelProofs.take_in_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.take_in_le
+
+/-- info: 'KernelProofs.select_reps_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.select_reps_le
+
+/-- info: 'KernelProofs.expand_outs_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.expand_outs_le
+
+/-- info: 'KernelProofs.atype_all_list_c_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.atype_all_list_c_le
+
+/-- info: 'KernelProofs.atype_all_rec_c_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.atype_all_rec_c_le
+
+/-- info: 'KernelProofs.atype_node_c_of_ih' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.atype_node_c_of_ih
+
+/-- info: 'KernelProofs.atype_all_c_of_node' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.atype_all_c_of_node
+
+/-- info: 'KernelProofs.atype_all_c_total_n' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.atype_all_c_total_n
+
+/-- info: 'KernelProofs.atype_all_c_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.atype_all_c_spec
 
 /-- info: 'KernelProofs.act_descendent_of_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.act_descendent_of_spec

@@ -115,4 +115,6 @@ import KernelProofs.TotalCombAttr
 import KernelProofs.TotalCombCall
 import KernelProofs.TotalWalk
 import KernelProofs.TotalAtypeAll
+import KernelProofs.TotalClasses
+import KernelProofs.TotalWalkC
 import KernelProofs.Axioms
