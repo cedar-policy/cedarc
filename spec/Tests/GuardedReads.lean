@@ -105,6 +105,18 @@ def handlersFull (mode : FullPath.Mode) (p : Policy) : Option Nat :=
 def agrees (p : Policy) : Bool :=
   requests.all fun r => Tests.Differential.packedDecisionAgrees env r entities [p]
 
+/-- `k` nested `if true then _ else false` around `body`. `typeOf` types the `then` branch only and
+    puts it in both slots of the typed `if`, so a tree traversal sees `2^k` copies of `body`. -/
+def constIfs : Nat → Expr → Expr
+  | 0, body => body
+  | k + 1, body => .ite (eBool true) (constIfs k body) (eBool false)
+
+/-- The length of `readsT` of the typed expression of `e`. -/
+def readsLen (e : Expr) : Option Nat :=
+  match Cedar.Validation.typeOf e ∅ env with
+  | .ok (tx, _) => (readsT tx).map List.length
+  | .error _ => none
+
 def tests : List (TestSuite IO) := [
   suite "entity reads guarded by a has of the same attribute" (
     guarded.flatMap (fun (n, e) =>
@@ -119,7 +131,13 @@ def tests : List (TestSuite IO) := [
        test s!"unguarded, full: {n}" ⟨fun _ =>
          checkEq ((handlersFull .dispatch (policy n e)).any (· ≥ 1)) true⟩]) ++
     (guarded ++ unguarded).map fun (n, e) =>
-      test s!"agrees with isAuthorized: {n}" ⟨fun _ => checkEq (agrees (policy n e)) true⟩)
+      test s!"agrees with isAuthorized: {n}" ⟨fun _ => checkEq (agrees (policy n e)) true⟩),
+  suite "constant conditions: the unreachable branch has no reads" [
+    test "40 nested `if true`: one read, found at once" ⟨fun _ =>
+      checkEq (readsLen (constIfs 40 ownerIsP)) (some 1)⟩,
+    test "`if false then read else true`: no reads" ⟨fun _ =>
+      checkEq (readsLen (.ite (eBool false) ownerIsP (eBool true))) (some 0)⟩
+  ]
 ]
 
 end Tests.GuardedReads

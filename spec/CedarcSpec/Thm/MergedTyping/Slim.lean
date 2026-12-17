@@ -73,8 +73,12 @@ public theorem safeTC_reads (caps : List (Expr × Attr)) :
     ∀ t : TypedExpr, safeTC caps t = (readsT t).any (·.all caps.contains)
   | .lit _ _ | .var _ _ => by simp [safeTC, readsT]
   | .ite c t e _ => by
-    rw [safeTC, readsT, any_all_catReads, any_all_andReads, safeTC_reads caps c,
-      safeTC_reads (caps ++ guardsT c) t, safeTC_reads caps e]
+    rw [safeTC, readsT]
+    split
+    · rw [any_all_andReads, safeTC_reads caps c, safeTC_reads (caps ++ guardsT c) t]
+    · rw [any_all_catReads, safeTC_reads caps c, safeTC_reads caps e]
+    · rw [any_all_catReads, any_all_andReads, safeTC_reads caps c,
+        safeTC_reads (caps ++ guardsT c) t, safeTC_reads caps e]
   | .and a b _ => by
     rw [safeTC, readsT, any_all_andReads, safeTC_reads caps a, safeTC_reads (caps ++ guardsT a) b]
   | .or a b _ => by

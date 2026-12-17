@@ -662,3 +662,12 @@ import CedarcSpec.OptPassesBytecode
 
 /-- info: 'Cedarc.Proof.typePolicies_eq_ref' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Proof.typePolicies_eq_ref
+
+/-- info: 'Cedarc.DecisionPath.typeOf_constOK' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.DecisionPath.typeOf_constOK
+
+/-- info: 'Cedarc.DecisionPath.safeTC_noErr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.DecisionPath.safeTC_noErr
+
+/-- info: 'Cedarc.DecisionPath.safeTC_noErr_of_typeOf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.DecisionPath.safeTC_noErr_of_typeOf

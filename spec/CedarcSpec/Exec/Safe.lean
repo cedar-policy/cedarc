@@ -103,10 +103,18 @@ mutual
     `x` is an entity in the store that has `a`. The right operand of `&&` and the `then` branch
     of `if` are checked under the `has` tests of the left operand and of the condition. A read of a
     record is safe as before. `safeTC [] t` is `safeT t` with these extra reads
-    (`Thm/Compiler/SafeGuard.lean`, `safeTC_noErr`). -/
+    (`Thm/Compiler/SafeGuard.lean`, `safeTC_noErr`).
+
+    An `if` whose condition has type `tt` (`ff`) is checked on the condition and the `then`
+    (`else`) branch only. The other branch is the copy that cedar's `typeOfIf` puts there, and
+    it never runs: checking it would double the work for each nested constant condition. -/
 public def safeTC (caps : List (Expr × Attr)) : TypedExpr → Bool
   | .lit _ _ | .var _ _ => true
-  | .ite c t e _ => safeTC caps c && safeTC (caps ++ guardsT c) t && safeTC caps e
+  | .ite c t e _ =>
+    match c.typeOf with
+    | .bool .tt => safeTC caps c && safeTC (caps ++ guardsT c) t
+    | .bool .ff => safeTC caps c && safeTC caps e
+    | _ => safeTC caps c && safeTC (caps ++ guardsT c) t && safeTC caps e
   | .and a b _ => safeTC caps a && safeTC (caps ++ guardsT a) b
   | .or a b _ => safeTC caps a && safeTC caps b
   | .unaryApp op x _ => safeOp₁ op && safeTC caps x
@@ -152,10 +160,16 @@ mutual
 /-- The entity attribute reads that `safeTC` needs in its `caps`: `none` if `t` is not safe for
     another reason (`safeOp₁`, `safeOp₂`, `safeCall`), otherwise the reads of an attribute of an
     entity that no `has` test of an earlier conjunct or condition inside `t` guards. `safeTC caps t`
-    holds exactly when all of them are in `caps` (`Thm/MergedTyping/Slim.lean`, `safeTC_reads`). -/
+    holds exactly when all of them are in `caps` (`Thm/MergedTyping/Slim.lean`, `safeTC_reads`).
+    The skipped branch of an `if` with a `tt` or `ff` condition contributes nothing, as in
+    `safeTC`. -/
 public def readsT : TypedExpr → Option (List (Expr × Attr))
   | .lit _ _ | .var _ _ => some []
-  | .ite c t e _ => catReads (andReads (readsT c) (readsT t) (guardsT c)) (readsT e)
+  | .ite c t e _ =>
+    match c.typeOf with
+    | .bool .tt => andReads (readsT c) (readsT t) (guardsT c)
+    | .bool .ff => catReads (readsT c) (readsT e)
+    | _ => catReads (andReads (readsT c) (readsT t) (guardsT c)) (readsT e)
   | .and a b _ => andReads (readsT a) (readsT b) (guardsT a)
   | .or a b _ => catReads (readsT a) (readsT b)
   | .unaryApp op x _ => if safeOp₁ op then readsT x else none
