@@ -38,10 +38,6 @@ elab "wire_unfold_at" i:ident "at" h:ident : tactic => do
   let n := (Lean.Name.mkNum `_private.CedarxSpec.Exec.Wire 0) ++ `Cedarx.Packed.Wire ++ i.getId
   evalTactic (← `(tactic| unfold $(mkIdent n):ident at $h:ident))
 
-theorem rbytes_of_wrel {r : alloc.vec.Vec Std.U8} {x : Except String ByteArray} {y : ByteArray}
-    (h : WRel r x) (hx : x = .ok y) : RBytes r y := by
-  obtain ⟨y', e, hr⟩ := h; rw [hx] at e; simp only [Except.ok.injEq] at e; subst e; exact hr
-
 theorem foldE_grows {β : Type} (f : ByteArray → β → Except String ByteArray)
     (hf : ∀ b y z, f b y = .ok z → b.size ≤ z.size) :
     ∀ (l : List β) b z, foldE f b l = .ok z → b.size ≤ z.size := by

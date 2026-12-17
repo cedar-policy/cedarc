@@ -248,17 +248,7 @@ fn kid_accessors() {
     let set = kid(0, &c);
     let elems = elems_e(&set);
     assert_eq!(elems.len(), 2);
-    assert!(expr_eq(&head_e(&elems), &lit_uid("Action", "v")));
-    let fields = fields_e(&elems[1]);
-    assert_eq!(fields.len(), 1);
-    assert!(expr_eq(&head_re(&fields), &lit_uid("Action", "v")));
     assert_eq!(elems_e(&kid(1, &c)).len(), 0);
-    assert!(expr_eq(&head_e(&Vec::new()), &Expr::Lit(Prim::Bool(false))));
-    assert!(expr_eq(
-        &head_re(&Vec::new()),
-        &Expr::Lit(Prim::Bool(false))
-    ));
-    assert_eq!(fields_e(&set).len(), 0);
     let call = Expr::Call(
         ExtFun::Ip,
         vec![Expr::Lit(Prim::Str(Rc::new(s("1.2.3.4"))))],

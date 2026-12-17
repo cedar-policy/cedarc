@@ -186,11 +186,6 @@ pub fn mflat_into(m: &MTypedExpr, acc: Vec<MTypedExpr>) -> Vec<MTypedExpr> {
     }
 }
 
-/// `mflat` (`DecisionPath.lean:142`).
-pub fn mflat(m: &MTypedExpr) -> Vec<MTypedExpr> {
-    mflat_into(m, Vec::new())
-}
-
 /// `p :: a :: r :: mflat c`.
 pub fn conj4(p: &MTypedExpr, a: &MTypedExpr, r: &MTypedExpr, c: &MTypedExpr) -> Vec<MTypedExpr> {
     let mut acc = Vec::new();

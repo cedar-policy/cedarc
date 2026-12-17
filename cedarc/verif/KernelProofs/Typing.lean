@@ -36,8 +36,8 @@ only for more than one environment; with at most one environment `type_all_in_c`
 relate the walk over an arbitrary list of environments (`typeAllIn`, `mergedIn`), which the
 retyping and template paths use.
 
-`type_in_rel` is `Merged.typeIn` (`spec/CedarcSpec/Exec/MergedTyping.lean:614`); `is_tt_rel`,
-`is_ff_rel` and `is_bool_rel` are `isTT`, `isFF` and `isBool`.
+`type_in_rel` is `Merged.typeIn` (`spec/CedarcSpec/Exec/MergedTyping.lean:614`); `is_ff_rel`
+and `is_bool_rel` are `isFF` and `isBool`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -573,7 +573,7 @@ theorem type_all_in_c_rel {p : cedarc_kernel.types.Policy} {p' : Policy} (hp : R
     rw [eq]
     refine ⟨em, ?_⟩
     have ev := range_idx_rel hv
-    rw [vec_len_val, hn] at ev
+    rw [len_val, hn] at ev
     have hl := er.length_eq
     have hlL := typeAllIn_len p' E
     unfold RRootRes
@@ -608,7 +608,7 @@ theorem type_all_in_c_rel {p : cedarc_kernel.types.Policy} {p' : Policy} (hp : R
     obtain ⟨⟨m, rs⟩, hw, h8⟩ := bind_eq_ok h7
     obtain ⟨v2, hv2, h9⟩ := bind_eq_ok h8
     simp only [Result.ok.injEq] at h9; subst h9
-    have hnv : (alloc.vec.Vec.len envs).val = E.length := by rw [vec_len_val, hn]
+    have hnv : (alloc.vec.Vec.len envs).val = E.length := by rw [len_val, hn]
     have ev := range_idx_rel hv
     rw [hnv] at ev
     have ev1 := raw_ins_rel hv1 p'.toExpr
@@ -878,15 +878,6 @@ theorem type_in_rel {env : cedarc_kernel.types.Env} {env' : TypeEnv} (he : REnv 
   have hw' := atype_all_rel hx hs hw
   rw [typeIn_eq]
   exact root_type_rel hw'.2 h6
-
-theorem is_tt_rel {t : Option cedarc_kernel.types.CedarType} {t' : Option CedarType} (ht : ROptTy t t')
-    {b} (h : cedarc_kernel.typing.is_tt t = ok b) : b = isTT t' := by
-  unfold cedarc_kernel.typing.is_tt at h
-  rcases t with _ | a <;> rcases t' with _ | a' <;> simp only [ROptTy] at ht
-  · simp only [Result.ok.injEq] at h; subst h; rfl
-  · cases a <;> cases a' <;> simp only [RTy] at ht <;>
-      try (simp only [Result.ok.injEq] at h; subst h; rfl)
-    rename_i bk _; subst ht; cases bk <;> simp only [Result.ok.injEq] at h <;> subst h <;> rfl
 
 theorem is_ff_rel {t : Option cedarc_kernel.types.CedarType} {t' : Option CedarType} (ht : ROptTy t t')
     {b} (h : cedarc_kernel.typing.is_ff t = ok b) : b = isFF t' := by

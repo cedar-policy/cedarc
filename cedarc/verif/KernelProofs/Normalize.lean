@@ -39,11 +39,6 @@ namespace KernelProofs
 
 open Cedarc
 
-theorem usize_val_1 : (1#usize : Usize).val = 1 := rfl
-theorem usize_val_2 : (2#usize : Usize).val = 2 := rfl
-theorem usize_val_3 : (3#usize : Usize).val = 3 := rfl
-theorem usize_val_4 : (4#usize : Usize).val = 4 := rfl
-
 /-! ### `costE` -/
 
 theorem cost_e_rel_n : ∀ (n : Nat) (x : cedarc_kernel.types.Expr), esz x < n → ∀ {x' : Expr},
@@ -195,32 +190,32 @@ theorem cost_e_rel_n : ∀ (n : Nat) (x : cedarc_kernel.types.Expr), esz x < n �
       cases r1 with
       | Ok k1 =>
         rw [h1 _ _ _ (by omega) hx.2.2 h4, h2 _ _ _ _ _ (by omega) (by omega) hx.1 hx.2.1 hr1]
-        simp only [Normalize.costE, usize_val_1]
+        simp only [Normalize.costE, one_val]
       | Err _ => simp at h4
     | And a b =>
       cases x' <;> simp only [RExpr] at hx
       try simp only [deref_bind] at h
       simp only [esz] at hn
       rw [h2 _ _ _ _ _ (by omega) (by omega) hx.1 hx.2 h]
-      simp only [Normalize.costE, usize_val_1]
+      simp only [Normalize.costE, one_val]
     | Or a b =>
       cases x' <;> simp only [RExpr] at hx
       try simp only [deref_bind] at h
       simp only [esz] at hn
       rw [h2 _ _ _ _ _ (by omega) (by omega) hx.1 hx.2 h]
-      simp only [Normalize.costE, usize_val_1]
+      simp only [Normalize.costE, one_val]
     | BinaryApp o a b =>
       cases x' <;> simp only [RExpr] at hx
       try simp only [deref_bind] at h
       simp only [esz] at hn
       rw [h2 _ _ _ _ _ (by omega) (by omega) hx.2.1 hx.2.2 h]
-      simp only [Normalize.costE, usize_val_1]
+      simp only [Normalize.costE, one_val]
     | UnaryApp o a =>
       cases x' <;> simp only [RExpr] at hx
       try simp only [deref_bind] at h
       simp only [esz] at hn
       rw [h1 _ _ _ (by omega) hx.2 h]
-      simp only [Normalize.costE, usize_val_1]
+      simp only [Normalize.costE, one_val]
     | GetAttr a s =>
       cases x' <;> simp only [RExpr] at hx
       try simp only [deref_bind] at h
@@ -231,13 +226,13 @@ theorem cost_e_rel_n : ∀ (n : Nat) (x : cedarc_kernel.types.Expr), esz x < n �
       try simp only [deref_bind] at h
       simp only [esz] at hn
       rw [h1 _ _ _ (by omega) hx.1 h]
-      simp only [Normalize.costE, usize_val_2]; omega
+      simp only [Normalize.costE, two_val]; omega
     | ExtHasAttr a s l =>
       cases x' <;> simp only [RExpr] at hx
       try simp only [deref_bind] at h
       simp only [esz] at hn
       rw [h1 _ _ _ (by omega) hx.1 h]
-      simp only [Normalize.costE, usize_val_2]; omega
+      simp only [Normalize.costE, two_val]; omega
     | Set xs =>
       cases x' <;> simp only [RExpr] at hx
       simp only [esz] at hn
@@ -246,7 +241,7 @@ theorem cost_e_rel_n : ∀ (n : Nat) (x : cedarc_kernel.types.Expr), esz x < n �
       | Ok k1 =>
         rcases add_nat_ok h4 with ⟨m, hm, hmv⟩ | hm
         · simp only [core.result.Result.Ok.injEq] at hm; subst hm
-          rw [hmv, hlist _ _ (by omega) hx hr1]; simp only [Normalize.costE, usize_val_1]
+          rw [hmv, hlist _ _ (by omega) hx hr1]; simp only [Normalize.costE, one_val]
         · cases hm
       | Err _ => simp at h4
     | Call f xs =>
@@ -257,7 +252,7 @@ theorem cost_e_rel_n : ∀ (n : Nat) (x : cedarc_kernel.types.Expr), esz x < n �
       | Ok k1 =>
         rcases add_nat_ok h4 with ⟨m, hm, hmv⟩ | hm
         · simp only [core.result.Result.Ok.injEq] at hm; subst hm
-          rw [hmv, hlist _ _ (by omega) hx.2 hr1]; simp only [Normalize.costE, usize_val_1]
+          rw [hmv, hlist _ _ (by omega) hx.2 hr1]; simp only [Normalize.costE, one_val]
         · cases hm
       | Err _ => simp at h4
     | Record axs =>
@@ -268,7 +263,7 @@ theorem cost_e_rel_n : ∀ (n : Nat) (x : cedarc_kernel.types.Expr), esz x < n �
       | Ok k1 =>
         rcases add_nat_ok h4 with ⟨m, hm, hmv⟩ | hm
         · simp only [core.result.Result.Ok.injEq] at hm; subst hm
-          rw [hmv, hrec _ _ (by omega) hx hr1]; simp only [Normalize.costE, usize_val_1]
+          rw [hmv, hrec _ _ (by omega) hx hr1]; simp only [Normalize.costE, one_val]
         · cases hm
       | Err _ => simp at h4
 
@@ -621,8 +616,6 @@ theorem spine_list_rel : ∀ (n : Nat) (b : cedarc_kernel.types.Expr), esz b < n
 theorem spine_list_rel' {b : cedarc_kernel.types.Expr} {b' : Expr} (hb : RExpr b b') {v}
     (h : spine_list b = ok v) : List.Forall₂ RExpr v.val (spineL b') :=
   spine_list_rel (esz b + 1) b (by omega) hb h
-
-theorem spineL_ne_nil (b : Expr) : spineL b ≠ [] := by simp [spineL]
 
 theorem fold_and_loop_rel {l : alloc.vec.Vec cedarc_kernel.types.Expr} {L : List Expr}
     (hl : List.Forall₂ RExpr l.val L) (hi : Usize) (hhi : hi.val ≤ L.length) :

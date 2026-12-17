@@ -326,39 +326,11 @@ pub fn canon_tbl(lits: &Vec<Lit>, tbl: &Vec<(usize, usize)>) -> Vec<(usize, usiz
     }
 }
 
-/// `headLen` (`Assemble.lean:134`).
-pub fn head_len(c: &Code) -> usize {
-    match c {
-        Code::UidIn(..) => 1,
-        _ => 0,
-    }
-}
-
 /// `headVar e == some v` (`Assemble.lean:140`).
 pub fn head_var_is(e: &Code, v: &Var) -> bool {
     match e {
         Code::UidIn(w, _, _, _) => var_eq(w, v),
         _ => false,
-    }
-}
-
-/// `withHead` (`Assemble.lean:147`).
-pub fn with_head(
-    lits: &Vec<Lit>,
-    c: &Code,
-    tbl: &Vec<(usize, usize)>,
-    d: usize,
-    body: Vec<Instr>,
-) -> Vec<Instr> {
-    match c {
-        Code::UidIn(v, _, _, _) => {
-            let out = push_instr(
-                Vec::new(),
-                Instr::JmpAct(clone_var(v), canon_tbl(lits, tbl), d),
-            );
-            push_instrs(out, body)
-        }
-        _ => body,
     }
 }
 
@@ -665,11 +637,6 @@ pub fn asm_x_acc(lits: Vec<Lit>, off: usize, c: &Code, out: Vec<Instr>) -> Resul
         },
         Err(r) => Err(r),
     }
-}
-
-/// `asmX` (`Assemble.lean:157`).
-pub fn asm_x(lits: Vec<Lit>, b: usize, c: &Code) -> Result<Asm, CompileErr> {
-    asm_x_acc(lits, b, c, Vec::new())
 }
 
 /// `asm` (`Assemble.lean:217`).

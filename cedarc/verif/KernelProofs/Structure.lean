@@ -147,6 +147,7 @@ theorem handled_res_rel (k : Usize)
     {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr} (hm : RMExpr m m') {c}
     (h : cedarc_kernel.structure.handled_res k m = ok c) : RCode c (handledRes k.val m') := by
   unfold cedarc_kernel.structure.handled_res at h
+  simp only [rc_new_bind] at h
   obtain ⟨m1, hm1, h2⟩ := bind_eq_ok h
   simp only [Result.ok.injEq] at h2; subst h2
   rw [clone_mexpr_ok _ _ hm1]
@@ -157,6 +158,7 @@ theorem handled_stop_rel (allow : Bool)
     (h : cedarc_kernel.structure.handled_stop allow m = ok c) :
     RCode c (DecisionPath.handledStop allow m') := by
   unfold cedarc_kernel.structure.handled_stop at h
+  simp only [rc_new_bind] at h
   obtain ⟨m1, hm1, h2⟩ := bind_eq_ok h
   obtain ⟨s, hs, h3⟩ := bind_eq_ok h2
   simp only [Result.ok.injEq] at h3; subst h3
@@ -207,6 +209,7 @@ theorem peel_rel_n (t : cedarc_kernel.structure.Tail) : ∀ (n : Nat) (m : cedar
       rw [safe_anns_rel hml hb1] at h2
       split at h2
       · rename_i hS; rw [if_pos hS]
+        simp only [rc_new_bind] at h2
         obtain ⟨m1, hm1, h4⟩ := bind_eq_ok h2
         obtain ⟨c1, hc1, h5⟩ := bind_eq_ok h4
         simp only [Result.ok.injEq] at h5; subst h5
@@ -224,22 +227,18 @@ theorem peel_rel (t : cedarc_kernel.structure.Tail)
 /-! ### Blocks of the full program -/
 
 theorem expr_set_res_rel {it : cedarc_kernel.tree.Item} {it' : Item} (hi : RItem it it')
-    {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr} (hm : RMExpr m m') {c}
-    (h : (do
-      let m1 ← cedarc_kernel.restrict.clone_mexpr m
-      ok (cedarc_kernel.ir.Code.Seq (.Expr m1) (.SetRes it.pos))) = ok c) :
+    {m : alloc.rc.Rc cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr} (hm : RMExpr m m') {c}
+    (h : ok (cedarc_kernel.ir.Code.Seq (.Expr m) (.SetRes it.pos)) = ok c) :
     RCode c (.seq (.expr m') (.setRes it'.1)) := by
-  obtain ⟨m1, hm1, h2⟩ := bind_eq_ok h
-  simp only [Result.ok.injEq] at h2; subst h2
-  rw [clone_mexpr_ok _ _ hm1]
+  simp only [Result.ok.injEq] at h; subst h
   exact ⟨hm, hi.1⟩
 
 /-- `block` refines `Pass.block`. -/
 theorem block_rel (decided : Bool) {it : cedarc_kernel.tree.Item} {it' : Item} (hi : RItem it it')
-    {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr} (hm : RMExpr m m') {c}
+    {m : alloc.rc.Rc cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr} (hm : RMExpr m m') {c}
     (h : cedarc_kernel.structure.block decided it m = ok c) : RCode c (Pass.block decided it' m') := by
   unfold cedarc_kernel.structure.block at h
-  simp only [deref_bind] at h
+  simp only [deref_bind, rc_clone_bind] at h
   unfold Pass.block
   obtain ⟨b, hb, h1⟩ := bind_eq_ok h
   rw [needs_handler_rel decided hi.2.1 hb] at h1
@@ -258,7 +257,6 @@ theorem block_rel (decided : Bool) {it : cedarc_kernel.tree.Item} {it' : Item} (
 theorem full_block_rel {it : cedarc_kernel.tree.Item} {it' : Item} (hi : RItem it it') {c}
     (h : cedarc_kernel.structure.full_block it = ok c) : RCode c (fullBlock it') := by
   unfold cedarc_kernel.structure.full_block at h
-  simp only [deref_bind] at h
   exact block_rel false hi hi.2.2 h
 
 theorem class_keep_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv}
@@ -329,6 +327,7 @@ theorem class_block_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : 
   split at h1
   · rename_i hA; rw [if_pos hA]
     obtain ⟨m, hm, h2⟩ := bind_eq_ok h1
+    simp only [rc_new_bind] at h2
     exact block_rel true hi (class_typing_rel he hu hi.2.2 hm) h2
   · rename_i hA; rw [if_neg hA]; exact full_block_rel hi h1
 
@@ -368,14 +367,6 @@ theorem anns_all_rel {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExp
     (fun j hj hj' b hb => hf _ _ b (by have e := hx.get hj hj'; simpa using e) hb)
     (Lp xs) (hL xs) h1
 
-/-- `dropped` refines `DecisionPath.dropped`. -/
-theorem dropped_rel {it : cedarc_kernel.tree.Item} {it' : Item} (hi : RItem it it') {b}
-    (h : cedarc_kernel.structure.dropped it = ok b) : b = DecisionPath.dropped it' := by
-  unfold cedarc_kernel.structure.dropped at h
-  simp only [deref_bind] at h
-  exact anns_all_rel hi.2.2 _ _ (fun _ _ _ ha hb => ann_ff_rel ha hb) _
-    (fun xs i => by rw [cedarc_kernel.structure.dropped_loop.eq_1]) h
-
 /-- `stops` refines `DecisionPath.stops`. -/
 theorem stops_rel {it : cedarc_kernel.tree.Item} {it' : Item} (hi : RItem it it') {b}
     (h : cedarc_kernel.structure.stops it = ok b) : b = DecisionPath.stops it' := by
@@ -404,7 +395,7 @@ theorem allow_of_rel {it : cedarc_kernel.tree.Item} {it' : Item} (hi : RItem it 
 theorem decision_block_rel {it : cedarc_kernel.tree.Item} {it' : Item} (hi : RItem it it') {c}
     (h : cedarc_kernel.structure.decision_block it = ok c) : RCode c (DecisionPath.block it') := by
   unfold cedarc_kernel.structure.decision_block at h
-  simp only [deref_bind] at h
+  simp only [deref_bind, rc_clone_bind] at h
   unfold DecisionPath.block
   obtain ⟨b, hb, h1⟩ := bind_eq_ok h
   rw [stops_rel hi hb] at h1
@@ -418,11 +409,10 @@ theorem decision_block_rel {it : cedarc_kernel.tree.Item} {it' : Item} (hi : RIt
     rw [safe_item_rel hi hb1] at h2
     split at h2
     · rename_i hS; rw [if_pos hS]
-      obtain ⟨m, hm, h4⟩ := bind_eq_ok h2
-      obtain ⟨b2, hb2, h5⟩ := bind_eq_ok h4
+      obtain ⟨b2, hb2, h5⟩ := bind_eq_ok h2
       obtain ⟨c1, hc1, h6⟩ := bind_eq_ok h5
       simp only [Result.ok.injEq] at h6; subst h6
-      rw [clone_mexpr_ok _ _ hm, allow_of_rel hi hb2] at *
+      rw [allow_of_rel hi hb2] at hc1
       exact ⟨hi.2.2, stop_rel _ hc1, trivial⟩
     · rename_i hS; rw [if_neg hS]
       obtain ⟨b2, hb2, h3⟩ := bind_eq_ok h2

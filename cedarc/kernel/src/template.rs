@@ -176,15 +176,6 @@ pub fn is_ok_entities(r: Result<(), Name>) -> bool {
     }
 }
 
-/// `templateInfo` (`Template.lean:139`).
-pub fn template_info(t: &Template, schema: &Schema) -> TemplateInfo {
-    let p = trueified(&Vec::new(), t);
-    TemplateInfo {
-        entities_ok: is_ok_entities(check_entities(schema, &policy_to_expr(&p))),
-        fail_envs: fail_envs(t, schema),
-    }
-}
-
 /// `info.failEnvs.all (slotFF · t σ)` (`Template.lean:147`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn all_slot_ff(envs: &Vec<Env>, t: &Template, senv: &Vec<(Vec<u8>, Uid)>) -> bool {
@@ -210,11 +201,6 @@ pub fn link_valid_with(
     schema: &Schema,
 ) -> bool {
     info.entities_ok && slots_valid(t, senv, schema) && all_slot_ff(&info.fail_envs, t, senv)
-}
-
-/// `linkValid` (`Template.lean:150`).
-pub fn link_valid(t: &Template, senv: &Vec<(Vec<u8>, Uid)>, schema: &Schema) -> bool {
-    link_valid_with(&template_info(t, schema), t, senv, schema)
 }
 
 /// `String.length` of a UTF-8 string: the number of bytes that do not continue a code
@@ -489,11 +475,6 @@ pub fn has_valid_link_with(info: &TemplateInfo, t: &Template, schema: &Schema) -
         )
 }
 
-/// `hasValidLink` (`Template.lean:189`).
-pub fn has_valid_link(t: &Template, schema: &Schema) -> bool {
-    has_valid_link_with(&template_info(t, schema), t, schema)
-}
-
 /// `slotIds` (`Template.lean:195`).
 pub fn slot_ids(t: &Template) -> Vec<Vec<u8>> {
     let mut out = Vec::new();
@@ -606,40 +587,4 @@ pub fn link_types_with(info: &TemplateInfo, t: &Template, schema: &Schema) -> Ve
         i += 1;
     }
     out
-}
-
-/// `linkTypes` (`Template.lean:218`).
-pub fn link_types(t: &Template, schema: &Schema) -> Vec<Vec<Name>> {
-    link_types_with(&template_info(t, schema), t, schema)
-}
-
-/// `tys.contains ts`.
-#[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn names_list_contains(tys: &Vec<Vec<Name>>, ts: &Vec<Name>) -> bool {
-    let mut i = 0;
-    #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant i <= tys.len(),
-        decreases tys.len() - i
-    ))]
-    while i < tys.len() {
-        if names_eq(&tys[i], ts) {
-            return true;
-        }
-        i += 1;
-    }
-    false
-}
-
-/// `linkTypeCheck` (`Template.lean:223`).
-pub fn link_type_check(
-    tys: &Vec<Vec<Name>>,
-    t: &Template,
-    senv: &Vec<(Vec<u8>, Uid)>,
-    schema: &Schema,
-) -> bool {
-    slots_valid(t, senv, schema)
-        && match slot_types(t, senv) {
-            Some(ts) => names_list_contains(tys, &ts),
-            None => false,
-        }
 }

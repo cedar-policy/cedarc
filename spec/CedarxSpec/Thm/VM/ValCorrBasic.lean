@@ -891,20 +891,6 @@ public theorem eraseP_corr {a : Arena} {v : Value} {a' : Arena} {r : Ref}
     Extends a a' ∧ VCorr a' (InstrSem.erase v) r :=
   ⟨eraseP_extends a v he, eraseP_corr_aux v a a' r hn he hb⟩
 
-public theorem eraseListP_corr {a : Arena} {vs : List Value} {a' : Arena} {refs : List Ref}
-    (hn : EraseNodupList vs) (he : eraseListP a vs = some (a', refs))
-    (hb : a'.data.size < UInt32.size) :
-    Extends a a' ∧ ListRel (VCorr a') (InstrSem.eraseList vs) refs :=
-  ⟨eraseListP_extends a vs he, eraseListP_corr_aux vs a a' refs hn he hb⟩
-
-public theorem eraseFieldsP_corr {a : Arena} {kvs : List (Attr × Value)} {a' : Arena}
-    {fs : List (Ref × Ref)}
-    (hn : EraseNodupFields kvs) (he : eraseFieldsP a kvs = some (a', fs))
-    (hb : a'.data.size < UInt32.size) :
-    Extends a a' ∧
-    ListRel (fun kv f => StrAt a' f.1 kv.1 ∧ VCorr a' kv.2 f.2) (InstrSem.eraseFields kvs) fs :=
-  ⟨eraseFieldsP_extends a kvs he, eraseFieldsP_corr_aux kvs a a' fs hn he hb⟩
-
 /-! ### Functional uniqueness of `VCorr`
 
 `VCorr a v r` determines `v` among canonical values: scalars are determined by

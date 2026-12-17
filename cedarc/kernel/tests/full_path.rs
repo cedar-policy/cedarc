@@ -161,9 +161,6 @@ fn sample() -> Vec<(Policy, MTypedExpr)> {
 fn classes_and_live_items() {
     let envs = envs4();
     let its = items(sample());
-    let cs = action_classes(&envs, &its);
-    let shown: Vec<Vec<String>> = cs.iter().map(|us| us.iter().map(eid).collect()).collect();
-    assert_eq!(shown, vec![vec!["a"], vec!["b"], vec!["c", "d"]]);
     let live: Vec<usize> = live_in(&envs, None, &vec![uid("Action", "b")], &its)
         .iter()
         .map(|it| it.pos)

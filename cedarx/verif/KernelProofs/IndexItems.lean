@@ -145,25 +145,6 @@ theorem item_cmp_eq_one {ks : build_index.Keys} (h : KeysOK ks) {a b : Std.U32}
   · exact kview_inj (h.ib_8 ha)
   · intro e; rw [e]
 
-theorem item_cmp_eq_zero {ks : build_index.Keys} (h : KeysOK ks) {a b : Std.U32}
-    (ha : a.val < ni ks) (hb : b.val < ni ks) {r : Std.U8}
-    (hr : build_index.item_cmp ks a b = ok r) :
-    r.val = 0 ↔ kview (ib ks.buf ks.off a.val) < kview (ib ks.buf ks.off b.val) := by
-  rw [ok_of_spec (item_cmp_spec h a b ha hb) hr, cmpN_eq_zero]
-
-theorem item_cmp_eq_two {ks : build_index.Keys} (h : KeysOK ks) {a b : Std.U32}
-    (ha : a.val < ni ks) (hb : b.val < ni ks) {r : Std.U8}
-    (hr : build_index.item_cmp ks a b = ok r) :
-    r.val = 2 ↔ kview (ib ks.buf ks.off b.val) < kview (ib ks.buf ks.off a.val) := by
-  rw [ok_of_spec (item_cmp_spec h a b ha hb) hr, cmpN_eq_two]
-
-/-- `item_cmp ks a b` is `ok` with a value below 3 on items of a `KeysOK` set. -/
-theorem item_cmp_lt {ks : build_index.Keys} (h : KeysOK ks) {a b : Std.U32}
-    (ha : a.val < ni ks) (hb : b.val < ni ks) :
-    ∃ r, build_index.item_cmp ks a b = ok r ∧ r.val < 3 := by
-  obtain ⟨r, e, p⟩ := of_spec (item_cmp_spec h a b ha hb)
-  exact ⟨r, e, by rw [p]; exact cmpN_lt _ _⟩
-
 /-- On the items of a `KeysOK` set, "not greater" by `item_cmp` is a total, transitive relation, and
     equality by `item_cmp` is an equivalence: the key order is a total preorder on items whose
     equivalence classes are the items with equal key bytes. -/

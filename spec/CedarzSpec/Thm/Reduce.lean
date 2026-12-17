@@ -727,67 +727,6 @@ public theorem wf_mkAnds : ∀ {ts : List Term}, (∀ t ∈ ts, WF σ es t) → 
     show WF σ es (mkAnd t (mkAnds (u :: ts)))
     exact wf_mkAnd (h t (by simp)) (wf_mkAnds (fun x hx => h x (by simp [hx])))
 
-theorem wf_conj {n : Nat} {t c : Term} (ht : WF σ es t) (hc : c ∈ conjs n t) : WF σ es c := by
-  rcases mem_conjs hc with h | rfl
-  · exact wf_of_isBool h
-  · exact ht
-
-theorem wf_mkOrLast {ds : List Term} {a b : Term} (ha : WF σ es a) : WF σ es (mkOrLast ds a b) := by
-  unfold mkOrLast
-  split
-  · exact wf_bool _
-  · exact ha
-  · split
-    · exact wf_bool _
-    · simp [WF]
-
-public theorem wf_mkOr1 {a b : Term} (ha : WF σ es a) (hb : WF σ es b) : WF σ es (mkOr1 a b) := by
-  unfold mkOr1
-  split
-  · exact wf_bool _
-  · exact wf_bool _
-  · exact hb
-  · exact ha
-  · simp only
-    split; · exact wf_bool _
-    split; · exact ha
-    split; · exact hb
-    split
-    · rename_i cs h
-      exact wf_mkAnds fun c hc => wf_conj ha (mem_resolve h c hc)
-    · split
-      · unfold mkOrLast
-        split
-        · exact wf_bool _
-        · exact ha
-        · split
-          · exact wf_bool _
-          · simp [WF]
-      · split
-        · exact wf_mkOrLast hb
-        · split
-          · exact wf_mkOrLast hb
-          · split
-            · exact wf_mkOrLast ha
-            · simp [WF]
-
-theorem wf_filterIn {n : Nat} {t : Term} (ht : WF σ es t) (ys : List Term) (k : Bool) :
-    ∀ c ∈ filterIn (conjs n t) ys k, WF σ es c := by
-  intro c hc
-  exact wf_conj ht (List.mem_filter.mp hc).1
-
-public theorem wf_mkOr {a b : Term} (ha : WF σ es a) (hb : WF σ es b) : WF σ es (mkOr a b) := by
-  unfold mkOr
-  split
-  · simp only
-    split
-    · exact wf_mkOr1 ha hb
-    · split
-      · exact wf_mkAnds (wf_filterIn ha _ _)
-      · exact wf_mkAnd (wf_mkOr1 (wf_mkAnds (wf_filterIn ha _ _)) (wf_mkAnds (wf_filterIn hb _ _)))
-          (wf_mkAnds (wf_filterIn ha _ _))
-  · exact wf_mkOr1 ha hb
-
 /-! ### The guard -/
 
 public theorem eval_eqcell (a b : Term) :

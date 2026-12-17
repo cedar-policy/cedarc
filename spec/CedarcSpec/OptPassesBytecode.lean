@@ -22,17 +22,14 @@
   the run increases the program counter (`Thm/Program/Forward.lean`). A peephole step changes
   instructions, and a deletion moves every later instruction, so the jump targets (`jmp`,
   `jmpIfFalse`, `jmpIfTrue`, the table and default of `jmpAct`) and the handler target of
-  `tryBeg` have to be remapped. This file proves what such a step needs, for two cases:
-
-  * `refines_replace`: one instruction replaced in place by another that has the same
-    one-step effect at that position (same length, no target moves);
-  * `Reloc del c c'`: `c'` is `c` with the positions `del` deleted and every target remapped
-    by the number of positions kept below it (`posMap del`, which `Steps.prefixCounts`
-    computes), where each deleted instruction is a no-op of the machine (`NoOp`: it steps to the
-    next position and changes nothing else). `reloc_refines` and `reloc_fwd`: such a `c'` refines
-    `c` and keeps `FwdProg`. `deleteAt_reloc`: `Steps.deleteAt del c` is such a `c'` for every
-    `del` whose positions are no-ops, so a new deleting step only proves that its positions are
-    no-ops.
+  `tryBeg` have to be remapped. This file proves what a deleting step needs:
+  `Reloc del c c'`: `c'` is `c` with the positions `del` deleted and every target remapped
+  by the number of positions kept below it (`posMap del`, which `Steps.prefixCounts`
+  computes), where each deleted instruction is a no-op of the machine (`NoOp`: it steps to the
+  next position and changes nothing else). `reloc_refines` and `reloc_fwd`: such a `c'` refines
+  `c` and keeps `FwdProg`. `deleteAt_reloc`: `Steps.deleteAt del c` is such a `c'` for every
+  `del` whose positions are no-ops, so a new deleting step only proves that its positions are
+  no-ops.
 
   `dropNopJumps` (`Exec/Steps.lean`) is the one deleting step: it deletes every `jmp (pc + 1)`,
   the only instruction of `Instr` that is a no-op in general (`nopAt_noOp`); the assembler emits
@@ -117,16 +114,6 @@ theorem pexec_replace (c : CompiledProg) (p : Nat) (j i : Instr) (hi : c.instrs[
     cases pstep (Env.ofProg c req es) s with
     | halt _ => rfl
     | next s' => exact pexec_replace c p j i hi h req es F s'
-
-/-- Replacing one instruction by another with the same one-step effect keeps the verdicts. -/
-theorem refines_replace (c : CompiledProg) (p : Nat) (j i : Instr) (hi : c.instrs[p]? = some i)
-    (h : ∀ (env : Env) (s : PState), s.pc = p → pstepI env s j = pstepI env s i) :
-    Level4.Sim () c { c with instrs := c.instrs.set! p j } := by
-  intro req es o _ ⟨F, hF, ho⟩
-  refine ⟨F, ?_, ho⟩
-  unfold prun at hF ⊢
-  rw [pexec_replace c p j i hi h req es F]
-  exact hF
 
 /-! ### The relocation of the machine state
 
@@ -582,10 +569,5 @@ theorem assembleProg_nres {nres : Nat} {c : IR.Code} {cp : CompiledProg}
   simp only [IR.assemble] at ha
   obtain ⟨x, -, ha⟩ := Cedarc.Compiler.except_bind_ok_iff.1 ha
   cases ha; rfl
-
-theorem assembleProg_length {nres : Nat} {c : IR.Code} {cp : CompiledProg}
-    (h : assembleProg nres c = .ok cp) : cp.instrs.size ≤ IR.bound c := by
-  obtain ⟨cp₀, ha, rfl⟩ := assembleProg_inv h
-  exact Nat.le_trans (IR.progCode_size cp₀) (IR.assemble_length ha)
 
 end Cedarc.OptPasses

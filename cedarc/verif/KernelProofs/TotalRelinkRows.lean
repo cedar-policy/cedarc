@@ -262,33 +262,6 @@ theorem added_rows_tot {ts : alloc.vec.Vec relink.RawTemplate} {ts' : List RawTe
 @[step] theorem clone_plink_spec (r : bytecode.PLink) : relink.clone_plink r ⦃ _ => True ⦄ := by
   unfold relink.clone_plink; tot
 
-theorem new_rows_loop0_spec (rows : alloc.vec.Vec bytecode.PLink) (rm : alloc.vec.Vec (alloc.vec.Vec Std.U8))
-    (out : alloc.vec.Vec bytecode.PLink) (i : Usize) (ho : out.val.length ≤ i.val)
-    (hile : i.val ≤ rows.val.length) :
-    relink.new_rows_loop0 rows rm out i ⦃ r => r.val.length ≤ rows.val.length ⦄ := by
-  have hmax := vec_len_le rows
-  induction hm : rows.val.length - i.val generalizing out i with
-  | zero =>
-    rw [relink.new_rows_loop0.eq_1]
-    have : ¬ i < alloc.vec.Vec.len rows := by rw [usize_lt_len]; omega
-    simp [this]; omega
-  | succ n ih =>
-    have hi : i.val < rows.val.length := by omega
-    have hi' : i < alloc.vec.Vec.len rows := by rw [usize_lt_len]; exact hi
-    rw [relink.new_rows_loop0.eq_1]
-    simp only [hi', ↓reduceIte, index_ok rows i hi, Std.bind_ok]
-    obtain ⟨b, hb, -⟩ := spec_ok_exists (contains_bytes_spec rm (rows.val[i.val]'hi).id)
-    obtain ⟨i2, hi2, ei2⟩ := add1_ok i (by omega)
-    cases b with
-    | true =>
-      simp only [hb, Std.bind_ok, ↓reduceIte, hi2]
-      exact ih out i2 (by omega) (by omega) (by omega)
-    | false =>
-      obtain ⟨v, hv, -⟩ := spec_ok_exists (clone_plink_spec (rows.val[i.val]'hi))
-      obtain ⟨o1, ho1, eo1⟩ := push_ok out v (by omega)
-      simp only [hb, Std.bind_ok, Bool.false_eq_true, ↓reduceIte, hv, ho1, hi2]
-      exact ih o1 i2 (by rw [eo1]; simp; omega) (by omega) (by omega)
-
 theorem new_rows_loop1_spec (added : alloc.vec.Vec bytecode.PLink) (R : Nat)
     (hsum : R + added.val.length ≤ Usize.max)
     (out : alloc.vec.Vec bytecode.PLink) (j : Usize) (ho : out.val.length ≤ R + j.val) :
@@ -297,14 +270,6 @@ theorem new_rows_loop1_spec (added : alloc.vec.Vec bytecode.PLink) (R : Nat)
   induction hm : added.val.length - j.val generalizing out j with
   | zero => rw [relink.new_rows_loop1.eq_1]; tot
   | succ n ih => rw [relink.new_rows_loop1.eq_1]; tot
-
-theorem new_rows_tot (rows : alloc.vec.Vec bytecode.PLink) (rm : alloc.vec.Vec (alloc.vec.Vec Std.U8))
-    (added : alloc.vec.Vec bytecode.PLink) (hsum : rows.val.length + added.val.length ≤ Usize.max) :
-    ∃ r, relink.new_rows rows rm added = ok r := by
-  unfold relink.new_rows
-  obtain ⟨out, hout, hl⟩ := spec_ok_exists (new_rows_loop0_spec rows rm (alloc.vec.Vec.new _) 0#usize (by simp) (by simp))
-  obtain ⟨r, hr, -⟩ := spec_ok_exists (new_rows_loop1_spec added rows.val.length hsum out 0#usize (by simpa using hl))
-  exact ⟨r, by simp only [hout, Std.bind_ok, hr]⟩
 
 theorem new_rows_loop0_ex (rows : alloc.vec.Vec bytecode.PLink) (rm : alloc.vec.Vec (alloc.vec.Vec Std.U8))
     {rows' : List PLink} (hr : List.Forall₂ RPLink rows.val rows') {R : List String}

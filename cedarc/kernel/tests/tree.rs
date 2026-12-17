@@ -89,7 +89,7 @@ fn positions(l: &Vec<Item>) -> Vec<usize> {
 }
 
 fn leaves(t: &Tree) -> Vec<Vec<usize>> {
-    leaf_items(t).iter().map(positions).collect()
+    leaf_items_into(t, Vec::new()).iter().map(positions).collect()
 }
 
 fn eid(u: &Uid) -> String {
@@ -211,7 +211,7 @@ fn lower() {
         leaves(&t),
         vec![vec![0, 1], vec![2], vec![], vec![4], vec![3]]
     );
-    assert!(leaf_items(&Tree::Halt).is_empty());
+    assert!(leaf_items_into(&Tree::Halt, Vec::new()).is_empty());
 }
 
 #[test]

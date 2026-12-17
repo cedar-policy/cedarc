@@ -484,7 +484,7 @@ theorem expand_loop0_spec {own reps : alloc.vec.Vec Usize} {rs : alloc.vec.Vec c
       have hO : (nats own).getD i.val 0 = c.val := by
         rw [List.getD_eq_getElem _ _ (by rw [nats_len]; exact hi)]; simp [nats, hce]
       have hcl : c.val < rs.val.length := by
-        rw [← hO]; exact h1 _ (getD_mem' _ _ _ (by rw [nats_len]; exact hi))
+        rw [← hO]; exact h1 _ (Cedarc.Proof.Merged.getD_mem _ _ _ (by rw [nats_len]; exact hi))
       refine Or.inl ⟨hi, ?_⟩
       rw [if_pos (by rw [usize_lt_len]; exact hcl)] at ho
       obtain ⟨p, hp, h5⟩ := bind_eq_ok ho
@@ -1255,7 +1255,7 @@ theorem atype_all_c_grouped (hc : RCanon canon canon') (n : Nat)
     rw [g1, g2, g3, g4]
     obtain ⟨b, hb, h1⟩ := bind_eq_ok h
     have eb := mem_below_rel hb
-    rw [vec_len_val, hls] at eb
+    rw [len_val, hls] at eb
     cases b
     · simp only [Bool.false_eq_true, ↓reduceIte] at h1
       obtain ⟨mem2, hm2, h2⟩ := bind_eq_ok h1
@@ -1330,7 +1330,7 @@ theorem atype_all_c_rel_n (hc : RCanon canon canon') :
     · rename_i hle
       obtain ⟨b, hb, h1⟩ := bind_eq_ok h
       have eb := mem_below_rel hb
-      rw [vec_len_val, hls] at eb
+      rw [len_val, hls] at eb
       cases b
       · simp only [Bool.false_eq_true, ↓reduceIte] at h1
         obtain ⟨⟨reps, own⟩, hg, h2⟩ := bind_eq_ok h1

@@ -15,6 +15,7 @@
 -/
 
 import KernelProofs.SchemaCheck
+import CedarcSpec.Thm.Relink.LinkTypes
 
 /-!
 # The kernel's input checks are complete
@@ -46,6 +47,7 @@ open cedarx_kernel
 open Cedarx Cedarx.Packed
 open Cedar.Spec Cedar.Validation Cedar.Data
 open Cedarc.Schema Cedarc.Schema.Thm
+open Cedarc.Proof (u8_cases u8_lt_trans u8_lt_asymm u8_lt_irrefl bytesLe_total bytesLe_trans bytesLe_antisymm)
 
 namespace KernelProofs.SchemaComplete
 
@@ -924,66 +926,11 @@ theorem key_cmp_spec (s : alloc.vec.Vec Std.U8) (ko kl : Std.Usize) (bf : alloc.
 
 /-! ### The order of the actions -/
 
-theorem u8_cases (a b : UInt8) : a < b ∨ b < a ∨ a = b := by
-  rcases Nat.lt_trichotomy a.toNat b.toNat with h | h | h
-  · exact .inl (UInt8.lt_iff_toNat_lt.2 h)
-  · exact .inr (.inr (UInt8.toNat_inj.1 h))
-  · exact .inr (.inl (UInt8.lt_iff_toNat_lt.2 h))
-
-theorem u8_lt_trans' {a b c : UInt8} (h₁ : a < b) (h₂ : b < c) : a < c := by
-  rw [UInt8.lt_iff_toNat_lt] at *; omega
-
-theorem u8_lt_asymm' {a b : UInt8} (h₁ : a < b) (h₂ : b < a) : False := by
-  rw [UInt8.lt_iff_toNat_lt] at *; omega
-
-theorem u8_lt_irrefl' {a : UInt8} (h : a < a) : False := by
-  rw [UInt8.lt_iff_toNat_lt] at *; omega
-
-theorem bytesLe_total' : ∀ (x y : List UInt8), (Wire.bytesLe x y || Wire.bytesLe y x) = true
-  | [], _ => by simp [Wire.bytesLe]
-  | _ :: _, [] => by simp [Wire.bytesLe]
-  | a :: xs, b :: ys => by
-    simp only [Wire.bytesLe]
-    rcases u8_cases a b with h | h | rfl
-    · simp [h]
-    · simp [h]
-    · have := bytesLe_total' xs ys
-      simp only [Bool.or_eq_true] at this
-      rcases this with h | h <;> simp [h]
-
-theorem bytesLe_trans' : ∀ (x y z : List UInt8), Wire.bytesLe x y = true → Wire.bytesLe y z = true →
-    Wire.bytesLe x z = true
-  | [], _, _, _, _ => by simp [Wire.bytesLe]
-  | _ :: _, [], _, h, _ => by simp [Wire.bytesLe] at h
-  | _ :: _, _ :: _, [], _, h => by simp [Wire.bytesLe] at h
-  | a :: xs, b :: ys, c :: zs, h₁, h₂ => by
-    simp only [Wire.bytesLe, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]
-      at h₁ h₂ ⊢
-    rcases h₁ with h₁ | ⟨rfl, h₁⟩ <;> rcases h₂ with h₂ | ⟨rfl, h₂⟩
-    · exact .inl (u8_lt_trans' h₁ h₂)
-    · exact .inl h₁
-    · exact .inl h₂
-    · exact .inr ⟨rfl, bytesLe_trans' xs ys zs h₁ h₂⟩
-
-theorem bytesLe_antisymm' : ∀ (x y : List UInt8), Wire.bytesLe x y = true →
-    Wire.bytesLe y x = true → x = y
-  | [], [], _, _ => rfl
-  | [], _ :: _, _, h => by simp [Wire.bytesLe] at h
-  | _ :: _, [], h, _ => by simp [Wire.bytesLe] at h
-  | a :: xs, b :: ys, h₁, h₂ => by
-    simp only [Wire.bytesLe, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]
-      at h₁ h₂
-    rcases h₁ with h₁ | ⟨rfl, h₁⟩ <;> rcases h₂ with h₂ | ⟨h₂e, h₂⟩
-    · exact (u8_lt_asymm' h₁ h₂).elim
-    · subst h₂e; exact (u8_lt_irrefl' h₁).elim
-    · exact (u8_lt_irrefl' h₂).elim
-    · rw [bytesLe_antisymm' xs ys h₁ h₂]
-
 theorem keyLe_total (a b : List UInt8) : (keyLe a b || keyLe b a) = true := by
   simp only [keyLe, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
   rcases Nat.lt_trichotomy a.length b.length with h | h | h
   · exact .inl (.inl h)
-  · have := bytesLe_total' a b
+  · have := bytesLe_total a b
     simp only [Bool.or_eq_true] at this
     rcases this with h' | h'
     · exact .inl (.inr ⟨h, h'⟩)
@@ -997,7 +944,7 @@ theorem keyLe_trans {a b c : List UInt8} (h₁ : keyLe a b = true) (h₂ : keyLe
   · exact .inl (by omega)
   · exact .inl (by omega)
   · exact .inl (by omega)
-  · exact .inr ⟨by omega, bytesLe_trans' _ _ _ h₁' h₂'⟩
+  · exact .inr ⟨by omega, bytesLe_trans _ _ _ h₁' h₂'⟩
 
 theorem keyLe_antisymm {a b : List UInt8} (h₁ : keyLe a b = true) (h₂ : keyLe b a = true) :
     a = b := by
@@ -1006,7 +953,7 @@ theorem keyLe_antisymm {a b : List UInt8} (h₁ : keyLe a b = true) (h₂ : keyL
   · omega
   · omega
   · omega
-  · exact bytesLe_antisymm' _ _ h₁' h₂'
+  · exact bytesLe_antisymm _ _ h₁' h₂'
 
 theorem uidKey_eq (u : EntityUID) : Cedarc.Schema.uidKey u = ukb u := by
   simp only [Cedarc.Schema.uidKey, pushBytes_toList, pushU32_toList, ukb, uidKeyBytes, utf8,

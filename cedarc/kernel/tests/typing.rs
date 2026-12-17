@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! `type_policies`, `type_in`, `is_tt`, `is_ff`, `is_bool` on a schema with an entity type
+//! `type_policies`, `type_in`, `is_ff`, `is_bool` on a schema with an entity type
 //! `User` and two actions, `edit` (no context attributes) and `view` (context `n: Long`),
 //! both on principals and resources `User`. The environments are `edit` (0) and `view` (1).
 
@@ -194,6 +194,10 @@ fn check_root_codes() {
         check_root(2, 3, &Out::Error),
         Err(Err::TypeError(2, 3))
     ));
+}
+
+fn is_tt(t: &Option<CedarType>) -> bool {
+    matches!(t, Some(CedarType::Bool(BoolType::TT)))
 }
 
 #[test]

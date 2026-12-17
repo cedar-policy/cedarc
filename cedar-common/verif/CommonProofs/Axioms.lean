@@ -222,9 +222,6 @@ import CommonProofs.Complete
 /-- info: 'CommonProofs.ip_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CommonProofs.ip_total
 
-/-- info: 'CommonProofs.ulen_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CommonProofs.ulen_le
-
 /-- info: 'CommonProofs.is_digit_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CommonProofs.is_digit_total
 
@@ -335,9 +332,6 @@ import CommonProofs.Complete
 
 /-- info: 'CommonProofs.to_epoch_day_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CommonProofs.to_epoch_day_total
-
-/-- info: 'CommonProofs.MAX_OFFSET_val' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CommonProofs.MAX_OFFSET_val
 
 /-- info: 'CommonProofs.build_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CommonProofs.build_total

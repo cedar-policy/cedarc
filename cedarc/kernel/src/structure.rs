@@ -29,6 +29,7 @@ use crate::restrict::{clone_mexpr, restrict};
 use crate::tree::Item;
 use crate::types::*;
 use alloc::boxed::Box;
+use alloc::rc::Rc;
 use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
@@ -116,7 +117,7 @@ pub fn peel(t: &Tail, m: &MTypedExpr) -> Code {
             if is_true(ml) {
                 peel(t, mr)
             } else if safe_anns(ml) {
-                Code::Guard(clone_mexpr(ml), Box::new(peel(t, mr)))
+                Code::Guard(Rc::new(clone_mexpr(ml)), Box::new(peel(t, mr)))
             } else {
                 apply_tail(t, m)
             }
@@ -129,7 +130,7 @@ pub fn peel(t: &Tail, m: &MTypedExpr) -> Code {
 pub fn handled_res(k: usize, m: &MTypedExpr) -> Code {
     Code::Handle(
         Box::new(Code::Seq(
-            Box::new(Code::Expr(clone_mexpr(m))),
+            Box::new(Code::Expr(Rc::new(clone_mexpr(m)))),
             Box::new(Code::SetRes(k)),
         )),
         Box::new(Code::SetErr(k)),
@@ -137,12 +138,12 @@ pub fn handled_res(k: usize, m: &MTypedExpr) -> Code {
 }
 
 /// `block` (`Structure.lean:123`).
-pub fn block(decided: bool, it: &Item, m: &MTypedExpr) -> Code {
+pub fn block(decided: bool, it: &Item, m: &Rc<MTypedExpr>) -> Code {
     if needs_handler(decided, &it.policy) && !safe_anns(m) {
         peel(&Tail::Res(it.pos), m)
     } else {
         Code::Seq(
-            Box::new(Code::Expr(clone_mexpr(m))),
+            Box::new(Code::Expr(Rc::clone(m))),
             Box::new(Code::SetRes(it.pos)),
         )
     }
@@ -194,7 +195,7 @@ pub fn all_must_hold(envs: &Vec<Env>, us: &Vec<Uid>, p: &Policy) -> bool {
 /// `classBlock` (`Structure.lean:140`).
 pub fn class_block(envs: &Vec<Env>, us: &Vec<Uid>, it: &Item) -> Code {
     if all_must_hold(envs, us, &it.policy) {
-        block(true, it, &class_typing(envs, us, &it.typing))
+        block(true, it, &Rc::new(class_typing(envs, us, &it.typing)))
     } else {
         full_block(it)
     }
@@ -276,7 +277,7 @@ pub fn stop(allow: bool) -> Code {
 pub fn handled_stop(allow: bool, m: &MTypedExpr) -> Code {
     Code::Handle(
         Box::new(Code::Seq(
-            Box::new(Code::Expr(clone_mexpr(m))),
+            Box::new(Code::Expr(Rc::new(clone_mexpr(m)))),
             Box::new(Code::Cond(Box::new(stop(allow)), Box::new(Code::Skip))),
         )),
         Box::new(Code::Skip),
@@ -289,7 +290,7 @@ pub fn decision_block(it: &Item) -> Code {
         stop(allow_of(it))
     } else if safe_item(it) {
         Code::Seq(
-            Box::new(Code::Expr(clone_mexpr(&it.typing))),
+            Box::new(Code::Expr(Rc::clone(&it.typing))),
             Box::new(Code::Cond(
                 Box::new(stop(allow_of(it))),
                 Box::new(Code::Skip),

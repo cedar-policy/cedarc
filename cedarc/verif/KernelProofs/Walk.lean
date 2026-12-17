@@ -66,15 +66,6 @@ def kidE : Nat → Expr → Expr
   | 1 => kid1E
   | _ => kid2E
 
-theorem kid_rel {k : Std.U8} {n : Nat} (hk : k = 0#u8 ∧ n = 0 ∨ k = 1#u8 ∧ n = 1 ∨ k = 2#u8 ∧ n = 2)
-    {y : cedarc_kernel.types.Expr} {y' : Expr} (hy : RExpr y y') {z} (h : cedarc_kernel.walk.kid k y = ok z) :
-    RExpr z (kidE n y') := by
-  unfold cedarc_kernel.walk.kid at h
-  rcases hk with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-    cases y <;> cases y' <;> simp only [RExpr] at hy <;> (try dsimp only at h) <;> (try simp only [deref_bind] at h) <;>
-    (try simp (config := { decide := true }) only [↓reduceIte] at h) <;>
-    rw [clone_expr_ok _ _ h] <;> simp_all [kidE, kid0E, kid1E, kid2E, RExpr]
-
 theorem kid_ref_rel {k : Std.U8} {n : Nat} (hk : k = 0#u8 ∧ n = 0 ∨ k = 1#u8 ∧ n = 1 ∨ k = 2#u8 ∧ n = 2)
     {y : cedarc_kernel.types.Expr} {y' : Expr} (hy : RExpr y y') {z} (h : cedarc_kernel.walk.kid_ref k y = ok z) :
     RExpr z (kidE n y') := by
@@ -83,6 +74,14 @@ theorem kid_ref_rel {k : Std.U8} {n : Nat} (hk : k = 0#u8 ∧ n = 0 ∨ k = 1#u8
     cases y <;> cases y' <;> simp only [RExpr] at hy <;> (try dsimp only at h) <;> (try simp only [deref_bind] at h) <;>
     (try simp (config := { decide := true }) only [↓reduceIte] at h) <;>
     (try simp only [alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref, Result.ok.injEq] at h) <;> subst h <;> simp_all [kidE, kid0E, kid1E, kid2E, RExpr]
+
+theorem kid_rel {k : Std.U8} {n : Nat} (hk : k = 0#u8 ∧ n = 0 ∨ k = 1#u8 ∧ n = 1 ∨ k = 2#u8 ∧ n = 2)
+    {y : cedarc_kernel.types.Expr} {y' : Expr} (hy : RExpr y y') {z} (h : cedarc_kernel.walk.kid k y = ok z) :
+    RExpr z (kidE n y') := by
+  unfold cedarc_kernel.walk.kid at h
+  obtain ⟨e, he, h⟩ := bind_eq_ok h
+  rw [clone_expr_ok _ _ h]
+  exact kid_ref_rel hk hy he
 
 /-- `downE (kidE k) sts'`. -/
 theorem down_rel {k : Std.U8} {n : Nat} (hk : k = 0#u8 ∧ n = 0 ∨ k = 1#u8 ∧ n = 1 ∨ k = 2#u8 ∧ n = 2)

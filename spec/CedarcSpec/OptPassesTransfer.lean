@@ -26,7 +26,7 @@
   * level 1: the `iff` field of `Faithful` transfers along `ItemsSim .decision`. The other
     fields (`Sane`) are statements about each item, and are given again by the invariant
     `Level1.Inv` of the new items (`sane_of_inv`), so `Faithful` and the leaf theorem
-    `branchTree_ok` transfer as a whole (`faithful_transfer`, `branchTree_ok_of_sim`);
+    `branchTree_ok` transfer as a whole (`faithful_transfer`);
   * level 0 and the full path: the target of a slot (`FullPath.target`), and the facts of
     `codeOf_exec` about an item (`ItemOK`, `ItemSafe`, `hdrop`), for the items of a step.
 
@@ -55,12 +55,6 @@ theorem decides_transfer {α : Type} (O : Ops α) (ps : Policies) (envs : List T
   · intro hd req es _ henv hmem
     rw [← h req (O.sats req es false), ← h req (O.sats req es true)]
     exact hd henv hmem
-
-/-- A step of level 2 keeps `Decides`. -/
-theorem decides_step {α : Type} (O : Ops α) (ps : Policies) (envs : List TypeEnv)
-    (s : Step (Level2 α)) (t : Tree α) (h : Decides O ps envs t) :
-    Decides O ps envs (s.run () t) :=
-  (decides_transfer O ps envs (s.sim () t trivial)).1 h
 
 /-! ### Level 3: `BranchOK` -/
 
@@ -150,21 +144,6 @@ theorem faithful_transfer {ps : Policies} {envs : List TypeEnv} {its its' : List
     (hi : (Level1 .decision).Inv envs its') : Faithful bOps ps envs its' where
   toSane := sane_of_inv hi
   iff henv hmem a := faithful_iff_transfer F h henv hmem a
-
-/-- The leaf over the new items is sound, with the same `ps`. -/
-theorem branchTree_ok_of_sim {ps : Policies} {envs : List TypeEnv} {its its' : List Item}
-    {codeIn : List EntityUID → Item → Code}
-    (F : Faithful bOps ps envs its) (h : ItemsSim .decision envs its its')
-    (hi : (Level1 .decision).Inv envs its') :
-    Sound bOps ps envs codeIn (branchTree bOps.pol bOps.allow bOps.stp envs its') :=
-  branchTree_ok bOps (faithful_transfer F h hi)
-
-/-- A step of level 1 on items of a faithful leaf keeps it faithful. -/
-theorem faithful_step {ps : Policies} {envs : List TypeEnv} {its : List Item}
-    (s : Step (Level1 .decision)) (F : Faithful bOps ps envs its)
-    (hi : (Level1 .decision).Inv envs its) :
-    Faithful bOps ps envs (s.run envs its) :=
-  faithful_transfer F (s.sim envs its hi) (s.inv envs its hi)
 
 /-! ### Level 0 and level 1 under `status`: the full path
 

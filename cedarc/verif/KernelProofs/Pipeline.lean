@@ -25,16 +25,12 @@ import KernelProofs.DecisionPath
 # The pipeline without templates
 
 Refinement of `kernel/src/authorizer.rs` against `CedarcSpec/Exec/Authorizer.lean:94-141`:
-`decision_prog`, `full_prog`, `policy_heads`, `kind_prog`, `compile_typed`,
-`compile_policy_set` and `compile_artifact` against `decisionProg`, `fullProg`,
-`ps.map fun p => (p.id, p.effect)`, the `match kind` of `compileTyped`, `compileTyped`,
-`compilePolicySet` and `compileArtifact`. They compose `type_policies_rel` (`Typing.lean`),
+`decision_prog`, `full_prog`, `policy_heads`, `kind_prog` and `compile_typed` against
+`decisionProg`, `fullProg`, `ps.map fun p => (p.id, p.effect)`, the `match kind` of
+`compileTyped` and `compileTyped`. They compose `type_policies_rel` (`Typing.lean`),
 `full_code_rel_steps` and `decision_code_rel_steps` (`Steps.lean`: the fixed sequences of steps,
 proved against the `Step` lists of `OptPasses.lean`), `environments_rel` (`Validate.lean`),
-`compile_prog_rel` (`Authorizer.lean`) and `encode_policy_set_rel` (`Wire.lean`).
-
-`compile_artifact_rel`: on related policies, schema and metadata, if the Rust
-`compile_artifact` returns bytes, `compileArtifact` returns `.ok` of the same bytes.
+and `compile_prog_rel` (`Authorizer.lean`).
 -/
 
 open Aeneas Aeneas.Std Result
@@ -160,32 +156,6 @@ theorem compile_typed_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' :
       cases kind <;> simp only [absProgKind] at hq ⊢ <;> rw [hq] <;> rfl
     · rfl
 
-/-- `compile_policy_set` is `compilePolicySet` (`Authorizer.lean:133`). -/
-theorem compile_policy_set_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' : List Policy}
-    (hp : List.Forall₂ RPolicy ps.val ps') {s : cedarc_kernel.types.Schema} {s' : Schema}
-    (hs : RSchema s s') (kind : cedarc_kernel.bytecode.Kind) (mode : cedarc_kernel.full_path.Mode)
-    {r} (h : cedarc_kernel.authorizer.compile_policy_set ps s kind mode = ok (.Ok r)) :
-    ∃ q, compilePolicySet ps' s' (absProgKind kind) (absMode mode) = .ok q ∧
-      RPCompiledPolicySet r q := by
-  unfold cedarc_kernel.authorizer.compile_policy_set at h
-  obtain ⟨r0, hr0, h1⟩ := bind_eq_ok h
-  cases r0 with
-  | Err _ => simp at h1
-  | Ok ms =>
-    dsimp only at h1
-    obtain ⟨r1, hr1, h2⟩ := bind_eq_ok h1
-    cases r1 with
-    | Err _ => simp at h2
-    | Ok cps =>
-      have := okOk_inj h2; subst this
-      have et := type_policies_rel hp hs hr0
-      unfold compilePolicySet
-      generalize typePolicies ps' s' = t at et
-      cases t with
-      | error _ => simp [RExc] at et
-      | ok ms' =>
-        exact compile_typed_rel hp et hs kind mode hr1
-
 /-- `compilePolicySet` returns a set without templates. -/
 theorem compilePolicySet_templates {ps : List Policy} {s : Schema} {kind : Kind}
     {mode : FullPath.Mode} {q : PCompiledPolicySet} (h : compilePolicySet ps s kind mode = .ok q) :
@@ -198,31 +168,5 @@ theorem compilePolicySet_templates {ps : List Policy} {s : Schema} {kind : Kind}
     simp only [Bind.bind, Except.bind] at h
     split at h <;> split at h
     all_goals (cases h; try rfl)
-
-/-- `compile_artifact` is `compileArtifact` (`Authorizer.lean:139`): the Rust bytes are the
-    bytes of the Lean artifact. -/
-theorem compile_artifact_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' : List Policy}
-    (hp : List.Forall₂ RPolicy ps.val ps') {s : cedarc_kernel.types.Schema} {s' : Schema}
-    (hs : RSchema s s') (kind : cedarc_kernel.bytecode.Kind)
-    {md : cedarc_kernel.bytecode.Metadata} {md' : Wire.Metadata} (hmd : RMetadata md md')
-    {r : alloc.vec.Vec Std.U8}
-    (h : cedarc_kernel.authorizer.compile_artifact ps s kind md = ok (.Ok r)) :
-    WRel r (compileArtifact ps' s' (absProgKind kind) md') := by
-  unfold cedarc_kernel.authorizer.compile_artifact at h
-  obtain ⟨r0, hr0, h1⟩ := bind_eq_ok h
-  cases r0 with
-  | Err _ => simp at h1
-  | Ok cps =>
-    dsimp only at h1
-    obtain ⟨r1, hr1, h2⟩ := bind_eq_ok h1
-    cases r1 with
-    | Err _ => simp at h2
-    | Ok b =>
-      have := okOk_inj h2; subst this
-      obtain ⟨q, hq, hrel⟩ := compile_policy_set_rel hp hs kind .Dispatch hr0
-      unfold compileArtifact
-      simp only [absMode] at hq
-      rw [hq]
-      exact encode_policy_set_rel hmd hrel (compilePolicySet_templates hq) hr1
 
 end KernelProofs

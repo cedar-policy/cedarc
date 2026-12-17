@@ -748,11 +748,6 @@ theorem formats_ok {s : Slice Std.U8} {o : Option ext.datetime.Fields}
   · rename_i e3; rw [len_eq_iff] at e3
     rw [ite_eq_right (by simpa using e3)]; simp only [Result.ok.injEq] at h3; subst h3; rfl
 
-theorem idiv_ok {ty} {x y z : IScalar ty} (hy : y.val ≠ 0) (hm : y.val ≠ -1) (h : x / y = ok z) :
-    z.val = Int.tdiv x.val y.val := by
-  obtain ⟨w, hw, e⟩ := IScalar.div_spec hy (fun c => hm c.2)
-  rw [h, Result.ok.injEq] at hw; subst hw; exact e
-
 theorem umod_ok {ty} {x y z : UScalar ty} (hy : y.val ≠ 0) (h : x % y = ok z) :
     z.val = x.val % y.val := by
   have := UScalar.rem_spec x hy
@@ -1366,55 +1361,6 @@ theorem dateUtcMsL_sound {l : List Nat} {F : DtF.F} (h : DtF.dateUtcMsL l = some
     · simp [DatetimeComponents.asString, DateComponents.asString, TimePart.asString,
         TimeComponents.asString, Zone.asString, S]; ofnat_tac
     · simp [Fc, ny, nm, nd, nh, ni, ns, nt, Zone.offsetSeconds]
-
-theorem oot_pos {l : List Nat} {i a j : Nat} (h : DtF.oot l i = some (a, j)) :
-    (j = i + 1 ∧ DtF.dg l (i + 1) = none) ∨ j = i + 2 := by
-  unfold DtF.oot at h
-  cases e : DtF.dg l i <;> rw [e] at h
-  · simp at h
-  · cases e2 : DtF.dg l (i + 1) <;> simp [e2] at h
-    · exact Or.inl ⟨h.2.symm, rfl⟩
-    · exact Or.inr h.2.symm
-
-theorem oot_dg {l : List Nat} {i : Nat} {p : Nat × Nat} (h : DtF.oot l i = some p) :
-    DtF.dg l i ≠ none := by
-  unfold DtF.oot at h; intro e; rw [e] at h; simp at h
-
-theorem offAt_pos {l : List Nat} {i : Nat} {neg : Bool} {o : Int} {k : Nat}
-    (h : DtF.offAt l i neg = some (o, k)) : k = i + 4 ∨ k = i + 5 := by
-  unfold DtF.offAt at h
-  cases e1 : DtF.oot l (i + 1) with
-  | none => rw [e1] at h; simp at h
-  | some p =>
-    obtain ⟨hh, j⟩ := p
-    rw [e1] at h
-    simp only at h
-    split at h
-    · simp at h
-    cases e2 : DtF.oot l j with
-    | none => rw [e2] at h; simp at h
-    | some q =>
-      obtain ⟨mm, k'⟩ := q
-      rw [e2] at h
-      simp only at h
-      split at h
-      · simp at h
-      simp only [Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨-, rfl⟩ := h
-      rcases oot_pos e1 with ⟨rfl, hn⟩ | rfl
-      · exact absurd hn (oot_dg e2)
-      · rcases oot_pos e2 with ⟨rfl, -⟩ | rfl
-        · left; omega
-        · right; omega
-
-theorem off_pos {l : List Nat} {i : Nat} {o : Int} {k : Nat} (h : DtF.off l i = some (o, k)) :
-    k = i + 4 ∨ k = i + 5 := by
-  unfold DtF.off at h
-  split at h
-  · exact offAt_pos h
-  split at h
-  · exact offAt_pos h
-  · simp at h
 
 theorem dig_ne {x : Nat} (h : Dn x) (c : Char) (hc : c.toNat < 48 ∨ 57 < c.toNat) :
     ¬ (Char.ofNat x = c) := by

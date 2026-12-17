@@ -32,9 +32,6 @@ def ulen : cedar_common_kernel.ext.datetime.Unit → Nat
   | .Ms => 2
   | _ => 1
 
-theorem ulen_le (u : cedar_common_kernel.ext.datetime.Unit) : ulen u ≤ 2 := by
-  cases u <;> simp [ulen]
-
 @[step]
 theorem is_digit_total (c : Std.U8) :
     cedar_common_kernel.ext.datetime.is_digit c ⦃ r => r = true ↔ 48 ≤ c.val ∧ c.val ≤ 57 ⦄ := by

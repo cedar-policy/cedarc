@@ -294,12 +294,6 @@ theorem ip_exists (v6 : Bool) (pre : Std.U8) (hi lo : Std.U64)
       omega
     · rw [hb]; omega
 
-theorem utf8_lt_string {bs bt : alloc.vec.Vec Std.U8} {s t : String}
-    (hs : bs.val.map toU8 = utf8 s) (ht : bt.val.map toU8 = utf8 t)
-    (h : bs.val.map toU8 < bt.val.map toU8) : s < t := by
-  rw [hs, ht] at h
-  exact utf8_lt_iff.mpr h
-
 theorem VR.record_inv {v : Value} {fs : alloc.vec.Vec (alloc.vec.Vec Std.U8 × pack.PValue)}
     (h : VR v (.Record fs)) : ∃ kvs, v = .record (.mk kvs) := by
   cases h with

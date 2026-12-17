@@ -389,10 +389,6 @@ theorem iadd_ok {ty} {x y z : IScalar ty} (h : x + y = ok z) : z.val = x.val + y
 theorem imul_ok {ty} {x y z : IScalar ty} (h : x * y = ok z) : z.val = x.val * y.val := by
   have := IScalar.mul_equiv x y; simp only [HMul.hMul] at h; rw [h] at this; exact this.2.2.1
 
-theorem bs_getElem (s : Slice Std.U8) (i : Nat) (hi : i < s.val.length) :
-    (bs s)[i]'(by simp [bs]; exact hi) = toU8 s.val[i] := by
-  simp [bs]
-
 theorem is_digit_ok {c : Std.U8} {b : Bool} (h : cedar_common_kernel.ext.datetime.is_digit c = ok b) :
     b = isDigB (toU8 c) := by
   unfold cedar_common_kernel.ext.datetime.is_digit at h
@@ -428,11 +424,6 @@ theorem enc_sufS (u : DU) : enc (sufS u).toList = sufB u := by
 theorem ascii_sufS (u : DU) : ∀ c ∈ (sufS u).toList, c.toNat < 128 := by
   intro c hc
   cases u <;> simp [sufS] at hc <;> rcases hc with rfl | rfl <;> decide
-
-theorem toU8_eq_iff (x : Std.U8) (n : Nat) (hn : n < 256) : toU8 x = n.toUInt8 ↔ x.val = n := by
-  constructor
-  · intro e; have := congrArg UInt8.toNat e; rw [toU8_toNat] at this; simp [Nat.toUInt8] at this; omega
-  · intro e; apply UInt8.toNat_inj.1; rw [toU8_toNat]; simp [Nat.toUInt8]; omega
 
 theorem ends_with_unit_ok {s : Slice Std.U8} {u : DU} {b : Bool}
     (h : cedar_common_kernel.ext.datetime.ends_with_unit s u = ok b) :

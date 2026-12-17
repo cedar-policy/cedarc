@@ -33,7 +33,6 @@ pub use input::{
 };
 
 use cedar_policy::proto::models;
-use cedar_policy::proto::traits::Protobuf;
 use cedar_policy_core::ast;
 use cedarc_kernel::authorizer;
 use cedarc_kernel::bytecode::PCompiledPolicySet;
@@ -52,21 +51,19 @@ use prost::Message;
 use sha2::{Digest, Sha256};
 use std::rc::Rc;
 
-/// The artifact of `ps` for `schema`, as `cedarc compile --policies <ps.pb> --schema <schema>`
-/// writes it for the protobuf encoding of `ps`: typed against `schema`, compiled for `kind`, and
-/// checked with [`check_limits`]. The metadata has the SHA-256 of the protobuf encoding of `ps`
+/// The artifact of `ps` for `schema`: typed against `schema`, compiled for `kind`, and checked
+/// with [`check_limits`]. The caller provides `input_hash`, the SHA-256 (or another 32-byte hash)
+/// of its input, for example [`input_hash`] of the protobuf encoding of `ps`. The metadata has it
 /// as input hash, the id of `schema` as schema id and no payload.
 pub fn compile(
     ps: &cedar_policy::PolicySet,
     schema: &cedar_policy::Schema,
     kind: Kind,
+    input_hash: [u8; 32],
 ) -> Result<Vec<u8>, CompileError> {
     let input = from_ast(ps, schema)?;
-    let pb = ps
-        .encode()
-        .map_err(|e| CompileError::Input(format!("policies: {e}")))?;
     let md = Metadata {
-        hash: input_hash(&pb, None),
+        hash: input_hash.to_vec(),
         schema_id: schema_id(&input.schema),
         payload: Vec::new(),
         sections: Vec::new(),

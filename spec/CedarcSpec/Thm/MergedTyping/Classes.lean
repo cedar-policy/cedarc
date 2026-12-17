@@ -321,7 +321,7 @@ theorem getD_map' {α β : Type} (f : α → β) (l : List α) (k : Nat) (d : α
   rw [getD_lt _ _ _ (by simpa using hk), getD_lt _ _ _ hk]
   simp
 
-theorem getD_mem {α : Type} (l : List α) (k : Nat) (d : α) (hk : k < l.length) :
+public theorem getD_mem {α : Type} (l : List α) (k : Nat) (d : α) (hk : k < l.length) :
     l.getD k d ∈ l := by
   rw [getD_lt _ _ _ hk]; exact List.getElem_mem hk
 
@@ -339,7 +339,7 @@ theorem map_eq_own {α β : Type} (l : List α) (own : List Nat) (T : α → β)
 
 /-! ### First fit -/
 
-theorem ckeyEq_iff (a b : CKey) : ckeyEq a b = true ↔ a = b := by
+public theorem ckeyEq_iff (a b : CKey) : ckeyEq a b = true ↔ a = b := by
   rcases a with _ | ⟨n, c⟩ <;> rcases b with _ | ⟨n', c'⟩ <;> simp [ckeyEq, capsEq]
 
 theorem ckeyEq_refl (a : CKey) : ckeyEq a a = true := (ckeyEq_iff a a).2 rfl
@@ -396,31 +396,6 @@ public theorem groupFirstFit_agree (keys : List CKey) (i : Nat) (hi : i < keys.l
   refine ⟨hj, ?_⟩
   simp only [groupFirstFit_fst]
   rw [getD_lt _ _ _ hj, hjf, hk]
-
-theorem firstOcc_getD (keys : List CKey) (r : Nat) (hr : r < keys.length) :
-    (firstOcc keys).getD r 0 = keys.findIdx (ckeyEq (keys.getD r none)) := by
-  rw [getD_lt _ _ _ (by simp [firstOcc]; exact hr), getD_lt _ _ _ hr]
-  simp [firstOcc]
-
-theorem firstReps_nodup (keys : List CKey) : (firstReps keys).Nodup :=
-  List.Pairwise.sublist List.filter_sublist List.nodup_range
-
-/-- Two representatives with equal keys are the same. -/
-public theorem groupFirstFit_distinct (keys : List CKey) (j j' : Nat)
-    (hj : j < (groupFirstFit keys).1.length) (hj' : j' < (groupFirstFit keys).1.length)
-    (h : keys.getD ((groupFirstFit keys).1.getD j 0) none =
-      keys.getD ((groupFirstFit keys).1.getD j' 0) none) : j = j' := by
-  simp only [groupFirstFit_fst] at hj hj' h
-  have hm := (firstReps_mem keys _).1 (getD_mem _ j 0 hj)
-  have hm' := (firstReps_mem keys _).1 (getD_mem _ j' 0 hj')
-  have e : (firstReps keys).getD j 0 = (firstReps keys).getD j' 0 := by
-    rw [← hm.2, ← hm'.2, firstOcc_getD _ _ hm.1, firstOcc_getD _ _ hm'.1, h]
-  rw [getD_lt _ _ _ hj, getD_lt _ _ _ hj'] at e
-  by_contra hne
-  have hp := List.pairwise_iff_getElem.1 (firstReps_nodup keys)
-  rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
-  · exact hp j j' hj hj' hlt e
-  · exact hp j' j hj' hj hlt e.symm
 
 /-! ### The canonical numbers -/
 

@@ -140,15 +140,6 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.elems_e_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.elems_e_rel
 
-/-- info: 'KernelProofs.fields_e_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.fields_e_rel
-
-/-- info: 'KernelProofs.head_e_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.head_e_rel
-
-/-- info: 'KernelProofs.head_re_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.head_re_rel
-
 /-- info: 'KernelProofs.subty_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.subty_rel
 
@@ -175,9 +166,6 @@ import KernelProofs.TotalCaps
 
 /-- info: 'KernelProofs.type_of_unary_app_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.type_of_unary_app_rel
-
-/-- info: 'KernelProofs.type_of_eq_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.type_of_eq_rel
 
 /-- info: 'KernelProofs.typeOfBinaryApp_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.typeOfBinaryApp_eq
@@ -353,9 +341,6 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.type_in_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.type_in_rel
 
-/-- info: 'KernelProofs.is_tt_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.is_tt_rel
-
 /-- info: 'KernelProofs.is_ff_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.is_ff_rel
 
@@ -364,12 +349,6 @@ import KernelProofs.TotalCaps
 
 /-- info: 'KernelProofs.lit_eq_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.lit_eq_rel
-
-/-- info: 'KernelProofs.clone_instrs_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.clone_instrs_ok
-
-/-- info: 'KernelProofs.clone_lits_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.clone_lits_ok
 
 /-- info: 'KernelProofs.merge_sort_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.merge_sort_rel
@@ -431,8 +410,14 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.shift_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.shift_rel
 
-/-- info: 'KernelProofs.lookup_s_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.lookup_s_rel
+/-- info: 'KernelProofs.expr_ne_of_mctor' depends on axioms: [propext] -/
+#guard_msgs in #print axioms KernelProofs.expr_ne_of_mctor
+
+/-- info: 'KernelProofs.lookup_s_m_loop_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.lookup_s_m_loop_rel
+
+/-- info: 'KernelProofs.lookup_s_m_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.lookup_s_m_rel
 
 /-- info: 'KernelProofs.lookup_m_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.lookup_m_rel
@@ -446,11 +431,32 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.mexpr_eq_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.mexpr_eq_rel
 
-/-- info: 'KernelProofs.occ_m_rel_n' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.occ_m_rel_n
+/-- info: 'KernelProofs.vec_eq_rel_het' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.vec_eq_rel_het
 
-/-- info: 'KernelProofs.occ_m_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.occ_m_rel
+/-- info: 'KernelProofs.expr_mexpr_eq_rel_n' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.expr_mexpr_eq_rel_n
+
+/-- info: 'KernelProofs.expr_mexpr_eq_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.expr_mexpr_eq_rel
+
+/-- info: 'KernelProofs.sat_inc_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.sat_inc_ok
+
+/-- info: 'KernelProofs.occ_ar1' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.occ_ar1
+
+/-- info: 'KernelProofs.occ_ar2' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.occ_ar2
+
+/-- info: 'KernelProofs.occ_ar3' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.occ_ar3
+
+/-- info: 'KernelProofs.occ_c_rel_n' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.occ_c_rel_n
+
+/-- info: 'KernelProofs.occ_ge2_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.occ_ge2_rel
 
 /-- info: 'KernelProofs.left_path_len_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.left_path_len_rel
@@ -461,29 +467,8 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.cands_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.cands_rel
 
-/-- info: 'KernelProofs.cands_e_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.cands_e_rel
-
 /-- info: 'KernelProofs.splits_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.splits_rel
-
-/-- info: 'KernelProofs.compile_at_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.compile_at_rel
-
-/-- info: 'KernelProofs.cond_at_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.cond_at_rel
-
-/-- info: 'KernelProofs.compile_node_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.compile_node_rel
-
-/-- info: 'KernelProofs.bind_then_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.bind_then_rel
-
-/-- info: 'KernelProofs.compile_one_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.compile_one_rel
-
-/-- info: 'KernelProofs.compile_expr_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.compile_expr_rel
 
 /-- info: 'KernelProofs.compile_at_acc_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.compile_at_acc_rel
@@ -502,12 +487,6 @@ import KernelProofs.TotalCaps
 
 /-- info: 'KernelProofs.fold_ctor_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.fold_ctor_rel
-
-/-- info: 'KernelProofs.compile_list_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.compile_list_rel
-
-/-- info: 'KernelProofs.compile_rec_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.compile_rec_rel
 
 /-- info: 'KernelProofs.enc_name_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.enc_name_rel
@@ -536,20 +515,8 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.canon_tbl_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.canon_tbl_rel
 
-/-- info: 'KernelProofs.with_head_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.with_head_rel
-
 /-- info: 'KernelProofs.intern_uids_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.intern_uids_rel
-
-/-- info: 'KernelProofs.asm_x_acc_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.asm_x_acc_rel
-
-/-- info: 'KernelProofs.asm_head_acc_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.asm_head_acc_rel
-
-/-- info: 'KernelProofs.asm_x_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.asm_x_rel
 
 /-- info: 'KernelProofs.asm_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.asm_rel
@@ -650,12 +617,6 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.magic_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.magic_rel
 
-/-- info: 'KernelProofs.encode_policy_set_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.encode_policy_set_rel
-
-/-- info: 'KernelProofs.compile_encode_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.compile_encode_rel
-
 /-- info: 'KernelProofs.clone_mexpr_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.clone_mexpr_ok
 
@@ -717,17 +678,29 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.take_code_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.take_code_ok
 
+/-- info: 'KernelProofs.take_code_in_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.take_code_in_ok
+
 /-- info: 'KernelProofs.seqs_loop_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.seqs_loop_rel
 
 /-- info: 'KernelProofs.seqs_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.seqs_rel
 
+/-- info: 'KernelProofs.dispatch_in_loop_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.dispatch_in_loop_rel
+
 /-- info: 'KernelProofs.dispatch_in_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.dispatch_in_rel
 
+/-- info: 'KernelProofs.uid_chain_loop_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.uid_chain_loop_rel
+
 /-- info: 'KernelProofs.uid_chain_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.uid_chain_rel
+
+/-- info: 'KernelProofs.type_chain_loop_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.type_chain_loop_rel
 
 /-- info: 'KernelProofs.type_chain_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.type_chain_rel
@@ -795,9 +768,6 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.lower_tree_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.lower_tree_rel
 
-/-- info: 'KernelProofs.leaf_items_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.leaf_items_rel
-
 /-- info: 'KernelProofs.item_class_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.item_class_rel
 
@@ -806,9 +776,6 @@ import KernelProofs.TotalCaps
 
 /-- info: 'KernelProofs.split_tree_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.split_tree_rel
-
-/-- info: 'KernelProofs.map_leaves_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.map_leaves_rel
 
 /-- info: 'KernelProofs.schedule_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.schedule_rel
@@ -843,9 +810,6 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.class_block_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.class_block_rel
 
-/-- info: 'KernelProofs.dropped_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.dropped_rel
-
 /-- info: 'KernelProofs.stops_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.stops_rel
 
@@ -870,26 +834,11 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.pays_full_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.pays_full_rel
 
-/-- info: 'KernelProofs.action_classes_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.action_classes_rel
-
 /-- info: 'KernelProofs.full_split_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.full_split_rel
 
-/-- info: 'KernelProofs.class_tree_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.class_tree_rel
-
-/-- info: 'KernelProofs.dispatch_tree_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.dispatch_tree_rel
-
-/-- info: 'KernelProofs.full_tree_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.full_tree_rel
-
 /-- info: 'KernelProofs.full_lower_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.full_lower_rel
-
-/-- info: 'KernelProofs.arrange_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.arrange_rel
 
 /-- info: 'KernelProofs.false_everywhere_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.false_everywhere_rel
@@ -1209,12 +1158,6 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.compile_typed_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.compile_typed_rel
 
-/-- info: 'KernelProofs.compile_policy_set_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.compile_policy_set_rel
-
-/-- info: 'KernelProofs.compile_artifact_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.compile_artifact_rel
-
 /-- info: 'KernelProofs.template_link_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.template_link_rel
 
@@ -1226,9 +1169,6 @@ import KernelProofs.TotalCaps
 
 /-- info: 'KernelProofs.tinput_linked_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.tinput_linked_rel
-
-/-- info: 'KernelProofs.tinput_of_lists_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.tinput_of_lists_rel
 
 /-- info: 'KernelProofs.trueified_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.trueified_rel
@@ -1251,17 +1191,8 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.root_types_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.root_types_rel
 
-/-- info: 'KernelProofs.fail_envs_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.fail_envs_rel
-
-/-- info: 'KernelProofs.template_info_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.template_info_rel
-
 /-- info: 'KernelProofs.link_valid_with_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.link_valid_with_rel
-
-/-- info: 'KernelProofs.link_valid_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.link_valid_rel
 
 /-- info: 'KernelProofs.fresh_eid_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.fresh_eid_rel
@@ -1275,9 +1206,6 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.has_valid_link_with_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.has_valid_link_with_rel
 
-/-- info: 'KernelProofs.has_valid_link_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.has_valid_link_rel
-
 /-- info: 'KernelProofs.slot_types_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.slot_types_rel
 
@@ -1287,17 +1215,8 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.link_types_with_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.link_types_with_rel
 
-/-- info: 'KernelProofs.link_types_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.link_types_rel
-
-/-- info: 'KernelProofs.link_type_check_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.link_type_check_rel
-
 /-- info: 'KernelProofs.live_envs_of_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.live_envs_of_rel
-
-/-- info: 'KernelProofs.envs_live_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.envs_live_rel
 
 /-- info: 'KernelProofs.template_info_live_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.template_info_live_rel
@@ -1308,17 +1227,8 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.template_decision_block_with_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.template_decision_block_with_rel
 
-/-- info: 'KernelProofs.template_block_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.template_block_rel
-
-/-- info: 'KernelProofs.template_decision_block_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.template_decision_block_rel
-
 /-- info: 'KernelProofs.forbids_prog_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.forbids_prog_rel
-
-/-- info: 'KernelProofs.compile_template_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.compile_template_rel
 
 /-- info: 'KernelProofs.compile_template_with_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.compile_template_with_rel
@@ -1328,9 +1238,6 @@ import KernelProofs.TotalCaps
 
 /-- info: 'KernelProofs.link_rows_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.link_rows_rel
-
-/-- info: 'KernelProofs.compile_templates_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.compile_templates_rel
 
 /-- info: 'KernelProofs.compile_templates_with_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.compile_templates_with_rel
@@ -1346,9 +1253,6 @@ import KernelProofs.TotalCaps
 
 /-- info: 'KernelProofs.link_heads_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.link_heads_rel
-
-/-- info: 'KernelProofs.compile_set_t_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.compile_set_t_rel
 
 /-- info: 'KernelProofs.compile_set_t_i_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.compile_set_t_i_rel
@@ -1370,9 +1274,6 @@ import KernelProofs.TotalCaps
 
 /-- info: 'KernelProofs.encode_policy_set_t_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.encode_policy_set_t_rel
-
-/-- info: 'KernelProofs.link_types_section_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.link_types_section_rel
 
 /-- info: 'KernelProofs.link_types_section_with_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.link_types_section_with_rel
@@ -1631,9 +1532,6 @@ import KernelProofs.TotalCaps
 
 /-- info: 'KernelProofs.utf8_at_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.utf8_at_spec
-
-/-- info: 'KernelProofs.validate_utf8_loop_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.validate_utf8_loop_spec
 
 /-- info: 'KernelProofs.u8_tot' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.u8_tot
@@ -1970,9 +1868,6 @@ import KernelProofs.TotalCaps
 
 /-- info: 'KernelProofs.compile_schema_artifact_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.compile_schema_artifact_total
-
-/-- info: 'KernelProofs.shift_bind' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.shift_bind
 
 /-- info: 'KernelProofs.wu32_shift' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.wu32_shift
@@ -2487,9 +2382,6 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.compile_relink_2_tot' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.compile_relink_2_tot
 
-/-- info: 'KernelProofs.mapM_append_ok' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.mapM_append_ok
-
 /-- info: 'KernelProofs.mapM_length_ok' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.mapM_length_ok
 
@@ -2679,14 +2571,8 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.clone_plink_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.clone_plink_spec
 
-/-- info: 'KernelProofs.new_rows_loop0_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.new_rows_loop0_spec
-
 /-- info: 'KernelProofs.new_rows_loop1_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.new_rows_loop1_spec
-
-/-- info: 'KernelProofs.new_rows_tot' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.new_rows_tot
 
 /-- info: 'KernelProofs.relink_digest_rows_loop_tot' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.relink_digest_rows_loop_tot
@@ -2823,8 +2709,6 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.decode_link_types_tot' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.decode_link_types_tot
 
-/-- info: 'KernelProofs.rbytes_of_wrel' depends on axioms: [propext] -/
-#guard_msgs in #print axioms KernelProofs.rbytes_of_wrel
 /-- info: 'KernelProofs.clone_loop_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.clone_loop_total
 
@@ -2963,26 +2847,11 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.clone_error_total' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.clone_error_total
 
-/-- info: 'KernelProofs.clone_opt_u8_total' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.clone_opt_u8_total
-
-/-- info: 'KernelProofs.clone_ip_net_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.clone_ip_net_total
-
-/-- info: 'KernelProofs.clone_lit_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.clone_lit_total
-
-/-- info: 'KernelProofs.clone_lits_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.clone_lits_total
-
 /-- info: 'KernelProofs.clone_jmp_tbl_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.clone_jmp_tbl_total
 
 /-- info: 'KernelProofs.clone_instr_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.clone_instr_total
-
-/-- info: 'KernelProofs.clone_instrs_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.clone_instrs_total
 
 /-- info: 'KernelProofs.push_str_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.push_str_total
@@ -3259,9 +3128,6 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.rd_entry_inst_tot' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.rd_entry_inst_tot
 
-/-- info: 'KernelProofs.rd_uid_inst_tot'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.rd_uid_inst_tot'
-
 /-- info: 'KernelProofs.rd_action_tot' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.rd_action_tot
 
@@ -3305,15 +3171,6 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.escChars_append'' depends on axioms: [propext] -/
 #guard_msgs in #print axioms KernelProofs.escChars_append'
 
-/-- info: 'KernelProofs.escChars_of_not_mem'' depends on axioms: [propext] -/
-#guard_msgs in #print axioms KernelProofs.escChars_of_not_mem'
-
-/-- info: 'KernelProofs.escComp_toList'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.escComp_toList'
-
-/-- info: 'KernelProofs.encComps_toList'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.encComps_toList'
-
 /-- info: 'KernelProofs.go_enc' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.go_enc
 
@@ -3335,9 +3192,6 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.smono_u32' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.smono_u32
 
-/-- info: 'KernelProofs.smono_str' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.smono_str
-
 /-- info: 'KernelProofs.mono_items' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.mono_items
 
@@ -3352,9 +3206,6 @@ import KernelProofs.TotalCaps
 
 /-- info: 'KernelProofs.rdName_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.rdName_run
-
-/-- info: 'KernelProofs.smono_rdName' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.smono_rdName
 
 /-- info: 'KernelProofs.rdUid_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.rdUid_run
@@ -3516,9 +3367,6 @@ import KernelProofs.TotalCaps
 
 /-- info: 'KernelProofs.clone_instr_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.clone_instr_spec
-
-/-- info: 'KernelProofs.clone_bytes_spec_prog' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.clone_bytes_spec_prog
 
 /-- info: 'KernelProofs.resolve_hint_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.resolve_hint_spec
@@ -3831,8 +3679,6 @@ import KernelProofs.TotalCaps
 
 -- The classes of environments (`Classes.lean`), the class walk (`AtypeAllC.lean`) and the
 -- typing pass by classes (`Typing.lean`).
-/-- info: 'KernelProofs.VarSet_union_comm' depends on axioms: [propext] -/
-#guard_msgs in #print axioms KernelProofs.VarSet_union_comm
 
 /-- info: 'KernelProofs.VarSet_union_assoc' depends on axioms: [propext] -/
 #guard_msgs in #print axioms KernelProofs.VarSet_union_assoc
@@ -3870,26 +3716,8 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.fold_loop_abs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.fold_loop_abs
 
-/-- info: 'KernelProofs.foldl_union_varsOf' depends on axioms: [propext] -/
-#guard_msgs in #print axioms KernelProofs.foldl_union_varsOf
-
-/-- info: 'KernelProofs.foldl_union_varsOfRec' depends on axioms: [propext] -/
-#guard_msgs in #print axioms KernelProofs.foldl_union_varsOfRec
-
 /-- info: 'KernelProofs.vs_of_var_abs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.vs_of_var_abs
-
-/-- info: 'KernelProofs.vars_of_list_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.vars_of_list_rel
-
-/-- info: 'KernelProofs.vars_of_rec_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.vars_of_rec_rel
-
-/-- info: 'KernelProofs.vars_of_rel_n' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.vars_of_rel_n
-
-/-- info: 'KernelProofs.vars_of_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.vars_of_rel
 
 /-- info: 'KernelProofs.RVT_vs' depends on axioms: [propext] -/
 #guard_msgs in #print axioms KernelProofs.RVT_vs
@@ -3942,12 +3770,6 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.field_eq_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.field_eq_rel
 
-/-- info: 'KernelProofs.getD_mem'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.getD_mem'
-
-/-- info: 'KernelProofs.vec_len_val' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.vec_len_val
-
 /-- info: 'KernelProofs.intern_loop_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.intern_loop_spec
 
@@ -3986,9 +3808,6 @@ import KernelProofs.TotalCaps
 
 /-- info: 'KernelProofs.ids_agree_val' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.ids_agree_val
-
-/-- info: 'KernelProofs.usize_eq_iff_val' does not depend on any axioms -/
-#guard_msgs in #print axioms KernelProofs.usize_eq_iff_val
 
 /-- info: 'KernelProofs.vs_of_code_abs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.vs_of_code_abs
@@ -4029,14 +3848,8 @@ import KernelProofs.TotalCaps
 /-- info: 'KernelProofs.canon_of_envs_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.canon_of_envs_rel
 
-/-- info: 'KernelProofs.capsEq_iff' depends on axioms: [propext] -/
-#guard_msgs in #print axioms KernelProofs.capsEq_iff
-
 /-- info: 'KernelProofs.caps_eq_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.caps_eq_rel
-
-/-- info: 'KernelProofs.ckeyEq_iff'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KernelProofs.ckeyEq_iff'
 
 /-- info: 'KernelProofs.lf_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.lf_spec
@@ -4109,9 +3922,6 @@ import KernelProofs.TotalCaps
 
 /-- info: 'KernelProofs.ffFold_reps_lt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.ffFold_reps_lt
-
-/-- info: 'KernelProofs.ffFold_succ_len' depends on axioms: [propext] -/
-#guard_msgs in #print axioms KernelProofs.ffFold_succ_len
 
 /-- info: 'KernelProofs.gff_loop_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.gff_loop_spec

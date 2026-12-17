@@ -473,9 +473,6 @@ theorem tableOK_target (hplat : System.Platform.numBits = 64) {c : Compiled} {p 
     · exact .inr ⟨_, List.getElem_mem hj, rfl⟩
     · exact .inl rfl
 
-theorem hgt_ne_noh {hs : List Std.U32} {k cap : Nat} (h : Heights.hgt hs k ≤ cap)
-    (hc : cap < Heights.NOH) : Heights.hgt hs k ≠ Heights.NOH := by omega
-
 /-- An instruction that falls through: the height of the next one. -/
 theorem wf_fall {ops : List prog.Op} {hs : List Std.U32} {cap q : Nat} {op : prog.Op}
     (hw : Heights.WfAt ops hs cap q) (hop : ops[q]? = some op) (hn : Heights.hgt hs q ≠ Heights.NOH)

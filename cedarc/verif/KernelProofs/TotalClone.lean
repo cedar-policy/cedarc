@@ -356,23 +356,6 @@ theorem clone_num_kind_total (k : cedarc_kernel.bytecode.NumKind) : clone_num_ki
 theorem clone_error_total (e : cedarc_kernel.bytecode.Error) : clone_error e = ok e := by
   unfold clone_error; cases e <;> rfl
 
-theorem clone_opt_u8_total (p : Option Std.U8) : clone_opt_u8 p = ok p := by
-  unfold clone_opt_u8; cases p <;> rfl
-
-theorem clone_ip_net_total (n : cedar_common_kernel.ext.ipaddr.IpNet) : clone_ip_net n = ok n := by
-  unfold clone_ip_net
-  cases n with
-  | V4 c => simp only [clone_opt_u8_total, Std.bind_ok]
-  | V6 c => simp only [clone_opt_u8_total, Std.bind_ok]
-
-theorem clone_lit_total (l : cedarc_kernel.bytecode.Lit) : clone_lit l = ok l := by
-  unfold clone_lit
-  cases l <;> simp only [clone_bytes_total, clone_uid_total, clone_ip_net_total, Std.bind_ok]
-
-theorem clone_lits_total (a : alloc.vec.Vec cedarc_kernel.bytecode.Lit) : clone_lits a = ok a :=
-  clone_loop_total a clone_lit (fun _ _ => clone_lit_total _) (clone_lits_loop a)
-    (fun out i => by rw [clone_lits_loop.eq_1])
-
 theorem clone_jmp_tbl_total (a : alloc.vec.Vec (Std.Usize × Std.Usize)) : clone_jmp_tbl a = ok a :=
   clone_loop_total a (fun x => ok x) (fun _ _ => rfl) (clone_jmp_tbl_loop a)
     (fun out i => by rw [clone_jmp_tbl_loop.eq_1]; simp; rfl)
@@ -382,9 +365,5 @@ theorem clone_instr_total (x : cedarc_kernel.bytecode.Instr) : clone_instr x = o
   cases x <;> simp only [clone_num_kind_total, clone_var_total, clone_jmp_tbl_total,
     clone_name_total, clone_pattern_total, clone_bytes_total, clone_attr_hint_total,
     clone_path_total, clone_ext_op_total, clone_error_total, Std.bind_ok]
-
-theorem clone_instrs_total (a : alloc.vec.Vec cedarc_kernel.bytecode.Instr) : clone_instrs a = ok a :=
-  clone_loop_total a clone_instr (fun _ _ => clone_instr_total _) (clone_instrs_loop a)
-    (fun out i => by rw [clone_instrs_loop.eq_1])
 
 end KernelProofs

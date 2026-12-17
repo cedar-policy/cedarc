@@ -82,9 +82,6 @@ attribute [step] find_field_loop_spec
 @[step] theorem clone_instr_spec (i : bytecode.Instr) : clone.clone_instr i ⦃ r => r = i ⦄ := by
   rw [clone_instr_total, WP.spec_ok]
 
-@[step] theorem clone_bytes_spec_prog (a : alloc.vec.Vec Std.U8) : clone.clone_bytes a ⦃ r => r = a ⦄ :=
-  clone_bytes_spec a
-
 @[step] theorem resolve_hint_spec (ets : alloc.vec.Vec types.EtsEntry) (i : bytecode.Instr) :
     prog.resolve_hint ets i ⦃ _ => True ⦄ := by
   unfold prog.resolve_hint

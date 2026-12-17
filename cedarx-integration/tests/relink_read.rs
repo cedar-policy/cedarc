@@ -21,7 +21,7 @@
 //! the metadata (SHA-256 of the input, the schema id `cedarc-dump --schema-id` prints), the
 //! kind, the links' rows (the ids and templates of the input's links, in order) and, on the
 //! full kind, no forbids program; `decode_link_types` of section 2 gives the slot ids of
-//! `link_types_entries` and signatures that `encode_link_types` writes back to the same
+//! `link_types_entries_with` and signatures that `encode_link_types` writes back to the same
 //! bytes; another version or magic is rejected. For a case without templates the reader
 //! returns `NoLinksSection`. Needs `cedarc` and `cedarc-dump` built (`cd spec && lake build
 //! cedarc cedarc-dump`), or their paths in `$CEDARC_LEAN` and `$CEDARC_DUMP`.
@@ -32,7 +32,7 @@ mod support;
 use std::process::Command;
 
 use cedarc::from_pb;
-use cedarc_kernel::authorizer::{enc_sigs, link_types_entries};
+use cedarc_kernel::authorizer::{enc_sigs, link_types_entries_with, template_info_live};
 use cedarc_kernel::bytecode::Kind;
 use cedarc_kernel::err::ReadErr;
 use cedarc_kernel::relink::{decode_link_types, split_artifact};
@@ -84,7 +84,10 @@ fn lean_artifacts_split() {
         } else {
             nt += 1;
             let sid = read_schema_id(&String::from_utf8(lean(&dump, &["--schema-id", p])).unwrap());
-            let expected_types = link_types_entries(&inp.templates, &input.schema);
+            let infos: Vec<_> = (inp.templates.iter())
+                .map(|(_, t)| template_info_live(t, &input.schema).0)
+                .collect();
+            let expected_types = link_types_entries_with(&inp.templates, &infos, &input.schema);
             for k in ["full", "decision"] {
                 let out = dir.join(format!("{i}.{k}"));
                 lean(&cedarc, &[&format!("--{k}"), p, out.to_str().unwrap()]);

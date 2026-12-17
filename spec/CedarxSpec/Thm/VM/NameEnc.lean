@@ -36,18 +36,18 @@ namespace Cedarx.Packed
 open Cedar.Spec
 
 /-- `encComps` on characters. -/
-def encL : List (List Char) → List Char → List Char
+public def encL : List (List Char) → List Char → List Char
   | [], i => escChars i
   | p :: ps, i => escChars p ++ ':' :: '/' :: encL ps i
 
-theorem escChars_of_not_mem : ∀ {l : List Char}, ':' ∉ l → escChars l = l
+public theorem escChars_of_not_mem : ∀ {l : List Char}, ':' ∉ l → escChars l = l
   | [], _ => rfl
   | c :: cs, h => by
     have hc : c ≠ ':' := fun e => h (e ▸ List.mem_cons_self)
     have hcs : ':' ∉ cs := fun m => h (List.mem_cons_of_mem _ m)
     simp [escChars, hc, escChars_of_not_mem hcs]
 
-theorem escComp_toList (s : String) : (escComp s).toList = escChars s.toList := by
+public theorem escComp_toList (s : String) : (escComp s).toList = escChars s.toList := by
   unfold escComp
   split
   · simp [String.toList_ofList]
@@ -55,7 +55,7 @@ theorem escComp_toList (s : String) : (escComp s).toList = escChars s.toList := 
     have : ':' ∉ s.toList := by simpa using h
     rw [escChars_of_not_mem this]
 
-theorem encComps_toList : ∀ (ps : List String) (i : String),
+public theorem encComps_toList : ∀ (ps : List String) (i : String),
     (encComps ps i).toList = encL (ps.map String.toList) i.toList
   | [], i => by simp [encComps, encL, escComp_toList]
   | p :: ps, i => by

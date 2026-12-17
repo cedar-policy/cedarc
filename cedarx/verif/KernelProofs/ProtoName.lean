@@ -37,15 +37,7 @@ namespace KernelProofs.ProtoName
 
 open KernelProofs.ProtoWire KernelProofs.Utf8 KernelProofs.ProtoUtf8
 
-/-- Double every `:` byte. -/
-def escB : List UInt8 → List UInt8
-  | [] => []
-  | x :: xs => if x = 58 then 58 :: 58 :: escB xs else x :: escB xs
-
-theorem escB_append (a b : List UInt8) : escB (a ++ b) = escB a ++ escB b := by
-  induction a with
-  | nil => rfl
-  | cons x xs ih => simp only [List.cons_append, escB]; split <;> simp [ih]
+export CommonProofs (escB escB_append escB_of_not_mem)
 
 theorem utf8EncodeChar_colon : String.utf8EncodeChar ':' = [58] := by decide
 
@@ -73,12 +65,6 @@ theorem utf8EncodeChar_ne_colon {c : Char} (h : c ≠ ':') : 58 ∉ String.utf8E
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
         rcases hm with hm | hm | hm | hm <;> have := congrArg UInt8.toNat hm <;>
           simp only [UInt8.toNat_ofNat, UInt8.toNat_ofNat'] at this <;> omega
-
-theorem escB_of_not_mem : ∀ {l : List UInt8}, 58 ∉ l → escB l = l
-  | [], _ => rfl
-  | x :: xs, h => by
-    simp only [List.mem_cons, not_or] at h
-    simp only [escB, Ne.symm h.1, ↓reduceIte, escB_of_not_mem h.2]
 
 theorem escB_escChars : ∀ (l : List Char),
     (Cedarx.Packed.escChars l).flatMap String.utf8EncodeChar = escB (l.flatMap String.utf8EncodeChar)

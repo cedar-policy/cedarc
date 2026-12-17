@@ -428,18 +428,6 @@ public theorem ofEntities_corr (B : Arena → Prop) (P : Value → Prop)
   have := ofEntitiesList_corr B P hB herase hext {} #[] [] es.toList h trivial hP hs
   simpa using this
 
-/-- `ofEntities_corr` without an arena side condition. -/
-public theorem ofEntities_corr' (P : Value → Prop)
-    (herase : ∀ a v a' r, P v → eraseP a v = some (a', r) →
-      Extends a a' ∧ VCorr a' (erase v) r)
-    (hext : ∀ a a' v r, Extends a a' → VCorr a v r → VCorr a' v r)
-    {es : Entities} {s : Store}
-    (hP : ∀ ud ∈ es.toList,
-      (∀ kv ∈ ud.2.attrs.toList, P kv.2) ∧ (∀ kv ∈ ud.2.tags.toList, P kv.2))
-    (h : Store.ofEntities es = some s) : StoreCorr s es :=
-  ofEntities_corr (fun _ => True) P (fun _ _ _ _ => trivial)
-    (fun a v a' r hp _ he => herase a v a' r hp he) hext hP h trivial
-
 /-- `ofEntities_corr` with `eraseP_corr` for `herase` and `VCorr.extend` for
     `hext`: the store built from `es` holds `es`, if the erased elements inside
     every set of every attribute and tag value are distinct (`EraseNodup`).

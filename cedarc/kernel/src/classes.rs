@@ -113,60 +113,6 @@ pub fn vs_of_var(v: &Var) -> VarSet {
     }
 }
 
-/// `varsOf` (`MergedTyping.lean:589`).
-#[cfg_attr(verus_keep_ghost, verus_spec(decreases x))]
-pub fn vars_of(x: &Expr) -> VarSet {
-    match x {
-        Expr::Lit(_) => vs_empty(),
-        Expr::Var(v) => vs_of_var(v),
-        Expr::Ite(a, b, c) => vs_union(&vs_union(&vars_of(a), &vars_of(b)), &vars_of(c)),
-        Expr::And(a, b) => vs_union(&vars_of(a), &vars_of(b)),
-        Expr::Or(a, b) => vs_union(&vars_of(a), &vars_of(b)),
-        Expr::BinaryApp(_, a, b) => vs_union(&vars_of(a), &vars_of(b)),
-        Expr::UnaryApp(_, a) => vars_of(a),
-        Expr::HasAttr(a, _) => vars_of(a),
-        Expr::ExtHasAttr(a, _, _) => vars_of(a),
-        Expr::GetAttr(a, _) => vars_of(a),
-        Expr::Set(xs) => vars_of_list(xs),
-        Expr::Call(_, xs) => vars_of_list(xs),
-        Expr::Record(axs) => vars_of_rec(axs),
-    }
-}
-
-/// `varsOfList`.
-#[cfg_attr(verus_keep_ghost, verus_spec(decreases xs))]
-pub fn vars_of_list(xs: &Vec<Expr>) -> VarSet {
-    let mut vs = vs_empty();
-    let mut i = 0;
-    #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant i <= xs.len(),
-        decreases xs.len() - i
-    ))]
-    while i < xs.len() {
-        proof! { assert(decreases_to!(xs => xs[i as int])); }
-        vs = vs_union(&vs, &vars_of(&xs[i]));
-        i += 1;
-    }
-    vs
-}
-
-/// `varsOfRec`.
-#[cfg_attr(verus_keep_ghost, verus_spec(decreases axs))]
-pub fn vars_of_rec(axs: &Vec<(Vec<u8>, Expr)>) -> VarSet {
-    let mut vs = vs_empty();
-    let mut i = 0;
-    #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant i <= axs.len(),
-        decreases axs.len() - i
-    ))]
-    while i < axs.len() {
-        proof! { assert(decreases_to!(axs => axs[i as int])); }
-        vs = vs_union(&vs, &vars_of(&axs[i].1));
-        i += 1;
-    }
-    vs
-}
-
 /// `varsOf` at every node of an expression: `vs` is `varsOf` of the node, `kids` the trees of
 /// the children (the operands in order, the elements of a set or call, the values of a record).
 pub struct VTree {

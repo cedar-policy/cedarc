@@ -21,14 +21,13 @@ import KernelProofs.Types
 import CedarcSpec.Thm.MergedTyping.Classes
 
 /-!
-# The classes of environments: `vars_of`, `vtree_of`, `env_ids`, `canon_tab`, `caps_eq`,
+# The classes of environments: `vtree_of`, `env_ids`, `canon_tab`, `caps_eq`,
 `group_first_fit`
 
 The kernel (`cedarc/kernel/src/classes.rs`) refines the definitions of the section "Classes of
 environments" of `spec/CedarcSpec/Exec/MergedTyping.lean`:
 
-* `vars_of`, `vars_of_list`, `vars_of_rec` are `varsOf`, `varsOfList`, `varsOfRec`
-  (`vars_of_rel`). `vtree_of` builds a tree with `varsOf` at every node (`RVT`, `vtree_of_rel`).
+* `vtree_of` builds a tree with `varsOf` at every node (`RVT`, `vtree_of_rel`).
 * `canon_of_envs` is `canonTab` (`canon_of_envs_rel`): the fields of the request types are
   interned to numbers (`env_ids_rel`), and the rows are first fit over the numbers.
 * `caps_eq` is `capsEq` (`caps_eq_rel`).
@@ -53,10 +52,6 @@ namespace KernelProofs
 /-- The set of fields of the kernel's `VarSet`. -/
 def absVS (v : cedarc_kernel.classes.VarSet) : Cedarc.Merged.VarSet :=
   ⟨v.principal, v.action, v.resource, v.context⟩
-
-theorem VarSet_union_comm (a b : Cedarc.Merged.VarSet) : a.union b = b.union a := by
-  rcases a with ⟨a1, a2, a3, a4⟩; rcases b with ⟨b1, b2, b3, b4⟩
-  simp [Cedarc.Merged.VarSet.union, Bool.or_comm]
 
 theorem VarSet_union_assoc (a b c : Cedarc.Merged.VarSet) :
     (a.union b).union c = a.union (b.union c) := by
@@ -139,160 +134,12 @@ theorem fold_loop_abs {σ τ γ : Type} (n : Nat) (l : List γ) (hn : n = l.leng
       rw [this, List.drop_eq_getElem_cons hl, List.foldl_cons, hs, hi1]
     · omega
 
-theorem foldl_union_varsOf (l : List Expr) (s : Cedarc.Merged.VarSet) :
-    l.foldl (fun a x => a.union (varsOf x)) s = s.union (varsOfList l) := by
-  induction l generalizing s with
-  | nil =>
-    simp only [List.foldl_nil, varsOfList]
-    rcases s with ⟨a, b, c, d⟩
-    simp [Cedarc.Merged.VarSet.union, Cedarc.Merged.VarSet.empty]
-  | cons x xs ih => rw [List.foldl_cons, ih, varsOfList, VarSet_union_assoc]
-
-theorem foldl_union_varsOfRec (l : List (Attr × Expr)) (s : Cedarc.Merged.VarSet) :
-    l.foldl (fun a p => a.union (varsOf p.2)) s = s.union (varsOfRec l) := by
-  induction l generalizing s with
-  | nil =>
-    simp only [List.foldl_nil, varsOfRec]
-    rcases s with ⟨a, b, c, d⟩
-    simp [Cedarc.Merged.VarSet.union, Cedarc.Merged.VarSet.empty]
-  | cons p xs ih =>
-    obtain ⟨a, x⟩ := p
-    rw [List.foldl_cons, ih, varsOfRec, VarSet_union_assoc]
-
-/-! ### `vars_of` -/
+/-! ### `vtree_of` -/
 
 theorem vs_of_var_abs (v : cedarc_kernel.types.Var) {r : cedarc_kernel.classes.VarSet}
     (h : cedarc_kernel.classes.vs_of_var v = ok r) : absVS r = varsOf (.var (absVar v)) := by
   cases v <;> simp only [cedarc_kernel.classes.vs_of_var, Result.ok.injEq] at h <;> subst h <;>
     simp [absVS, varsOf, absVar]
-
-theorem vars_of_list_rel (n : Nat)
-    (ih : ∀ (x : cedarc_kernel.types.Expr), esz x < n → ∀ {x' : Expr}, RExpr x x' →
-      ∀ r, cedarc_kernel.classes.vars_of x = ok r → absVS r = varsOf x')
-    (xs : alloc.vec.Vec cedarc_kernel.types.Expr) (hn : evsz xs < n) {xs' : List Expr}
-    (hx : RExprs xs.val xs') {r} (h : cedarc_kernel.classes.vars_of_list xs = ok r) :
-    absVS r = varsOfList xs' := by
-  rw [RExprs_iff] at hx
-  unfold cedarc_kernel.classes.vars_of_list at h
-  obtain ⟨v0, hv0, h1⟩ := bind_eq_ok h
-  have e0 := vs_empty_abs hv0
-  have := fold_loop_abs xs.val.length xs' hx.length_eq absVS
-    (fun a x => a.union (varsOf x)) (cedarc_kernel.classes.vars_of_list_loop xs) (by
-    intro s i r h
-    rw [cedarc_kernel.classes.vars_of_list_loop.eq_1] at h
-    split at h
-    · rename_i hi; rw [usize_lt_len] at hi
-      obtain ⟨e, he, h1⟩ := bind_eq_ok h
-      obtain ⟨vs1, hvs1, h2⟩ := bind_eq_ok h1
-      obtain ⟨vs2, hvs2, h3⟩ := bind_eq_ok h2
-      obtain ⟨i2, hi2, h4⟩ := bind_eq_ok h3
-      obtain ⟨_, rfl⟩ := index_eq_ok he
-      have hi' : i.val < xs'.length := by rw [← hx.length_eq]; exact hi
-      have ex := ih xs.val[i.val] (by have := evsz_get xs i.val hi; omega) (forall₂_get hx i.val hi hi')
-        _ hvs1
-      refine Or.inl ⟨hi, vs2, i2, ⟨hi', ?_⟩, add1_eq_ok hi2, h4⟩
-      rw [vs_union_abs hvs2, ex]
-    · rename_i hi; rw [usize_lt_len] at hi
-      simp only [Result.ok.injEq] at h
-      exact Or.inr ⟨by omega, h.symm⟩) v0 0#usize r h1
-  rw [this, foldl_union_varsOf] <;> simp [e0, VarSet_union_empty]
-
-theorem vars_of_rec_rel (n : Nat)
-    (ih : ∀ (x : cedarc_kernel.types.Expr), esz x < n → ∀ {x' : Expr}, RExpr x x' →
-      ∀ r, cedarc_kernel.classes.vars_of x = ok r → absVS r = varsOf x')
-    (axs : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Expr)) (hn : avsz axs < n)
-    {axs' : List (Attr × Expr)} (hx : RAttrExprs axs.val axs') {r}
-    (h : cedarc_kernel.classes.vars_of_rec axs = ok r) : absVS r = varsOfRec axs' := by
-  rw [RAttrExprs_iff] at hx
-  unfold cedarc_kernel.classes.vars_of_rec at h
-  obtain ⟨v0, hv0, h1⟩ := bind_eq_ok h
-  have e0 := vs_empty_abs hv0
-  have := fold_loop_abs axs.val.length axs' hx.length_eq absVS
-    (fun a p => a.union (varsOf p.2)) (cedarc_kernel.classes.vars_of_rec_loop axs) (by
-    intro s i r h
-    rw [cedarc_kernel.classes.vars_of_rec_loop.eq_1] at h
-    split at h
-    · rename_i hi; rw [usize_lt_len] at hi
-      obtain ⟨p, hp, h1⟩ := bind_eq_ok h
-      obtain ⟨vs1, hvs1, h2⟩ := bind_eq_ok h1
-      obtain ⟨vs2, hvs2, h3⟩ := bind_eq_ok h2
-      obtain ⟨i2, hi2, h4⟩ := bind_eq_ok h3
-      obtain ⟨_, hpe⟩ := index_eq_ok hp
-      have hi' : i.val < axs'.length := by rw [← hx.length_eq]; exact hi
-      have hR := forall₂_get hx i.val hi hi'
-      have hsz := avsz_get axs i.val hi
-      obtain ⟨a0, e0'⟩ := p
-      rw [← hpe] at hR hsz
-      have ex := ih e0' (by simp only at hsz; omega) hR.2 _ hvs1
-      refine Or.inl ⟨hi, vs2, i2, ⟨hi', ?_⟩, add1_eq_ok hi2, h4⟩
-      rw [vs_union_abs hvs2, ex]
-    · rename_i hi; rw [usize_lt_len] at hi
-      simp only [Result.ok.injEq] at h
-      exact Or.inr ⟨by omega, h.symm⟩) v0 0#usize r h1
-  rw [this, foldl_union_varsOfRec] <;> simp [e0, VarSet_union_empty]
-
-theorem vars_of_rel_n : ∀ (n : Nat) (x : cedarc_kernel.types.Expr), esz x < n → ∀ {x' : Expr},
-    RExpr x x' → ∀ r, cedarc_kernel.classes.vars_of x = ok r → absVS r = varsOf x'
-  | 0, _, h, _, _, _, _ => by omega
-  | n + 1, x, hn, x', hx, r, h => by
-    rw [cedarc_kernel.classes.vars_of.eq_def] at h
-    cases x <;> cases x' <;> simp only [RExpr] at hx <;> simp only [esz] at hn <;> dsimp only at h
-    case Lit.lit p p' => simpa [varsOf] using vs_empty_abs h
-    case Var.var v v' => subst hx; exact vs_of_var_abs v h
-    case Ite.ite a b c a' b' c' =>
-      simp only [deref_bind] at h
-      obtain ⟨va, hva, h1⟩ := bind_eq_ok h
-      obtain ⟨vb, hvb, h2⟩ := bind_eq_ok h1
-      obtain ⟨vab, hvab, h3⟩ := bind_eq_ok h2
-      obtain ⟨vc, hvc, h4⟩ := bind_eq_ok h3
-      have ea := vars_of_rel_n n a (by omega) hx.1 _ hva
-      have eb := vars_of_rel_n n b (by omega) hx.2.1 _ hvb
-      have ec := vars_of_rel_n n c (by omega) hx.2.2 _ hvc
-      rw [vs_union_abs h4, vs_union_abs hvab, ea, eb, ec]; rfl
-    case And.and a b a' b' =>
-      simp only [deref_bind] at h
-      obtain ⟨va, hva, h1⟩ := bind_eq_ok h
-      obtain ⟨vb, hvb, h2⟩ := bind_eq_ok h1
-      have ea := vars_of_rel_n n a (by omega) hx.1 _ hva
-      have eb := vars_of_rel_n n b (by omega) hx.2 _ hvb
-      rw [vs_union_abs h2, ea, eb]; rfl
-    case Or.or a b a' b' =>
-      simp only [deref_bind] at h
-      obtain ⟨va, hva, h1⟩ := bind_eq_ok h
-      obtain ⟨vb, hvb, h2⟩ := bind_eq_ok h1
-      have ea := vars_of_rel_n n a (by omega) hx.1 _ hva
-      have eb := vars_of_rel_n n b (by omega) hx.2 _ hvb
-      rw [vs_union_abs h2, ea, eb]; rfl
-    case UnaryApp.unaryApp o a o' a' =>
-      simp only [deref_bind] at h
-      exact vars_of_rel_n n a (by omega) hx.2 _ h
-    case BinaryApp.binaryApp o a b o' a' b' =>
-      simp only [deref_bind] at h
-      obtain ⟨va, hva, h1⟩ := bind_eq_ok h
-      obtain ⟨vb, hvb, h2⟩ := bind_eq_ok h1
-      have ea := vars_of_rel_n n a (by omega) hx.2.1 _ hva
-      have eb := vars_of_rel_n n b (by omega) hx.2.2 _ hvb
-      rw [vs_union_abs h2, ea, eb]; rfl
-    case GetAttr.getAttr a s a' s' =>
-      simp only [deref_bind] at h
-      exact vars_of_rel_n n a (by omega) hx.1 _ h
-    case HasAttr.hasAttr a s a' s' =>
-      simp only [deref_bind] at h
-      exact vars_of_rel_n n a (by omega) hx.1 _ h
-    case ExtHasAttr.extHasAttr a s l a' s' l' =>
-      simp only [deref_bind] at h
-      exact vars_of_rel_n n a (by omega) hx.1 _ h
-    case Set.set xs xs' =>
-      exact vars_of_list_rel n (vars_of_rel_n n) xs (by omega) hx h
-    case Record.record axs axs' =>
-      exact vars_of_rec_rel n (vars_of_rel_n n) axs (by omega) hx h
-    case Call.call f xs f' xs' =>
-      exact vars_of_list_rel n (vars_of_rel_n n) xs (by omega) hx.2 h
-
-/-- `vars_of` is `varsOf`. -/
-theorem vars_of_rel {x : cedarc_kernel.types.Expr} {x' : Expr} (hx : RExpr x x') {r}
-    (h : cedarc_kernel.classes.vars_of x = ok r) : absVS r = varsOf x' :=
-  vars_of_rel_n (esz x + 1) x (by omega) hx r h
 
 /-! ### `vtree_of` -/
 
@@ -717,12 +564,6 @@ theorem field_eq_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {E : List Ty
         rw [fields_eq_dec_rel ei.2.2.2.2.2 er.2.2.2.2.2 h2, hw0]
         simp [fk]
 
-theorem getD_mem' {α : Type} (l : List α) (k : Nat) (d : α) (hk : k < l.length) : l.getD k d ∈ l := by
-  rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem hk
-
-theorem vec_len_val {α : Type} (v : alloc.vec.Vec α) : (alloc.vec.Vec.len v).val = v.val.length := by
-  simp [alloc.vec.Vec.len]
-
 /-- Environment `k < i` has number `I[k]`, whose representative `R[I[k]]` has an equal field; the
     representatives are earlier environments with distinct fields. -/
 def InvF (w : Nat) (E : List TypeEnv) (i : Nat) (I R : List Nat) : Prop :=
@@ -756,7 +597,7 @@ theorem intern_loop_spec {envs : alloc.vec.Vec cedarc_kernel.types.Env} {E : Lis
     obtain ⟨hjl, hrr'⟩ := index_eq_ok hrr
     have hRj : R.getD j.val 0 = rr.val := by
       rw [← hreps, List.getD_eq_getElem _ _ (by simpa using hj)]; simp [hrr']
-    have hrlt : rr.val < i.val := hR _ (by rw [← hRj]; exact getD_mem' _ _ _ (by omega))
+    have hrlt : rr.val < i.val := hR _ (by rw [← hRj]; exact Cedarc.Proof.Merged.getD_mem _ _ _ (by omega))
     have hrv : rr.val < envs.val.length := by omega
     dsimp only at h1
     split at h1
@@ -789,7 +630,7 @@ theorem intern_loop_spec {envs : alloc.vec.Vec cedarc_kernel.types.Env} {E : Lis
     obtain ⟨rfl, rfl⟩ := h2
     have e1 := push_eq_ok hp
     have e2 := usize_sub_ok hj1
-    rw [vec_len_val, e1] at e2
+    rw [len_val, e1] at e2
     simp only [List.length_append, List.length_singleton] at e2
     refine Or.inr ⟨fun q hq1 hq2 => by omega, by simp at e2 ⊢; omega, by rw [e1]; simp [hreps]⟩
 
@@ -1032,9 +873,6 @@ theorem ids_agree_val {E : List TypeEnv} {ids : cedarc_kernel.classes.EnvIds}
         simp only [true_iff] at e0 e1 e2
         exact ⟨fun h => ⟨e0, e1, e2, h⟩, fun h => h.2.2.2⟩
 
-theorem usize_eq_iff_val (a b : Usize) : a = b ↔ a.val = b.val :=
-  ⟨fun h => by rw [h], UScalar.eq_of_val_eq⟩
-
 theorem vs_of_code_abs {c : Usize} {vs : cedarc_kernel.classes.VarSet}
     (h : cedarc_kernel.classes.vs_of_code c = ok vs) :
     absVS vs = Cedarc.Merged.VarSet.ofCode c.val := by
@@ -1054,7 +892,7 @@ theorem vs_of_code_abs {c : Usize} {vs : cedarc_kernel.classes.VarSet}
   have v4 := usize_rem_ok (by simp) hi4
   have v5 := usize_div_ok (by simp) hi5
   have v6 := usize_rem_ok (by simp) hi6
-  simp only [absVS, Cedarc.Merged.VarSet.ofCode, usize_eq_iff_val, v, v2, v4, v6, v1, v3, v5]
+  simp only [absVS, Cedarc.Merged.VarSet.ofCode, usize_eq_iff, v, v2, v4, v6, v1, v3, v5]
   simp only [Cedarc.Merged.VarSet.mk.injEq]
   simp
   exact ⟨rfl, rfl, rfl, rfl⟩
@@ -1067,7 +905,7 @@ theorem fF_spec (vs : Cedarc.Merged.VarSet) (E : List TypeEnv) (k : Nat) (hk : k
     fF vs E k < E.length ∧ PAk vs (E.getD k default) (E.getD (fF vs E k) default) ∧
       ∀ p, p < fF vs E k → ¬ PAk vs (E.getD k default) (E.getD p default) := by
   have hex : ∃ a ∈ E, projAgree vs (E.getD k default) a = true :=
-    ⟨E.getD k default, getD_mem' _ _ _ hk, (projAgree_iff_fk _ _ _).2 (PAk.refl _ _)⟩
+    ⟨E.getD k default, Cedarc.Proof.Merged.getD_mem _ _ _ hk, (projAgree_iff_fk _ _ _).2 (PAk.refl _ _)⟩
   have hlt : fF vs E k < E.length := List.findIdx_lt_length_of_exists hex
   refine ⟨hlt, ?_, fun p hp hpa => ?_⟩
   · rw [List.getD_eq_getElem _ _ hlt]
@@ -1125,7 +963,7 @@ theorem canon_row_inner_spec {E : List TypeEnv} {ids : cedarc_kernel.classes.Env
     obtain ⟨hjl, hi2'⟩ := index_eq_ok hi2
     have hRj : (reps.val.map (·.val)).getD j.val 0 = i2.val := by
       rw [List.getD_eq_getElem _ _ (by simpa using hj)]; simp [hi2']
-    have hrlt : i2.val < E.length := hR _ (by rw [← hRj]; exact getD_mem' _ _ _ (by simpa using hj))
+    have hrlt : i2.val < E.length := hR _ (by rw [← hRj]; exact Cedarc.Proof.Merged.getD_mem _ _ _ (by simpa using hj))
     obtain ⟨b, hb, h2'⟩ := bind_eq_ok h1'
     have eb := ids_agree_val h0 h1 h2 h3 hi hrlt hb
     cases b
@@ -1201,7 +1039,7 @@ theorem canon_row_loop_spec {E : List TypeEnv} {ids : cedarc_kernel.classes.EnvI
           intro x hx; rw [hreps] at hx
           exact List.mem_range.1 (List.mem_filter.1 hx).1
         have hrq1' : (reps.val.map (·.val)).getD q 0 < i.val :=
-          hall _ (getD_mem' _ _ _ (by simpa using hq))
+          hall _ (Cedarc.Proof.Merged.getD_mem _ _ _ (by simpa using hq))
         have hle := fF_min _ E _ _ hiE hag
         have hlt : fF (absVS vs) E i.val < i.val := by omega
         obtain ⟨q0, hq0, hq0e⟩ := hmem hlt
@@ -1324,12 +1162,9 @@ theorem canon_of_envs_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {E : Li
   unfold cedarc_kernel.classes.canon_of_envs at h
   obtain ⟨ids, hids, h1⟩ := bind_eq_ok h
   obtain ⟨h0, h1', h2, h3⟩ := env_ids_rel he hids
-  exact canon_tab_rel h0 h1' h2 h3 (by rw [vec_len_val, he.length_eq]) h1
+  exact canon_tab_rel h0 h1' h2 h3 (by rw [len_val, he.length_eq]) h1
 
 /-! ### `caps_eq` -/
-
-theorem capsEq_iff (c c' : Capabilities) : capsEq c c' = true ↔ c = c' := by
-  simp [capsEq]
 
 theorem caps_eq_rel {a b : alloc.vec.Vec cedarc_kernel.types.Cap} {a' b' : Capabilities}
     (ha : RCaps a a') (hb : RCaps b b') {r : Bool} (h : cedarc_kernel.classes.caps_eq a b = ok r) :
@@ -1381,9 +1216,6 @@ theorem caps_eq_rel {a b : alloc.vec.Vec cedarc_kernel.types.Cap} {a' b' : Capab
 /-! ### The first-fit scan -/
 
 
-theorem ckeyEq_iff' (a b : CKey) : ckeyEq a b = true ↔ a = b := by
-  rcases a with _ | ⟨n, c⟩ <;> rcases b with _ | ⟨n', c'⟩ <;> simp [ckeyEq, capsEq]
-
 /-- The first position with the key of position `k`. -/
 def lf (K : List CKey) (k : Nat) : Nat := K.findIdx (ckeyEq (K.getD k none))
 
@@ -1391,15 +1223,15 @@ theorem lf_spec (K : List CKey) (k : Nat) (hk : k < K.length) :
     lf K k < K.length ∧ K.getD (lf K k) none = K.getD k none ∧
       ∀ p, p < lf K k → K.getD p none ≠ K.getD k none := by
   have hex : ∃ a ∈ K, ckeyEq (K.getD k none) a = true :=
-    ⟨K.getD k none, getD_mem' _ _ _ hk, (ckeyEq_iff' _ _).2 rfl⟩
+    ⟨K.getD k none, Cedarc.Proof.Merged.getD_mem _ _ _ hk, (Cedarc.Proof.Merged.ckeyEq_iff _ _).2 rfl⟩
   have hlt : lf K k < K.length := List.findIdx_lt_length_of_exists hex
   refine ⟨hlt, ?_, fun p hp hpa => ?_⟩
   · rw [List.getD_eq_getElem _ _ hlt]
-    exact ((ckeyEq_iff' _ _).1 (List.findIdx_getElem (w := hlt))).symm
+    exact ((Cedarc.Proof.Merged.ckeyEq_iff _ _).1 (List.findIdx_getElem (w := hlt))).symm
   · have := List.not_of_lt_findIdx (p := ckeyEq (K.getD k none)) (xs := K) hp
     have hpE : p < K.length := by omega
     rw [List.getD_eq_getElem _ _ hpE] at hpa
-    have ht := (ckeyEq_iff' _ _).2 hpa.symm
+    have ht := (Cedarc.Proof.Merged.ckeyEq_iff _ _).2 hpa.symm
     rw [this] at ht
     exact Bool.false_ne_true ht
 
@@ -1457,9 +1289,9 @@ theorem ffFold_inv (K : List CKey) : ∀ i, i ≤ K.length →
       have hfind : (ffFold K i).1.findIdx? (fun r => ckeyEq (K.getD r none) (K.getD i none)) = some j0 := by
         rw [List.findIdx?_eq_some_iff_getElem]
         refine ⟨hj0, ?_, fun j hj => ?_⟩
-        · rw [hj0e]; exact (ckeyEq_iff' _ _).2 (lf_spec K i hiN).2.1
+        · rw [hj0e]; exact (Cedarc.Proof.Merged.ckeyEq_iff _ _).2 (lf_spec K i hiN).2.1
         · intro hc
-          have hc' := (ckeyEq_iff' _ _).1 hc
+          have hc' := (Cedarc.Proof.Merged.ckeyEq_iff _ _).1 hc
           have h1 := lf_min K i _ hiN hc'
           have h2 := List.pairwise_iff_getElem.1 hsorted j j0 (by omega) hj0 hj
           rw [hj0e] at h2
@@ -1488,7 +1320,7 @@ theorem ffFold_inv (K : List CKey) : ∀ i, i ≤ K.length →
         intro x hx
         rw [hmemR] at hx
         by_contra hc
-        have hc' := (ckeyEq_iff' _ _).1 (by simpa using hc)
+        have hc' := (Cedarc.Proof.Merged.ckeyEq_iff _ _).1 (by simpa using hc)
         have := lf_min K i x hiN hc'
         omega
       rw [hfind]
@@ -1879,9 +1711,9 @@ theorem findIdx?_first {K : List CKey} {R : List Nat} {i k : Nat} (hk : k < R.le
     R.findIdx? (FP K i) = some k := by
   rw [List.findIdx?_eq_some_iff_getElem]
   refine ⟨hk, ?_, fun j hj hc => ?_⟩
-  · simp only [FP]; rw [← List.getD_eq_getElem R 0 hk]; exact (ckeyEq_iff' _ _).2 hP
+  · simp only [FP]; rw [← List.getD_eq_getElem R 0 hk]; exact (Cedarc.Proof.Merged.ckeyEq_iff _ _).2 hP
   · simp only [FP] at hc
-    have := (ckeyEq_iff' _ _).1 hc
+    have := (Cedarc.Proof.Merged.ckeyEq_iff _ _).1 hc
     rw [← List.getD_eq_getElem R 0 (by omega)] at this
     exact hmin j hj this
 
@@ -1893,7 +1725,7 @@ theorem findIdx?_none' {K : List CKey} {R : List Nat} {i : Nat}
   obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.1 hx
   by_contra hc
   simp only [FP] at hc
-  have := (ckeyEq_iff' _ _).1 (by simpa using hc)
+  have := (Cedarc.Proof.Merged.ckeyEq_iff _ _).1 (by simpa using hc)
   rw [← List.getD_eq_getElem R 0 hj] at this
   exact hP j hj this
 
@@ -1933,7 +1765,7 @@ theorem class_of_spec {canon canon' code idx idx' sts ins} (g : GC canon code id
       | none =>
         simp only [Result.ok.injEq, Prod.mk.injEq] at h1
         obtain ⟨rfl, rfl, rfl⟩ := h1
-        have hv := vec_len_val reps
+        have hv := len_val reps
         refine ⟨rfl, Or.inr ⟨findIdx?_none' (fun j hj => ?_), hv, ?_, ?_⟩⟩
         · rw [hKi]; exact hdead j hj
         · refine slotInv_push i.val hslot (fun n _ _ c => ?_)
@@ -1991,7 +1823,7 @@ theorem class_of_spec {canon canon' code idx idx' sts ins} (g : GC canon code id
         obtain ⟨slot1', hs1, h5⟩ := bind_eq_ok h4
         simp only [Result.ok.injEq, Prod.mk.injEq] at h5
         obtain ⟨rfl, rfl, rfl⟩ := h5
-        have hv := vec_len_val reps
+        have hv := len_val reps
         have hnone : (reps.val.map (·.val)).findIdx? (FP (GC.K canon' code idx' ins) i.val) = none :=
           findIdx?_none' (fun j hj => by rw [hKi']; exact a1 j (by simpa using hj))
         have hdead' : DeadInv (GC.K canon' code idx' ins) (reps.val.map (·.val) ++ [i.val])
@@ -2030,13 +1862,6 @@ theorem ffFold_reps_lt (K : List CKey) (i : Nat) (hi : i ≤ K.length) :
   intro r hr
   rw [(ffFold_inv K i hi).1] at hr
   exact List.mem_range.1 (List.mem_filter.1 hr).1
-
-theorem ffFold_succ_len (K : List CKey) (i : Nat) : (ffFold K i).2.length = i := by
-  induction i with
-  | zero => rfl
-  | succ i ih =>
-    simp only [ffFold, ffStep]
-    split <;> simp [ih]
 
 theorem gff_loop_spec {canon canon' code idx idx' sts ins} (g : GC canon code idx sts canon' idx' ins) :
     ∀ (m : Nat) (i : Usize) (slot : alloc.vec.Vec (Option Usize)) (reps own : alloc.vec.Vec Usize)
@@ -2082,7 +1907,7 @@ theorem gff_loop_spec {canon canon' code idx idx' sts ins} (g : GC canon code id
       have hklt : k.val < reps.val.length := by
         have := (List.findIdx?_eq_some_iff_findIdx_eq.1 hf).1; simpa using this
       have hne : ¬ k = alloc.vec.Vec.len reps := by
-        intro e; have := congrArg UScalar.val e; rw [vec_len_val] at this; omega
+        intro e; have := congrArg UScalar.val e; rw [len_val] at this; omega
       rw [if_neg hne] at hr1
       simp only [Result.ok.injEq] at hr1; subst hr1
       refine ihm (ins.length - i3.val) (by omega) i3 slot1 reps own1 dead1 r rfl (by omega) ?_ ?_ hslot hdead h4
@@ -2096,7 +1921,7 @@ theorem gff_loop_spec {canon canon' code idx idx' sts ins} (g : GC canon code id
             (ffFold (GC.K canon' code idx' ins) i.val).2 ++ [(ffFold (GC.K canon' code idx' ins) i.val).1.length]) := by
         show ffStep _ _ _ = _; unfold ffStep; rw [hf']
       have heq : k = alloc.vec.Vec.len reps := by
-        apply UScalar.eq_of_val_eq; rw [hk, vec_len_val]
+        apply UScalar.eq_of_val_eq; rw [hk, len_val]
       rw [if_pos heq] at hr1
       refine ihm (ins.length - i3.val) (by omega) i3 slot1 reps1 own1 dead1 r rfl (by omega) ?_ ?_ ?_ ?_ h4
       · rw [hi3v, hst, push_eq_ok hr1, List.map_append, hreps]; rfl

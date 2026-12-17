@@ -48,10 +48,6 @@ def relinkStage1 (art cesc : ByteArray) (A : Cedar.Spec.TemplateLinkedPolicies)
     | none => .error s!"link {r.id}: template index {r.tpl} out of range")
   .ok (sp, rows, di)
 
-theorem mapM_append_ok {α β : Type} {F : α → Except String β} {l1 l2 : List α} {y1 y2 : List β}
-    (h1 : l1.mapM F = .ok y1) (h2 : l2.mapM F = .ok y2) : (l1 ++ l2).mapM F = .ok (y1 ++ y2) := by
-  rw [List.mapM_append, h1, h2]; rfl
-
 theorem mapM_length_ok {α β : Type} {F : α → Except String β} :
     ∀ {l : List α} {ys : List β}, l.mapM F = .ok ys → ys.length = l.length
   | [], ys, h => by

@@ -94,7 +94,8 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
   kernel computes `Wire.linksDigestInput cps`, the main crate hashes it with the `sha2` crate, and the
   kernel encodes with the digest. The theorems quantify over `H` and assume that the digest the
   main crate passes is `H` of the bytes the kernel returned. The same split serves `compileRelink` and the
-  schema id.
+  schema id. The library function `compile` takes the input hash from the caller; the command line hashes
+  the raw input bytes.
 - **Error messages.** The Lean compiler returns `Except String`. The kernel returns an error code
   with the data the message needs, and the main crate formats it. The refinement theorems relate `ok` to
   `ok` only, so the message text is not part of them.
@@ -178,7 +179,7 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
 We do not prove that `compileArtifactH` is total. The functions that it calls and that no theorem
 covers: `encode_metadata`, `encode_set_body`, `encode_policy_set`, `with_section`,
 `links_digest_input`; `compile_artifact_h_1` and `compile_artifact_h_2`; the template functions
-(`link_types_entries_with`, `template_infos`, `slot_candidates`, `fresh_eid`, `valid_uids`,
+(`link_types_entries_with`, `template_infos_live`, `slot_candidates`, `fresh_eid`, `valid_uids`,
 `candidate_envs`) and the typing pass they call (`check_entities`, `type_in`, `root_types`); the
 expression compiler (`compile_expr_acc`); the assembler recursion (`asm_*`); `steps.rs`;
 `tree.rs`; `normalize`, `restrict`, `simplify`, `structure`, `walk`, `comb*` and `type_policies`; and
@@ -234,7 +235,7 @@ no `exec_allows_no_decreases_clause`, `external_body`, `assume` or `admit`. The 
   decreases with no hint; in a loop over a `Vec`, `assert(decreases_to!(xs => xs[i]))` (or
   `xs[i].1`) comes before the call;
 - a tree, a rank and a counter for the expression compiler (`cond_at` `m, 4, 0` down to
-  `compile_node` `m, 0, 0`; `bind_then` `m, 1, cs.len() - j`), the measures of `Compiler.lean`, and
+  `compile_node_acc` `m, 0, 0`; `bind_then_acc` `m, 1, cs.len() - j`), the measures of `Compiler.lean`, and
   a tree and a rank for `wellformed.rs`;
 - a spec size and a rank where a function takes two sibling subtrees (`cost_plus2`, `occ_e2`,
   `check_entities2`, the `asm_*` cases) or recurses on a copy (`atype_all` on `clone_expr(&xs[j])`):
@@ -292,10 +293,18 @@ function computes, so the theorem statements of `cedarc/verif` do not depend on 
 - `mayHold` is decided once per action: with `Some(&schema.acts)`, `action_key` tests `has_action`
   once per action and `action_holds` once per item, since every environment of
   `environments(schema)` has the schema's actions.
-- The CSE of `compile_at` compares and counts on the `MTypedExpr` (`mexpr_eq`, `occ_m`), and builds
-  `untyped(m)` only when something is shared.
+- The CSE of `compile_at_acc` compares, looks up and counts on the `MTypedExpr` (`mexpr_eq`,
+  `expr_mexpr_eq` for the context, `occ_ge2`, which stops at the second occurrence), and builds
+  `untyped(m)` only when something is shared. The shared expressions of the context are
+  `Rc<Expr>`, so `shift`, `bind_ctx` and `clone_sctx` copy pointers.
+- `dispatch_in`, `type_chain` and `uid_chain` take their vector by value and move each child `Code`
+  out (`take_code_in`, as `seqs` does with `take_code`), so lowering a tree copies no subtree. A
+  `Code::Expr` or `Code::Guard` holds `Rc<MTypedExpr>`: the block of an item that needs no handler
+  shares `Item.typing`, and `peel` copies the conjuncts it splits off.
 - Each template is typed twice and not four times: `template_info_live` types the trueified template
   once and returns its `TemplateInfo` and its live environments.
 
-The decision path assembles each item a second time in `block_cost`: a block is assembled once to
-learn its cost and once for the program.
+The decision path assembles each item twice: `block_cost` assembles `decision_block(it)` to count
+its instructions, and the program assembles the block again at its final offset with the final
+literal table, so the two results cannot be shared. The block of a safe item shares the typing, so
+neither assembly copies it.

@@ -132,13 +132,13 @@ fn chains() {
         show(&seqs(vec![Code::SetRes(1), Code::SetRes(2)])),
         "seq (setRes 1) (seq (setRes 2) (skip))"
     );
-    assert_eq!(show(&dispatch_in(&vec![])), "halt");
+    assert_eq!(show(&dispatch_in(vec![])), "halt");
     assert_eq!(
-        show(&dispatch_in(&vec![(vec![act("a")], Code::Lit(true))])),
+        show(&dispatch_in(vec![(vec![act("a")], Code::Lit(true))])),
         "lit true"
     );
     assert_eq!(
-        show(&dispatch_in(&vec![
+        show(&dispatch_in(vec![
             (vec![act("a"), act("b")], Code::Lit(true)),
             (vec![act("c")], Code::Lit(false)),
             (vec![act("d")], Code::Skip),
@@ -148,18 +148,18 @@ fn chains() {
     assert_eq!(
         show(&uid_chain(
             &Var::Principal,
-            &vec![
+            vec![
                 (uid("U", "x"), Code::SetRes(0)),
                 (uid("U", "y"), Code::SetRes(1))
             ]
         )),
         "uidIn p [x] (setRes 0) (uidIn p [y] (setRes 1) (skip))"
     );
-    assert_eq!(show(&type_chain(&Var::Resource, &vec![])), "halt");
+    assert_eq!(show(&type_chain(&Var::Resource, vec![])), "halt");
     assert_eq!(
         show(&type_chain(
             &Var::Resource,
-            &vec![
+            vec![
                 (name("Doc"), Code::SetRes(0)),
                 (name("Pic"), Code::SetRes(1))
             ]
@@ -375,24 +375,27 @@ fn merge() {
     ));
     assert!(!code_same(&Code::SetRes(1), &Code::SetRes(2)));
     assert!(!code_same(&Code::SetRes(1), &Code::SetErr(1)));
-    let x = Code::Expr(MTypedExpr::Lit(Prim::Bool(true), Vec::new()));
-    let y = Code::Expr(MTypedExpr::Lit(Prim::Bool(true), Vec::new()));
+    let x = Code::Expr(Rc::new(MTypedExpr::Lit(Prim::Bool(true), Vec::new())));
+    let y = Code::Expr(Rc::new(MTypedExpr::Lit(Prim::Bool(true), Vec::new())));
     assert!(!code_same(&x, &y));
     // Classes a and c have the same code and merge; b has the code of the last and goes.
-    let c = chain(
-        vec![
-            (vec![act("a")], Code::SetRes(1)),
-            (vec![act("b")], Code::Skip),
-            (vec![act("c")], Code::SetRes(1)),
-            (vec![act("d")], Code::SetRes(2)),
-        ],
-        Code::Skip,
-    );
-    let (bs, f) = chain_of(clone_code(&c));
+    let mk = || {
+        chain(
+            vec![
+                (vec![act("a")], Code::SetRes(1)),
+                (vec![act("b")], Code::Skip),
+                (vec![act("c")], Code::SetRes(1)),
+                (vec![act("d")], Code::SetRes(2)),
+            ],
+            Code::Skip,
+        )
+    };
+    let c = mk();
+    let (bs, f) = chain_of(mk());
     assert_eq!(bs.len(), 4);
     assert_eq!(show(&f), "skip");
     assert_eq!(
-        show(&merge_action(clone_code(&c))),
+        show(&merge_action(mk())),
         "uidIn a [a,c] (setRes 1) (uidIn a [d] (setRes 2) (skip))"
     );
     // Under `seq`, and a non-action `uidIn` is not a chain.
@@ -408,14 +411,17 @@ fn merge() {
         "seq (uidIn a [a,c] (setRes 1) (uidIn a [d] (setRes 2) (skip))) (uidIn p [x] (skip) (skip))"
     );
     // Classes that share a UID: the chain is unchanged.
-    let c = chain(
-        vec![
-            (vec![act("a")], Code::SetRes(1)),
-            (vec![act("a")], Code::SetRes(1)),
-        ],
-        Code::Halt,
-    );
-    assert!(!pairwise_disj(&chain_of(clone_code(&c)).0));
-    assert_eq!(show(&merge_action(clone_code(&c))), show(&c));
+    let mk = || {
+        chain(
+            vec![
+                (vec![act("a")], Code::SetRes(1)),
+                (vec![act("a")], Code::SetRes(1)),
+            ],
+            Code::Halt,
+        )
+    };
+    let c = mk();
+    assert!(!pairwise_disj(&chain_of(mk()).0));
+    assert_eq!(show(&merge_action(mk())), show(&c));
     assert_eq!(merge_eq(vec![]).len(), 0);
 }

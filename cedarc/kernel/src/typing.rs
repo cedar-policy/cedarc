@@ -384,14 +384,6 @@ pub fn type_in(env: &Env, x: &Expr) -> Option<CedarType> {
     root_type(&rs)
 }
 
-/// `Merged.isTT` (`MergedTyping.lean:604`).
-pub fn is_tt(t: &Option<CedarType>) -> bool {
-    match t {
-        Some(CedarType::Bool(BoolType::TT)) => true,
-        _ => false,
-    }
-}
-
 /// `Merged.isFF` (`MergedTyping.lean:609`).
 pub fn is_ff(t: &Option<CedarType>) -> bool {
     match t {

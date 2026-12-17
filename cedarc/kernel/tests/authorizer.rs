@@ -150,7 +150,6 @@ fn policy_sets() {
     };
     assert!(matches!(dec.kind, Kind::Decision));
     assert_eq!(dec.prog.nres, 1);
-    assert!(compile_decision(&ps, &schema()).is_ok());
     // `context.n` in `edit`, which has no context attributes.
     let bad = vec![policy(
         "c",

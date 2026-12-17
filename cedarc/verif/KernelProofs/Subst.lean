@@ -24,9 +24,8 @@ import Cedar.Thm.Data.List.Lemmas
 (`Cedar/Spec/Policy.lean:126`); `conditions_to_expr` folds from the last condition to the
 first, as `Conditions.toExpr` folds over `cs.reverse`. `substitute_action_rel`: the kernel's
 `substitute_action` is `substituteAction` (`Cedar/Validation/Validator.lean:193`), `mapOnVars`
-with `f` written out (`substF`). `subst_rel` is `Merged.subst`, and `elems_e_rel`,
-`fields_e_rel`, `head_e_rel`, `head_re_rel` are `elemsE`, `fieldsE`, `headE`, `headRE`
-(`spec/CedarcSpec/Exec/MergedTyping.lean:350-368`).
+with `f` written out (`substF`). `subst_rel` is `Merged.subst`, and `elems_e_rel`
+is `elemsE` (`spec/CedarcSpec/Exec/MergedTyping.lean:350-368`).
 -/
 
 open Aeneas Aeneas.Std Result
@@ -59,13 +58,6 @@ theorem rel_loop {α β γ : Type} (xs : alloc.vec.Vec α) (l : List γ) (hl : x
 theorem clone_exprs_ok (xs : alloc.vec.Vec cedarc_kernel.types.Expr) (r) (h : clone_exprs xs = ok r) :
     r = xs := by
   have h' : clone_expr (.Set xs) = ok (.Set r) := by
-    rw [clone_expr.eq_def]; dsimp only; rw [h]; simp
-  have := clone_expr_ok _ _ h'
-  simpa using this
-
-theorem clone_attr_exprs_ok (xs : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Expr)) (r)
-    (h : clone_attr_exprs xs = ok r) : r = xs := by
-  have h' : clone_expr (.Record xs) = ok (.Record r) := by
     rw [clone_expr.eq_def]; dsimp only; rw [h]; simp
   have := clone_expr_ok _ _ h'
   simpa using this
@@ -700,63 +692,5 @@ theorem elems_e_rel {y : cedarc_kernel.types.Expr} {y' : Expr} (hy : RExpr y y')
     first
     | (simp only [Result.ok.injEq] at h; subst h; simp [Cedarc.Merged.elemsE, RExprs, alloc.vec.Vec.new])
     | (rw [clone_exprs_ok _ _ h]; simp only [Cedarc.Merged.elemsE]; first | exact hy | exact hy.2)
-
-theorem fields_e_rel {y : cedarc_kernel.types.Expr} {y' : Expr} (hy : RExpr y y') {r}
-    (h : fields_e y = ok r) : RAttrExprs r.val (Cedarc.Merged.fieldsE y') := by
-  unfold fields_e at h
-  cases y <;> cases y' <;> simp only [RExpr] at hy <;>
-    first
-    | (simp only [Result.ok.injEq] at h; subst h; simp [Cedarc.Merged.fieldsE, RAttrExprs, alloc.vec.Vec.new])
-    | (rw [clone_attr_exprs_ok _ _ h]; simp only [Cedarc.Merged.fieldsE]; exact hy)
-
-theorem head_e_rel {xs : alloc.vec.Vec cedarc_kernel.types.Expr} {l : List Expr} (hl : RExprs xs.val l) {r}
-    (h : head_e xs = ok r) : RExpr r (Cedarc.Merged.headE l) := by
-  rw [RExprs_iff] at hl
-  unfold head_e at h
-  dsimp only at h
-  split at h
-  · rename_i h0
-    have : xs.val.length = 0 := by
-      have := congrArg UScalar.val h0; simpa [alloc.vec.Vec.len] using this
-    have : l = [] := List.eq_nil_of_length_eq_zero (by rw [← hl.length_eq]; exact this)
-    subst this
-    simp only [Result.ok.injEq] at h; subst h; simp [RExpr, RPrim, Cedarc.Merged.headE]
-  · try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
-    obtain ⟨e, he, h1⟩ := bind_eq_ok h
-    obtain ⟨hlt, rfl⟩ := index_eq_ok he
-    rw [clone_expr_ok _ _ h1]
-    have hlt0 : 0 < xs.val.length := hlt
-    have hlt' : 0 < l.length := by rw [← hl.length_eq]; exact hlt0
-    have hR := hl.get hlt0 hlt'
-    obtain ⟨y, ys, rfl⟩ := List.exists_cons_of_length_pos hlt'
-    simpa [Cedarc.Merged.headE] using hR
-
-theorem head_re_rel {axs : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Expr)}
-    {l : List (Attr × Expr)} (hl : RAttrExprs axs.val l) {r}
-    (h : head_re axs = ok r) : RExpr r (Cedarc.Merged.headRE l) := by
-  rw [RAttrExprs_iff] at hl
-  unfold head_re at h
-  dsimp only at h
-  split at h
-  · rename_i h0
-    have : axs.val.length = 0 := by
-      have := congrArg UScalar.val h0; simpa [alloc.vec.Vec.len] using this
-    have : l = [] := List.eq_nil_of_length_eq_zero (by rw [← hl.length_eq]; exact this)
-    subst this
-    simp only [Result.ok.injEq] at h; subst h; simp [RExpr, RPrim, Cedarc.Merged.headRE]
-  · try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
-    obtain ⟨p, hp, h1⟩ := bind_eq_ok h
-    obtain ⟨hlt, rfl⟩ := index_eq_ok hp
-    have hlt0 : 0 < axs.val.length := hlt
-    have hlt' : 0 < l.length := by rw [← hl.length_eq]; exact hlt0
-    have hR := hl.get hlt0 hlt'
-    simp only [List.get_eq_getElem] at hR
-    have h0 : (0#usize).val = 0 := rfl
-    simp only [h0] at h1
-    generalize axs.val[0] = p0 at h1 hR
-    obtain ⟨a0, x0⟩ := p0
-    rw [clone_expr_ok _ _ h1]
-    obtain ⟨y, ys, rfl⟩ := List.exists_cons_of_length_pos hlt'
-    simpa [Cedarc.Merged.headRE] using hR.2
 
 end KernelProofs

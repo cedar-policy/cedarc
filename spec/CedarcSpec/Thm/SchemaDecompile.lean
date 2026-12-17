@@ -68,13 +68,6 @@ theorem typePoliciesC_ok {cs : CompiledSchema} {ps : Policies} {ms : List Merged
   · rename_i s hs
     exact ⟨s, hs, h⟩
 
-/-- Under `FromCompileSchema`, the typing from the tables is the typing of a schema that
-    compiles to them. -/
-theorem typePoliciesC_provenance {cs : CompiledSchema} (hp : FromCompileSchema cs) (ps : Policies) :
-    ∃ s, compileSchema s = .ok cs ∧ typePoliciesC ps cs = typePolicies ps s := by
-  obtain ⟨s, hs⟩ := hp
-  exact ⟨s, hs, typePoliciesC_eq ps hs⟩
-
 theorem tablesOf_eq {s : Schema} {cs : CompiledSchema} (h : compileSchema s = .ok cs) :
     tablesOf s = encodeTables .empty cs := by
   have hc : compileTables s = .ok cs := by

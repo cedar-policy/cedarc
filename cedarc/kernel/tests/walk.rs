@@ -524,13 +524,6 @@ fn class_walk_equals_atype_all() {
                 "policy {k} env {e}: root result differs"
             );
         }
-        let x = cedarc_kernel::policy::policy_to_expr(&p);
-        let (vt, vs) = (vtree_of(&x), vars_of(&x));
-        assert_eq!(
-            vs_code(&vt.vs),
-            vs_code(&vs),
-            "policy {k}: vtree_of and vars_of differ"
-        );
     }
 }
 

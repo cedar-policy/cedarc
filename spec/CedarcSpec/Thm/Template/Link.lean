@@ -112,11 +112,6 @@ theorem good_and (x y : Expr) (c : Capabilities) (env : TypeEnv) :
       · cases h'; exact .inl hff
       · cases h'; exact .inr ⟨⟨b, hb⟩, hy⟩
 
-theorem nf_unique {r : ResultType} {c₁ c₂ : Capabilities} (h₁ : NF r c₁) (h₂ : NF r c₂) : c₁ = c₂ := by
-  obtain ⟨_, _, rfl, -⟩ := h₁
-  obtain ⟨_, _, h, -⟩ := h₂
-  cases h; rfl
-
 /-- The principal or resource scope in front of the rest of the policy: if the link's
     scope `x` and the trueified scope `x'` relate as `rel` says, the conjunction with
     any `y` is boolean for the link iff it is for the trueified template or `Q`. -/

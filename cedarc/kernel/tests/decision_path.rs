@@ -124,7 +124,6 @@ fn policy_typing() -> MTypedExpr {
 fn conjuncts_and_savings() {
     assert_eq!(conjuncts_m(&policy_typing()).len(), 5);
     assert_eq!(conjuncts_m(&var(vec![tt()])).len(), 0);
-    assert_eq!(mflat(&var(vec![])).len(), 1);
     let o = item(0, Effect::Permit, policy_typing());
     assert_eq!(kept_conj(&o), vec![false, true, false, true, false]);
     assert_eq!(

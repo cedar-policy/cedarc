@@ -1517,7 +1517,7 @@ only if a named size limit is exceeded.
 - `compileArtifactH` in the kernel of `cedarc`: the functions named in §3 are proved total one by
   one. Not covered: `encode_metadata`, `encode_set_body`, `encode_policy_set`, `with_section`,
   `links_digest_input`; `compile_artifact_h_1` and `_2`; the link-type and template functions
-  (`link_types_entries_with`, `template_infos`, `slot_candidates`, `fresh_eid`, `valid_uids`,
+  (`link_types_entries_with`, `template_infos_live`, `slot_candidates`, `fresh_eid`, `valid_uids`,
   `candidate_envs`) and the typing pass they call (`check_entities`, `type_in`, `root_types`);
   the expression compiler (`compile_expr_acc`) and the assembler recursion (`asm_*`);
   `steps.rs`, the tree functions, `normalize`, `restrict`, `simplify`, `structure`, `walk`,

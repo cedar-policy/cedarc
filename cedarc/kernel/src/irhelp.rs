@@ -28,43 +28,11 @@ use crate::eq::*;
 use crate::err::CompileErr;
 use crate::ir::Code;
 use crate::lookup::uids_contain;
-use crate::restrict::clone_mexpr;
 use crate::types::*;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
-
-/// A copy of a `Code`.
-#[cfg_attr(verus_keep_ghost, verus_spec(decreases c))]
-pub fn clone_code(c: &Code) -> Code {
-    match c {
-        Code::Expr(m) => Code::Expr(clone_mexpr(m)),
-        Code::ActionEq(u) => Code::ActionEq(clone_uid(u)),
-        Code::UidIn(v, us, t, e) => Code::UidIn(
-            clone_var(v),
-            clone_uids(us),
-            Box::new(clone_code(t)),
-            Box::new(clone_code(e)),
-        ),
-        Code::TypeIs(v, n, t, e) => Code::TypeIs(
-            clone_var(v),
-            clone_name(n),
-            Box::new(clone_code(t)),
-            Box::new(clone_code(e)),
-        ),
-        Code::Lit(b) => Code::Lit(*b),
-        Code::Pick(d) => Code::Pick(*d),
-        Code::SetRes(k) => Code::SetRes(*k),
-        Code::SetErr(k) => Code::SetErr(*k),
-        Code::Seq(a, b) => Code::Seq(Box::new(clone_code(a)), Box::new(clone_code(b))),
-        Code::Cond(a, b) => Code::Cond(Box::new(clone_code(a)), Box::new(clone_code(b))),
-        Code::Handle(a, b) => Code::Handle(Box::new(clone_code(a)), Box::new(clone_code(b))),
-        Code::Guard(m, t) => Code::Guard(clone_mexpr(m), Box::new(clone_code(t))),
-        Code::Halt => Code::Halt,
-        Code::Skip => Code::Skip,
-    }
-}
 
 /// `cs[i]`, replaced in `cs` by `Code::Skip`.
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
@@ -74,6 +42,17 @@ pub fn clone_code(c: &Code) -> Code {
 pub fn take_code(cs: &mut Vec<Code>, i: usize) -> Code {
     let mut c = Code::Skip;
     core::mem::swap(&mut cs[i], &mut c);
+    c
+}
+
+/// The code of `cs[i]`, replaced in `cs` by `Code::Skip`.
+#[cfg_attr(verus_keep_ghost, verus_spec(r =>
+    requires i < old(cs).len(),
+    ensures final(cs).len() == old(cs).len()
+))]
+pub fn take_code_in<A>(cs: &mut Vec<(A, Code)>, i: usize) -> Code {
+    let mut c = Code::Skip;
+    core::mem::swap(&mut cs[i].1, &mut c);
     c
 }
 
@@ -95,22 +74,23 @@ pub fn seqs(mut cs: Vec<Code>) -> Code {
 
 /// `dispatchIn` (`IR.lean:105`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn dispatch_in(cs: &Vec<(Vec<Uid>, Code)>) -> Code {
+pub fn dispatch_in(mut cs: Vec<(Vec<Uid>, Code)>) -> Code {
     if cs.len() == 0 {
         return Code::Halt;
     }
     let mut i = cs.len() - 1;
-    let mut out = clone_code(&cs[i].1);
+    let mut out = take_code_in(&mut cs, i);
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i < cs.len(),
         decreases i
     ))]
     while i > 0 {
         i -= 1;
+        let c = take_code_in(&mut cs, i);
         out = Code::UidIn(
             Var::Action,
             clone_uids(&cs[i].0),
-            Box::new(clone_code(&cs[i].1)),
+            Box::new(c),
             Box::new(out),
         );
     }
@@ -126,7 +106,7 @@ pub fn singleton_uid(u: Uid) -> Vec<Uid> {
 
 /// `uidChain` (`IR.lean:117`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn uid_chain(v: &Var, gs: &Vec<(Uid, Code)>) -> Code {
+pub fn uid_chain(v: &Var, mut gs: Vec<(Uid, Code)>) -> Code {
     let mut out = Code::Skip;
     let mut i = gs.len();
     #[cfg_attr(verus_keep_ghost, verus_spec(
@@ -135,10 +115,11 @@ pub fn uid_chain(v: &Var, gs: &Vec<(Uid, Code)>) -> Code {
     ))]
     while i > 0 {
         i -= 1;
+        let c = take_code_in(&mut gs, i);
         out = Code::UidIn(
             clone_var(v),
             singleton_uid(clone_uid(&gs[i].0)),
-            Box::new(clone_code(&gs[i].1)),
+            Box::new(c),
             Box::new(out),
         );
     }
@@ -576,22 +557,23 @@ pub fn min_succ(k: usize, n1: usize) -> usize {
 
 /// `typeChain` (`IR.lean:219`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn type_chain(v: &Var, cs: &Vec<(Name, Code)>) -> Code {
+pub fn type_chain(v: &Var, mut cs: Vec<(Name, Code)>) -> Code {
     if cs.len() == 0 {
         return Code::Halt;
     }
     let mut i = cs.len() - 1;
-    let mut out = clone_code(&cs[i].1);
+    let mut out = take_code_in(&mut cs, i);
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant i < cs.len(),
         decreases i
     ))]
     while i > 0 {
         i -= 1;
+        let c = take_code_in(&mut cs, i);
         out = Code::TypeIs(
             clone_var(v),
             clone_name(&cs[i].0),
-            Box::new(clone_code(&cs[i].1)),
+            Box::new(c),
             Box::new(out),
         );
     }

@@ -853,30 +853,6 @@ def dropDominated : Step (Level1 .decision) where
 
 One list of steps per level is one step, with no new proof. -/
 
-/-- Normalize, then retype with the identity rewrite (a stand-in for a new rewrite). -/
-def policySteps (o : Obs) : Step (Level0 o) :=
-  Step.pipeline (Level0 o) [normStep o, retype o id (fun envs p => (Level0 o).refl envs (p, default) )]
-
-/-- Level 0 with the new step: delete repeated conjuncts, then normalize. -/
-def policyStepsDedup (o : Obs) : Step (Level0 o) :=
-  Step.pipeline (Level0 o) [dedupConj o, normStep o]
-
-/-- Level 1 with the new step, for `decision`: drop dominated items, then the policy steps on
-    each item that is left. -/
-def itemStepsDecision : Step (Level1 .decision) :=
-  Step.pipeline (Level1 .decision) [dropDominated, mapItems .decision (policyStepsDedup .decision)]
-
-/-- The same steps on every item of a leaf, then a reordering. -/
-def itemSteps (o : Obs) : Step (Level1 o) :=
-  Step.pipeline (Level1 o) [mapItems o (policySteps o), reverseItems o]
-
-def treeSteps (α : Type) : Step (Level2 α) := Step.pipeline (Level2 α) [dropHalt α, dropHalt α]
-
-def codeSteps : Step Level3 := Step.pipeline Level3 [dropSkips, dropSkips]
-
--- Level 4: the sequence of the compiler, `progSteps`, is in `OptPassesBytecode.lean`, after
--- `dropNopJumpsStep`.
-
 /-! ### The fixed sequences of the compiler
 
 `Exec/Steps.lean` writes the order of the steps that the compiler runs, as plain functions.
@@ -964,18 +940,5 @@ theorem policiesAll_inv {o : Obs} (S : Step (Level0 o))
     · rw [hf]; exact S.sim envs (p, m) hpm
     · rw [hf]; exact S.inv envs (p, m) hpm
     · rw [← h3]
-
-/-- The prototype pipelines are steps, so they come with their proofs. -/
-theorem policyStepsDedup_sim (o : Obs) (envs : List TypeEnv) (a : Policy × Merged.MTypedExpr)
-    (h : (Level0 o).Inv envs a) :
-    (Level0 o).Sim envs a ((policyStepsDedup o).run envs a) ∧
-    (Level0 o).Inv envs ((policyStepsDedup o).run envs a) :=
-  ⟨(policyStepsDedup o).sim envs a h, (policyStepsDedup o).inv envs a h⟩
-
-theorem itemStepsDecision_sim (envs : List TypeEnv) (its : List Item)
-    (h : (Level1 .decision).Inv envs its) :
-    (Level1 .decision).Sim envs its (itemStepsDecision.run envs its) ∧
-    (Level1 .decision).Inv envs (itemStepsDecision.run envs its) :=
-  ⟨itemStepsDecision.sim envs its h, itemStepsDecision.inv envs its h⟩
 
 end Cedarc.OptPasses

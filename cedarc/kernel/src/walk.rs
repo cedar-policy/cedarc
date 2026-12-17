@@ -32,73 +32,7 @@ use vstd::prelude::*;
 
 /// `kid0E`, `kid1E`, `kid2E` (`MergedTyping.lean:319-333`; `k` = 0, 1, 2), cloned.
 pub fn kid(k: u8, y: &Expr) -> Expr {
-    match y {
-        Expr::Ite(a, b, c) => {
-            if k == 0 {
-                clone_expr(a)
-            } else if k == 1 {
-                clone_expr(b)
-            } else {
-                clone_expr(c)
-            }
-        }
-        Expr::And(a, b) => {
-            if k == 0 {
-                clone_expr(a)
-            } else if k == 1 {
-                clone_expr(b)
-            } else {
-                clone_expr(y)
-            }
-        }
-        Expr::Or(a, b) => {
-            if k == 0 {
-                clone_expr(a)
-            } else if k == 1 {
-                clone_expr(b)
-            } else {
-                clone_expr(y)
-            }
-        }
-        Expr::UnaryApp(_, a) => {
-            if k == 0 {
-                clone_expr(a)
-            } else {
-                clone_expr(y)
-            }
-        }
-        Expr::BinaryApp(_, a, b) => {
-            if k == 0 {
-                clone_expr(a)
-            } else if k == 1 {
-                clone_expr(b)
-            } else {
-                clone_expr(y)
-            }
-        }
-        Expr::GetAttr(a, _) => {
-            if k == 0 {
-                clone_expr(a)
-            } else {
-                clone_expr(y)
-            }
-        }
-        Expr::HasAttr(a, _) => {
-            if k == 0 {
-                clone_expr(a)
-            } else {
-                clone_expr(y)
-            }
-        }
-        Expr::ExtHasAttr(a, _, _) => {
-            if k == 0 {
-                clone_expr(a)
-            } else {
-                clone_expr(y)
-            }
-        }
-        _ => clone_expr(y),
-    }
+    clone_expr(kid_ref(k, y))
 }
 
 /// `kid k y` by reference.
@@ -189,32 +123,6 @@ pub fn elems_e(y: &Expr) -> Vec<Expr> {
         Expr::Set(xs) => clone_exprs(xs),
         Expr::Call(_, xs) => clone_exprs(xs),
         _ => Vec::new(),
-    }
-}
-
-/// `fieldsE` (`MergedTyping.lean:340`), cloned.
-pub fn fields_e(y: &Expr) -> Vec<(Vec<u8>, Expr)> {
-    match y {
-        Expr::Record(axs) => clone_attr_exprs(axs),
-        _ => Vec::new(),
-    }
-}
-
-/// `headE` (`MergedTyping.lean:344`), cloned.
-pub fn head_e(xs: &Vec<Expr>) -> Expr {
-    if xs.len() == 0 {
-        Expr::Lit(Prim::Bool(false))
-    } else {
-        clone_expr(&xs[0])
-    }
-}
-
-/// `headRE` (`MergedTyping.lean:348`), cloned.
-pub fn head_re(axs: &Vec<(Vec<u8>, Expr)>) -> Expr {
-    if axs.len() == 0 {
-        Expr::Lit(Prim::Bool(false))
-    } else {
-        clone_expr(&axs[0].1)
     }
 }
 

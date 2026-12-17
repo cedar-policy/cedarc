@@ -212,11 +212,6 @@ pub fn class_actions(gs: &Vec<(Vec<usize>, Vec<Uid>)>) -> Vec<Vec<Uid>> {
     out
 }
 
-/// `actionClasses` (`FullPath.lean:82`).
-pub fn action_classes(envs: &Vec<Env>, items: &Vec<Item>) -> Vec<Vec<Uid>> {
-    action_classes_sa(envs, None, items)
-}
-
 /// `actionClasses`, with `sa` as in the module comment.
 pub fn action_classes_sa(
     envs: &Vec<Env>,
@@ -359,11 +354,6 @@ impl Split for FullSplit {
     }
 }
 
-/// `classTree` (`FullPath.lean:123`).
-pub fn class_tree(envs: &Vec<Env>, us: &Vec<Uid>, items: &Vec<Item>) -> Result<Tree, CompileErr> {
-    class_tree_sa(envs, None, us, items)
-}
-
 /// `classTree`, with `sa` as in the module comment.
 pub fn class_tree_sa(
     envs: &Vec<Env>,
@@ -404,11 +394,6 @@ pub fn class_trees(
     Ok(out)
 }
 
-/// `dispatchTree` (`FullPath.lean:128`).
-pub fn dispatch_tree(envs: &Vec<Env>, items: &Vec<Item>) -> Result<Tree, CompileErr> {
-    dispatch_tree_sa(envs, None, items)
-}
-
 /// `dispatchTree`, with `sa` as in the module comment.
 pub fn dispatch_tree_sa(
     envs: &Vec<Env>,
@@ -444,11 +429,6 @@ pub fn with_any_action(b: bool, items: &Vec<Item>) -> Vec<Item> {
     out
 }
 
-/// `fullTree` (`FullPath.lean:136`).
-pub fn full_tree(envs: &Vec<Env>, mode: &Mode, items: &Vec<Item>) -> Result<Tree, CompileErr> {
-    full_tree_sa(envs, None, mode, items)
-}
-
 /// `fullTree`, with `sa` as in the module comment.
 pub fn full_tree_sa(
     envs: &Vec<Env>,
@@ -482,12 +462,7 @@ impl Lower for FullLower {
     }
 }
 
-/// `arrange envs mode fullBlock (classBlock envs)` (`FullPath.lean:147`).
-pub fn arrange(envs: &Vec<Env>, mode: &Mode, items: &Vec<Item>) -> Result<Code, CompileErr> {
-    arrange_sa(envs, None, mode, items)
-}
-
-/// `arrange`, with `sa` as in the module comment.
+/// `arrange` at `fullBlock` and `classBlock envs`, with `sa` as in the module comment.
 pub fn arrange_sa(
     envs: &Vec<Env>,
     sa: Option<&Vec<ActsEntry>>,

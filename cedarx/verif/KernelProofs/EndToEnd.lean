@@ -440,9 +440,6 @@ theorem end_to_end_t (hplat : System.Platform.numBits = 64)
   exact WP.spec_mono hrun fun out h =>
     ⟨Authz.authzPost_of_run hmax out h, Authz.orderedPost_of_run hmax out h⟩
 
-theorem toU8_flag (b : Bool) : toU8 (Links.flag b) = if b then 1 else 0 := by
-  cases b <;> rfl
-
 /-- **End to end, decision program, with templates.** As `end_to_end_decision`, for the artifact
     `Cedarc.compileArtifactT inp schema .decision md ld` writes: the linked policies `lps` of `inp`
     are defined, and `authz.decide` on the program `fp` and the links `flk` of either load path

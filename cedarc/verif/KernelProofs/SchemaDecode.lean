@@ -796,10 +796,6 @@ theorem forall₂_rnat_fun : ∀ {l : List Usize} {a b : List Nat},
   | _ :: _, _ :: _, _ :: _, .cons h1 t1, .cons h2 t2 => by
     rw [forall₂_rnat_fun t1 t2]; simp only [RNat] at h1 h2; rw [← h1, ← h2]
 
-theorem run_unless_true {c : Bool} (hc : c = true) (x : R Unit) (p : Nat) :
-    (unless c do x).run p = .ok ((), p) := by
-  subst hc; rfl
-
 theorem cesc_magic_ok {m : alloc.vec.Vec Std.U8} (h : cedarc_kernel.schema_decode.cesc_magic = ok m) :
     m.val.map toU8 = "CESC".toUTF8.data.toList := by
   unfold cedarc_kernel.schema_decode.cesc_magic at h

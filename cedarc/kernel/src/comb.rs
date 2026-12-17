@@ -387,18 +387,6 @@ pub fn eq_ty(t1: &CedarType, t2: &CedarType, x1: &Expr, x2: &Expr) -> Option<Boo
     }
 }
 
-/// `typeOfEq tx1 tx2 x1 x2` (`Cedar/Validation/Typechecker.lean:137`).
-pub fn type_of_eq(s1: &Slim, e1: Expr, s2: &Slim, e2: Expr, x1: &Expr, x2: &Expr) -> Out {
-    match eq_ty(&s1.ty, &s2.ty, x1, x2) {
-        Some(b) => Out::Typed(
-            Rc::new(binary_slim(&BinaryOp::Eq, s1, s2, CedarType::Bool(b))),
-            binary_expr(&BinaryOp::Eq, e1, e2),
-            Vec::new(),
-        ),
-        None => Out::Error,
-    }
-}
-
 /// `entityUID? x` (`Cedar/Validation/Typechecker.lean:149`).
 pub fn entity_uid(x: &Expr) -> Option<Uid> {
     match x {

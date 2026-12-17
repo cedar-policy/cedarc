@@ -237,9 +237,6 @@ import CedarcSpec.OptPassesBytecode
 /-- info: 'Cedarc.OptPasses.decides_transfer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.OptPasses.decides_transfer
 
-/-- info: 'Cedarc.OptPasses.decides_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Cedarc.OptPasses.decides_step
-
 /-- info: 'Cedarc.OptPasses.branchOK_transfer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.OptPasses.branchOK_transfer
 
@@ -266,12 +263,6 @@ import CedarcSpec.OptPassesBytecode
 
 /-- info: 'Cedarc.OptPasses.faithful_transfer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.OptPasses.faithful_transfer
-
-/-- info: 'Cedarc.OptPasses.branchTree_ok_of_sim' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Cedarc.OptPasses.branchTree_ok_of_sim
-
-/-- info: 'Cedarc.OptPasses.faithful_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Cedarc.OptPasses.faithful_step
 
 /-- info: 'Cedarc.OptPasses.target_transfer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.OptPasses.target_transfer
@@ -302,12 +293,6 @@ import CedarcSpec.OptPassesBytecode
 
 /-- info: 'Cedarc.OptPasses.dropDominated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.OptPasses.dropDominated
-
-/-- info: 'Cedarc.OptPasses.policyStepsDedup_sim' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Cedarc.OptPasses.policyStepsDedup_sim
-
-/-- info: 'Cedarc.OptPasses.itemStepsDecision_sim' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Cedarc.OptPasses.itemStepsDecision_sim
 
 /-- info: 'Cedarc.OptPasses.dedupPolicy_sim' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.OptPasses.dedupPolicy_sim
@@ -465,12 +450,6 @@ import CedarcSpec.OptPassesBytecode
 /-- info: 'Cedarc.OptPasses.mapGroups_phased' does not depend on any axioms -/
 #guard_msgs in #print axioms Cedarc.OptPasses.mapGroups_phased
 
-/-- info: 'Cedarc.OptPasses.treeStep' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Cedarc.OptPasses.treeStep
-
-/-- info: 'Cedarc.OptPasses.lowerTree_phase_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Cedarc.OptPasses.lowerTree_phase_step
-
 /-- info: 'Cedarc.OptPasses.dropEmptyLeaf_holds' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.OptPasses.dropEmptyLeaf_holds
 
@@ -518,9 +497,6 @@ import CedarcSpec.OptPassesBytecode
 
 /-- info: 'Cedarc.OptPasses.pexec_replace' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.OptPasses.pexec_replace
-
-/-- info: 'Cedarc.OptPasses.refines_replace' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Cedarc.OptPasses.refines_replace
 
 /-- info: 'Cedarc.IR.exec1_agree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.IR.exec1_agree
@@ -609,9 +585,6 @@ import CedarcSpec.OptPassesBytecode
 /-- info: 'Cedarc.OptPasses.assembleProg_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.OptPasses.assembleProg_correct
 
-/-- info: 'Cedarc.OptPasses.assembleProg_length' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Cedarc.OptPasses.assembleProg_length
-
 /-- info: 'Cedarc.DecisionPath.codeOfItems_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.DecisionPath.codeOfItems_bound
 
@@ -662,9 +635,6 @@ import CedarcSpec.OptPassesBytecode
 
 /-- info: 'Cedarc.Proof.Merged.groupFirstFit_agree' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Proof.Merged.groupFirstFit_agree
-
-/-- info: 'Cedarc.Proof.Merged.groupFirstFit_distinct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Cedarc.Proof.Merged.groupFirstFit_distinct
 
 /-- info: 'Cedarc.Proof.Merged.canonTab_iff' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Proof.Merged.canonTab_iff

@@ -51,22 +51,22 @@ open Cedar.Spec Cedarx.Packed Cedarc.Read Cedarc.Schema
 
 /-! ### The order on bytes -/
 
-theorem u8_cases (a b : UInt8) : a < b ∨ b < a ∨ a = b := by
+public theorem u8_cases (a b : UInt8) : a < b ∨ b < a ∨ a = b := by
   rcases Nat.lt_trichotomy a.toNat b.toNat with h | h | h
   · exact .inl (UInt8.lt_iff_toNat_lt.2 h)
   · exact .inr (.inr (UInt8.toNat_inj.1 h))
   · exact .inr (.inl (UInt8.lt_iff_toNat_lt.2 h))
 
-theorem u8_lt_trans {a b c : UInt8} (h₁ : a < b) (h₂ : b < c) : a < c := by
+public theorem u8_lt_trans {a b c : UInt8} (h₁ : a < b) (h₂ : b < c) : a < c := by
   rw [UInt8.lt_iff_toNat_lt] at *; omega
 
-theorem u8_lt_asymm {a b : UInt8} (h₁ : a < b) (h₂ : b < a) : False := by
+public theorem u8_lt_asymm {a b : UInt8} (h₁ : a < b) (h₂ : b < a) : False := by
   rw [UInt8.lt_iff_toNat_lt] at *; omega
 
-theorem u8_lt_irrefl {a : UInt8} (h : a < a) : False := by
+public theorem u8_lt_irrefl {a : UInt8} (h : a < a) : False := by
   rw [UInt8.lt_iff_toNat_lt] at *; omega
 
-theorem bytesLe_total : ∀ (x y : List UInt8), (Wire.bytesLe x y || Wire.bytesLe y x) = true
+public theorem bytesLe_total : ∀ (x y : List UInt8), (Wire.bytesLe x y || Wire.bytesLe y x) = true
   | [], _ => by simp [Wire.bytesLe]
   | _ :: _, [] => by simp [Wire.bytesLe]
   | a :: as, b :: bs => by
@@ -78,7 +78,7 @@ theorem bytesLe_total : ∀ (x y : List UInt8), (Wire.bytesLe x y || Wire.bytesL
       simp only [Bool.or_eq_true] at this
       rcases this with h | h <;> simp [h]
 
-theorem bytesLe_trans : ∀ (x y z : List UInt8), Wire.bytesLe x y = true → Wire.bytesLe y z = true →
+public theorem bytesLe_trans : ∀ (x y z : List UInt8), Wire.bytesLe x y = true → Wire.bytesLe y z = true →
     Wire.bytesLe x z = true
   | [], _, _, _, _ => by simp [Wire.bytesLe]
   | _ :: _, [], _, h, _ => by simp [Wire.bytesLe] at h
@@ -92,7 +92,7 @@ theorem bytesLe_trans : ∀ (x y z : List UInt8), Wire.bytesLe x y = true → Wi
     · exact .inl h₂
     · exact .inr ⟨rfl, bytesLe_trans as bs cs h₁ h₂⟩
 
-theorem bytesLe_antisymm : ∀ (x y : List UInt8), Wire.bytesLe x y = true → Wire.bytesLe y x = true →
+public theorem bytesLe_antisymm : ∀ (x y : List UInt8), Wire.bytesLe x y = true → Wire.bytesLe y x = true →
     x = y
   | [], [], _, _ => rfl
   | [], _ :: _, _, h => by simp [Wire.bytesLe] at h

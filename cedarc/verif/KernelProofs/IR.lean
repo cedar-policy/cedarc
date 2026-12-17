@@ -41,70 +41,11 @@ open Cedarc Cedarc.IR
 theorem usize_pos (i : Usize) : (i > 0#usize) ↔ 0 < i.val := by
   rw [gt_iff_lt, UScalar.lt_equiv]; simp
 
-/-! ### Copies of codes -/
+/-! ### Chains
 
-theorem clone_code_ok (c : cedarc_kernel.ir.Code) :
-    ∀ r, cedarc_kernel.irhelp.clone_code c = ok r → r = c := by
-  induction c with
-  | Expr m =>
-    intro r h; unfold cedarc_kernel.irhelp.clone_code at h
-    obtain ⟨m1, hm, h2⟩ := bind_eq_ok h
-    simp only [Result.ok.injEq] at h2; subst h2
-    rw [clone_mexpr_ok _ _ hm]
-  | ActionEq u =>
-    intro r h; unfold cedarc_kernel.irhelp.clone_code at h
-    obtain ⟨u1, hu, h1⟩ := bind_eq_ok h
-    simp only [Result.ok.injEq] at h1; subst h1
-    rw [clone_uid_ok _ _ hu]
-  | UidIn v us t e iht ihe =>
-    intro r h; unfold cedarc_kernel.irhelp.clone_code at h
-    obtain ⟨v1, hv, h1⟩ := bind_eq_ok h
-    obtain ⟨v2, hv2, h2⟩ := bind_eq_ok h1
-    obtain ⟨c1, hc1, h3⟩ := bind_eq_ok h2
-    obtain ⟨c2, hc2, h4⟩ := bind_eq_ok h3
-    simp only [Result.ok.injEq] at h4; subst h4
-    rw [clone_var_ok _ _ hv, clone_uids_ok _ _ hv2, iht _ hc1, ihe _ hc2]
-  | TypeIs v n t e iht ihe =>
-    intro r h; unfold cedarc_kernel.irhelp.clone_code at h
-    obtain ⟨v1, hv, h1⟩ := bind_eq_ok h
-    obtain ⟨n1, hn, h2⟩ := bind_eq_ok h1
-    obtain ⟨c1, hc1, h3⟩ := bind_eq_ok h2
-    obtain ⟨c2, hc2, h4⟩ := bind_eq_ok h3
-    simp only [Result.ok.injEq] at h4; subst h4
-    rw [clone_var_ok _ _ hv, clone_name_ok _ _ hn, iht _ hc1, ihe _ hc2]
-  | Lit _ | Pick _ | SetRes _ | SetErr _ | Halt | Skip =>
-    intro r h; unfold cedarc_kernel.irhelp.clone_code at h
-    simpa using h.symm
-  | Seq a b iha ihb | Cond a b iha ihb | Handle a b iha ihb =>
-    intro r h; unfold cedarc_kernel.irhelp.clone_code at h
-    obtain ⟨c1, hc1, h1⟩ := bind_eq_ok h
-    obtain ⟨c2, hc2, h2⟩ := bind_eq_ok h1
-    simp only [Result.ok.injEq] at h2; subst h2
-    rw [iha _ hc1, ihb _ hc2]
-  | Guard m t iht =>
-    intro r h; unfold cedarc_kernel.irhelp.clone_code at h
-    obtain ⟨m1, hm, h2⟩ := bind_eq_ok h
-    obtain ⟨c1, hc1, h3⟩ := bind_eq_ok h2
-    simp only [Result.ok.injEq] at h3; subst h3
-    rw [clone_mexpr_ok _ _ hm, iht _ hc1]
-
-/-! ### Loops that count down
-
-The chains are built from the last element to the first: the loop holds the code of the
-suffix that starts at `i` (`G i`), and one step goes to `i - 1`. -/
-
-theorem down_loop {S O : Type} (n : Nat) (Rel : S → O → Prop) (G : Nat → O)
-    (L : S → Usize → Aeneas.Std.Result S)
-    (step : ∀ out (i : Usize) r, 0 < i.val → i.val ≤ n → Rel out (G i.val) → L out i = ok r →
-      ∃ (out1 : S) (i1 : Usize), i1.val = i.val - 1 ∧ Rel out1 (G i1.val) ∧ L out1 i1 = ok r)
-    (stop : ∀ out (i : Usize) r, i.val = 0 → L out i = ok r → r = out) :
-    ∀ out (i : Usize) r, i.val ≤ n → Rel out (G i.val) → L out i = ok r → Rel r (G 0) := by
-  intro out i r hn hr h
-  induction hm : i.val generalizing out i with
-  | zero => rw [stop out i r hm h]; rw [← hm]; exact hr
-  | succ m ih =>
-    obtain ⟨out1, i1, hi1, hr1, h1⟩ := step out i r (by omega) hn hr h
-    exact ih out1 i1 (by omega) hr1 h1 (by omega)
+The chains are built from the last element to the first. Each loop moves the code of
+`cs[i - 1]` out of the vector (`take_code_in`), so the invariant constrains only the elements
+below `i`, and `out` is the chain of the suffix that starts at `i`. -/
 
 /-- A class of a dispatch on actions. -/
 def RClass (p : alloc.vec.Vec cedarc_kernel.types.Uid × cedarc_kernel.ir.Code)
@@ -123,6 +64,22 @@ theorem take_code_ok {cs : alloc.vec.Vec cedarc_kernel.ir.Code} {i : Usize} {x c
   obtain ⟨h1a, h1b⟩ := h1
   subst h1a h1b
   exact ⟨hi, rfl, hback _⟩
+
+theorem take_code_in_ok {A : Type} {cs : alloc.vec.Vec (A × cedarc_kernel.ir.Code)} {i : Usize} {x cs1}
+    (h : cedarc_kernel.irhelp.take_code_in cs i = ok (x, cs1)) :
+    ∃ hi : i.val < cs.val.length, x = cs.val[i.val].2 ∧
+      cs1.val = cs.val.set i.val (cs.val[i.val].1, .Skip) := by
+  unfold cedarc_kernel.irhelp.take_code_in at h
+  obtain ⟨⟨⟨t, c⟩, back⟩, hm, h1⟩ := bind_eq_ok h
+  obtain ⟨hi, hx, hback⟩ := index_mut_eq_ok hm
+  simp only [core.mem.swap] at h1
+  change ok (c, back (t, .Skip)) = ok (x, cs1) at h1
+  simp only [Result.ok.injEq, Prod.mk.injEq] at h1
+  obtain ⟨h1a, h1b⟩ := h1
+  subst h1a h1b
+  have ht : t = cs.val[i.val].1 := congrArg Prod.fst hx
+  refine ⟨hi, congrArg Prod.snd hx, ?_⟩
+  rw [hback, ht]
 
 /-- The loop of `seqs`: the codes below `i` are still those of the input, and `out` is the
 `seqs` of the suffix that starts at `i`. -/
@@ -174,6 +131,46 @@ theorem typeChain_cons2 (v : Var) (x b : EntityType × Code) (rest : List (Entit
 theorem drop_cons_of_lt {α} {l : List α} {i : Nat} (h : i < l.length) :
     ∃ b rest, l.drop i = b :: rest := ⟨_, _, List.drop_eq_getElem_cons h⟩
 
+/-- The loop of `dispatchIn`: the classes below `i` are still those of the input, and `out`
+is the `dispatchIn` of the suffix that starts at `i`. -/
+theorem dispatch_in_loop_rel {cs' : List (List EntityUID × Code)} :
+    ∀ (n : Nat) (i : Usize)
+      (cs1 : alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.types.Uid × cedarc_kernel.ir.Code)) out r,
+    i.val = n → i.val < cs'.length → cs1.val.length = cs'.length →
+    (∀ j (h1 : j < cs1.val.length) (h2 : j < cs'.length), j < i.val → RClass cs1.val[j] cs'[j]) →
+    RCode out (dispatchIn (cs'.drop i.val)) →
+    cedarc_kernel.irhelp.dispatch_in_loop cs1 i out = ok r → RCode r (dispatchIn cs')
+  | 0, i, cs1, out, r, hm, _, _, _, hr, h => by
+    rw [cedarc_kernel.irhelp.dispatch_in_loop.eq_1] at h
+    rw [if_neg (by rw [usize_pos]; omega)] at h
+    simp only [Result.ok.injEq] at h; subst h
+    rw [hm] at hr; simpa using hr
+  | n + 1, i, cs1, out, r, hm, hn, hl, hc, hr, h => by
+    rw [cedarc_kernel.irhelp.dispatch_in_loop.eq_1] at h
+    rw [if_pos ((usize_pos i).mpr (by omega))] at h
+    obtain ⟨i1, hi1, h1⟩ := bind_eq_ok h
+    obtain ⟨⟨c, cs2⟩, hc1, h2⟩ := bind_eq_ok h1
+    obtain ⟨p, hp, h3⟩ := bind_eq_ok h2
+    obtain ⟨v1, hv1, h4⟩ := bind_eq_ok h3
+    have ei1 : i1.val = i.val - 1 := by have := sub_ok hi1; simpa using this
+    obtain ⟨hil, rfl, ecs⟩ := take_code_in_ok hc1
+    obtain ⟨hil2, rfl⟩ := index_eq_ok hp
+    have hj : i1.val < cs'.length := by omega
+    have hv : cs2.val[i1.val].1 = cs1.val[i1.val].1 := by
+      simp only [ecs]; rw [List.getElem_set_self]
+    rw [clone_uids_ok _ _ hv1] at h4
+    refine dispatch_in_loop_rel n i1 cs2 _ r (by omega) (by omega) (by rw [ecs]; simpa using hl) ?_ ?_ h4
+    · intro j h1 h2 hji
+      have e : cs2.val[j] = cs1.val[j]'(by omega) := by
+        simp only [ecs]; rw [List.getElem_set_ne (by omega)]
+      rw [e]; exact hc j _ h2 (by omega)
+    · obtain ⟨b, rest, hbr⟩ := drop_cons_of_lt (show i.val < cs'.length by omega)
+      rw [List.drop_eq_getElem_cons hj, show i1.val + 1 = i.val by omega, hbr, dispatchIn_cons2]
+      rw [hbr] at hr
+      have e := hc i1.val (by omega) hj (by omega)
+      refine ⟨rfl, ?_, e.2, hr⟩
+      rw [hv]; exact e.1
+
 theorem dispatch_in_rel {cs : alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.types.Uid × cedarc_kernel.ir.Code)}
     {cs' : List (List EntityUID × Code)} (hc : List.Forall₂ RClass cs.val cs') {r}
     (h : cedarc_kernel.irhelp.dispatch_in cs = ok r) : RCode r (dispatchIn cs') := by
@@ -188,45 +185,66 @@ theorem dispatch_in_rel {cs : alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.types.U
   · rename_i h0
     rw [len_eq_zero] at h0
     obtain ⟨i2, hi2, h1⟩ := bind_eq_ok h
-    obtain ⟨p, hp, h2⟩ := bind_eq_ok h1
-    obtain ⟨out, hout, h3⟩ := bind_eq_ok h2
+    obtain ⟨⟨out, cs1⟩, hp, h2⟩ := bind_eq_ok h1
     have ei2 : i2.val = cs.val.length - 1 := by have := sub_ok hi2; simpa using this
-    obtain ⟨hil, rfl⟩ := index_eq_ok hp
-    rw [clone_code_ok _ _ hout] at h3
-    have := down_loop (cs.val.length - 1) RCode (fun j => dispatchIn (cs'.drop j))
-      (fun out i => cedarc_kernel.irhelp.dispatch_in_loop cs i out) (by
-        intro out i r hi hn hr h
-        rw [cedarc_kernel.irhelp.dispatch_in_loop.eq_1] at h
-        rw [if_pos ((usize_pos i).mpr hi)] at h
-        obtain ⟨i1, hi1, h1⟩ := bind_eq_ok h
-        obtain ⟨c, hc1, h2⟩ := bind_eq_ok h1
-        obtain ⟨v1, hv1, h3⟩ := bind_eq_ok h2
-        obtain ⟨c1, hc2, h4⟩ := bind_eq_ok h3
-        have ei1 : i1.val = i.val - 1 := by have := sub_ok hi1; simpa using this
-        obtain ⟨hil, rfl⟩ := index_eq_ok hc1
-        rw [clone_uids_ok _ _ hv1, clone_code_ok _ _ hc2] at h4
-        refine ⟨_, i1, ei1, ?_, h4⟩
-        have hj : i1.val < cs'.length := by omega
-        obtain ⟨b, rest, hbr⟩ := drop_cons_of_lt (show i.val < cs'.length by omega)
-        try dsimp only at hr ⊢
-        rw [List.drop_eq_getElem_cons hj, show i1.val + 1 = i.val by omega, hbr, dispatchIn_cons2]
-        rw [hbr] at hr
-        have e := hc.get hil hj
-        simp only [List.get_eq_getElem] at e
-        exact ⟨rfl, e.1, e.2, hr⟩) (by
-        intro out i r hi h
-        rw [cedarc_kernel.irhelp.dispatch_in_loop.eq_1] at h
-        rw [if_neg (by rw [usize_pos]; omega)] at h
-        simpa using h.symm) _ _ r (by omega) (by
-          try dsimp only
-          have hj : i2.val < cs'.length := by omega
-          rw [List.drop_eq_getElem_cons hj, List.drop_eq_nil_of_le (show cs'.length ≤ i2.val + 1 by omega)]
-          have e := hc.get hil hj
-          simp only [List.get_eq_getElem] at e
-          rw [show cs'[i2.val] = (cs'[i2.val].1, cs'[i2.val].2) from rfl]
-          simp only [dispatchIn]
-          exact e.2) h3
-    simpa using this
+    obtain ⟨hil, rfl, ecs⟩ := take_code_in_ok hp
+    refine dispatch_in_loop_rel _ i2 cs1 _ r rfl (by omega) (by rw [ecs]; simpa using hl) ?_ ?_ h2
+    · intro j h1 h2 hji
+      have e : cs1.val[j] = cs.val[j]'(by omega) := by
+        simp only [ecs]; rw [List.getElem_set_ne (by omega)]
+      rw [e]; have := hc.get (by omega) h2; simpa using this
+    · have hj : i2.val < cs'.length := by omega
+      rw [List.drop_eq_getElem_cons hj, List.drop_eq_nil_of_le (show cs'.length ≤ i2.val + 1 by omega)]
+      have e := hc.get hil hj
+      simp only [List.get_eq_getElem] at e
+      rw [show cs'[i2.val] = (cs'[i2.val].1, cs'[i2.val].2) from rfl]
+      simp only [dispatchIn]
+      exact e.2
+
+/-- The loop of `uidChain`. -/
+theorem uid_chain_loop_rel (v : cedarc_kernel.types.Var) {gs' : List (EntityUID × Code)} :
+    ∀ (n : Nat) (i : Usize)
+      (gs1 : alloc.vec.Vec (cedarc_kernel.types.Uid × cedarc_kernel.ir.Code)) out r,
+    i.val = n → i.val ≤ gs'.length → gs1.val.length = gs'.length →
+    (∀ j (h1 : j < gs1.val.length) (h2 : j < gs'.length), j < i.val →
+      RUid gs1.val[j].1 gs'[j].1 ∧ RCode gs1.val[j].2 gs'[j].2) →
+    RCode out (uidChain (absVar v) (gs'.drop i.val)) →
+    cedarc_kernel.irhelp.uid_chain_loop v gs1 out i = ok r → RCode r (uidChain (absVar v) gs')
+  | 0, i, gs1, out, r, hm, _, _, _, hr, h => by
+    rw [cedarc_kernel.irhelp.uid_chain_loop.eq_1] at h
+    rw [if_neg (by rw [usize_pos]; omega)] at h
+    simp only [Result.ok.injEq] at h; subst h
+    rw [hm] at hr; simpa using hr
+  | n + 1, i, gs1, out, r, hm, hn, hl, hc, hr, h => by
+    rw [cedarc_kernel.irhelp.uid_chain_loop.eq_1] at h
+    rw [if_pos ((usize_pos i).mpr (by omega))] at h
+    obtain ⟨i1, hi1, h1⟩ := bind_eq_ok h
+    obtain ⟨⟨c, gs2⟩, hc1, h2⟩ := bind_eq_ok h1
+    obtain ⟨v1, hv1, h3⟩ := bind_eq_ok h2
+    obtain ⟨p, hp, h4⟩ := bind_eq_ok h3
+    obtain ⟨u1, hu1, h5⟩ := bind_eq_ok h4
+    obtain ⟨v2, hv2, h6⟩ := bind_eq_ok h5
+    have ei1 : i1.val = i.val - 1 := by have := sub_ok hi1; simpa using this
+    obtain ⟨hil, rfl, ecs⟩ := take_code_in_ok hc1
+    obtain ⟨hil2, rfl⟩ := index_eq_ok hp
+    have hj : i1.val < gs'.length := by omega
+    have hu : gs2.val[i1.val].1 = gs1.val[i1.val].1 := by
+      simp only [ecs]; rw [List.getElem_set_self]
+    rw [clone_var_ok _ _ hv1] at h6
+    rw [clone_uid_ok _ _ hu1] at hv2
+    unfold cedarc_kernel.irhelp.singleton_uid at hv2
+    have ev2 := push_eq_ok hv2
+    refine uid_chain_loop_rel v n i1 gs2 _ r (by omega) (by omega) (by rw [ecs]; simpa using hl) ?_ ?_ h6
+    · intro j h1 h2 hji
+      have e : gs2.val[j] = gs1.val[j]'(by omega) := by
+        simp only [ecs]; rw [List.getElem_set_ne (by omega)]
+      rw [e]; exact hc j _ h2 (by omega)
+    · rw [List.drop_eq_getElem_cons hj, show i1.val + 1 = i.val by omega]
+      have e := hc i1.val (by omega) hj (by omega)
+      rw [show gs'[i1.val] = (gs'[i1.val].1, gs'[i1.val].2) from rfl]
+      simp only [uidChain, RCode]
+      refine ⟨by trivial, ?_, e.2, hr⟩
+      rw [ev2, hu]; simpa using e.1
 
 theorem uid_chain_rel (v : cedarc_kernel.types.Var)
     {gs : alloc.vec.Vec (cedarc_kernel.types.Uid × cedarc_kernel.ir.Code)}
@@ -236,39 +254,50 @@ theorem uid_chain_rel (v : cedarc_kernel.types.Var)
   have hl := hc.length_eq
   unfold cedarc_kernel.irhelp.uid_chain at h
   dsimp only at h
-  have := down_loop gs.val.length RCode (fun j => uidChain (absVar v) (gs'.drop j))
-    (fun out i => cedarc_kernel.irhelp.uid_chain_loop v gs out i) (by
-      intro out i r hi hn hr h
-      rw [cedarc_kernel.irhelp.uid_chain_loop.eq_1] at h
-      rw [if_pos ((usize_pos i).mpr hi)] at h
-      obtain ⟨i1, hi1, h1⟩ := bind_eq_ok h
-      obtain ⟨v1, hv1, h2⟩ := bind_eq_ok h1
-      obtain ⟨c, hc1, h3⟩ := bind_eq_ok h2
-      obtain ⟨u1, hu1, h4⟩ := bind_eq_ok h3
-      obtain ⟨v2, hv2, h5⟩ := bind_eq_ok h4
-      obtain ⟨c1, hc2, h6⟩ := bind_eq_ok h5
-      have ei1 : i1.val = i.val - 1 := by have := sub_ok hi1; simpa using this
-      obtain ⟨hil, rfl⟩ := index_eq_ok hc1
-      rw [clone_var_ok _ _ hv1, clone_code_ok _ _ hc2] at h6
-      rw [clone_uid_ok _ _ hu1] at hv2
-      unfold cedarc_kernel.irhelp.singleton_uid at hv2
-      have ev2 := push_eq_ok hv2
-      refine ⟨_, i1, ei1, ?_, h6⟩
-      have hj : i1.val < gs'.length := by omega
-      try dsimp only at hr ⊢
-      rw [List.drop_eq_getElem_cons hj, show i1.val + 1 = i.val by omega]
-      have e := hc.get hil hj
-      simp only [List.get_eq_getElem] at e
-      rw [show gs'[i1.val] = (gs'[i1.val].1, gs'[i1.val].2) from rfl]
-      simp only [uidChain, RCode]
-      refine ⟨by trivial, ?_, e.2, hr⟩
-      rw [ev2]; simpa using e.1) (by
-      intro out i r hi h
-      rw [cedarc_kernel.irhelp.uid_chain_loop.eq_1] at h
-      rw [if_neg (by rw [usize_pos]; omega)] at h
-      simpa using h.symm) _ _ r (by rw [alloc.vec.Vec.len_val]) (by
-        rw [alloc.vec.Vec.len_val, List.drop_eq_nil_of_le (by simp; omega)]; simp [uidChain, RCode]) h
-  simpa using this
+  refine uid_chain_loop_rel v _ _ gs _ r rfl (by rw [alloc.vec.Vec.len_val]; show gs.val.length ≤ gs'.length; omega)
+    hl (fun j h1 h2 _ => by have := hc.get h1 h2; simpa using this) ?_ h
+  rw [alloc.vec.Vec.len_val, List.drop_eq_nil_of_le (by simp; omega)]; simp [uidChain, RCode]
+
+/-- The loop of `typeChain`. -/
+theorem type_chain_loop_rel (v : cedarc_kernel.types.Var) {cs' : List (EntityType × Code)} :
+    ∀ (n : Nat) (i : Usize)
+      (cs1 : alloc.vec.Vec (cedarc_kernel.types.Name × cedarc_kernel.ir.Code)) out r,
+    i.val = n → i.val < cs'.length → cs1.val.length = cs'.length →
+    (∀ j (h1 : j < cs1.val.length) (h2 : j < cs'.length), j < i.val →
+      RName cs1.val[j].1 cs'[j].1 ∧ RCode cs1.val[j].2 cs'[j].2) →
+    RCode out (typeChain (absVar v) (cs'.drop i.val)) →
+    cedarc_kernel.irhelp.type_chain_loop v cs1 i out = ok r → RCode r (typeChain (absVar v) cs')
+  | 0, i, cs1, out, r, hm, _, _, _, hr, h => by
+    rw [cedarc_kernel.irhelp.type_chain_loop.eq_1] at h
+    rw [if_neg (by rw [usize_pos]; omega)] at h
+    simp only [Result.ok.injEq] at h; subst h
+    rw [hm] at hr; simpa using hr
+  | n + 1, i, cs1, out, r, hm, hn, hl, hc, hr, h => by
+    rw [cedarc_kernel.irhelp.type_chain_loop.eq_1] at h
+    rw [if_pos ((usize_pos i).mpr (by omega))] at h
+    obtain ⟨i1, hi1, h1⟩ := bind_eq_ok h
+    obtain ⟨⟨c, cs2⟩, hc1, h2⟩ := bind_eq_ok h1
+    obtain ⟨v1, hv1, h3⟩ := bind_eq_ok h2
+    obtain ⟨p, hp, h4⟩ := bind_eq_ok h3
+    obtain ⟨n1, hn1, h5⟩ := bind_eq_ok h4
+    have ei1 : i1.val = i.val - 1 := by have := sub_ok hi1; simpa using this
+    obtain ⟨hil, rfl, ecs⟩ := take_code_in_ok hc1
+    obtain ⟨hil2, rfl⟩ := index_eq_ok hp
+    have hj : i1.val < cs'.length := by omega
+    have hu : cs2.val[i1.val].1 = cs1.val[i1.val].1 := by
+      simp only [ecs]; rw [List.getElem_set_self]
+    rw [clone_var_ok _ _ hv1, clone_name_ok _ _ hn1] at h5
+    refine type_chain_loop_rel v n i1 cs2 _ r (by omega) (by omega) (by rw [ecs]; simpa using hl) ?_ ?_ h5
+    · intro j h1 h2 hji
+      have e : cs2.val[j] = cs1.val[j]'(by omega) := by
+        simp only [ecs]; rw [List.getElem_set_ne (by omega)]
+      rw [e]; exact hc j _ h2 (by omega)
+    · obtain ⟨b, rest, hbr⟩ := drop_cons_of_lt (show i.val < cs'.length by omega)
+      rw [List.drop_eq_getElem_cons hj, show i1.val + 1 = i.val by omega, hbr, typeChain_cons2]
+      rw [hbr] at hr
+      have e := hc i1.val (by omega) hj (by omega)
+      refine ⟨rfl, ?_, e.2, hr⟩
+      rw [hu]; exact e.1
 
 theorem type_chain_rel (v : cedarc_kernel.types.Var)
     {cs : alloc.vec.Vec (cedarc_kernel.types.Name × cedarc_kernel.ir.Code)}
@@ -286,46 +315,21 @@ theorem type_chain_rel (v : cedarc_kernel.types.Var)
   · rename_i h0
     rw [len_eq_zero] at h0
     obtain ⟨i2, hi2, h1⟩ := bind_eq_ok h
-    obtain ⟨p, hp, h2⟩ := bind_eq_ok h1
-    obtain ⟨out, hout, h3⟩ := bind_eq_ok h2
+    obtain ⟨⟨out, cs1⟩, hp, h2⟩ := bind_eq_ok h1
     have ei2 : i2.val = cs.val.length - 1 := by have := sub_ok hi2; simpa using this
-    obtain ⟨hil, rfl⟩ := index_eq_ok hp
-    rw [clone_code_ok _ _ hout] at h3
-    have := down_loop (cs.val.length - 1) RCode (fun j => typeChain (absVar v) (cs'.drop j))
-      (fun out i => cedarc_kernel.irhelp.type_chain_loop v cs i out) (by
-        intro out i r hi hn hr h
-        rw [cedarc_kernel.irhelp.type_chain_loop.eq_1] at h
-        rw [if_pos ((usize_pos i).mpr hi)] at h
-        obtain ⟨i1, hi1, h1⟩ := bind_eq_ok h
-        obtain ⟨v1, hv1, h2⟩ := bind_eq_ok h1
-        obtain ⟨c, hc1, h3⟩ := bind_eq_ok h2
-        obtain ⟨n1, hn1, h4⟩ := bind_eq_ok h3
-        obtain ⟨c1, hc2, h5⟩ := bind_eq_ok h4
-        have ei1 : i1.val = i.val - 1 := by have := sub_ok hi1; simpa using this
-        obtain ⟨hil, rfl⟩ := index_eq_ok hc1
-        rw [clone_var_ok _ _ hv1, clone_name_ok _ _ hn1, clone_code_ok _ _ hc2] at h5
-        refine ⟨_, i1, ei1, ?_, h5⟩
-        have hj : i1.val < cs'.length := by omega
-        obtain ⟨b, rest, hbr⟩ := drop_cons_of_lt (show i.val < cs'.length by omega)
-        try dsimp only at hr ⊢
-        rw [List.drop_eq_getElem_cons hj, show i1.val + 1 = i.val by omega, hbr, typeChain_cons2]
-        rw [hbr] at hr
-        have e := hc.get hil hj
-        simp only [List.get_eq_getElem] at e
-        exact ⟨rfl, e.1, e.2, hr⟩) (by
-        intro out i r hi h
-        rw [cedarc_kernel.irhelp.type_chain_loop.eq_1] at h
-        rw [if_neg (by rw [usize_pos]; omega)] at h
-        simpa using h.symm) _ _ r (by omega) (by
-          try dsimp only
-          have hj : i2.val < cs'.length := by omega
-          rw [List.drop_eq_getElem_cons hj, List.drop_eq_nil_of_le (show cs'.length ≤ i2.val + 1 by omega)]
-          have e := hc.get hil hj
-          simp only [List.get_eq_getElem] at e
-          rw [show cs'[i2.val] = (cs'[i2.val].1, cs'[i2.val].2) from rfl]
-          simp only [typeChain]
-          exact e.2) h3
-    simpa using this
+    obtain ⟨hil, rfl, ecs⟩ := take_code_in_ok hp
+    refine type_chain_loop_rel v _ i2 cs1 _ r rfl (by omega) (by rw [ecs]; simpa using hl) ?_ ?_ h2
+    · intro j h1 h2 hji
+      have e : cs1.val[j] = cs.val[j]'(by omega) := by
+        simp only [ecs]; rw [List.getElem_set_ne (by omega)]
+      rw [e]; have := hc.get (by omega) h2; simpa using this
+    · have hj : i2.val < cs'.length := by omega
+      rw [List.drop_eq_getElem_cons hj, List.drop_eq_nil_of_le (show cs'.length ≤ i2.val + 1 by omega)]
+      have e := hc.get hil hj
+      simp only [List.get_eq_getElem] at e
+      rw [show cs'[i2.val] = (cs'[i2.val].1, cs'[i2.val].2) from rfl]
+      simp only [typeChain]
+      exact e.2
 
 /-! ### Constants and small functions -/
 

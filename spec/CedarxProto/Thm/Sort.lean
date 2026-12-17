@@ -744,9 +744,6 @@ theorem setOfArray_wf_value (as : Array Cedar.Spec.Value) :
 theorem setOfArray_wf_uid (as : Array Cedar.Spec.EntityUID) :
     (Cedar.Data.setOfArray as).WellFormed := setOfArray_wf as
 
-theorem mapOfArray_wf_string {β} (kvs : Array (String × β)) :
-    (Cedar.Data.mapOfArray kvs).WellFormed := mapOfArray_wf kvs
-
 theorem mapOfArray_wf_uid {β} (kvs : Array (Cedar.Spec.EntityUID × β)) :
     (Cedar.Data.mapOfArray kvs).WellFormed := mapOfArray_wf kvs
 

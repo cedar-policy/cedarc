@@ -72,17 +72,6 @@ public theorem readU8_push_lt (b : ByteArray) (v : UInt8) (i : Nat) (h : i < b.s
 
 /-! ### `readU32` -/
 
-/-- A single `pushU8` adds one byte; a `readU32` wholly inside the old size is
-    unchanged. Reads land at `off .. off+3`, all `< b.size` since
-    `off + 4 ≤ b.size`. -/
-public theorem readU32_push_lt (b : ByteArray) (v : UInt8) (off : Nat) (h : off + 4 ≤ b.size) :
-    readU32 (pushU8 b v) off = readU32 b off := by
-  simp only [readU32, pushU8]
-  rw [getElem!_push_lt b v off (by omega),
-      getElem!_push_lt b v (off + 1) (by omega),
-      getElem!_push_lt b v (off + 2) (by omega),
-      getElem!_push_lt b v (off + 3) (by omega)]
-
 public theorem readU32_append_lt (a c : ByteArray) (off : Nat) (h : off + 4 ≤ a.size) :
     readU32 (a ++ c) off = readU32 a off := by
   simp only [readU32]
@@ -92,30 +81,6 @@ public theorem readU32_append_lt (a c : ByteArray) (off : Nat) (h : off + 4 ≤ 
       getElem!_append_lt a c (off + 3) (by omega)]
 
 /-! ### `readU64` -/
-
-public theorem readU64_push_lt (b : ByteArray) (v : UInt8) (off : Nat) (h : off + 8 ≤ b.size) :
-    readU64 (pushU8 b v) off = readU64 b off := by
-  simp only [readU64, pushU8]
-  rw [getElem!_push_lt b v off (by omega),
-      getElem!_push_lt b v (off + 1) (by omega),
-      getElem!_push_lt b v (off + 2) (by omega),
-      getElem!_push_lt b v (off + 3) (by omega),
-      getElem!_push_lt b v (off + 4) (by omega),
-      getElem!_push_lt b v (off + 5) (by omega),
-      getElem!_push_lt b v (off + 6) (by omega),
-      getElem!_push_lt b v (off + 7) (by omega)]
-
-public theorem readU64_append_lt (a c : ByteArray) (off : Nat) (h : off + 8 ≤ a.size) :
-    readU64 (a ++ c) off = readU64 a off := by
-  simp only [readU64]
-  rw [getElem!_append_lt a c off (by omega),
-      getElem!_append_lt a c (off + 1) (by omega),
-      getElem!_append_lt a c (off + 2) (by omega),
-      getElem!_append_lt a c (off + 3) (by omega),
-      getElem!_append_lt a c (off + 4) (by omega),
-      getElem!_append_lt a c (off + 5) (by omega),
-      getElem!_append_lt a c (off + 6) (by omega),
-      getElem!_append_lt a c (off + 7) (by omega)]
 
 /-! ### Chained writers
 
@@ -237,11 +202,6 @@ where
       (pushU64 b w).get! i = b.get! i := by
     have := readU8_pushU64_lt b w i hi
     simpa only [readU8] using this
-
-public theorem readU64_pushBytes_lt (a c : ByteArray) (off : Nat) (h : off + 8 ≤ a.size) :
-    readU64 (pushBytes a c) off = readU64 a off := by
-  simp only [pushBytes]
-  exact readU64_append_lt a c off h
 
 /-! ### Read-after-write at the end of the buffer -/
 

@@ -349,7 +349,7 @@ fn request_type_errors() {
     r.context = Rc::new(vec![field("n", true, CedarType::Int)]);
     assert_eq!(show(request_type_wf(&env, &r)), "context Action::edit");
     Rc::get_mut(&mut env.reqty).unwrap().action = uid("Action", "delete");
-    assert_eq!(show(type_env_wf(&env)), "undefined action Action::delete");
+    assert_eq!(show(request_type_wf(&env, &env.reqty)), "undefined action Action::delete");
 }
 
 #[test]

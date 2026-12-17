@@ -42,10 +42,6 @@ theorem RStr_eq {a b : alloc.vec.Vec Std.U8} {s t : String} (ha : RStr a s) (hb 
   · rintro rfl
     exact (List.map_injective_iff.mpr toU8_inj) (ha.trans hb.symm)
 
-/-- `RStr` determines the string. -/
-theorem RStr_fun {a : alloc.vec.Vec Std.U8} {s t : String} (hs : RStr a s) (ht : RStr a t) : s = t :=
-  (RStr_eq hs ht).mp rfl
-
 theorem usize_ne_len {α β} (a : alloc.vec.Vec α) (b : alloc.vec.Vec β) :
     (alloc.vec.Vec.len a != alloc.vec.Vec.len b) = true ↔ a.val.length ≠ b.val.length := by
   simp only [bne_iff_ne, ne_eq, alloc.vec.Vec.len]

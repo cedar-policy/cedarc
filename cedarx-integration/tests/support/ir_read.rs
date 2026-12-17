@@ -572,7 +572,7 @@ impl<'a> P<'a> {
             };
         }
         let c = match self.tag().as_slice() {
-            b"expr" => Code::Expr(self.mexpr()),
+            b"expr" => Code::Expr(Rc::new(self.mexpr())),
             b"actionEq" => Code::ActionEq(self.uid()),
             b"uidIn" => {
                 let v = self.var();
@@ -609,7 +609,7 @@ impl<'a> P<'a> {
             b"guard" => {
                 let m = self.mexpr();
                 self.sp();
-                Code::Guard(m, self.bc())
+                Code::Guard(Rc::new(m), self.bc())
             }
             a => self.bad(a),
         };

@@ -356,14 +356,6 @@ public theorem asmX_lits_prefix :
       exact ((internUids_spec us (lits' := (internUids lits us).1) (rs := (internUids lits us).2)
         rfl).1.trans (asmX_lits_prefix t h₁)).trans (asmX_lits_prefix e h₂)
 
-public theorem asm_lits_prefix (c : Code) {lits : Array Lit} {base : Nat} {lits' : Array Lit}
-    {code : List Instr} (h : asm lits base c = .ok (lits', code)) : lits.toList <+: lits'.toList := by
-  simp only [asm] at h
-  obtain ⟨⟨l, tbl, d, body⟩, h₁, h⟩ := except_bind_ok_iff.1 h
-  simp only [Except.ok.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, -⟩ := h
-  exact asmX_lits_prefix c h₁
-
 /-- Code that is not a `uidIn` has no table, and its default is its start. -/
 public theorem asmX_plain :
     ∀ {c : Code} {lits : Array Lit} {b : Nat} {lits' : Array Lit} {tbl : List (Nat × Nat)}

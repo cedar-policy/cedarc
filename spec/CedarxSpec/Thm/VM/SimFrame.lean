@@ -151,10 +151,6 @@ public theorem bget_set_ne (t : ByteArray) (i j : Nat) (v : UInt8) (h : j ≠ i)
   simp only [ByteArray.set!, ByteArray.get!]
   exact Array.getElem!_set!_ne bs j i v h
 
-public theorem bsize_set (t : ByteArray) (i : Nat) (v : UInt8) : (t.set! i v).size = t.size := by
-  rcases t with ⟨bs⟩
-  simp [ByteArray.set!, ByteArray.size]
-
 public theorem aget_set_self (a : Array UInt64) (i : Nat) (v : UInt64) (h : i < a.size) :
     (a.setIfInBounds i v)[i]! = v := Array.getElem!_set!_self a i v h
 

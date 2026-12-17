@@ -467,7 +467,7 @@ schema.environments`, with `canon = canonTab schema.environments`. `typePolicies
 `mergedIn` and `atypeAll` stay as the reference and for the retyping paths, which take arbitrary
 environment lists.
 
-The Rust kernel has the same functions (`classes.rs`: `vars_of`, `vtree_of`, `env_ids`, `canon_tab`,
+The Rust kernel has the same functions (`classes.rs`: `vtree_of`, `env_ids`, `canon_tab`,
 `group_first_fit`; `walk_c.rs`: `atype_all_c`; `typing.rs`: `merged_in_all_c`). `vtree_of` computes
 `varsOf` of every node once per policy. `env_ids` gives each distinct value of a request-type field a
 number, so the key of an entry is compared as integers. The refinement theorems are

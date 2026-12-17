@@ -17,7 +17,6 @@
 //! Clones of the kernel types, element by element (no derives).
 
 use crate::bytecode::*;
-use crate::ext::ipaddr::*;
 use crate::types::*;
 use alloc::boxed::Box;
 use alloc::rc::Rc;
@@ -499,49 +498,6 @@ pub fn clone_error(e: &Error) -> Error {
     }
 }
 
-pub fn clone_opt_u8(p: &Option<u8>) -> Option<u8> {
-    match p {
-        None => None,
-        Some(x) => Some(*x),
-    }
-}
-
-pub fn clone_ip_net(n: &IpNet) -> IpNet {
-    match n {
-        IpNet::V4(c) => IpNet::V4(Cidr4 {
-            addr: c.addr,
-            pre: clone_opt_u8(&c.pre),
-        }),
-        IpNet::V6(c) => IpNet::V6(Cidr6 {
-            addr: c.addr,
-            pre: clone_opt_u8(&c.pre),
-        }),
-    }
-}
-
-pub fn clone_lit(l: &Lit) -> Lit {
-    match l {
-        Lit::Str(s) => Lit::Str(clone_bytes(s)),
-        Lit::Uid(u) => Lit::Uid(clone_uid(u)),
-        Lit::Ip(n) => Lit::Ip(clone_ip_net(n)),
-    }
-}
-
-#[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn clone_lits(a: &Vec<Lit>) -> Vec<Lit> {
-    let mut out = Vec::new();
-    let mut i = 0;
-    #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant i <= a.len(),
-        decreases a.len() - i
-    ))]
-    while i < a.len() {
-        out.push(clone_lit(&a[i]));
-        i += 1;
-    }
-    out
-}
-
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn clone_jmp_tbl(a: &Vec<(usize, usize)>) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
@@ -604,21 +560,6 @@ pub fn clone_instr(x: &Instr) -> Instr {
         Instr::Pick(d) => Instr::Pick(*d),
         Instr::Halt => Instr::Halt,
     }
-}
-
-#[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn clone_instrs(a: &Vec<Instr>) -> Vec<Instr> {
-    let mut out = Vec::new();
-    let mut i = 0;
-    #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant i <= a.len(),
-        decreases a.len() - i
-    ))]
-    while i < a.len() {
-        out.push(clone_instr(&a[i]));
-        i += 1;
-    }
-    out
 }
 
 pub fn clone_scope(s: &Scope) -> Scope {

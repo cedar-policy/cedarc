@@ -108,9 +108,6 @@ theorem ps_push {α : Type} (v : alloc.vec.Vec α) (x : α) :
   · cases ok_inj hy; simp
   · simp at hy
 
-theorem ps_add {ty} (a b : UScalar ty) : PS (a + b) (fun c => c.val = a.val + b.val) :=
-  fun _ h => add_ok h
-
 theorem ps_sub {ty} (a b : UScalar ty) : PS (a - b) (fun c => c.val = a.val - b.val ∧ b.val ≤ a.val) :=
   fun _ h => sub_ok h
 

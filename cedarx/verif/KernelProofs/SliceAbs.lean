@@ -117,8 +117,6 @@ theorem varValue_of_uid {req : Request} {v : Var} {a : EntityUID} (h : varUid re
     varValue req v = .prim (.entityUID a) := by
   cases v <;> simp [varUid, varValue] at h ⊢ <;> rw [← h]
 
-theorem pexec_zero (E : Env) (s : PState) : pexec 0 E s = .outOfFuel := rfl
-
 /-- The state after an instruction that pushes `v` and falls through. -/
 def pushed (s : PState) (v : Value) : PState :=
   { s with pc := s.pc + 1, stack := v :: s.stack }
@@ -557,13 +555,6 @@ theorem exec1_shift (env env' : Env) (hl : env'.lits = env.lits) (hr : env'.req 
     | (split <;> simp [Shift]; done)
     | (split <;> first | exact finish_shift .. | simp [Shift]; done)
     | skip
-
-theorem retI_plain (nc rk : Nat → Nat) {i : Instr} (h : Plain i) : retI nc rk i = i := by
-  cases i <;> simp_all [Plain, retI]
-
-theorem isucc_plain {pc : Nat} {i : Instr} (h : Plain i) (hr : i ≠ .ret) (hx : ∀ e, i ≠ .raise e) :
-    ISucc pc i (pc + 1) := by
-  cases i <;> simp_all [Plain, ISucc]
 
 section
 variable {E1 E' : Env} {R Z : Nat → Prop} {nc rk : Nat → Nat} {U : Nat → Prop} {keepL : List Nat}

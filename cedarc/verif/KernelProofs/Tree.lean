@@ -817,13 +817,6 @@ theorem leaf_items_into_rel_n : ∀ (n : Nat) (t : cedarc_kernel.tree.Tree), trs
       simp only [Result.ok.injEq] at h; subst h
       simpa [leafItems] using ha
 
-/-- `leaf_items` refines `leafItems`. -/
-theorem leaf_items_rel {t t'} (ht : RTree t t') {r} (h : cedarc_kernel.tree.leaf_items t = ok r) :
-    RLeaves r (leafItems t') := by
-  have := leaf_items_into_rel_n (trsz t + 1) t (by omega) ht (acc' := [])
-    (by simp [RLeaves, alloc.vec.Vec.new, alloc.vec.Vec.from_val]) h
-  simpa using this
-
 /-! ### `indexTree` -/
 
 theorem item_class_rel :

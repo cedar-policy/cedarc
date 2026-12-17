@@ -177,16 +177,16 @@ pub fn lower_tree<L: Lower>(l: &L, cls: Option<&Vec<Uid>>, t: &Tree) -> Result<C
             Err(e) => Err(e),
         },
         Tree::Action(cs) => match lower_classes(l, cs) {
-            Ok(x) => Ok(dispatch_in(&x)),
+            Ok(x) => Ok(dispatch_in(x)),
             Err(e) => Err(e),
         },
         Tree::TypeIs(v, cs) => match lower_cases(l, cls, cs) {
-            Ok(x) => Ok(type_chain(v, &x)),
+            Ok(x) => Ok(type_chain(v, x)),
             Err(e) => Err(e),
         },
         Tree::Uid(v, gs, rest) => match lower_tree(l, cls, rest) {
             Ok(r) => match lower_groups(l, cls, gs) {
-                Ok(x) => Ok(Code::Seq(Box::new(r), Box::new(uid_chain(v, &x)))),
+                Ok(x) => Ok(Code::Seq(Box::new(r), Box::new(uid_chain(v, x)))),
                 Err(e) => Err(e),
             },
             Err(e) => Err(e),
@@ -339,11 +339,6 @@ pub fn leaf_items_groups(gs: &Vec<(Uid, Tree)>, acc: Vec<Vec<Item>>) -> Vec<Vec<
         i += 1;
     }
     acc
-}
-
-/// `leafItems` (`Tree.lean:126`).
-pub fn leaf_items(t: &Tree) -> Vec<Vec<Item>> {
-    leaf_items_into(t, Vec::new())
 }
 
 /// `t` is a leaf with no item.

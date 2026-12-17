@@ -171,30 +171,14 @@ fn unary() {
 fn eq() {
     let a = lit_uid("User", "a");
     let b = lit_uid("User", "b");
-    let ent = slim(CedarType::Entity(name("User")), true);
-    let grp = slim(CedarType::Entity(name("Group")), true);
-    let int = slim(CedarType::Int, true);
-    assert!(is_bt(
-        bt(&type_of_eq(&ent, cl(&a), &ent, cl(&a), &a, &a)),
-        BoolType::TT
-    ));
-    assert!(is_bt(
-        bt(&type_of_eq(&ent, cl(&a), &ent, cl(&b), &a, &b)),
-        BoolType::FF
-    ));
+    let ent = CedarType::Entity(name("User"));
+    let grp = CedarType::Entity(name("Group"));
     let p = Expr::Var(Var::Principal);
-    assert!(is_bt(
-        bt(&type_of_eq(&ent, cl(&p), &ent, cl(&a), &p, &a)),
-        BoolType::AnyBool
-    ));
-    assert!(is_bt(
-        bt(&type_of_eq(&ent, cl(&p), &grp, cl(&a), &p, &a)),
-        BoolType::FF
-    ));
-    assert!(matches!(
-        type_of_eq(&ent, cl(&p), &int, cl(&a), &p, &a),
-        Out::Error
-    ));
+    assert!(is_bt(eq_ty(&ent, &ent, &a, &a), BoolType::TT));
+    assert!(is_bt(eq_ty(&ent, &ent, &a, &b), BoolType::FF));
+    assert!(is_bt(eq_ty(&ent, &ent, &p, &a), BoolType::AnyBool));
+    assert!(is_bt(eq_ty(&ent, &grp, &p, &a), BoolType::FF));
+    assert!(eq_ty(&ent, &CedarType::Int, &p, &a).is_none());
 }
 
 #[test]

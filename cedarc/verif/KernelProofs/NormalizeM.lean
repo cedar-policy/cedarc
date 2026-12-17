@@ -313,9 +313,6 @@ theorem cond_m_rel (f : CondF) {m : cedarc_kernel.types.MTypedExpr} {m' : Merged
   · exact rot_n_rel _ hm h
   · exact not_r_rel _ hm h
 
-theorem usize_eq_iff (a b : Usize) : a = b ↔ a.val = b.val :=
-  ⟨fun h => h ▸ rfl, fun h => UScalar.eq_of_val_eq h⟩
-
 /-- `conds_m fs i` applies `condsM` to the functions of `fs` from index `i`. -/
 theorem conds_m_rel (fs : alloc.vec.Vec CondF) : ∀ (k : Nat) (i : Usize)
     (m : cedarc_kernel.types.MTypedExpr) (m' : Merged.MTypedExpr), fs.val.length - i.val = k →

@@ -166,18 +166,18 @@ fn shared_subexpressions() {
     assert_eq!(cands(&Vec::new(), &m).ok(), Some(vec![0]));
     // Once shared, nothing on the path is a candidate, and `lookupM` finds it at depth 0.
     let ctx = vec![Shared {
-        e: untyped(&pa()),
+        e: Rc::new(untyped(&pa())),
         depth: 0,
     }];
     assert_eq!(cands(&ctx, &m).ok(), Some(Vec::new()));
     assert_eq!(lookup_m(&ctx, &pa()), Some(0));
     let ctx = shift(&ctx).ok().unwrap();
-    assert_eq!(lookup_s(&ctx, &untyped(&pa())), Some(1));
+    assert_eq!(lookup_s_m(&ctx, &pa()), Some(1));
     assert_eq!(lookup_m(&Vec::new(), &pa()), None);
 }
 
-/// `occ_m` and `mexpr_eq` agree with `occ_e` and `expr_eq` on the `MTypedExpr.untyped`s, whatever the
-/// annotations.
+/// `occ_c`, `mexpr_eq` and `expr_mexpr_eq` agree with `occ_e` and `expr_eq` on the
+/// `MTypedExpr.untyped`s, whatever the annotations.
 #[test]
 fn occurrences_on_mexpr() {
     let pa_other = {
@@ -213,13 +213,18 @@ fn occurrences_on_mexpr() {
     let em = untyped(&m);
     for x in subs.iter() {
         let ex = untyped(x);
-        assert_eq!(occ_m(x, &m).ok(), occ_e(&ex, &em).ok());
+        let n = occ_e(&ex, &em).ok().unwrap();
+        for k in 0..3 {
+            assert_eq!(occ_c(x, k, &m), (k + n).min(2));
+        }
+        assert_eq!(occ_ge2(x, &m), n >= 2);
         for y in subs.iter() {
             assert_eq!(mexpr_eq(x, y), expr_eq(&ex, &untyped(y)));
+            assert_eq!(expr_mexpr_eq(&ex, y), expr_eq(&ex, &untyped(y)));
         }
     }
-    assert_eq!(occ_m(&pa(), &m).ok(), Some(7));
-    assert_eq!(occ_m(&int(1), &m).ok(), Some(2));
+    assert_eq!(occ_e(&untyped(&pa()), &em).ok(), Some(7));
+    assert_eq!(occ_e(&untyped(&int(1)), &em).ok(), Some(2));
 }
 
 #[test]
@@ -293,7 +298,7 @@ fn show(v: &[Instr]) -> String {
 }
 
 fn code(m: &MTypedExpr) -> String {
-    match compile_expr(Vec::new(), 0, m) {
+    match compile_expr_acc(Vec::new(), 0, m, Vec::new()) {
         Ok((_, v)) => show(&v),
         Err(_) => "error".to_string(),
     }
@@ -372,7 +377,7 @@ fn compile_lists_and_literals() {
         )
     };
     let set = MTypedExpr::Set(vec![str_lit("x"), str_lit("y"), str_lit("x")], int2());
-    match compile_expr(vec![Lit::Str(s("y"))], 3, &set) {
+    match compile_expr_acc(vec![Lit::Str(s("y"))], 3, &set, Vec::new()) {
         Ok((lits, v)) => {
             assert_eq!(lits.len(), 2);
             assert_eq!(show(&v), "str 1; str 0; str 1; set 3");
@@ -383,7 +388,7 @@ fn compile_lists_and_literals() {
     assert_eq!(code(&dec), "decimal 10000");
     let bad = MTypedExpr::Call(ExtFun::Decimal, vec![pb("s")], int2());
     assert!(matches!(
-        compile_expr(Vec::new(), 0, &bad),
+        compile_expr_acc(Vec::new(), 0, &bad, Vec::new()),
         Err(cedarc_kernel::err::CompileErr::CtorNeedsLiteral)
     ));
     let (lits, r) = intern_lit_a(vec![Lit::Str(s("x"))], Lit::Str(s("x")));

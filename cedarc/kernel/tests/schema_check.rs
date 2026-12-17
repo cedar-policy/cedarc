@@ -165,6 +165,11 @@ fn interning_indexed() {
     }
 }
 
+/// The last index of `n` in `ns`, which `lookup` answers.
+fn last_index_of(ns: &Vec<Node>, n: &Node) -> Option<usize> {
+    ns.iter().rposition(|m| node_eq(m, n))
+}
+
 fn alloc_attr(i: usize) -> Vec<u8> {
     format!("a{i}").into_bytes()
 }
