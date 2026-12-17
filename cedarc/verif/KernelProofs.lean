@@ -113,4 +113,6 @@ import KernelProofs.TotalValidate
 import KernelProofs.TotalComb
 import KernelProofs.TotalCombAttr
 import KernelProofs.TotalCombCall
+import KernelProofs.TotalWalk
+import KernelProofs.TotalAtypeAll
 import KernelProofs.Axioms
