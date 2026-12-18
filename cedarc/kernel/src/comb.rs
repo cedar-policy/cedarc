@@ -83,6 +83,30 @@ pub fn ite_slim(s1: &Slim, s2: &Slim, s3: &Slim, ty: CedarType) -> Slim {
     }
 }
 
+/// The slim annotation of `.ite c t e ty` when `c` has type `tt`. It mirrors the
+/// `tt` case of `readsT`: the else branch is a copy of `t` and has no term here,
+/// so it adds nothing to `reads` or `safe`.
+pub fn ite_slim_tt(s1: &Slim, s2: &Slim, ty: CedarType) -> Slim {
+    Slim {
+        ty,
+        safe: s1.safe && s2.safe,
+        reads: and_reads(&s1.reads, &s2.reads, &s1.guards),
+        guards: Vec::new(),
+    }
+}
+
+/// The slim annotation of `.ite c t e ty` when `c` has type `ff`. It mirrors the
+/// `ff` case of `readsT`: the then branch is a copy of `e` and has no term here,
+/// so it adds nothing to `reads` or `safe`.
+pub fn ite_slim_ff(s1: &Slim, s3: &Slim, ty: CedarType) -> Slim {
+    Slim {
+        ty,
+        safe: s1.safe && s3.safe,
+        reads: cat_reads(&s1.reads, &s3.reads),
+        guards: Vec::new(),
+    }
+}
+
 pub fn ite_expr(a: Expr, b: Expr, c: Expr) -> Expr {
     Expr::Ite(Rc::new(a), Rc::new(b), Rc::new(c))
 }
@@ -92,7 +116,7 @@ pub fn type_of_if(s1: &Slim, e1: Expr, c1: &Vec<Cap>, r2: Out, r3: Out) -> Out {
     match as_bool(&s1.ty) {
         Some(BoolType::TT) => match r2 {
             Out::Typed(s2, e2, c2) => Out::Typed(
-                Rc::new(ite_slim(s1, &s2, &s2, clone_cty(&s2.ty))),
+                Rc::new(ite_slim_tt(s1, &s2, clone_cty(&s2.ty))),
                 ite_expr(e1, clone_expr(&e2), e2),
                 caps_union(c1, &c2),
             ),
@@ -100,7 +124,7 @@ pub fn type_of_if(s1: &Slim, e1: Expr, c1: &Vec<Cap>, r2: Out, r3: Out) -> Out {
         },
         Some(BoolType::FF) => match r3 {
             Out::Typed(s3, e3, c3) => Out::Typed(
-                Rc::new(ite_slim(s1, &s3, &s3, clone_cty(&s3.ty))),
+                Rc::new(ite_slim_ff(s1, &s3, clone_cty(&s3.ty))),
                 ite_expr(e1, clone_expr(&e3), e3),
                 c3,
             ),

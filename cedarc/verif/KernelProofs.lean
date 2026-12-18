@@ -107,4 +107,15 @@ import KernelProofs.TotalCanon
 import KernelProofs.TotalEq
 import KernelProofs.TotalLub
 import KernelProofs.TotalCaps
+import KernelProofs.TotalTypingBound
+import KernelProofs.TotalSubst
+import KernelProofs.TotalValidate
+import KernelProofs.TotalComb
+import KernelProofs.TotalCombAttr
+import KernelProofs.TotalCombCall
+import KernelProofs.TotalWalk
+import KernelProofs.TotalAtypeAll
+import KernelProofs.TotalClasses
+import KernelProofs.TotalWalkC
+import KernelProofs.TotalTyping
 import KernelProofs.Axioms

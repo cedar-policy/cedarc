@@ -239,7 +239,7 @@ def action_holds.scope_holds
     else ok false
 
 /-- [cedarc_kernel::comb::any_act_descendent_of]: loop 0:
-    Source: 'kernel/src/comb.rs', lines 467:4-474:1
+    Source: 'kernel/src/comb.rs', lines 491:4-498:1
     Visibility: public -/
 @[rust_loop]
 def comb.any_act_descendent_of_loop
@@ -262,7 +262,7 @@ def comb.any_act_descendent_of_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::comb::any_act_descendent_of]:
-    Source: 'kernel/src/comb.rs', lines 461:0-474:1
+    Source: 'kernel/src/comb.rs', lines 485:0-498:1
     Visibility: public -/
 @[reducible]
 def comb.any_act_descendent_of
@@ -757,7 +757,7 @@ def compiler.intern_lit
   | some i => ok (c, i)
 
 /-- [cedarc_kernel::compiler::intern_lit_a]:
-    Source: 'kernel/src/compiler.rs', lines 1698:0-1701:1
+    Source: 'kernel/src/compiler.rs', lines 1694:0-1697:1
     Visibility: public -/
 def compiler.intern_lit_a
   (lits : alloc.vec.Vec bytecode.Lit) (l : bytecode.Lit) :
@@ -1548,7 +1548,7 @@ def assemble.tbl_of
   assemble.tbl_of_loop1 et out 0#usize
 
 /-- [cedarc_kernel::compiler::set_instr]:
-    Source: 'kernel/src/compiler.rs', lines 1095:0-1103:1
+    Source: 'kernel/src/compiler.rs', lines 1091:0-1099:1
     Visibility: public -/
 def compiler.set_instr
   (out : alloc.vec.Vec bytecode.Instr) (p : Std.Usize) (i : bytecode.Instr) :
@@ -1578,7 +1578,7 @@ def compiler.add_nat
   | some n => ok (core.result.Result.Ok n)
 
 /-- [cedarc_kernel::compiler::patch_holes]: loop 0:
-    Source: 'kernel/src/compiler.rs', lines 1388:4-1407:1
+    Source: 'kernel/src/compiler.rs', lines 1384:4-1403:1
     Visibility: public -/
 @[rust_loop]
 def compiler.patch_holes_loop
@@ -1615,7 +1615,7 @@ def compiler.patch_holes_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::patch_holes]:
-    Source: 'kernel/src/compiler.rs', lines 1376:0-1407:1
+    Source: 'kernel/src/compiler.rs', lines 1372:0-1403:1
     Visibility: public -/
 @[reducible]
 def compiler.patch_holes
@@ -1626,7 +1626,7 @@ def compiler.patch_holes
   compiler.patch_holes_loop p l xs out 0#usize
 
 /-- [cedarc_kernel::compiler::push_instr]:
-    Source: 'kernel/src/compiler.rs', lines 1088:0-1091:1
+    Source: 'kernel/src/compiler.rs', lines 1084:0-1087:1
     Visibility: public -/
 def compiler.push_instr
   (out : alloc.vec.Vec bytecode.Instr) (i : bytecode.Instr) :
@@ -1635,7 +1635,7 @@ def compiler.push_instr
   alloc.vec.Vec.push out i
 
 /-- [cedarc_kernel::compiler::short_end]:
-    Source: 'kernel/src/compiler.rs', lines 1411:0-1434:1
+    Source: 'kernel/src/compiler.rs', lines 1407:0-1430:1
     Visibility: public -/
 def compiler.short_end
   (out : alloc.vec.Vec bytecode.Instr) (off : Std.Usize) (p : Std.Usize)
@@ -1730,7 +1730,7 @@ def compiler.fold_parsed
     ok (core.result.Result.Ok (c, v))
 
 /-- [cedarc_kernel::compiler::fold_ctor]:
-    Source: 'kernel/src/compiler.rs', lines 1250:0-1258:1
+    Source: 'kernel/src/compiler.rs', lines 1246:0-1254:1
     Visibility: public -/
 def compiler.fold_ctor
   (c : compiler.Ctx) (f : types.ExtFun) (s : alloc.vec.Vec Std.U8) :
@@ -1796,7 +1796,7 @@ def compiler.fold_ctor
     ok (core.result.Result.Err err.CompileErr.CtorNeedsLiteral)
 
 /-- [cedarc_kernel::compiler::ctor_arg]:
-    Source: 'kernel/src/compiler.rs', lines 1237:0-1246:1
+    Source: 'kernel/src/compiler.rs', lines 1233:0-1242:1
     Visibility: public -/
 def compiler.ctor_arg
   (args : alloc.vec.Vec types.MTypedExpr) :
@@ -1843,7 +1843,7 @@ def clone.clone_bytes
   alloc.vec.Vec.extend_from_slice core.clone.CloneU8 out s
 
 /-- [cedarc_kernel::compiler::rec_keys]: loop 0:
-    Source: 'kernel/src/compiler.rs', lines 1229:4-1232:5
+    Source: 'kernel/src/compiler.rs', lines 1225:4-1228:5
     Visibility: public -/
 @[rust_loop]
 def compiler.rec_keys_loop
@@ -1865,7 +1865,7 @@ def compiler.rec_keys_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::rec_keys]:
-    Source: 'kernel/src/compiler.rs', lines 1222:0-1234:1
+    Source: 'kernel/src/compiler.rs', lines 1218:0-1230:1
     Visibility: public -/
 @[reducible]
 def compiler.rec_keys
@@ -1875,7 +1875,7 @@ def compiler.rec_keys
   compiler.rec_keys_loop axs (alloc.vec.Vec.new (alloc.vec.Vec Std.U8)) 0#usize
 
 /-- [cedarc_kernel::compiler::clone_sctx]: loop 0:
-    Source: 'kernel/src/compiler.rs', lines 1210:4-1216:5
+    Source: 'kernel/src/compiler.rs', lines 1206:4-1212:5
     Visibility: public -/
 @[rust_loop]
 def compiler.clone_sctx_loop
@@ -1899,7 +1899,7 @@ def compiler.clone_sctx_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::clone_sctx]:
-    Source: 'kernel/src/compiler.rs', lines 1203:0-1218:1
+    Source: 'kernel/src/compiler.rs', lines 1199:0-1214:1
     Visibility: public -/
 @[reducible]
 def compiler.clone_sctx
@@ -1909,7 +1909,7 @@ def compiler.clone_sctx
   compiler.clone_sctx_loop ctx (alloc.vec.Vec.new compiler.Shared) 0#usize
 
 /-- [cedarc_kernel::compiler::bind_ctx]: loop 0:
-    Source: 'kernel/src/compiler.rs', lines 1187:4-1199:1
+    Source: 'kernel/src/compiler.rs', lines 1183:4-1195:1
     Visibility: public -/
 @[rust_loop]
 def compiler.bind_ctx_loop
@@ -1938,7 +1938,7 @@ def compiler.bind_ctx_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::bind_ctx]:
-    Source: 'kernel/src/compiler.rs', lines 1179:0-1199:1
+    Source: 'kernel/src/compiler.rs', lines 1175:0-1195:1
     Visibility: public -/
 def compiler.bind_ctx
   (e : alloc.rc.Rc types.Expr) (ctx : alloc.vec.Vec compiler.Shared) :
@@ -2196,7 +2196,7 @@ def clone.clone_instr (x : bytecode.Instr) : Result bytecode.Instr := do
   | bytecode.Instr.Halt => ok bytecode.Instr.Halt
 
 /-- [cedarc_kernel::compiler::ins_slots]: loop 0:
-    Source: 'kernel/src/compiler.rs', lines 1138:4-1141:5
+    Source: 'kernel/src/compiler.rs', lines 1134:4-1137:5
     Visibility: public -/
 @[rust_loop]
 def compiler.ins_slots_loop
@@ -2218,7 +2218,7 @@ def compiler.ins_slots_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::ins_slots]:
-    Source: 'kernel/src/compiler.rs', lines 1131:0-1143:1
+    Source: 'kernel/src/compiler.rs', lines 1127:0-1139:1
     Visibility: public -/
 @[reducible]
 def compiler.ins_slots
@@ -2228,7 +2228,7 @@ def compiler.ins_slots
   compiler.ins_slots_loop xs (alloc.vec.Vec.new compiler.Slot) 0#usize
 
 /-- [cedarc_kernel::compiler::clone_slot]:
-    Source: 'kernel/src/compiler.rs', lines 1106:0-1112:1
+    Source: 'kernel/src/compiler.rs', lines 1102:0-1108:1
     Visibility: public -/
 def compiler.clone_slot (s : compiler.Slot) : Result compiler.Slot := do
   match s with
@@ -2239,7 +2239,7 @@ def compiler.clone_slot (s : compiler.Slot) : Result compiler.Slot := do
   | compiler.Slot.Jt => ok compiler.Slot.Jt
 
 /-- [cedarc_kernel::compiler::push_slots]: loop 0:
-    Source: 'kernel/src/compiler.rs', lines 1122:4-1125:5
+    Source: 'kernel/src/compiler.rs', lines 1118:4-1121:5
     Visibility: public -/
 @[rust_loop]
 def compiler.push_slots_loop
@@ -2261,7 +2261,7 @@ def compiler.push_slots_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::push_slots]:
-    Source: 'kernel/src/compiler.rs', lines 1116:0-1127:1
+    Source: 'kernel/src/compiler.rs', lines 1112:0-1123:1
     Visibility: public -/
 @[reducible]
 def compiler.push_slots
@@ -2271,7 +2271,7 @@ def compiler.push_slots
   compiler.push_slots_loop out xs 0#usize
 
 /-- [cedarc_kernel::compiler::fill]: loop 0:
-    Source: 'kernel/src/compiler.rs', lines 1035:4-1042:5
+    Source: 'kernel/src/compiler.rs', lines 1031:4-1038:5
     Visibility: public -/
 @[rust_loop]
 def compiler.fill_loop
@@ -2300,7 +2300,7 @@ def compiler.fill_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::fill]:
-    Source: 'kernel/src/compiler.rs', lines 1028:0-1044:1
+    Source: 'kernel/src/compiler.rs', lines 1024:0-1040:1
     Visibility: public -/
 @[reducible]
 def compiler.fill
@@ -2310,7 +2310,7 @@ def compiler.fill
   compiler.fill_loop l xs (alloc.vec.Vec.new bytecode.Instr) 0#usize
 
 /-- [cedarc_kernel::compiler::or_slots]:
-    Source: 'kernel/src/compiler.rs', lines 1169:0-1175:1
+    Source: 'kernel/src/compiler.rs', lines 1165:0-1171:1
     Visibility: public -/
 def compiler.or_slots
   (on : Bool) (l : Std.Usize) (ai : alloc.vec.Vec compiler.Slot)
@@ -2325,7 +2325,7 @@ def compiler.or_slots
     compiler.push_slots v1 bi
 
 /-- [cedarc_kernel::compiler::and_slots]:
-    Source: 'kernel/src/compiler.rs', lines 1159:0-1165:1
+    Source: 'kernel/src/compiler.rs', lines 1155:0-1161:1
     Visibility: public -/
 def compiler.and_slots
   (on : Bool) (l : Std.Usize) (ai : alloc.vec.Vec compiler.Slot)
@@ -2340,7 +2340,7 @@ def compiler.and_slots
   else compiler.push_slots ai bi
 
 /-- [cedarc_kernel::compiler::jump_slot]:
-    Source: 'kernel/src/compiler.rs', lines 1146:0-1148:1
+    Source: 'kernel/src/compiler.rs', lines 1142:0-1144:1
     Visibility: public -/
 def compiler.jump_slot (on : Bool) : Result compiler.Slot := do
   if on
@@ -2348,7 +2348,7 @@ def compiler.jump_slot (on : Bool) : Result compiler.Slot := do
   else ok compiler.Slot.Jf
 
 /-- [cedarc_kernel::compiler::value_slots]:
-    Source: 'kernel/src/compiler.rs', lines 1151:0-1155:1
+    Source: 'kernel/src/compiler.rs', lines 1147:0-1151:1
     Visibility: public -/
 def compiler.value_slots
   (mi : alloc.vec.Vec bytecode.Instr) (on : Bool) :
@@ -2359,7 +2359,7 @@ def compiler.value_slots
   alloc.vec.Vec.push out s
 
 /-- [cedarc_kernel::compiler::push_instrs]:
-    Source: 'kernel/src/compiler.rs', lines 1082:0-1085:1
+    Source: 'kernel/src/compiler.rs', lines 1078:0-1081:1
     Visibility: public -/
 def compiler.push_instrs
   (out : alloc.vec.Vec bytecode.Instr) (xs : alloc.vec.Vec bytecode.Instr) :
@@ -2456,7 +2456,7 @@ def compiler.fold_b (m : types.MTypedExpr) : Result (Option Bool) := do
     else ok none
 
 /-- [cedarc_kernel::compiler::fold_b_is]:
-    Source: 'kernel/src/compiler.rs', lines 872:0-877:1
+    Source: 'kernel/src/compiler.rs', lines 868:0-873:1
     Visibility: public -/
 def compiler.fold_b_is (m : types.MTypedExpr) (b : Bool) : Result Bool := do
   let o ← compiler.fold_b m
@@ -2465,7 +2465,7 @@ def compiler.fold_b_is (m : types.MTypedExpr) (b : Bool) : Result Bool := do
   | some x => ok (x = b)
 
 /-- [cedarc_kernel::compiler::is_false]:
-    Source: 'kernel/src/compiler.rs', lines 888:0-893:1
+    Source: 'kernel/src/compiler.rs', lines 884:0-889:1
     Visibility: public -/
 def compiler.is_false (m : types.MTypedExpr) : Result Bool := do
   match m with
@@ -2491,7 +2491,7 @@ def compiler.is_false (m : types.MTypedExpr) : Result Bool := do
   | types.MTypedExpr.Call _ _ _ => compiler.fold_b_is m false
 
 /-- [cedarc_kernel::compiler::is_true]:
-    Source: 'kernel/src/compiler.rs', lines 880:0-885:1
+    Source: 'kernel/src/compiler.rs', lines 876:0-881:1
     Visibility: public -/
 def compiler.is_true (m : types.MTypedExpr) : Result Bool := do
   match m with
@@ -2517,7 +2517,7 @@ def compiler.is_true (m : types.MTypedExpr) : Result Bool := do
   | types.MTypedExpr.Call _ _ _ => compiler.fold_b_is m true
 
 /-- [cedarc_kernel::compiler::splits_shape]:
-    Source: 'kernel/src/compiler.rs', lines 1048:0-1054:1
+    Source: 'kernel/src/compiler.rs', lines 1044:0-1050:1
     Visibility: public -/
 def compiler.splits_shape (m : types.MTypedExpr) : Result Bool := do
   match m with
@@ -2546,7 +2546,7 @@ def compiler.splits_shape (m : types.MTypedExpr) : Result Bool := do
   | types.MTypedExpr.Call _ _ _ => ok false
 
 /-- [cedarc_kernel::compiler::rev_idx]: loop 0:
-    Source: 'kernel/src/compiler.rs', lines 1019:4-1022:5
+    Source: 'kernel/src/compiler.rs', lines 1015:4-1018:5
     Visibility: public -/
 @[rust_loop]
 def compiler.rev_idx_loop
@@ -2566,7 +2566,7 @@ def compiler.rev_idx_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::rev_idx]:
-    Source: 'kernel/src/compiler.rs', lines 1012:0-1024:1
+    Source: 'kernel/src/compiler.rs', lines 1008:0-1020:1
     Visibility: public -/
 def compiler.rev_idx
   (xs : alloc.vec.Vec Std.Usize) : Result (alloc.vec.Vec Std.Usize) := do
@@ -2574,7 +2574,7 @@ def compiler.rev_idx
   compiler.rev_idx_loop xs (alloc.vec.Vec.new Std.Usize) j
 
 /-- [cedarc_kernel::compiler::worth]:
-    Source: 'kernel/src/compiler.rs', lines 860:0-869:1
+    Source: 'kernel/src/compiler.rs', lines 856:0-865:1
     Visibility: public -/
 def compiler.worth (m : types.MTypedExpr) : Result Bool := do
   match m with
@@ -2593,7 +2593,7 @@ def compiler.worth (m : types.MTypedExpr) : Result Bool := do
   | types.MTypedExpr.Call _ _ _ => ok true
 
 /-- [cedarc_kernel::compiler::sat_inc]:
-    Source: 'kernel/src/compiler.rs', lines 717:0-723:1
+    Source: 'kernel/src/compiler.rs', lines 717:0-719:1
     Visibility: public -/
 def compiler.sat_inc (k : Std.Usize) : Result Std.Usize := do
   if k = 0#usize
@@ -3791,7 +3791,7 @@ end
 mutual
 
 /-- [cedarc_kernel::compiler::occ_c]:
-    Source: 'kernel/src/compiler.rs', lines 728:0-748:1
+    Source: 'kernel/src/compiler.rs', lines 724:0-744:1
     Visibility: public -/
 def compiler.occ_c
   (s : types.MTypedExpr) (k : Std.Usize) (x : types.MTypedExpr) :
@@ -3830,7 +3830,7 @@ def compiler.occ_c
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::occ_c_list]: loop 0:
-    Source: 'kernel/src/compiler.rs', lines 759:4-763:5
+    Source: 'kernel/src/compiler.rs', lines 755:4-759:5
     Visibility: public -/
 @[rust_loop]
 def compiler.occ_c_list_loop
@@ -3851,7 +3851,7 @@ def compiler.occ_c_list_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::occ_c_list]:
-    Source: 'kernel/src/compiler.rs', lines 752:0-765:1
+    Source: 'kernel/src/compiler.rs', lines 748:0-761:1
     Visibility: public -/
 @[reducible]
 def compiler.occ_c_list
@@ -3863,7 +3863,7 @@ def compiler.occ_c_list
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::occ_c_rec]: loop 0:
-    Source: 'kernel/src/compiler.rs', lines 776:4-780:5
+    Source: 'kernel/src/compiler.rs', lines 772:4-776:5
     Visibility: public -/
 @[rust_loop]
 def compiler.occ_c_rec_loop
@@ -3885,7 +3885,7 @@ def compiler.occ_c_rec_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::occ_c_rec]:
-    Source: 'kernel/src/compiler.rs', lines 769:0-782:1
+    Source: 'kernel/src/compiler.rs', lines 765:0-778:1
     Visibility: public -/
 @[reducible]
 def compiler.occ_c_rec
@@ -3899,7 +3899,7 @@ partial_fixpoint
 end
 
 /-- [cedarc_kernel::compiler::occ_ge2]:
-    Source: 'kernel/src/compiler.rs', lines 785:0-787:1
+    Source: 'kernel/src/compiler.rs', lines 781:0-783:1
     Visibility: public -/
 def compiler.occ_ge2
   (s : types.MTypedExpr) (m : types.MTypedExpr) : Result Bool := do
@@ -3935,7 +3935,7 @@ def compiler.dead_everywhere (m : types.MTypedExpr) : Result Bool := do
   compiler.dead_everywhere_loop xs 0#usize
 
 /-- [cedarc_kernel::compiler::cand]:
-    Source: 'kernel/src/compiler.rs', lines 973:0-979:1
+    Source: 'kernel/src/compiler.rs', lines 969:0-975:1
     Visibility: public -/
 def compiler.cand
   (s : types.MTypedExpr) (m : types.MTypedExpr) :
@@ -4340,7 +4340,7 @@ partial_fixpoint
 end
 
 /-- [cedarc_kernel::compiler::lookup_s_m]: loop 0:
-    Source: 'kernel/src/compiler.rs', lines 926:4-933:1
+    Source: 'kernel/src/compiler.rs', lines 922:4-929:1
     Visibility: public -/
 @[rust_loop]
 def compiler.lookup_s_m_loop
@@ -4364,7 +4364,7 @@ def compiler.lookup_s_m_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::lookup_s_m]:
-    Source: 'kernel/src/compiler.rs', lines 920:0-933:1
+    Source: 'kernel/src/compiler.rs', lines 916:0-929:1
     Visibility: public -/
 @[reducible]
 def compiler.lookup_s_m
@@ -4374,7 +4374,7 @@ def compiler.lookup_s_m
   compiler.lookup_s_m_loop ctx m 0#usize
 
 /-- [cedarc_kernel::compiler::left_child]:
-    Source: 'kernel/src/compiler.rs', lines 793:0-827:1
+    Source: 'kernel/src/compiler.rs', lines 789:0-823:1
     Visibility: public -/
 def compiler.left_child
   (m : types.MTypedExpr) : Result (Option types.MTypedExpr) := do
@@ -4418,7 +4418,7 @@ def compiler.left_child
     else ok none
 
 /-- [cedarc_kernel::compiler::left_at]:
-    Source: 'kernel/src/compiler.rs', lines 846:0-857:1
+    Source: 'kernel/src/compiler.rs', lines 842:0-853:1
     Visibility: public -/
 def compiler.left_at
   (m : types.MTypedExpr) (k : Std.Usize) :
@@ -4435,7 +4435,7 @@ def compiler.left_at
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::unshared_len]: loop 0:
-    Source: 'kernel/src/compiler.rs', lines 956:4-969:1
+    Source: 'kernel/src/compiler.rs', lines 952:4-965:1
     Visibility: public -/
 @[rust_loop]
 def compiler.unshared_len_loop
@@ -4459,7 +4459,7 @@ def compiler.unshared_len_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::unshared_len]:
-    Source: 'kernel/src/compiler.rs', lines 947:0-969:1
+    Source: 'kernel/src/compiler.rs', lines 943:0-965:1
     Visibility: public -/
 def compiler.unshared_len
   (ctx : alloc.vec.Vec compiler.Shared) (m : types.MTypedExpr) (n : Std.Usize)
@@ -4472,7 +4472,7 @@ def compiler.unshared_len
   else compiler.unshared_len_loop ctx m n 0#usize
 
 /-- [cedarc_kernel::compiler::left_path_len]:
-    Source: 'kernel/src/compiler.rs', lines 831:0-839:1
+    Source: 'kernel/src/compiler.rs', lines 827:0-835:1
     Visibility: public -/
 def compiler.left_path_len
   (m : types.MTypedExpr) :
@@ -4489,7 +4489,7 @@ def compiler.left_path_len
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::cands]: loop 0:
-    Source: 'kernel/src/compiler.rs', lines 996:4-1008:1
+    Source: 'kernel/src/compiler.rs', lines 992:4-1004:1
     Visibility: public -/
 @[rust_loop]
 def compiler.cands_loop
@@ -4518,7 +4518,7 @@ def compiler.cands_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::cands]:
-    Source: 'kernel/src/compiler.rs', lines 984:0-1008:1
+    Source: 'kernel/src/compiler.rs', lines 980:0-1004:1
     Visibility: public -/
 def compiler.cands
   (ctx : alloc.vec.Vec compiler.Shared) (m : types.MTypedExpr) :
@@ -4532,7 +4532,7 @@ def compiler.cands
   | core.result.Result.Err r1 => ok (core.result.Result.Err r1)
 
 /-- [cedarc_kernel::compiler::lookup_m]:
-    Source: 'kernel/src/compiler.rs', lines 936:0-942:1
+    Source: 'kernel/src/compiler.rs', lines 932:0-938:1
     Visibility: public -/
 def compiler.lookup_m
   (ctx : alloc.vec.Vec compiler.Shared) (m : types.MTypedExpr) :
@@ -4544,7 +4544,7 @@ def compiler.lookup_m
   else compiler.lookup_s_m ctx m
 
 /-- [cedarc_kernel::compiler::splits]:
-    Source: 'kernel/src/compiler.rs', lines 1057:0-1070:1
+    Source: 'kernel/src/compiler.rs', lines 1053:0-1066:1
     Visibility: public -/
 def compiler.splits
   (ctx : alloc.vec.Vec compiler.Shared) (m : types.MTypedExpr) :
@@ -4575,7 +4575,7 @@ def compiler.splits
     else ok (core.result.Result.Ok false)
 
 /-- [cedarc_kernel::compiler::shift]: loop 0:
-    Source: 'kernel/src/compiler.rs', lines 904:4-916:1
+    Source: 'kernel/src/compiler.rs', lines 900:4-912:1
     Visibility: public -/
 @[rust_loop]
 def compiler.shift_loop
@@ -4604,7 +4604,7 @@ def compiler.shift_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::shift]:
-    Source: 'kernel/src/compiler.rs', lines 897:0-916:1
+    Source: 'kernel/src/compiler.rs', lines 893:0-912:1
     Visibility: public -/
 @[reducible]
 def compiler.shift
@@ -5026,7 +5026,7 @@ def compiler.ext_op_of
 mutual
 
 /-- [cedarc_kernel::compiler::compile_at_acc]:
-    Source: 'kernel/src/compiler.rs', lines 1262:0-1283:1
+    Source: 'kernel/src/compiler.rs', lines 1258:0-1279:1
     Visibility: public -/
 def compiler.compile_at_acc
   (c : compiler.Ctx) (off : Std.Usize) (m : types.MTypedExpr)
@@ -5061,7 +5061,7 @@ def compiler.compile_at_acc
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::cond_at]:
-    Source: 'kernel/src/compiler.rs', lines 1287:0-1340:1
+    Source: 'kernel/src/compiler.rs', lines 1283:0-1336:1
     Visibility: public -/
 def compiler.cond_at
   (c : compiler.Ctx) (base : Std.Usize) (m : types.MTypedExpr)
@@ -5250,7 +5250,7 @@ def compiler.cond_at
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::bind_then_acc]:
-    Source: 'kernel/src/compiler.rs', lines 1345:0-1371:1
+    Source: 'kernel/src/compiler.rs', lines 1341:0-1367:1
     Visibility: public -/
 def compiler.bind_then_acc
   (c : compiler.Ctx) (off : Std.Usize) (m : types.MTypedExpr)
@@ -5292,7 +5292,7 @@ def compiler.bind_then_acc
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::compile_node_acc]:
-    Source: 'kernel/src/compiler.rs', lines 1440:0-1610:1
+    Source: 'kernel/src/compiler.rs', lines 1436:0-1606:1
     Visibility: public -/
 def compiler.compile_node_acc
   (c : compiler.Ctx) (off : Std.Usize) (m : types.MTypedExpr)
@@ -5548,7 +5548,7 @@ def compiler.compile_node_acc
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::compile_list_acc]: loop 0:
-    Source: 'kernel/src/compiler.rs', lines 1630:4-1646:1
+    Source: 'kernel/src/compiler.rs', lines 1626:4-1642:1
     Visibility: public -/
 @[rust_loop]
 def compiler.compile_list_acc_loop
@@ -5579,7 +5579,7 @@ def compiler.compile_list_acc_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::compile_list_acc]:
-    Source: 'kernel/src/compiler.rs', lines 1615:0-1646:1
+    Source: 'kernel/src/compiler.rs', lines 1611:0-1642:1
     Visibility: public -/
 @[reducible]
 def compiler.compile_list_acc
@@ -5592,7 +5592,7 @@ def compiler.compile_list_acc
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::compile_rec_acc]: loop 0:
-    Source: 'kernel/src/compiler.rs', lines 1666:4-1682:1
+    Source: 'kernel/src/compiler.rs', lines 1662:4-1678:1
     Visibility: public -/
 @[rust_loop]
 def compiler.compile_rec_acc_loop
@@ -5623,7 +5623,7 @@ def compiler.compile_rec_acc_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::compiler::compile_rec_acc]:
-    Source: 'kernel/src/compiler.rs', lines 1651:0-1682:1
+    Source: 'kernel/src/compiler.rs', lines 1647:0-1678:1
     Visibility: public -/
 @[reducible]
 def compiler.compile_rec_acc
@@ -5639,7 +5639,7 @@ partial_fixpoint
 end
 
 /-- [cedarc_kernel::compiler::compile_expr_acc]:
-    Source: 'kernel/src/compiler.rs', lines 1685:0-1695:1
+    Source: 'kernel/src/compiler.rs', lines 1681:0-1691:1
     Visibility: public -/
 def compiler.compile_expr_acc
   (lits : alloc.vec.Vec bytecode.Lit) (off : Std.Usize) (m : types.MTypedExpr)
@@ -7428,7 +7428,7 @@ def caps.and_reads
               caps.cat_reads r1 (some v)
 
 /-- [cedarc_kernel::comb::and_slim]:
-    Source: 'kernel/src/comb.rs', lines 128:0-135:1
+    Source: 'kernel/src/comb.rs', lines 152:0-159:1
     Visibility: public -/
 def comb.and_slim
   (s1 : types.Slim) (s2 : types.Slim) (ty : types.BoolType) :
@@ -7651,7 +7651,7 @@ def normalize.rot_n
   normalize.rot_n_loop n m 0#usize
 
 /-- [cedarc_kernel::comb::bt_not]:
-    Source: 'kernel/src/comb.rs', lines 310:0-316:1
+    Source: 'kernel/src/comb.rs', lines 334:0-340:1
     Visibility: public -/
 def comb.bt_not (b : types.BoolType) : Result types.BoolType := do
   match b with
@@ -9319,7 +9319,7 @@ def comb_attr.outs_safe (rs : alloc.vec.Vec types.Out) : Result Bool := do
   comb_attr.outs_safe_loop rs 0#usize
 
 /-- [cedarc_kernel::comb::opt_reads]:
-    Source: 'kernel/src/comb.rs', lines 286:0-288:1
+    Source: 'kernel/src/comb.rs', lines 310:0-312:1
     Visibility: public -/
 def comb.opt_reads
   (b : Bool) (r : Option (alloc.vec.Vec types.Read)) :
@@ -11641,7 +11641,7 @@ def walk.has_attr_outs
   walk.has_attr_outs_loop a envs sts rs1 out 0#usize
 
 /-- [cedarc_kernel::comb::if_lub_then_bool]:
-    Source: 'kernel/src/comb.rs', lines 556:0-561:1
+    Source: 'kernel/src/comb.rs', lines 580:0-585:1
     Visibility: public -/
 def comb.if_lub_then_bool
   (t1 : types.CedarType) (t2 : types.CedarType) :
@@ -11655,7 +11655,7 @@ def comb.if_lub_then_bool
       types.Cap))
 
 /-- [cedarc_kernel::comb::sets_ty]:
-    Source: 'kernel/src/comb.rs', lines 655:0-663:1 -/
+    Source: 'kernel/src/comb.rs', lines 679:0-687:1 -/
 def comb.sets_ty
   (t1 : types.CedarType) (t2 : types.CedarType) :
   Result (Option (types.CedarType × (alloc.vec.Vec types.Cap)))
@@ -11678,7 +11678,7 @@ def comb.sets_ty
   | types.CedarType.Ext _ => ok none
 
 /-- [cedarc_kernel::comb::int_pair]:
-    Source: 'kernel/src/comb.rs', lines 644:0-652:1
+    Source: 'kernel/src/comb.rs', lines 668:0-676:1
     Visibility: public -/
 def comb.int_pair
   (t1 : types.CedarType) (t2 : types.CedarType) : Result Bool := do
@@ -11700,7 +11700,7 @@ def comb.int_pair
   | types.CedarType.Ext _ => ok false
 
 /-- [cedarc_kernel::comb::ordered_pair]:
-    Source: 'kernel/src/comb.rs', lines 625:0-641:1
+    Source: 'kernel/src/comb.rs', lines 649:0-665:1
     Visibility: public -/
 def comb.ordered_pair
   (t1 : types.CedarType) (t2 : types.CedarType) : Result Bool := do
@@ -11753,7 +11753,7 @@ def comb.ordered_pair
         | types.ExtType.Duration => ok true
 
 /-- [cedarc_kernel::comb::ets_tags]:
-    Source: 'kernel/src/comb.rs', lines 489:0-500:1
+    Source: 'kernel/src/comb.rs', lines 513:0-524:1
     Visibility: public -/
 def comb.ets_tags
   (ets : alloc.vec.Vec types.EtsEntry) (ety : types.Name) :
@@ -11821,7 +11821,7 @@ def caps.caps_has_tag
   caps.caps_has_tag_loop cs x t 0#usize
 
 /-- [cedarc_kernel::comb::type_of_get_tag]:
-    Source: 'kernel/src/comb.rs', lines 535:0-553:1
+    Source: 'kernel/src/comb.rs', lines 559:0-577:1
     Visibility: public -/
 def comb.type_of_get_tag
   (ety : types.Name) (x : types.Expr) (t : types.Expr)
@@ -11843,7 +11843,7 @@ def comb.type_of_get_tag
       else ok none
 
 /-- [cedarc_kernel::comb::type_of_has_tag]:
-    Source: 'kernel/src/comb.rs', lines 503:0-532:1
+    Source: 'kernel/src/comb.rs', lines 527:0-556:1
     Visibility: public -/
 def comb.type_of_has_tag
   (ety : types.Name) (x : types.Expr) (t : types.Expr)
@@ -11883,7 +11883,7 @@ def comb.type_of_has_tag
         ok (some (types.CedarType.Bool types.BoolType.AnyBool, cs))
 
 /-- [cedarc_kernel::comb::tag_ty]:
-    Source: 'kernel/src/comb.rs', lines 600:0-622:1 -/
+    Source: 'kernel/src/comb.rs', lines 624:0-646:1 -/
 def comb.tag_ty
   (get : Bool) (t1 : types.CedarType) (t2 : types.CedarType) (x1 : types.Expr)
   (x2 : types.Expr) (c : alloc.vec.Vec types.Cap) (env : types.Env) :
@@ -11910,7 +11910,7 @@ def comb.tag_ty
   | types.CedarType.Ext _ => ok none
 
 /-- [cedarc_kernel::comb::no_caps]:
-    Source: 'kernel/src/comb.rs', lines 563:0-565:1 -/
+    Source: 'kernel/src/comb.rs', lines 587:0-589:1 -/
 def comb.no_caps
   (ty : types.CedarType) :
   Result (Option (types.CedarType × (alloc.vec.Vec types.Cap)))
@@ -12041,7 +12041,7 @@ def lookup.env_descendent_of
       | types.Entry.Enum _ => ok false
 
 /-- [cedarc_kernel::comb::in_ety]:
-    Source: 'kernel/src/comb.rs', lines 440:0-446:1
+    Source: 'kernel/src/comb.rs', lines 464:0-470:1
     Visibility: public -/
 def comb.in_ety
   (env : types.Env) (e1 : types.Name) (e2 : types.Name) :
@@ -12083,7 +12083,7 @@ def lookup.acts_contain
   lookup.acts_contain_loop acts u 0#usize
 
 /-- [cedarc_kernel::comb::entity_uid]:
-    Source: 'kernel/src/comb.rs', lines 391:0-396:1
+    Source: 'kernel/src/comb.rs', lines 415:0-420:1
     Visibility: public -/
 def comb.entity_uid (x : types.Expr) : Result (Option types.Uid) := do
   match x with
@@ -12108,7 +12108,7 @@ def comb.entity_uid (x : types.Expr) : Result (Option types.Uid) := do
   | types.Expr.Call _ _ => ok none
 
 /-- [cedarc_kernel::comb::action_uid]:
-    Source: 'kernel/src/comb.rs', lines 426:0-437:1
+    Source: 'kernel/src/comb.rs', lines 450:0-461:1
     Visibility: public -/
 def comb.action_uid
   (x : types.Expr) (acts : alloc.vec.Vec types.ActsEntry) :
@@ -12123,7 +12123,7 @@ def comb.action_uid
               else ok none
 
 /-- [cedarc_kernel::comb::entity_uids_list]: loop 0:
-    Source: 'kernel/src/comb.rs', lines 407:4-415:1
+    Source: 'kernel/src/comb.rs', lines 431:4-439:1
     Visibility: public -/
 @[rust_loop]
 def comb.entity_uids_list_loop
@@ -12148,7 +12148,7 @@ def comb.entity_uids_list_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::comb::entity_uids_list]:
-    Source: 'kernel/src/comb.rs', lines 400:0-415:1
+    Source: 'kernel/src/comb.rs', lines 424:0-439:1
     Visibility: public -/
 @[reducible]
 def comb.entity_uids_list
@@ -12158,7 +12158,7 @@ def comb.entity_uids_list
   comb.entity_uids_list_loop xs (alloc.vec.Vec.new types.Uid) 0#usize
 
 /-- [cedarc_kernel::comb::entity_uids]:
-    Source: 'kernel/src/comb.rs', lines 418:0-423:1
+    Source: 'kernel/src/comb.rs', lines 442:0-447:1
     Visibility: public -/
 def comb.entity_uids
   (x : types.Expr) : Result (Option (alloc.vec.Vec types.Uid)) := do
@@ -12178,7 +12178,7 @@ def comb.entity_uids
   | types.Expr.Call _ _ => ok none
 
 /-- [cedarc_kernel::comb::tt_if]:
-    Source: 'kernel/src/comb.rs', lines 318:0-320:1
+    Source: 'kernel/src/comb.rs', lines 342:0-344:1
     Visibility: public -/
 def comb.tt_if (b : Bool) : Result types.BoolType := do
   if b
@@ -12186,7 +12186,7 @@ def comb.tt_if (b : Bool) : Result types.BoolType := do
   else ok types.BoolType.FF
 
 /-- [cedarc_kernel::comb::type_of_in_s]:
-    Source: 'kernel/src/comb.rs', lines 477:0-485:1
+    Source: 'kernel/src/comb.rs', lines 501:0-509:1
     Visibility: public -/
 def comb.type_of_in_s
   (e1 : types.Name) (e2 : types.Name) (x1 : types.Expr) (x2 : types.Expr)
@@ -12206,7 +12206,7 @@ def comb.type_of_in_s
                    comb.tt_if b
 
 /-- [cedarc_kernel::comb::mem_set_ty]:
-    Source: 'kernel/src/comb.rs', lines 568:0-579:1 -/
+    Source: 'kernel/src/comb.rs', lines 592:0-603:1 -/
 def comb.mem_set_ty
   (e1 : types.Name) (t3 : types.CedarType) (x1 : types.Expr) (x2 : types.Expr)
   (env : types.Env) :
@@ -12224,7 +12224,7 @@ def comb.mem_set_ty
   | types.CedarType.Ext _ => ok none
 
 /-- [cedarc_kernel::comb::type_of_in_e]:
-    Source: 'kernel/src/comb.rs', lines 449:0-457:1
+    Source: 'kernel/src/comb.rs', lines 473:0-481:1
     Visibility: public -/
 def comb.type_of_in_e
   (e1 : types.Name) (e2 : types.Name) (x1 : types.Expr) (x2 : types.Expr)
@@ -12244,7 +12244,7 @@ def comb.type_of_in_e
                  comb.tt_if b
 
 /-- [cedarc_kernel::comb::mem_ty]:
-    Source: 'kernel/src/comb.rs', lines 582:0-597:1 -/
+    Source: 'kernel/src/comb.rs', lines 606:0-621:1 -/
 def comb.mem_ty
   (t1 : types.CedarType) (t2 : types.CedarType) (x1 : types.Expr)
   (x2 : types.Expr) (env : types.Env) :
@@ -12283,7 +12283,7 @@ def lub.is_entity_ty (t : types.CedarType) : Result Bool := do
   | types.CedarType.Ext _ => ok false
 
 /-- [cedarc_kernel::comb::lit_pair_eq]:
-    Source: 'kernel/src/comb.rs', lines 362:0-370:1
+    Source: 'kernel/src/comb.rs', lines 386:0-394:1
     Visibility: public -/
 def comb.lit_pair_eq
   (x1 : types.Expr) (x2 : types.Expr) : Result (Option Bool) := do
@@ -12318,7 +12318,7 @@ def comb.lit_pair_eq
   | types.Expr.Call _ _ => ok none
 
 /-- [cedarc_kernel::comb::eq_ty]:
-    Source: 'kernel/src/comb.rs', lines 374:0-388:1
+    Source: 'kernel/src/comb.rs', lines 398:0-412:1
     Visibility: public -/
 def comb.eq_ty
   (t1 : types.CedarType) (t2 : types.CedarType) (x1 : types.Expr)
@@ -12344,7 +12344,7 @@ def comb.eq_ty
               ok (some bt)
 
 /-- [cedarc_kernel::comb::binary_ty]:
-    Source: 'kernel/src/comb.rs', lines 667:0-726:1
+    Source: 'kernel/src/comb.rs', lines 691:0-750:1
     Visibility: public -/
 def comb.binary_ty
   (op : types.BinaryOp) (t1 : types.CedarType) (t2 : types.CedarType)
@@ -12399,7 +12399,7 @@ def comb.binary_ty
   | types.BinaryOp.ContainsAny => comb.sets_ty t1 t2
 
 /-- [cedarc_kernel::comb::binary_expr]:
-    Source: 'kernel/src/comb.rs', lines 305:0-307:1
+    Source: 'kernel/src/comb.rs', lines 329:0-331:1
     Visibility: public -/
 def comb.binary_expr
   (op : types.BinaryOp) (a : types.Expr) (b : types.Expr) :
@@ -12411,7 +12411,7 @@ def comb.binary_expr
   ok (types.Expr.BinaryApp bo r r1)
 
 /-- [cedarc_kernel::comb::safe_op2]:
-    Source: 'kernel/src/comb.rs', lines 264:0-272:1
+    Source: 'kernel/src/comb.rs', lines 288:0-296:1
     Visibility: public -/
 def comb.safe_op2 (op : types.BinaryOp) : Result Bool := do
   match op with
@@ -12429,7 +12429,7 @@ def comb.safe_op2 (op : types.BinaryOp) : Result Bool := do
   | types.BinaryOp.ContainsAny => ok true
 
 /-- [cedarc_kernel::comb::binary_slim]:
-    Source: 'kernel/src/comb.rs', lines 291:0-299:1
+    Source: 'kernel/src/comb.rs', lines 315:0-323:1
     Visibility: public -/
 def comb.binary_slim
   (op : types.BinaryOp) (s1 : types.Slim) (s2 : types.Slim)
@@ -12451,7 +12451,7 @@ def comb.binary_slim
   ok { ty, safe := b, reads := o1, guards := (alloc.vec.Vec.new types.Read) }
 
 /-- [cedarc_kernel::comb::type_of_binary_app]:
-    Source: 'kernel/src/comb.rs', lines 730:0-749:1
+    Source: 'kernel/src/comb.rs', lines 754:0-773:1
     Visibility: public -/
 def comb.type_of_binary_app
   (op : types.BinaryOp) (s1 : types.Slim) (e1 : types.Expr) (s2 : types.Slim)
@@ -12539,7 +12539,7 @@ def walk.binary_outs
   walk.binary_outs_loop op envs sts rs1 rs2 out 0#usize
 
 /-- [cedarc_kernel::comb::unary_ty]:
-    Source: 'kernel/src/comb.rs', lines 323:0-346:1
+    Source: 'kernel/src/comb.rs', lines 347:0-370:1
     Visibility: public -/
 def comb.unary_ty
   (op : types.UnaryOp) (t : types.CedarType) :
@@ -12600,7 +12600,7 @@ def comb.unary_ty
     | types.CedarType.Ext _ => ok none
 
 /-- [cedarc_kernel::comb::unary_expr]:
-    Source: 'kernel/src/comb.rs', lines 301:0-303:1
+    Source: 'kernel/src/comb.rs', lines 325:0-327:1
     Visibility: public -/
 def comb.unary_expr
   (op : types.UnaryOp) (a : types.Expr) : Result types.Expr := do
@@ -12609,7 +12609,7 @@ def comb.unary_expr
   ok (types.Expr.UnaryApp uo r)
 
 /-- [cedarc_kernel::comb::safe_op1]:
-    Source: 'kernel/src/comb.rs', lines 256:0-261:1
+    Source: 'kernel/src/comb.rs', lines 280:0-285:1
     Visibility: public -/
 def comb.safe_op1 (op : types.UnaryOp) : Result Bool := do
   match op with
@@ -12620,7 +12620,7 @@ def comb.safe_op1 (op : types.UnaryOp) : Result Bool := do
   | types.UnaryOp.Is _ => ok true
 
 /-- [cedarc_kernel::comb::unary_slim]:
-    Source: 'kernel/src/comb.rs', lines 275:0-283:1
+    Source: 'kernel/src/comb.rs', lines 299:0-307:1
     Visibility: public -/
 def comb.unary_slim
   (op : types.UnaryOp) (s1 : types.Slim) (ty : types.CedarType) :
@@ -12634,7 +12634,7 @@ def comb.unary_slim
   ok { ty, safe := b, reads := o, guards := (alloc.vec.Vec.new types.Read) }
 
 /-- [cedarc_kernel::comb::type_of_unary_app]:
-    Source: 'kernel/src/comb.rs', lines 350:0-359:1
+    Source: 'kernel/src/comb.rs', lines 374:0-383:1
     Visibility: public -/
 def comb.type_of_unary_app
   (op : types.UnaryOp) (s1 : types.Slim) (e1 : types.Expr) :
@@ -12892,7 +12892,7 @@ def lub.is_record_ty (t : types.CedarType) : Result Bool := do
   | types.CedarType.Ext _ => ok false
 
 /-- [cedarc_kernel::comb::get_attr_slim]: loop 0:
-    Source: 'kernel/src/comb.rs', lines 189:16-192:17
+    Source: 'kernel/src/comb.rs', lines 213:16-216:17
     Visibility: public -/
 @[rust_loop]
 def comb.get_attr_slim_loop
@@ -12914,7 +12914,7 @@ def comb.get_attr_slim_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::comb::get_attr_slim]:
-    Source: 'kernel/src/comb.rs', lines 172:0-204:1
+    Source: 'kernel/src/comb.rs', lines 196:0-228:1
     Visibility: public -/
 def comb.get_attr_slim
   (s1 : types.Slim) (e1 : types.Expr) (a : alloc.vec.Vec Std.U8)
@@ -12963,7 +12963,7 @@ def comb.get_attr_slim
         }
 
 /-- [cedarc_kernel::comb::get_attr_in_record]:
-    Source: 'kernel/src/comb.rs', lines 207:0-231:1
+    Source: 'kernel/src/comb.rs', lines 231:0-255:1
     Visibility: public -/
 def comb.get_attr_in_record
   (s1 : types.Slim) (e1 : types.Expr) (rty : alloc.vec.Vec types.Field)
@@ -13000,7 +13000,7 @@ def comb.get_attr_in_record
       else ok types.Out.Error
 
 /-- [cedarc_kernel::comb::type_of_get_attr]:
-    Source: 'kernel/src/comb.rs', lines 234:0-253:1
+    Source: 'kernel/src/comb.rs', lines 258:0-277:1
     Visibility: public -/
 def comb.type_of_get_attr
   (s1 : types.Slim) (e1 : types.Expr) (x : types.Expr)
@@ -13089,7 +13089,7 @@ def walk.get_attr_outs
   walk.get_attr_outs_loop a envs sts rs1 out 0#usize
 
 /-- [cedarc_kernel::comb::ite_expr]:
-    Source: 'kernel/src/comb.rs', lines 86:0-88:1
+    Source: 'kernel/src/comb.rs', lines 110:0-112:1
     Visibility: public -/
 def comb.ite_expr
   (a : types.Expr) (b : types.Expr) (c : types.Expr) : Result types.Expr := do
@@ -13097,6 +13097,32 @@ def comb.ite_expr
   let r1 ← alloc.rc.Rc.new b
   let r2 ← alloc.rc.Rc.new c
   ok (types.Expr.Ite r r1 r2)
+
+/-- [cedarc_kernel::comb::ite_slim_ff]:
+    Source: 'kernel/src/comb.rs', lines 101:0-108:1
+    Visibility: public -/
+def comb.ite_slim_ff
+  (s1 : types.Slim) (s3 : types.Slim) (ty : types.CedarType) :
+  Result types.Slim
+  := do
+  let (s31, b) ← if s1.safe
+                   then ok (s3, s3.safe)
+                   else ok (s3, false)
+  let o ← caps.cat_reads s1.reads s31.reads
+  ok { ty, safe := b, reads := o, guards := (alloc.vec.Vec.new types.Read) }
+
+/-- [cedarc_kernel::comb::ite_slim_tt]:
+    Source: 'kernel/src/comb.rs', lines 89:0-96:1
+    Visibility: public -/
+def comb.ite_slim_tt
+  (s1 : types.Slim) (s2 : types.Slim) (ty : types.CedarType) :
+  Result types.Slim
+  := do
+  let (s21, b) ← if s1.safe
+                   then ok (s2, s2.safe)
+                   else ok (s2, false)
+  let o ← caps.and_reads s1.reads s21.reads s1.guards
+  ok { ty, safe := b, reads := o, guards := (alloc.vec.Vec.new types.Read) }
 
 /-- [cedarc_kernel::comb::ite_slim]:
     Source: 'kernel/src/comb.rs', lines 77:0-84:1
@@ -13120,7 +13146,7 @@ def comb.ite_slim
   ok { ty, safe := b, reads := o1, guards := (alloc.vec.Vec.new types.Read) }
 
 /-- [cedarc_kernel::comb::type_of_if]:
-    Source: 'kernel/src/comb.rs', lines 91:0-125:1
+    Source: 'kernel/src/comb.rs', lines 115:0-149:1
     Visibility: public -/
 def comb.type_of_if
   (s1 : types.Slim) (e1 : types.Expr) (c1 : alloc.vec.Vec types.Cap)
@@ -13163,7 +13189,7 @@ def comb.type_of_if
         let s ←
           alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global s2
         let ct ← clone.clone_cty s.ty
-        let s3 ← comb.ite_slim s1 s s ct
+        let s3 ← comb.ite_slim_tt s1 s ct
         let r ← alloc.rc.Rc.new s3
         let e ← clone.clone_expr e2
         let e3 ← comb.ite_expr e1 e e2
@@ -13177,7 +13203,7 @@ def comb.type_of_if
         let s ←
           alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global s3
         let ct ← clone.clone_cty s.ty
-        let s2 ← comb.ite_slim s1 s s ct
+        let s2 ← comb.ite_slim_ff s1 s ct
         let r ← alloc.rc.Rc.new s2
         let e ← clone.clone_expr e3
         let e2 ← comb.ite_expr e1 e e3
@@ -13239,7 +13265,7 @@ def walk.ite_outs
   walk.ite_outs_loop sts rs1 rs2 rs3 out 0#usize
 
 /-- [cedarc_kernel::comb::and_expr]:
-    Source: 'kernel/src/comb.rs', lines 137:0-139:1
+    Source: 'kernel/src/comb.rs', lines 161:0-163:1
     Visibility: public -/
 def comb.and_expr (a : types.Expr) (b : types.Expr) : Result types.Expr := do
   let r ← alloc.rc.Rc.new a
@@ -13247,7 +13273,7 @@ def comb.and_expr (a : types.Expr) (b : types.Expr) : Result types.Expr := do
   ok (types.Expr.And r r1)
 
 /-- [cedarc_kernel::comb::type_of_and]:
-    Source: 'kernel/src/comb.rs', lines 142:0-168:1
+    Source: 'kernel/src/comb.rs', lines 166:0-192:1
     Visibility: public -/
 def comb.type_of_and
   (s1 : alloc.rc.Rc types.Slim) (e1 : types.Expr)

@@ -79,7 +79,7 @@ and `validatePolicies` accepts it, through `validatePolicy_ok_iff_typechecks` an
 
 An annotation of the merged typing (`Merged.MTypedExpr`) holds the slim form of the node's result,
 `Merged.Slim`: the type, `safeT`, `readsT` (the entity reads that no `has` inside the typed
-expression guards) and `guardsT` (`Exec/Safe.lean`). The passes read these fields and not the
+expression guards) and `guardsT` (`Exec/Safe.lean`). For an `if` whose condition has type `tt` or `ff`, `readsT` skips the unreachable branch, so the reads of a node are at most its size ([`COMPILER_DESIGN.md`](COMPILER_DESIGN.md) §3). The passes read these fields and not the
 typed expression (`Compiler.annIs`, `attrHint`, `Pass.annSafe`, `DecisionPath.annFF`).
 `Merged.atypeAll x sts` builds the `MTypedExpr` and the per-environment root results in one walk over
 all environments, substituting each environment's action once at the root. `mergedIn` is

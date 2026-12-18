@@ -1180,7 +1180,7 @@ structure bytecode.Compiled where
   lits : alloc.vec.Vec bytecode.Lit
 
 /-- [cedarc_kernel::compiler::St]
-    Source: 'kernel/src/compiler.rs', lines 1074:0-1078:1
+    Source: 'kernel/src/compiler.rs', lines 1070:0-1074:1
     Visibility: public -/
 structure compiler.St where
   base : Std.Usize
