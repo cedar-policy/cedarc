@@ -1,0 +1,54 @@
+# Copyright Cedar Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# The review gate (guarantees/README.md). It sets the commit status `review-gate` of a pull request:
+# success when the changed files are all covered by the proofs (guarantees/review-paths.txt), or when
+# a reviewer has approved the head commit; pending otherwise. The repository ruleset requires the
+# status, and the required number of approving reviews is 0.
+#
+# The workflow is defined on the base branch (`pull_request_target`) and checks out the base
+# branch, never the pull request: it reads the changed files and the reviews through the API and
+# runs no code of the pull request. `pull_request_review` is defined by the pull request, which is
+# why `.github/` needs a review like any file that the proofs do not cover.
+name: Review gate
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+jobs:
+  gate:
+    name: Review gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The base branch: the rules and the script that decide are not the pull request's.
+          ref: ${{ github.event.pull_request.base.ref }}
+      - name: Set review-gate status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE_TOKEN: ${{ secrets.REVIEW_GATE_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REVIEW_TEAM: ${{ vars.REVIEW_TEAM }}
+        run: python3 scripts/review_gate.py gate

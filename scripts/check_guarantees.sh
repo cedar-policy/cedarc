@@ -77,5 +77,11 @@ while read -r name; do
   fi
 done < "$tmp/names"
 
+# The tags of §7 and the sections of guarantees/manifest.txt are the same set.
+sed -n '/^## 7\./,$p' GUARANTEES.md | grep -oE '^- \[[A-Z0-9-]+\]' | sed -E 's/^- \[(.*)\]$/\1/' | sort -u > "$tmp/doc_tags"
+grep -oE '^\[[A-Z0-9-]+\]' guarantees/manifest.txt | sed -E 's/^\[(.*)\]$/\1/' | sort -u > "$tmp/manifest_tags"
+while read -r t; do complain "[$t]" "is a tag of §7 and has no section in guarantees/manifest.txt"; done < <(comm -23 "$tmp/doc_tags" "$tmp/manifest_tags")
+while read -r t; do complain "[$t]" "is a section of guarantees/manifest.txt and not a tag of §7"; done < <(comm -13 "$tmp/doc_tags" "$tmp/manifest_tags")
+
 if [ "$bad" != 0 ]; then echo "$bad problem(s)"; exit 1; fi
 echo "$n names checked; $(grep -cxFf "$tmp/thm" "$tmp/names" || true) are theorems"

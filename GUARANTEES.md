@@ -39,6 +39,8 @@ top-level theorems are checked on every Lean build (the `Axioms.lean` files) and
 `admit`, `native_decide`, `bv_decide` or `axiom` (`scripts/check_no_sorry.sh`). The four Rust
 kernels (`cedar-common-kernel`, which holds the shared parsers, `cedarx-kernel`, `cedarz-kernel`
 and `cedarc-kernel`) contain no `external_body`, `assume_specification` or `assume`.
+The statement of each guarantee of §7, and every definition that it reaches, is fingerprinted in
+[`guarantees/`](guarantees/README.md); CI fails when the meaning of one changes.
 
 ## 2. Caller assumptions
 
