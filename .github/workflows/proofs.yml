@@ -58,7 +58,7 @@ jobs:
         run: cedarc/kernel/verus/verify.sh
 
   extract-and-prove:
-    name: Aeneas re-extraction and the kernel proofs
+    name: Aeneas re-extraction + kernel proofs
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -130,7 +130,7 @@ jobs:
           (cd cedarx/verif && lake build)
           (cd cedarz/verif && lake build)
           (cd cedarc/verif && lake build)
-      - name: Check builds leave tracked files unchanged
+      - name: Tracked files unchanged after builds
         # A Lean file runs code while it is built; the files checked below must be the committed ones.
         run: git diff --exit-code
       - name: Check guarantee lock

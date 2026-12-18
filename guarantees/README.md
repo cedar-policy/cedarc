@@ -147,8 +147,8 @@ Settings, Rules, Rulesets:
 1. A branch ruleset for `main`: require a pull request before merging, with **0** required approvals
    (the gate asks for a review where one is needed), and block force pushes and deletion.
 2. In the same ruleset, require these status checks: `review-gate`, `Repository checks`,
-   `Rust (fmt, clippy, build, tests, docs)`, `Lean spec, its proofs and tests`, and `Differential tests
-   (Rust against cedar-policy and the Lean spec)`. The `Proofs and the guarantee lock` jobs are skipped
+   `Rust (fmt, clippy, build, tests, docs)`, `Lean specification (build, axiom guards, tests)` and
+   `Differential tests (Rust / cedar-policy / Lean spec)`. The jobs of `Proofs and guarantee lock` are skipped
    when the pull request touches nothing they check, and a skipped required check passes.
 3. Who may approve: create a team (for example `cedar-policy/cedarc-maintainers`), set the repository
    variable `REVIEW_TEAM` to `org/team-slug` and the secret `REVIEW_GATE_TOKEN` to a fine-grained

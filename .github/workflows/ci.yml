@@ -83,7 +83,7 @@ jobs:
           fi
 
   proofs:
-    name: Proofs and the guarantee lock
+    name: Proofs and guarantee lock
     needs: changes
     if: needs.changes.outputs.proofs == 'true'
     uses: ./.github/workflows/proofs.yml
@@ -146,7 +146,7 @@ jobs:
           (cd cedarc/wasm && cargo build --release --target wasm32-unknown-unknown)
 
   lean-spec:
-    name: Lean spec, its proofs and tests
+    name: Lean specification (build, axiom guards, tests)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -172,7 +172,7 @@ jobs:
       - name: lake exe tests
         working-directory: spec
         run: lake exe tests
-      - name: Check builds leave tracked files unchanged
+      - name: Tracked files unchanged after builds
         run: git diff --exit-code
       - name: Test guarantee-lock
         run: |
@@ -184,7 +184,7 @@ jobs:
           path: spec/.lake/build/bin
 
   differential:
-    name: Differential tests (Rust against cedar-policy and the Lean spec)
+    name: Differential tests (Rust / cedar-policy / Lean spec)
     needs: lean-spec
     runs-on: ubuntu-latest
     steps:
