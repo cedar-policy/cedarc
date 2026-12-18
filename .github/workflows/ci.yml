@@ -56,6 +56,10 @@ jobs:
           if git grep -n -I -i -E 'amazon|a2z\.com|brazil|gitfarm|isengard|midway|taskei|kiro|CedarExecutablePolicies|\.agents/' -- . ':!.github'; then exit 1; fi
       - name: GUARANTEES.md names exist and are guarded
         run: scripts/check_guarantees.sh
+      - name: Covered sources run no code when built, and every proof file is built
+        run: |
+          scripts/check_covered_sources.py
+          scripts/review_gate.py selftest
 
   changes:
     name: Which checks the pull request needs
@@ -168,6 +172,8 @@ jobs:
       - name: lake exe tests
         working-directory: spec
         run: lake exe tests
+      - name: No tracked file changed during the builds
+        run: git diff --exit-code
       - name: guarantee-lock changes the lock when the meaning of a guarantee changes
         run: |
           (cd spec && lake build guarantee-lock)

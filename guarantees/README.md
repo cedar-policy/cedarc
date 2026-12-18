@@ -100,11 +100,20 @@ changed specification definition and a changed limit change it.
 A pull request merges without a human review when both of these hold:
 
 1. Every changed file is covered by the proofs: it matches a `+` line of `review-paths.txt` and no
-   later `-` line. These are the specification (`spec/CedarcSpec`, `CedarxSpec`, `CedarzSpec`,
-   `CedarxProto`), the kernels' sources (`*/kernel/src`) and the Lean proofs and translations of the
-   kernels (`*/verif/Kernel*`, `*/verif/*Proofs`).
+   later `-` line. These are the Lean files of the specification (`spec/CedarcSpec`, `CedarxSpec`,
+   `CedarzSpec`, `CedarxProto`), the Rust files of the kernels (`*/kernel/src/*.rs`) and the Lean files
+   of the proofs and translations of the kernels (`*/verif/Kernel*`, `*/verif/*Proofs`). A data file or
+   a script in those directories is not covered, and neither is `std_models.rs`, where the trusted
+   models of standard-library functions go.
 2. The required CI checks pass. For these files that includes the proofs workflow: Verus, the
-   re-extraction, the `verif` builds and `scripts/guarantee_lock.sh --check`. If a pull request changes
+   re-extraction, the `verif` builds, `scripts/guarantee_lock.sh --check`, and two checks on the
+   covered files themselves, because a Lean file runs code while it is built:
+   `scripts/check_covered_sources.py` fails if a covered Lean file runs code at build time (`run_cmd`,
+   `initialize`, `#eval`, `IO.FS`, `IO.Process`, `unsafe`, `implemented_by`, `extern`), stops early
+   (`#exit`) or turns off the kernel check (`skipKernelTC`), if a covered Rust file includes another
+   file, or if a Lean file of a `verif` library is not imported by the library's root (the build would
+   not check it); and `git diff --exit-code` after the builds fails if the build changed a tracked file,
+   for example the lock. If a pull request changes
    the meaning of a guarantee, the lock check fails until `guarantees/` is regenerated and committed,
    and `guarantees/` needs a review.
 
@@ -126,8 +135,10 @@ A pull request with one such file needs a review for the whole pull request.
 The gate is the commit status `review-gate`. `.github/workflows/review-gate.yml` sets it by running
 `scripts/review_gate.py gate` from the base branch. The script reads the changed files and the
 reviews through the API and does not run code of the pull request. The status is `success` when
-every changed file is covered, or when a reviewer has approved the current head commit, and `pending`
-otherwise.
+every changed file is covered, or when a reviewer has approved the current head commit. It is
+`pending` otherwise, and `failure` when a reviewer has requested changes on the head commit. It fails
+closed: if the API's list of changed files is not the whole change (it lists at most 3000 files), the
+change needs a review, and if the script cannot decide it sets `error`.
 
 ### Repository settings
 
@@ -144,7 +155,9 @@ Settings, Rules, Rulesets:
    token or GitHub App token that can read the members of the organization. Set both or neither.
    Without `REVIEW_TEAM`, anyone with write access to the repository counts. The author of the pull
    request never counts.
-4. Settings, Actions, General: workflow permissions "Read repository contents".
+4. In the same ruleset, require branches to be up to date before merging. The lock and the gate are
+   computed on the pull request's head, and a base that moved can change both.
+5. Settings, Actions, General: workflow permissions "Read repository contents".
 
 ### What a bypassed pull request can still change
 
@@ -174,3 +187,4 @@ The theorems bound what a covered change can do. These are the changes that no t
     scripts/test_guarantee_lock.sh                 # the tool's own test
     scripts/review_gate.py classify FILE...        # which files need a review
     scripts/review_gate.py selftest
+    scripts/check_covered_sources.py               # build-time code, included files, orphan modules

@@ -49,6 +49,8 @@
 #                   sources, the theorems it names are Lean theorems or Verus proof fns, and the
 #                   Lean ones have an `#print axioms` guard; the tags of §7 are the sections of
 #                   guarantees/manifest.txt
+#  11a covered-sources scripts/check_covered_sources.py: the files that need no review run no code when
+#                   built, include no other file, and every Lean file of a `verif` library is imported by its root
 #  11b guarantee-lock scripts/guarantee_lock.sh --check: the meaning of every guarantee, the pinned
 #                   versions and the trusted constructs are those of guarantees/ (guarantees/README.md)
 #  12  verus-common cedar-common/kernel/verus/verify.sh, 0 errors, and `cargo test --release`
@@ -214,6 +216,11 @@ ok no-sorry "$(tail -n 1 "$log")"
 log="$logs/guarantees.log"
 "$repo/scripts/check_guarantees.sh" > "$log" 2>&1 || fail guarantees "$log"
 ok guarantees "$(tail -n 1 "$log")"
+
+# 11a covered-sources
+log="$logs/covered-sources.log"
+{ "$repo/scripts/check_covered_sources.py" && "$repo/scripts/review_gate.py" selftest; } > "$log" 2>&1 || fail covered-sources "$log"
+ok covered-sources "$(head -n 1 "$log")"
 
 # 11b guarantee-lock
 log="$logs/guarantee-lock.log"
