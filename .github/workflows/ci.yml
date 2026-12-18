@@ -57,6 +57,33 @@ jobs:
       - name: GUARANTEES.md names exist and are guarded
         run: scripts/check_guarantees.sh
 
+  changes:
+    name: Which checks the pull request needs
+    runs-on: ubuntu-latest
+    outputs:
+      proofs: ${{ steps.paths.outputs.proofs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: paths
+        # The proofs workflow (Verus, re-extraction, kernel proofs, guarantee lock) runs on every
+        # push to main, and on a pull request that touches what it checks.
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -z "$BASE" ] || scripts/review_gate.py proofs-needed "$BASE" "$GITHUB_SHA"; then
+            echo "proofs=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "proofs=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  proofs:
+    name: Proofs and the guarantee lock
+    needs: changes
+    if: needs.changes.outputs.proofs == 'true'
+    uses: ./.github/workflows/proofs.yml
+
   rust:
     name: Rust (fmt, clippy, build, tests, docs)
     runs-on: ubuntu-latest
@@ -141,6 +168,10 @@ jobs:
       - name: lake exe tests
         working-directory: spec
         run: lake exe tests
+      - name: guarantee-lock changes the lock when the meaning of a guarantee changes
+        run: |
+          (cd spec && lake build guarantee-lock)
+          scripts/test_guarantee_lock.sh
       - uses: actions/upload-artifact@v4
         with:
           name: lean-exes

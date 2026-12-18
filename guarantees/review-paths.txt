@@ -1,0 +1,42 @@
+# Which changed files a pull request may bring in without a human review (scripts/review_gate.py).
+#
+# "+" lines name what the proofs cover: the specification, the kernels and their proofs. A change
+# there is accepted on the CI checks alone, because the guarantees are the theorems of
+# guarantees/manifest.txt and CI fails when their meaning changes. Everything else needs a review:
+# the unverified glue crates, tests, benchmarks, documents, build files and CI.
+#
+# Syntax: "+ PATH" or "- PATH". A PATH that ends in "/" is a directory, a PATH with "*" is a glob
+# on the whole path ("*" matches "/" too), any other PATH is one file. The last matching line wins,
+# and a file that no line matches needs a review.
+- *
+
++ spec/CedarcSpec/
++ spec/CedarxSpec/
++ spec/CedarzSpec/
++ spec/CedarxProto/
++ spec/CedarcSpec.lean
++ spec/CedarxSpec.lean
++ spec/CedarzSpec.lean
++ spec/CedarxProto.lean
++ cedar-common/verif/CommonKernel/
++ cedar-common/verif/CommonProofs/
++ cedarx/verif/Kernel/
++ cedarx/verif/KernelProofs/
++ cedarz/verif/CedarzKernel/
++ cedarz/verif/CedarzProofs/
++ cedarc/verif/Kernel/
++ cedarc/verif/KernelProofs/
++ cedar-common/kernel/src/
++ cedarx/kernel/src/
++ cedarz/kernel/src/
++ cedarc/kernel/src/
+
+# What the covered directories hold that the proofs trust or that sets the checks: the hand-written
+# models of Rust library functions, and the Verus and build configuration.
+- */FunsExternal.lean
+- */TypesExternal.lean
+- */Cargo.toml
+- */Cargo.lock
+- */lakefile.lean
+- */lake-manifest.json
+- */lean-toolchain

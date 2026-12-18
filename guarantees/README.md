@@ -1,0 +1,176 @@
+# The guarantee lock
+
+CI has to tell, for every pull request, whether a guarantee of [`GUARANTEES.md`](../GUARANTEES.md)
+changed. A proof that still checks does not show that: a theorem can be weakened (a conclusion
+dropped, a hypothesis added, a definition in its statement redefined) and the build, the
+`#print axioms` guards and `scripts/check_guarantees.sh` all stay green. The lock fingerprints the
+meaning of each guarantee, so that a change of meaning fails CI, and a pull request that leaves every
+fingerprint alone can be accepted on the proofs, the differential tests and the benchmark numbers.
+
+## What is here
+
+| file | content | checked by CI |
+|---|---|---|
+| `manifest.txt` | the guarantees: one `[TAG]` section per tag of `GUARANTEES.md` §7, listing the theorems that state it | read by the tool |
+| `lock/<package>.lock` | for each theorem: its axioms, and a hash of the statement and of every definition the statement reaches | yes |
+| `statements/<package>.txt` | the statements as Lean prints them, for reading | no |
+| `pins.lock` | Lean, Aeneas, cedar-spec, Mathlib revisions, and the Verus, Aeneas and Charon versions of CI | yes |
+| `trusted.lock` | constructs of the kernels that the proofs do not cover (`not(verus_keep_ghost)` items, `external_body`, `assume_specification`, `unsafe`), and the hash of the hand-written models of Rust library functions (`FunsExternal.lean`, `TypesExternal.lean`) | yes |
+| `review-paths.txt` | the files whose change needs no human review | read by the review gate |
+
+## How the fingerprint is computed
+
+`spec/Tools/GuaranteeLock.lean` (`guarantee-lock`) loads the compiled modules of a package and, for
+each theorem of the manifest, collects the constants that its statement reaches: the types of its
+arguments and of its conclusion, then the definitions, inductive types and constructors that those
+mention, and so on. Each constant is hashed (SHA-256) from its type and, for a definition, its body.
+Three rules decide what is hashed:
+
+- **Proofs are not read.** The body of a theorem is never visited, and a proof term inside a
+  definition (a termination argument, a bound in a subtype) is replaced by a placeholder. Changing a
+  proof does not change a fingerprint. Binder names, comments and layout do not either.
+- **The implementation is hashed by its type.** A function defined in a module listed under
+  `impl-modules` of the manifest (the extracted Rust kernels, `CedarcSpec.Exec`,
+  `CedarcSpec.OptPasses`, `CedarxSpec.Exec`, `CedarzSpec.Exec`) is recorded with its type only. A
+  theorem says what such a function computes, so rewriting an optimization pass or a kernel function
+  leaves the fingerprint alone as long as the theorem still holds. The functions that a statement
+  names are listed as `impl` in the lock, so a reviewer sees which ones the guarantee is about. A
+  definition that is not a function (a limit, a table) and every type are hashed in full: lowering a
+  limit weakens a totality theorem.
+- **Other packages are listed by name.** Constants of Lean, Aeneas, Mathlib and cedar-spec are
+  recorded as `external`. Their revisions are in `pins.lock`.
+
+The guarantees are also pinned against each other: a compiler that rejects everything would satisfy
+every correctness theorem, but not `[COMPILES]`, whose statement says that the Lean compiler accepts
+every policy set that cedar-spec's validator accepts. This is why the passes themselves are not
+guarantees, and why `impl-modules` can be that wide.
+
+## Editing the list of guarantees
+
+The manifest is the list. `GUARANTEES.md` §7 describes it, and `scripts/check_guarantees.sh` checks
+that the two have the same tags. Every change below ends with `scripts/guarantee_lock.sh` and a commit
+of `guarantees/` with the change.
+
+**Add a theorem to a tag.** Find its full name from the directory of the package that defines it:
+
+    cd cedarc/verif && lake env ../../spec/.lake/build/bin/guarantee-lock resolve ../../guarantees/manifest.txt cedarc some_theorem
+
+Then add `<package key> <full name>` under the `[TAG]` line of `manifest.txt`. The package keys are
+`spec` (`CedarcSpec`, `CedarxSpec`, `CedarzSpec`, `CedarxProto`), `common` (`CommonProofs`), `cedarx`,
+`cedarz` and `cedarc` (the `KernelProofs` and `CedarzProofs` of each `verif` directory). Name the
+theorem in the bullet of `GUARANTEES.md` §7 too. The tool refuses a name that is not a theorem of that
+package.
+
+**Add a tag.** Add the bullet `- [NEW-TAG] ...` to §7 of `GUARANTEES.md`, and a `[NEW-TAG]` section to
+the manifest. Give it the theorems that a reader needs to see to know what is guaranteed, not the
+lemmas of its proof. A guarantee that is a hypothesis (`LoadProg`, a bound such as `TypingFits`) is
+reached through the theorems that use it.
+
+**Remove a theorem or a tag.** Delete the lines and regenerate. The diff shows `REMOVED guarantee`, so
+the removal is a visible change and goes through review.
+
+**Change what counts as implementation.** Edit `impl-modules`. Every fingerprint that reaches a
+function of the module changes, so expect a large diff of the lock. Put a module there only if the
+guarantees pin what its functions compute from outside: a function that appears as a hypothesis of a
+theorem (a decoder, a check) is covered by the completeness theorems for it, such as
+`[DECODE-COMPLETE]` and `[CHECK-IFF]`.
+
+**A new Lean module or package.** Add its first name component to `repo-roots`, and a
+`package KEY import MODULES` line (`import-all ROOT` imports every compiled module under `ROOT`).
+
+## When CI says the guarantees changed
+
+`scripts/guarantee_lock.sh --check` prints which guarantees changed and the constants behind them:
+
+    meaning changed [AUTHZ] Cedarc.Thm.authorization_correct
+      ~ def Cedarc.Compiler.InputsCanonical (used by AUTHZ, E2E)
+
+`~` is a constant whose hash changed, `+` one that is new in the closure, `-` one that left it.
+`guarantees/statements/` shows the statement as Lean prints it. If the change is intended, run
+`scripts/guarantee_lock.sh`, commit the lock, and say in the pull request why the guarantee changed.
+Changes that are not weakenings still change the lock: renaming or reorganizing a definition that a
+statement reaches, a new Lean toolchain, a new cedar-spec revision.
+
+`scripts/test_guarantee_lock.sh` checks the tool itself on a small package: a proof, an
+implementation body, a binder name and a comment leave the lock alone, and an added hypothesis, a
+changed specification definition and a changed limit change it.
+
+## Automatic review bypass
+
+A pull request merges without a human review when both of these hold:
+
+1. Every changed file is covered by the proofs: it matches a `+` line of `review-paths.txt` and no
+   later `-` line. These are the specification (`spec/CedarcSpec`, `CedarxSpec`, `CedarzSpec`,
+   `CedarxProto`), the kernels' sources (`*/kernel/src`) and the Lean proofs and translations of the
+   kernels (`*/verif/Kernel*`, `*/verif/*Proofs`).
+2. The required CI checks pass. For these files that includes the proofs workflow: Verus, the
+   re-extraction, the `verif` builds and `scripts/guarantee_lock.sh --check`. If a pull request changes
+   the meaning of a guarantee, the lock check fails until `guarantees/` is regenerated and committed,
+   and `guarantees/` needs a review.
+
+Every other file needs a review. This includes:
+
+- the glue crates: `cedarx`, `cedarc` and `cedarz` outside `kernel/`, the wasm crates,
+  `cedarx-integration` and the demo. No theorem is about this code, and a change can alter behavior
+  while every fingerprint stays the same. The differential tests are the only check on it;
+- tests, test tools (`spec/Tests`, `spec/Cli`), benchmarks and documents;
+- build and dependency files (`Cargo.toml`, `Cargo.lock`, `lakefile.lean`, `lake-manifest.json`,
+  `lean-toolchain`);
+- the hand-written models of Rust library functions (`FunsExternal.lean`, `TypesExternal.lean`),
+  which the proofs assume;
+- `guarantees/`, `GUARANTEES.md`, `scripts/` and `.github/`;
+- any file that no rule names.
+
+A pull request with one such file needs a review for the whole pull request.
+
+The gate is the commit status `review-gate`. `.github/workflows/review-gate.yml` sets it by running
+`scripts/review_gate.py gate` from the base branch. The script reads the changed files and the
+reviews through the API and does not run code of the pull request. The status is `success` when
+every changed file is covered, or when a reviewer has approved the current head commit, and `pending`
+otherwise.
+
+### Repository settings
+
+Settings, Rules, Rulesets:
+
+1. A branch ruleset for `main`: require a pull request before merging, with **0** required approvals
+   (the gate asks for a review where one is needed), and block force pushes and deletion.
+2. In the same ruleset, require these status checks: `review-gate`, `Repository checks`,
+   `Rust (fmt, clippy, build, tests, docs)`, `Lean spec, its proofs and tests`, and `Differential tests
+   (Rust against cedar-policy and the Lean spec)`. The `Proofs and the guarantee lock` jobs are skipped
+   when the pull request touches nothing they check, and a skipped required check passes.
+3. Who may approve: create a team (for example `cedar-policy/cedarc-maintainers`), set the repository
+   variable `REVIEW_TEAM` to `org/team-slug` and the secret `REVIEW_GATE_TOKEN` to a fine-grained
+   token or GitHub App token that can read the members of the organization. Set both or neither.
+   Without `REVIEW_TEAM`, anyone with write access to the repository counts. The author of the pull
+   request never counts.
+4. Settings, Actions, General: workflow permissions "Read repository contents".
+
+### What a bypassed pull request can still change
+
+The theorems bound what a covered change can do. These are the changes that no theorem excludes:
+
+- **A guarantee that was always wrong or too weak.** The lock shows that a guarantee did not change,
+  not that it states the right thing.
+- **Behavior that no guarantee mentions.** The passes are implementation (see `impl-modules`), so a
+  pass can change the artifact bytes, the run time or the memory use. The benchmark numbers are the
+  check on those.
+- **Inputs that a theorem excludes by hypothesis.** A theorem that assumes `compile ps = ok bytes`
+  says nothing about the inputs that the function rejects. The completeness theorems (`[COMPILES]`,
+  `[TYPING-TOTAL]`, `[DECODE-COMPLETE]`, `[CHECK-IFF]`) bound that, and the lock lists the `impl`
+  constants of each statement so that a reviewer can see which functions a guarantee is about.
+- **The tools.** Lean, Aeneas, Charon and Verus are trusted. `pins.lock` records their versions, and
+  a change to it needs a review.
+- **The gate.** `pull_request_review` runs the workflow as the pull request defines it, so a pull
+  request that edits `.github/` could forge the status. Such a pull request needs a review under the
+  rules above, so keep `review-gate` among the required checks and limit who can merge to the
+  maintainers.
+
+## Commands
+
+    cd spec && lake build guarantee-lock          # the tool
+    scripts/guarantee_lock.sh                      # rewrite guarantees/
+    scripts/guarantee_lock.sh --check              # what CI runs (after the five Lean packages are built)
+    scripts/test_guarantee_lock.sh                 # the tool's own test
+    scripts/review_gate.py classify FILE...        # which files need a review
+    scripts/review_gate.py selftest
