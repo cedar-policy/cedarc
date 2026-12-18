@@ -43,7 +43,7 @@ jobs:
         with:
           # The base branch: the rules and the script that decide are not the pull request's.
           ref: ${{ github.event.pull_request.base.ref }}
-      - name: Set the review-gate status
+      - name: Set review-gate status
         env:
           GH_TOKEN: ${{ github.token }}
           GATE_TOKEN: ${{ secrets.REVIEW_GATE_TOKEN }}
