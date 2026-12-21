@@ -66,6 +66,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       proofs: ${{ steps.paths.outputs.proofs }}
+      code: ${{ steps.paths.outputs.code }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -81,6 +82,16 @@ jobs:
           else
             echo "proofs=false" >> "$GITHUB_OUTPUT"
           fi
+          # The Rust, Lean and differential jobs run on every push to main, and on a pull request
+          # that changes a file other than a Markdown file or LICENSE. cedarx/README.md is the
+          # crate documentation of cedarx (`include_str!`), so it counts as code.
+          if [ -z "$BASE" ] || git diff --name-only "$BASE" "$GITHUB_SHA" \
+              | grep -v -E '(^|/)LICENSE$|\.md$' | grep -q . \
+              || git diff --name-only "$BASE" "$GITHUB_SHA" | grep -qx 'cedarx/README.md'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
 
   proofs:
     name: Proofs and guarantee lock
@@ -90,6 +101,8 @@ jobs:
 
   rust:
     name: Rust (fmt, clippy, build, tests, docs)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -147,6 +160,8 @@ jobs:
 
   lean-spec:
     name: Lean specification (build, axiom guards, tests)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -185,6 +200,7 @@ jobs:
 
   differential:
     name: Differential tests (Rust / cedar-policy / Lean spec)
+    # Skipped with lean-spec.
     needs: lean-spec
     runs-on: ubuntu-latest
     steps:
