@@ -127,3 +127,12 @@ lean_exe «cedarc-guard-stats» where
 -- made from requests, and checks it against the Lean VM. `lake build cedarz-spec`.
 lean_exe «cedarz-spec» where
   root := `Cli.CedarzSpec
+
+-- `guarantee-lock`: fingerprints the statements of the top-level guarantees
+-- (`guarantees/README.md`). It only imports Lean, and is run inside the Lake workspace of each
+-- package whose theorems it reads. `lake build guarantee-lock`.
+lean_lib Tools
+
+lean_exe «guarantee-lock» where
+  root := `Tools.GuaranteeLock
+  supportInterpreter := true
