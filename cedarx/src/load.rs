@@ -149,7 +149,7 @@ pub(crate) fn ext_call(f: &str, args: Vec<ExtArg>) -> Result<Ext, String> {
             .ok_or_else(|| format!("bad decimal {s:?}")),
         ("ip", [ExtArg::Str(s)]) => IpNet::parse(s)
             .map(Ext::Ip)
-            .ok_or_else(|| format!("bad ip {s:?}")),
+            .map_err(|_| format!("bad ip {s:?}")),
         ("datetime", [ExtArg::Str(s)]) => datetime::parse(s.as_bytes(), 0, s.len())
             .map(Ext::Datetime)
             .ok_or_else(|| format!("bad datetime {s:?}")),

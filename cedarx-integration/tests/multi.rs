@@ -263,15 +263,32 @@ fn union_is_one_artifact() {
                 session.is_authorized_into(&r, &mut sout).unwrap();
                 assert_eq!(sout, got, "session into, {}", ctx());
                 assert_eq!(
-                    checked.is_authorized(&mut vm, &cstore, &preq).unwrap(),
+                    csession.determining_ids(&got).collect::<Vec<_>>(),
+                    got.determining
+                        .iter()
+                        .map(|&i| checked.policy(i).id.as_str())
+                        .collect::<Vec<_>>(),
+                    "session ids, {}",
+                    ctx()
+                );
+                assert_eq!(
+                    checked
+                        .is_authorized_packed(&mut vm, &cstore, &preq)
+                        .unwrap(),
                     got,
                     "checked, {}",
                     ctx()
                 );
                 checked
-                    .is_authorized_into(&mut vm, &cstore, &preq, &mut sout)
+                    .is_authorized_packed_into(&mut vm, &cstore, &preq, &mut sout)
                     .unwrap();
                 assert_eq!(sout, got, "checked into, {}", ctx());
+                assert_eq!(
+                    checked.is_authorized(&cstore, &r).unwrap(),
+                    got,
+                    "checked one request, {}",
+                    ctx()
+                );
                 assert_eq!(
                     csession.is_authorized(&r).unwrap(),
                     got,
@@ -406,10 +423,10 @@ fn rejected() {
     let preq = PackedRequest::new(&cedar::request(req).unwrap()).unwrap();
     let mut vm = Vm::new();
     assert_eq!(
-        checked.is_authorized(&mut vm, &ostore, &preq),
+        checked.is_authorized_packed(&mut vm, &ostore, &preq),
         Err(AuthzError::Invalid(SchemaError::OtherCompiledSchema))
     );
-    assert!(checked.is_authorized(&mut vm, &mine, &preq).is_ok());
+    assert!(checked.is_authorized_packed(&mut vm, &mine, &preq).is_ok());
     let mut s = MultiSession::new(&checked, &ostore);
     assert_eq!(
         s.is_authorized(&cedar::request(req).unwrap()),
@@ -604,7 +621,9 @@ fn split_cases() {
                     assert_eq!(out, got, "is_authorized_into, {}", ctx());
                     assert_eq!(session.is_authorized(r).unwrap(), got, "session, {}", ctx());
                     assert_eq!(
-                        checked.is_authorized(&mut vm, &cstore, preq).unwrap(),
+                        checked
+                            .is_authorized_packed(&mut vm, &cstore, preq)
+                            .unwrap(),
                         got,
                         "checked, {}",
                         ctx()

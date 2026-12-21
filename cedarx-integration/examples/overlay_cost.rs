@@ -339,10 +339,10 @@ fn main() {
                     black_box(dec.inner().decide(&mut vm, &ustore, &breq[i % 16]).unwrap());
                 }
                 (true, true) => full
-                    .is_authorized_into(&mut vm, &cstore, &breq[i % 16], &mut resp)
+                    .is_authorized_packed_into(&mut vm, &cstore, &breq[i % 16], &mut resp)
                     .unwrap(),
                 (true, false) => {
-                    black_box(dec.decide(&mut vm, &cstore, &breq[i % 16]).unwrap());
+                    black_box(dec.decide_packed(&mut vm, &cstore, &breq[i % 16]).unwrap());
                 }
             };
             row(&o, "no added entity (existing method)", ex);
@@ -406,9 +406,10 @@ fn main() {
                         if checked {
                             let s = Store::new(&cs, all).unwrap();
                             if is_full {
-                                full.is_authorized_into(&mut vm, &s, p, &mut resp).unwrap();
+                                full.is_authorized_packed_into(&mut vm, &s, p, &mut resp)
+                                    .unwrap();
                             } else {
-                                black_box(dec.decide(&mut vm, &s, p).unwrap());
+                                black_box(dec.decide_packed(&mut vm, &s, p).unwrap());
                             }
                         } else {
                             let s = UncheckedStore::new(all).unwrap();

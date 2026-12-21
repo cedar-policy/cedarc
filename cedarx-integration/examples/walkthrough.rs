@@ -27,13 +27,13 @@
 //! `<out-dir>/links.pb` and `<out-dir>/linked.cepa`. `README.md` quotes the body
 //! of `main` between the `walkthrough` markers.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::fs::{read, read_to_string, write};
 use std::path::Path;
 use std::str::FromStr;
 
 use cedar_policy::proto::traits::Protobuf;
-use cedarx::{CompiledSchema, EntityUid, IpNet, PolicySet, Request, Session, Store, Value};
+use cedarx::{CompiledSchema, EntityUid, PolicySet, Request, Store, Value};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
@@ -51,21 +51,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let store = Store::from_json(&schema, &entities)?;
 
     // Can bob view alice's private photo?
-    let request = Request {
-        principal: EntityUid::parse_type("User", "bob"),
-        action: EntityUid::parse_type("Action", "view"),
-        resource: EntityUid::parse_type("Photo", "whiteboard.jpg"),
-        context: BTreeMap::from([
-            ("authenticated".to_string(), Value::Bool(true)),
-            (
-                "source_ip".to_string(),
-                Value::Ip(IpNet::parse("192.168.1.21").unwrap()),
-            ),
-        ]),
-    };
-    let mut session = Session::new(&set, &store);
-    println!("{:?}", session.is_authorized(&request)?.decision);
-    drop(session);
+    let request = Request::new(
+        EntityUid::parse_type("User", "bob"),
+        EntityUid::parse_type("Action", "view"),
+        EntityUid::parse_type("Photo", "whiteboard.jpg"),
+    )
+    .context("authenticated", true)
+    .context("source_ip", Value::ip("192.168.1.21")?);
+    println!("{:?}", set.is_authorized(&store, &request)?.decision);
 
     // Link the template shared-view to bob and the photo.
     let parsed = cedar_policy::PolicySet::from_str(&read_to_string(example.join("policy.cedar"))?)?;
@@ -93,8 +86,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let linked = cedarx_integration::relink_bytes(&full, &cesc, &links, &[])?;
     write(out.join("linked.cepa"), &linked)?;
     set.reload(&linked)?;
-    let mut session = Session::new(&set, &store);
-    println!("{:?}", session.is_authorized(&request)?.decision);
+    println!("{:?}", set.is_authorized(&store, &request)?.decision);
     // walkthrough:end
     Ok(())
 }

@@ -25,6 +25,8 @@ use std::fmt;
 
 use cedarx_kernel::PValue;
 
+use crate::arena::{MAX_DEPTH, PackError};
+
 /// An entity type name, held as the string the compiler uses for it
 /// (`encName` in `spec/CedarxSpec/Exec/Arena.lean`): each path component and the basename with
 /// every `:` doubled, joined by `:/`. For a type without a namespace this is the
@@ -76,6 +78,28 @@ impl EntityTypeName {
     }
 }
 
+/// Cedar syntax: the path components and the basename, joined by `::`.
+impl fmt::Display for EntityTypeName {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // `:` is doubled in a component and `:/` separates two (`from_components`).
+        let mut cs = self.0.chars().peekable();
+        while let Some(c) = cs.next() {
+            match (c, cs.peek()) {
+                (':', Some(':')) => {
+                    cs.next();
+                    f.write_str(":")?;
+                }
+                (':', Some('/')) => {
+                    cs.next();
+                    f.write_str("::")?;
+                }
+                _ => write!(f, "{c}")?,
+            }
+        }
+        Ok(())
+    }
+}
+
 impl fmt::Debug for EntityTypeName {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{:?}", self.0)
@@ -100,6 +124,13 @@ impl EntityUid {
     /// `EntityUid::parse_type("A::User", "alice")`.
     pub fn parse_type(ty: &str, eid: impl Into<String>) -> Self {
         Self::new(EntityTypeName::parse(ty), eid)
+    }
+}
+
+/// Cedar syntax, `Type::"id"`, with the id escaped as Cedar escapes it.
+impl fmt::Display for EntityUid {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}::\"{}\"", self.ty, self.eid.escape_debug())
     }
 }
 
@@ -146,19 +177,49 @@ impl IpNet {
 
     /// Parse `a.b.c.d[/p]` or an IPv6 address `x:…[/p]` with the verified parser of
     /// `cedar-common-kernel`, which is cedar-policy's `ip`.
-    pub fn parse(s: &str) -> Option<Self> {
-        let n = cedar_common_kernel::ext::ipaddr::ip(s.as_bytes(), 0, s.len())?;
+    pub fn parse(s: &str) -> Result<Self, ExtensionParseError> {
+        let err = || ExtensionParseError::new("ipaddr", s);
+        let n = cedar_common_kernel::ext::ipaddr::ip(s.as_bytes(), 0, s.len()).ok_or_else(err)?;
         let (v6, prefix, hi, lo) = cedar_common_kernel::ext::ipaddr::ip_fields(&n);
         if v6 {
             IpNet::v6(((hi as u128) << 64) | lo as u128, prefix)
         } else {
             IpNet::v4(lo as u32, prefix)
         }
+        .ok_or_else(err)
     }
 }
 
+/// A string that the parser of a Cedar extension type rejects.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExtensionParseError {
+    /// The extension type: `decimal`, `datetime`, `duration` or `ipaddr`.
+    pub extension: &'static str,
+    /// The string.
+    pub input: String,
+}
+
+impl ExtensionParseError {
+    fn new(extension: &'static str, input: &str) -> Self {
+        ExtensionParseError {
+            extension,
+            input: input.to_string(),
+        }
+    }
+}
+
+impl fmt::Display for ExtensionParseError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{:?} is not a valid {}", self.input, self.extension)
+    }
+}
+
+impl std::error::Error for ExtensionParseError {}
+
 /// A Cedar value. Decimals are the `i64` count of 1/10000; datetimes are
-/// milliseconds since the Unix epoch; durations are milliseconds.
+/// milliseconds since the Unix epoch; durations are milliseconds. [`Value::decimal`],
+/// [`Value::datetime`], [`Value::duration`] and [`Value::ip`] build them from Cedar's strings
+/// with the verified parsers; the `From` impls build the other kinds.
 #[derive(Clone, PartialEq, Debug)]
 #[non_exhaustive]
 pub enum Value {
@@ -173,6 +234,85 @@ pub enum Value {
     Datetime(i64),
     Duration(i64),
     Ip(IpNet),
+}
+
+impl Value {
+    /// The decimal of `s`, by the verified parser of `cedar-common-kernel`, which is
+    /// cedar-policy's `decimal`.
+    pub fn decimal(s: &str) -> Result<Value, ExtensionParseError> {
+        cedar_common_kernel::ext::decimal::parse(s.as_bytes(), 0, s.len())
+            .map(Value::Decimal)
+            .ok_or_else(|| ExtensionParseError::new("decimal", s))
+    }
+
+    /// The datetime of `s`, by the verified parser of `cedar-common-kernel`, which is
+    /// cedar-policy's `datetime`.
+    pub fn datetime(s: &str) -> Result<Value, ExtensionParseError> {
+        cedar_common_kernel::ext::datetime::parse(s.as_bytes(), 0, s.len())
+            .map(Value::Datetime)
+            .ok_or_else(|| ExtensionParseError::new("datetime", s))
+    }
+
+    /// The duration of `s`, by the verified parser of `cedar-common-kernel`, which is
+    /// cedar-policy's `duration`.
+    pub fn duration(s: &str) -> Result<Value, ExtensionParseError> {
+        cedar_common_kernel::ext::datetime::duration_parse(s.as_bytes(), 0, s.len())
+            .map(Value::Duration)
+            .ok_or_else(|| ExtensionParseError::new("duration", s))
+    }
+
+    /// The IP address of `s` ([`IpNet::parse`]).
+    pub fn ip(s: &str) -> Result<Value, ExtensionParseError> {
+        IpNet::parse(s).map(Value::Ip)
+    }
+}
+
+impl From<bool> for Value {
+    fn from(b: bool) -> Self {
+        Value::Bool(b)
+    }
+}
+
+impl From<i64> for Value {
+    fn from(i: i64) -> Self {
+        Value::Long(i)
+    }
+}
+
+impl From<String> for Value {
+    fn from(s: String) -> Self {
+        Value::String(s)
+    }
+}
+
+impl From<&str> for Value {
+    fn from(s: &str) -> Self {
+        Value::String(s.to_string())
+    }
+}
+
+impl From<EntityUid> for Value {
+    fn from(u: EntityUid) -> Self {
+        Value::EntityUid(u)
+    }
+}
+
+impl From<IpNet> for Value {
+    fn from(ip: IpNet) -> Self {
+        Value::Ip(ip)
+    }
+}
+
+impl From<Vec<Value>> for Value {
+    fn from(vs: Vec<Value>) -> Self {
+        Value::Set(vs)
+    }
+}
+
+impl From<BTreeMap<String, Value>> for Value {
+    fn from(m: BTreeMap<String, Value>) -> Self {
+        Value::Record(m)
+    }
 }
 
 /// One entity of the store.
@@ -195,8 +335,8 @@ impl Entity {
         }
     }
 
-    pub fn attr(mut self, k: impl Into<String>, v: Value) -> Self {
-        self.attrs.insert(k.into(), v);
+    pub fn attr(mut self, k: impl Into<String>, v: impl Into<Value>) -> Self {
+        self.attrs.insert(k.into(), v.into());
         self
     }
 
@@ -205,8 +345,8 @@ impl Entity {
         self
     }
 
-    pub fn tag(mut self, k: impl Into<String>, v: Value) -> Self {
-        self.tags.insert(k.into(), v);
+    pub fn tag(mut self, k: impl Into<String>, v: impl Into<Value>) -> Self {
+        self.tags.insert(k.into(), v.into());
         self
     }
 }
@@ -218,6 +358,24 @@ pub struct Request {
     pub action: EntityUid,
     pub resource: EntityUid,
     pub context: BTreeMap<String, Value>,
+}
+
+impl Request {
+    /// The request with an empty context.
+    pub fn new(principal: EntityUid, action: EntityUid, resource: EntityUid) -> Self {
+        Request {
+            principal,
+            action,
+            resource,
+            context: BTreeMap::new(),
+        }
+    }
+
+    /// The request with the context attribute `k` set to `v`.
+    pub fn context(mut self, k: impl Into<String>, v: impl Into<Value>) -> Self {
+        self.context.insert(k.into(), v.into());
+        self
+    }
 }
 
 // Conversion to the kernel's values. The `fill_*` functions overwrite a
@@ -238,6 +396,8 @@ fn fill_bytes(dst: &mut Vec<u8>, s: &str) -> bool {
     true
 }
 
+#[cfg(feature = "internals")]
+#[doc(hidden)]
 impl EntityUid {
     /// The key of this UID in the kernel's entity store (`cedarx_kernel::uid_key`):
     /// `[u32 tlen][type][u32 elen][eid]`, lengths little-endian, with the encoded type name.
@@ -247,20 +407,40 @@ impl EntityUid {
 
     /// The kernel value of this UID: the encoded type name and the id.
     pub fn to_pvalue(&self) -> PValue {
+        self.pvalue()
+    }
+}
+
+#[cfg(feature = "internals")]
+#[doc(hidden)]
+impl Value {
+    /// The kernel value: decimals, datetimes and durations keep their kind; the
+    /// record fields are in key order (that of the `BTreeMap`, which is the
+    /// order of the key bytes); the set elements are in order. A value that nests sets and
+    /// records deeper than `MAX_DEPTH` is `PackError::TooDeep`, found before the recursion goes
+    /// deeper, so that a deep value is an error and not a stack overflow.
+    pub fn to_pvalue(&self) -> Result<PValue, PackError> {
+        self.pvalue()
+    }
+}
+
+impl EntityUid {
+    /// The kernel value of this UID (`to_pvalue`).
+    pub(crate) fn pvalue(&self) -> PValue {
         PValue::Uid(
             self.ty.encoded().as_bytes().to_vec(),
             self.eid.as_bytes().to_vec(),
         )
     }
 
-    /// `*dst = self.to_pvalue()`, reusing the buffers of `dst`.
+    /// `*dst = self.pvalue()`, reusing the buffers of `dst`.
     pub(crate) fn fill_pvalue(&self, dst: &mut PValue) {
         match dst {
             PValue::Uid(t, e) => {
                 fill_bytes(t, self.ty.encoded());
                 fill_bytes(e, &self.eid);
             }
-            _ => *dst = self.to_pvalue(),
+            _ => *dst = self.pvalue(),
         }
     }
 
@@ -275,29 +455,39 @@ impl EntityUid {
 }
 
 impl Value {
-    /// The kernel value: decimals, datetimes and durations keep their kind; the
-    /// record fields are in key order (that of the `BTreeMap`, which is the
-    /// order of the key bytes); the set elements are in order.
-    pub fn to_pvalue(&self) -> PValue {
-        match self {
+    /// The kernel value (`to_pvalue`).
+    pub(crate) fn pvalue(&self) -> Result<PValue, PackError> {
+        self.to_pvalue_at(0)
+    }
+
+    /// `to_pvalue` of a value nested `depth` deep.
+    fn to_pvalue_at(&self, depth: u32) -> Result<PValue, PackError> {
+        Ok(match self {
             Value::Bool(b) => PValue::Bool(*b),
             Value::Long(i) => PValue::Long(*i),
             Value::Decimal(i) => PValue::Decimal(*i),
             Value::Datetime(i) => PValue::Datetime(*i),
             Value::Duration(i) => PValue::Duration(*i),
             Value::String(s) => PValue::Str(s.as_bytes().to_vec()),
-            Value::EntityUid(u) => u.to_pvalue(),
+            Value::EntityUid(u) => u.pvalue(),
             Value::Ip(ip) => {
                 let (v6, pre, hi, lo) = crate::arena::ip_net_fields(ip);
                 PValue::Ip(v6, pre, hi, lo)
             }
-            Value::Set(vs) => PValue::Set(vs.iter().map(Value::to_pvalue).collect()),
-            Value::Record(m) => PValue::Record(record_to_pvalue(m.iter())),
-        }
+            Value::Set(vs) => {
+                let d = deeper(depth)?;
+                PValue::Set(
+                    vs.iter()
+                        .map(|v| v.to_pvalue_at(d))
+                        .collect::<Result<_, _>>()?,
+                )
+            }
+            Value::Record(m) => PValue::Record(fields_at(m.iter(), deeper(depth)?)?),
+        })
     }
 
-    /// `*dst = self.to_pvalue()`, reusing the buffers of `dst`.
-    pub(crate) fn fill_pvalue(&self, dst: &mut PValue) {
+    /// `*dst = self.to_pvalue_at(depth)?`, reusing the buffers of `dst`.
+    fn fill_pvalue(&self, dst: &mut PValue, depth: u32) -> Result<(), PackError> {
         match (self, &mut *dst) {
             (Value::Bool(b), PValue::Bool(d)) => *d = *b,
             (Value::Long(i), PValue::Long(d))
@@ -309,39 +499,89 @@ impl Value {
             }
             (Value::EntityUid(u), _) => u.fill_pvalue(dst),
             (Value::Set(vs), PValue::Set(d)) => {
+                let depth = deeper(depth)?;
                 d.truncate(vs.len());
                 for (i, v) in vs.iter().enumerate() {
                     match d.get_mut(i) {
-                        Some(e) => v.fill_pvalue(e),
-                        None => d.push(v.to_pvalue()),
+                        Some(e) => v.fill_pvalue(e, depth)?,
+                        None => d.push(v.to_pvalue_at(depth)?),
                     }
                 }
             }
-            (Value::Record(m), PValue::Record(d)) => fill_record(d, m),
-            _ => *dst = self.to_pvalue(),
+            (Value::Record(m), PValue::Record(d)) => fill_fields(d, m, deeper(depth)?)?,
+            _ => *dst = self.to_pvalue_at(depth)?,
         }
+        Ok(())
+    }
+}
+
+/// The depth of the elements of a set or record nested `depth` deep: `TooDeep` if the set or
+/// record is past the packer's limit.
+fn deeper(depth: u32) -> Result<u32, PackError> {
+    if depth >= MAX_DEPTH {
+        Err(PackError::TooDeep)
+    } else {
+        Ok(depth + 1)
     }
 }
 
 /// The kernel fields of a record, from fields in increasing key order.
 pub(crate) fn record_to_pvalue<'a>(
     fields: impl Iterator<Item = (&'a String, &'a Value)>,
-) -> Vec<(Vec<u8>, PValue)> {
+) -> Result<Vec<(Vec<u8>, PValue)>, PackError> {
+    fields_at(fields, 0)
+}
+
+fn fields_at<'a>(
+    fields: impl Iterator<Item = (&'a String, &'a Value)>,
+    depth: u32,
+) -> Result<Vec<(Vec<u8>, PValue)>, PackError> {
     fields
-        .map(|(k, v)| (k.as_bytes().to_vec(), v.to_pvalue()))
+        .map(|(k, v)| Ok((k.as_bytes().to_vec(), v.to_pvalue_at(depth)?)))
         .collect()
 }
 
-/// `*dst = record_to_pvalue(m.iter())`, reusing the buffers of `dst`.
-pub(crate) fn fill_record(dst: &mut Vec<(Vec<u8>, PValue)>, m: &BTreeMap<String, Value>) {
+/// `*dst = record_to_pvalue(m.iter())?`, reusing the buffers of `dst`.
+pub(crate) fn fill_record(
+    dst: &mut Vec<(Vec<u8>, PValue)>,
+    m: &BTreeMap<String, Value>,
+) -> Result<(), PackError> {
+    fill_fields(dst, m, 0)
+}
+
+fn fill_fields(
+    dst: &mut Vec<(Vec<u8>, PValue)>,
+    m: &BTreeMap<String, Value>,
+    depth: u32,
+) -> Result<(), PackError> {
     dst.truncate(m.len());
     for (i, (k, v)) in m.iter().enumerate() {
         match dst.get_mut(i) {
             Some((dk, dv)) => {
                 fill_bytes(dk, k);
-                v.fill_pvalue(dv);
+                v.fill_pvalue(dv, depth)?;
             }
-            None => dst.push((k.as_bytes().to_vec(), v.to_pvalue())),
+            None => dst.push((k.as_bytes().to_vec(), v.to_pvalue_at(depth)?)),
         }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn display_is_cedar_syntax() {
+        let ty = EntityTypeName::from_components(["A", "B"], "User");
+        assert_eq!(ty.to_string(), "A::B::User");
+        assert_eq!(
+            EntityUid::new(ty, "al\"ice\n").to_string(),
+            r#"A::B::User::"al\"ice\n""#
+        );
+        assert_eq!(
+            EntityUid::parse_type("User", "bob").to_string(),
+            r#"User::"bob""#
+        );
     }
 }

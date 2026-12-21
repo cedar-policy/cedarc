@@ -492,7 +492,7 @@ fn checked_with_links() {
         for req in &requests {
             let exp = authorizer.is_authorized(req, &ps, &entities);
             let preq = PackedRequest::new(&cedar::request(req).unwrap()).unwrap();
-            let got = set.is_authorized(&mut vm, &store, &preq).unwrap();
+            let got = set.is_authorized_packed(&mut vm, &store, &preq).unwrap();
             let allow = exp.decision() == cedar_policy::Decision::Allow;
             assert_eq!(got.decision == cedarx::Decision::Allow, allow, "{req}");
             let exp_det: BTreeSet<String> =
@@ -503,7 +503,7 @@ fn checked_with_links() {
                 .map(|&i| set.inner().policy(i).id.clone())
                 .collect();
             assert_eq!(got_det, exp_det, "{req}");
-            let d = dset.decide(&mut vm, &dstore, &preq).unwrap();
+            let d = dset.decide_packed(&mut vm, &dstore, &preq).unwrap();
             assert_eq!(d == cedarx::Decision::Allow, allow, "decide, {req}");
         }
     }

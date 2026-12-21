@@ -230,7 +230,7 @@ impl<I: NewIndex> PInput<I> {
     }
 
     pub fn value(&mut self, v: &Value) -> Result<u32, PackError> {
-        self.pvalue(&v.to_pvalue())
+        self.pvalue(&pvalue(v)?)
     }
 
     pub fn uid(&mut self, u: &EntityUid) -> Result<u32, PackError> {
@@ -238,7 +238,7 @@ impl<I: NewIndex> PInput<I> {
     }
 
     pub fn record(&mut self, m: &BTreeMap<String, Value>) -> Result<u32, PackError> {
-        self.pvalue(&PValue::Record(record_pvalue(m)))
+        self.pvalue(&PValue::Record(record_pvalue(m)?))
     }
 
     fn fresh(&mut self) -> u32 {
@@ -401,9 +401,14 @@ impl<I: NewIndex> PInput<I> {
     }
 }
 
-fn record_pvalue(m: &BTreeMap<String, Value>) -> Vec<(Vec<u8>, PValue)> {
+/// `Value::to_pvalue`, whose only error is `TooDeep`.
+pub(crate) fn pvalue(v: &Value) -> Result<PValue, PackError> {
+    v.to_pvalue().map_err(|_| PackError::TooDeep)
+}
+
+fn record_pvalue(m: &BTreeMap<String, Value>) -> Result<Vec<(Vec<u8>, PValue)>, PackError> {
     m.iter()
-        .map(|(k, v)| (k.as_bytes().to_vec(), v.to_pvalue()))
+        .map(|(k, v)| Ok((k.as_bytes().to_vec(), pvalue(v)?)))
         .collect()
 }
 
@@ -475,8 +480,8 @@ impl Concrete {
         key: Vec<u8>,
         anc: Vec<Vec<u8>>,
     ) -> Result<(), PackError> {
-        let attrs = pack_record(st, SEG_STORE, &record_pvalue(&e.attrs), 0)?;
-        let tags = pack_record(st, SEG_STORE, &record_pvalue(&e.tags), 0)?;
+        let attrs = pack_record(st, SEG_STORE, &record_pvalue(&e.attrs)?, 0)?;
+        let tags = pack_record(st, SEG_STORE, &record_pvalue(&e.tags)?, 0)?;
         self.ents.insert(key, self.data.len() as u32);
         self.data.push((attrs, tags, anc));
         Ok(())

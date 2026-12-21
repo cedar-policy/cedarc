@@ -1254,10 +1254,9 @@ impl<K: Kind> UncheckedPolicySet<K> {
         }
         let mut g = TailGuard::new(arena);
         pack_added(store, &mut g, added, ov)?;
-        if let Some(cs) = schema
-            && !cs.check_overlay(&store.arena.data, &g.data, &ov.ov)
-        {
-            return Err(AuthzError::Invalid(SchemaError::Entities));
+        if let Some(cs) = schema {
+            cs.check_overlay(&store.arena.data, &g.data, &ov.ov)
+                .map_err(AuthzError::Invalid)?;
         }
         Ok(g)
     }
@@ -1668,8 +1667,7 @@ impl Store {
     /// `CompiledSchema::add_actions` and the strict
     /// `CompiledSchema::check_store`, once. The returned store authorizes
     /// against any [`PolicySet`] of `schema` ([`Session::is_authorized`]). A store that does
-    /// not conform gives [`SchemaError::Entities`], which names no entity: the kernel answers
-    /// yes or no.
+    /// not conform gives [`SchemaError::Entity`] or [`SchemaError::MissingAction`].
     pub fn from_json(schema: &CompiledSchema, json: &str) -> Result<Store, SchemaError> {
         let store = UncheckedStore::from_json(json).map_err(SchemaError::Load)?;
         Self::check(schema, store)
@@ -1700,7 +1698,7 @@ impl Store {
 
     /// Build a store from entities and check them against `schema`:
     /// `UncheckedStore::new`, then the checks of [`Store::from_json`]; a store that does not
-    /// conform gives [`SchemaError::Entities`], which names no entity.
+    /// conform gives [`SchemaError::Entity`] or [`SchemaError::MissingAction`].
     pub fn new(
         schema: &CompiledSchema,
         entities: impl IntoIterator<Item = Entity>,
@@ -1729,11 +1727,10 @@ impl Store {
 
     /// The ancestors of `uid` in the store: the transitive closure of its parents
     /// (`UncheckedStore::ancestors`). Empty for a UID the store does not hold.
-    pub fn ancestors(
-        &self,
-        uid: &EntityUid,
-    ) -> Result<std::collections::BTreeSet<EntityUid>, PackError> {
-        self.store.ancestors(uid)
+    pub fn ancestors(&self, uid: &EntityUid) -> std::collections::BTreeSet<EntityUid> {
+        // `UncheckedStore::ancestors` fails only on an index key that is not a UID key, and the
+        // store loaders write UID keys (`index_uid`).
+        self.store.ancestors(uid).unwrap_or_default()
     }
 
     /// The number of entities of the store (`UncheckedStore::len`).
@@ -1975,6 +1972,12 @@ impl<K: Kind> PolicySet<K> {
 }
 
 impl PolicySet<kind::FullProgram> {
+    /// Cedar's response on one request: `Session::is_authorized` on a new session. A caller with
+    /// several requests keeps a [`Session`], which reuses its buffers.
+    pub fn is_authorized(&self, store: &Store, req: &Request) -> Result<Response, AuthzError> {
+        Session::new(self, store).is_authorized(req)
+    }
+
     /// Check the request (`CompiledSchema::check_packed`), then
     /// `UncheckedPolicySet::is_authorized`. On a request the compiled schema accepts and a store
     /// built for this schema, this has the guarantee of `UncheckedPolicySet::is_authorized`
@@ -2006,7 +2009,7 @@ impl PolicySet<kind::FullProgram> {
     /// Check the request, then `UncheckedPolicySet::is_authorized_with_entities` with the added
     /// entities checked against the compiled schema, as the store's entities were
     /// (`CompiledSchema::check_store`): an added entity that does not conform is
-    /// `AuthzError::Invalid(SchemaError::Entities)`. The store's entities are not checked again. The
+    /// `AuthzError::Invalid(SchemaError::Entity(uid))`. The store's entities are not checked again. The
     /// result is that of `Session::is_authorized` on a store checked from the store's entities
     /// and `added` (`end_to_end_overlay_checked` in `cedarx/verif`), except where the added entities
     /// are refused (`UncheckedPolicySet::is_authorized_with_entities`). `req` has the same
@@ -2049,6 +2052,12 @@ impl PolicySet<kind::FullProgram> {
 }
 
 impl PolicySet<kind::DecisionProgram> {
+    /// Cedar's decision on one request: `Session::decide` on a new session. A caller with
+    /// several requests keeps a [`Session`], which reuses its buffers.
+    pub fn decide(&self, store: &Store, req: &Request) -> Result<Decision, AuthzError> {
+        Session::new(self, store).decide(req)
+    }
+
     /// Check the request, then `UncheckedPolicySet::decide`. On a request the compiled
     /// schema accepts and a store from `check_store`, the decision is Cedar's or the VM
     /// fails with `OutOfMemory` (`end_to_end_checked_decision`).
@@ -2087,7 +2096,7 @@ impl PolicySet<kind::FullProgram> {
     /// `UncheckedPolicySet::is_authorized`. On a request the compiled schema accepts and a store
     /// built for this schema, this has the guarantee of `UncheckedPolicySet::is_authorized`
     /// without the conformance hypothesis. `Session::is_authorized` is the checked entry point.
-    pub fn is_authorized(
+    pub fn is_authorized_packed(
         &self,
         vm: &mut Vm,
         store: &Store,
@@ -2097,7 +2106,7 @@ impl PolicySet<kind::FullProgram> {
     }
 
     /// Check the request, then `UncheckedPolicySet::is_authorized_into`.
-    pub fn is_authorized_into(
+    pub fn is_authorized_packed_into(
         &self,
         vm: &mut Vm,
         store: &Store,
@@ -2139,7 +2148,7 @@ impl PolicySet<kind::FullProgram> {
 impl PolicySet<kind::DecisionProgram> {
     /// Check the request, then `UncheckedPolicySet::decide`. `Session::decide` is the checked
     /// entry point.
-    pub fn decide(
+    pub fn decide_packed(
         &self,
         vm: &mut Vm,
         store: &Store,
@@ -2169,6 +2178,27 @@ pub struct Session<'a, K: Kind = kind::FullProgram> {
     store: &'a Store,
     vm: Vm,
     req: Option<PackedRequest>,
+}
+
+impl<'a> Session<'a, kind::FullProgram> {
+    /// `response.determining_ids` on the set of this session, which produced `response`.
+    pub fn determining_ids<'r>(&self, response: &'r Response) -> impl Iterator<Item = &'r str>
+    where
+        'a: 'r,
+    {
+        response.determining_ids(self.policies)
+    }
+
+    /// `response.erroring_ids` on the set of this session, which produced `response`.
+    pub fn erroring_ids<'r>(
+        &self,
+        response: &'r Response,
+    ) -> impl Iterator<Item = (&'r str, CedarError)>
+    where
+        'a: 'r,
+    {
+        response.erroring_ids(self.policies)
+    }
 }
 
 impl<'a, K: Kind> Session<'a, K> {

@@ -516,8 +516,18 @@ fn checked_policy_set() {
             let req = cedar::request(r).unwrap();
             let p = PackedRequest::new(&req).unwrap();
             let want = set.inner().is_authorized(&mut vm, store.store(), &p);
-            assert_eq!(set.is_authorized(&mut vm, &store, &p), want, "{}", f.name);
-            assert_eq!(oset.is_authorized(&mut vm, &ostore, &p), want, "{}", f.name);
+            assert_eq!(
+                set.is_authorized_packed(&mut vm, &store, &p),
+                want,
+                "{}",
+                f.name
+            );
+            assert_eq!(
+                oset.is_authorized_packed(&mut vm, &ostore, &p),
+                want,
+                "{}",
+                f.name
+            );
             assert_eq!(session.is_authorized(&req), want, "{}", f.name);
             assert_eq!(
                 session
@@ -528,8 +538,13 @@ fn checked_policy_set() {
                 f.name
             );
             let want = dset.inner().decide(&mut vm, store.store(), &p);
-            assert_eq!(dset.decide(&mut vm, &store, &p), want, "{}", f.name);
-            assert_eq!(odset.decide(&mut vm, &odstore, &p), want, "{}", f.name);
+            assert_eq!(dset.decide_packed(&mut vm, &store, &p), want, "{}", f.name);
+            assert_eq!(
+                odset.decide_packed(&mut vm, &odstore, &p),
+                want,
+                "{}",
+                f.name
+            );
             assert_eq!(dsession.decide(&req), want, "{}", f.name);
             cases += 1;
         }
@@ -546,35 +561,28 @@ fn checked_policy_set() {
         {
             let req = cedar::request(&req).unwrap();
             let pr = PackedRequest::new(&req).unwrap();
+            let bad = || -> Result<(), AuthzError> {
+                Err(AuthzError::Invalid(SchemaError::Context {
+                    action: req.action.clone(),
+                }))
+            };
             assert_eq!(
-                set.is_authorized(&mut vm, &store, &pr),
-                Err(AuthzError::Invalid(SchemaError::Request)),
+                set.is_authorized_packed(&mut vm, &store, &pr).map(|_| ()),
+                bad(),
                 "{}",
                 f.name
             );
-            assert_eq!(
-                dset.decide(&mut vm, &store, &pr),
-                Err(AuthzError::Invalid(SchemaError::Request))
-            );
-            assert_eq!(
-                session.is_authorized(&req),
-                Err(AuthzError::Invalid(SchemaError::Request))
-            );
-            assert_eq!(
-                session.is_authorized_into(&req, &mut out),
-                Err(AuthzError::Invalid(SchemaError::Request))
-            );
-            assert_eq!(
-                dsession.decide(&req),
-                Err(AuthzError::Invalid(SchemaError::Request))
-            );
+            assert_eq!(dset.decide_packed(&mut vm, &store, &pr).map(|_| ()), bad());
+            assert_eq!(session.is_authorized(&req).map(|_| ()), bad());
+            assert_eq!(session.is_authorized_into(&req, &mut out), bad());
+            assert_eq!(dsession.decide(&req).map(|_| ()), bad());
         } else {
             panic!("{}: an undeclared context attribute is accepted", f.name);
         }
         if let Some(o) = &other {
             let p = PackedRequest::new(&cedar::request(r).unwrap()).unwrap();
             assert_eq!(
-                o.is_authorized(&mut vm, &store, &p).map(|_| ()),
+                o.is_authorized_packed(&mut vm, &store, &p).map(|_| ()),
                 Err(AuthzError::Invalid(SchemaError::OtherCompiledSchema))
             );
             let mut os = Session::new(o, &store);
@@ -627,6 +635,72 @@ fn checked_policy_set_without_schema_id() {
     assert!(e.message().contains("no schema id"), "{e}");
     assert_eq!(set.inner().metadata(), &before);
     assert!(before.schema_id.is_some());
+}
+
+/// The request errors name the part that fails, in the order the kernel checks them: the action,
+/// the principal, the resource, the context.
+#[test]
+fn request_errors_name_the_part() {
+    use cedarx::{Request, SchemaError, Value};
+    let (schema, _) = Schema::from_cedarschema_str(
+        "entity User; entity Doc;
+         action read appliesTo { principal: User, resource: Doc, context: { n: Long } };",
+    )
+    .unwrap();
+    let cs = CompiledSchema::from_bytes(&compile_schema_bytes(&schema).unwrap()).unwrap();
+    let uid = |s: &str| cedar::uid(&EntityUid::from_str(s).unwrap());
+    let req = |p: &str, a: &str, r: &str, n: Value| Request {
+        principal: uid(p),
+        action: uid(a),
+        resource: uid(r),
+        context: [("n".to_string(), n)].into(),
+    };
+    let (u, d, rd) = (r#"User::"u""#, r#"Doc::"d""#, r#"Action::"read""#);
+    let action = uid(rd);
+    for (r, want) in [
+        (req(u, rd, d, Value::Long(1)), Ok(())),
+        (
+            req(u, r#"Action::"write""#, d, Value::Long(1)),
+            Err(SchemaError::UnknownAction(uid(r#"Action::"write""#))),
+        ),
+        (
+            req(d, rd, d, Value::Long(1)),
+            Err(SchemaError::Principal {
+                action: action.clone(),
+                principal: uid(d),
+            }),
+        ),
+        (
+            req(u, rd, u, Value::Long(1)),
+            Err(SchemaError::Resource {
+                action: action.clone(),
+                resource: uid(u),
+            }),
+        ),
+        (
+            req(u, rd, d, Value::Bool(true)),
+            Err(SchemaError::Context {
+                action: action.clone(),
+            }),
+        ),
+    ] {
+        assert_eq!(cs.check_request(&r), want, "{r:?}");
+    }
+}
+
+/// A value nested deeper than `MAX_DEPTH` is `TooDeep` when converted, before the conversion
+/// recurses past the limit.
+#[test]
+fn too_deep_value() {
+    use cedarx::{PackError, Value};
+    let max = cedarx::arena::MAX_DEPTH;
+    for (n, ok) in [(max, true), (max + 1, false)] {
+        let mut v = Value::Long(1);
+        for _ in 0..n {
+            v = Value::Set(vec![v]);
+        }
+        assert_eq!(v.to_pvalue().err(), (!ok).then_some(PackError::TooDeep));
+    }
 }
 
 /// `cedarx::PolicySet::check_store` adds the schema's action entities that the
@@ -719,7 +793,10 @@ fn check_store_adds_actions() {
                 context: Default::default(),
             };
             let pr = PackedRequest::new(&req).unwrap();
-            let d = set.is_authorized(&mut vm, &store, &pr).unwrap().decision;
+            let d = set
+                .is_authorized_packed(&mut vm, &store, &pr)
+                .unwrap()
+                .decision;
             assert_eq!(d == Decision::Allow, allow, "{acts:?} {p} {a}");
         }
     }
@@ -749,11 +826,15 @@ fn check_store_adds_actions() {
         let mut es = users();
         es.extend(bad.iter().cloned());
         let s = UncheckedStore::new(es).unwrap();
-        assert_eq!(
-            set.check_store(s.clone()).map(|_| ()),
-            Err(SchemaError::Entities),
-            "{bad:?}"
-        );
+        // the entity named is one of `bad`, or an action whose ancestors the closure over `bad`
+        // changed
+        let names_bad = |r: Result<(), SchemaError>| match r {
+            Err(SchemaError::Entity(u)) => {
+                bad.iter().any(|b| b.uid == u) || all.iter().any(|b| b.uid == u)
+            }
+            _ => false,
+        };
+        assert!(names_bad(set.check_store(s.clone()).map(|_| ())), "{bad:?}");
         // as the check of the store with the other actions listed
         let mut es = users();
         es.extend(bad.iter().cloned());
@@ -762,10 +843,11 @@ fn check_store_adds_actions() {
                 .filter(|a| !bad.iter().any(|b| b.uid == a.uid))
                 .cloned(),
         );
-        assert_eq!(
-            set.compiled_schema()
-                .check_store(&UncheckedStore::new(es).unwrap()),
-            Err(SchemaError::Entities),
+        assert!(
+            names_bad(
+                set.compiled_schema()
+                    .check_store(&UncheckedStore::new(es).unwrap())
+            ),
             "{bad:?}"
         );
     }
@@ -831,10 +913,15 @@ fn check_store_without_actions_agrees_with_cedar_policy() {
                     .decision()
                     == cedar_policy::Decision::Allow;
                 let p = PackedRequest::new(&cedar::request(r).unwrap()).unwrap();
-                let got = set.is_authorized(&mut vm, &store, &p).unwrap();
+                let got = set.is_authorized_packed(&mut vm, &store, &p).unwrap();
                 assert_eq!(got.decision == Decision::Allow, want, "{}", f.name);
-                assert_eq!(Ok(got), set.is_authorized(&mut vm, &full, &p), "{}", f.name);
-                let d = dset.decide(&mut vm, &dstore, &p).unwrap();
+                assert_eq!(
+                    Ok(got),
+                    set.is_authorized_packed(&mut vm, &full, &p),
+                    "{}",
+                    f.name
+                );
+                let d = dset.decide_packed(&mut vm, &dstore, &p).unwrap();
                 assert_eq!(d == Decision::Allow, want, "{}", f.name);
                 cases += 1;
             }
@@ -966,10 +1053,10 @@ fn store_from_cedar_equals_from_json() {
         None,
     )
     .unwrap();
-    assert_eq!(
+    assert!(matches!(
         Store::from_cedar(&compiled, &bad).unwrap_err(),
-        cedarx::SchemaError::Entities
-    );
+        cedarx::SchemaError::Entity(_)
+    ));
 }
 
 /// `Response::determining_ids` and `erroring_ids` name the policies of the set, and

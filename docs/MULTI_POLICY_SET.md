@@ -8,7 +8,8 @@ part is compiled on its own, to its own artifact.
 <a id="def-part"></a>
 **Definition 1 (Part).** A *part* is one compiled policy set of a `MultiPolicySet`: the artifact `cedarc`
 writes for one list of policies, loaded as a `PolicySet` (`PartFrom schema` in the proofs, with or without
-templates). The parts of a `MultiPolicySet` are compiled for one schema and hold full programs.
+templates). The parts of a `MultiPolicySet` are compiled for one schema and hold full programs
+(`cedarc --full`); a `MultiPolicySet` of decision programs does not exist (§1 says why).
 
 `MultiPolicySet` runs the programs of several parts on one request, sharing everything that does not
 depend on the program, and returns Cedar's response on their union.

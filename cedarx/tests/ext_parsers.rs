@@ -23,7 +23,7 @@
 //! The protobuf is written by hand, since cedar-policy does not encode a string its own parser
 //! rejects.
 
-use cedar_common_kernel::ext::{datetime, decimal};
+use cedar_common_kernel::ext::datetime;
 use cedar_policy::{
     Context, Entities, EntityUid, EvalResult, Expression, Request, eval_expression,
 };
@@ -239,9 +239,6 @@ fn ip_text(n: &IpNet) -> String {
     }
 }
 
-fn parse_decimal(s: &str) -> Option<i64> {
-    decimal::parse(s.as_bytes(), 0, s.len())
-}
 fn parse_datetime(s: &str) -> Option<i64> {
     datetime::parse(s.as_bytes(), 0, s.len())
 }
@@ -254,8 +251,8 @@ fn ip_agrees_with_cedar() {
     for s in IPS {
         let c = eval(&format!("ip({})", q(s))).is_some();
         let v = IpNet::parse(s);
-        assert_eq!(v.is_some(), c, "ip {s:?}");
-        if let Some(n) = v {
+        assert_eq!(v.is_ok(), c, "ip {s:?}");
+        if let Ok(n) = v {
             let t = ip_text(&n);
             assert!(
                 truth(&format!("ip({}) == ip({})", q(s), q(&t))),
@@ -273,10 +270,10 @@ fn ip_agrees_with_cedar() {
 /// The value a string of the kind `f` parses to, with the shared parsers.
 fn expected(f: &str, s: &str) -> Option<Value> {
     match f {
-        "decimal" => parse_decimal(s).map(Value::Decimal),
-        "ip" => IpNet::parse(s).map(Value::Ip),
-        "datetime" => parse_datetime(s).map(Value::Datetime),
-        "duration" => parse_duration(s).map(Value::Duration),
+        "decimal" => Value::decimal(s).ok(),
+        "ip" => Value::ip(s).ok(),
+        "datetime" => Value::datetime(s).ok(),
+        "duration" => Value::duration(s).ok(),
         _ => unreachable!(),
     }
 }

@@ -18,7 +18,7 @@ cedar = ["cedarx/cedar", "dep:cedar-policy", "dep:cedar-policy-core"]
 
 [dependencies]
 cedarx-kernel = { path = "../cedarx/kernel" }
-cedarx = { path = "../cedarx" }
+cedarx = { path = "../cedarx", features = ["internals"] }
 cedarz-kernel = { path = "kernel" }
 cedar-policy = { version = "=4.15.0", optional = true, features = ["protobufs", "tpe"] }
 cedar-policy-core = { version = "=4.15.0", optional = true, features = ["tpe"] }

@@ -826,7 +826,7 @@ fn validated(
         );
         let pq = PackedRequest::new(&reqs[i]).unwrap();
         let got = checked
-            .is_authorized(&mut vm, &cstore, &pq)
+            .is_authorized_packed(&mut vm, &cstore, &pq)
             .unwrap()
             .decision;
         assert_eq!(
@@ -884,11 +884,15 @@ fn validated(
     let mut buf = PackedRequest::new(&reqs[0]).unwrap();
     let authz_v = fixture::time(budget, n, |i| {
         buf.repack(black_box(&reqs[i])).unwrap();
-        black_box(checked.is_authorized(&mut vm, &cstore, &buf).unwrap());
+        black_box(
+            checked
+                .is_authorized_packed(&mut vm, &cstore, &buf)
+                .unwrap(),
+        );
     });
     let authz_v_dec = fixture::time(budget, n, |i| {
         buf.repack(black_box(&reqs[i])).unwrap();
-        black_box(dchecked.decide(&mut vm, &cstore, &buf).unwrap());
+        black_box(dchecked.decide_packed(&mut vm, &cstore, &buf).unwrap());
     });
     // The schema the faster way: protobuf is slower on large schemas.
     let proto_schema = c_schema_proto <= c_schema;
@@ -917,7 +921,7 @@ fn validated(
             .check_store(UncheckedStore::from_protobuf(black_box(&ebytes)).unwrap())
             .unwrap();
         let pq = PackedRequest::new(black_box(&reqs[i])).unwrap();
-        black_box(set.is_authorized(&mut vm, &store, &pq).unwrap());
+        black_box(set.is_authorized_packed(&mut vm, &store, &pq).unwrap());
     });
     Valid {
         c_schema,

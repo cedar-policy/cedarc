@@ -186,8 +186,8 @@ impl UncheckedStore {
                 push_key(&mut b.pkeys, p.ty.encoded().as_bytes(), p.eid.as_bytes());
                 b.end_parent();
             }
-            fill_record(&mut attrs, &e.attrs);
-            fill_record(&mut tags, &e.tags);
+            fill_record(&mut attrs, &e.attrs)?;
+            fill_record(&mut tags, &e.tags)?;
             b.end_entity(&attrs, &tags)?;
         }
         b.finish()
@@ -271,15 +271,7 @@ impl UncheckedStore {
             .map(|&id| {
                 let k =
                     &ix.keys[ix.starts[id as usize] as usize..ix.starts[id as usize + 1] as usize];
-                let n = |o: usize| le_u32(k, o).map(|w| w as usize);
-                let uid = (|| {
-                    let t = n(0)?;
-                    let ty = String::from_utf8_lossy(k.get(4..4 + t)?).into_owned();
-                    let eid =
-                        String::from_utf8_lossy(k.get(8 + t..8 + t + n(4 + t)?)?).into_owned();
-                    Some(EntityUid::new(EntityTypeName::from_encoded(ty), eid))
-                })();
-                uid.ok_or(PackError::IndexInvariant)
+                uid_of_key(k).ok_or(PackError::IndexInvariant)
             })
             .collect()
     }
@@ -308,19 +300,34 @@ impl UncheckedStore {
     }
 }
 
-/// `type::"id"` of a UID key (`uid_key_bytes`), with the encoded type name.
+/// The UID of a UID key (`uid_key_bytes`: `[u32 tlen][type][u32 elen][eid]`); `None` if `k` is
+/// not one.
+pub(crate) fn uid_of_key(k: &[u8]) -> Option<EntityUid> {
+    let n = |o: usize| le_u32(k, o).map(|w| w as usize);
+    let t = n(0)?;
+    let ty = String::from_utf8_lossy(k.get(4..4 + t)?).into_owned();
+    let eid = String::from_utf8_lossy(k.get(8 + t..8 + t + n(4 + t)?)?).into_owned();
+    Some(EntityUid::new(EntityTypeName::from_encoded(ty), eid))
+}
+
+/// `uid_of_key`, for a key of an index, which is a UID key: the store loaders write UID keys
+/// (`uid_key_bytes`, the kernel's `load_entities`). Another key gives a UID with an empty type
+/// and its bytes as id.
+pub(crate) fn index_uid(k: &[u8]) -> EntityUid {
+    uid_of_key(k).unwrap_or_else(|| {
+        EntityUid::new(
+            EntityTypeName::from_encoded(String::new()),
+            format!("{k:?}"),
+        )
+    })
+}
+
+/// The UID of a UID key (`uid_key_bytes`) in Cedar syntax, or the bytes of another key.
 fn key_display(k: &[u8]) -> String {
-    // `k` is a UID key (`uid_key_bytes`): `[u32 tlen][type][u32 elen][eid]`, so the reads are in
-    // bounds. A key that is too short is shown as its bytes.
-    let parts = || {
-        let t = le_u32(k, 0)? as usize;
-        Some((k.get(4..4 + t)?, k.get(8 + t..)?))
-    };
-    let Some((ty, eid)) = parts() else {
-        return format!("{k:?}");
-    };
-    let (ty, eid) = (String::from_utf8_lossy(ty), String::from_utf8_lossy(eid));
-    format!("{ty}::{eid:?}")
+    match uid_of_key(k) {
+        Some(u) => u.to_string(),
+        None => format!("{k:?}"),
+    }
 }
 
 impl UncheckedStore {

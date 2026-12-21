@@ -28,7 +28,7 @@ cedar-policy). `--full` writes an artifact whose program leaves the status of ea
 (`cedarx::kind::FullProgram`), `--decision` one whose program leaves the decision
 (`cedarx::kind::DecisionProgram`). `--relink` adds the links of a protobuf `PolicySet` (or of a `links.json`
 when the file name ends in `.json`) to an artifact with templates, and removes the links of the `--remove`
-ids, without compiling the policies again.
+ids, without compiling the policies again. A `--remove <id>` may come before, between or after the files.
 
 Two forms read Cedar's own formats and have no Lean counterpart. Their flags come in any order,
 each at most once.

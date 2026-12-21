@@ -550,7 +550,8 @@ impl<I: NewIndex> FromTpe<I> {
             let Some(v) = v else {
                 return mismatch(format!("no value at {at:?}"));
             };
-            sigma.push(pack_cell(&mut st, &v.to_pvalue()).map_err(pack_err)?);
+            let pv = crate::input::pvalue(&v).map_err(pack_err)?;
+            sigma.push(pack_cell(&mut st, &pv).map_err(pack_err)?);
         }
         Ok(Instance { st, store, sigma })
     }

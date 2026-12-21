@@ -32,13 +32,14 @@
 //! PolicySet::from_bytes(&schema, artifact)     the artifact, checked against that schema
 //! PolicySet::from_bytes_with(&schema, artifact, &LoadOptions { optimize: true })   longer load, shorter requests
 //! Store::from_json(&schema, text)              entities checked against the schema
+//! set.is_authorized(&store, &request)          one request; dset.decide(&store, &request)
 //! Session::new(&set, &store)                   one per thread; checks each request
 //! session.is_authorized(&request)              Cedar's response (full); is_authorized_into reuses one
 //! session.decide(&request)                     Cedar's decision (decision kind)
 //! set.reload(artifact)                         another artifact (e.g. relinked), same compiled schema
 //! Store::from_protobuf(&schema, bytes), Store::new(&schema, entities)
 //! Store::from_cedar(&schema, &entities)        cedar-policy's `Entities` (feature `cedar`)
-//! MultiPolicySet::new(&[&set1, &set2])         several checked sets of one schema, run as their union
+//! MultiPolicySet::new(&[&set1, &set2])         several checked full sets of one schema, run as their union
 //! MultiSession::new(&multi, &store)            one per thread
 //! ```
 //!
@@ -102,6 +103,10 @@
 //! `run_prog`; `Session::is_authorized` and `Session::decide` fail with `Fault` or
 //! `OutOfMemory` only.
 //!
+//! The error variants that wrap another error (such as `AuthzError::Invalid`, `AuthzError::Pack`,
+//! `SchemaError::Load`) are transparent: their `Display` is that of the wrapped error and
+//! `source()` is `None`. Match on the variant to reach the wrapped error.
+//!
 //! Limits: every runtime loads an artifact within the limits of the format
 //! (`docs/BYTECODE_DESIGN.md` §4.5: per program `2^30` literal bytes and
 //! `2^32 - 2` instructions, per link `2^30 - 1` bytes of uids), and loading
@@ -158,7 +163,7 @@ pub use slice::{
     SliceOptions, SliceReport, SliceVar, SliceWith, SliceWithHierarchy, SlicedDecisionSession,
     SlicedDecisionSet, SlicedPolicySet, SlicedSession, SlicingError,
 };
-pub use value::{Entity, EntityTypeName, EntityUid, IpNet, Request, Value};
+pub use value::{Entity, EntityTypeName, EntityUid, ExtensionParseError, IpNet, Request, Value};
 pub use vm::VmFailure;
 pub use wire::LoadError;
 

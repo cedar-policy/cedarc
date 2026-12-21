@@ -919,8 +919,10 @@ slots; `authz::decide` runs a decision program.
   hold the compiled schema and check requests as `PolicySet` does; `MultiSession` is its
   session. `UncheckedMultiPolicySet` and `UncheckedMultiSession` (`internals`) do not check.
 
-`Session`, `MultiPolicySet` and `MultiSession` take the same kind parameter
-as `PolicySet`.
+`Session` takes the same kind parameter as `PolicySet`. `MultiPolicySet` and `MultiSession`
+take none: their sets are full programs (`PolicySet<kind::FullProgram>`), since a decision
+program's deny does not tell a satisfied forbid from no satisfied permit
+([`MULTI_POLICY_SET.md`](MULTI_POLICY_SET.md) §1).
 The `cedar` feature converts cedar-policy's entities, requests and values,
 and runs `cedarc`. `cedarx/README.md` has an example.
 
