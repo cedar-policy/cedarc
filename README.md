@@ -10,7 +10,7 @@
 # Cedar Compiled Policies
 
 The `cedarc` compiler lets you compile a [Cedar](https://www.cedarpolicy.com) policy set given a
-Cedar schema to a custom bytecode. `cedarx` can load that bytecode and execute it to answer authorization
+Cedar schema to a custom bytecode. `cedarx` can load that bytecode and execute it to authorize
 requests. The goal of this project is to provide a performance-focused platform for Cedar users to
 run their authorization requests.
 
@@ -101,7 +101,7 @@ a *main crate* around it, which we test and do not verify.
   that its kernel `cedarc-kernel`, when it returns, returns the bytes cedarc-spec returns. The
   differential tests compare the Rust `cedarc` with the Lean `cedarc` executable
   (`spec/.lake/build/bin/cedarc`).
-- **cedarx**, the runtime. It loads an artifact and answers authorization requests. The VM runs
+- **cedarx**, the runtime. It loads an artifact and authorizes requests with it. The VM runs
   programs in a loop with its own stack, and the loaders reject values nested more than 128 levels
   deep, so authorization does not overflow the native stack however deep the policies are; only
   compiling with `cedarc` recurses on them. The Rust
@@ -169,7 +169,9 @@ conform to the schema the policies were compiled for and are canonical.
   and on inputs related to the Lean ones (`KernelProofs.EndToEnd.rust_cedarc_artifact`,
   `rust_cedarc_schema`, `rust_cedarc_relink`, `cedarc/verif`). Both `cedarc` executables use
   SHA-256 as the hash (the `sha2` crate and `spec/Cli/Sha256.lean`), so the Rust `cedarc` writes
-  the bytes the Lean `cedarc` writes, and the theorems above hold of them. We test, and do not
+  the bytes the Lean `cedarc` writes, and the theorems above hold of them. No single theorem
+  composes this result with the cedarx theorems yet; the composition is planned
+  (`docs/RENAMING_PLAN.md`). We test, and do not
   prove, that the two SHA-256 implementations compute the same function. On related inputs and under
   size bounds, we also prove the converse for `--schema` and `--relink`: when the Lean function
   returns bytes, so does the kernel (`rust_cedarc_schema_total`, `compile_relink_total`). We do
@@ -211,8 +213,10 @@ ensure them.
 - The artifact comes from a trusted source. The `.cepa` has no checksum: its metadata hash is
   the hash of the compiler's input, and a flipped instruction operand can decode, pass the
   verifier and change answers.
-- The compiled schema comes from `cedarc --schema`. The runtime checks only that the id in the
-  header of the `.cesc` matches its tables and the artifact's schema id.
+- The compiled schema comes from `cedarc --schema`. The runtime checks only that the schema id in
+  the header of the artifact is equal to the schema id in the header of the `.cesc`. It does not
+  check the tables of the `.cesc` against its schema id. Making sure that the files are the ones
+  `cedarc` wrote, not corrupted or changed, is the caller's responsibility.
 
 `GUARANTEES.md` has the assumptions (A1 to A7), the conditions on the caller's side, and every
 gap with its size. `docs/DESIGN.md` §3.1 has the hypotheses, and §3.5 what is not proved and

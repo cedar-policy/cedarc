@@ -51,7 +51,9 @@ use crate::value::{Entity, EntityUid, Request};
 use crate::vm::vars;
 use crate::wire::LoadError;
 
-/// A schema compiled by `cedarc --schema`. Immutable; share it between
+/// A compiled schema, decoded from a `.cesc` file written by `cedarc --schema`. It is used to
+/// load the policy sets compiled for the same schema ([`crate::PolicySet`]) and to check stores
+/// and requests against the schema. A `CompiledSchema` is immutable and can be shared between
 /// threads.
 #[derive(Debug)]
 pub struct CompiledSchema {
@@ -61,11 +63,12 @@ pub struct CompiledSchema {
     pub(crate) id: u64,
 }
 
-/// Why a request or entities do not conform to the schema.
+/// The reasons why a request or entities do not conform to the schema.
 ///
-/// The kernel's `check_request`, `check_entities` and `check_overlay` decide; when they reject,
-/// the kernel checks are run again on the parts (the action, the principal, the resource, the
-/// context, each entity) to name the first part that fails.
+/// The kernel checks the request or the entities as a whole. When they are rejected, the checks
+/// are run again on each part (the action, the principal, the resource, the context, each entity)
+/// to report the first part that fails. This second pass is tested, not proved; the rejection
+/// itself is the kernel's.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum SchemaError {
@@ -156,8 +159,8 @@ fn schema_error(e: KError) -> LoadError {
 }
 
 impl CompiledSchema {
-    /// Decode a compiled schema written by `cedarc --schema` (the kernel's
-    /// `decode_schema`).
+    /// Decodes the compiled schema `b`. `b` is assumed to be written by `cedarc --schema`: the
+    /// tables are not checked against a schema (`GUARANTEES.md`, C2).
     pub fn from_bytes(b: &[u8]) -> Result<CompiledSchema, LoadError> {
         let ks = decode_schema(b.to_vec()).map_err(schema_error)?;
         Ok(CompiledSchema {
@@ -166,9 +169,8 @@ impl CompiledSchema {
         })
     }
 
-    /// Put the compiled schema behind an `Arc`, to load it once and share it
-    /// between policy sets and threads (`PolicySet::from_bytes`). It moves the
-    /// tables; nothing is copied.
+    /// Moves the compiled schema behind an `Arc`, so that it is loaded once and shared between
+    /// policy sets and threads ([`crate::PolicySet::from_bytes`]). The tables are not copied.
     pub fn into_shared(self) -> Arc<CompiledSchema> {
         Arc::new(self)
     }
@@ -289,13 +291,17 @@ impl CompiledSchema {
         Err(err.unwrap_or(SchemaError::Entity(index_uid(&[]))))
     }
 
-    /// `check_packed` on the packed `req`.
+    /// Checks that `req` conforms to the schema: its principal, action and resource types are
+    /// allowed together by the schema, and its context has the context type of the action.
     pub fn check_request(&self, req: &Request) -> Result<(), SchemaError> {
         let p = PackedRequest::new(req).map_err(SchemaError::Pack)?;
         self.check_packed_impl(&p)
     }
 
-    /// `check_store` on the store of `es`.
+    /// Checks that the entities `es` conform to the schema: each entity conforms to its entity type
+    /// or action, with its ancestors, and every action of the schema is among the entities. The
+    /// missing actions are not added, so they give [`SchemaError::MissingAction`]; the checked
+    /// [`crate::Store`] loaders add them first.
     pub fn check_entities<'a>(
         &self,
         es: impl IntoIterator<Item = &'a Entity>,
@@ -304,8 +310,8 @@ impl CompiledSchema {
         self.check_store_impl(&store)
     }
 
-    /// The schema id of the header: the SHA-256 hash of the tables, which
-    /// `cedarc` also writes in the artifacts it compiles for the same schema
+    /// Returns the id of the schema: the SHA-256 hash of the tables of the compiled schema. `cedarc`
+    /// writes the same id in the artifacts it compiles for the schema
     /// ([`crate::Metadata::schema_id`]).
     pub fn schema_id(&self) -> [u8; cedarx_kernel::schema::SCHEMA_ID_LEN] {
         let at = cedarx_kernel::schema::SCHEMA_ID_AT;

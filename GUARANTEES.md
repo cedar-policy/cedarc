@@ -17,11 +17,13 @@ entities that conform to `s` and are canonical, the program of the Lean compiler
 VM, returns the response of the Cedar Lean specification's `isAuthorized` (full program) or its
 decision (decision program), or runs out of memory [AUTHZ]. The Rust compiler `cedarc` refines the
 Lean one: whenever its kernel returns bytes, they are the bytes of the Lean function of the same
-mode [RUST-CEDARC]. For `--schema` and `--relink` we also prove the converse: whenever the Lean
-function returns bytes that fit in a `Vec`, so does the kernel [RUST-TOTAL].
+mode [RUST-CEDARC]. This is soundness with respect to the Lean compiler, not equivalence. For
+`--schema` and `--relink` we also prove the converse: whenever the Lean function returns bytes
+that fit in a `Vec`, so does the kernel [RUST-TOTAL].
 
 **Runtime.** Let the bytes of an artifact be written by the Lean compiler for `s`, and let them be
-loaded by cedarx (the Rust runtime) with the compiled schema of `s`. Under the assumptions of §2, on
+loaded by cedarx (the Rust runtime) with the compiled schema of `s`. By [RUST-CEDARC], the bytes
+written by the Rust `cedarc` are such bytes, whenever its kernel returns. Under the assumptions of §2, on
 every request and every store that pass the checks of the compiled schema, the cedarx kernel
 returns Cedar's response, or the decision, or fails with `OutOfMemory`, for both load paths [E2E],
 [E2E-CHECKED]. The theorems
@@ -29,6 +31,14 @@ of the checked path do not assume that the inputs are canonical: they prove that
 request and a canonical Cedar store are related to the packed ones, and the response is Cedar's on
 them [E2E-PACKED]. When the request or the entities are given as protobuf bytes, the kernel decodes
 and packs them, and the theorems start from those bytes [E2E-PROTO], [LOAD-REQ].
+
+**Compiler and runtime together.** The statement "the output of the Rust `cedarc`, run by the
+cedarx kernel, computes Cedar's response" follows from four theorems: `rust_cedarc_artifact` and
+`rust_cedarc_schema` [RUST-CEDARC] for the bytes of the Rust compiler, `compileArtifactH_T` and
+`compileArtifactH_static` (`CedarcSpec/Thm/Compilation.lean`) to bring these bytes to the form
+that the cedarx theorems take, and `end_to_end_checked` and its variants [E2E-CHECKED]. The
+composition is stated only in this paragraph: `cedarc/verif` does not import `cedarx/verif`, and
+no theorem states the four together. Such a theorem is planned (`docs/RENAMING_PLAN.md`).
 
 **Symbolic VM.** On every concrete input consistent with a partial one, the guard of some leaf of the
 symbolic run holds, and every leaf whose guard holds has the outcome of the program [SYM].
@@ -119,10 +129,12 @@ hypotheses: `MainCrateRequest`, `MainCrateStore`, `LoadProg`, `LoadLinks`, `Load
    covers; `MainCrateRequest` and `MainCrateStore` remain hypotheses for the values they produce.
 
 **A6, matching artifact and schema.** The artifact and the `.cesc` come from the same schema. The
-loaders compare the schema ids of the two files. The ids are hashes that `cedarc` writes, and the
-comparison detects a mismatched pair and a corrupted file.
+loaders check that the schema id in the header of the artifact is equal to the schema id in the
+header of the `.cesc`. The ids are hashes that `cedarc` writes, and the comparison detects an
+artifact and a `.cesc` compiled from different schemas. Making sure that the files are not corrupted
+is the caller's responsibility.
 
-**A7, the bytes come from `cedarc`.** The refinement theorems of the Rust compiler [RUST-CEDARC]
+**A7, partial refinement of the Rust compiler.** The refinement theorems of the Rust compiler [RUST-CEDARC]
 are partial: they hold when `cedarc-kernel` returns bytes. We prove the converse for two modes
 [RUST-TOTAL] and for the typing pass [TYPING-TOTAL]:
 1. `--schema`: if `tablesOf` followed by `compileSchemaArtifact` returns bytes, then `tables_of`
@@ -148,16 +160,20 @@ Three further conditions are not hypotheses of any theorem. The caller has to en
 
 **C1, `.cepa` integrity.** The metadata hash is the hash of the input of the compiler, not of the
 artifact. The decoder verifies the structure of the programs, but a flipped `pshint` operand, or a
-jump target of equal stack height, decodes, verifies and changes answers. Artifacts should be
+jump target of equal stack height, decodes, verifies and changes decisions. Artifacts should be
 loaded from a trusted source, signed, or given a checksum section.
 
 **C2, `.cesc` provenance.** The compiled schema is assumed to come from `cedarc --schema`
-(`FromCompileSchema`). The runtime checks the id in the header against the tables, which detects a
-corrupted file and not a forged one. Tables that are not those of a well-formed schema can change
-decisions. The same holds for `cedarc compile --trusted-cesc`, which types the policies from a
-`.cesc` instead of the Cedar schema.
+(`FromCompileSchema`). When the runtime loads a policy artifact with a `.cesc`, it checks that the
+schema id in the header of the artifact is equal to the schema id in the header of the `.cesc`.
+This detects an artifact and a `.cesc` compiled from different schemas. The runtime does not check
+the tables of the `.cesc` against its schema id. Making sure that the `.cesc` and the artifact are
+the files `cedarc` wrote, not corrupted or changed, is the caller's responsibility, for example by
+loading them from a trusted source or checking a signature. Tables that are not those
+of a well-formed schema can change decisions. The same holds for `cedarc compile --trusted-cesc`,
+which types the policies from a `.cesc` instead of the Cedar schema.
 
-**C3, which validator.** The statement "the compiler accepts every set that Cedar's validator
+**C3, choice of validator.** The statement "the compiler accepts every set that Cedar's validator
 accepts" concerns cedar-spec's `validate` and the Lean compiler's `compilePolicySet` [COMPILES].
 We do not prove that writing the artifact succeeds: `compileArtifact` fails, for example, on a
 count, a length or an operand of `2^32` or more, which the `u32` fields of the format cannot hold,
@@ -345,7 +361,7 @@ on the generated requests.
 | G5 | Five `cfg(not(verus_keep_ghost))` items exist only in the cargo build and are not checked by Verus: `Display` for `VmFailure` and `CedarError`, `Error` for `CedarError`, `Program::ops` and `Program::max_stack` (`cedarx/kernel/src/prog.rs`, `exec.rs`), and `Default` for `Memo` (`turbo/memo.rs`) | S | none |
 | G9 | The main crate `cedarx/src` (9315 lines) is not translated. The theorems take its work as hypotheses (A5) | L | `docs/DESIGN.md` §3.5 |
 | G10 | Plain slice indexing (`d[o]`) in non-test code of `cedarx/src`, `cedarc/src` and `cedarz/src` panics out of range. It occurs mostly in `store.rs`, `load.rs` and `authz.rs`. The layout checks of the decoders and of the packer make an out-of-range index unreachable; this argument is not mechanized. These crates contain no `unwrap`, `expect`, `panic!` or `unreachable!` in non-test code. `tests/malformed_entities.rs` runs 2000 seeded mutations and every truncation of three valid files through `UncheckedStore::from_json` and `from_protobuf`, and neither panics | S | none |
-| G15 | SHA-256: `Cli/Sha256.lean` (tested on the FIPS vectors) and the `sha2` crate. A collision would accept a mismatched pair | S | `docs/DESIGN.md` §3.5 |
+| G15 | SHA-256: `Cli/Sha256.lean` (tested on the FIPS vectors) and the `sha2` crate. With a collision of schema ids, the loaders would accept an artifact and a `.cesc` of different schemas | S | `docs/DESIGN.md` §3.5 |
 | G20 | The `turbo` and `turbo-memo` features (off by default) are verified by Verus and not in Lean | M when on | `docs/BYTECODE_DESIGN.md` §7.6, `cedarx/README.md` |
 | G21 | Experimental APIs (`SlicedPolicySet`, `*_with_entities`, `MultiPolicySet`): the main-crate facts are hypotheses of the theorems | M | `docs/DESIGN.md` §3.5 |
 | G22 | cedarz: `InputR` and `ArenaOK` come from the unverified `input.rs` (507 lines); `IndexSpec` for `FastIndex` rests on an argument with three facts that are not mechanized; the leaves are read by the unverified `eval.rs` and `leaf_decision`; the full program ends at the statuses, not at the decision; the theorem is partial; `set_schema` compares the schema ids, which is tested | L for cedarz | `docs/symbolic-vm-design.md` §12.3, §12.5, `cedarz/README.md` |
@@ -473,9 +489,9 @@ kernel, to `cedarz/verif/CedarzProofs/` for the cedarz kernel, and to
 
 **Compiler (Rust)**
 - [RUST-CEDARC] `rust_cedarc_artifact`, `rust_cedarc_schema`, `rust_cedarc_relink` (cedarc
-  `EndToEnd.lean`): for any hash, on inputs related to the Lean ones, if `cedarc-kernel` returns
-  bytes, they are the bytes of `compileArtifactH`, of `compileSchemaArtifact` after `tablesOf`, or
-  of `compileRelink`.
+  `EndToEnd.lean`): soundness of the Rust compiler. For any hash, on inputs related to the Lean
+  ones, if `cedarc-kernel` returns bytes, they are the bytes of `compileArtifactH`, of
+  `compileSchemaArtifact` after `tablesOf`, or of `compileRelink`.
 - [RUST-TOTAL] `rust_cedarc_schema_total`, `rust_tables_of_total`, `rust_tables_of_ok_iff`,
   `rust_tables_of_fails` (cedarc `Totality.lean`), `compile_relink_total` (cedarc
   `TotalRelinkNameEnc.lean`).

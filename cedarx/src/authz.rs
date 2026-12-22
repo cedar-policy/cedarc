@@ -41,7 +41,7 @@ use crate::value::{Entity, EntityTypeName, EntityUid, Request};
 use crate::vm::{PolicyResult, Vm, VmFailure, vars};
 use crate::wire::{LoadError, artifact_error};
 
-/// The effect of a policy. Cedar has exactly these two.
+/// The effect of a policy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Effect {
     /// A `permit` policy.
@@ -59,65 +59,55 @@ impl fmt::Display for Effect {
     }
 }
 
-/// A policy of the set: its id, as in the input of `cedarc`, and its effect.
+/// A `PolicyInfo` holds the policy information of a policy in a program.
 #[derive(Clone, Debug)]
 pub struct PolicyInfo {
-    /// The policy id, as in the input of `cedarc`.
+    /// The policy id that was passed as input to the `cedarc` compiler.
     pub id: String,
     /// Whether the policy is a `permit` or a `forbid`.
     pub effect: Effect,
 }
 
-/// A template of the set (`UncheckedPolicySet::templates`): its id, as in the input
-/// of `cedarc`, and its effect. The set holds one block per template: the
-/// program of the template with its slot tests replaced by `true`.
+/// A `TemplateInfo` holds the information about a template in a program.
 #[derive(Clone, Debug)]
 pub struct TemplateInfo {
+    /// The id of the template.
     pub id: String,
+    /// The effect of the template.
     pub effect: Effect,
 }
 
-/// A link of the set (`UncheckedPolicySet::links`): its index in
-/// `UncheckedPolicySet::policies` (the links follow the static policies), its
-/// template (an index into `UncheckedPolicySet::templates`), and the UIDs of the
-/// slots of the template, `None` for a scope without a slot.
+/// A `LinkInfo` holds information about a link in a policyset.
 #[derive(Clone, Debug)]
 pub struct LinkInfo {
+    /// The index of the link in the policies of the set ([`PolicySet::policies`]).
     pub policy: u32,
+    /// The index of the template this links against (in [`PolicySet::templates`]).
     pub template: u32,
+    /// The principal entity uid bound by this link.
     pub principal: Option<EntityUid>,
+    /// The resource entity uid bound by this link.
     pub resource: Option<EntityUid>,
 }
 
-/// The kinds of program an artifact holds (`Kind` in
-/// `spec/CedarxSpec/Exec/Authorizer.lean`), the type parameter of
-/// [`PolicySet`] and [`Session`]: the full program answers
-/// [`Session::is_authorized`], the decision program [`Session::decide`], and a
-/// call on the other kind does not compile:
+/// The kinds of program in an artifact. A full program computes the status of each policy, from
+/// which the full response is built. A decision program computes only the decision.
 ///
-/// ```compile_fail,E0599
-/// fn f(session: &mut cedarx::Session<cedarx::kind::DecisionProgram>, req: &cedarx::Request) {
-///     let _ = session.is_authorized(req);
-/// }
-/// ```
-///
-/// ```compile_fail,E0599
-/// fn f(session: &mut cedarx::Session<cedarx::kind::FullProgram>, req: &cedarx::Request) {
-///     let _ = session.decide(req);
-/// }
-/// ```
+/// In the Lean spec, the kinds are `Kind` in `spec/CedarxSpec/Exec/Authorizer.lean`.
 pub mod kind {
-    /// The full program: result slot `i` is the status of policy `i`.
+    /// A full program. It computes the status of each policy: not satisfied, satisfied, or the
+    /// Cedar error its evaluation raised.
     #[derive(Clone, Copy, Debug)]
     pub enum FullProgram {}
 
-    /// The decision program: one result slot, 1 for allow.
+    /// A decision program. It computes only the decision.
     #[derive(Clone, Copy, Debug)]
     pub enum DecisionProgram {}
 
-    /// [`FullProgram`] or [`DecisionProgram`].
+    /// The kind of program of an artifact: [`FullProgram`] or [`DecisionProgram`]. The trait is
+    /// sealed.
     pub trait Kind: sealed::Sealed + Clone + Copy + std::fmt::Debug {
-        /// The kind byte of the artifact ([`cedarx_kernel::KIND_FULL`],
+        /// The byte that identifies the kind in an artifact ([`cedarx_kernel::KIND_FULL`],
         /// [`cedarx_kernel::KIND_DECISION`]).
         const CODE: u8;
         /// The kind's name, for errors.
@@ -143,8 +133,10 @@ pub mod kind {
 
 use kind::Kind;
 
-/// The metadata of an artifact (`Wire.Metadata` in
-/// `spec/CedarxSpec/Exec/Wire.lean`). The VM does not read it.
+/// The metadata of an artifact: the version of the format, the hash of the input, the payload, the
+/// schema id and the sections that this version of `cedarx` does not read.
+///
+/// In the Lean spec, it is `Wire.Metadata` in `spec/CedarxSpec/Exec/Wire.lean`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Metadata {
     /// The version of the artifact format, from
@@ -161,12 +153,11 @@ pub struct Metadata {
     /// zeros, which `cedarc` writes only for a schema that `cedarc --schema` does
     /// not compile.
     pub schema_id: Option<[u8; cedarx_kernel::schema::SCHEMA_ID_LEN]>,
-    /// The sections of the metadata, each its id and its bytes, in increasing
-    /// order of the ids: data of a later version of `cedarc`, which this version
-    /// does not read. The links section
-    /// ([`cedarx_kernel::artifact::SECTION_LINKS`]), the one section `cedarc`
-    /// writes (for a set with templates), is decoded into the set
-    /// (`UncheckedPolicySet::templates`, `UncheckedPolicySet::links`) and is not listed here.
+    /// The sections of the metadata that this version of `cedarx` does not read, each with its id,
+    /// in increasing order of the ids. They hold data written by a later version of `cedarc`. The
+    /// links section ([`cedarx_kernel::artifact::SECTION_LINKS`]), the one section `cedarc` writes
+    /// (for a set with templates), is decoded into [`PolicySet::templates`] and
+    /// [`PolicySet::links`] and is not listed here.
     pub sections: Vec<(u32, Vec<u8>)>,
 }
 
@@ -239,7 +230,7 @@ static NO_INDEX: cedarx_kernel::KLinkIndex = cedarx_kernel::KLinkIndex {
     rest: Vec::new(),
 };
 
-/// Cedar's decision. Cedar has exactly these two.
+/// Cedar's authorization decision.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Decision {
     /// At least one permit is satisfied and no forbid is.
@@ -286,8 +277,8 @@ impl Default for Response {
 }
 
 impl Response {
-    /// The ids of the determining policies, in index order. `set` must be the set that
-    /// produced the response; for another set this panics or names the wrong policies.
+    /// Returns the ids of the determining policies, in index order. `set` must be the set that
+    /// produced the response; for another set this panics or returns the wrong ids.
     pub fn determining_ids<'a, K: Kind>(
         &'a self,
         set: &'a PolicySet<K>,
@@ -297,7 +288,7 @@ impl Response {
             .map(move |&i| set.policies()[i as usize].id.as_str())
     }
 
-    /// The ids of the policies whose evaluation raised a Cedar error, with the error, in
+    /// Returns the ids of the policies whose evaluation raised a Cedar error, with the error, in
     /// index order. `set` must be the set that produced the response.
     pub fn erroring_ids<'a, K: Kind>(
         &'a self,
@@ -312,9 +303,10 @@ impl Response {
 /// How a policy set is loaded.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LoadOptions {
-    /// Apply the load-time rewrites: fused instructions and, for a set with templates, the
-    /// index of the links. The load is longer and each request shorter; the answers are the
-    /// same (`UncheckedPolicySet::from_bytes_with`).
+    /// Whether to apply the load-time rewrites: fused instructions and, for a set with templates,
+    /// the index of the links.
+    /// Load-time optimization may cost more at artifact load time, but it can pay off if you
+    /// plan to cache the loaded program and perform many authorization calls with it.
     pub optimize: bool,
 }
 
@@ -351,39 +343,40 @@ pub(crate) fn pack_slot_protobuf<'r>(
     }
 }
 
-/// Why a request was not authorized. Neither case is a decision.
+/// The errors of an authorization call. An error is not a decision: the request is neither
+/// allowed nor denied.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum AuthzError {
-    /// The VM failed. The programs do not say which policy was running.
+    /// The VM failed while running the program. The error does not identify the policy that was
+    /// running.
     Vm(VmFailure),
     /// The request could not be packed.
     Pack(PackError),
-    /// The request or the store does not conform to the schema
-    /// ([`PolicySet`]).
+    /// The request or the store does not conform to the schema of the [`PolicySet`].
     Invalid(SchemaError),
-    /// The bytes of a protobuf `Request` message were refused
-    /// ([`Session::is_authorized_protobuf`]): the byte offset in the input, and the reason.
+    /// The protobuf `Request` message cannot be loaded ([`Session::is_authorized_protobuf`]): the
+    /// byte offset in the input, and the reason.
     Protobuf {
         /// The byte of the input where the problem was found.
         offset: usize,
         /// What is wrong at that byte.
         msg: String,
     },
-    /// Experimental, feature `overlay`: the entities added to the request were refused
+    /// Experimental, feature `overlay`: the entities added to the request are rejected
     /// (`Session::is_authorized_with_entities`).
     #[cfg(feature = "overlay")]
     Entities(EntitiesError),
-    /// Experimental, feature `slicing`: a request for a `SlicedPolicySet` whose principal, action or resource is not
-    /// the UID the set was sliced by (`crate::SliceWith`). The set was not asked. This is a
-    /// caller or configuration error (the request was sent to the wrong set), not a property of
-    /// the request: another set, or the unsliced set, can answer it.
+    /// Experimental, feature `slicing`: a request for a `SlicedPolicySet` whose principal, action or
+    /// resource is not the UID the set was sliced by (`crate::SliceWith`). The set was not run. This
+    /// is a caller or configuration error (the request was sent to the wrong set), not a property of
+    /// the request: another set, or the unsliced set, can authorize it.
     #[cfg(feature = "slicing")]
     InvalidForSlice(crate::slice::SliceVar),
-    /// Experimental, feature `slicing`: a request for a `SlicedPolicySet` built with a `crate::SliceWithHierarchy`,
-    /// whose fixed entity has in the store other ancestors than the ones the set was sliced by.
-    /// The set was not asked. This is a configuration error: the store and the set disagree on the
-    /// hierarchy (`SlicedPolicySet::check_store` finds it before any request).
+    /// Experimental, feature `slicing`: a request for a `SlicedPolicySet` built with a
+    /// `crate::SliceWithHierarchy`, whose fixed entity has other ancestors in the store than the ones
+    /// the set was sliced by. The set was not run. This is a configuration error: the store and the
+    /// set have different hierarchies (`SlicedPolicySet::check_store` detects it before any request).
     #[cfg(feature = "slicing")]
     InvalidHierarchyForSlice(crate::slice::SliceVar),
 }
@@ -541,9 +534,9 @@ fn decide_hinted<K: Kind>(
     )
 }
 
-/// The number of entities from which a store is searched with hints ([`Hinted`]). Below it a
-/// binary search takes four steps or fewer, as many as checking a hint, and the hints slow down
-/// small stores.
+/// The minimum number of entities above which hints ([`Hinted`]) are used for store lookups.
+/// Below it a binary search takes four steps or fewer, as many as checking a hint, and the
+/// hints slow down small stores.
 pub const HINTED_MIN: usize = 48;
 
 /// The expected hits per run (`memo_gate::expected_hits`) from which the lookups of a run on a
@@ -1652,9 +1645,9 @@ impl UncheckedSession<'_, kind::DecisionProgram> {
     }
 }
 
-/// A store of entities checked against a compiled schema, built and checked in
-/// one step by [`Store::from_json`], [`Store::from_protobuf`] or [`Store::new`].
-/// It authorizes against any [`PolicySet`] of the same compiled schema.
+/// A store of entities checked against a compiled schema, built and checked in one step by
+/// [`Store::from_json`], [`Store::from_protobuf`] or [`Store::new`]. It can be used with any
+/// [`PolicySet`] of the same compiled schema.
 #[derive(Clone, Debug)]
 pub struct Store {
     pub(crate) store: UncheckedStore,
@@ -1662,28 +1655,25 @@ pub struct Store {
 }
 
 impl Store {
-    /// Load entities from cedar-policy's JSON entities format and check them
-    /// against `schema`: `UncheckedStore::from_json`, then
-    /// `CompiledSchema::add_actions` and the strict
-    /// `CompiledSchema::check_store`, once. The returned store authorizes
-    /// against any [`PolicySet`] of `schema` ([`Session::is_authorized`]). A store that does
-    /// not conform gives [`SchemaError::Entity`] or [`SchemaError::MissingAction`].
+    /// Loads entities from cedar-policy's JSON entities format and checks them against `schema`.
+    /// The action entities of the schema that are missing from `json` are added first. The returned
+    /// store can be used with any [`PolicySet`] of `schema`. Entities that do not conform give
+    /// [`SchemaError::Entity`] or [`SchemaError::MissingAction`].
     pub fn from_json(schema: &CompiledSchema, json: &str) -> Result<Store, SchemaError> {
         let store = UncheckedStore::from_json(json).map_err(SchemaError::Load)?;
         Self::check(schema, store)
     }
 
-    /// Load entities from cedar-policy's protobuf `Entities` message and check
-    /// them against `schema`: `UncheckedStore::from_protobuf`, then the
-    /// checks of [`Store::from_json`].
+    /// Loads entities from cedar-policy's protobuf `Entities` message and checks them against
+    /// `schema`, as [`Store::from_json`] does.
     pub fn from_protobuf(schema: &CompiledSchema, bytes: &[u8]) -> Result<Store, SchemaError> {
         let store = UncheckedStore::from_protobuf(bytes).map_err(SchemaError::Load)?;
         Self::check(schema, store)
     }
 
-    /// Encode cedar-policy's `Entities` with `Protobuf::encode` and check them against
-    /// `schema`: [`Store::from_protobuf`] on the encoded bytes. The store is equal to the one
-    /// `Store::from_json` loads from the same entities, up to the order of set elements.
+    /// Converts cedar-policy's `Entities` and checks them against `schema`. The entities are encoded
+    /// with `Protobuf::encode` and loaded with [`Store::from_protobuf`]. The store is equal to the one
+    /// [`Store::from_json`] loads from the same entities, up to the order of set elements.
     #[cfg(feature = "cedar")]
     pub fn from_cedar(
         schema: &CompiledSchema,
@@ -1696,9 +1686,8 @@ impl Store {
         Self::check(schema, store)
     }
 
-    /// Build a store from entities and check them against `schema`:
-    /// `UncheckedStore::new`, then the checks of [`Store::from_json`]; a store that does not
-    /// conform gives [`SchemaError::Entity`] or [`SchemaError::MissingAction`].
+    /// Builds a store from `entities` and checks them against `schema`, as [`Store::from_json`]
+    /// does.
     pub fn new(
         schema: &CompiledSchema,
         entities: impl IntoIterator<Item = Entity>,
@@ -1725,20 +1714,20 @@ impl Store {
         })
     }
 
-    /// The ancestors of `uid` in the store: the transitive closure of its parents
-    /// (`UncheckedStore::ancestors`). Empty for a UID the store does not hold.
+    /// Returns the ancestors of `uid` in the store: the transitive closure of its parents. Empty for
+    /// a UID the store does not hold.
     pub fn ancestors(&self, uid: &EntityUid) -> std::collections::BTreeSet<EntityUid> {
         // `UncheckedStore::ancestors` fails only on an index key that is not a UID key, and the
         // store loaders write UID keys (`index_uid`).
         self.store.ancestors(uid).unwrap_or_default()
     }
 
-    /// The number of entities of the store (`UncheckedStore::len`).
+    /// Returns the number of entities in the store.
     pub fn len(&self) -> usize {
         self.store.len()
     }
 
-    /// Whether the store has no entity.
+    /// Returns `true` if the store has no entities.
     pub fn is_empty(&self) -> bool {
         self.store.is_empty()
     }
@@ -1757,18 +1746,23 @@ impl Store {
     }
 }
 
-/// A policy set with the compiled schema of the schema it was compiled for,
-/// the two artifacts `cedarc` writes. It authorizes only requests and stores
-/// the compiled schema accepts: the inputs of the theorems
-/// `KernelProofs.CheckedEndToEnd.end_to_end_checked` and
-/// `end_to_end_checked_decision` (`cedarx/verif`), which have the checks in place
-/// of the hypothesis that the inputs conform to the schema. The constructors
-/// reject a policy set whose schema id ([`Metadata::schema_id`]) is not the
-/// compiled schema's ([`CompiledSchema::schema_id`]), or that has none: the two
-/// artifacts were not compiled from the same schema. The ids are hashes `cedarc`
-/// writes; nothing proves them, and they are not a defense against an artifact
-/// made to collide. [`PolicySet::reload`] loads a new artifact of the
-/// same schema, such as a relinked one, for the same compiled schema.
+/// A compiled policy set, loaded from an artifact written by `cedarc` together with the
+/// compiled schema of the schema it was compiled for. It authorizes requests on checked stores
+/// ([`Store`]) and checks each request against the compiled schema. A `PolicySet` is immutable
+/// and can be shared between threads.
+///
+/// The constructors reject an artifact whose schema id ([`Metadata::schema_id`]) is not the id of
+/// the compiled schema ([`CompiledSchema::schema_id`]), or that has no schema id: the artifact and
+/// the compiled schema were not compiled from the same schema. The ids are hashes written by `cedarc`.
+/// They are not proved, and they do not protect against an artifact made to collide.
+/// [`PolicySet::reload`] loads another artifact of the same schema, such as a relinked one.
+///
+/// With templates, the policies of the set are the static policies, then the links.
+///
+/// The guarantee is stated by `KernelProofs.CheckedEndToEnd.end_to_end_checked` and
+/// `end_to_end_checked_decision` (`cedarx/verif`): on a request and a store that pass the
+/// checks, the response is Cedar's. These theorems have the checks in place of the hypothesis
+/// that the inputs conform to the schema.
 #[derive(Clone, Debug)]
 pub struct PolicySet<K: Kind = kind::FullProgram> {
     set: UncheckedPolicySet<K>,
@@ -1805,11 +1799,11 @@ impl<K: Kind> PolicySet<K> {
         }
     }
 
-    /// Decode the policy artifact and check that it was compiled from the schema
-    /// of `compiled_schema` (equal schema ids). The set keeps a clone of the `Arc`,
-    /// not a copy of the tables, so one compiled schema, loaded once
-    /// (`CompiledSchema::from_bytes(..)?.into_shared()`), is shared by many sets
-    /// and threads.
+    /// Decodes the artifact `bytes`, verifies its programs, and checks that it was compiled for the
+    /// schema of `compiled_schema` (the schema ids are equal). Fails on an artifact of the other
+    /// kind. The set keeps a clone of the `Arc`, not a copy of the tables, so one compiled schema,
+    /// loaded once (`CompiledSchema::from_bytes(..)?.into_shared()`), is shared by many sets and
+    /// threads. The set keeps no reference to `bytes`.
     pub fn from_bytes(
         compiled_schema: &Arc<CompiledSchema>,
         artifact: &[u8],
@@ -1817,8 +1811,16 @@ impl<K: Kind> PolicySet<K> {
         Self::build(UncheckedPolicySet::from_bytes(artifact)?, compiled_schema)
     }
 
-    /// As [`PolicySet::from_bytes`], with the load-time rewrites of
-    /// `UncheckedPolicySet::from_bytes_with` if `options.optimize`.
+    /// Same as [`PolicySet::from_bytes`], then, if `options.optimize`, applies the load-time
+    /// rewrites: fused instructions in the programs and, for a full set with templates, an index of
+    /// the links, with which only the links that can hold on a request are tested. The load is longer
+    /// and each request is shorter. On the benchmarks (`docs/BYTECODE_DESIGN.md` §6.8), the longer
+    /// load is paid back after 8 to 22 requests on `large_context` and the sets with templates, about
+    /// 90 on `hotel_chains`, 230 on `doc_sharing`, and more than 1000 on sets the rewrites barely
+    /// speed up.
+    ///
+    /// The responses are the same as after `from_bytes`: `end_to_end` and `end_to_end_t`
+    /// (`cedarx/verif`) hold for both load paths.
     pub fn from_bytes_with(
         compiled_schema: &Arc<CompiledSchema>,
         artifact: &[u8],
@@ -1830,8 +1832,9 @@ impl<K: Kind> PolicySet<K> {
         )
     }
 
-    /// As [`PolicySet::from_bytes`] on an owned `Vec`, without the copy of the artifact that
-    /// `from_bytes` makes (`UncheckedPolicySet::from_vec`). The set keeps nothing of the bytes.
+    /// Same as [`PolicySet::from_bytes`] on an owned `Vec`. `from_bytes` copies the artifact before
+    /// decoding it and this function does not, so the peak memory of the load is lower by the size of
+    /// the artifact.
     pub fn from_vec(
         compiled_schema: &Arc<CompiledSchema>,
         artifact: Vec<u8>,
@@ -1839,8 +1842,8 @@ impl<K: Kind> PolicySet<K> {
         Self::build(UncheckedPolicySet::from_vec(artifact)?, compiled_schema)
     }
 
-    /// As [`PolicySet::from_vec`], with the load-time rewrites of
-    /// `UncheckedPolicySet::from_bytes_with` if `options.optimize`.
+    /// Same as [`PolicySet::from_vec`], with the load-time rewrites of
+    /// [`PolicySet::from_bytes_with`] if `options.optimize`.
     pub fn from_vec_with(
         compiled_schema: &Arc<CompiledSchema>,
         artifact: Vec<u8>,
@@ -1852,11 +1855,11 @@ impl<K: Kind> PolicySet<K> {
         )
     }
 
-    /// Load another artifact for this set's compiled schema, in place of the policy set:
-    /// typically the artifact `cedarc --relink` wrote from this one (`cedarc::relink`).
-    /// The artifact is checked as by [`PolicySet::from_bytes`]: of the kind `K`,
-    /// with the compiled schema's schema id. The compiled schema is kept, so the stores
-    /// built for it stay valid for the new set. On an error the set is unchanged.
+    /// Replaces the policy set with the one of `artifact`, for the same compiled schema. Typically
+    /// `artifact` was written by `cedarc --relink` from the current artifact. `artifact` is checked as
+    /// by [`PolicySet::from_bytes`]: it must be of the kind `K` and have the id of the compiled
+    /// schema. The stores built for the compiled schema stay valid for the new set. On an error, the
+    /// set is unchanged.
     pub fn reload(&mut self, artifact: &[u8]) -> Result<(), LoadError> {
         let set = UncheckedPolicySet::from_bytes(artifact)?;
         Self::same_schema(&set, &self.compiled_schema)?;
@@ -1864,8 +1867,8 @@ impl<K: Kind> PolicySet<K> {
         Ok(())
     }
 
-    /// As [`PolicySet::reload`], with the load-time rewrites of
-    /// `UncheckedPolicySet::from_bytes_with` if `options.optimize`.
+    /// Same as [`PolicySet::reload`], with the load-time rewrites of
+    /// [`PolicySet::from_bytes_with`] if `options.optimize`.
     pub fn reload_with(&mut self, artifact: &[u8], options: &LoadOptions) -> Result<(), LoadError> {
         let set = UncheckedPolicySet::from_bytes_with(artifact, options)?;
         Self::same_schema(&set, &self.compiled_schema)?;
@@ -1873,49 +1876,48 @@ impl<K: Kind> PolicySet<K> {
         Ok(())
     }
 
-    /// The compiled schema.
+    /// Returns the compiled schema.
     pub fn compiled_schema(&self) -> &Arc<CompiledSchema> {
         &self.compiled_schema
     }
 
-    /// The metadata of the artifact.
+    /// Returns the metadata of the artifact.
     pub fn metadata(&self) -> &Metadata {
         self.set.metadata()
     }
 
-    /// The id and effect of every policy of the set, indexed as in
+    /// Returns the id and effect of each policy of the set, indexed as in
     /// [`Response::determining`]: the static policies, then the links.
     pub fn policies(&self) -> &[PolicyInfo] {
         self.set.policies()
     }
 
-    /// The number of policies of the set: the static policies, then the links.
+    /// Returns the number of policies of the set (the static policies and the links).
     pub fn len(&self) -> usize {
         self.set.policies().len()
     }
 
-    /// Whether the set has no policy.
+    /// Returns `true` if the set has no policies.
     pub fn is_empty(&self) -> bool {
         self.set.policies().is_empty()
     }
 
-    /// The id and effect of the policy of index `i`, the index in
-    /// [`Response::determining`] and [`Response::erroring`]: the static policies,
-    /// then the links. `None` if `i` is not below [`PolicySet::len`]. The index is a position in
-    /// the artifact's header. A `SlicedPolicySet` has its own index space (`SlicedPolicySet::policy`
-    /// takes a position in the sliced set; `SlicedPolicySet::policy_original` and `original_index`
-    /// give the artifact's).
+    /// Returns the id and effect of the policy of index `i`, the index used in
+    /// [`Response::determining`] and [`Response::erroring`]: the static policies, then the links.
+    /// `None` if `i` is not below [`PolicySet::len`]. The index is a position in the artifact's
+    /// header. A `SlicedPolicySet` has its own indices (`SlicedPolicySet::policy` takes a position in
+    /// the sliced set; `SlicedPolicySet::policy_original` and `original_index` give the artifact's).
     pub fn get(&self, i: u32) -> Option<&PolicyInfo> {
         self.set.policies().get(i as usize)
     }
 
-    /// The templates of the set, empty for a set without templates.
+    /// Returns the templates of the set; empty for a set without templates.
     pub fn templates(&self) -> &[TemplateInfo] {
         self.set.templates()
     }
 
-    /// The links of the set, in the order of their policy indices, which are
-    /// the last ones.
+    /// Returns the links of the set, in the order of their policy indices (the last indices of the
+    /// set).
     pub fn links(&self) -> &[LinkInfo] {
         self.set.links()
     }
@@ -1972,8 +1974,8 @@ impl<K: Kind> PolicySet<K> {
 }
 
 impl PolicySet<kind::FullProgram> {
-    /// Cedar's response on one request: `Session::is_authorized` on a new session. A caller with
-    /// several requests keeps a [`Session`], which reuses its buffers.
+    /// Authorizes `req` on `store` and returns Cedar's response. This creates a new [`Session`]: a
+    /// caller with several requests should keep a `Session`, which reuses its buffers.
     pub fn is_authorized(&self, store: &Store, req: &Request) -> Result<Response, AuthzError> {
         Session::new(self, store).is_authorized(req)
     }
@@ -2052,8 +2054,8 @@ impl PolicySet<kind::FullProgram> {
 }
 
 impl PolicySet<kind::DecisionProgram> {
-    /// Cedar's decision on one request: `Session::decide` on a new session. A caller with
-    /// several requests keeps a [`Session`], which reuses its buffers.
+    /// Authorizes `req` on `store` and returns Cedar's decision. This creates a new [`Session`]: a
+    /// caller with several requests should keep a `Session`, which reuses its buffers.
     pub fn decide(&self, store: &Store, req: &Request) -> Result<Decision, AuthzError> {
         Session::new(self, store).decide(req)
     }
@@ -2170,9 +2172,25 @@ impl PolicySet<kind::DecisionProgram> {
     }
 }
 
-/// A `UncheckedSession` that checks each request: a [`PolicySet`] and a
-/// [`Store`] with a `Vm` and a `PackedRequest` whose buffers are
-/// reused. One per worker thread.
+/// A session for authorizing requests on one [`PolicySet`] and one [`Store`]. Each request is
+/// checked against the compiled schema. The session holds a VM and the buffers of the packed
+/// request, which are reused from one request to the next; a server keeps one session per worker
+/// thread.
+///
+/// A session on a full program has [`Session::is_authorized`], and a session on a decision
+/// program has [`Session::decide`]. Calling the method of the other kind does not compile:
+///
+/// ```compile_fail,E0599
+/// fn f(session: &mut cedarx::Session<cedarx::kind::DecisionProgram>, req: &cedarx::Request) {
+///     let _ = session.is_authorized(req);
+/// }
+/// ```
+///
+/// ```compile_fail,E0599
+/// fn f(session: &mut cedarx::Session<cedarx::kind::FullProgram>, req: &cedarx::Request) {
+///     let _ = session.decide(req);
+/// }
+/// ```
 pub struct Session<'a, K: Kind = kind::FullProgram> {
     policies: &'a PolicySet<K>,
     store: &'a Store,
@@ -2181,7 +2199,8 @@ pub struct Session<'a, K: Kind = kind::FullProgram> {
 }
 
 impl<'a> Session<'a, kind::FullProgram> {
-    /// `response.determining_ids` on the set of this session, which produced `response`.
+    /// Returns the ids of the determining policies of `response`, which this session produced
+    /// ([`Response::determining_ids`]).
     pub fn determining_ids<'r>(&self, response: &'r Response) -> impl Iterator<Item = &'r str>
     where
         'a: 'r,
@@ -2189,7 +2208,8 @@ impl<'a> Session<'a, kind::FullProgram> {
         response.determining_ids(self.policies)
     }
 
-    /// `response.erroring_ids` on the set of this session, which produced `response`.
+    /// Returns the ids of the erroring policies of `response`, which this session produced
+    /// ([`Response::erroring_ids`]).
     pub fn erroring_ids<'r>(
         &self,
         response: &'r Response,
@@ -2202,7 +2222,7 @@ impl<'a> Session<'a, kind::FullProgram> {
 }
 
 impl<'a, K: Kind> Session<'a, K> {
-    /// A session on a checked set and a store it checked.
+    /// Creates a session on the policy set `policies` and the store `store`.
     pub fn new(policies: &'a PolicySet<K>, store: &'a Store) -> Self {
         Session {
             policies,
@@ -2212,25 +2232,28 @@ impl<'a, K: Kind> Session<'a, K> {
         }
     }
 
-    /// Use another store, keeping the buffers.
+    /// Replaces the store of the session, keeping the buffers.
     pub fn set_store(&mut self, store: &'a Store) {
         self.store = store;
     }
 }
 
 impl Session<'_, kind::FullProgram> {
-    /// Pack the request, check it against the compiled schema, then run the full program. On a
-    /// request the compiled schema accepts and a store loaded for the same schema, the response
-    /// is Cedar's (`end_to_end_checked` in `GUARANTEES.md`), or the call returns an `AuthzError`.
+    /// Checks `req` against the compiled schema, runs the full program on it and the store, and
+    /// returns Cedar's response.
+    ///
+    /// The guarantee is `end_to_end_checked` (`GUARANTEES.md`): on a request accepted by the compiled
+    /// schema and a store loaded for the same schema, the response is Cedar's, or the call returns an
+    /// `AuthzError`.
     pub fn is_authorized(&mut self, req: &Request) -> Result<Response, AuthzError> {
         let (policies, store) = (self.policies, self.store);
         let preq = &*pack_slot(&mut self.req, req)?;
         policies.checked_is_authorized(&mut self.vm, store, preq)
     }
 
-    /// [`Session::is_authorized`] writing the response into `out`
-    /// (`PolicySet::is_authorized_into`): no allocation once `out` has
-    /// held a response as large.
+    /// Same as [`Session::is_authorized`], but writes the response into `out`. The vectors of `out`
+    /// keep their capacity, so a request allocates nothing once `out` has held a response as large.
+    /// On an error, `out` is unspecified (but valid).
     pub fn is_authorized_into(
         &mut self,
         req: &Request,
@@ -2241,24 +2264,24 @@ impl Session<'_, kind::FullProgram> {
         policies.checked_is_authorized_into(&mut self.vm, store, preq, out)
     }
 
-    /// Load the protobuf `Request` message `bytes` (`cedar_policy::Request` encoded with
-    /// `Protobuf::encode`), check the request against the compiled schema, then run the full
-    /// program, as [`Session::is_authorized`] does. The request is the one
-    /// `Cedarx.Proto.request` decodes from the bytes (`ProtoRequest.load_request_correct`), and
-    /// the response is Cedar's on it (`end_to_end_checked_preq`, `end_to_end_proto_checked_preq`
-    /// in `GUARANTEES.md`), or the call returns an `AuthzError`; `AuthzError::Protobuf` if the
-    /// kernel's loader refuses the bytes. A request message that does not have its principal,
-    /// action and resource, repeats a field or a context key, or has an expression that is not
-    /// a value is refused. The overlay variants (`*_with_entities`) have no protobuf form.
+    /// Loads the protobuf `Request` message `bytes` (a `cedar_policy::Request` encoded with
+    /// `Protobuf::encode`), then authorizes it as [`Session::is_authorized`] does. A message that does
+    /// not have a principal, an action and a resource, that repeats a field or a context key, or that
+    /// has an expression that is not a value is rejected with `AuthzError::Protobuf`. The overlay
+    /// variants (`*_with_entities`) have no protobuf form.
+    ///
+    /// The guarantee is `end_to_end_checked_preq` and `end_to_end_proto_checked_preq`
+    /// (`GUARANTEES.md`): the request is the one `Cedarx.Proto.request` decodes from the bytes
+    /// (`ProtoRequest.load_request_correct`), and the response is Cedar's on it, or the call returns
+    /// an `AuthzError`.
     pub fn is_authorized_protobuf(&mut self, bytes: &[u8]) -> Result<Response, AuthzError> {
         let (policies, store) = (self.policies, self.store);
         let preq = &*pack_slot_protobuf(&mut self.req, bytes)?;
         policies.checked_is_authorized(&mut self.vm, store, preq)
     }
 
-    /// [`Session::is_authorized_protobuf`] writing the response into `out`
-    /// (`PolicySet::is_authorized_into`): no allocation once `out` has held a response as
-    /// large.
+    /// Same as [`Session::is_authorized_protobuf`], but writes the response into `out`, as
+    /// [`Session::is_authorized_into`] does.
     pub fn is_authorized_protobuf_into(
         &mut self,
         bytes: &[u8],
@@ -2271,8 +2294,20 @@ impl Session<'_, kind::FullProgram> {
 
     /// Experimental: the overlay API (`*_with_entities`) may change.
     ///
-    /// Pack the request, then `PolicySet::is_authorized_with_entities`: the request is
-    /// authorized as if `added` were entities of the store, for this call only.
+    /// Authorizes `req` as [`Session::is_authorized`] does, with the entities `added` on top of the
+    /// store for this call only. The added entities are checked against the compiled schema; one that
+    /// does not conform gives `AuthzError::Invalid(SchemaError::Entity(uid))`. The store's entities
+    /// are not checked again.
+    ///
+    /// The call fails with `AuthzError::Entities` on more than 16 added entities, a UID given twice or
+    /// the UID of an entity of the store, more than 16 parents or 64 ancestors for one entity, parents
+    /// given to a UID the store names only as an ancestor, an added entity with an added entity (or
+    /// itself) among its parents, and a set with templates. An empty `added` is
+    /// [`Session::is_authorized`].
+    ///
+    /// The guarantee is `end_to_end_overlay_checked` (`cedarx/verif`): except where the call fails as
+    /// above, the response is that of `Session::is_authorized` on a store checked from the store's
+    /// entities and `added` (`docs/ENTITY_OVERLAY_DESIGN.md`).
     #[cfg(feature = "overlay")]
     pub fn is_authorized_with_entities(
         &mut self,
@@ -2286,8 +2321,8 @@ impl Session<'_, kind::FullProgram> {
 
     /// Experimental: the overlay API (`*_with_entities`) may change.
     ///
-    /// [`Session::is_authorized_with_entities`] writing the response into `out`
-    /// (`PolicySet::is_authorized_with_entities_into`).
+    /// Same as [`Session::is_authorized_with_entities`], but writes the response into `out`, as
+    /// [`Session::is_authorized_into`] does.
     #[cfg(feature = "overlay")]
     pub fn is_authorized_with_entities_into(
         &mut self,
@@ -2302,20 +2337,23 @@ impl Session<'_, kind::FullProgram> {
 }
 
 impl Session<'_, kind::DecisionProgram> {
-    /// Pack the request, check it against the compiled schema, then run the decision program. On
-    /// a request the compiled schema accepts and a store loaded for the same schema, the decision
-    /// is Cedar's or the call returns an `AuthzError` (`end_to_end_checked_decision` in
-    /// `GUARANTEES.md`; the VM fails only with `OutOfMemory`).
+    /// Checks `req` against the compiled schema, runs the decision program on it and the store, and
+    /// returns Cedar's decision.
+    ///
+    /// The guarantee is `end_to_end_checked_decision` (`GUARANTEES.md`): on a request accepted by
+    /// the compiled schema and a store loaded for the same schema, the decision is Cedar's, or the
+    /// call returns an `AuthzError`, and the VM fails only with `OutOfMemory`.
     pub fn decide(&mut self, req: &Request) -> Result<Decision, AuthzError> {
         let (policies, store) = (self.policies, self.store);
         let preq = &*pack_slot(&mut self.req, req)?;
         policies.checked_decide(&mut self.vm, store, preq)
     }
 
-    /// Load the protobuf `Request` message `bytes`, check the request against the compiled
-    /// schema, then run the decision program, as [`Session::decide`] does
-    /// (`end_to_end_checked_decision_preq`, `end_to_end_proto_checked_decision_preq` in
-    /// `GUARANTEES.md`; `AuthzError::Protobuf` if the loader refuses the bytes).
+    /// Loads the protobuf `Request` message `bytes`, then decides it as [`Session::decide`] does. The
+    /// messages rejected with `AuthzError::Protobuf` are those of [`Session::is_authorized_protobuf`].
+    ///
+    /// The guarantee is `end_to_end_checked_decision_preq` and
+    /// `end_to_end_proto_checked_decision_preq` (`GUARANTEES.md`).
     pub fn decide_protobuf(&mut self, bytes: &[u8]) -> Result<Decision, AuthzError> {
         let (policies, store) = (self.policies, self.store);
         let preq = &*pack_slot_protobuf(&mut self.req, bytes)?;
@@ -2324,7 +2362,9 @@ impl Session<'_, kind::DecisionProgram> {
 
     /// Experimental: the overlay API (`*_with_entities`) may change.
     ///
-    /// Pack the request, then `PolicySet::decide_with_entities`.
+    /// Decides `req` as [`Session::decide`] does, with the entities `added` on top of the store for
+    /// this call only. The checks of the added entities, the failures and the guarantee are those of
+    /// [`Session::is_authorized_with_entities`].
     #[cfg(feature = "overlay")]
     pub fn decide_with_entities(
         &mut self,

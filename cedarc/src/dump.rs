@@ -421,7 +421,7 @@ fn mexpr(o: &mut String, m: &MTypedExpr) {
     o.push(')');
 }
 
-/// The `--typing` output of `cedarc-dump` for a result of `type_policies`.
+/// Formats a result of `type_policies` as `cedarc-dump --typing` prints it.
 pub fn typing(r: &Result<Vec<MTypedExpr>, Err>) -> String {
     match r {
         Err(_) => "error\n".to_string(),
@@ -495,8 +495,8 @@ fn code(o: &mut String, c: &Code) {
     o.push(')');
 }
 
-/// The `--ir` output of `cedarc-dump` for the code `c` with `nres` result slots, of the
-/// policies with the ids and effects `ps`.
+/// Formats the IR `c`, with `nres` result slots and the ids and effects `ps` of the policies, as
+/// `cedarc-dump --ir` prints it.
 pub fn ir(nres: usize, ps: &[(Vec<u8>, Effect)], c: &Code) -> String {
     let mut o = format!("ok\nnres {nres}\npolicies ");
     list(&mut o, ps, |o, (id, e)| {

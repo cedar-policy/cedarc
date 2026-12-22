@@ -157,7 +157,7 @@ fn ip(s: &Segs, c: Cell) -> String {
     }
 }
 
-/// The name of an error status (2 to 7).
+/// Returns the name of an error status (2 to 7).
 pub fn status_name(s: u64) -> String {
     match u8::try_from(s).ok().and_then(status_error) {
         Some(e) => format!("{e:?}"),
@@ -193,10 +193,9 @@ impl<I> Pretty<'_, I> {
         self.terms.nodes.get(x as usize)
     }
 
-    /// Name the subterms of `roots` that occur more than once and whose text
-    /// is longer than `min` characters, so that they are printed once, as
-    /// `$n = …`, and referred to as `$n`. Returns the names and the terms, in
-    /// the order in which they are defined (a definition only refers to
+    /// Names the subterms of `roots` that occur more than once and whose text is longer than `min`
+    /// characters, so that they are printed once, as `$n = …`, and referred to as `$n`. Returns the
+    /// names and the terms, in the order in which they are defined (a definition only refers to
     /// earlier names).
     pub fn share(&mut self, roots: &[u32], min: usize) -> Vec<(usize, u32)> {
         let mut count: HashMap<u32, usize> = HashMap::new();
@@ -235,7 +234,7 @@ impl<I> Pretty<'_, I> {
         out
     }
 
-    /// The definition of a shared term, `$n = …`.
+    /// Formats the definition of a shared term, `$n = …`.
     pub fn definition(&self, k: usize, x: u32) -> String {
         format!("${k} = {}", self.at_node(x, P_ITE))
     }
@@ -247,7 +246,7 @@ impl<I> Pretty<'_, I> {
         }
     }
 
-    /// A cell as a Cedar value.
+    /// Formats a cell as a Cedar value.
     pub fn cell(&self, c: Cell) -> String {
         let s = &self.segs;
         match c.tag {
@@ -398,12 +397,12 @@ impl<I> Pretty<'_, I> {
         }
     }
 
-    /// A term as text.
+    /// Formats a term as text.
     pub fn term(&self, x: u32) -> String {
         self.at(x, P_ITE)
     }
 
-    /// A guard as text.
+    /// Formats a guard as text.
     pub fn guard(&self, x: u32) -> String {
         if x == TRUE {
             "true".to_string()
@@ -412,9 +411,9 @@ impl<I> Pretty<'_, I> {
         }
     }
 
-    /// A result slot as text. For the decision program, 1 is `ALLOW` and 0
-    /// `DENY`; for the full program, 0 and 1 are `false` and `true`, and 2
-    /// to 7 the errors. An `ite` of slot values is `if c then a else b`.
+    /// Formats a result slot as text. For the decision program, 1 is `ALLOW` and 0 `DENY`; for the
+    /// full program, 0 and 1 are `false` and `true`, and 2 to 7 the errors. An `ite` of slot values
+    /// is `if c then a else b`.
     pub fn slot(&self, x: u32, decision: bool) -> String {
         match self.node(x) {
             Some(Node::Lit(c)) if c.tag == TAG_INT => match (decision, c.pay) {

@@ -7,7 +7,7 @@ dropped, a hypothesis added, a definition in its statement redefined) and the bu
 meaning of each guarantee, so that a change of meaning fails CI, and a pull request that leaves every
 fingerprint alone can be accepted on the proofs, the differential tests and the benchmark numbers.
 
-## What is here
+## Contents
 
 | file | content | checked by CI |
 |---|---|---|
@@ -18,7 +18,7 @@ fingerprint alone can be accepted on the proofs, the differential tests and the 
 | `trusted.lock` | constructs of the kernels that the proofs do not cover (`not(verus_keep_ghost)` items, `external_body`, `assume_specification`, `unsafe`), and the hash of the hand-written models of Rust library functions (`FunsExternal.lean`, `TypesExternal.lean`) | yes |
 | `review-paths.txt` | the files whose change needs no human review | read by the review gate |
 
-## How the fingerprint is computed
+## Computation of the fingerprint
 
 `spec/Tools/GuaranteeLock.lean` (`guarantee-lock`) loads the compiled modules of a package and, for
 each theorem of the manifest, collects the constants that its statement reaches: the types of its
@@ -32,7 +32,7 @@ Three rules decide what is hashed:
 - **The implementation is hashed by its type.** A function defined in a module listed under
   `impl-modules` of the manifest (the extracted Rust kernels, `CedarcSpec.Exec`,
   `CedarcSpec.OptPasses`, `CedarxSpec.Exec`, `CedarzSpec.Exec`) is recorded with its type only. A
-  theorem says what such a function computes, so rewriting an optimization pass or a kernel function
+  theorem states what such a function computes, so rewriting an optimization pass or a kernel function
   leaves the fingerprint alone as long as the theorem still holds. The functions that a statement
   names are listed as `impl` in the lock, so a reviewer sees which ones the guarantee is about. A
   definition that is not a function (a limit, a table) and every type are hashed in full: lowering a
@@ -78,7 +78,7 @@ theorem (a decoder, a check) is covered by the completeness theorems for it, suc
 **A new Lean module or package.** Add its first name component to `repo-roots`, and a
 `package KEY import MODULES` line (`import-all ROOT` imports every compiled module under `ROOT`).
 
-## When CI says the guarantees changed
+## Reports of changed guarantees
 
 `scripts/guarantee_lock.sh --check` prints which guarantees changed and the constants behind them:
 
@@ -159,7 +159,7 @@ Settings, Rules, Rulesets:
    computed on the pull request's head, and a base that moved can change both.
 5. Settings, Actions, General: workflow permissions "Read repository contents".
 
-### What a bypassed pull request can still change
+### Changes still possible in a bypassed pull request
 
 The theorems bound what a covered change can do. These are the changes that no theorem excludes:
 

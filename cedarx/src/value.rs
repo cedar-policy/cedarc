@@ -27,10 +27,11 @@ use cedarx_kernel::PValue;
 
 use crate::arena::{MAX_DEPTH, PackError};
 
-/// An entity type name, held as the string the compiler uses for it
-/// (`encName` in `spec/CedarxSpec/Exec/Arena.lean`): each path component and the basename with
-/// every `:` doubled, joined by `:/`. For a type without a namespace this is the
-/// basename itself.
+/// The name of an entity type. It is stored as an encoded string: each path component and the
+/// basename, with every `:` doubled, joined by `:/`. For a type without a namespace, this is the
+/// basename itself. `Display` prints the name in Cedar syntax.
+///
+/// In the Lean spec, the encoding is `encName` (`spec/CedarxSpec/Exec/Arena.lean`).
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EntityTypeName(String);
 
@@ -45,7 +46,7 @@ fn esc(out: &mut String, s: &str) {
 }
 
 impl EntityTypeName {
-    /// The type `path₁::…::pathₙ::basename`.
+    /// Builds the type name `path₁::…::pathₙ::basename`.
     pub fn from_components<'a>(path: impl IntoIterator<Item = &'a str>, basename: &str) -> Self {
         let mut out = String::new();
         for p in path {
@@ -56,8 +57,8 @@ impl EntityTypeName {
         EntityTypeName(out)
     }
 
-    /// Parse Cedar syntax `A::B::C` (path `A`, `B`, basename `C`). Components are
-    /// not checked to be Cedar identifiers.
+    /// Parses a type name in Cedar syntax, `A::B::C` (path `A`, `B`, basename `C`). The components
+    /// are not checked to be Cedar identifiers.
     pub fn parse(s: &str) -> Self {
         let parts: Vec<&str> = s.split("::").collect();
         // `split` yields at least one part.
@@ -72,7 +73,7 @@ impl EntityTypeName {
         EntityTypeName(s)
     }
 
-    /// The encoded string (see the type documentation).
+    /// Returns the encoded string (see the type documentation).
     pub fn encoded(&self) -> &str {
         &self.0
     }
@@ -109,11 +110,14 @@ impl fmt::Debug for EntityTypeName {
 /// An entity UID.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub struct EntityUid {
+    /// The entity type.
     pub ty: EntityTypeName,
+    /// The entity id.
     pub eid: String,
 }
 
 impl EntityUid {
+    /// Builds the UID of type `ty` and id `eid`.
     pub fn new(ty: EntityTypeName, eid: impl Into<String>) -> Self {
         EntityUid {
             ty,
@@ -121,7 +125,8 @@ impl EntityUid {
         }
     }
 
-    /// `EntityUid::parse_type("A::User", "alice")`.
+    /// Builds the UID of type `ty`, in Cedar syntax ([`EntityTypeName::parse`]), and id `eid`. For
+    /// example, `EntityUid::parse_type("A::User", "alice")`.
     pub fn parse_type(ty: &str, eid: impl Into<String>) -> Self {
         Self::new(EntityTypeName::parse(ty), eid)
     }
@@ -145,7 +150,8 @@ pub struct IpNet {
 }
 
 impl IpNet {
-    /// An IPv4 network; `None` if `prefix > 32`.
+    /// Builds an IPv4 network from the address `addr` and the prefix length `prefix`; `None` if
+    /// `prefix > 32`.
     pub fn v4(addr: u32, prefix: u8) -> Option<Self> {
         (prefix <= 32).then_some(IpNet {
             v6: false,
@@ -154,7 +160,8 @@ impl IpNet {
         })
     }
 
-    /// An IPv6 network; `None` if `prefix > 128`.
+    /// Builds an IPv6 network from the address `addr` and the prefix length `prefix`; `None` if
+    /// `prefix > 128`.
     pub fn v6(addr: u128, prefix: u8) -> Option<Self> {
         (prefix <= 128).then_some(IpNet {
             v6: true,
@@ -175,8 +182,8 @@ impl IpNet {
         self.addr
     }
 
-    /// Parse `a.b.c.d[/p]` or an IPv6 address `x:…[/p]` with the verified parser of
-    /// `cedar-common-kernel`, which is cedar-policy's `ip`.
+    /// Parses an IPv4 address `a.b.c.d[/p]` or an IPv6 address `x:…[/p]`, as cedar-policy's `ip`
+    /// does. The parser, from `cedar-common-kernel`, is proved equal to Cedar's (`ext_agree`).
     pub fn parse(s: &str) -> Result<Self, ExtensionParseError> {
         let err = || ExtensionParseError::new("ipaddr", s);
         let n = cedar_common_kernel::ext::ipaddr::ip(s.as_bytes(), 0, s.len()).ok_or_else(err)?;
@@ -190,12 +197,12 @@ impl IpNet {
     }
 }
 
-/// A string that the parser of a Cedar extension type rejects.
+/// The error of parsing a string as a value of a Cedar extension type.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExtensionParseError {
     /// The extension type: `decimal`, `datetime`, `duration` or `ipaddr`.
     pub extension: &'static str,
-    /// The string.
+    /// The rejected string.
     pub input: String,
 }
 
@@ -216,52 +223,61 @@ impl fmt::Display for ExtensionParseError {
 
 impl std::error::Error for ExtensionParseError {}
 
-/// A Cedar value. Decimals are the `i64` count of 1/10000; datetimes are
-/// milliseconds since the Unix epoch; durations are milliseconds. [`Value::decimal`],
-/// [`Value::datetime`], [`Value::duration`] and [`Value::ip`] build them from Cedar's strings
-/// with the verified parsers; the `From` impls build the other kinds.
+/// A Cedar value. Decimals are the `i64` count of 1/10000, datetimes are milliseconds since the
+/// Unix epoch, and durations are milliseconds. [`Value::decimal`], [`Value::datetime`],
+/// [`Value::duration`] and [`Value::ip`] build them from Cedar's strings; the `From` impls build
+/// the other kinds.
 #[derive(Clone, PartialEq, Debug)]
 #[non_exhaustive]
 pub enum Value {
+    /// A boolean.
     Bool(bool),
+    /// A 64-bit integer.
     Long(i64),
+    /// A string.
     String(String),
+    /// An entity UID.
     EntityUid(EntityUid),
-    /// Duplicates are removed when the set is packed.
+    /// A set. Duplicates are removed when the set is packed.
     Set(Vec<Value>),
+    /// A record, as a map from attribute names to values.
     Record(BTreeMap<String, Value>),
+    /// A decimal, as a count of 1/10000.
     Decimal(i64),
+    /// A datetime, in milliseconds since the Unix epoch.
     Datetime(i64),
+    /// A duration, in milliseconds.
     Duration(i64),
+    /// An IP address with a prefix length.
     Ip(IpNet),
 }
 
 impl Value {
-    /// The decimal of `s`, by the verified parser of `cedar-common-kernel`, which is
-    /// cedar-policy's `decimal`.
+    /// Parses `s` as a Cedar decimal, as cedar-policy's `decimal` does. The parser, from
+    /// `cedar-common-kernel`, is proved equal to Cedar's (`ext_agree`).
     pub fn decimal(s: &str) -> Result<Value, ExtensionParseError> {
         cedar_common_kernel::ext::decimal::parse(s.as_bytes(), 0, s.len())
             .map(Value::Decimal)
             .ok_or_else(|| ExtensionParseError::new("decimal", s))
     }
 
-    /// The datetime of `s`, by the verified parser of `cedar-common-kernel`, which is
-    /// cedar-policy's `datetime`.
+    /// Parses `s` as a Cedar datetime, as cedar-policy's `datetime` does. The parser, from
+    /// `cedar-common-kernel`, is proved equal to Cedar's (`ext_agree`).
     pub fn datetime(s: &str) -> Result<Value, ExtensionParseError> {
         cedar_common_kernel::ext::datetime::parse(s.as_bytes(), 0, s.len())
             .map(Value::Datetime)
             .ok_or_else(|| ExtensionParseError::new("datetime", s))
     }
 
-    /// The duration of `s`, by the verified parser of `cedar-common-kernel`, which is
-    /// cedar-policy's `duration`.
+    /// Parses `s` as a Cedar duration, as cedar-policy's `duration` does. The parser, from
+    /// `cedar-common-kernel`, is proved equal to Cedar's (`ext_agree`).
     pub fn duration(s: &str) -> Result<Value, ExtensionParseError> {
         cedar_common_kernel::ext::datetime::duration_parse(s.as_bytes(), 0, s.len())
             .map(Value::Duration)
             .ok_or_else(|| ExtensionParseError::new("duration", s))
     }
 
-    /// The IP address of `s` ([`IpNet::parse`]).
+    /// Parses `s` as a Cedar IP address ([`IpNet::parse`]).
     pub fn ip(s: &str) -> Result<Value, ExtensionParseError> {
         IpNet::parse(s).map(Value::Ip)
     }
@@ -315,17 +331,21 @@ impl From<BTreeMap<String, Value>> for Value {
     }
 }
 
-/// One entity of the store.
+/// An entity: its UID, attributes, direct parents and tags.
 #[derive(Clone, Debug)]
 pub struct Entity {
+    /// The UID of the entity.
     pub uid: EntityUid,
+    /// The attributes.
     pub attrs: BTreeMap<String, Value>,
     /// Direct parents. The store computes the transitive closure.
     pub parents: Vec<EntityUid>,
+    /// The tags.
     pub tags: BTreeMap<String, Value>,
 }
 
 impl Entity {
+    /// Creates the entity `uid` with no attributes, parents or tags.
     pub fn new(uid: EntityUid) -> Self {
         Entity {
             uid,
@@ -335,16 +355,19 @@ impl Entity {
         }
     }
 
+    /// Returns the entity with the attribute `k` set to `v`.
     pub fn attr(mut self, k: impl Into<String>, v: impl Into<Value>) -> Self {
         self.attrs.insert(k.into(), v.into());
         self
     }
 
+    /// Returns the entity with `p` added to its direct parents.
     pub fn parent(mut self, p: EntityUid) -> Self {
         self.parents.push(p);
         self
     }
 
+    /// Returns the entity with the tag `k` set to `v`.
     pub fn tag(mut self, k: impl Into<String>, v: impl Into<Value>) -> Self {
         self.tags.insert(k.into(), v.into());
         self
@@ -354,14 +377,18 @@ impl Entity {
 /// A Cedar request.
 #[derive(Clone, Debug)]
 pub struct Request {
+    /// The principal.
     pub principal: EntityUid,
+    /// The action.
     pub action: EntityUid,
+    /// The resource.
     pub resource: EntityUid,
+    /// The context: a record, as a map from attribute names to values.
     pub context: BTreeMap<String, Value>,
 }
 
 impl Request {
-    /// The request with an empty context.
+    /// Creates a request with an empty context.
     pub fn new(principal: EntityUid, action: EntityUid, resource: EntityUid) -> Self {
         Request {
             principal,
@@ -371,7 +398,7 @@ impl Request {
         }
     }
 
-    /// The request with the context attribute `k` set to `v`.
+    /// Returns the request with the context attribute `k` set to `v`.
     pub fn context(mut self, k: impl Into<String>, v: impl Into<Value>) -> Self {
         self.context.insert(k.into(), v.into());
         self

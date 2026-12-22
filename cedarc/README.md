@@ -1,10 +1,13 @@
 # cedarc
 
 `cedarc` compiles a Cedar policy set and its schema to an artifact (`.cepa`) that `cedarx` and
-`cedarz` run, and a schema to a compiled schema (`.cesc`). It is a command-line tool and a Rust
-library. `kernel/` holds the compiler passes (the kernel `cedarc-kernel`), which `verif/` proves against the Lean
-specification; the rest of the crate reads the input and writes the output
-(`../GUARANTEES.md` says what is proved).
+`cedarz` run, and a schema to a compiled schema (`.cesc`). In this documentation, an *artifact* is
+always a compiled policy set; the `.cesc` is the compiled schema, never an artifact.
+
+`cedarc` is a command-line tool and a Rust library. The compiler passes are in the kernel crate
+`cedarc-kernel` (`kernel/`), which is proved against the Lean specification in `verif/`. The rest of
+the crate reads the input, hashes it and writes the output. The guarantees and their gaps are listed
+in `../GUARANTEES.md`.
 
 Build: `cargo build --release`, which gives `target/release/cedarc`.
 
@@ -55,14 +58,17 @@ cedarc schema --schema <file> [--schema-format cedar|json|pb] <output.cesc>
   `.cesc`. The `.cesc` is assumed to come from `cedarc --schema`, that is, to hold the tables of a
   well-formed schema (`FromCompileSchema`, `../spec/CedarcSpec/Exec/Provenance.lean`). `cedarc` does
   not check it: the typing pass uses the tables to omit run-time checks, so other tables can change
-  decisions. The one check made is that the id in the header is the SHA-256 of the tables, which
-  catches a corrupted file and nothing more. Checking where a `.cesc` comes from, for example with a
-  signature, is up to whoever runs `cedarc` or `cedarx`. `--trusted-cesc` excludes `--schema` and
+  decisions. The one check made is that the id in the header is the SHA-256 of the tables. Checking
+  where a `.cesc` comes from and that it is not corrupted, for example with a signature, is up to
+  whoever runs `cedarc` or `cedarx`. `--trusted-cesc` excludes `--schema` and
   `--schema-format`. The forms with `--schema <file>` do not rely on this assumption.
 
-Before an artifact is written, `cedarc::check_limits` decodes it with the kernel's decoder and
-applies the checks of `cedarx`'s loader (UTF-8 of the strings, the kind). A failure is reported as
-`the artifact exceeds the limits`, as the Lean tool reports it.
+Before an artifact is written, `cedarc::check_limits` decodes it with the decoder of the `cedarx`
+kernel. The check rejects an artifact whose programs exceed the limits of the format
+(`../docs/BYTECODE_DESIGN.md` §4.5) or do not verify, whose program is not of the requested kind,
+or whose strings are not UTF-8. The compiler can write such an artifact, since its encoder fails only
+on what the format cannot express. A failure is reported as `the artifact exceeds the limits`, as in
+the Lean tool.
 
 ## Library
 
@@ -74,16 +80,18 @@ let artifact: Vec<u8> = cedarc::compile(&policies, &schema, cedarc::Kind::Decisi
 let cesc: Vec<u8> = cedarc::compile_schema_from(&schema)?;
 ```
 
-- `compile(&PolicySet, &Schema, Kind, [u8; 32])` gives the artifact of the policy set, with no payload. The
-  caller provides the 32-byte hash of its input, which the artifact has as input hash. For the bytes of
-  `cedarc compile --policies <p.pb> --schema <s>`, pass `cedarc::input_hash(&contents_of_p_pb, None)`, a `Vec<u8>` of 32 bytes, converted with `try_into()`.
-- `compile_schema_from(&Schema)` gives the bytes of `cedarc schema`.
+- `compile(&PolicySet, &Schema, Kind, [u8; 32])` returns the artifact of the policy set, with no
+  payload. The caller provides a 32-byte hash of its input, which is written as the input hash of the
+  artifact. To get the bytes of `cedarc compile --policies <p.pb> --schema <s>`, pass
+  `cedarc::input_hash(&contents_of_p_pb, None)`, a `Vec<u8>` of 32 bytes, converted with `try_into()`.
+- `compile_schema_from(&Schema)` returns the bytes that `cedarc schema` writes.
 - `Format` (`Cedar`, `Json`, `Protobuf`; `FromStr` and `as_str` use the names `cedar`, `json`, `pb`), `parse_policies`
   and `parse_schema` read the formats of the command line.
-- `from_ast`, `from_pb`, `compile_artifact`, `compile_schema`, `relink` and `check_limits` are the
-  steps `compile` is made of. All return `CompileError`, an enum of `Input`, `Schema`, `Compile`,
-  `Limits` and `Relink` whose `Display` is the message the command line prints; `RelinkError`
-  has `Debug`, `Display` and `Error` too.
+- `compile` is `from_ast`, then `compile_artifact`, then `check_limits`. `from_pb` replaces
+  `from_ast` for a protobuf `ValidationRequest`. `compile_schema` and `relink` are the other two
+  modes of the command line. `relink` returns `RelinkError`; the other functions return
+  `CompileError`, an enum of `Input`, `Schema`, `Compile`, `Limits` and `Relink`, whose `Display`
+  is the message printed by the command line. Both implement `Debug`, `Display` and `Error`.
 
 The library and its tests depend on `cedarx-kernel` and not on `cedarx`. The tests that need both
 `cedarc` and `cedarx` (the differential tests against Lean and the command line on the benchmark
@@ -91,9 +99,13 @@ cases, which use the fixtures of `cedarx-integration`) are in `../cedarx-integra
 
 ## Tests
 
-`cargo test --release` runs `tests/dump.rs` (against `cedarc-dump`, built in `../spec`; its header says
-how to point at it) and `tests/input.rs`, which needs no Lean executable, and the tests of the kernel
-(`kernel/tests`). The differential tests against the Lean executables on the cases of `../docs/DESIGN.md`
-§6 (`$CEDAR_EXAMPLES`, `$CEDAR_BENCHMARKING_CORPUS`), and the tests of the command line, use the fixtures
-of `cedarx` and are in `../cedarx-integration`: `cargo test --release` there (each test file says which Lean
-executable it needs, and its header says how to point at it).
+`cargo test --release` runs `tests/dump.rs`, `tests/input.rs` and the tests of the kernel
+(`kernel/tests`). `tests/dump.rs` compares the output with `cedarc-dump`, built in `../spec`; the
+header of the file gives the environment variable for its path. `tests/input.rs` needs no Lean
+executable.
+
+The differential tests against the Lean executables, on the cases of `../docs/DESIGN.md` §6
+(`$CEDAR_EXAMPLES`, `$CEDAR_BENCHMARKING_CORPUS`), and the tests of the command line use the fixtures
+of `cedarx`, so they are in `../cedarx-integration`. Run them with `cargo test --release` in that
+directory. The header of each test file lists the Lean executables it needs and the environment
+variables for their paths.

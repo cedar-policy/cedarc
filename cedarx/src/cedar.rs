@@ -32,7 +32,7 @@ use crate::load::{Ext, ExtArg, ext_call};
 use crate::store::UncheckedStore;
 use crate::{Entity, EntityTypeName, EntityUid, PackError, Request, Value};
 
-/// Why a conversion from cedar-policy values failed.
+/// The errors of converting cedar-policy values.
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum ConvertError {
@@ -57,10 +57,12 @@ fn err<T>(msg: impl Into<String>) -> Result<T, ConvertError> {
     Err(ConvertError::Convert(msg.into()))
 }
 
+/// Converts a cedar-policy entity type name.
 pub fn entity_type(t: &cedar_policy::EntityTypeName) -> EntityTypeName {
     EntityTypeName::from_components(t.namespace_components(), t.basename())
 }
 
+/// Converts a cedar-policy entity UID.
 pub fn uid(u: &cedar_policy::EntityUid) -> EntityUid {
     EntityUid::new(entity_type(u.type_name()), u.id().unescaped())
 }
@@ -124,6 +126,8 @@ fn ext_value(s: &str) -> Result<Value, ConvertError> {
     }
 }
 
+/// Converts a cedar-policy value. Fails on a value of an extension type that `cedarx` does not
+/// support.
 pub fn value(v: &EvalResult) -> Result<Value, ConvertError> {
     Ok(match v {
         EvalResult::Bool(b) => Value::Bool(*b),
@@ -160,6 +164,7 @@ fn record<'a>(
     Ok(m)
 }
 
+/// Converts a cedar-policy entity: its UID, attributes, direct parents and tags.
 pub fn entity(e: &cedar_policy::Entity) -> Result<Entity, ConvertError> {
     let (_, _, parents) = e.clone().into_inner();
     Ok(Entity {
@@ -206,6 +211,7 @@ pub fn store_direct(es: &cedar_policy::Entities) -> Result<UncheckedStore, Conve
     unchecked_store_direct(es)
 }
 
+/// Converts a cedar-policy context to a map from attribute names to values.
 pub fn context(c: &cedar_policy::Context) -> Result<BTreeMap<String, Value>, ConvertError> {
     let mut m = BTreeMap::new();
     let pairs: Vec<(String, RestrictedExpression)> = c.clone().into_iter().collect();
@@ -227,9 +233,9 @@ fn complete(r: &cedar_policy::Request) -> Result<(), ConvertError> {
     }
 }
 
-/// The protobuf `Request` message of `r` (`Protobuf::encode`), the input of
-/// `Session::is_authorized_protobuf` and `packed_request`. A request with an unknown part
-/// is refused.
+/// Encodes the cedar-policy request `r` as a protobuf `Request` message (`Protobuf::encode`), the
+/// input of [`crate::Session::is_authorized_protobuf`]. A request with an unknown principal,
+/// action, resource or context is rejected.
 pub fn request_protobuf(r: &cedar_policy::Request) -> Result<Vec<u8>, ConvertError> {
     complete(r)?;
     r.encode()
@@ -250,9 +256,9 @@ pub fn packed_request(
     })
 }
 
-/// The value of `r`, converted attribute by attribute with no protobuf. It is not covered by
-/// the theorems; the value API (`Session::is_authorized`, `PackedRequest::new`) takes it.
-/// [`request_protobuf`] and `packed_request` load the request through the kernel.
+/// Converts the cedar-policy request `r` to a [`Request`], attribute by attribute. No theorem
+/// covers this conversion; [`request_protobuf`] encodes the request for the kernel's protobuf
+/// loader, which is proved.
 pub fn request(r: &cedar_policy::Request) -> Result<Request, ConvertError> {
     let (Some(p), Some(a), Some(res), Some(c)) =
         (r.principal(), r.action(), r.resource(), r.context())
@@ -281,7 +287,8 @@ fn field(out: &mut Vec<u8>, num: u64, bytes: &[u8]) {
     out.extend_from_slice(bytes);
 }
 
-/// The protobuf `ValidationRequest { schema = 1; policies = 2 }`.
+/// Encodes `schema` and `policies` as the protobuf `ValidationRequest` of cedar-spec's FFI
+/// (schema = 1, policies = 2), the input of `cedarc --full` and `cedarc --decision`.
 pub fn validation_request(
     schema: &cedar_policy::Schema,
     policies: &cedar_policy::PolicySet,

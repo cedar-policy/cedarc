@@ -15,12 +15,29 @@
  */
 
 //! cedarz, the symbolic VM for Cedar policy sets compiled by `cedarc`
-//! (docs/symbolic-vm-design.md). It loads the artifacts cedarx loads and runs
+//! (`docs/symbolic-vm-design.md`). It loads the artifacts that cedarx loads and runs
 //! their programs on a partial input, where any part of the request or of the
 //! entity store may be unknown. A run ends with leaves: a guard and an
 //! outcome, both terms over the unknowns.
 //!
-//! What is proved (`cedarz/verif`, `CedarzProofs.run_sym_full_sound` and
+//! In this documentation, an *artifact* is always a compiled policy set: the `.cepa` file
+//! written by `cedarc --full` or `cedarc --decision`. The `.cesc` file written by
+//! `cedarc --schema` is the *compiled schema*, never an artifact.
+//!
+//! The VM is in the kernel crate (`cedarz_kernel::vm::run_sym`, `kernel/`), and is generic over
+//! the index of its tables. This crate builds inputs, runs the kernel with [`FastIndex`] (or
+//! [`SimpleIndex`], the index that the Lean proofs check), and reads the results. It has no run
+//! loop of its own.
+//!
+//! - [`input`]: building a partial input.
+//! - [`term`]: reading cells.
+//! - [`eval`]: the value of a term on a concrete input, for tests.
+//! - [`pretty`]: terms and result slots as Cedar-like text.
+//! - `tpe` (feature `cedar`): from the inputs of Cedar's type-aware partial
+//!   evaluation to a partial input.
+//!
+//! **Guarantees.** The kernel's `run_sym` is the Rust counterpart of the Lean VM `runSym`
+//! (`spec/CedarzSpec/Exec`). What is proved (`cedarz/verif`, `CedarzProofs.run_sym_full_sound` and
 //! `run_sym_decision_sound`), for an artifact without templates: if `run_sym`
 //! returns leaves, then on every concrete request and entities that conform to
 //! the schema (are an instance of one of its request environments), are
@@ -33,19 +50,6 @@
 //! [`Index`] (`IndexSpec`; Lean checks [`SimpleIndex`] against it, and for
 //! [`FastIndex`] it is the argument of `docs/symbolic-vm-design.md` §12.3).
 //! §12.5 of that document lists what the theorems do not cover.
-//!
-//! The VM is the kernel's (`cedarz_kernel::vm::run_sym`, `kernel/`), the Rust
-//! counterpart of the Lean VM `spec/CedarzSpec/Exec` (`runSym`), generic over
-//! the index of its tables. This crate builds inputs, runs the kernel with
-//! [`FastIndex`] (or [`SimpleIndex`], the model the Lean proofs check), and
-//! reads the results. It has no run loop of its own.
-//!
-//! - [`input`]: building a partial input.
-//! - [`term`]: reading cells.
-//! - [`eval`]: the value of a term on a concrete input, for tests.
-//! - [`pretty`]: terms and result slots as Cedar-like text.
-//! - `tpe` (feature `cedar`): from the inputs of Cedar's type-aware partial
-//!   evaluation to a partial input.
 
 #![deny(rustdoc::broken_intra_doc_links, rustdoc::private_intra_doc_links)]
 
@@ -71,16 +75,16 @@ pub use input::{Concrete, NewIndex, PInput, SchemaSetError, entity, uid_key_byte
 
 use crate::term::{EMPTY, Segs};
 
-/// Why [`PolicySet::from_bytes`] rejected an artifact.
+/// The errors of [`PolicySet::from_bytes`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ArtifactLoadError {
-    /// The kernel's decoder rejected it.
+    /// The kernel's decoder rejected the artifact.
     Artifact(ArtifactError),
-    /// Its program is of the other kind; the kind byte it has.
+    /// The program of the artifact is of the other kind: the kind byte of the artifact.
     WrongKind(u8),
-    /// It has templates (the links section, `cedarx_kernel::artifact::SECTION_LINKS`),
-    /// which this machine does not run.
+    /// The artifact has templates (the links section, `cedarx_kernel::artifact::SECTION_LINKS`),
+    /// which cedarz does not run.
     Templates,
 }
 
@@ -108,9 +112,9 @@ impl std::fmt::Display for ArtifactLoadError {
 
 impl std::error::Error for ArtifactLoadError {}
 
-/// A decoded artifact (the kernel's [`KPolicySet`]) whose program is of the
-/// kind `K`, as for `cedarx::UncheckedPolicySet`: [`PolicySet::full`] runs a full
-/// program, [`PolicySet::decide`] a decision program.
+/// A policy set loaded from an artifact written by `cedarc`, whose program is of the kind `K`.
+/// [`PolicySet::full`] runs a full program symbolically, and [`PolicySet::decide`] a decision
+/// program. Artifacts with templates are not supported.
 pub struct PolicySet<K: Kind = kind::FullProgram> {
     set: KPolicySet,
     schema_id: [u8; cedarx_kernel::schema::SCHEMA_ID_LEN],
@@ -118,7 +122,7 @@ pub struct PolicySet<K: Kind = kind::FullProgram> {
 }
 
 impl<K: Kind> PolicySet<K> {
-    /// Decode an artifact; fails on one of the other kind, and on one with
+    /// Decodes the artifact `bytes`. Fails on an artifact of the other kind, and on one with
     /// templates.
     pub fn from_bytes(bytes: &[u8]) -> Result<PolicySet<K>, ArtifactLoadError> {
         let set = decode_policy_set(&bytes.to_vec()).map_err(ArtifactLoadError::Artifact)?;
@@ -139,26 +143,26 @@ impl<K: Kind> PolicySet<K> {
         })
     }
 
-    /// The decoded artifact.
+    /// Returns the decoded artifact, in the kernel's type.
     pub fn kernel_set(&self) -> &KPolicySet {
         &self.set
     }
 
-    /// The schema id in the artifact's header: the SHA-256 of the tables of the schema it was
-    /// compiled against, or zeros if it has none.
+    /// Returns the schema id in the artifact's header: the SHA-256 of the tables of the schema it
+    /// was compiled for, or zeros if it has none.
     pub fn schema_id(&self) -> &[u8; cedarx_kernel::schema::SCHEMA_ID_LEN] {
         &self.schema_id
     }
 
-    /// A guard of `run`, which `self` ran on `input`, as Cedar-like text. The unknowns are
-    /// named `?0`, `?1`, in the order `input` made them; [`pretty::Pretty`] names them
-    /// otherwise.
+    /// Formats the guard of `leaf` as Cedar-like text. `run` is a run of `self` on `input`. The
+    /// unknowns are named `?0`, `?1`, in the order in which `input` created them; [`pretty::Pretty`]
+    /// can name them otherwise.
     pub fn guard_text<I>(&self, run: &Run<I>, input: &PInput<I>, leaf: &Leaf) -> String {
         let segs = Segs::new(input.segment(), &self.set.prog.lits, &run.wk);
         pretty::Pretty::new(&run.terms, segs, &[]).guard(leaf.guard)
     }
 
-    /// The program.
+    /// Returns the program.
     pub fn program(&self) -> &Program {
         &self.set.prog
     }
@@ -178,20 +182,22 @@ impl<K: Kind> PolicySet<K> {
 }
 
 impl PolicySet<kind::DecisionProgram> {
-    /// Run the decision program (one result slot, 1 for allow).
+    /// Runs the decision program symbolically on `input` and returns the run. The program has one
+    /// result slot, 1 for allow.
     pub fn decide<I: NewIndex>(&self, input: &PInput<I>) -> Run<I> {
         self.run(1, input)
     }
 }
 
 impl PolicySet<kind::FullProgram> {
-    /// Run the full program (slot `i`: the status of policy `i`).
+    /// Runs the full program symbolically on `input` and returns the run. Result slot `i` holds the
+    /// status of policy `i`.
     pub fn full<I: NewIndex>(&self, input: &PInput<I>) -> Run<I> {
         self.run(self.set.ids.len(), input)
     }
 }
 
-/// The decision of a leaf of the decision program, if it is known: `true`
+/// Returns the decision of the leaf `l` of a run of the decision program, if it is known: `true`
 /// for allow.
 pub fn leaf_decision<I>(run: &Run<I>, l: &Leaf) -> Option<bool> {
     match &l.out {
@@ -203,8 +209,8 @@ pub fn leaf_decision<I>(run: &Run<I>, l: &Leaf) -> Option<bool> {
     }
 }
 
-/// The decision of a run of the decision program, if every leaf has the
-/// same known one.
+/// Returns the decision of a run of the decision program, if every leaf has the same known
+/// decision.
 pub fn run_decision<I>(run: &Run<I>) -> Option<bool> {
     let ls = run.leaves.as_ref()?;
     let d = leaf_decision(run, ls.first()?)?;

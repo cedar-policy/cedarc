@@ -25,7 +25,7 @@
 //! 4. the compiled schema (`.cesc`), decoded;
 //! 5. the programs (`.cepa`), disassembled next to the policies they come from;
 //! 6. authorization of the requests, cedarx against cedar-policy, both validating;
-//! 7. the race: both engines load the large set and answer requests, live, then in slow motion.
+//! 7. the race: both engines load the large set and authorize requests, live, then in slow motion.
 
 use std::cell::Cell;
 use std::io;

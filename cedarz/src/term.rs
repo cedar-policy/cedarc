@@ -38,7 +38,7 @@ impl<'a> Segs<'a> {
         Segs { st, li, wk }
     }
 
-    /// The kernel's view: the request segment is empty.
+    /// Returns the kernel's view of the segments, with an empty request segment.
     pub fn mem(&self) -> Mem<'a> {
         Mem {
             st: self.st,
@@ -59,29 +59,28 @@ impl<'a> Segs<'a> {
         s.get(o..o + n).unwrap_or(&[]).to_vec()
     }
 
-    /// The bytes of the string at `a`.
+    /// Returns the bytes of the string at `a`.
     pub fn str_bytes(&self, a: u32) -> Vec<u8> {
         let s = self.seg(a);
         let (o, n) = str_view(s, off(a));
         Self::bytes(s, o, n)
     }
 
-    /// The key bytes of the UID at `a` (`uid_key`), by which the store is
-    /// indexed.
+    /// Returns the key bytes of the UID at `a` (`uid_key`), by which the store is indexed.
     pub fn uid_key(&self, a: u32) -> Vec<u8> {
         let s = self.seg(a);
         let (o, n) = uid_key(s, off(a));
         Self::bytes(s, o, n)
     }
 
-    /// The (encoded) type bytes of the UID at `a`.
+    /// Returns the encoded type bytes of the UID at `a`.
     pub fn uid_ty(&self, a: u32) -> Vec<u8> {
         let s = self.seg(a);
         let (o, n) = uid_ty(s, off(a));
         Self::bytes(s, o, n)
     }
 
-    /// The elements of the set at `a`, as cells.
+    /// Returns the elements of the set at `a`, as cells.
     pub fn set_elems(&self, a: u32) -> Vec<Cell> {
         let s = self.seg(a);
         let o = off(a);
@@ -90,7 +89,7 @@ impl<'a> Segs<'a> {
             .collect()
     }
 
-    /// The fields of the record at `a`: key bytes and value cell.
+    /// Returns the fields of the record at `a`: the key bytes and the value cell of each.
     pub fn rec_fields(&self, a: u32) -> Vec<(Vec<u8>, Cell)> {
         let s = self.seg(a);
         let o = off(a);

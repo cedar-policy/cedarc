@@ -6,7 +6,7 @@ enables. It is implemented in the kernel (`cedarx/kernel/src/overlay.rs`) and th
 contracts and Lean proofs (`cedarx/verif/KernelProofs/Overlay*.lean`, §10). The checks of `DESIGN.md`
 §3.6 cover it. The measurements are in §11.1.
 
-**What the theorems state.** For every input that the rules of §4.5 accept, running the kernel on the
+**Statements of the theorems.** For every input that the rules of §4.5 accept, running the kernel on the
 base plus the overlay returns what `isAuthorized req es ps` specifies for `es` = the base entities plus
 the added entities with their closed ancestors. The theorems of §7.4 and §7.5 assume:
 

@@ -69,8 +69,11 @@ use crate::wire::{LoadError, artifact_error};
 /// A request variable that a set can be sliced by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SliceVar {
+    /// The principal.
     Principal,
+    /// The action.
     Action,
+    /// The resource.
     Resource,
 }
 
@@ -95,28 +98,32 @@ pub struct SliceWith {
 }
 
 impl SliceWith {
-    /// No variable fixed. Loading with it is `SlicingError::Empty`.
+    /// Creates a `SliceWith` that fixes no variable. Loading a set with it fails with
+    /// `SlicingError::Empty`.
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// Fixes the principal to `uid`.
     pub fn principal(mut self, uid: EntityUid) -> Self {
         self.principal = Some(uid);
         self
     }
 
+    /// Fixes the action to `uid`.
     pub fn action(mut self, uid: EntityUid) -> Self {
         self.action = Some(uid);
         self
     }
 
+    /// Fixes the resource to `uid`.
     pub fn resource(mut self, uid: EntityUid) -> Self {
         self.resource = Some(uid);
         self
     }
 
-    /// Ask the load for the ids of the policies it drops (`SliceReport::dropped_ids`). Off by
-    /// default: the ids are strings that the load would otherwise free as it drops the policies.
+    /// Makes the load report the ids of the policies it drops ([`SliceReport::dropped_ids`]). Off by
+    /// default: without it, the load frees the ids as it drops the policies.
     pub fn report_dropped_ids(mut self) -> Self {
         self.dropped_ids = true;
         self
@@ -146,11 +153,11 @@ impl SliceWith {
 /// Experimental. The UIDs to slice a policy set by, with the ancestors of each: any of the
 /// principal, the action and the resource, at least one.
 ///
-/// The ancestors of a variable are the transitive closure of the entity's parents, without its
-/// descendants. An empty list is a claim that the entity has no ancestors, so there is no
-/// conversion from [`SliceWith`]. A set sliced by it answers a request only if the store holds
-/// exactly these ancestors for the fixed entity (an entity absent from the store has none);
-/// otherwise the request is `AuthzError::InvalidHierarchyForSlice`. Repeated ancestors count once.
+/// The ancestors of a variable are the transitive closure of the parents of the entity. An empty
+/// list states that the entity has no ancestors, so there is no conversion from [`SliceWith`]. A
+/// set sliced with a `SliceWithHierarchy` authorizes a request only if the store holds exactly
+/// these ancestors for the fixed entity (an entity absent from the store has none); otherwise the
+/// request fails with `AuthzError::InvalidHierarchyForSlice`. Repeated ancestors count once.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SliceWithHierarchy {
     principal: Option<(EntityUid, BTreeSet<EntityUid>)>,
@@ -160,11 +167,13 @@ pub struct SliceWithHierarchy {
 }
 
 impl SliceWithHierarchy {
-    /// No variable fixed. Loading with it is `SlicingError::Empty`.
+    /// Creates a `SliceWithHierarchy` that fixes no variable. Loading a set with it fails with
+    /// `SlicingError::Empty`.
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// Fixes the principal to `uid`, with the ancestors `ancestors`.
     pub fn principal(
         mut self,
         uid: EntityUid,
@@ -174,6 +183,7 @@ impl SliceWithHierarchy {
         self
     }
 
+    /// Fixes the action to `uid`, with the ancestors `ancestors`.
     pub fn action(
         mut self,
         uid: EntityUid,
@@ -183,6 +193,7 @@ impl SliceWithHierarchy {
         self
     }
 
+    /// Fixes the resource to `uid`, with the ancestors `ancestors`.
     pub fn resource(
         mut self,
         uid: EntityUid,
@@ -192,34 +203,34 @@ impl SliceWithHierarchy {
         self
     }
 
-    /// Fix the principal to `uid`, with the ancestors the store holds for it
-    /// (`Store::ancestors`). Equal to `principal(uid, store.ancestors(&uid))`. The set is then
-    /// valid for a store with the same hierarchy; `SlicedPolicySet::check_store` tests that.
+    /// Fixes the principal to `uid`, with the ancestors that `store` holds for it
+    /// ([`Store::ancestors`]). This is `principal(uid, store.ancestors(&uid))`. The set is then valid
+    /// for a store with the same hierarchy, which [`SlicedPolicySet::check_store`] checks.
     pub fn principal_from_store(self, store: &Store, uid: EntityUid) -> Self {
         let ancestors = store.ancestors(&uid);
         self.principal(uid, ancestors)
     }
 
-    /// As [`SliceWithHierarchy::principal_from_store`], for the action.
+    /// Same as [`SliceWithHierarchy::principal_from_store`], for the action.
     pub fn action_from_store(self, store: &Store, uid: EntityUid) -> Self {
         let ancestors = store.ancestors(&uid);
         self.action(uid, ancestors)
     }
 
-    /// As [`SliceWithHierarchy::principal_from_store`], for the resource.
+    /// Same as [`SliceWithHierarchy::principal_from_store`], for the resource.
     pub fn resource_from_store(self, store: &Store, uid: EntityUid) -> Self {
         let ancestors = store.ancestors(&uid);
         self.resource(uid, ancestors)
     }
 
-    /// Ask the load for the ids of the policies it drops (`SliceReport::dropped_ids`). Off by
-    /// default; see [`SliceWith::report_dropped_ids`].
+    /// Makes the load report the ids of the policies it drops, as
+    /// [`SliceWith::report_dropped_ids`] does.
     pub fn report_dropped_ids(mut self) -> Self {
         self.dropped_ids = true;
         self
     }
 
-    /// The fixed UIDs, without the ancestors.
+    /// Returns the fixed UIDs, without the ancestors.
     pub fn uids(&self) -> SliceWith {
         SliceWith {
             principal: self.principal.as_ref().map(|(u, _)| u.clone()),
@@ -260,25 +271,25 @@ impl SliceWithHierarchy {
 pub struct SliceOptions {
     /// Apply the load-time rewrites of [`crate::LoadOptions::optimize`] to the sliced program.
     pub optimize: bool,
-    /// The ancestors of the fixed entities. The set then drops the `in` tests they decide, and
-    /// answers a request only if the store holds exactly these ancestors for the fixed
-    /// entities. Its UIDs must be those of the [`SliceWith`] given with it, else the load is
-    /// `SlicingError::HierarchyMismatch`.
+    /// The ancestors of the fixed entities. With them, the load removes the `in` tests that the
+    /// ancestors decide, and the set authorizes a request only if the store holds exactly these
+    /// ancestors for the fixed entities. Its UIDs must be those of the [`SliceWith`] given with it,
+    /// else the load fails with `SlicingError::HierarchyMismatch`.
     pub hierarchy: Option<SliceWithHierarchy>,
 }
 
-/// Experimental. Why a sliced set could not be built.
+/// Experimental. The errors of loading a sliced set.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum SlicingError {
-    /// The artifact was refused: not an artifact, a decision artifact, or a schema id that is
-    /// not the compiled schema's.
+    /// The artifact was rejected: it is not an artifact, it is a decision artifact, or its schema
+    /// id is not the id of the compiled schema.
     Load(LoadError),
     /// The `SliceWith` or `SliceWithHierarchy` fixes no variable.
     Empty,
     /// A fixed UID or an ancestor does not pack.
     Pack(PackError),
-    /// The kernel refused the program.
+    /// The kernel rejected the program.
     Kernel(SliceError),
     /// `SliceOptions::hierarchy` fixes other UIDs than the `SliceWith` it was given with.
     HierarchyMismatch,
@@ -306,22 +317,24 @@ impl From<LoadError> for SlicingError {
     }
 }
 
-/// What a load of a sliced set dropped. Counts are always filled; `dropped_ids` only if the
-/// [`SliceWith`] or [`SliceWithHierarchy`] asked for it (`report_dropped_ids`).
+/// What the load of a sliced set kept and dropped. The counts are always filled, and
+/// `dropped_ids` only if requested with `report_dropped_ids` on the [`SliceWith`] or
+/// [`SliceWithHierarchy`].
 ///
-/// For a decision set (`SlicedDecisionSet`) the policy table is not filtered, so `kept` is
+/// For a decision set ([`SlicedDecisionSet`]), the policy table is not filtered, so `kept` is
 /// `artifact_policies` and `dropped` is 0; the program is sliced, and `ops` is below
 /// `artifact_ops`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SliceReport {
-    /// The entries of the artifact's policy table: the static policies, then the links.
+    /// The number of entries of the policy table of the artifact: the static policies, then the
+    /// links.
     pub artifact_policies: usize,
-    /// The entries of the set's policy table: `len()`.
+    /// The number of entries of the policy table of the set (its `len()`).
     pub kept: usize,
     /// `artifact_policies - kept`.
     pub dropped: usize,
-    /// The ids of the dropped policies, in the artifact's header order. `Some` only if the
-    /// load was asked for them. `None` otherwise.
+    /// The ids of the dropped policies, in the order of the artifact's header. `Some` only if
+    /// requested, `None` otherwise.
     pub dropped_ids: Option<Vec<String>>,
     /// The instruction count of the artifact's program. It is the fuel of every run.
     pub artifact_ops: usize,
@@ -805,11 +818,16 @@ fn sliced_hinted(
     )
 }
 
-/// Experimental. A checked policy set sliced to fixed request variables, on the full program:
-/// [`PolicySet`] with the UIDs of a [`SliceWith`] fixed. It answers a request whose fixed
-/// variables are those UIDs as the unsliced set does, with the policy indices of the sliced
-/// set (`SlicedPolicySet::original_index` gives the artifact's), and refuses any other
-/// request with `AuthzError::InvalidForSlice`. See `docs/SLICING_DESIGN.md`.
+/// Experimental. A [`PolicySet`] sliced to fixed request variables, for the full program. The
+/// set keeps only what can run for the UIDs of a [`SliceWith`]. It authorizes a request whose
+/// fixed variables are those UIDs with the response of the unsliced set, but with the policy
+/// indices of the sliced set ([`SlicedPolicySet::original_index`] maps them to the artifact's).
+/// It rejects any other request with `AuthzError::InvalidForSlice`. See
+/// `docs/SLICING_DESIGN.md`.
+///
+/// The guarantee is `KernelProofs.SliceEnd.end_to_end_sliced` (`cedarx/verif`), about the sliced
+/// program. That this type runs the program of the theorem, and the check of the request before
+/// each run, are not proved.
 #[derive(Clone, Debug)]
 pub struct SlicedPolicySet {
     set: UncheckedSlicedPolicySet,
@@ -817,8 +835,8 @@ pub struct SlicedPolicySet {
 }
 
 impl SlicedPolicySet {
-    /// Experimental. As [`PolicySet::from_bytes_with`], keeping what can run for the UIDs of
-    /// `with`; see [`SliceOptions`] for the load-time rewrites and the ancestors.
+    /// Experimental. Loads `artifact` as [`PolicySet::from_bytes`] does, and keeps only what can run
+    /// for the UIDs of `with`. [`SliceOptions`] sets the load-time rewrites and the ancestors.
     pub fn from_bytes(
         compiled_schema: &Arc<CompiledSchema>,
         artifact: &[u8],
@@ -831,8 +849,8 @@ impl SlicedPolicySet {
         )
     }
 
-    /// Experimental. `from_bytes` on an owned `Vec`, without the copy of the artifact. The set
-    /// keeps nothing of the bytes.
+    /// Experimental. Same as [`SlicedPolicySet::from_bytes`] on an owned `Vec`, without the copy of
+    /// the artifact.
     pub fn from_vec(
         compiled_schema: &Arc<CompiledSchema>,
         artifact: Vec<u8>,
@@ -856,63 +874,71 @@ impl SlicedPolicySet {
         })
     }
 
+    /// Returns the UIDs the set was sliced by.
     pub fn slice_with(&self) -> &SliceWith {
         self.set.slice_with()
     }
 
-    /// The ancestors the set was sliced by, if it was built with a `SliceWithHierarchy`.
+    /// Returns the ancestors the set was sliced by, if it was built with a
+    /// [`SliceWithHierarchy`].
     pub fn slice_with_hierarchy(&self) -> Option<&SliceWithHierarchy> {
         self.set.slice_with_hierarchy()
     }
 
-    /// The position in the artifact's header of policy `i` of this set. Panics if `i` is not below
-    /// the number of policies of the sliced set.
+    /// Returns the position in the artifact's header of policy `i` of this set. Panics if `i` is not
+    /// below [`SlicedPolicySet::len`].
     pub fn original_index(&self, i: u32) -> u32 {
         self.set.original_index(i)
     }
 
+    /// Returns the compiled schema.
     pub fn compiled_schema(&self) -> &Arc<CompiledSchema> {
         &self.compiled_schema
     }
 
+    /// Returns the metadata of the artifact.
     pub fn metadata(&self) -> &Metadata {
         self.set.metadata()
     }
 
+    /// Returns the id and effect of each policy kept, then of the links.
     pub fn policies(&self) -> &[PolicyInfo] {
         self.set.policies()
     }
 
-    /// The policy at position `i` of the sliced set, the index of `Response::determining`. It
-    /// is not a position in the artifact's header (unlike `PolicySet::policy`):
-    /// `original_index` maps it back.
+    /// Returns the policy at position `i` of the sliced set, the index used in
+    /// [`Response::determining`]. It is not a position in the artifact's header (unlike
+    /// [`PolicySet::get`]): [`SlicedPolicySet::original_index`] maps it back.
     pub fn policy(&self, i: u32) -> &PolicyInfo {
         self.set.policy(i)
     }
 
-    /// `(original_index(i), policy(i))`. Panics if `i` is not below `self.len()`.
+    /// Returns `(original_index(i), policy(i))`. Panics if `i` is not below [`SlicedPolicySet::len`].
     pub fn policy_original(&self, i: u32) -> (u32, &PolicyInfo) {
         self.set.policy_original(i)
     }
 
-    /// What the load kept and dropped.
+    /// Returns what the load kept and dropped.
     pub fn report(&self) -> &SliceReport {
         self.set.report()
     }
 
-    /// The number of policies kept.
+    /// Returns the number of policies kept.
     pub fn len(&self) -> usize {
         self.set.len()
     }
 
+    /// Returns `true` if the set kept no policies.
     pub fn is_empty(&self) -> bool {
         self.set.is_empty()
     }
 
+    /// Returns the templates of the set.
     pub fn templates(&self) -> &[TemplateInfo] {
         self.set.templates()
     }
 
+    /// Returns the links of the set.
     pub fn links(&self) -> &[LinkInfo] {
         self.set.links()
     }
@@ -937,12 +963,11 @@ impl SlicedPolicySet {
             .map_err(AuthzError::Invalid)
     }
 
-    /// Check that `store` was built for the set's compiled schema
-    /// (`AuthzError::Invalid(SchemaError::OtherCompiledSchema)`), then that it holds the
-    /// ancestors the set was sliced by (`AuthzError::InvalidHierarchyForSlice`, the error a
-    /// request gets), without a request. `Ok` for a set built from a `SliceWith`, which does not
-    /// read the hierarchy. A host can call it once on the first store it builds. This is a
-    /// different method from `PolicySet::check_store`, which converts an `UncheckedStore`.
+    /// Checks that `store` was built for the compiled schema of the set (else
+    /// `AuthzError::Invalid(SchemaError::OtherCompiledSchema)`), and that it holds the ancestors the
+    /// set was sliced by (else `AuthzError::InvalidHierarchyForSlice`, the error a request would
+    /// get). Returns `Ok` for a set built from a `SliceWith`, which does not depend on the
+    /// hierarchy. A host can call it once on the first store it builds.
     pub fn check_store(&self, store: &Store) -> Result<(), AuthzError> {
         if store.compiled_schema != self.compiled_schema.id {
             return Err(AuthzError::Invalid(
@@ -952,9 +977,10 @@ impl SlicedPolicySet {
         self.set.check_store(&store.store)
     }
 
-    /// Experimental. Check the request against the compiled schema, then that its fixed variables
-    /// are the set's (`AuthzError::InvalidForSlice`), then, for a set with a hierarchy, that the store
-    /// holds the pinned ancestors (`AuthzError::InvalidHierarchyForSlice`), then run the sliced program.
+    /// Experimental. Checks `req` against the compiled schema, checks that its fixed variables are
+    /// those of the set (else `AuthzError::InvalidForSlice`) and, for a set with a hierarchy, that
+    /// the store holds the fixed ancestors (else `AuthzError::InvalidHierarchyForSlice`), then runs
+    /// the sliced program and returns Cedar's response.
     pub fn is_authorized(
         &self,
         vm: &mut Vm,
@@ -965,7 +991,7 @@ impl SlicedPolicySet {
         self.set.is_authorized(vm, &store.store, req)
     }
 
-    /// `SlicedPolicySet::is_authorized` writing the response into `out`.
+    /// Same as [`SlicedPolicySet::is_authorized`], but writes the response into `out`.
     pub fn is_authorized_into(
         &self,
         vm: &mut Vm,
@@ -978,7 +1004,8 @@ impl SlicedPolicySet {
     }
 }
 
-/// Experimental. A [`Session`](crate::Session) on a [`SlicedPolicySet`] and a store.
+/// Experimental. A session for authorizing requests on one [`SlicedPolicySet`] and one store,
+/// as [`Session`](crate::Session) does for a [`PolicySet`].
 pub struct SlicedSession<'a> {
     policies: &'a SlicedPolicySet,
     store: &'a Store,
@@ -987,6 +1014,7 @@ pub struct SlicedSession<'a> {
 }
 
 impl<'a> SlicedSession<'a> {
+    /// Creates a session on `policies` and `store`.
     pub fn new(policies: &'a SlicedPolicySet, store: &'a Store) -> Self {
         SlicedSession {
             policies,
@@ -996,19 +1024,19 @@ impl<'a> SlicedSession<'a> {
         }
     }
 
-    /// Use another store, keeping the buffers.
+    /// Replaces the store of the session, keeping the buffers.
     pub fn set_store(&mut self, store: &'a Store) {
         self.store = store;
     }
 
-    /// Pack the request, then [`SlicedPolicySet::is_authorized`].
+    /// Authorizes `req` as [`SlicedPolicySet::is_authorized`] does and returns Cedar's response.
     pub fn is_authorized(&mut self, req: &Request) -> Result<Response, AuthzError> {
         let (policies, store) = (self.policies, self.store);
         let preq = &*pack_slot(&mut self.req, req)?;
         policies.is_authorized(&mut self.vm, store, preq)
     }
 
-    /// [`SlicedSession::is_authorized`] writing the response into `out`.
+    /// Same as [`SlicedSession::is_authorized`], but writes the response into `out`.
     pub fn is_authorized_into(
         &mut self,
         req: &Request,
@@ -1227,10 +1255,15 @@ fn sliced_decision_hinted(
     )
 }
 
-/// Experimental. A checked decision policy set sliced to fixed request variables:
-/// [`PolicySet`]`<kind::DecisionProgram>` with the UIDs of a [`SliceWith`] fixed. It answers a request
-/// whose fixed variables are those UIDs as the unsliced decision set does, and refuses any other
-/// request with `AuthzError::InvalidForSlice`. `policies()` lists every policy of the artifact.
+/// Experimental. A [`PolicySet`]`<kind::DecisionProgram>` sliced to fixed request variables.
+/// The set keeps only what can run for the UIDs of a [`SliceWith`]. It decides a request whose
+/// fixed variables are those UIDs as the unsliced set does, and rejects any other request with
+/// `AuthzError::InvalidForSlice`. [`SlicedDecisionSet::policies`] lists every policy of the
+/// artifact.
+///
+/// The guarantee is `KernelProofs.SliceDecision.end_to_end_sliced_decision` (`cedarx/verif`),
+/// about the sliced program. That this type runs the program of the theorem, and the check of the
+/// request before each run, are not proved.
 #[derive(Clone, Debug)]
 pub struct SlicedDecisionSet {
     set: UncheckedSlicedDecisionSet,
@@ -1238,8 +1271,8 @@ pub struct SlicedDecisionSet {
 }
 
 impl SlicedDecisionSet {
-    /// Experimental. As [`PolicySet::from_bytes_with`], keeping what can run for the UIDs of
-    /// `with`; see [`SliceOptions`] for the load-time rewrites and the ancestors.
+    /// Experimental. Loads `artifact` as [`PolicySet::from_bytes`] does, and keeps only what can run
+    /// for the UIDs of `with`. [`SliceOptions`] sets the load-time rewrites and the ancestors.
     pub fn from_bytes(
         compiled_schema: &Arc<CompiledSchema>,
         artifact: &[u8],
@@ -1252,8 +1285,8 @@ impl SlicedDecisionSet {
         )
     }
 
-    /// Experimental. `from_bytes` on an owned `Vec`, without the copy of the artifact. The set
-    /// keeps nothing of the bytes.
+    /// Experimental. Same as [`SlicedDecisionSet::from_bytes`] on an owned `Vec`, without the copy
+    /// of the artifact.
     pub fn from_vec(
         compiled_schema: &Arc<CompiledSchema>,
         artifact: Vec<u8>,
@@ -1277,49 +1310,59 @@ impl SlicedDecisionSet {
         })
     }
 
+    /// Returns the UIDs the set was sliced by.
     pub fn slice_with(&self) -> &SliceWith {
         self.set.slice_with()
     }
 
-    /// The ancestors the set was sliced by, if it was built with a `SliceWithHierarchy`.
+    /// Returns the ancestors the set was sliced by, if it was built with a
+    /// [`SliceWithHierarchy`].
     pub fn slice_with_hierarchy(&self) -> Option<&SliceWithHierarchy> {
         self.set.slice_with_hierarchy()
     }
 
-    /// What the load kept and dropped.
+    /// Returns what the load kept and dropped.
     pub fn report(&self) -> &SliceReport {
         self.set.report()
     }
 
+    /// Returns the compiled schema.
     pub fn compiled_schema(&self) -> &Arc<CompiledSchema> {
         &self.compiled_schema
     }
 
+    /// Returns the metadata of the artifact.
     pub fn metadata(&self) -> &Metadata {
         self.set.metadata()
     }
 
-    /// Every policy of the artifact, then the links. The table is not filtered.
+    /// Returns the id and effect of every policy of the artifact, then of the links. The table is
+    /// not filtered.
     pub fn policies(&self) -> &[PolicyInfo] {
         self.set.policies()
     }
 
+    /// Returns the policy at position `i` of the artifact's table.
     pub fn policy(&self, i: u32) -> &PolicyInfo {
         self.set.policy(i)
     }
 
+    /// Returns the number of policies of the artifact.
     pub fn len(&self) -> usize {
         self.set.len()
     }
 
+    /// Returns `true` if the artifact has no policies.
     pub fn is_empty(&self) -> bool {
         self.set.is_empty()
     }
 
+    /// Returns the templates of the set.
     pub fn templates(&self) -> &[TemplateInfo] {
         self.set.templates()
     }
 
+    /// Returns the links of the set.
     pub fn links(&self) -> &[LinkInfo] {
         self.set.links()
     }
@@ -1342,7 +1385,7 @@ impl SlicedDecisionSet {
             .map_err(AuthzError::Invalid)
     }
 
-    /// As `SlicedPolicySet::check_store`.
+    /// Same as [`SlicedPolicySet::check_store`].
     pub fn check_store(&self, store: &Store) -> Result<(), AuthzError> {
         if store.compiled_schema != self.compiled_schema.id {
             return Err(AuthzError::Invalid(
@@ -1352,10 +1395,10 @@ impl SlicedDecisionSet {
         self.set.check_store(&store.store)
     }
 
-    /// Experimental. Check the request against the compiled schema, then that its fixed
-    /// variables are the set's (`AuthzError::InvalidForSlice`), then, for a set with a hierarchy,
-    /// that the store holds the pinned ancestors (`AuthzError::InvalidHierarchyForSlice`), then
-    /// decide on the sliced program.
+    /// Experimental. Checks `req` against the compiled schema, checks that its fixed variables are
+    /// those of the set (else `AuthzError::InvalidForSlice`) and, for a set with a hierarchy, that
+    /// the store holds the fixed ancestors (else `AuthzError::InvalidHierarchyForSlice`), then runs
+    /// the sliced program and returns Cedar's decision.
     pub fn decide(
         &self,
         vm: &mut Vm,
@@ -1367,7 +1410,8 @@ impl SlicedDecisionSet {
     }
 }
 
-/// Experimental. A [`Session`](crate::Session) on a [`SlicedDecisionSet`] and a store.
+/// Experimental. A session for deciding requests on one [`SlicedDecisionSet`] and one store, as
+/// [`Session`](crate::Session) does for a [`PolicySet`].
 pub struct SlicedDecisionSession<'a> {
     policies: &'a SlicedDecisionSet,
     store: &'a Store,
@@ -1376,6 +1420,7 @@ pub struct SlicedDecisionSession<'a> {
 }
 
 impl<'a> SlicedDecisionSession<'a> {
+    /// Creates a session on `policies` and `store`.
     pub fn new(policies: &'a SlicedDecisionSet, store: &'a Store) -> Self {
         SlicedDecisionSession {
             policies,
@@ -1385,12 +1430,12 @@ impl<'a> SlicedDecisionSession<'a> {
         }
     }
 
-    /// Use another store, keeping the buffers.
+    /// Replaces the store of the session, keeping the buffers.
     pub fn set_store(&mut self, store: &'a Store) {
         self.store = store;
     }
 
-    /// Pack the request, then [`SlicedDecisionSet::decide`].
+    /// Decides `req` as [`SlicedDecisionSet::decide`] does and returns Cedar's decision.
     pub fn decide(&mut self, req: &Request) -> Result<Decision, AuthzError> {
         let (policies, store) = (self.policies, self.store);
         let preq = &*pack_slot(&mut self.req, req)?;

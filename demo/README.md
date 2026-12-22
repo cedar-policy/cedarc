@@ -38,7 +38,7 @@ at least 160 columns by 50 rows, and `./demo.sh build`; it does not use cedarx-s
    instruction does the same).
 6. Authorization of the requests, cedarx against cedar-policy, both validating.
 7. The race: both engines load `large-dir` (default `../benches/doc_sharing`; any directory
-   with `policy.cedar`, `schema.cedarschema` and `entities.json`) and answer requests on their
+   with `policy.cedar`, `schema.cedarschema` and `entities.json`) and authorize requests on their
    own cores for 6 s, with the requests done and the live heap of each engine on one chart.
    Then a slow-motion replay of the first 100 ms (`space` pause, `+`/`-` speed, `[`/`]` window,
    `l` log or linear, `0` restart, `R` run again).
@@ -88,7 +88,7 @@ of `requests.json`, ends in `MISMATCH`, and the command exits with status 2.
   not proved) and runs each request with `isAuthorizedP` (full program) or
   `decideP` (decision program).
 
-## What the timings measure
+## Measured quantities
 
 - `rust ns`: `UncheckedPolicySet::is_authorized` on a request packed beforehand: the
   full program, as cedarx-spec runs it.

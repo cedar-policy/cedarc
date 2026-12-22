@@ -44,11 +44,12 @@ use cedarx_kernel::PValue;
 use crate::store::{StoreBuilder, UncheckedStore};
 use crate::value::{EntityTypeName, IpNet};
 
-/// Why serialized entities were rejected: the byte offset in the input, and
-/// the reason.
+/// The error of loading serialized entities: the byte offset in the input, and the reason.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EntityLoadError {
+    /// The byte of the input where the problem was found.
     pub offset: usize,
+    /// What is wrong at that byte.
     pub msg: String,
 }
 
@@ -810,7 +811,7 @@ impl UncheckedStore {
 }
 
 /// The byte offset and the message of a kernel protobuf loader error on an input of `len` bytes;
-/// `packing` says what the packer was packing when it failed.
+/// `packing` names what the packer was packing when it failed.
 pub(crate) fn proto_error(
     e: cedarx_kernel::ProtoError,
     len: usize,

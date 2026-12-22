@@ -37,13 +37,14 @@ use crate::authz::AuthzError;
 use crate::store::{UncheckedStore, push_key};
 use crate::value::{Entity, EntityUid, fill_record};
 
-/// Experimental, as the overlay API. Why added entities were refused (`AuthzError::Entities`). The `String` is the added entity's
-/// UID as `type::"id"`, with the encoded type name.
+/// Experimental, as the overlay API. The reasons why the entities added to a request are
+/// rejected (`AuthzError::Entities`). The `String` is the UID of the added entity as
+/// `type::"id"`, with the encoded type name.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum EntitiesError {
-    /// The entities handed to the kernel were not well-formed. Does not occur for entities this
-    /// crate packed.
+    /// The entities passed to the kernel are not well formed. This does not occur for entities
+    /// packed by this crate.
     Malformed(String),
     /// More than 16 added entities.
     TooMany,

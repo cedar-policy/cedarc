@@ -1,14 +1,14 @@
 # cedarz
 
-cedarz, the symbolic VM: it runs the artifacts of `cedarc` that cedarx runs,
-except those with templates (`PolicySet::from_bytes` rejects them with
-`ArtifactLoadError::Templates`), on a partial input, where any part of the request or of the entity store may
-be unknown, and ends with leaves: a guard and an outcome, terms over the
-unknowns. `../docs/symbolic-vm-design.md` is the design; §12 is the
-verification.
+cedarz is a symbolic VM for the artifacts of `cedarc`. It runs the programs that cedarx runs on a
+partial input, in which any part of the request or of the entity store may be unknown. A run ends
+with leaves; each leaf is a guard and an outcome, both terms over the unknowns. Artifacts with
+templates are not supported: `PolicySet::from_bytes` rejects them with
+`ArtifactLoadError::Templates`. The design is in `../docs/symbolic-vm-design.md`, and its
+verification in §12 of that document.
 
-What is proved (`CedarzProofs.run_sym_full_sound`, `run_sym_decision_sound`),
-for an artifact without templates: if `run_sym` returns leaves, then on every concrete request and entities that
+**Guarantees.** The soundness theorems are `CedarzProofs.run_sym_full_sound` and
+`run_sym_decision_sound`. For an artifact without templates: if `run_sym` returns leaves, then on every concrete request and entities that
 conform to the schema, are canonical and are consistent with the partial input,
 some leaf's guard holds and every leaf whose guard holds gives the policies'
 statuses (full program) or Cedar's decision (decision program). The partial
@@ -20,25 +20,24 @@ entities are closed. Users read leaves through `leaf_decision`, `run_decision`, 
 determining and erroring lists. §12.5 lists the gaps, and `../GUARANTEES.md` (G22) puts them with the
 others.
 
-- `kernel/` (`cedarz_kernel`): the VM, the Rust counterpart of the Lean VM
-  `../spec/CedarzSpec/Exec` (`runSym`), with the same functions and cases. It is
-  written in the Rust subset of the cedarx kernel and is generic over
-  `index::Index`, a multimap from hashes to ids, with two instances:
-  `SimpleIndex` (an association list, the one the Lean proofs check) and
-  `FastIndex` (a `HashMap`, the one the API runs).
-  - `src/term.rs`: operators (`SOp`), nodes (`Node`), the arena (`intern`),
-    hashing.
-  - `src/reduce.rs`: the reducer: the builders (`mk_and`, `mk_or`, …) and
-    their rules, guards (`facts_and`), rewriting under facts (`norm`).
-  - `src/fold.rs`: an operator on literal cells, with the kernel's code.
-  - `src/input.rs`: the partial store and request, and the reads of a UID.
-  - `src/vm.rs`: the machine (`run_sym`): steps, forks, error branches,
-    merging, the worklist.
+- `kernel/` (`cedarz_kernel`): the VM. It has the same functions and cases as the Lean VM
+  `runSym` (`../spec/CedarzSpec/Exec`). It is written in the Rust subset of the cedarx kernel and
+  is generic over `index::Index`, a multimap from hashes to ids, with two instances: `SimpleIndex`
+  (an association list, the instance checked by the Lean proofs) and `FastIndex` (a `HashMap`, the
+  instance used by the API).
+  - `kernel/src/term.rs`: operators (`SOp`), nodes (`Node`), the arena (`intern`), hashing.
+  - `kernel/src/reduce.rs`: the reducer: the builders (`mk_and`, `mk_or`, …) and their rules,
+    guards (`facts_and`), rewriting under facts (`norm`).
+  - `kernel/src/fold.rs`: the evaluation of an operator on literal cells, with the code of the
+    cedarx kernel.
+  - `kernel/src/input.rs`: the partial store and request, and the reads of a UID.
+  - `kernel/src/vm.rs`: the machine (`run_sym`): steps, forks, error branches, merging, the
+    worklist.
   - `verus/verify.sh`: Verus on the crate (no panic, no overflow, termination,
     the two instances against the spec of `Index`).
   - `scripts/check.sh` (in `kernel/`): the checks of `../docs/symbolic-vm-design.md` §12.3.
-- `verif/`: the Lean side. `scripts/extract.sh` translates the kernel with
-  Charon and Aeneas into `CedarzKernel/`; `CedarzProofs/` has the proofs.
+- `verif/`: the Lean side. `scripts/extract.sh` translates the kernel with Charon and Aeneas into
+  `CedarzKernel/`, and `CedarzProofs/` holds the proofs.
 - `tests/`: the catalog (`catalog.rs`), the differential test against cedarx
   (`differential.rs`) and the schema reads (`schema_facts.rs`), with what
   they share in `tests/common/mod.rs`.
@@ -64,17 +63,18 @@ for leaf in run.leaves.as_ref().unwrap() {
 println!("decided: {:?}", cedarz::run_decision(&run));   // the same known decision in every leaf
 ```
 
-With the compiled schema's tables (`set_schema`), the VM answers what holds of
-every entity of a type where the store does not: required and undeclared
-attributes, tags, allowed ancestor types (`../docs/symbolic-vm-design.md` §2.1). The runs are
-then sound for the concrete stores that pass the checks of that compiled
-schema (`cedarx::CompiledSchema`). The `.cesc` has to be the one of the artifact's
+With the tables of the compiled schema (`set_schema`), the VM uses the facts that hold of every
+entity of a type where the store leaves a table open: the required and the undeclared attributes,
+the tags, and the allowed ancestor types (`../docs/symbolic-vm-design.md` §2.1). The runs are then
+sound for the concrete stores that pass the checks of that compiled schema
+(`cedarx::CompiledSchema`). The `.cesc` has to be the one of the artifact's
 schema: `set_schema` compares the schema id in the header of the `.cesc` with the one in the header of
 the artifact and returns `SchemaSetError::SchemaMismatch` when they differ. The comparison is tested
 (`tests/schema_facts.rs`), not proved. The builders of `PInput` are public, its fields are read through
 accessors (`segment`, `terms`, `store`, `request`, `holes`), and the example above is the shortest
-sequence of calls; no theorem says which sequences produce an input that meets `InputR`. Unknowns print
-as `?0`, `?1`, in the order they were made; `cedarz::pretty::Pretty` takes names for them.
+sequence of calls; no theorem states which sequences produce an input that meets `InputR`. Unknowns
+are printed as `?0`, `?1`, in the order in which they were created; `cedarz::pretty::Pretty` takes
+names for them.
 
 ## Test and verify
 
@@ -89,24 +89,24 @@ $ ../scripts/verify_all.sh                         # all the checks of the repos
 ```
 
 `verif` builds with the packages of `../cedarx/verif/.lake` (Mathlib, Aeneas's library, Cedar's spec),
-so `../cedarx/verif` has to be built first; `../README.md`, "Build and test", says what to delete if
-Lake reports an incompatible `.olean` header.
+so `../cedarx/verif` has to be built first. Section "Build and test" of `../README.md` lists what to
+delete if Lake reports an incompatible `.olean` header.
 
-`tests/differential.rs` runs the fixtures of `cedarx-integration/tests/differential.rs`
-(a fixture with templates, such as `tax_preparer`, is checked to be
-rejected with `ArtifactLoadError::Templates` and skipped):
-on the concrete input, one leaf with cedarx's result slots; on random partial
+`tests/differential.rs` runs the fixtures of `cedarx-integration/tests/differential.rs`. A fixture
+with templates, such as `tax_preparer`, is checked to be rejected with
+`ArtifactLoadError::Templates` and is skipped. On each other fixture, the test checks three things:
+on the concrete input, the run has one leaf, with the result slots of cedarx; on random partial
 inputs made from it (`CEDARZ_TRIALS`, `CEDARZ_P`), the invariant of
-`../docs/symbolic-vm-design.md` §10 evaluated on the concrete input; and every run on both indexes, with the
-same leaves. `examples/partial.rs` times fixed partial inputs on the six
+`../docs/symbolic-vm-design.md` §10 holds on the concrete input; and the runs on the two indexes have
+the same leaves. `examples/partial.rs` times fixed partial inputs on the six
 fixtures of the Lean benchmark. `examples/tpe.rs` runs TPE and cedarz on the
 same TPE inputs and compares decisions and times
 (`../docs/symbolic-vm-design.md` §15.3).
 
-`tests/schema_facts.rs` checks the reads the schema's tables answer, on a
-schema with two principal types so that `cedarc` cannot decide them from the
-types: each concrete principal as a UID of unknown eid, and unlisted in an
-open store, against cedarx.
+`tests/schema_facts.rs` tests the reads that the tables of the compiled schema decide, on a schema
+with two principal types, so that `cedarc` cannot decide them from the types alone. Each concrete
+principal is given as a UID with an unknown eid that is not listed in an open store, and the leaves
+are compared with the result of cedarx.
 
 `tests/catalog.rs` runs the example catalog `catalog/`: one schema, one policy
 set, one concrete store, and cases, each an explicit partial request and

@@ -14,9 +14,10 @@
  * limitations under the License.
  */
 
-//! cedar-policy-core's schema and policies to the kernel's types, producing the values the
-//! Lean `cedarc` gets from cedar-spec's protobuf decoding (`CedarProto/Schema.lean`,
-//! `Type.lean`, `Expr.lean`, `TemplateBody.lean`) of what cedar-policy encodes
+//! Conversion of cedar-policy-core's schema and policies to the kernel's types. The results are
+//! the values the Lean `cedarc` gets from cedar-spec's protobuf decoding
+//! (`CedarProto/Schema.lean`, `Type.lean`, `Expr.lean`, `TemplateBody.lean`) of what
+//! cedar-policy encodes
 //! (`cedar-policy-4.15.0/src/proto/{validator,policy,ast}.rs`):
 //!
 //! - entity types and actions sorted by `Name.lt` and `EntityUID.lt`
@@ -47,14 +48,16 @@ use cedar_policy_core::validator::{ValidatorEntityTypeKind, ValidatorSchema};
 use cedarc_kernel::tinput::{ScopeTemplate, Template, TemplateLinkedPolicy, UidOrSlot};
 use cedarc_kernel::types::*;
 
-/// A conversion error: the input has something the Lean decoding rejects or cannot
-/// receive from cedar-policy's encoder.
+/// The error of a conversion to the kernel's types, as a message: the input contains something
+/// that the Lean `cedarc` rejects when it decodes its protobuf input, or that cedar-policy's
+/// protobuf encoder cannot encode.
 pub type ConvErr = String;
 
 fn bytes(s: &str) -> Vec<u8> {
     s.as_bytes().to_vec()
 }
 
+/// Converts a cedar-policy name to the kernel's `Name`.
 pub fn internal_name(n: &ast::InternalName) -> Name {
     Name {
         id: Rc::new(bytes(n.basename().as_ref())),
@@ -66,10 +69,12 @@ pub fn internal_name(n: &ast::InternalName) -> Name {
     }
 }
 
+/// Converts an entity type name to the kernel's `Name`.
 pub fn entity_type(t: &ast::EntityType) -> Name {
     internal_name(t.name().as_ref())
 }
 
+/// Converts an entity UID to the kernel's `Uid`.
 pub fn uid(u: &ast::EntityUID) -> Uid {
     Uid {
         ty: entity_type(u.entity_type()),
@@ -103,8 +108,11 @@ fn uid_set(mut us: Vec<Uid>) -> Vec<Uid> {
     us
 }
 
-/// `ProtoType.toCedarType` of cedar-policy's encoding of `t` (`From<&types::Type> for
-/// models::Type`, which panics where this returns an error).
+/// Converts the validator type `t` to the kernel's `CedarType`. It fails where cedar-policy's
+/// protobuf encoder (`From<&types::Type> for models::Type`) panics.
+///
+/// The result is the type the Lean `cedarc` decodes from cedar-policy's encoding of `t`
+/// (`ProtoType.toCedarType`).
 pub fn cedar_type(t: &vt::Type) -> Result<CedarType, ConvErr> {
     Ok(match t {
         vt::Type::Bool(vt::BoolType::AnyBool) => CedarType::Bool(BoolType::AnyBool),
@@ -134,7 +142,8 @@ pub fn cedar_type(t: &vt::Type) -> Result<CedarType, ConvErr> {
     })
 }
 
-/// A record type's fields, in the order of the attributes' `BTreeMap`.
+/// Converts the attributes of a record type to the kernel's fields, in the order of the
+/// attributes' `BTreeMap`.
 pub fn fields(attrs: &vt::Attributes) -> Result<Vec<Field>, ConvErr> {
     let mut out = Vec::new();
     for (k, a) in attrs.iter() {
@@ -152,7 +161,10 @@ const EXTERNAL: &str = "schema declares entity types or actions `external` (RFC 
 /// The id and the path of an entity type name.
 type NameKey = (Vec<u8>, Vec<Vec<u8>>);
 
-/// `Proto.Schema.toSchema` of cedar-policy's encoding of `s`.
+/// Converts the validator schema `s` to the kernel's `Schema`.
+///
+/// The result is the schema the Lean `cedarc` decodes from cedar-policy's protobuf encoding of
+/// `s` (`Proto.Schema.toSchema`).
 pub fn schema(s: &ValidatorSchema) -> Result<Schema, ConvErr> {
     // `descendantsToAncestors` on the entity types: the ancestors of `d` are the types that
     // list `d` as a descendant. Keyed by `name_key`; a later declaration of a name replaces
@@ -324,8 +336,10 @@ fn bx(e: &ast::Expr) -> Result<std::rc::Rc<Expr>, ConvErr> {
     Ok(std::rc::Rc::new(expr(e)?))
 }
 
-/// The `Expr` Lean decodes from cedar-policy's encoding of `e` (`From<&ast::Expr> for
-/// models::Expr`).
+/// Converts the expression `e` to the kernel's `Expr`.
+///
+/// The result is the expression the Lean `cedarc` decodes from cedar-policy's protobuf encoding
+/// of `e` (`From<&ast::Expr> for models::Expr`).
 pub fn expr(e: &ast::Expr) -> Result<Expr, ConvErr> {
     Ok(match e.expr_kind() {
         ast::ExprKind::Lit(l) => Expr::Lit(prim(l)),
@@ -423,8 +437,10 @@ fn action_scope(c: &ast::ActionConstraint) -> ActionScope {
     }
 }
 
-/// `Proto.Template.toIdAndTemplate` (`CedarProto/TemplateBody.lean:131`) of the template
-/// Lean decodes from cedar-policy's encoding of `t`: its id and the template.
+/// Converts the template `t` to the kernel's `Template`, and returns it with its id.
+///
+/// The result is what the Lean `cedarc` decodes from cedar-policy's protobuf encoding of `t`
+/// (`Proto.Template.toIdAndTemplate`, `CedarProto/TemplateBody.lean:131` of cedar-spec).
 pub fn template(t: &ast::Template) -> Result<(Vec<u8>, Template), ConvErr> {
     Ok((
         bytes(t.id().as_ref()),
@@ -447,10 +463,14 @@ pub fn template(t: &ast::Template) -> Result<(Vec<u8>, Template), ConvErr> {
     ))
 }
 
-/// `Proto.Policy.toTemplateLinkedPolicy` (`CedarProto/Policy.lean:57`) of cedar-policy's
-/// encoding of `p` (`From<&ast::Policy> for models::Policy`): a static policy has the id of
-/// its template; the slot environment is `Map.make` of the principal's and the resource's
-/// binding, in that order (`"?principal" < "?resource"`).
+/// Converts the policy `p` to a link of the kernel's input. A static policy gets the id of its
+/// template, which is how the kernel represents static policies. The slots are bound in the
+/// order `?principal`, then `?resource`.
+///
+/// The result is what the Lean `cedarc` decodes from cedar-policy's protobuf encoding of `p`
+/// (`From<&ast::Policy> for models::Policy`, then `Proto.Policy.toTemplateLinkedPolicy`,
+/// `CedarProto/Policy.lean:57` of cedar-spec). There, the slot environment is `Map.make` of the
+/// bindings, which sorts them (`"?principal" < "?resource"`).
 pub fn link(p: &ast::Policy) -> TemplateLinkedPolicy {
     let template_id = bytes(p.template().id().as_ref());
     let id = if p.is_static() {

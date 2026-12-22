@@ -7,7 +7,7 @@ own repositories (`$CEDAR_EXAMPLES`, `$CEDAR_BENCHMARKING_CORPUS`). Each directo
 request (`request.json`) or contexts to generate requests from (`queries/<action>/c<n>.json`;
 the requests are every principal, action and resource of the schema over the entities, with each
 context). `gen_domains.py` writes the generated ones (`python3 gen_domains.py`, deterministic) and
-says what deployment each models; `gen_large.py` writes the two large ones.
+describes the deployment that each models; `gen_large.py` writes the two large ones.
 
 ## `guard_*`: a safe leading conjunct, then an entity read
 

@@ -39,9 +39,9 @@ use crate::vm::{Vm, VmFailure, vars};
 use crate::wire::LoadError;
 
 /// A list of full policy sets compiled for the same schema, authorized as the
-/// union of their policies. Full programs only: a decision program's deny does not tell a
-/// satisfied forbid from no satisfied permit, so the decisions of several sets do not give the
-/// decision of their union (`docs/MULTI_POLICY_SET.md` §1).
+/// union of their policies. Full programs only: the deny of a decision program does not
+/// distinguish a satisfied forbid from no satisfied permit, so the decisions of several sets do not
+/// give the decision of their union (`docs/MULTI_POLICY_SET.md` §1).
 ///
 /// A response refers to a policy by its global index: its index in the
 /// concatenation of the sets' policy tables (`UncheckedPolicySet::policies`), in
@@ -444,14 +444,24 @@ impl<'a> UncheckedMultiSession<'a> {
     }
 }
 
-/// A `UncheckedMultiPolicySet` with the compiled schema of the schema its sets were
-/// compiled for. Its sets are full programs, as `UncheckedMultiPolicySet`'s. It
-/// authorizes only requests and stores the compiled schema accepts, as
-/// [`crate::PolicySet`]: the inputs of
-/// `KernelProofs.ManyEndToEnd.end_to_end_many_checked` (`cedarx/verif`), which
-/// has the checks in place of the hypothesis that the inputs conform to the
-/// schema. [`MultiPolicySet::new`] rejects sets whose schema id is not
-/// the compiled schema's; the ids are hashes, not proved.
+/// A list of full policy sets compiled for the same schema, authorized as the union of their
+/// policies. Like [`crate::PolicySet`], it authorizes requests on checked stores and checks each
+/// request against the compiled schema.
+///
+/// Only full programs are supported: the deny of a decision program does not distinguish a
+/// satisfied forbid from no satisfied permit, so the decisions of several sets do not give the
+/// decision of their union (`docs/MULTI_POLICY_SET.md` §1).
+///
+/// A response refers to a policy by its global index: its index in the concatenation of the
+/// policies of the sets ([`crate::PolicySet::policies`]), in the order of the list.
+/// [`MultiPolicySet::policy`] returns its id and effect, and [`MultiPolicySet::locate`] its set
+/// and its index in the set. A `MultiPolicySet` borrows the sets, so building one for each
+/// combination of sets (for example, the sets fetched for a request) costs two small vectors.
+///
+/// The guarantee is `KernelProofs.ManyEndToEnd.end_to_end_many_checked` (`cedarx/verif`): on a
+/// request and a store that pass the checks, the response is Cedar's on the concatenation of the
+/// policies of the sets. That equal schema ids stand for one schema is not proved: the ids are
+/// hashes, as for [`crate::PolicySet`].
 #[derive(Clone, Debug)]
 pub struct MultiPolicySet<'a> {
     multi: UncheckedMultiPolicySet<'a>,
@@ -459,13 +469,10 @@ pub struct MultiPolicySet<'a> {
 }
 
 impl<'a> MultiPolicySet<'a> {
-    /// A runner over checked policy sets of the same compiled schema. The sets
-    /// are the default checked [`crate::PolicySet`]s, each carrying its compiled
-    /// schema; this checks that their schema ids are all equal (as
-    /// `UncheckedMultiPolicySet::new` also checks distinct policy ids and fewer
-    /// than `2^32` policies) and borrows the first set's compiled schema for the
-    /// request and store checks. Nothing is cloned (sets that share one `Arc` pass
-    /// by pointer equality). Fails on the empty list.
+    /// Creates a `MultiPolicySet` over `sets`, in that order. Fails on the empty list, if two
+    /// schema ids differ, if two sets have a policy with the same id (the union of Cedar policy sets
+    /// is a policy set only if its ids are distinct), or if the sets have `2^32` policies or more.
+    /// The compiled schema of the first set is used for the checks. Nothing is cloned.
     pub fn new(sets: &[&'a crate::PolicySet]) -> Result<Self, LoadError> {
         let compiled_schema = match sets.first() {
             Some(s) => s.schema(),
@@ -492,27 +499,29 @@ impl<'a> MultiPolicySet<'a> {
         })
     }
 
-    /// The compiled schema of the sets.
+    /// Returns the compiled schema of the sets.
     pub fn compiled_schema(&self) -> &CompiledSchema {
         self.compiled_schema
     }
 
-    /// The number of policies of all the sets.
+    /// Returns the number of policies of all the sets.
     pub fn len(&self) -> usize {
         self.multi.len()
     }
 
-    /// Whether the sets have no policy.
+    /// Returns `true` if the sets have no policies.
     pub fn is_empty(&self) -> bool {
         self.multi.is_empty()
     }
 
-    /// The id and effect of the policy of global index `i`.
+    /// Returns the id and effect of the policy of global index `i`. Panics if `i` is not below
+    /// [`MultiPolicySet::len`].
     pub fn policy(&self, i: u32) -> &PolicyInfo {
         self.multi.policy(i)
     }
 
-    /// The set of global index `i` and the index of the policy in that set.
+    /// Returns the index of the set of the policy of global index `i`, and the index of the policy
+    /// in that set. Panics if `i` is not below [`MultiPolicySet::len`].
     pub fn locate(&self, i: u32) -> (usize, u32) {
         self.multi.locate(i)
     }
@@ -547,8 +556,9 @@ impl<'a> MultiPolicySet<'a> {
         self.multi.is_authorized_into(vm, &store.store, req, out)
     }
 
-    /// Cedar's response on one request: `MultiSession::is_authorized` on a new session. A
-    /// caller with several requests keeps a [`MultiSession`], which reuses its buffers.
+    /// Authorizes `req` on `store` and returns Cedar's response, with global indices. This creates a
+    /// new [`MultiSession`]: a caller with several requests should keep a `MultiSession`, which
+    /// reuses its buffers.
     pub fn is_authorized(&self, store: &Store, req: &Request) -> Result<Response, AuthzError> {
         MultiSession::new(self, store).is_authorized(req)
     }
@@ -584,9 +594,10 @@ impl<'a> MultiPolicySet<'a> {
     }
 }
 
-/// A `UncheckedMultiSession` that checks each request: a [`MultiPolicySet`]
-/// and a [`Store`] with a `Vm` and a `PackedRequest` whose buffers
-/// are reused. One per worker thread.
+/// A session for authorizing requests on one [`MultiPolicySet`] and one [`Store`]. Each request
+/// is checked against the compiled schema. The session holds a VM and the buffers of the packed
+/// request, which are reused from one request to the next; a server keeps one session per worker
+/// thread.
 pub struct MultiSession<'a> {
     policies: &'a MultiPolicySet<'a>,
     store: &'a Store,
@@ -595,8 +606,8 @@ pub struct MultiSession<'a> {
 }
 
 impl<'a> MultiSession<'a> {
-    /// The ids of the determining policies of `response`, which this session produced, in
-    /// index order (`Session::determining_ids`).
+    /// Returns the ids of the determining policies of `response`, which this session produced, in
+    /// index order.
     pub fn determining_ids<'r>(&self, response: &'r Response) -> impl Iterator<Item = &'r str>
     where
         'a: 'r,
@@ -608,8 +619,8 @@ impl<'a> MultiSession<'a> {
             .map(move |&i| p.policy(i).id.as_str())
     }
 
-    /// The ids of the erroring policies of `response`, which this session produced, with the
-    /// error, in index order (`Session::erroring_ids`).
+    /// Returns the ids of the erroring policies of `response`, which this session produced, with the
+    /// error, in index order.
     pub fn erroring_ids<'r>(
         &self,
         response: &'r Response,
@@ -624,7 +635,7 @@ impl<'a> MultiSession<'a> {
             .map(move |&(i, e)| (p.policy(i).id.as_str(), e))
     }
 
-    /// A session on a checked runner and a store it checked.
+    /// Creates a session on `policies` and `store`.
     pub fn new(policies: &'a MultiPolicySet<'a>, store: &'a Store) -> Self {
         MultiSession {
             policies,
@@ -634,19 +645,21 @@ impl<'a> MultiSession<'a> {
         }
     }
 
-    /// Use another store, keeping the buffers.
+    /// Replaces the store of the session, keeping the buffers.
     pub fn set_store(&mut self, store: &'a Store) {
         self.store = store;
     }
 
-    /// Pack the request, check it against the compiled schema and run the sets.
+    /// Checks `req` against the compiled schema, runs the full program of each set on it and the
+    /// store, in order, and returns Cedar's response on the union of the sets, with global indices.
+    /// A VM failure is an error, not a deny.
     pub fn is_authorized(&mut self, req: &Request) -> Result<Response, AuthzError> {
         let preq = &*pack_slot(&mut self.req, req)?;
         self.policies.run_checked(&mut self.vm, self.store, preq)
     }
 
-    /// [`MultiSession::is_authorized`] writing the response into `out`
-    /// (checked as in [`MultiSession::is_authorized`]).
+    /// Same as [`MultiSession::is_authorized`], but writes the response into `out`, as
+    /// [`crate::Session::is_authorized_into`] does.
     pub fn is_authorized_into(
         &mut self,
         req: &Request,
@@ -657,15 +670,16 @@ impl<'a> MultiSession<'a> {
             .run_checked_into(&mut self.vm, self.store, preq, out)
     }
 
-    /// Load the protobuf `Request` message `bytes` (`Session::is_authorized_protobuf`), check the
-    /// request against the compiled schema and run the sets
-    /// (`end_to_end_many_checked_preq` in `GUARANTEES.md`).
+    /// Loads the protobuf `Request` message `bytes`, as [`crate::Session::is_authorized_protobuf`]
+    /// does, then authorizes it as [`MultiSession::is_authorized`] does.
+    ///
+    /// The guarantee is `end_to_end_many_checked_preq` (`GUARANTEES.md`).
     pub fn is_authorized_protobuf(&mut self, bytes: &[u8]) -> Result<Response, AuthzError> {
         let preq = &*pack_slot_protobuf(&mut self.req, bytes)?;
         self.policies.run_checked(&mut self.vm, self.store, preq)
     }
 
-    /// [`MultiSession::is_authorized_protobuf`] writing the response into `out`.
+    /// Same as [`MultiSession::is_authorized_protobuf`], but writes the response into `out`.
     pub fn is_authorized_protobuf_into(
         &mut self,
         bytes: &[u8],

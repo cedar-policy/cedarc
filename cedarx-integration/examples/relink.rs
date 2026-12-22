@@ -37,7 +37,7 @@
 //! - `cedar_us`: N calls of `PolicySet::link` (or `unlink`) on a clone of the
 //!   base set, the clone not timed, mean of at least `RUNS` runs;
 //! - `inproc_relink_ns`, `inproc_compile_ns`: `cedarc::relink` and
-//!   `cedarc::compile_artifact_h` of the Rust `cedarc` in one process, from its
+//!   `cedarc::compile_artifact` of the Rust `cedarc` in one process, from its
 //!   example `relink_bench` (`cedarc/examples/relink_bench.rs`, built by
 //!   `cargo build --release --example relink_bench` in `cedarc/`, or
 //!   `$CEDARC_RELINK_BENCH`) on the same files.
