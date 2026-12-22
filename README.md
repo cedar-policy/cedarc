@@ -9,17 +9,16 @@
 
 # Cedar Compiled Policies
 
-The `cedarc` compiler lets you compile a [Cedar](https://www.cedarpolicy.com) policy set given a
-Cedar schema to a custom bytecode. `cedarx` can load that bytecode and execute it to authorize
-requests. The goal of this project is to provide a performance-focused platform for Cedar users to
-run their authorization requests.
+`cedarc` compiles a [Cedar](https://www.cedarpolicy.com) policy set, for a Cedar schema, to a
+bytecode program. `cedarx` loads the program and executes it to authorize requests. The goal of
+the project is faster authorization for Cedar users, with the same responses as Cedar.
 
-The implementations given here focus on provable correctness: we prove, using Lean, Verus and
-Aeneas, that on requests and entities that conform to the schema
-and meet the other hypotheses of the theorems, the result is exactly the response of Cedar's
-authorizer, as defined in the Cedar Lean spec: the decision, the determining policies and the
-erroring policies. The theorems are in "Proven guarantees" below; [`GUARANTEES.md`](GUARANTEES.md)
-lists their hypotheses, what is trusted and what is not proved.
+We prove, in Lean and with Verus and Aeneas for the Rust code, that on requests and entities that
+conform to the schema and meet the other hypotheses of the theorems, the result is the response of
+Cedar's authorizer as defined in the Cedar Lean specification: the decision, the determining
+policies and the erroring policies. The theorems are stated in "Proven guarantees" below. Their
+hypotheses, the trusted components and the parts that are not proved are listed in
+[`GUARANTEES.md`](GUARANTEES.md).
 
 ## Quick start
 
@@ -135,7 +134,7 @@ that cedar-spec's validator (`validate`) accepts on a well-formed schema (`valid
 `spec/CedarcSpec/Thm/Compilation.lean`). We do not prove that writing the
 artifact succeeds. The encoder (`Wire.encodePolicySet`) fails, for example, on a count, a length
 or an operand of `2^32` or more, which the `u32` fields of the format cannot hold
-(`docs/BYTECODE_DESIGN.md` §4.5 lists every case). The `cedarc` executables also refuse to write
+(`docs/BYTECODE_DESIGN.md` §4.5 lists every case). The `cedarc` executables also do not write
 an artifact beyond the limits of the same section, for example more than `2^30` literal bytes in
 one program. For templates and links, `cedarc` follows cedar-spec's link
 check `validatePolicy`, which applies the definition for static policies to the linked policy.
@@ -228,7 +227,7 @@ check the axioms of the top-level theorems on every build (`spec/CedarcSpec/Axio
 
 ## Compile, run and relink a policy set
 
-We call *template* a policy with the slots `?principal` and `?resource`, and *link* a template
+A *template* is a policy with the slots `?principal` and `?resource`, and a *link* is a template
 with its slots filled, under a policy id of its own.
 
 The example is the policy set of `demo/example`, which ends with the template `shared-view` and
@@ -334,13 +333,13 @@ The `cmp` shows that this artifact and the one of the command line above are the
 With the default features, a program can load an artifact, authorize, decide and reload, and
 can swap a set by keeping it in an `ArcSwap<PolicySet>`. Drop the `Session` before a reload,
 since it borrows the set. Compiling is not part of the default API of `cedarx`: run the `cedarc`
-binary, or call `cedarc::compile` from the `cedarc` crate. `cedarx/README.md`, "What you can do
-with default features", has the full list.
+binary, or call `cedarc::compile` from the `cedarc` crate. The full list is in the section
+"Capabilities with default features" of `cedarx/README.md`.
 
 `cedarc --decision` writes the decision program, which `PolicySet::<kind::DecisionProgram>` loads
-and `decide` runs. For more detail: `cedarx/README.md` describes the Rust API; `docs/DESIGN.md`
-§3.1 has the theorems, §4 the checks of `PolicySet` and §9.2 the compilation of templates and
-links; `docs/BYTECODE_DESIGN.md` §4.2 has the artifact format.
+and `decide` runs. The Rust API is described in `cedarx/README.md`. In `docs/DESIGN.md`, §3.1 states
+the theorems, §4 describes the checks of `PolicySet` and §9.2 the compilation of templates and
+links. The artifact format is in §4.2 of `docs/BYTECODE_DESIGN.md`.
 
 ## Layout
 
@@ -433,5 +432,5 @@ $ cd cedarx-integration && cargo test --release --features experimental   # need
 $ cd cedarx-integration && cargo run --release --example bench
 ```
 
-`cedarx/README.md`, "Benchmarks and internals", describes the features `internals`, `turbo` and
-`turbo-memo`, and the scripts that regenerate the tables of `docs/DESIGN.md` §6.
+The section "Benchmarks and internals" of `cedarx/README.md` describes the features `internals`,
+`turbo` and `turbo-memo`, and the scripts that regenerate the tables of `docs/DESIGN.md` §6.
