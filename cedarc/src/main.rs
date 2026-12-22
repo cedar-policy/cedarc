@@ -61,23 +61,32 @@ fn write(path: &str, b: &[u8]) -> Result<(), String> {
     std::fs::write(path, b).map_err(|e| format!("cannot write {path}: {e}"))
 }
 
-/// The `--remove` ids, in order, then the other arguments (`removes`, `Cli/Cedarc.lean`).
-fn removes(args: &[String]) -> (Vec<&str>, &[String]) {
-    let mut rm = Vec::new();
+/// The `--remove` ids and the other arguments, each in order: a `--remove <id>` may be
+/// anywhere (`removes`, `Cli/Cedarc.lean`).
+fn removes(args: &[String]) -> (Vec<&str>, Vec<&str>) {
+    let (mut rm, mut files) = (Vec::new(), Vec::new());
     let mut i = 0;
-    while i + 1 < args.len() && args[i] == "--remove" {
-        rm.push(args[i + 1].as_str());
-        i += 2;
+    while i < args.len() {
+        if args[i] == "--remove" && i + 1 < args.len() {
+            rm.push(args[i + 1].as_str());
+            i += 2;
+        } else {
+            files.push(args[i].as_str());
+            i += 1;
+        }
     }
-    (rm, &args[i..])
+    (rm, files)
 }
 
 /// `cedarc --relink` (`relink`, `Cli/Cedarc.lean`).
 fn run_relink(args: &[String]) -> Result<(), String> {
     let (rm, files) = removes(args);
-    let [inp, cesc, lpb, out] = files else {
+    let [inp, cesc, lpb, out] = files[..] else {
         return Err(USAGE.to_string());
     };
+    if files.iter().any(|f| f.starts_with("--")) {
+        return Err(USAGE.to_string());
+    }
     let art = read(inp)?;
     let compiled_schema = read(cesc)?;
     let lbytes = read(lpb)?;

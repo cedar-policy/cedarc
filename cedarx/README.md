@@ -55,7 +55,7 @@ With no features enabled, `cedarx` has no dependency but the two kernel crates, 
   set, so drop it before `reload` and make a new one after; `Session::set_store` does not change this;
 - swap a whole set while requests run: keep the set in an `ArcSwap<PolicySet>` (the `arc-swap` crate), and
   make a new `Session` from the loaded `Arc` after each swap;
-- run several sets of one schema as their union with `MultiPolicySet`.
+- run several full-program sets of one schema as their union with `MultiPolicySet`.
 
 Other uses need more than the default features. Compiling is not in the default API: run the `cedarc` binary (`cedarc/README.md`), call the
 Rust library `cedarc::compile` from the `cedarc` crate (`cedarc::compile(&policy_set, &schema, Kind::Full, hash)`
@@ -71,8 +71,7 @@ checked before it is authorized. Add `cedarx` as a path dependency; the default 
 setup. The files below are in `tests/fixture/doc`; `cargo test --doc` runs this snippet.
 
 ```rust
-use std::collections::BTreeMap;
-use cedarx::{CompiledSchema, EntityUid, IpNet, LoadOptions, PolicySet, Request, Session, Store, Value, kind};
+use cedarx::{CompiledSchema, Decision, EntityUid, LoadOptions, PolicySet, Request, Session, Store, Value, kind};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The compiled schema is loaded once and shared (an Arc, no lifetime).
@@ -90,35 +89,38 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // and `Store::from_protobuf` cedar-policy's protobuf.
     let store = Store::from_json(&schema, &std::fs::read_to_string("tests/fixture/doc/doc_example_entities.json")?)?;
 
-    let request = Request {
-        principal: EntityUid::parse_type("User", "alice"),
-        action: EntityUid::parse_type("Action", "view"),
-        resource: EntityUid::parse_type("Photo", "whiteboard.jpg"),
-        context: BTreeMap::from([
-            ("authenticated".to_string(), Value::Bool(true)),
-            ("source_ip".to_string(), Value::Ip(IpNet::parse("10.0.0.7").unwrap())),
-        ]),
-    };
+    let request = Request::new(
+        EntityUid::parse_type("User", "alice"),
+        EntityUid::parse_type("Action", "view"),
+        EntityUid::parse_type("Photo", "whiteboard.jpg"),
+    )
+    .context("authenticated", true)
+    .context("source_ip", Value::ip("10.0.0.7")?);
+
+    // One request: Cedar's request validation runs first, then the program.
+    assert_eq!(set.is_authorized(&store, &request)?.decision, Decision::Allow);
 
     // A service worker: one Session per thread, sharing the set and the store.
     let mut session = Session::new(&set, &store);
     // Cedar's request validation runs first: Err(AuthzError::Invalid(e)) if the request does not conform.
     let response = session.is_authorized(&request)?;          // Cedar's Response
-    assert_eq!(response.decision.to_string(), "Allow");
+    assert_eq!(response.decision, Decision::Allow);
     // `session.is_authorized_into(&request, &mut out)?` writes into one `out: Response` kept
     // across requests, which allocates only to grow `out`.
-    let ids: Vec<&str> = response.determining_ids(&set).collect();
+    let ids: Vec<&str> = session.determining_ids(&response).collect();
     assert_eq!(ids, ["policy0"]);   // cedarc names policies of a Cedar text file policy0, policy1, ..
 
     let mut dsession = Session::new(&dset, &store);
     let decision = dsession.decide(&request)?;                // decision only, short-circuits
     assert_eq!(decision, response.decision);
+    assert_eq!(dset.decide(&store, &request)?, decision);
     Ok(())
 }
 ```
 
-`Response::determining` and `erroring` hold policy indices, not ids. `response.determining_ids(&set)` and
-`response.erroring_ids(&set)` give the ids (`erroring_ids` also gives each `CedarError`), and
+`Response::determining` and `erroring` hold policy indices, not ids. `session.determining_ids(&response)` and
+`session.erroring_ids(&response)` give the ids (`erroring_ids` also gives each `CedarError`), as do
+`response.determining_ids(&set)` and `response.erroring_ids(&set)` for a response of the one-request call, and
 `PolicySet::get(i)` returns the id and effect of policy `i` or `None` at or past `len()`. `policies()`,
 `templates()` and `links()` list them. A `Response` belongs to the set that produced it; its indices mean
 nothing for another set.
@@ -159,11 +161,14 @@ operand of the wrong type) or `OutOfMemory` (the working arena exceeds 1 GiB). `
 from the kernel's fuel-bounded `run_prog`, which the tests use, and never from `Session`. A failure is not
 folded into a deny. On the checked path the theorems allow `OutOfMemory` only. The error enums and `Value`
 are `#[non_exhaustive]`, so a `match` on them outside the crate needs a `_` arm; `Decision`, `Effect` and
-`CedarError` are exhaustive (the rule is in the crate docs).
+`CedarError` are exhaustive (the rule is in the crate docs). A variant that wraps another error (`AuthzError::Invalid(SchemaError)`,
+`SchemaError::Load(EntityLoadError)`, ...) prints that error and has no `source()`.
 
-A store or request that does not conform to the schema gives `SchemaError::Entities` or
-`SchemaError::Request`. The checks run in the kernel and answer yes or no, so these errors do not name the
-entity, the attribute or the request field that fails.
+A request that does not conform to the schema gives `SchemaError::UnknownAction`, `Principal`,
+`Resource` or `Context`, and a store `SchemaError::Entity` (with the UID of an entity that fails) or
+`MissingAction`. The checks run in the kernel and answer yes or no; when one rejects, the kernel checks
+are run again on the parts of the input to name the part that fails. The error does not name the
+attribute that fails.
 
 `PolicySet::from_bytes` rejects an artifact and a compiled schema compiled from different schemas (their
 schema ids differ), and an artifact with no schema id. The store loaders first add the schema's action
@@ -183,7 +188,9 @@ carries no checksum of its bytes, and a corrupted instruction operand can change
 was written by `cedarc --schema`. `../GUARANTEES.md` §2 says more.
 
 `MultiPolicySet` (`../docs/MULTI_POLICY_SET.md`) runs several full policy sets compiled for one schema on
-one request and returns Cedar's response on their union, with global policy indices. A templated set has
+one request and returns Cedar's response on their union, with global policy indices. It takes full programs
+only: a decision program's deny does not tell a satisfied forbid from no satisfied permit, so the decisions
+of several sets do not give the decision of their union. A templated set has
 `templates()` and `links()`; `policies()` lists the static policies, then the links
 (`../docs/BYTECODE_DESIGN.md` §4.2 for the format, `../docs/DESIGN.md` §9 for templates). Links are changed
 only by `cedarc --relink`; the runtime then loads the new artifact. A runtime reads the artifacts of every
@@ -253,7 +260,7 @@ returns a `SliceReport` with the policies kept and dropped and the instruction c
 `SliceWith::report_dropped_ids()` also records the ids of the dropped policies.
 `SlicedPolicySet::check_store(&store)` checks the pinned ancestors against a store without a request and
 returns `InvalidHierarchyForSlice` as a request would. `principal_from_store(&store, uid)` (also
-`action_from_store`, `resource_from_store`) builds the `SliceWithHierarchy` entry from `Store::ancestors` and returns its `PackError`. A
+`action_from_store`, `resource_from_store`) builds the `SliceWithHierarchy` entry from `Store::ancestors`. A
 slice error (`InvalidForSlice`, `InvalidHierarchyForSlice`) means the request was sent to the wrong set or the
 store changed; it is not a property of the request.
 
@@ -316,8 +323,9 @@ benchmarking and external testing: `UncheckedPolicySet`, `UncheckedSession`, `Un
 method and `CompiledSchema::check_store`, `Store::store`, `evaluate` on the unchecked sets, and the helpers of
 the `cedar` feature (`cedar::store`, `cedar::store_direct`, `cedar::packed_request`). The unchecked types assume that the request and the entities conform
 to the schema the policies were compiled with, assumption A1 of the theorems (`../GUARANTEES.md` §2). The methods of the default types that take `Vm`, `PackedRequest` or `UncheckedStore` as arguments
-(`PolicySet::is_authorized`, `decide` and `CompiledSchema::check_packed`, `add_actions`, `check_store`) exist only
-with this feature; `Session` is the checked entry point.
+(`PolicySet::is_authorized_packed`, `decide_packed` and `CompiledSchema::check_packed`, `add_actions`,
+`check_store`) exist only with this feature; `Session` and the one-request `PolicySet::is_authorized` and
+`decide` are the checked entry points.
 
 ### The `turbo` and `turbo-memo` features
 

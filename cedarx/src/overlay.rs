@@ -254,8 +254,8 @@ pub(crate) fn pack_added(
             pk.recs.resize_with(i + 1, Records::default);
         }
         let rec = &mut pk.recs[i];
-        fill_record(&mut rec.attrs, &e.attrs);
-        fill_record(&mut rec.tags, &e.tags);
+        fill_record(&mut rec.attrs, &e.attrs).map_err(AuthzError::Pack)?;
+        fill_record(&mut rec.tags, &e.tags).map_err(AuthzError::Pack)?;
         let a = pack_pfields(arena, &rec.attrs, 0, &mut pk.stack).map_err(AuthzError::Pack)?;
         let t = pack_pfields(arena, &rec.tags, 0, &mut pk.stack).map_err(AuthzError::Pack)?;
         fe.attrs.push(a);

@@ -1186,7 +1186,7 @@ fn tags_ok(
 /// `ix.tags[i]`, which are read from the segment their tag names (`seg`): the store
 /// segment `st` for the store's index, the request segment `rq` for an overlay's.
 #[cfg_attr(verus_keep_ghost, verus_spec(requires i < usize::MAX))]
-pub(crate) fn check_entity(
+pub fn check_entity(
     ks: &KSchema,
     st: &Vec<u8>,
     rq: &Vec<u8>,

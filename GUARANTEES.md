@@ -200,8 +200,10 @@ class.
 `UncheckedSession` (behind `internals`), and no theorem covers it. `AuthzError::Vm(Fault)` is
 possible only on the unchecked path; on the checked path the theorems allow `OutOfMemory` only.
 `VmFailure::OutOfFuel` comes only from the fuel-bounded `run_prog` of the kernel, which no entry
-point of the table calls. The checks of a store and of a request return a boolean [CHECK-IFF], so
-`SchemaError::Entities` and `SchemaError::Request` do not name the entity or the field that fails.
+point of the table calls. The checks of a store and of a request return a boolean [CHECK-IFF]. When one rejects, cedarx runs
+the kernel's checks again on the parts of the input to name, in the `SchemaError`, the action, the
+principal, the resource, the context or the entity that fails. This naming is tested, not proved;
+the rejection itself is the kernel's.
 In the experimental APIs, the sliced decision kind with `Memoized`, `MultiSession`, `reload` and
 `evaluate` are not covered.
 
@@ -425,7 +427,7 @@ The decoder of the compiled schema and the packers are complete within the limit
 The loaders reject an artifact or a store that they cannot decode or verify, and they do not turn
 a rejection into a decision. `AuthzError::Invalid` states that the request does not conform to the
 compiled schema. `SchemaError` from a store loader states that the store does not pass the checks
-of the compiled schema; it names no entity. The rejection of a valid input (the completeness gaps
+of the compiled schema, and names an entity that fails them (tested, not proved). The rejection of a valid input (the completeness gaps
 of G12) is a loss of availability, not of safety.
 
 ## 6. Re-checking

@@ -37,14 +37,17 @@ use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use cedarx_kernel::schema::{KSchema, SchemaError as KError, decode_schema};
+use cedarx_kernel::schema::{
+    KSchema, SchemaError as KError, check_any, check_entity, decode_schema, key_is,
+};
+use cedarx_kernel::{SortedIndex, Vars, off, seg, uid_key};
 
 use crate::arena::PackError;
 use crate::load::EntityLoadError;
 use crate::program::load_error;
 use crate::request::PackedRequest;
-use crate::store::UncheckedStore;
-use crate::value::{Entity, Request};
+use crate::store::{UncheckedStore, index_uid};
+use crate::value::{Entity, EntityUid, Request};
 use crate::vm::vars;
 use crate::wire::LoadError;
 
@@ -60,18 +63,31 @@ pub struct CompiledSchema {
 
 /// Why a request or entities do not conform to the schema.
 ///
-/// The kernel's `check_request` and `check_entities` answer yes or no, so
-/// [`SchemaError::Request`] and [`SchemaError::Entities`] carry no detail and name no
-/// entity or attribute. To find the entity that fails, check the entities one at a time.
+/// The kernel's `check_request`, `check_entities` and `check_overlay` decide; when they reject,
+/// the kernel checks are run again on the parts (the action, the principal, the resource, the
+/// context, each entity) to name the first part that fails.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum SchemaError {
-    /// The request is in no environment of the schema. The kernel answers yes or no and
-    /// names no part of the request.
-    Request,
-    /// The entities do not match the schema. The kernel answers yes or no and names no
-    /// entity.
-    Entities,
+    /// The action of the request is not an action of the schema.
+    UnknownAction(EntityUid),
+    /// The principal of the request is not of a type the action applies to.
+    Principal {
+        action: EntityUid,
+        principal: EntityUid,
+    },
+    /// The resource of the request is not of a type the action applies to.
+    Resource {
+        action: EntityUid,
+        resource: EntityUid,
+    },
+    /// The context of the request does not have the context type of the action.
+    Context { action: EntityUid },
+    /// This entity does not conform to its entity type or action: its type is not in the
+    /// schema, or its id, attributes, tags or ancestors do not match.
+    Entity(EntityUid),
+    /// The store does not have this action of the schema.
+    MissingAction(EntityUid),
     /// The request or the entities could not be packed.
     Pack(PackError),
     /// The JSON or protobuf entities could not be read.
@@ -85,8 +101,27 @@ pub enum SchemaError {
 impl fmt::Display for SchemaError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            SchemaError::Request => write!(f, "the request does not conform to the schema"),
-            SchemaError::Entities => write!(f, "the entities do not conform to the schema"),
+            SchemaError::UnknownAction(a) => write!(f, "{a} is not an action of the schema"),
+            SchemaError::Principal { action, principal } => {
+                write!(
+                    f,
+                    "the action {action} does not apply to the principal {principal}"
+                )
+            }
+            SchemaError::Resource { action, resource } => {
+                write!(
+                    f,
+                    "the action {action} does not apply to the resource {resource}"
+                )
+            }
+            SchemaError::Context { action } => {
+                write!(
+                    f,
+                    "the context does not have the context type of the action {action}"
+                )
+            }
+            SchemaError::Entity(u) => write!(f, "the entity {u} does not conform to the schema"),
+            SchemaError::MissingAction(a) => write!(f, "the store does not have the action {a}"),
             SchemaError::Pack(e) => write!(f, "{e}"),
             SchemaError::Load(e) => write!(f, "{e}"),
             SchemaError::Convert(m) => f.write_str(m),
@@ -140,11 +175,60 @@ impl CompiledSchema {
 
     pub(crate) fn check_packed_impl(&self, req: &PackedRequest) -> Result<(), SchemaError> {
         let e = Vec::new();
-        if cedarx_kernel::check_request(&self.ks, &e, &req.arena.data, &e, &e, &vars(req)) {
+        let v = vars(req);
+        if cedarx_kernel::check_request(&self.ks, &e, &req.arena.data, &e, &e, &v) {
             Ok(())
         } else {
-            Err(SchemaError::Request)
+            Err(self.request_error(&req.arena.data, &v))
         }
+    }
+
+    /// Why `check_request` rejected the request `v` of the request segment `rq`: the kernel
+    /// checks of its parts, in the order `check_request` runs them.
+    fn request_error(&self, rq: &Vec<u8>, v: &Vars) -> SchemaError {
+        let (ks, bf, e) = (&self.ks, &self.ks.bytes, &Vec::new());
+        let uid = |a: u32| {
+            let s = seg(e, rq, e, e, a);
+            let (o, n) = uid_key(s, off(a));
+            index_uid(&s[o..o + n])
+        };
+        let action = uid(v.action);
+        let sa = seg(e, rq, e, e, v.action);
+        let (ko, kl) = uid_key(sa, off(v.action));
+        let Some(act) = ks.acts.iter().find(|a| key_is(sa, ko, kl, bf, a.key)) else {
+            return SchemaError::UnknownAction(action);
+        };
+        if !check_any(e, rq, e, e, bf, &ks.nodes, v.principal, &act.principals) {
+            SchemaError::Principal {
+                action,
+                principal: uid(v.principal),
+            }
+        } else if !check_any(e, rq, e, e, bf, &ks.nodes, v.resource, &act.resources) {
+            SchemaError::Resource {
+                action,
+                resource: uid(v.resource),
+            }
+        } else {
+            SchemaError::Context { action }
+        }
+    }
+
+    /// The first of the entries `0..n` of `ix` with entity data that `check_entity` rejects, as
+    /// a `SchemaError::Entity`.
+    fn entity_error(
+        &self,
+        st: &Vec<u8>,
+        rq: &Vec<u8>,
+        ix: &SortedIndex,
+        n: usize,
+    ) -> Option<SchemaError> {
+        let e = Vec::new();
+        (0..n)
+            .find(|&i| ix.has_data[i] && !check_entity(&self.ks, st, rq, &e, &e, ix, i))
+            .map(|i| {
+                let (o, n) = ix.key(i);
+                SchemaError::Entity(index_uid(&ix.keys[o..o + n]))
+            })
     }
 
     pub(crate) fn add_actions_impl(
@@ -172,11 +256,20 @@ impl CompiledSchema {
     }
 
     pub(crate) fn check_store_impl(&self, store: &UncheckedStore) -> Result<(), SchemaError> {
-        if cedarx_kernel::check_entities(&self.ks, &store.arena.data, store.index()) {
-            Ok(())
-        } else {
-            Err(SchemaError::Entities)
+        let (st, ix) = (&store.arena.data, store.index());
+        if cedarx_kernel::check_entities(&self.ks, st, ix) {
+            return Ok(());
         }
+        if let Some(err) = self.entity_error(st, &Vec::new(), ix, ix.has_data.len()) {
+            return Err(err);
+        }
+        let bf = &self.ks.bytes;
+        let missing = self.ks.acts.iter().find(|a| {
+            !ix.find(bf, a.key.o, a.key.n)
+                .is_some_and(|j| ix.has_data[j as usize])
+        });
+        let key = missing.map_or(&[][..], |a| &bf[a.key.o..a.key.o + a.key.n]);
+        Err(SchemaError::MissingAction(index_uid(key)))
     }
 
     #[cfg(feature = "overlay")]
@@ -188,8 +281,12 @@ impl CompiledSchema {
         st: &Vec<u8>,
         rq: &Vec<u8>,
         ov: &cedarx_kernel::overlay::Overlay,
-    ) -> bool {
-        cedarx_kernel::check_overlay(&self.ks, st, rq, ov)
+    ) -> Result<(), SchemaError> {
+        if cedarx_kernel::check_overlay(&self.ks, st, rq, ov) {
+            return Ok(());
+        }
+        let err = self.entity_error(st, rq, &ov.ix, ov.k as usize);
+        Err(err.unwrap_or(SchemaError::Entity(index_uid(&[]))))
     }
 
     /// `check_packed` on the packed `req`.

@@ -70,14 +70,17 @@ open Cedarx.Packed
 def usage : String :=
   "usage: cedarc (--full | --decision) [--payload <string>] <input.pb> <output.cepa> | cedarc --schema <input.pb> <output.cesc> | cedarc --relink [--remove <id>]... <input.cepa> <schema.cesc> <links.pb> <output.cepa>"
 
-/-- The `--remove` ids, in order, then the other arguments. -/
+/-- The `--remove` ids and the other arguments, each in order: a `--remove <id>` may be
+anywhere. -/
 def removes : List String → List String × List String
   | "--remove" :: id :: rest => let (rs, args) := removes rest; (id :: rs, args)
-  | args => ([], args)
+  | a :: rest => let (rs, args) := removes rest; (rs, a :: args)
+  | [] => ([], [])
 
 def relink (args : List String) : IO UInt32 := do
   let (rm, files) := removes args
   let [inp, cesc, lpb, out] := files | IO.eprintln usage; return 1
+  if files.any (·.startsWith "--") then IO.eprintln usage; return 1
   let art ← IO.FS.readBinFile inp
   let compiledSchema ← IO.FS.readBinFile cesc
   let lbytes ← IO.FS.readBinFile lpb

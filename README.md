@@ -51,24 +51,20 @@ Load the artifact with its compiled schema, load the entities, and ask whether a
 photo:
 
 ```rust
-use std::collections::BTreeMap;
-use cedarx::{CompiledSchema, EntityUid, IpNet, PolicySet, Request, Session, Store, Value};
+use cedarx::{CompiledSchema, EntityUid, PolicySet, Request, Store, Value};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let schema = CompiledSchema::from_bytes(&std::fs::read("schema.cesc")?)?.into_shared();
     let set = PolicySet::from_bytes(&schema, &std::fs::read("full.cepa")?)?;
     let store = Store::from_json(&schema, &std::fs::read_to_string("entities.json")?)?;
-    let request = Request {
-        principal: EntityUid::parse_type("User", "alice"),
-        action: EntityUid::parse_type("Action", "view"),
-        resource: EntityUid::parse_type("Photo", "beach.jpg"),
-        context: BTreeMap::from([
-            ("authenticated".to_string(), Value::Bool(true)),
-            ("source_ip".to_string(), Value::Ip(IpNet::parse("192.168.1.20").unwrap())),
-        ]),
-    };
-    let mut session = Session::new(&set, &store);
-    let response = session.is_authorized(&request)?;
+    let request = Request::new(
+        EntityUid::parse_type("User", "alice"),
+        EntityUid::parse_type("Action", "view"),
+        EntityUid::parse_type("Photo", "beach.jpg"),
+    )
+    .context("authenticated", true)
+    .context("source_ip", Value::ip("192.168.1.20")?);
+    let response = set.is_authorized(&store, &request)?;
     // Allow ["policy0"]
     println!("{:?} {:?}", response.decision, response.determining_ids(&set).collect::<Vec<_>>());
     Ok(())
@@ -262,18 +258,14 @@ decision for bob viewing alice's private photo:
     let store = Store::from_json(&schema, &entities)?;
 
     // Can bob view alice's private photo?
-    let request = Request {
-        principal: EntityUid::parse_type("User", "bob"),
-        action: EntityUid::parse_type("Action", "view"),
-        resource: EntityUid::parse_type("Photo", "whiteboard.jpg"),
-        context: BTreeMap::from([
-            ("authenticated".to_string(), Value::Bool(true)),
-            ("source_ip".to_string(), Value::Ip(IpNet::parse("192.168.1.21").unwrap())),
-        ]),
-    };
-    let mut session = Session::new(&set, &store);
-    println!("{:?}", session.is_authorized(&request)?.decision);
-    drop(session);
+    let request = Request::new(
+        EntityUid::parse_type("User", "bob"),
+        EntityUid::parse_type("Action", "view"),
+        EntityUid::parse_type("Photo", "whiteboard.jpg"),
+    )
+    .context("authenticated", true)
+    .context("source_ip", Value::ip("192.168.1.21")?);
+    println!("{:?}", set.is_authorized(&store, &request)?.decision);
 ```
 
 The links file is a cedar-policy `PolicySet` in protobuf that holds the link and its template.
@@ -332,8 +324,7 @@ The `cmp` shows that this artifact and the one of the command line above are the
     let linked = cedarx_integration::relink_bytes(&full, &cesc, &links, &[])?;
     write(out.join("linked.cepa"), &linked)?;
     set.reload(&linked)?;
-    let mut session = Session::new(&set, &store);
-    println!("{:?}", session.is_authorized(&request)?.decision);
+    println!("{:?}", set.is_authorized(&store, &request)?.decision);
 ```
 
 With the default features, a program can load an artifact, authorize, decide and reload, and

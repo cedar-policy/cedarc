@@ -39,11 +39,14 @@ use crate::vm::{Vm, VmFailure, vars};
 use crate::wire::LoadError;
 
 /// A list of full policy sets compiled for the same schema, authorized as the
-/// union of their policies. A response refers to a policy by its global index:
-/// its index in the concatenation of the sets' policy tables
-/// (`UncheckedPolicySet::policies`), in the order of the list. `UncheckedMultiPolicySet::policy`
-/// gives its id and effect, `UncheckedMultiPolicySet::locate` its set and its index in
-/// the set.
+/// union of their policies. Full programs only: a decision program's deny does not tell a
+/// satisfied forbid from no satisfied permit, so the decisions of several sets do not give the
+/// decision of their union (`docs/MULTI_POLICY_SET.md` §1).
+///
+/// A response refers to a policy by its global index: its index in the
+/// concatenation of the sets' policy tables (`UncheckedPolicySet::policies`), in
+/// the order of the list. `UncheckedMultiPolicySet::policy` gives its id and
+/// effect, `UncheckedMultiPolicySet::locate` its set and its index in the set.
 ///
 /// The runner borrows the sets, so that one per combination of sets (for
 /// example the subsets fetched for a request) costs a vector of references and
@@ -442,8 +445,9 @@ impl<'a> UncheckedMultiSession<'a> {
 }
 
 /// A `UncheckedMultiPolicySet` with the compiled schema of the schema its sets were
-/// compiled for. It authorizes only requests and stores the compiled schema
-/// accepts, as [`crate::PolicySet`]: the inputs of
+/// compiled for. Its sets are full programs, as `UncheckedMultiPolicySet`'s. It
+/// authorizes only requests and stores the compiled schema accepts, as
+/// [`crate::PolicySet`]: the inputs of
 /// `KernelProofs.ManyEndToEnd.end_to_end_many_checked` (`cedarx/verif`), which
 /// has the checks in place of the hypothesis that the inputs conform to the
 /// schema. [`MultiPolicySet::new`] rejects sets whose schema id is not
@@ -543,6 +547,12 @@ impl<'a> MultiPolicySet<'a> {
         self.multi.is_authorized_into(vm, &store.store, req, out)
     }
 
+    /// Cedar's response on one request: `MultiSession::is_authorized` on a new session. A
+    /// caller with several requests keeps a [`MultiSession`], which reuses its buffers.
+    pub fn is_authorized(&self, store: &Store, req: &Request) -> Result<Response, AuthzError> {
+        MultiSession::new(self, store).is_authorized(req)
+    }
+
     /// Check the request (`CompiledSchema::check_packed`) and that the store
     /// was checked with this compiled schema, then
     /// `UncheckedMultiPolicySet::is_authorized`. On a request the compiled schema
@@ -551,7 +561,7 @@ impl<'a> MultiPolicySet<'a> {
     /// (`end_to_end_many_checked`).
     #[cfg(feature = "internals")]
     #[doc(hidden)]
-    pub fn is_authorized(
+    pub fn is_authorized_packed(
         &self,
         vm: &mut Vm,
         store: &Store,
@@ -563,7 +573,7 @@ impl<'a> MultiPolicySet<'a> {
     /// Check the request, then `UncheckedMultiPolicySet::is_authorized_into`.
     #[cfg(feature = "internals")]
     #[doc(hidden)]
-    pub fn is_authorized_into(
+    pub fn is_authorized_packed_into(
         &self,
         vm: &mut Vm,
         store: &Store,
@@ -585,6 +595,35 @@ pub struct MultiSession<'a> {
 }
 
 impl<'a> MultiSession<'a> {
+    /// The ids of the determining policies of `response`, which this session produced, in
+    /// index order (`Session::determining_ids`).
+    pub fn determining_ids<'r>(&self, response: &'r Response) -> impl Iterator<Item = &'r str>
+    where
+        'a: 'r,
+    {
+        let p = self.policies;
+        response
+            .determining
+            .iter()
+            .map(move |&i| p.policy(i).id.as_str())
+    }
+
+    /// The ids of the erroring policies of `response`, which this session produced, with the
+    /// error, in index order (`Session::erroring_ids`).
+    pub fn erroring_ids<'r>(
+        &self,
+        response: &'r Response,
+    ) -> impl Iterator<Item = (&'r str, CedarError)>
+    where
+        'a: 'r,
+    {
+        let p = self.policies;
+        response
+            .erroring
+            .iter()
+            .map(move |&(i, e)| (p.policy(i).id.as_str(), e))
+    }
+
     /// A session on a checked runner and a store it checked.
     pub fn new(policies: &'a MultiPolicySet<'a>, store: &'a Store) -> Self {
         MultiSession {

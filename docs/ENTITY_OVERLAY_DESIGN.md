@@ -505,7 +505,7 @@ sometimes has nothing to add pays nothing.
 | Both | Rejected: the second shape buys nothing without the first one's segment. |
 | `Session::add_entities(&mut self, ..)` stateful, then `is_authorized` | Rejected: state that persists across calls invites stale entities in the next request. |
 
-The names are in §5.5. A schema failure uses the existing `AuthzError::Invalid(SchemaError::Entities)`;
+The names are in §5.5. A schema failure uses the existing `AuthzError::Invalid(SchemaError::Entity(uid))`;
 a packing failure the existing `AuthzError::Pack`.
 
 `AuthzError` (`cedarx/src/authz.rs`) and the new `EntitiesError` are `#[non_exhaustive]`, so adding a
@@ -579,7 +579,8 @@ Steps.
 `Session::is_authorized_with_entities_into` (checked) runs the existing `self.check(store, req)`
 (compiled-schema id and `check_packed`, on the request without a tail) first, then the steps above, with,
 between steps 5 and 6, `compiled_schema.check_overlay(&store.store.arena.data, &req.arena.data, &vm.ov.ov)`
-(`pub(crate)`); `false` → `AuthzError::Invalid(SchemaError::Entities)`. So the order of the errors is:
+(`pub(crate)`); a rejection → `AuthzError::Invalid(SchemaError::Entity(uid))`, with the first added
+entity that the kernel's `check_entity` rejects. So the order of the errors is:
 the request check (checked path), `TooMany`, `Templates`, packing, the rules, the overlay check.
 
 The `decide` variants are the same with `cedarx_kernel::decide`.
@@ -591,7 +592,7 @@ Failure table.
 | templates in the set | yes | `AuthzError::Entities(Templates)` | no |
 | `PackError` while packing an added entity | yes | `AuthzError::Pack(e)` | no |
 | rules 1 to 9 | yes | `AuthzError::Entities(..)` per §5.2 | no |
-| `check_overlay` false | yes | `AuthzError::Invalid(SchemaError::Entities)`, the same value the base check gives for an invalid entity | no |
+| `check_overlay` false | yes | `AuthzError::Invalid(SchemaError::Entity(uid))`, the error the base check gives for an invalid entity | no |
 | request segment past `SEG_MAX` while packing | yes | `PackError::TooLarge` through `AuthzError::Pack` | no |
 | VM failure in the run | as on the no-overlay path | `OutOfMemory`, as there | no |
 | panic inside the call (kernel or main crate; `Entity` has public fields and no accessors, so no user code runs) | the process unwinds | the guard restores the buffer (a unit test in `cedarx/src/overlay.rs` panics through a `cfg(test)` hook) | no |
@@ -737,7 +738,7 @@ returns `false`. A proof of the completeness direction would walk the `check_val
 `SchemaComplete.lean` over the packed record at segment 1.
 
 The theorems of §7 need only soundness. The consequence of the missing completeness proof is that a valid
-added entity could be rejected with `SchemaError::Entities`, the same error an invalid one gets, and never
+added entity could be rejected with `SchemaError::Entity`, the same error an invalid one gets, and never
 that an invalid one is accepted. The differential test (§11) checks completeness on samples.
 
 ## 7. Theorems

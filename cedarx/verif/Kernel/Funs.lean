@@ -18873,7 +18873,8 @@ def schema.find_entry
   schema.find_entry_loop ets bf s ko kl 0#usize
 
 /-- [cedarx_kernel::schema::check_entity]:
-    Source: 'kernel/src/schema.rs', lines 1189:0-1227:1 -/
+    Source: 'kernel/src/schema.rs', lines 1189:0-1227:1
+    Visibility: public -/
 def schema.check_entity
   (ks : schema.KSchema) (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
   (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)

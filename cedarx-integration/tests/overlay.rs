@@ -512,9 +512,9 @@ fn rebuilt(
             Err(err) => return Err(AuthzError::Invalid(err)),
         };
         if full {
-            e.full.is_authorized(vm, &store, p).map(Out::Full)
+            e.full.is_authorized_packed(vm, &store, p).map(Out::Full)
         } else {
-            e.dec.decide(vm, &store, p).map(Out::Dec)
+            e.dec.decide_packed(vm, &store, p).map(Out::Dec)
         }
     } else {
         let store = UncheckedStore::new(all).unwrap();
@@ -981,11 +981,10 @@ fn schema_check_agrees_with_check_store() {
                 let want = rebuilt(&e, true, true, &b, &mut vm, &p, &added);
                 assert_eq!(got, want, "{added:?}");
             }
-            Err(SchemaError::Entities) => {
+            Err(SchemaError::Entity(_)) => {
                 invalid += 1;
-                assert_eq!(
-                    got,
-                    Err(AuthzError::Invalid(SchemaError::Entities)),
+                assert!(
+                    matches!(got, Err(AuthzError::Invalid(SchemaError::Entity(_)))),
                     "{added:?}"
                 );
             }
@@ -1072,7 +1071,7 @@ fn templates_are_refused() {
     // no added entity: the existing path
     assert_eq!(
         set.is_authorized_with_entities(&mut vm, &b.cstore, &mut p, &[]),
-        set.is_authorized(&mut vm, &b.cstore, &p)
+        set.is_authorized_packed(&mut vm, &b.cstore, &p)
     );
 }
 

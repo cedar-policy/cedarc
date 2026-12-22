@@ -74,7 +74,7 @@ impl PackedRequest {
         req.principal.fill_bytes(p);
         req.action.fill_bytes(ac);
         req.resource.fill_bytes(r);
-        fill_record(&mut s.context, &req.context);
+        fill_record(&mut s.context, &req.context)?;
         self.principal = pack_uid(a, p)?;
         self.action = pack_uid(a, ac)?;
         self.resource = pack_uid(a, r)?;

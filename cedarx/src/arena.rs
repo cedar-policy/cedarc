@@ -295,7 +295,7 @@ pub(crate) fn pack_pfields(
 /// Pack a value. Sets are deduplicated; records come sorted from the
 /// `BTreeMap`. The value is converted to a `PValue` and packed by the kernel.
 pub fn pack_value(buf: &mut ArenaBuf, v: &Value, depth: u32) -> Result<Addr, PackError> {
-    pack_pvalue(buf, &v.to_pvalue(), depth)
+    pack_pvalue(buf, &v.pvalue()?, depth)
 }
 
 /// Pack a record from fields in increasing key order.
@@ -309,7 +309,7 @@ pub fn pack_record<'a>(
     fields: impl Iterator<Item = (&'a String, &'a Value)>,
     depth: u32,
 ) -> Result<Addr, PackError> {
-    pack_pfields(buf, &record_to_pvalue(fields), depth, &mut Vec::new())
+    pack_pfields(buf, &record_to_pvalue(fields)?, depth, &mut Vec::new())
 }
 
 /// The store key of a UID (see [`cedarx_kernel::mem::uid_key`]).
