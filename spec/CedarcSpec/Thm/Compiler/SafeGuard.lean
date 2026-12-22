@@ -393,7 +393,7 @@ decreasing_by
     | (simp_wf; have := List.sizeOf_lt_of_mem ‹_ ∈ _›; omega)
 
 
-/-- What `typeOf` tells about the typed condition `tx` of an `if` or of the left operand of `&&`
+/-- Facts given by `typeOf` about the typed condition `tx` of an `if` or of the left operand of `&&`
     that it returned for `x`: if `tx` evaluates to `true`, the capabilities of the next operand
     hold; a `tt` condition does not evaluate to `false`, and a `ff` condition not to `true`. -/
 theorem typeOf_guard_facts {req : Request} {es : Entities} {env : TypeEnv} {x : Expr}

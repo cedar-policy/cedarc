@@ -119,7 +119,7 @@ reachable and drops the rest (§4.1).
 is in the block of class `a` only. With the action fixed, `jmpact` becomes a jump to the class's target.
 The dumps have no `action` window.
 
-**What is not a branch.** `==` tests in value position (a resource test after a principal test; a
+**Tests that are not branches.** `==` tests in value position (a resource test after a principal test; a
 `resource == r` that is the second conjunct) are not folded (§4.1, "not covered").
 
 ## 3. What slicing keeps

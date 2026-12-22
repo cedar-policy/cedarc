@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-//! The messages of the kernel's error codes, as the Lean compiler writes them
-//! (`spec/CedarcSpec/Exec/Policy.lean:57-115`,
+//! Formatting of the kernel's error codes as messages. The messages are those of the Lean
+//! compiler (`spec/CedarcSpec/Exec/Policy.lean:57-115`,
 //! `Cedar/Validation/EnvironmentValidator.lean:45-216`, `spec/CedarcSpec/Exec/Compiler.lean`,
 //! `spec/CedarxSpec/Exec/Wire.lean`, `spec/CedarcSpec/Exec/{TInput,Authorizer}.lean`,
 //! `Cedar/Spec/Template.lean:85`, `spec/CedarcSpec/Exec/{Read,SchemaDecode,Relink}.lean`).
@@ -40,7 +40,9 @@ fn text(b: &[u8]) -> String {
     String::from_utf8_lossy(b).into_owned()
 }
 
-/// `ToString Name` (`Cedar/Spec/Value.lean:46`).
+/// Formats the name `n` in Cedar syntax (`A::B::C`).
+///
+/// The text is that of `ToString Name` in the Lean spec (`Cedar/Spec/Value.lean:46`).
 pub fn name(n: &Name) -> String {
     let mut s = String::new();
     for p in n.path.iter() {
@@ -51,7 +53,9 @@ pub fn name(n: &Name) -> String {
     s
 }
 
-/// `ToString EntityUID` (`Cedar/Spec/Value.lean:58`).
+/// Formats the UID `u` in Cedar syntax (`Type::"id"`).
+///
+/// The text is that of `ToString EntityUID` in the Lean spec (`Cedar/Spec/Value.lean:58`).
 pub fn uid(u: &Uid) -> String {
     format!("{}::\"{}\"", name(&u.ty), text(&u.eid))
 }
@@ -77,7 +81,10 @@ fn repr_uid(u: &Uid) -> String {
     )
 }
 
-/// The text after `type error: ` of `Schema.validateWellFormed`'s error.
+/// Formats the error `e` of the check that a schema is well formed: the text after
+/// `type error: `.
+///
+/// In the Lean spec, the check is `Schema.validateWellFormed`.
 pub fn wf(e: &WfErr) -> String {
     match e {
         WfErr::UndefinedEntityType(n) => {
@@ -145,15 +152,18 @@ fn typing(e: &Err, id: &dyn Fn(usize) -> String, envs: &[Env]) -> String {
     }
 }
 
-/// The message of `typePolicies ps schema` for the kernel's error `e` on the same input.
+/// Formats the typing error `e` of the policies `ps` for `schema`.
+///
+/// The message is that of `typePolicies ps schema` in the Lean spec on the same input.
 pub fn type_policies(e: &Err, ps: &[Policy], schema: &Schema) -> String {
     let id = |p: usize| ps.get(p).map(|p| text(&p.id)).unwrap_or_default();
     typing(e, &id, &environments(schema))
 }
 
-/// The message of the expression compiler's error `e` (`Compiler.lean:125-142,486`).
-/// `Overflow` and `NoNode` have no Lean message: Lean's `Nat` does not overflow, and
-/// `NoNode` is not reached.
+/// Formats the error `e` of the expression compiler. `Overflow` and `NoNode` have no Lean
+/// counterpart: Lean's `Nat` does not overflow, and `NoNode` is not reached.
+///
+/// The other messages are those of `Compiler.lean:125-142,486` in the Lean spec.
 pub fn compile(e: &CompileErr) -> String {
     match e {
         CompileErr::InvalidDecimal => "invalid decimal literal",
@@ -167,7 +177,9 @@ pub fn compile(e: &CompileErr) -> String {
     .to_string()
 }
 
-/// The message of the encoder's error `e` (`Wire.lean:139-385`).
+/// Formats the error `e` of the artifact encoder.
+///
+/// The messages are those of `Wire.lean:139-385` in the Lean spec.
 pub fn wire(e: &WireErr) -> String {
     match e {
         WireErr::NotU32(n) => format!("value {n} does not fit in u32"),
@@ -183,7 +195,9 @@ pub fn wire(e: &WireErr) -> String {
     }
 }
 
-/// `decompileError` (`SchemaDecompile.lean`).
+/// Formats the error `e` of the decompilation of a compiled schema.
+///
+/// The message is that of `decompileError` (`SchemaDecompile.lean`) in the Lean spec.
 pub fn decompile(e: &DecompileErr) -> String {
     match e {
         DecompileErr::Malformed => {
@@ -192,8 +206,10 @@ pub fn decompile(e: &DecompileErr) -> String {
     }
 }
 
-/// The message of `tablesOf` or `compileSchemaArtifact` (`SchemaCheck.lean:149-357`) for
-/// the kernel's error `e`.
+/// Formats the error `e` of the schema compiler.
+///
+/// The messages are those of `tablesOf` and `compileSchemaArtifact` (`SchemaCheck.lean:149-357`)
+/// in the Lean spec.
 pub fn schema(e: &SchemaErr) -> String {
     match e {
         SchemaErr::NotWellFormed(w) => format!("schema is not well formed: type error: {}", wf(w)),
@@ -207,8 +223,9 @@ pub fn schema(e: &SchemaErr) -> String {
     }
 }
 
-/// The message of `compilePolicySet` or `compileArtifact` for the kernel's error `e` on the
-/// policies `ps` and the schema `schema`.
+/// Formats the error `e` of the compilation of the policies `ps` for `schema`.
+///
+/// The messages are those of `compilePolicySet` and `compileArtifact` in the Lean spec.
 pub fn set(e: &PolicySetErr, ps: &[Policy], schema: &Schema) -> String {
     match e {
         PolicySetErr::Typing(e) => type_policies(e, ps, schema),
@@ -217,7 +234,9 @@ pub fn set(e: &PolicySetErr, ps: &[Policy], schema: &Schema) -> String {
     }
 }
 
-/// The message of `linkWith` (`TInput.lean:59`, `Template.link?`) for the kernel's error `e`.
+/// Formats the error `e` of the linking of a template.
+///
+/// The messages are those of `linkWith` (`TInput.lean:59`, `Template.link?`) in the Lean spec.
 pub fn link(e: &LinkErr) -> String {
     match e {
         LinkErr::TemplateNotFound(id) => format!("templateId {} not found", text(id)),
@@ -225,9 +244,12 @@ pub fn link(e: &LinkErr) -> String {
     }
 }
 
-/// The message of `compileSetT` or `compileArtifactH` (`Authorizer.lean:237-289`) for the
-/// kernel's error `e` on the input `inp` and the schema `schema`. The typing error of a
-/// template's block names the template's id and an environment of `envsLive`.
+/// Formats the error `e` of the compilation of the input `inp` for `schema`. A typing error in
+/// the block of a template names the id of the template and a request environment in which the
+/// template is typed.
+///
+/// The messages are those of `compileSetT` and `compileArtifactH` (`Authorizer.lean:237-289`) in
+/// the Lean spec, where the environment is one of `envsLive`.
 pub fn set_t(e: &SetTErr, inp: &TInput, schema: &Schema) -> String {
     let tid = |i: usize| inp.templates.get(i).map(|t| text(&t.0)).unwrap_or_default();
     let lid = |i: usize| inp.links.get(i).map(|l| text(&l.id)).unwrap_or_default();
@@ -257,8 +279,10 @@ pub fn set_t(e: &SetTErr, inp: &TInput, schema: &Schema) -> String {
     }
 }
 
-/// The message of the readers' error `e` (`Read.lean:37-71`, `SchemaDecode.lean:49-116`,
-/// `Relink.lean:101-234`).
+/// Formats the error `e` of the readers of artifacts and compiled schemas.
+///
+/// The messages are those of `Read.lean:37-71`, `SchemaDecode.lean:49-116` and
+/// `Relink.lean:101-234` in the Lean spec.
 pub fn read(e: &ReadErr) -> String {
     match e {
         ReadErr::Truncated(p) => format!("truncated at byte {p}"),
@@ -308,7 +332,9 @@ pub fn read(e: &ReadErr) -> String {
     }
 }
 
-/// The message of `compileRelink` (`Relink.lean:243-330`) for the kernel's error `e`.
+/// Formats the error `e` of a relink.
+///
+/// The messages are those of `compileRelink` (`Relink.lean:243-330`) in the Lean spec.
 pub fn relink(e: &RelinkErr) -> String {
     match e {
         RelinkErr::Read(e) => read(e),
@@ -334,8 +360,8 @@ pub fn relink(e: &RelinkErr) -> String {
     }
 }
 
-/// Why a `cedarc` library call failed. The message of each variant is the text the command-line
-/// tool prints after `cedarc: `.
+/// The errors of the `cedarc` library. The message of each variant is the text printed by the
+/// command line after `cedarc: `.
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum CompileError {
@@ -345,7 +371,8 @@ pub enum CompileError {
     Schema(String),
     /// The compiler rejected the policy set.
     Compile(String),
-    /// The artifact exceeds the limits of the loader, or is not a program of the requested kind.
+    /// The artifact exceeds the limits of the loader, or is not a program of the requested kind
+    /// ([`crate::check_limits`]).
     Limits(String),
     /// A relink failed.
     Relink(crate::RelinkError),

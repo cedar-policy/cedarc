@@ -74,7 +74,7 @@ checked by the differential tests of `cedarx-integration/tests` and `cedarc/test
 - `cedarc/`: the [main crate](DESIGN.md#def-main-crate) and the command-line tool (`src/`): reading the
   input (`input.rs`, `convert.rs`), the metadata, the SHA-256, the limits check, the messages of the
   kernel's error codes (`error.rs`) and the command line (`main.rs`). It is trusted. The library entry points are
-  `compile_artifact_h`, `compile_schema` and `relink`.
+  `compile_artifact`, `compile_schema` and `relink`.
 - `cedarc/tests`: `dump.rs` and `input.rs`. The differential tests against the Lean `cedarc` are in
   `cedarx-integration/tests` ([`DESIGN.md`](DESIGN.md) §5).
 

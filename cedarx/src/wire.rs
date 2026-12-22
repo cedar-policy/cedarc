@@ -44,7 +44,8 @@ use cedarx_kernel::ArtifactError;
 
 use crate::program::load_error;
 
-/// Why an artifact or a compiled schema was rejected, or why loaded sets do not fit together.
+/// The errors of loading an artifact or a compiled schema: the bytes are invalid, or the loaded
+/// parts do not fit together.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum LoadError {
@@ -55,8 +56,8 @@ pub enum LoadError {
         /// What is wrong at that byte.
         msg: String,
     },
-    /// The bytes decode, but do not fit the schema, the kind or the other sets they are
-    /// loaded with.
+    /// The bytes decode, but do not fit the schema, the kind, or the other sets they are loaded
+    /// with.
     Mismatch(String),
 }
 
@@ -72,14 +73,14 @@ impl LoadError {
         LoadError::Mismatch(msg.into())
     }
 
-    /// The message without the byte offset.
+    /// Returns the message, without the byte offset.
     pub fn message(&self) -> &str {
         match self {
             LoadError::Decode { msg, .. } | LoadError::Mismatch(msg) => msg,
         }
     }
 
-    /// The byte of the input where the problem was found, for a [`LoadError::Decode`].
+    /// Returns the byte of the input where the problem was found, for a [`LoadError::Decode`].
     pub fn offset(&self) -> Option<usize> {
         match self {
             LoadError::Decode { offset, .. } => Some(*offset),

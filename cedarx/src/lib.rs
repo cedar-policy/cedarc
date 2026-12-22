@@ -15,7 +15,11 @@
  */
 
 //! cedarx, the Cedar executable runtime: it loads a policy artifact (`.cepa`)
-//! that `cedarc` compiled from a policy set and a schema, and answers requests.
+//! that `cedarc` compiled from a policy set and a schema, and authorizes requests with it.
+//!
+//! In this documentation, an *artifact* is always a compiled policy set: the `.cepa` file
+//! written by `cedarc --full` or `cedarc --decision`. The `.cesc` file written by
+//! `cedarc --schema` is the *compiled schema*, never an artifact.
 //!
 //! An artifact holds one program: the full program (`cedarc --full`), for
 //! Cedar's whole response, or the decision program (`cedarc --decision`).
@@ -47,8 +51,8 @@
 //! [`Store`], authorize and decide on a [`Session`], reload an artifact (drop the `Session` first,
 //! since it borrows the set), and swap a whole set by keeping it in an `ArcSwap<PolicySet>` and making a
 //! new `Session` after each swap. It cannot compile policies: `cedarc` does that, as a binary or as the
-//! `cedarc` crate's `cedarc::compile`. The README of this crate has the section "What you can do
-//! with default features".
+//! `cedarc` crate's `cedarc::compile`. The README of this crate has the section "Capabilities with
+//! default features".
 //!
 //! Features: `cedar` converts cedar-policy values. The experimental features
 //! `slicing` (`SlicedPolicySet`, `SlicedDecisionSet`: only what a request for fixed principal,
@@ -63,7 +67,33 @@
 //! Without it there is no public way to authorize without the compiled-schema
 //! checks.
 //!
-//! The theorems are about the kernel (`cedarx-kernel`), which the unchecked
+//! With templates, a set's policies are the static policies, then the links; a
+//! response refers to either by that index. A [`PolicySet`] and a [`Store`] are
+//! immutable and `Sync`; a session is per thread.
+//!
+//! Which enums can grow: the error enums (`SchemaError`, `PackError`, `LoadError`,
+//! `EntitiesError` (feature `overlay`), `AuthzError`, `SlicingError` (feature `slicing`),
+//! `ConvertError`), `Value` and `VmFailure` are `#[non_exhaustive]`, since a new failure mode
+//! or Cedar extension type can be added, so a
+//! `match` on them outside this crate needs a `_` arm. `Decision` and `Effect` are exhaustive
+//! because Cedar has exactly two of each. `CedarError` is exhaustive because it mirrors
+//! `Cedar.Spec.Error`. `VmFailure::OutOfFuel` comes only from the kernel's fuel-bounded
+//! `run_prog`; `Session::is_authorized` and `Session::decide` fail with `Fault` or
+//! `OutOfMemory` only.
+//!
+//! The error variants that wrap another error (such as `AuthzError::Invalid`, `AuthzError::Pack`,
+//! `SchemaError::Load`) are transparent: their `Display` is that of the wrapped error and
+//! `source()` is `None`. Match on the variant to reach the wrapped error.
+//!
+//! Limits: every runtime loads an artifact within the limits of the format
+//! (`docs/BYTECODE_DESIGN.md` §4.5: per program `2^30` literal bytes and
+//! `2^32 - 2` instructions, per link `2^30 - 1` bytes of uids), and loading
+//! rejects one beyond them. A caller with smaller limits measures the artifact:
+//! its length, the policy, template and link counts ([`PolicySet::len`],
+//! [`PolicySet::templates`], [`PolicySet::links`]), and, with the `internals`
+//! feature, each program's instructions and literal bytes.
+//!
+//! **Guarantees.** The theorems are about the kernel (`cedarx-kernel`), which the unchecked
 //! `is_authorized` and `decide` call. A request and entities *conform* to a
 //! schema if the request is in one of its request environments (a principal
 //! type, an action and a resource type the schema allows together) and both are
@@ -89,31 +119,6 @@
 //! (`docs/DESIGN.md` §3.1 lists them, §3.5 what is trusted), and building
 //! [`Response`] from the kernel's lists, the JSON loader,
 //! `CompiledSchema::add_actions` and the `cedar` conversions are tested, not proved.
-//!
-//! With templates, a set's policies are the static policies, then the links; a
-//! response refers to either by that index. A [`PolicySet`] and a [`Store`] are
-//! immutable and `Sync`; a session is per thread.
-//!
-//! Which enums can grow: the error enums (`SchemaError`, `PackError`, `LoadError`,
-//! `EntitiesError` (feature `overlay`), `AuthzError`, `SlicingError` (feature `slicing`), `ConvertError`), `Value` and `VmFailure` are
-//! `#[non_exhaustive]`, since a new failure mode or Cedar extension type can be added, so a
-//! `match` on them outside this crate needs a `_` arm. `Decision` and `Effect` are exhaustive
-//! because Cedar has exactly two of each. `CedarError` is exhaustive because it mirrors
-//! `Cedar.Spec.Error`. `VmFailure::OutOfFuel` comes only from the kernel's fuel-bounded
-//! `run_prog`; `Session::is_authorized` and `Session::decide` fail with `Fault` or
-//! `OutOfMemory` only.
-//!
-//! The error variants that wrap another error (such as `AuthzError::Invalid`, `AuthzError::Pack`,
-//! `SchemaError::Load`) are transparent: their `Display` is that of the wrapped error and
-//! `source()` is `None`. Match on the variant to reach the wrapped error.
-//!
-//! Limits: every runtime loads an artifact within the limits of the format
-//! (`docs/BYTECODE_DESIGN.md` §4.5: per program `2^30` literal bytes and
-//! `2^32 - 2` instructions, per link `2^30 - 1` bytes of uids), and loading
-//! rejects one beyond them. A caller with smaller limits measures the artifact:
-//! its length, the policy, template and link counts ([`PolicySet::len`],
-//! [`PolicySet::templates`], [`PolicySet::links`]), and, with the `internals`
-//! feature, each program's instructions and literal bytes.
 
 #![forbid(unsafe_code)]
 #![deny(rustdoc::broken_intra_doc_links, rustdoc::private_intra_doc_links)]

@@ -27,7 +27,7 @@
     (`holeAttr`, `holeTag`); an entity forgets its existence, opens a table and
     drops entries of it (`weakenEnt`); the store opens and drops entities
     (`weakenStore`); the store takes a compiled schema whose checks the entities
-    pass (`addSchema`). A new hole is fresh, and the step says what `σ` gives it.
+    pass (`addSchema`). A new hole is fresh, and the step states the value that `σ` gives it.
   * `abstract_consistent`: a step keeps consistency. So every partial input
     obtained from a concrete input by such steps (`Abstracts`) is consistent
     with that input (`abstracts_consistent`): its completion is the input it

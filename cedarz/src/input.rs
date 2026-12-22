@@ -36,7 +36,7 @@ use cedarz_kernel::term::{
 use crate::PolicySet;
 use crate::term::{EMPTY, Segs};
 
-/// An index the API can make empty: the two of the kernel.
+/// An index that can be created empty: implemented by the two indexes of the kernel.
 pub trait NewIndex: Index + Clone {
     fn empty() -> Self;
 }
@@ -53,7 +53,7 @@ impl NewIndex for FastIndex {
     }
 }
 
-/// An entity with every table empty and closed, which exists.
+/// Builds the entity of key `key` that exists, with every table empty and closed.
 pub fn entity(key: Vec<u8>) -> PEntity {
     PEntity {
         key,
@@ -103,49 +103,49 @@ impl std::fmt::Display for SchemaSetError {
 
 impl std::error::Error for SchemaSetError {}
 
-/// The key bytes of a UID (`mem::uid_key`): `[u32 tlen][ty][u32 elen][eid]`.
+/// Returns the key bytes of the UID `u` (`mem::uid_key`): `[u32 tlen][ty][u32 elen][eid]`.
 pub fn uid_key_bytes(u: &EntityUid) -> Vec<u8> {
     u.store_key()
 }
 
-/// Pack `v` at the end of the segment `st`; its cell.
+/// Packs `v` at the end of the segment `st`, and returns its cell.
 pub fn pack_cell(st: &mut Vec<u8>, v: &PValue) -> Result<Cell, PackError> {
     let a = pack_value(st, SEG_STORE, v, 0)?;
     Ok(Segs::new(st, &EMPTY, &EMPTY).cell_at(a))
 }
 
 impl<I> PInput<I> {
-    /// The segment of the concrete values this input packed.
+    /// Returns the segment of the concrete values packed by this input.
     pub fn segment(&self) -> &Vec<u8> {
         &self.st
     }
 
-    /// The terms made so far.
+    /// Returns the terms created so far.
     pub fn terms(&self) -> &Terms<I> {
         &self.terms
     }
 
-    /// The partial store.
+    /// Returns the partial store.
     pub fn store(&self) -> &PStore<I> {
         &self.store
     }
 
-    /// The partial store, to set its open flag or change its entities.
+    /// Returns the partial store, to set its open flag or change its entities.
     pub fn store_mut(&mut self) -> &mut PStore<I> {
         &mut self.store
     }
 
-    /// The request, as terms.
+    /// Returns the request, as terms.
     pub fn request(&self) -> PRequest {
         self.req
     }
 
-    /// The request, to replace a component with a term.
+    /// Returns the request, to replace a component with a term.
     pub fn request_mut(&mut self) -> &mut PRequest {
         &mut self.req
     }
 
-    /// The number of holes made so far.
+    /// Returns the number of holes created so far.
     pub fn holes(&self) -> u32 {
         self.holes
     }
@@ -158,7 +158,7 @@ impl<I: NewIndex> Default for PInput<I> {
 }
 
 impl<I: NewIndex> PInput<I> {
-    /// An empty, closed store; the request is a placeholder.
+    /// Creates an input with an empty, closed store and a placeholder request.
     pub fn new() -> Self {
         PInput {
             st: Vec::new(),
@@ -183,16 +183,15 @@ impl<I: NewIndex> PInput<I> {
         Segs::new(&self.st, &EMPTY, &EMPTY)
     }
 
-    /// Read the compiled schema `cedarc --schema` writes (`.cesc`), so that
-    /// the VM uses what it says of each entity type where the store leaves a
-    /// table open: required attributes are there, undeclared ones are not, a
-    /// type without tags has none, and ancestors have the allowed types. The
-    /// runs are then sound for the concrete stores that pass the checks of this
-    /// compiled schema (`cedarx::CompiledSchema`).
+    /// Reads the compiled schema `cesc` written by `cedarc --schema` (`.cesc`). Where the store
+    /// leaves a table open, the VM then uses what the schema states about each entity type: the
+    /// required attributes are there, the undeclared ones are not, a type without tags has none, and
+    /// the ancestors have the allowed types. The runs are then sound for the concrete stores that
+    /// pass the checks of this compiled schema (`cedarx::CompiledSchema`).
     ///
-    /// `set` is the policy set the input will run on. The id in the header of `cesc` has to be
-    /// the schema id in the header of its artifact, else [`SchemaSetError::SchemaMismatch`]:
-    /// the leaves of a run with the tables of another schema would be wrong.
+    /// `set` is the policy set the input will run on. The id in the header of `cesc` must be the
+    /// schema id in the header of its artifact, else [`SchemaSetError::SchemaMismatch`]: the leaves
+    /// of a run with the tables of another schema would be wrong.
     pub fn set_schema<K: Kind>(
         &mut self,
         set: &PolicySet<K>,
@@ -207,7 +206,7 @@ impl<I: NewIndex> PInput<I> {
         Ok(())
     }
 
-    /// The literal term of a cell of this input's segment.
+    /// Returns the literal term of a cell of the segment of this input.
     pub fn lit(&mut self, c: Cell) -> u32 {
         let m = Segs::new(&self.st, &EMPTY, &EMPTY).mem();
         lit(m, &EMPTY, &mut self.terms, c)
@@ -218,7 +217,7 @@ impl<I: NewIndex> PInput<I> {
         intern(m, &EMPTY, &mut self.terms, n)
     }
 
-    /// The cell of a literal term.
+    /// Returns the cell of a literal term.
     pub fn cell(&self, t: u32) -> Option<Cell> {
         as_lit(&self.terms, t)
     }
@@ -246,31 +245,32 @@ impl<I: NewIndex> PInput<I> {
         self.holes - 1
     }
 
-    /// An unknown value.
+    /// Creates an unknown value, and returns its term.
     pub fn hole(&mut self) -> u32 {
         let n = self.fresh();
         self.intern(Node::Hole(n))
     }
 
-    /// A UID of type `ty` with an unknown eid.
+    /// Creates a UID of type `ty` with an unknown eid, and returns its term.
     pub fn uidh(&mut self, ty: &EntityTypeName) -> u32 {
         self.uidh_encoded(ty.encoded().as_bytes().to_vec())
     }
 
-    /// [`PInput::uidh`] with the encoded type name.
+    /// Same as [`PInput::uidh`], with the encoded type name.
     pub fn uidh_encoded(&mut self, ty: Vec<u8>) -> u32 {
         let n = self.fresh();
         self.intern(Node::Uidh(n, ty))
     }
 
-    /// A record with at least the fields `fs` (sorted by key bytes, no
-    /// duplicate).
+    /// Creates a record with at least the fields `fs` (sorted by key bytes, no duplicates), and
+    /// returns its term.
     pub fn orec(&mut self, fs: Vec<(Vec<u8>, u32)>) -> u32 {
         let n = self.fresh();
         self.intern(Node::Orec(n, fs))
     }
 
-    /// A record with exactly the fields `fs`, some of which may be unknown.
+    /// Creates a record with exactly the fields `fs`, some of which may be unknown, and returns its
+    /// term.
     pub fn rec_of(&mut self, fs: Vec<(Vec<u8>, u32)>) -> u32 {
         self.intern(Node::Record(fs))
     }
@@ -280,14 +280,12 @@ impl<I: NewIndex> PInput<I> {
         self.intern(Node::Ite(c, a, b))
     }
 
-    /// A record with the fields `known`, and each field of `maybe` there or
-    /// not, so that every other field is absent: an `ite` on one new hole
-    /// per field of `maybe` ("the field is there", a boolean), over the 2ⁿ
-    /// records with exactly the chosen fields. The VM reads `has` and
-    /// attributes through such a tree when it is at most
-    /// `cedarz_kernel::vm::ITE_DEPTH` deep. Returns the term and the
-    /// presence holes, in the order of `maybe`. The keys of `known` and
-    /// `maybe` are distinct.
+    /// Creates a record with the fields `known`, where each field of `maybe` may be there or not,
+    /// and every other field is absent. The record is an `ite` on one new hole per field of `maybe`
+    /// ("the field is there", a boolean), over the 2ⁿ records with exactly the chosen fields. The VM
+    /// reads `has` and attributes through such a tree when it is at most
+    /// `cedarz_kernel::vm::ITE_DEPTH` deep. Returns the term and the presence holes, in the order of
+    /// `maybe`. The keys of `known` and `maybe` must be distinct.
     pub fn maybe_record(
         &mut self,
         known: Vec<(Vec<u8>, u32)>,
@@ -324,13 +322,12 @@ impl<I: NewIndex> PInput<I> {
         self.ite(bs[i], a, b)
     }
 
-    /// Add an entity to the store.
+    /// Adds the entity `e` to the store.
     pub fn insert(&mut self, e: PEntity) {
         add_entity(&mut self.store, e);
     }
 
-    /// Replace the entities of the store (the index of the store only grows,
-    /// so it is rebuilt).
+    /// Replaces the entities of the store. The index of the store only grows, so it is rebuilt.
     pub fn set_entities(&mut self, es: Vec<PEntity>) {
         self.store.ents = Vec::new();
         self.store.idx = I::empty();
@@ -339,8 +336,8 @@ impl<I: NewIndex> PInput<I> {
         }
     }
 
-    /// The same input over another index: the same nodes with the same ids,
-    /// and the same entities; only the indexes are rebuilt.
+    /// Returns the same input over another index: the same nodes with the same ids, and the same
+    /// entities; only the indexes are rebuilt.
     pub fn reindex<J: NewIndex>(&self) -> PInput<J> {
         let m = Segs::new(&self.st, &EMPTY, &EMPTY).mem();
         let mut idx = J::empty();
@@ -367,10 +364,11 @@ impl<I: NewIndex> PInput<I> {
         p
     }
 
-    /// A concrete input as a partial one (`PStore.ofEntities`,
-    /// `PRequest.ofRequest`): no hole, no open flag. Also returns the
-    /// concrete store over the same segment, for [`crate::eval`]. The
-    /// ancestors are the transitive closure of the parents.
+    /// Converts a concrete input to a partial one, with no hole and no open flag. Also returns the
+    /// concrete store over the same segment, for [`crate::eval`]. The ancestors are the transitive
+    /// closure of the parents.
+    ///
+    /// In the Lean spec, the conversion is `PStore.ofEntities` and `PRequest.ofRequest`.
     pub fn concrete(es: &[Entity], req: &Request) -> Result<(PInput<I>, Concrete), PackError> {
         let mut p = PInput::new();
         let conc = Concrete::pack(&mut p.st, es)?;
@@ -439,8 +437,8 @@ fn closure(parents: &HashMap<Vec<u8>, Vec<Vec<u8>>>, k: &[u8]) -> Vec<Vec<u8>> {
     out
 }
 
-/// A concrete store over the segment of a [`PInput`] made by
-/// [`PInput::concrete`]: the kernel's [`Entities`], for evaluating terms.
+/// A concrete store over the segment of a [`PInput`] created by [`PInput::concrete`]: the
+/// kernel's [`Entities`], for evaluating terms.
 #[derive(Clone, Debug, Default)]
 pub struct Concrete {
     ents: HashMap<Vec<u8>, u32>,
@@ -450,8 +448,8 @@ pub struct Concrete {
 }
 
 impl Concrete {
-    /// The concrete store of `es`, packed at the end of the segment `st`;
-    /// the ancestors are the transitive closure of the parents.
+    /// Packs the entities `es` at the end of the segment `st`, and returns their concrete store. The
+    /// ancestors are the transitive closure of the parents.
     pub fn pack(st: &mut Vec<u8>, es: &[Entity]) -> Result<Concrete, PackError> {
         let mut conc = Concrete::default();
         let parents = parent_keys(es);
@@ -463,7 +461,7 @@ impl Concrete {
         Ok(conc)
     }
 
-    /// Whether the ancestors of the entity with key `k` are exactly `ks`.
+    /// Returns `true` if the ancestors of the entity with key `k` are exactly `ks`.
     pub fn has_ancestors(&self, k: &[u8], ks: &[Vec<u8>]) -> bool {
         let Some(&id) = self.ents.get(k) else {
             return false;

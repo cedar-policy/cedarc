@@ -32,9 +32,9 @@ use cedarz_kernel::vm::{Run, SOut};
 
 use crate::term::{EMPTY, Segs};
 
-/// An evaluator for the terms of one run. `sigma[n]` is the value of hole
-/// `n`; the values, and the entities `ents` reads, are in `st`; `li` is the
-/// program's literal segment, and `wk` starts as the run's working arena.
+/// An evaluator for the terms of one run. `sigma[n]` is the value of hole `n`; the values, and
+/// the entities read by `ents`, are in `st`; `li` is the literal segment of the program, and `wk`
+/// starts as the working arena of the run.
 pub struct Eval<'a, I, E: Entities> {
     pub terms: &'a Terms<I>,
     pub st: &'a Vec<u8>,
@@ -48,15 +48,17 @@ pub struct Eval<'a, I, E: Entities> {
     pub oom: bool,
 }
 
-/// `valBool`.
+/// Returns `true` if the cell `c` is the boolean `true`. Any other cell gives `false`.
+///
+/// In the Lean spec, it is `valBool`.
 pub fn val_bool(c: Cell) -> bool {
     c.tag == TAG_BOOL && c.pay != 0
 }
 
-/// The leaves of `run` whose guard holds on a concrete input, in order, each
-/// with the values of its result slots (`None`: it does not end with
-/// `haltpg`). The leaves are evaluated as the iterator is consumed; it ends
-/// early if the working arena fills. `None` if the run has no leaves.
+/// Returns the leaves of `run` whose guard holds on a concrete input, in order, each with the
+/// values of its result slots (`None` if it does not end with `haltpg`). The leaves are evaluated
+/// as the iterator is consumed; it ends early if the working arena fills. `None` if the run has
+/// no leaves.
 pub fn holding<'a, I, E: Entities>(
     run: &'a Run<I>,
     st: &'a Vec<u8>,

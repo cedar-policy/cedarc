@@ -17,7 +17,7 @@
 import KernelProofs.WireLinks
 
 /-!
-# What `cedarc` writes
+# Outputs of `cedarc`
 
 Refinement of `enc_names`, `enc_sigs`, `link_types_entries_with`,
 `link_types_section_with`, `append_sections`, `compile_artifact_h_1` and `compile_artifact_h_2`
@@ -227,10 +227,10 @@ theorem append_sections_ok {ss xs : alloc.vec.Vec (Std.U32 × alloc.vec.Vec Std.
   rw [flatMap_one_map] at this
   simpa using this
 
-/-- What `cedarc` writes, for any hash `H` of the links digest: if stage 1
+/-- The output of `cedarc`, for any hash `H` of the links digest: if stage 1
     (`compile_artifact_h_1`) returns the set `cps`, the metadata `md2` and the digest input
     `di`, the digest `d` holds the bytes of `H` of the bytes of `di`, and stage 2
-    (`compile_artifact_h_2`) writes `r`, then `compileArtifactH` (`Authorizer.lean:283`)
+    (`compile_artifact_h_2`) writes `r`, then `compileArtifactH` (`Authorizer.lean:291`)
     returns the bytes of `r`. -/
 theorem compile_artifact_h_rel {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput}
     (hi : RTInput inp inp') {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')

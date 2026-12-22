@@ -1,13 +1,17 @@
 # cedarx
 
-cedarx, the Cedar executable runtime: a stack-based bytecode VM for Cedar policy sets compiled by
-`cedarc` (`../cedarc`, in Rust, proved against `CedarcSpec` of `../spec`). This crate loads the compiled
-artifact and answers authorization requests. The VM core is the crate `kernel/` (`cedarx-kernel`), which
-is verified with Verus and translated to Lean with Aeneas, where it is proved to simulate cedarx-spec, the
-Lean semantics of compiled programs (`../spec/CedarxSpec`). `../docs/BYTECODE_DESIGN.md` §6 describes the
-Rust design and §7 the proofs. `../GUARANTEES.md` lists what the theorems assume and what is not proved.
+cedarx is the Cedar executable runtime: a stack-based bytecode VM for Cedar policy sets compiled by
+`cedarc` (`../cedarc`). It loads an artifact and authorizes requests with it. In this documentation, an
+*artifact* is always a compiled policy set (`.cepa`); the `.cesc` written by `cedarc --schema` is the
+compiled schema, never an artifact.
 
-The format of the artifact is version 1; `../docs/BYTECODE_DESIGN.md` §4.3 has the rules for later versions.
+The VM core is the kernel crate `cedarx-kernel` (`kernel/`). It is verified with Verus and translated
+to Lean with Aeneas, where it is proved to simulate cedarx-spec, the Lean semantics of compiled
+programs (`../spec/CedarxSpec`). The Rust design is described in §6 of `../docs/BYTECODE_DESIGN.md`
+and the proofs in §7. The assumptions of the theorems and the gaps are listed in `../GUARANTEES.md`.
+
+The format of the artifact is version 1; the rules for later versions are in §4.3 of
+`../docs/BYTECODE_DESIGN.md`.
 
 ## Compile a policy set
 
@@ -40,7 +44,7 @@ compiled schemas are the same bytes as from the `input.pb` form, except for the 
 The Lean `cedarc` (`cd ../spec && lake build cedarc`, `.lake/build/bin/cedarc`) is the specification. It
 writes the same bytes from the `input.pb` form, and the differential tests of `../cedarc` compare the two.
 
-## What you can do with default features
+## Capabilities with default features
 
 With no features enabled, `cedarx` has no dependency but the two kernel crates, and a program can:
 
@@ -57,11 +61,13 @@ With no features enabled, `cedarx` has no dependency but the two kernel crates, 
   make a new `Session` from the loaded `Arc` after each swap;
 - run several full-program sets of one schema as their union with `MultiPolicySet`.
 
-Other uses need more than the default features. Compiling is not in the default API: run the `cedarc` binary (`cedarc/README.md`), call the
-Rust library `cedarc::compile` from the `cedarc` crate (`cedarc::compile(&policy_set, &schema, Kind::Full, hash)`
-returns the artifact bytes, with the caller's hash of its input as input hash; `cedarx` does not depend on `cedarc`, so a program that compiles and runs depends on
-both). `Store::from_cedar` and the conversions of cedar-policy values need `cedar`. Slicing and the
-per-request entity overlay need `slicing` and `overlay`, which are experimental.
+Other uses need more than the default features. Compiling is not part of `cedarx`: run the `cedarc`
+binary (`../cedarc/README.md`), or call `cedarc::compile` from the `cedarc` crate.
+`cedarc::compile(&policy_set, &schema, Kind::Full, hash)` returns the bytes of the artifact, with the
+caller's hash of its input as input hash. `cedarx` does not depend on `cedarc`, so a program that
+compiles and runs policies depends on both. `Store::from_cedar` and the conversions of cedar-policy
+values need the feature `cedar`. Slicing and the per-request entity overlay need the experimental
+features `slicing` and `overlay`.
 
 ## Use
 
@@ -166,8 +172,8 @@ are `#[non_exhaustive]`, so a `match` on them outside the crate needs a `_` arm;
 
 A request that does not conform to the schema gives `SchemaError::UnknownAction`, `Principal`,
 `Resource` or `Context`, and a store `SchemaError::Entity` (with the UID of an entity that fails) or
-`MissingAction`. The checks run in the kernel and answer yes or no; when one rejects, the kernel checks
-are run again on the parts of the input to name the part that fails. The error does not name the
+`MissingAction`. The checks run in the kernel and return a boolean. When one rejects, the kernel checks
+are run again on the parts of the input to report the part that fails. The error does not name the
 attribute that fails.
 
 `PolicySet::from_bytes` rejects an artifact and a compiled schema compiled from different schemas (their
@@ -179,17 +185,18 @@ action parents are correct but incomplete (`../docs/DESIGN.md` §4.1). A `Store`
 schema that checked it, and a set of another compiled schema rejects it
 (`SchemaError::OtherCompiledSchema`).
 
-The checks run in the kernel, on the packed values, and are proved sound: with them in place of
-conformance, `KernelProofs.CheckedEndToEnd.end_to_end_checked` (`verif/`) states what `end_to_end`
-states, and `end_to_end_checked_decision` what `end_to_end_decision` states.
+The checks run in the kernel, on the packed values, and are proved sound.
+`KernelProofs.CheckedEndToEnd.end_to_end_checked` (`verif/`) has the conclusion of `end_to_end`, with
+the checks in place of the hypothesis that the request and the entities conform to the schema, and
+`end_to_end_checked_decision` has the conclusion of `end_to_end_decision` in the same way.
 
 Two conditions outside the hypotheses of the theorems are the caller's: the `.cepa` and the `.cesc` come from a source you trust (the artifact
 carries no checksum of its bytes, and a corrupted instruction operand can change decisions), and the `.cesc`
-was written by `cedarc --schema`. `../GUARANTEES.md` §2 says more.
+was written by `cedarc --schema`. The details are in §2 of `../GUARANTEES.md`.
 
 `MultiPolicySet` (`../docs/MULTI_POLICY_SET.md`) runs several full policy sets compiled for one schema on
 one request and returns Cedar's response on their union, with global policy indices. It takes full programs
-only: a decision program's deny does not tell a satisfied forbid from no satisfied permit, so the decisions
+only: the deny of a decision program does not distinguish a satisfied forbid from no satisfied permit, so the decisions
 of several sets do not give the decision of their union. A templated set has
 `templates()` and `links()`; `policies()` lists the static policies, then the links
 (`../docs/BYTECODE_DESIGN.md` §4.2 for the format, `../docs/DESIGN.md` §9 for templates). Links are changed
@@ -220,7 +227,7 @@ Feature `overlay` (part of `experimental`). Add `features = ["overlay"]` or `fea
 `is_authorized_with_entities`, `is_authorized_with_entities_into` and `decide_with_entities` (on `Session`)
 authorize a request as if up to 16 given entities
 were in the shared store, without rebuilding it. The API is experimental and may change. Added entities may
-not have added entities as parents, and the overlay path refuses sets with templates. The call does not
+not have added entities as parents, and the overlay path rejects sets with templates. The call does not
 modify the shared store and allocates nothing after warm-up; `../cedarx-integration/examples/overlay_cost.rs` times it against
 rebuilding the store, and `../docs/ENTITY_OVERLAY_DESIGN.md` has the design, the theorems and the limits.
 The theorems do not cover `MultiPolicySet`, `reload`, `evaluate` and `Memoized` with the overlay.
@@ -234,7 +241,7 @@ Feature `slicing` (part of `experimental`). Add `features = ["slicing"]` or `fea
 the action, the resource, as given) is that UID. A policy whose scope is `principal == u` (or `action ==`,
 `resource ==`) for another UID is dropped from memory, and so are its instructions; anything that is not
 `==` in the scope is kept. `SlicedSession` runs requests on it. A request whose fixed variables differ from
-the `SliceWith` is refused with `AuthzError::InvalidForSlice`; there is no fallback. Policy indices in a
+the `SliceWith` is rejected with `AuthzError::InvalidForSlice`; there is no fallback. Policy indices in a
 response are those of the sliced set; `original_index(i)` gives the position in the artifact
 (`policy_original(i)` returns both; `policy(i)` takes a position in the sliced set, unlike
 `PolicySet::policy`). A set with templates is loaded unfiltered, with the same check. The API is
@@ -247,11 +254,12 @@ also removes the tests `principal in G`, `resource in G` and
 `action in G`, with a single group or a set `[G1, G2]`, that are false for the fixed entity. `ancestors` is
 the transitive closure of the entity (its ancestors, not its descendants). The caller states it, and every
 request is checked against it: the request's store must hold the same ancestor set for the fixed entity,
-otherwise the request is refused with `AuthzError::InvalidHierarchyForSlice(var)`. The UID check runs first
+otherwise the request is rejected with `AuthzError::InvalidHierarchyForSlice(var)`. The UID check runs first
 and gives `InvalidForSlice`. An entity missing from the store has no ancestors, so it matches only an empty
 closure. The check finds the entity in the store's index and looks up each pinned ancestor, so it costs
 O(k log n) for k ancestors, once per fixed variable and request. `SliceWith` does not run it and keeps its
-`in` tests. There is no conversion from `SliceWith`, because an empty closure is a claim. The tests that are
+`in` tests. There is no conversion from `SliceWith`, because an empty list of ancestors states that the
+entity has none. The tests that are
 the only test of a policy (a value, not a branch) and `in` under `||` are kept.
 
 The loaders keep nothing of the artifact bytes. `from_bytes` copies its slice once for the decoder and drops
@@ -279,7 +287,7 @@ $ verif/scripts/extract.sh        # regenerate verif/Kernel/{Types,Funs}.lean af
 
 `verify.sh` needs a Z3 that runs on the host (`VERUS_Z3_PATH`, default the `z3` on `PATH`; the
 Z3 bundled with Verus needs glibc 2.38 or newer). `extract.sh` needs Charon and Aeneas (on `PATH`, or `AENEAS_DIR`; the revision is the one `verif/lakefile.lean` pins). `scripts/verify_all.sh` at the
-repository root runs the checks of this section and says if the translation is not what Aeneas gives; the
+repository root runs the checks of this section and reports a checked-in translation that differs from the output of Aeneas; the
 translation is checked in, so `lake build` needs neither tool. If `lake build` stops with `failed to read
 file '….olean', incompatible header`, delete the `.lake/build` directory the message names
 (`../README.md`, "Build and test"). The kernel is written in the subset of Rust both tools accept (see the
@@ -306,7 +314,7 @@ The code of this crate outside `kernel/` is not translated and is trusted: the c
 `MainCrate*` hypotheses, and `PolicySet::load` (the kind check, the choice of program and links) is linked to
 `LoadProg` and `LoadLinks` by its docstring and that of `end_to_end`; building `Response` from the kernel's
 lists is not covered. `../GUARANTEES.md` lists the gaps, `../docs/DESIGN.md` §3.5 what is trusted, and
-`../docs/BYTECODE_DESIGN.md` §7.4 what each file proves.
+`../docs/BYTECODE_DESIGN.md` §7.4 the content of each proof file.
 
 ## Benchmarks and internals
 
@@ -342,14 +350,14 @@ examples.
 The `turbo-memo` feature (it includes `turbo`) also makes the authorization functions (`is_authorized`,
 `decide` and the multi-set ones) look entities up through `Memoized`, the per-run memos of
 `cedarx_kernel::turbo::memo` kept in the `Vm`: entity and ancestor lookups by address, and the principal's
-and the resource's entity on first use. It does so where an estimate says the memos pay:
+and the resource's entity on first use. The memos are used where an estimate predicts that they save time:
 
 - on a store of fewer than `HINTED_MIN` (48) entities and a set whose runs are expected to hit the memos at
   least `MEMO_MIN_HITS` (1) times. The expectation is computed once per set, by the first run on a small
   store, not at load (`src/memo_gate.rs`): the lookups of the principal's and the resource's entity in the
   program, minus the distinct targets, averaged over the sections of the action table;
 - on a store of 48 to 256 entities (up to `cedarx_kernel::index::LARGE`), for a set without templates, for
-  its first 64 runs, which count the lookups a slot answered (`Memo::hits`). The set keeps the memos if
+  its first 64 runs, which count the lookups served by a slot (`Memo::hits`). The set keeps the memos if
   those runs averaged 3 or more hits (`MemoProbe`), and goes back to `Hinted` otherwise;
 - not above 256 entities: the kernel resolves the principal and the resource once per run there, and the
   memos cost a slot hit at each site, and ancestor tests against a literal never reach them.
@@ -357,7 +365,7 @@ and the resource's entity on first use. It does so where an estimate says the me
 The memo functions have in Verus the contract "return what the lookup returns on the key bytes", plus an
 invariant on the epoch and the slots, and they hold only addresses of the store and request segments; the
 main-crate code in `src/store.rs` that calls them is trusted. The module is verified with `turbo`, so the Verus proof
-does not depend on `turbo-memo`. The feature is separate because the memo does not pay on every case: a hit
+does not depend on `turbo-memo`. The feature is separate because the memo does not save time in every case: a hit
 saves a search on a small store, a run with no hit costs a little more than the plain one, and sets with
 templates and links lose with it whatever they look up. `../docs/DESIGN.md` §6.4 has the table of the three
 builds. `../cedarx-integration/tests/turbo_gate.rs` checks the estimate on some fixtures and that forcing the memos on or off gives

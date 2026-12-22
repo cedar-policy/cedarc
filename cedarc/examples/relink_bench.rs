@@ -22,7 +22,7 @@
 //!
 //! `<input.pb>` is the `ValidationRequest` of the relinked set, `<art.cepa>` the artifact to
 //! relink, `<schema.cesc>` its compiled schema and `<links.pb>` the links to add, as
-//! `cedarc --relink` takes them. It times `cedarc::relink` and `cedarc::compile_artifact_h`
+//! `cedarc --relink` takes them. It times `cedarc::relink` and `cedarc::compile_artifact`
 //! of `<input.pb>` (with the metadata `cedarc` writes for it; the input conversion is not
 //! timed), each repeated for at least `<ms>` milliseconds, and prints
 //!
@@ -36,8 +36,8 @@ use std::hint::black_box;
 use std::process::ExitCode;
 use std::time::Instant;
 
-use cedarc::{compile_artifact_h, decode_pb, from_ast, metadata, relink};
-use cedarc_kernel::bytecode::{Kind, Metadata};
+use cedarc::{compile_artifact, decode_pb, from_ast, metadata, relink};
+use cedarc_kernel::bytecode::Kind;
 use cedarc_kernel::relink::split_artifact;
 
 // The allocator of the `cedarc` tool (`src/main.rs`).
@@ -91,17 +91,11 @@ fn run(args: &[String]) -> Result<bool, String> {
             .kind,
         Kind::Full
     );
-    // The metadata is computed once, as in `cedarc-relink-bench`; a call gets a copy.
+    // The metadata is computed once, as in `cedarc-relink-bench`.
     let md = metadata(&ibytes, &input.schema, Vec::new());
-    let md_copy = || Metadata {
-        hash: md.hash.clone(),
-        schema_id: md.schema_id.clone(),
-        payload: md.payload.clone(),
-        sections: Vec::new(),
-    };
     let kind = || if full { Kind::Full } else { Kind::Decision };
     let do_relink = || relink(&abytes, &sbytes, &lbytes, &rm);
-    let do_compile = || compile_artifact_h(&input.tinput, &input.schema, kind(), md_copy());
+    let do_compile = || compile_artifact(&input, kind(), &md);
     let r = do_relink().map_err(|_| "relink failed".to_string())?;
     let c = do_compile().map_err(|_| "compile failed".to_string())?;
     // The relink keeps the input hash of `art`; the compile hashes `<input.pb>`.

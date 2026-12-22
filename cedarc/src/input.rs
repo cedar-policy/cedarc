@@ -30,17 +30,23 @@ use cedarc_kernel::types::Schema;
 use crate::error::CompileError;
 use crate::{convert, error};
 
-/// The kernel input: the schema, and the policy set split as `TInput.ofProto`
-/// (`spec/CedarxProto/TInput.lean:64`, the kernel's `tinput_of_lists`): the static policies
-/// (the links whose id is their template's id), linked, in the order of the links; the
-/// templates that no static policy uses and the other links, in input order.
+/// The input of the compiler, in the kernel's types: the schema, and the policy set split into
+/// static policies, templates and links. The static policies (the links whose id is the id of
+/// their template) are linked, in the order of the links. The templates that no static policy
+/// uses and the other links are in input order.
+///
+/// In the Lean spec, the split is `TInput.ofProto` (`spec/CedarxProto/TInput.lean:64`), the
+/// kernel's `tinput_of_lists`.
 pub struct Input {
+    /// The schema.
     pub schema: Schema,
+    /// The policy set, split.
     pub tinput: TInput,
 }
 
-/// The kernel input of cedar-policy's schema and policy set: the templates and links of the
-/// set, in the order of the protobuf `PolicySet` cedar-policy writes, split by the kernel.
+/// Converts cedar-policy's schema `s` and policy set `ps` to the input of the compiler. The
+/// templates and links are taken in the order of the protobuf `PolicySet` written by
+/// cedar-policy, and split as described in [`Input`].
 pub fn from_ast(
     ps: &cedar_policy::PolicySet,
     s: &cedar_policy::Schema,
@@ -49,7 +55,8 @@ pub fn from_ast(
     from_ast_schema(ps, schema)
 }
 
-/// `from_ast` with the kernel's schema given, as `schema_of_cesc` returns it.
+/// Same as [`from_ast`], with the schema already in the kernel's types, such as the schema
+/// returned by [`crate::schema_of_cesc`].
 pub fn from_ast_schema(
     ps: &cedar_policy::PolicySet,
     schema: Schema,
@@ -119,7 +126,8 @@ fn split(b: &[u8]) -> Result<(Vec<u8>, Vec<u8>), String> {
     Ok((schema, policies))
 }
 
-/// The schema and the policy set of a protobuf `ValidationRequest`, decoded by cedar-policy.
+/// Decodes the protobuf `ValidationRequest` `b` with cedar-policy, and returns its schema and its
+/// policy set.
 pub fn decode_pb(
     b: &[u8],
 ) -> Result<(cedar_policy::Schema, cedar_policy::PolicySet), CompileError> {
@@ -131,15 +139,17 @@ pub fn decode_pb(
     Ok((schema, ps))
 }
 
-/// The kernel input of a protobuf `ValidationRequest`.
+/// Decodes the protobuf `ValidationRequest` `b` and converts it to the input of the compiler
+/// ([`decode_pb`], then [`from_ast`]).
 pub fn from_pb(b: &[u8]) -> Result<Input, CompileError> {
     let (schema, ps) = decode_pb(b)?;
     from_ast(&ps, &schema)
 }
 
-/// The formats of `parse_policies` and `parse_schema`, as `--policies-format` and
-/// `--schema-format` name them: Cedar text (`.cedar`, `.cedarschema`), cedar-policy's JSON
-/// format, cedar-policy's protobuf messages (`PolicySet`, `Schema`).
+/// The input formats of [`parse_policies`] and [`parse_schema`]: Cedar text (`.cedar`,
+/// `.cedarschema`), cedar-policy's JSON format, and cedar-policy's protobuf messages
+/// (`PolicySet`, `Schema`). The options `--policies-format` and `--schema-format` take their
+/// names ([`Format::as_str`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Format {
     Cedar,
@@ -148,7 +158,7 @@ pub enum Format {
 }
 
 impl Format {
-    /// The name the command line uses: `cedar`, `json` or `pb`.
+    /// Returns the name of the format on the command line: `cedar`, `json` or `pb`.
     pub fn as_str(self) -> &'static str {
         match self {
             Format::Cedar => "cedar",
@@ -183,17 +193,16 @@ fn text(b: &[u8]) -> Result<&str, CompileError> {
     std::str::from_utf8(b).map_err(|e| CompileError::Input(format!("not UTF-8: {e}")))
 }
 
-/// The template links of `b`, a JSON array in the shape of the `templateLinks` of
-/// cedar-policy's JSON policy-set format (`templateId`, `newId`, `values`), read with
-/// cedar-policy-core's `est::TemplateLink`.
+/// Parses the links file `b`: a JSON array of template links in the shape of the
+/// `templateLinks` of cedar-policy's JSON policy-set format (`templateId`, `newId`, `values`).
 pub fn parse_links(b: &[u8]) -> Result<Vec<est::TemplateLink>, CompileError> {
     serde_json::from_slice(b).map_err(|e| CompileError::Input(e.to_string()))
 }
 
-/// The policy set of `b` in `format`: Cedar text, cedar-policy's JSON policy-set format, or a
-/// protobuf `PolicySet`. `links` (the bytes of a links file, `parse_links`) are linked in
-/// order with `PolicySet::link`; they are only accepted with Cedar text, since the other two
-/// formats carry their links.
+/// Parses the policy set `b` in `format`: Cedar text, cedar-policy's JSON policy-set format, or a
+/// protobuf `PolicySet`. The links of `links` (the bytes of a links file, see [`parse_links`])
+/// are linked in order with `PolicySet::link`. Links are accepted only with Cedar text, since the
+/// other two formats carry their links.
 pub fn parse_policies(
     b: &[u8],
     format: Format,
@@ -236,7 +245,7 @@ pub fn parse_policies(
     Ok(ps)
 }
 
-/// The schema of `b` in `format`: Cedar schema text, cedar-policy's JSON schema format, or a
+/// Parses the schema `b` in `format`: Cedar schema text, cedar-policy's JSON schema format, or a
 /// protobuf `Schema`.
 pub fn parse_schema(b: &[u8], format: Format) -> Result<cedar_policy::Schema, CompileError> {
     let schema = |e: &dyn std::fmt::Display| CompileError::Schema(e.to_string());

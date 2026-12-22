@@ -21,7 +21,7 @@ Runs `cargo run --release --example relink` on the bench cases
 with templates: `cedarc --relink` against `cedarc --full` of the same set, the
 load of the relinked artifact with and without section 2, cedar-policy's
 `PolicySet::link`/`unlink`, and the in-process times of the Rust `cedarc`'s
-`cedarc::relink` and `cedarc::compile_artifact_h` (its example `relink_bench`).
+`cedarc::relink` and `cedarc::compile_artifact` (its example `relink_bench`).
 Prints a markdown table. `--write-design` also replaces the text between the
 `relink-table` markers of DESIGN.md and writes the rows to
 `docs/figures/relink-rows.json` (or to `$RELINK_ROWS` if set); `--rows path`
@@ -94,7 +94,7 @@ def render(args, rows, date, cpu):
         "The base is the case's set with its links, compiled by `cedarc --full`; each row",
         "adds N links or removes 10, by `cedarc --relink` and by a full `cedarc --full` of",
         "the changed set (both as a process, mean of 5 runs), and in one process",
-        "(the Rust `cedarc`'s `cedarc::relink` and `cedarc::compile_artifact_h`, by",
+        "(the Rust `cedarc`'s `cedarc::relink` and `cedarc::compile_artifact`, by",
         "`cedarc/examples/relink_bench.rs`). The loads are",
         "`UncheckedPolicySet::<Full>::from_bytes` of the relinked artifact, with and without",
         "section 2; cedar-policy is N calls of `PolicySet::link` (or `unlink`) on a",

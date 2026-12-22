@@ -62,7 +62,7 @@ use cedarz_kernel::vm::Run;
 use crate::eval::holding;
 use crate::input::{Concrete, NewIndex, PInput, entity, pack_cell, uid_key_bytes};
 
-/// Where the value of a hole is, in a concrete input.
+/// The location of the value of a hole in a concrete input.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum At {
     Principal,
@@ -137,11 +137,11 @@ struct Known {
     ancestors: Option<Vec<Vec<u8>>>,
 }
 
-/// A converted TPE input: the partial input, where its holes are, and the
-/// known parts, to check a concrete input against.
+/// A converted TPE input: the partial input, the locations of its holes, and the known parts, to
+/// check a concrete input against.
 pub struct FromTpe<I> {
     pub input: PInput<I>,
-    /// `holes[n]` is where hole `n` is.
+    /// The location of each hole: `holes[n]` is the location of hole `n`.
     pub holes: Vec<At>,
     principal: Var,
     action: EntityUid,
@@ -288,9 +288,9 @@ fn uids_in(v: &Value, f: &mut impl FnMut(&EntityUid, Option<Vec<u8>>)) {
     }
 }
 
-/// Convert a TPE input. `schema` must be the one `req` and `es` were built
-/// with. `absent` lists entities that do not exist, which TPE cannot say;
-/// an entity both listed in `es` and in `absent` is an error.
+/// Converts a TPE input to a partial input. `schema` must be the schema that `req` and `es` were
+/// built with. `absent` lists the entities that do not exist, which TPE cannot express; an
+/// entity listed both in `es` and in `absent` is an error.
 pub fn from_tpe<I: NewIndex>(
     schema: &cedar_policy::Schema,
     req: &cedar_policy::PartialRequest,
@@ -476,8 +476,8 @@ fn mismatch<T>(what: impl std::fmt::Display) -> Result<T, ConvertError> {
     )))
 }
 
-/// A concrete input for a converted one: its store and the values of the
-/// holes, packed after the partial input's values.
+/// A concrete input for a converted one: its store and the values of the holes, packed after the
+/// values of the partial input.
 pub struct Instance {
     pub st: Vec<u8>,
     pub store: Concrete,
@@ -493,11 +493,10 @@ impl<I: NewIndex> FromTpe<I> {
         }
     }
 
-    /// Check that `req` and `es` agree with the known parts, as
-    /// `TpeResponse::reauthorize` does (`check_consistency`), and give the
-    /// values of the holes. `es` must hold the action entities: pass the
-    /// entities of a `cedarx::Store`, or of cedar-policy `Entities`
-    /// read with the schema.
+    /// Checks that `req` and `es` agree with the known parts, as `TpeResponse::reauthorize` does
+    /// (`check_consistency`), and returns the values of the holes. `es` must hold the action
+    /// entities: pass the entities of a `cedarx::Store`, or cedar-policy `Entities` read with the
+    /// schema.
     pub fn instance(&self, req: &Request, es: &[Entity]) -> Result<Instance, ConvertError> {
         Self::check_var(&self.principal, &req.principal, "principal")?;
         Self::check_var(&self.resource, &req.resource, "resource")?;
@@ -565,7 +564,7 @@ impl Instance {
         Some((i, res.unwrap_or_default()))
     }
 
-    /// The decision of a run of the decision program on this input: `true`
+    /// Returns the decision of a run of the decision program on this input, if it is known: `true`
     /// for allow.
     pub fn decision<I>(&self, run: &Run<I>, li: &Vec<u8>) -> Option<bool> {
         let (_, res) = self.outcome(run, li)?;

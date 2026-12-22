@@ -19,7 +19,7 @@ import KernelProofs.ProtoValues
 import Batteries.Tactic.OpenPrivate
 
 /-!
-# What the strict decoder accepts, Cedar's decoder accepts
+# Inclusion of the strict decoder in Cedar's decoder
 
 The completeness of `ProtoStrictVal.lean` and the soundness of `ProtoValues.lean` give, for the
 value layer: when the strict decoder accepts a value (a map entry), `proto::value`

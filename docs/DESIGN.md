@@ -645,7 +645,7 @@ hypothesis says the policy ids are distinct; `MultiPolicySet::new` rejects dupli
 anyway. These are guarded in `cedarx/verif/KernelProofs/Axioms.lean`, and the lemmas of
 `Thm/Union.lean` in `CedarcSpec/Axioms.lean`.
 
-**What `cedarc` writes, and relinking** (§9.2, §9.6). `cedarc` writes
+**Outputs of `cedarc`, and relinking** (§9.2, §9.6). `cedarc` writes
 `compileArtifactH inp schema kind md H` (`Exec/Authorizer.lean`): `compileSetT`,
 then the bytes with the link types section (section 2, `linkTypesSection`) added to
 the metadata and the links digest `H (Wire.linksDigestInput cps)`, where `H` is
@@ -1586,9 +1586,9 @@ functions and their proofs as they are. It gives no speedup in typing.
 `cedarc` does not check this, and the typing pass uses the tables to omit run-time checks,
 so tables that are not those of a well-formed schema can change decisions: if the entity
 hierarchy is not transitive, `in` can be typed `false` where Cedar says `true`. Whoever
-runs `cedarc` or `cedarx` has to check where a `.cesc` comes from, for example by signing it. The only check `cedarc` makes (`cedarc::schema_of_cesc`) is that
-the id in the header is the SHA-256 of the tables, which catches a corrupted file and not
-a forger. The kernel cannot make it, since it takes the hash function as a parameter. The
+runs `cedarc` or `cedarx` has to check where a `.cesc` comes from and that it is not
+corrupted, for example by signing it. The only check `cedarc` makes (`cedarc::schema_of_cesc`) is
+that the id in the header is the SHA-256 of the tables. The kernel cannot make it, since it takes the hash function as a parameter. The
 Cedar-schema path (`--schema <file>`) types with the converted schema, through
 `schema_wf`, and takes none of these assumptions. With a `.cesc` that `cedarc --schema`
 wrote, the artifact is byte-identical to that of the Cedar-schema path (checked on the 55
@@ -1705,7 +1705,7 @@ for a policy that needs a handler for a later conjunct: its leading safe conjunc
 handler (`COMPILER_DESIGN.md` §7, Definition 19a), so a read of a missing `context` attribute there
 is uncaught as well, in both programs.
 
-**How failures are reported.** In Rust, a fault in one policy aborts the
+**Failure reporting.** In Rust, a fault in one policy aborts the
 response for the whole set. A caller that treats an error as a deny fails
 closed, but the determining and erroring policies of the others are lost.
 
@@ -1735,7 +1735,7 @@ is unspecified only for inputs outside the schema.
 ## 5. Testing
 
 The commands, in the order `scripts/verify_all.sh` runs them, are in the README ("Build and
-test"). This section says what each suite checks. The counts of cases and requests are printed by
+test"). This section describes what each suite checks. The counts of cases and requests are printed by
 the suites and are not repeated here, since they change with the fixtures.
 
 **Inputs.** The fixtures are the directories of `benches/` and the use cases of cedar-examples (a
@@ -1893,7 +1893,7 @@ their inputs, and the validation rows time the checked `PolicySet` and `Store`.
   `cbm/` cases (below). The fixtures of `benches/` are the six synthetic fixtures of `Bench/Main.lean`
   (`scope_eq` to `large_hierarchy`, the directories with a `request.json`), `ops`, seven fixtures
   written by `benches/gen_domains.py` (`bank_transfers`, `clinical_records`, `doc_sharing`, `iot_fleet`,
-  `k8s_authz`, `saas_tenants`, `verified_access`; the script says what deployment each models), and the
+  `k8s_authz`, `saas_tenants`, `verified_access`; the script describes the deployment that each models), and the
   eight `guard_*` fixtures of the same script (one policy shape each, for the safe conjuncts tested
   before the error handler, `COMPILER_DESIGN.md` Definition 19a; `benches/README.md`), which are in the
   tables between `doc_sharing` and `hotel_chains`. The requests of the fixtures
@@ -2751,7 +2751,7 @@ measures:
   start of the process, writing and reading the files, and the protobuf parse
   of the input.
 - The same two in one process, `cedarc/examples/relink_bench.rs`:
-  `cedarc::relink` against `cedarc::compile_artifact_h` on the converted input
+  `cedarc::relink` against `cedarc::compile_artifact` on the converted input
   (the conversion not timed), which checks that their outputs are equal (input
   hash aside). The Lean `compileRelink` and `compileArtifactH` are timed by
   `cedarc-relink-bench` (`Cli/RelinkBench.lean`); the table does not use it.
@@ -2773,7 +2773,7 @@ Measured 2026-12-12 on one AMD EPYC 9R14, one run, by `cedarx/scripts/bench_reli
 The base is the case's set with its links, compiled by `cedarc --full`; each row
 adds N links or removes 10, by `cedarc --relink` and by a full `cedarc --full` of
 the changed set (both as a process, mean of 5 runs), and in one process
-(the Rust `cedarc`'s `cedarc::relink` and `cedarc::compile_artifact_h`, by
+(the Rust `cedarc`'s `cedarc::relink` and `cedarc::compile_artifact`, by
 `cedarc/examples/relink_bench.rs`). The loads are
 `UncheckedPolicySet::<Full>::from_bytes` of the relinked artifact, with and without
 section 2; cedar-policy is N calls of `PolicySet::link` (or `unlink`) on a
@@ -2800,7 +2800,7 @@ Observations:
 - Relink against recompile, as processes: `cedarc --relink` takes 7.54 ms (`tax_preparer`, remove 10) to 9.86 ms (`sales_orgs/templated`, add 1), and `cedarc --full` of the changed set 7.57 ms (`tax_preparer`, remove 10) to 12.4 ms (`sales_orgs/templated`, add 100). The relink is faster on all twelve rows, by 0.03 ms (`tax_preparer`, remove 10) to 3.25 ms (`sales_orgs/templated`, add 100). On `tax_preparer` the difference is 0.03 to 0.40 ms, and on the two cases with 384 links 1.75 to 3.25 ms.
 - In process, `cedarc::relink` takes 0.14 ms (`tax_preparer`, remove 10) to 0.77 ms
   (`sales_orgs/templated`, add 100), so most of the time of `cedarc --relink` is the
-  start of the process and the files (on `tax_preparer`, remove 10, 0.14 of 7.54 ms). Against `cedarc::compile_artifact_h` in process, the relink is 1.14× (`tax_preparer`, remove 10) to 3.46× (`sales_orgs/templated`, add 1) faster
+  start of the process and the files (on `tax_preparer`, remove 10, 0.14 of 7.54 ms). Against `cedarc::compile_artifact` in process, the relink is 1.14× (`tax_preparer`, remove 10) to 3.46× (`sales_orgs/templated`, add 1) faster
   on eleven rows, and 0.95× on `tax_preparer`, add 100 (0.38 against 0.36 ms), where
   compiling the policies is cheap. A relink decodes the artifact, section 2 and
   the `.cesc` and writes every row again. Adding 100 links instead of 1 adds 0.17 ms (`hotel_chains/templated`) to 0.22 ms (`tax_preparer`)
@@ -3388,7 +3388,7 @@ symbolic VM on the programs of `CedarxSpec`, which imports nothing from
 `CedarcSpec` either. The fourth, `CedarxProto`, restates cedar-spec's protobuf
 decoder of entities; it is not a `module` library, since `CedarProto` is not
 one. In each of the first three, the directories `Exec`, `Semantics` (not in `CedarzSpec`) and `Thm` have a root file
-of the same name that imports the directory and says what it contains.
+of the same name that imports the directory and describes its contents.
 `Exec/` holds what runs and no theorem, and imports nothing from `Semantics/`
 or `Thm/`.
 
@@ -3661,7 +3661,7 @@ t)` (`failEnvsOf`), the trees `mergedIn` merges for a static policy, so
 the cost is one typing per template, not one per link. The same trees give the
 typing of the block (§9.4).
 
-**What is proved.** In `Thm/Template.lean` (namespace `Cedarc.Thm`), each
+**Proved properties.** In `Thm/Template.lean` (namespace `Cedarc.Thm`), each
 guarded in `Axioms.lean`, with the lemmas in `Thm/Template/LinkScopes.lean`
 (the shapes of a linked scope) and `Thm/Template/Link.lean`:
 
@@ -3687,7 +3687,7 @@ None has a hypothesis on the template. Since validity depends on a slot uid
 through its validity and its entity type only, one candidate uid per entity
 type is enough to test it.
 
-**What is tested.**
+**Tested properties.**
 
 - `Tests/Template.lean` (five suites of `lake exe tests`), on a
   small schema and eight hand-written templates T1 to T8: `failEnvs` equals
@@ -3707,7 +3707,7 @@ type is enough to test it.
 `cedarc` checks the links of its input (§9.2) with `linkValidWith`, from one
 `templateInfo` per template, instead of typing each linked policy.
 
-**What cedar-policy accepts.** cedar-policy 4.15, the Rust library cedarx
+**Templates and links accepted by cedar-policy.** cedar-policy 4.15, the Rust library cedarx
 tests against, validates templates and links by its own rule. In
 `cedar-policy-core-4.15.0`:
 
@@ -3873,7 +3873,7 @@ and verify, so `link_statuses` reads every link.
   link ever accepted. T6 of `Tests/Template.lean` is one (its trueified form
   fails `checkEntities`); `cedarc_rejects` in `cedarx-integration/tests/templates.rs`
   checks the error.
-- **How a block runs per link.** The block of `trueified t` over `envsLive`,
+- **Execution of a block per link.** The block of `trueified t` over `envsLive`,
   with the slot tests of each link outside the VM (§9.2). The static
   compilation does not change (`compileSetT_main`, `compileArtifactT_static`).
 - **The environments of `failEnvs`.** No block is compiled for them; it is not
