@@ -107,7 +107,7 @@
   * `Exec/SchemaDecode.lean`: the reference decoder of the compiled schema
     (`decodeSchema`) and the uid check on its tables (`uidValidIn`).
   * `Exec/Relink.lean`: relinking an artifact, removing and adding links without
-    compiling again (`compileRelink`, `cedarc --relink`).
+    compiling again (`compileRelink`, `cedarc relink`).
   * `Exec/Checked.lean`: the entry points that run those checks before they
     authorize (`checkStore`, `isAuthorizedChecked`, `decideChecked`), and
     `addActions`, which adds to a store the schema's action entities it lacks.

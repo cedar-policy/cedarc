@@ -27,8 +27,8 @@
 //! - cedarx: `schema.cesc` (`CompiledSchema::from_bytes`), `full.cepa`
 //!   (`PolicySet::from_bytes`, checked against the compiled schema), `entities.json`
 //!   (`Store::from_json`, checked against the compiled schema); then `Session::is_authorized_into`,
-//!   which checks the request against the compiled schema on every call. The compile
-//!   (`cedarc --schema`, `cedarc --full`) happened before, offline.
+//!   which checks the request against the compiled schema on every call. The compilation
+//!   (`cedarc` on `schema.cedarschema` and `policy.cedar`) happened before, offline.
 //! - cedar-policy: `schema.cedarschema` (`Schema::from_cedarschema_str`), `policy.cedar`
 //!   (`PolicySet::from_str`), the validator (`Validator::validate`, strict), `entities.json`
 //!   (`Entities::from_json_str` with the schema); then, on every call, `Request::new` with the
@@ -205,35 +205,40 @@ fn read(p: &Path) -> Res<String> {
 /// Compile the large example with `cedarc` into `work`: `schema.cesc` and `full.cepa`.
 pub fn prepare(example: &Path, work: &Path, cedarc: &Path) -> Res<Prepared> {
     std::fs::create_dir_all(work).map_err(|e| format!("{}: {e}", work.display()))?;
-    let (schema, _) =
-        cedar_policy::Schema::from_cedarschema_str(&read(&example.join("schema.cedarschema"))?)
-            .map_err(|e| format!("schema: {e}"))?;
     let text = read(&example.join("policy.cedar"))?;
     let policies =
         cedar_policy::PolicySet::from_str(&text).map_err(|e| format!("policies: {e}"))?;
-    let input = cedar::validation_request(&schema, &policies).map_err(|e| e.to_string())?;
-    let pb = work.join("input.pb");
-    std::fs::write(&pb, &input).map_err(|e| format!("{}: {e}", pb.display()))?;
+    let (sch, pol) = (
+        example.join("schema.cedarschema"),
+        example.join("policy.cedar"),
+    );
     let cesc = work.join("schema.cesc");
     let cepa = work.join("full.cepa");
-    let run = |flag: &str, out: &Path| -> Res<f64> {
+    let run = |what: &str, args: &[&Path]| -> Res<f64> {
         let t = Instant::now();
         let o = std::process::Command::new(cedarc)
-            .arg(flag)
-            .arg(&pb)
-            .arg(out)
+            .args(args)
             .output()
             .map_err(|e| format!("{}: {e}", cedarc.display()))?;
         if !o.status.success() {
             return Err(format!(
-                "cedarc {flag}: {}",
+                "cedarc ({what}): {}",
                 String::from_utf8_lossy(&o.stderr)
             ));
         }
         Ok(t.elapsed().as_secs_f64() * 1e3)
     };
-    let ms_schema = run("--schema", &cesc)?;
-    let ms_full = run("--full", &cepa)?;
+    let ms_schema = run("schema", &[Path::new("--schema"), &sch, &cesc])?;
+    let ms_full = run(
+        "policies",
+        &[
+            Path::new("--schema"),
+            &sch,
+            Path::new("--policies"),
+            &pol,
+            &cepa,
+        ],
+    )?;
     let entities = {
         let v: serde_json::Value = serde_json::from_str(&read(&example.join("entities.json"))?)
             .map_err(|e| format!("entities.json: {e}"))?;

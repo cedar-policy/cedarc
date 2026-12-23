@@ -19,30 +19,27 @@ The format of the artifact is version 1; the rules for later versions are in §4
 $ cd ../cedarc && cargo build --release   # target/release/cedarc
 ```
 
-`cedarc` reads a protobuf `ValidationRequest` (`schema = 1`, `policies = 2`, as in cedar-spec's
-`cedar-lean-ffi/protobuf_schema/Messages.proto`) and has four modes:
+`cedarc` compiles a policy set and its schema, in Cedar text, cedar-policy's JSON or protobuf:
 
-- `cedarc --full [--payload <string>] <input.pb> <output.cepa>`: the full program, whose result slot `i`
-  holds the status of policy `i`;
-- `cedarc --decision [--payload <string>] <input.pb> <output.cepa>`: the decision program, whose one slot
-  holds the decision;
-- `cedarc --schema <input.pb> <output.cesc>`: the compiled schema, which `CompiledSchema::from_bytes`
-  loads; cedarx never reads the schema itself;
-- `cedarc --relink [--remove <id>]... <input.cepa> <schema.cesc> <links.pb> <output.cepa>`: the artifact
+- `cedarc --schema <file> --policies <file> [--out-schema <output.cesc>] <output.cepa>`: the full
+  program, whose result slot `i` holds the status of policy `i`, and with `--out-schema` the
+  compiled schema, which `CompiledSchema::from_bytes` loads; cedarx never reads the schema itself;
+- the same with `--decision`: the decision program, whose one slot holds the decision;
+- `cedarc --schema <file> <output.cesc>`: the compiled schema alone;
+- `cedarc relink [--remove <id>]... <input.cepa> <schema.cesc> <links.pb> <output.cepa>`: the artifact
   with the links of `<links.pb>` added and the links `<id>` removed, without compiling the policies again.
   `<links.pb>` can also be a `links.json`.
 
-`cedarc` also reads Cedar's own formats, with the subcommands `cedarc compile` and `cedarc schema`
-(`cedarc compile --full --policies <file> --schema <file> [--links <links.json>] <output.cepa>`,
-`cedarc schema --schema <file> <output.cesc>`). `../cedarc/README.md` has the grammar, the formats,
-the input hash and `--trusted-cesc`, which types the policies from a `.cesc` and trusts the file: a `.cesc`
-that `cedarc --schema` did not write can change the decisions (`../GUARANTEES.md` §2). The artifacts and
-compiled schemas are the same bytes as from the `input.pb` form, except for the input hash in the metadata
-(`../docs/BYTECODE_DESIGN.md` §4.2); `../cedarx-integration/tests/formats.rs` checks this on the cases of
+`../cedarc/README.md` has the grammar, the formats, the input hash and `--trusted-cesc`, which types the
+policies from a `.cesc` and trusts the file: a `.cesc` that `cedarc` did not write can change the
+decisions (`../GUARANTEES.md` §2). The artifacts compiled from the three formats are the same bytes
+except for the input hash in the metadata (`../docs/BYTECODE_DESIGN.md` §4.2), and the compiled
+schemas are the same bytes; `../cedarx-integration/tests/formats.rs` checks this on the cases of
 `../docs/DESIGN.md` §6.
 
 The Lean `cedarc` (`cd ../spec && lake build cedarc`, `.lake/build/bin/cedarc`) is the specification. It
-writes the same bytes from the `input.pb` form, and the differential tests of `../cedarc` compare the two.
+has the same command line, reads only the protobuf format, and writes the same bytes; the differential
+tests of `../cedarx-integration` compare the two.
 
 ## Capabilities with default features
 
@@ -82,7 +79,7 @@ use cedarx::{CompiledSchema, Decision, EntityUid, LoadOptions, PolicySet, Reques
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The compiled schema is loaded once and shared (an Arc, no lifetime).
     let schema = CompiledSchema::from_bytes(&std::fs::read("tests/fixture/doc/doc_example.cesc")?)?.into_shared();
-    // `cedarc compile --full` and `--decision`; the artifact's schema id must be the schema's.
+    // `cedarc` and `cedarc --decision`; the artifact's schema id must be the schema's.
     let set: PolicySet = PolicySet::from_bytes(&schema, &std::fs::read("tests/fixture/doc/doc_example.cepa")?)?;
     let dset = PolicySet::<kind::DecisionProgram>::from_bytes(
         &schema, &std::fs::read("tests/fixture/doc/doc_example_decision.cepa")?)?;
@@ -131,7 +128,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 `templates()` and `links()` list them. A `Response` belongs to the set that produced it; its indices mean
 nothing for another set.
 
-To reload after `cedarc --relink`, drop the `Session` first (it borrows the set), call
+To reload after `cedarc relink`, drop the `Session` first (it borrows the set), call
 `set.reload(&std::fs::read("linked.cepa")?)?`, and make a new `Session`; `store` stays checked.
 
 Pick the loader by the number of requests one load serves. `from_bytes` is for one request per load (a
@@ -200,7 +197,7 @@ only: the deny of a decision program does not distinguish a satisfied forbid fro
 of several sets do not give the decision of their union. A templated set has
 `templates()` and `links()`; `policies()` lists the static policies, then the links
 (`../docs/BYTECODE_DESIGN.md` §4.2 for the format, `../docs/DESIGN.md` §9 for templates). Links are changed
-only by `cedarc --relink`; the runtime then loads the new artifact. A runtime reads the artifacts of every
+only by `cedarc relink`; the runtime then loads the new artifact. A runtime reads the artifacts of every
 version from 1 to its own (`../docs/BYTECODE_DESIGN.md` §4.3).
 
 ### Features

@@ -74,7 +74,7 @@ lean_exe bench where
 -- The command-line tools (`Cli/`).
 lean_lib Cli
 
--- `cedarc`: reads a protobuf `ValidationRequest`, writes the compiled policy set
+-- `cedarc`: reads a protobuf `Schema` and `PolicySet`, writes the compiled policy set
 -- in the byte format of `CedarxSpec/Exec/Wire.lean`. `lake build cedarc`.
 lean_exe cedarc where
   root := `Cli.Cedarc
@@ -105,7 +105,7 @@ lean_exe «cedarx-schema-check» where
 lean_exe «cedarx-template-check» where
   root := `Cli.TemplateCheck
 
--- `cedarc-relink-bench`: times `cedarc --relink` against a compile of the relinked
+-- `cedarc-relink-bench`: times `cedarc relink` against a compile of the relinked
 -- set (internal, for `cedarx/scripts/bench_relink.py`). `lake build cedarc-relink-bench`.
 lean_exe «cedarc-relink-bench» where
   root := `Cli.RelinkBench

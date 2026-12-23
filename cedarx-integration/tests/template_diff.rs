@@ -23,10 +23,10 @@
 //!
 //! - `compile`: for the set of the case and for its base (the set without the second half of
 //!   its links, as `cedarx/tests/relink.rs` builds it), both kinds and both inputs (`from_pb`,
-//!   `from_ast`): the artifact of the Lean `cedarc --full|--decision` against
+//!   `from_ast`): the artifact of the Lean `cedarc` (`--full`, `--decision`) against
 //!   `cedarc::compile_artifact`, with the schema id of `cedarc::schema_id`.
 //! - `relink`, with the Lean artifact of the base and the compiled schema of the Lean
-//!   `cedarc --schema`: the Lean `cedarc --relink` against `cedarc::relink` on the inputs of
+//!   `cedarc --schema`: the Lean `cedarc relink` against `cedarc::relink` on the inputs of
 //!   `cedarx/tests/relink.rs`: its random sequences (6 relinks per kind, each on the Lean
 //!   output of the step before), each candidate link of `fixture::link_candidates` added alone
 //!   (full kind, as there), and its error cases (both kinds). Equal bytes, or equal messages.
@@ -45,6 +45,7 @@ use cedar_policy::{PolicySet, Schema};
 use cedarc::{RelinkError, compile_artifact, from_ast, from_pb, metadata, relink};
 use cedarc_kernel::bytecode::Kind;
 use cedarx::cedar::validation_request;
+use fixture::PbInputs;
 use relink_cases::{base_of, candidates, compare, errors, exe_relink, fresh, run_exe, sequence};
 
 const KINDS: [&str; 2] = ["full", "decision"];
@@ -68,16 +69,21 @@ fn compile_both(
     same: &mut usize,
 ) -> [Vec<u8>; 2] {
     let pb = validation_request(schema, ps).expect("ValidationRequest");
-    let path = fresh(dir, "pb");
-    std::fs::write(&path, &pb).unwrap();
-    let p = path.to_str().unwrap();
-    let md = metadata(&pb, &from_pb(&pb).expect("from_pb").schema, Vec::new());
+    let stem = fresh(dir, "in");
+    let pbs = PbInputs::write(dir, stem.file_name().unwrap().to_str().unwrap(), schema, ps)
+        .expect("protobuf inputs");
+    let md = metadata(
+        &pbs.policies_bytes,
+        &from_pb(&pb).expect("from_pb").schema,
+        Vec::new(),
+    );
     let inputs = [("pb", from_pb(&pb)), ("ast", from_ast(ps, schema))];
     let mut arts = [Vec::new(), Vec::new()];
     for (j, k) in KINDS.iter().enumerate() {
         let out = fresh(dir, "cepa");
-        let reference = run_exe(cedarc, &[&format!("--{k}"), p, out.to_str().unwrap()])
-            .map(|_| std::fs::read(&out).unwrap());
+        let args = pbs.args(k, &out);
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let reference = run_exe(cedarc, &args).map(|_| std::fs::read(&out).unwrap());
         for (src, inp) in &inputs {
             let rust = match inp {
                 Err(e) => Err(format!("input error: {e}")),
@@ -91,10 +97,11 @@ fn compile_both(
         }
         arts[j] = reference.expect("Lean cedarc");
     }
+    pbs.remove();
     arts
 }
 
-/// `cedarc::relink`, its errors in the text the Lean `cedarc --relink` prints.
+/// `cedarc::relink`, its errors in the text the Lean `cedarc relink` prints.
 fn rust_relink(art: &[u8], cesc: &[u8], lpb: &[u8], rm: &[&str]) -> Result<Vec<u8>, String> {
     relink(art, cesc, lpb, rm).map_err(|e| match e {
         RelinkError::Parse(e) => format!("cedarc: cannot parse <links.pb>: {e}"),

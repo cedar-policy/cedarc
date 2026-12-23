@@ -1856,7 +1856,7 @@ impl<K: Kind> PolicySet<K> {
     }
 
     /// Replaces the policy set with the one of `artifact`, for the same compiled schema. Typically
-    /// `artifact` was written by `cedarc --relink` from the current artifact. `artifact` is checked as
+    /// `artifact` was written by `cedarc relink` from the current artifact. `artifact` is checked as
     /// by [`PolicySet::from_bytes`]: it must be of the kind `K` and have the id of the compiled
     /// schema. The stores built for the compiled schema stay valid for the new set. On an error, the
     /// set is unchanged.

@@ -17,7 +17,7 @@
 //! The differential test of the assembler and encoder cut: on each of the cases of
 //! `docs/DESIGN.md` §6 (`fixture::tested_cases`, with the cedar-benchmarking tasks of
 //! `$CEDAR_BENCHMARKING_CORPUS`, read in place) without templates, and both kinds, the artifact the
-//! Lean `cedarc --full|--decision` writes equals the bytes of `cedarc::encode_from_code` on
+//! Lean `cedarc` writes for the full or the decision program equals the bytes of `cedarc::encode_from_code` on
 //! the code of `cedarc-dump --ir` (read by `support/ir_read.rs`). Cases with templates are
 //! compared in `template_diff.rs`. Needs `cedarc`, `cedarc-dump` and `cedarx-template-check` built (`cd spec
 //! && lake build cedarc cedarc-dump cedarx-template-check`), or their paths in `$CEDARC_LEAN`,
@@ -31,10 +31,11 @@ use std::process::Command;
 use cedarc::{encode_from_code, from_pb};
 use cedarc_kernel::bytecode::Kind;
 use cedarx::cedar::validation_request;
+use fixture::PbInputs;
 use support::ir_read::read_ir;
 
 /// The output of `exe args`, or its standard error if it fails.
-fn lean(exe: &std::path::Path, args: &[&str]) -> Result<Vec<u8>, String> {
+fn lean(exe: &std::path::Path, args: &[impl AsRef<std::ffi::OsStr>]) -> Result<Vec<u8>, String> {
     let out = Command::new(exe).args(args).output().expect("Lean exe");
     if out.status.success() {
         Ok(out.stdout)
@@ -68,16 +69,23 @@ fn run() {
         std::fs::write(&path, &pb).unwrap();
         let p = path.to_str().unwrap();
         let out = dir.join(format!("{i}.cepa"));
-        let o = out.to_str().unwrap();
+        let inp = PbInputs::write(&dir, &i.to_string(), &f.schema, &f.policies).unwrap();
         let schema = from_pb(&pb).expect("from_pb").schema;
         for (k, kind) in [("full", Kind::Full), ("decision", Kind::Decision)] {
             let lean_bytes =
-                lean(&cedarc, &[&format!("--{k}"), p, o]).map(|_| std::fs::read(&out).unwrap());
+                lean(&cedarc, &inp.args(k, &out)).map(|_| std::fs::read(&out).unwrap());
             let text = String::from_utf8(lean(&dump, &["--ir", k, p]).unwrap()).unwrap();
             let rust_bytes = match read_ir(&text) {
                 None => Err("typePolicies fails".to_string()),
-                Some(ir) => encode_from_code(&pb, &schema, kind, ir.nres, &ir.code, ir.policies)
-                    .map_err(|e| e.to_string()),
+                Some(ir) => encode_from_code(
+                    &inp.policies_bytes,
+                    &schema,
+                    kind,
+                    ir.nres,
+                    &ir.code,
+                    ir.policies,
+                )
+                .map_err(|e| e.to_string()),
             };
             let res = match (&lean_bytes, &rust_bytes) {
                 (Ok(a), Ok(b)) if a == b => None,

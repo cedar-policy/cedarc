@@ -509,18 +509,15 @@ fn checked_with_links() {
     }
 }
 
-/// The artifact `cedarc <flag>` writes for the input `input`, or `None` if it
-/// fails.
-fn run_cedarc(cedarc: &std::path::Path, flag: &str, input: &[u8]) -> Option<Vec<u8>> {
+/// The artifact `cedarc` writes for the inputs `inp` with the program of `kind` (`full` or
+/// `decision`), or `None` if it fails.
+fn run_cedarc(cedarc: &std::path::Path, kind: &str, inp: &fixture::PbInputs) -> Option<Vec<u8>> {
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let dir = temp_dir(&format!("bytes-{n}"));
-    let (inp, out) = (dir.join("in.pb"), dir.join("out.cepa"));
-    std::fs::write(&inp, input).unwrap();
+    let out = dir.join("out.cepa");
     let ok = Command::new(cedarc)
-        .arg(flag)
-        .arg(&inp)
-        .arg(&out)
+        .args(inp.args(kind, &out))
         .output()
         .unwrap()
         .status
@@ -536,8 +533,9 @@ fn run_cedarc(cedarc: &std::path::Path, flag: &str, input: &[u8]) -> Option<Vec<
 
 /// Every case without templates (the fixtures and the cedar-benchmarking
 /// tasks) compiles to the same bytes, both kinds, with the `cedarc` of
-/// `$CEDARC_BASELINE` and the current one; or both reject it. Skipped if the
-/// variable is not set.
+/// `$CEDARC_BASELINE` and the current one; or both reject it. The baseline must
+/// have the command line of `cedarc/README.md` (`--schema`, `--policies`).
+/// Skipped if the variable is not set.
 #[test]
 fn static_bytes_unchanged() {
     let Some(base) = std::env::var_os("CEDARC_BASELINE").map(PathBuf::from) else {
@@ -561,17 +559,19 @@ fn static_bytes_unchanged() {
         // One input for both: cedar-policy's protobuf encoding is not
         // deterministic (the order of the policies), and the artifact holds
         // the hash of the input.
-        let input = cedar::validation_request(&f.schema, &f.policies).unwrap();
+        let dir = temp_dir("bytes-input");
+        let input = fixture::PbInputs::write(&dir, "in", &f.schema, &f.policies).unwrap();
         let pairs = [
             (
-                run_cedarc(&cedarc, "--full", &input),
-                run_cedarc(&base, "--full", &input),
+                run_cedarc(&cedarc, "full", &input),
+                run_cedarc(&base, "full", &input),
             ),
             (
-                run_cedarc(&cedarc, "--decision", &input),
-                run_cedarc(&base, "--decision", &input),
+                run_cedarc(&cedarc, "decision", &input),
+                run_cedarc(&base, "decision", &input),
             ),
         ];
+        std::fs::remove_dir_all(&dir).unwrap();
         for (k, (new, old)) in pairs.into_iter().enumerate() {
             match (new, old) {
                 (Some(a), Some(b)) => {

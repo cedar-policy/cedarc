@@ -21,8 +21,8 @@
 //! compiler passes, hashes the input, and formats the kernel's errors as messages.
 //!
 //! In this documentation, an *artifact* is always a compiled policy set: the `.cepa` file
-//! written by `cedarc --full` or `cedarc --decision`. The `.cesc` file written by
-//! `cedarc --schema` is the *compiled schema*, never an artifact.
+//! written by `cedarc --policies`. The `.cesc` file written by `cedarc --schema <file>
+//! <output.cesc>` or `--out-schema` is the *compiled schema*, never an artifact.
 //!
 //! [`compile`] compiles a policy set for a schema. [`compile_schema_from`] compiles a schema to a
 //! compiled schema (a `.cesc` file), and [`relink`] adds links to and removes links from an
@@ -95,7 +95,7 @@ pub fn compile(
 }
 
 /// Compiles `schema` and returns the bytes of the compiled schema, the contents of the `.cesc`
-/// file that `cedarc schema` writes.
+/// file that `cedarc --schema <file> <output.cesc>` writes.
 pub fn compile_schema_from(schema: &cedar_policy::Schema) -> Result<Vec<u8>, CompileError> {
     compile_schema(&convert::schema(schema.as_ref()).map_err(CompileError::Schema)?)
 }
@@ -223,7 +223,8 @@ pub fn schema_id(schema: &Schema) -> Vec<u8> {
 /// Builds the metadata of an artifact compiled from the input bytes `bytes`: their SHA-256 as
 /// input hash, the [`schema_id`] of `schema`, the payload `payload` and no sections.
 ///
-/// This is the metadata the Lean `cedarc` writes (`spec/Cli/Cedarc.lean`).
+/// With `bytes` the contents of the policies file, this is the metadata the Lean `cedarc`
+/// writes (`spec/Cli/Cedarc.lean`).
 pub fn metadata(bytes: &[u8], schema: &Schema, payload: Vec<u8>) -> Metadata {
     Metadata {
         hash: Sha256::digest(bytes).to_vec(),
@@ -233,11 +234,11 @@ pub fn metadata(bytes: &[u8], schema: &Schema, payload: Vec<u8>) -> Metadata {
     }
 }
 
-/// Decodes the compiled schema `cesc` (a `.cesc` file written by `cedarc --schema`) back to a
+/// Decodes the compiled schema `cesc` (a `.cesc` file written by `cedarc`) back to a
 /// schema, and returns it with its id. The schema can then be used to compile policies
 /// ([`from_ast_schema`]) without the source of the schema.
 ///
-/// **Assumption.** `cesc` is assumed to come from `cedarc --schema`: the tables are those of a
+/// **Assumption.** `cesc` is assumed to come from `cedarc`: the tables are those of a
 /// well-formed schema. `cedarc` does not check it, and the typing pass uses the tables to
 /// omit run-time checks, so tables that are not those of a schema can change decisions
 /// (for example, with an entity hierarchy that is not transitive, `in` can be typed `false`
@@ -290,7 +291,7 @@ fn too_deep(nodes: &[Node]) -> bool {
     false
 }
 
-/// Computes the input hash that `cedarc compile` writes in the metadata of an artifact. Without a
+/// Computes the input hash that `cedarc` writes in the metadata of an artifact. Without a
 /// links file, it is the SHA-256 of the policies file `policies`. With a links file `links`, it
 /// is the SHA-256 of `u64 len(policies) ‖ policies ‖ u64 len(links) ‖ links`, with the lengths
 /// little-endian. The schema is not hashed: the schema id ties the artifact to its schema.
@@ -317,7 +318,7 @@ pub fn input_hash(policies: &[u8], links: Option<&[u8]>) -> Vec<u8> {
 ///
 /// In the Lean spec, it is `compileArtifactH input.tinput input.schema kind md H` with `H`
 /// SHA-256 (`spec/CedarcSpec/Exec/Authorizer.lean:291`), which the Lean
-/// `cedarc --full|--decision` writes (`spec/Cli/Cedarc.lean`). `rust_cedarc_artifact`
+/// `cedarc --policies` writes (`spec/Cli/Cedarc.lean`). `rust_cedarc_artifact`
 /// (`cedarc/verif/KernelProofs/EndToEnd.lean`) proves that, if this function returns bytes, they
 /// are the bytes of `compileArtifactH`.
 pub fn compile_artifact(input: &Input, kind: Kind, md: &Metadata) -> Result<Vec<u8>, CompileError> {
@@ -363,7 +364,7 @@ fn compile_artifact_h(
 
 /// The errors of [`relink`], [`relink_links`] and [`relink_links_json`]. The command line adds the
 /// name of the links file to the messages of `Parse` and `Static`. The three cases are those of
-/// the Lean `cedarc --relink` (`spec/Cli/Cedarc.lean`).
+/// the Lean `cedarc relink` (`spec/Cli/Cedarc.lean`).
 #[derive(Debug)]
 pub enum RelinkError {
     /// The links cannot be parsed: the message of the protobuf or JSON parser.
@@ -440,7 +441,7 @@ fn proto_link(p: &models::Policy) -> TemplateLinkedPolicy {
 /// added by [`relink_with_links`]. The templates of `pb` are ignored. A static policy in `pb` is
 /// an error ([`RelinkError::Static`]).
 ///
-/// The Lean `cedarc --relink` reads the links file the same way (`spec/Cli/Cedarc.lean`).
+/// The Lean `cedarc relink` reads the links file the same way (`spec/Cli/Cedarc.lean`).
 pub fn relink_links(pb: &[u8]) -> Result<Vec<TemplateLinkedPolicy>, RelinkError> {
     let ps = models::PolicySet::decode(pb).map_err(|e| RelinkError::Parse(e.to_string()))?;
     let links: Vec<TemplateLinkedPolicy> = ps.links.iter().map(proto_link).collect();
@@ -487,7 +488,7 @@ pub fn relink_links_json(b: &[u8]) -> Result<Vec<TemplateLinkedPolicy>, RelinkEr
 /// compiled schema of the schema `art` was compiled for. This is [`relink_with_links`] of
 /// [`relink_links`]`(links_pb)`.
 ///
-/// The bytes are what the Lean `cedarc --relink` writes (`spec/Cli/Cedarc.lean`).
+/// The bytes are what the Lean `cedarc relink` writes (`spec/Cli/Cedarc.lean`).
 pub fn relink(
     art: &[u8],
     cesc: &[u8],

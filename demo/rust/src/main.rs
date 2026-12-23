@@ -21,9 +21,8 @@
 //!     demo run    <full.cepa> <example-dir> [iterations]
 //!     demo tui    <simple-dir> <large-dir> <work-dir> <cedarc>   the interactive demo
 //!
-//! `encode` writes what the two compilers and the Lean VM read:
-//! `<out>/input.pb`, the protobuf `ValidationRequest` (schema and policies) that
-//! `cedarc` compiles, and `<out>/requests/<name>.pb`, one protobuf
+//! `encode` writes `<out>/policies.pb`, the protobuf `PolicySet` that `cedarc` compiles, with
+//! each policy and template named by its `@id`, and `<out>/requests/<name>.pb`, one protobuf
 //! `AuthorizationRequest` (request, policies, entities) per request of
 //! `<example>/requests.json`, for `cedarx-spec`.
 //!
@@ -146,18 +145,17 @@ fn write(p: &Path, bytes: &[u8]) -> Res<()> {
 fn encode(dir: &Path, out: &Path) -> Res<()> {
     let ex = load(dir)?;
     std::fs::create_dir_all(out.join("requests")).map_err(|e| format!("{}: {e}", out.display()))?;
-    let input = cedar::validation_request(&ex.schema, &ex.policies).map_err(|e| e.to_string())?;
-    write(&out.join("input.pb"), &input)?;
+    let pols = ex.policies.encode().map_err(|e| e.to_string())?;
+    write(&out.join("policies.pb"), &pols)?;
     let templates = ex.policies.templates().count();
     println!(
-        "wrote {} ({} bytes): schema + {} policies + {} template{}",
-        out.join("input.pb").display(),
-        input.len(),
+        "wrote {} ({} bytes): {} policies + {} template{}",
+        out.join("policies.pb").display(),
+        pols.len(),
         ex.policies.policies().count(),
         templates,
         if templates == 1 { "" } else { "s" }
     );
-    let pols = ex.policies.encode().map_err(|e| e.to_string())?;
     let ents = ex.entities.encode().map_err(|e| e.to_string())?;
     for (k, (name, req, _)) in ex.requests.iter().enumerate() {
         // AuthorizationRequest { request = 1; policies = 2; entities = 3 }

@@ -38,7 +38,7 @@ stage returned, and both stages return `ok`, the Rust bytes are those the Lean f
   `FromCompileSchema`, which the Rust tool assumes and does not check.
 * `rust_cedarc_schema`: `--schema`, `tablesOf s >>= fun t => compileSchemaArtifact (H t) s`
   (`Cli/Cedarc.lean`).
-* `rust_cedarc_relink`: `--relink`, `compileRelink` (`Relink.lean:316`).
+* `rust_cedarc_relink`: `cedarc relink`, `compileRelink` (`Relink.lean:316`).
 
 With `H` the SHA-256 of `Cli.Sha256.hash` and the same inputs, these are the bytes the Lean
 `cedarc` writes. So every theorem stated over those bytes holds of the Rust bytes: the
@@ -116,7 +116,7 @@ theorem rust_cedarc_artifact {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.
     ∃ b, compileArtifactH inp' s' (absProgKind kind) md' H = .ok b ∧ RBytes r b :=
   compile_artifact_h_rel hi hs kind hmd H h1 hd h2
 
-/-- **Soundness of the Rust `cedarc compile --trusted-cesc`.** Let the Rust tables `cs` be related
+/-- **Soundness of the Rust `cedarc --trusted-cesc`.** Let the Rust tables `cs` be related
     to the Lean tables `cs'` (`hcs`), and let `decompile_schema` return the schema `s` from `cs`
     (`hd0`). Under the other hypotheses of `rust_cedarc_artifact`, if the Rust compiler returns
     the bytes `r` on `s`, then the Lean `compileArtifactHC` returns bytes `b` on `cs'`, and `r`
@@ -160,7 +160,7 @@ theorem rust_cedarc_schema {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : 
     ∃ b, (tablesOf s' >>= fun t => compileSchemaArtifact (H t) s') = .ok b ∧ RBytes r b :=
   schema_artifact_h_rel hs H h1 hd h2
 
-/-- **Soundness of the Rust `cedarc --relink`.** Let the Rust vectors `art` and `cesc` hold the
+/-- **Soundness of the Rust `cedarc relink`.** Let the Rust vectors `art` and `cesc` hold the
     bytes of the artifact `art'` and of the compiled schema `cesc'` (`hart`, `hc`), the links to
     add `a` be related one by one to the Lean links `A` (`ha`), and the ids to remove `rm` to
     the Lean ids `R` (`hR`). Let `H` be a hash function. If the Rust relink returns the bytes

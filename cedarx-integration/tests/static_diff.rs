@@ -40,10 +40,11 @@ use cedarc_kernel::bytecode::{Kind, Metadata};
 use cedarc_kernel::full_path::Mode;
 use cedarc_kernel::wire::encode_policy_set;
 use cedarx::cedar::validation_request;
+use fixture::PbInputs;
 use support::ir_read::read_ir;
 
 /// The output of `exe args`, or its standard error if it fails.
-fn lean(exe: &std::path::Path, args: &[&str]) -> Result<Vec<u8>, String> {
+fn lean(exe: &std::path::Path, args: &[impl AsRef<std::ffi::OsStr>]) -> Result<Vec<u8>, String> {
     let out = Command::new(exe).args(args).output().expect("Lean exe");
     if out.status.success() {
         Ok(out.stdout)
@@ -110,9 +111,9 @@ fn run() {
         std::fs::write(&path, &pb).unwrap();
         let p = path.to_str().unwrap();
         let out = dir.join(format!("{i}.cepa"));
-        let o = out.to_str().unwrap();
+        let inp = PbInputs::write(&dir, &i.to_string(), &f.schema, &f.policies).unwrap();
         let schema = from_pb(&pb).expect("from_pb").schema;
-        let md = metadata(&pb, &schema, Vec::new());
+        let md = metadata(&inp.policies_bytes, &schema, Vec::new());
         let inputs = [
             ("pb", from_pb(&pb)),
             ("ast", from_ast(&f.policies, &f.schema)),
@@ -124,7 +125,7 @@ fn run() {
                 match read_ir(&text) {
                     None => Err("typePolicies fails".to_string()),
                     Some(ir) => encode_from_code(
-                        &pb,
+                        &inp.policies_bytes,
                         &schema,
                         kind_of(full),
                         ir.nres,
@@ -134,7 +135,7 @@ fn run() {
                     .map_err(|e| e.to_string()),
                 }
             } else {
-                lean(&cedarc, &[&format!("--{k}"), p, o]).map(|_| std::fs::read(&out).unwrap())
+                lean(&cedarc, &inp.args(k, &out)).map(|_| std::fs::read(&out).unwrap())
             };
             let lean_ms = t.elapsed().as_millis();
             for (src, inp) in &inputs {

@@ -242,12 +242,10 @@ rejects an opcode it does not know.
 The *metadata* (`Wire.Metadata`) is the format version, the *input hash*, the
 *schema id*, a payload string, the argument of `cedarc --payload` (empty
 without it), and the *sections*. The input hash is a SHA-256 hash of the input
-`cedarc` compiled, as given: of the `ValidationRequest` file in the form
-`cedarc --full|--decision <input.pb>`; of the policies file in the form
-`cedarc compile --policies <file> --schema <file>` (`.cedar`, `.json` or `.pb`, so that
-`sha256sum` of the file gives it); with `--links <links.json>`, of
+`cedarc` compiled, as given: of the file of `cedarc --policies <file>` (`.cedar`, `.json` or
+`.pb`, so that `sha256sum` of the file gives it); with `--links <links.json>`, of
 `u64 len(policies) ‖ policies ‖ u64 len(links) ‖ links`, the lengths
-little-endian (`cedarc::input_hash`). In the `cedarc compile` form the schema file
+little-endian (`cedarc::input_hash`). The schema file
 is not hashed: the schema id ties the artifact to its schema. The hash records
 which input the artifact came from; it is not a check of the artifact's content. The version comes
 first, so that a decoder rejects an artifact of a version it does not read
@@ -368,7 +366,7 @@ input hash. Integrity of the bytes stays with the storage and the transport
 not proved; the Rust `cedarc` computes it with the `sha2` crate, trusted and
 compared with the Lean bytes by `cedarx-integration/tests/cli_diff.rs`. No decoder checks it.
 
-**Relinking.** `cedarc --relink [--remove <id>]... <input.cepa> <schema.cesc>
+**Relinking.** `cedarc relink [--remove <id>]... <input.cepa> <schema.cesc>
 <links.pb> <output.cepa>` (`compileRelink`, `CedarcSpec/Exec/Relink.lean`;
 `DESIGN.md` §9.2) changes the links of an artifact `cedarc` wrote for a set
 with templates. It removes the rows of the ids to remove and appends one row
@@ -885,7 +883,7 @@ slots; `authz::decide` runs a decision program.
   link of an unchecked set tests its slots and, if they hold, runs its template's
   block. The template blocks and the forbids program are rewritten by
   `fuse_program` under `from_bytes_with`, as the main program is. The links
-  of an artifact are changed by `cedarc --relink`, which writes a new artifact
+  of an artifact are changed by `cedarc relink`, which writes a new artifact
   that `reload` loads. cedarz rejects an artifact with the links section
   (`ArtifactLoadError::Templates`).
 - `Store::new(entities)`, `Store::from_json` and `Store::from_protobuf` (§6.4).
@@ -1011,7 +1009,7 @@ The format has a Lean reference decoder, `Cedarc.Schema.decodeSchema`
 (`spec/CedarcSpec/Exec/SchemaDecode.lean`), as the artifact has. It is proved to
 invert `encodeSchema` (`decodeSchema_encodeSchema`). It checks the codes, the
 encoded names, the order table and that no byte follows, but not the node
-indices, which `decode_schema` checks. `cedarc --relink` uses it for the uid
+indices, which `decode_schema` checks. `cedarc relink` uses it for the uid
 validity of the slots of added links: on the decoded tables, `uidValidIn` is
 `slotUIDValid` on the schema (`uidValidIn_iff`).
 

@@ -18,7 +18,7 @@ VM, returns the response of the Cedar Lean specification's `isAuthorized` (full 
 decision (decision program), or runs out of memory [AUTHZ]. The Rust compiler `cedarc` refines the
 Lean one: whenever its kernel returns bytes, they are the bytes of the Lean function of the same
 mode [RUST-CEDARC]. This is soundness with respect to the Lean compiler, not equivalence. For
-`--schema` and `--relink` we also prove the converse: whenever the Lean function returns bytes
+the compilation of a schema and for `cedarc relink` we also prove the converse: whenever the Lean function returns bytes
 that fit in a `Vec`, so does the kernel [RUST-TOTAL].
 
 **Runtime.** Let the bytes of an artifact be written by the Lean compiler for `s`, and let them be
@@ -137,9 +137,9 @@ is the caller's responsibility.
 **A7, partial refinement of the Rust compiler.** The refinement theorems of the Rust compiler [RUST-CEDARC]
 are partial: they hold when `cedarc-kernel` returns bytes. We prove the converse for two modes
 [RUST-TOTAL] and for the typing pass [TYPING-TOTAL]:
-1. `--schema`: if `tablesOf` followed by `compileSchemaArtifact` returns bytes, then `tables_of`
+1. the compilation of a schema: if `tablesOf` followed by `compileSchemaArtifact` returns bytes, then `tables_of`
    and `compile_schema_artifact` return `ok (.Ok _)` with those bytes;
-2. `--relink`: if `compileRelink` returns bytes `b` and the bounds of §3 hold, then
+2. `cedarc relink`: if `compileRelink` returns bytes `b` and the bounds of §3 hold, then
    `compile_relink_1` returns `ok (.Ok (sp, rows, di))`, and for every digest `d` that is the
    image under `H` of `di`, `compile_relink_2` returns `ok (.Ok r)` with `r` related to `b`.
 3. the typing pass (`type_policies`: schema check, name check, typing walk of every policy in every
@@ -151,8 +151,8 @@ are partial: they hold when `cedarc-kernel` returns bytes. We prove the converse
    typing pass as a library: it never fails or diverges within the bound, whatever the schema and
    the policies.
 
-We do not prove the converse for the rest of the policy compile path (`compileArtifactH`: `--full`,
-`--decision`, `--trusted-cesc`): the expression compiler, the assembler recursion and the
+We do not prove the converse for the rest of the policy compile path (`compileArtifactH`:
+`cedarc --policies`, with `--schema` or `--trusted-cesc`): the expression compiler, the assembler recursion and the
 remaining tree functions. We prove the totality of some of the functions that `compileArtifactH`
 calls [TOTAL-PARTS] and of its typing pass [TYPING-TOTAL], not of `compileArtifactH`.
 
@@ -163,14 +163,14 @@ artifact. The decoder verifies the structure of the programs, but a flipped `psh
 jump target of equal stack height, decodes, verifies and changes decisions. Artifacts should be
 loaded from a trusted source, signed, or given a checksum section.
 
-**C2, `.cesc` provenance.** The compiled schema is assumed to come from `cedarc --schema`
+**C2, `.cesc` provenance.** The compiled schema is assumed to come from `cedarc`
 (`FromCompileSchema`). When the runtime loads a policy artifact with a `.cesc`, it checks that the
 schema id in the header of the artifact is equal to the schema id in the header of the `.cesc`.
 This detects an artifact and a `.cesc` compiled from different schemas. The runtime does not check
 the tables of the `.cesc` against its schema id. Making sure that the `.cesc` and the artifact are
 the files `cedarc` wrote, not corrupted or changed, is the caller's responsibility, for example by
 loading them from a trusted source or checking a signature. Tables that are not those
-of a well-formed schema can change decisions. The same holds for `cedarc compile --trusted-cesc`,
+of a well-formed schema can change decisions. The same holds for `cedarc --trusted-cesc`,
 which types the policies from a `.cesc` instead of the Cedar schema.
 
 **C3, choice of validator.** The statement "the compiler accepts every set that Cedar's validator
@@ -227,11 +227,11 @@ In the experimental APIs, the sliced decision kind with `Memoized`, `MultiSessio
 
 | entry point | theorems | assumptions | status |
 |---|---|---|---|
-| `cedarc --full`, `--decision` | [RUST-CEDARC], [AUTHZ] through `compileArtifactH`; the run semantics do not read the links digest [DIGEST]; the optimization passes [STEPS]; totality of functions below `compileArtifactH` [TOTAL-PARTS]; totality and completeness of its typing pass [TYPING-TOTAL] | A7 | proved after the conversion of the inputs; `compileArtifactH` is not proved total (the typing pass is, the compilation after it is not) |
-| `cedarc --schema` | [RUST-CEDARC], [RUST-TOTAL] | A7 | proved, and total under the bounds below |
-| `cedarc --relink` | [RUST-CEDARC], [RELINK], [RUST-TOTAL] | A7 | proved for an artifact with templates whose metadata has no section, when every removed id is a link of the artifact and every added link has a fresh id. The converse holds under the bounds below and does not take these conditions |
-| `cedarc compile --trusted-cesc` | [TRUSTED-CESC] | C2 | proved |
-| `cedarc compile`, `cedarc schema` (`--policies`, `--schema` in Cedar text, JSON or protobuf), `cedarc::compile` | none: the theorems start after `convert.rs` and `parse_*` | none | tested (differential tests on the benchmark cases) |
+| `cedarc --policies <file> --schema <file>`, full or decision program | [RUST-CEDARC], [AUTHZ] through `compileArtifactH`; the run semantics do not read the links digest [DIGEST]; the optimization passes [STEPS]; totality of functions below `compileArtifactH` [TOTAL-PARTS]; totality and completeness of its typing pass [TYPING-TOTAL] | A7 | proved after the conversion of the inputs; `compileArtifactH` is not proved total (the typing pass is, the compilation after it is not) |
+| `cedarc --schema <file> <output.cesc>`, and `--out-schema` | [RUST-CEDARC], [RUST-TOTAL] | A7 | proved after the conversion of the schema, and total under the bounds below |
+| `cedarc relink` | [RUST-CEDARC], [RELINK], [RUST-TOTAL] | A7 | proved for an artifact with templates whose metadata has no section, when every removed id is a link of the artifact and every added link has a fresh id. The converse holds under the bounds below and does not take these conditions |
+| `cedarc --policies <file> --trusted-cesc <file.cesc>` | [TRUSTED-CESC] | C2 | proved after the conversion of the policies |
+| the reading of the files of `cedarc` (`--policies`, `--schema` in Cedar text, JSON or protobuf), `cedarc::compile` | none: the theorems start after `convert.rs` and `parse_*` | none | tested (differential tests on the benchmark cases) |
 | the Lean `cedarc`, `cedarx-spec`, `cedarz-spec` executables | [AUTHZ], [SYM] | the protobuf reader, `Cli/Sha256.lean` and `Cli/Decode.lean` are trusted | reference executables |
 
 For `--schema`, `rust_tables_of_fails` states that `tables_of` returns no bytes where `tablesOf`

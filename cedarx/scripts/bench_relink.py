@@ -18,7 +18,7 @@
     scripts/bench_relink.py [--write-design] [--rows FILE]
 
 Runs `cargo run --release --example relink` on the bench cases
-with templates: `cedarc --relink` against `cedarc --full` of the same set, the
+with templates: `cedarc relink` against `cedarc --full` of the same set, the
 load of the relinked artifact with and without section 2, cedar-policy's
 `PolicySet::link`/`unlink`, and the in-process times of the Rust `cedarc`'s
 `cedarc::relink` and `cedarc::compile_artifact` (its example `relink_bench`).
@@ -92,7 +92,7 @@ def render(args, rows, date, cpu):
     lines = [
         f"Measured {date} on one {cpu}, one run, by `cedarx/scripts/bench_relink.py`.",
         "The base is the case's set with its links, compiled by `cedarc --full`; each row",
-        "adds N links or removes 10, by `cedarc --relink` and by a full `cedarc --full` of",
+        "adds N links or removes 10, by `cedarc relink` and by a full `cedarc --full` of",
         "the changed set (both as a process, mean of 5 runs), and in one process",
         "(the Rust `cedarc`'s `cedarc::relink` and `cedarc::compile_artifact`, by",
         "`cedarc/examples/relink_bench.rs`). The loads are",
@@ -100,7 +100,7 @@ def render(args, rows, date, cpu):
         "section 2; cedar-policy is N calls of `PolicySet::link` (or `unlink`) on a",
         "clone of the base set.",
         "",
-        "| case | links | change | cedarc --relink (ms) | relink in process (ms) | cedarc --full (ms) "
+        "| case | links | change | cedarc relink (ms) | relink in process (ms) | cedarc --full (ms) "
         "| compile in process (ms) | from_bytes (µs) | from_bytes without section 2 (µs) "
         "| cedar-policy link/unlink (µs) |",
         "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|",

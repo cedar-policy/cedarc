@@ -340,7 +340,7 @@ Why not filter the static part of a template set. Correct, and it would save mem
 but the links follow the static policies in the header and in `res` (`n - nl` is the first link slot), so
 renumbering the static slots shifts every link index, and the proofs of `LinksRun.lean` (2062 lines) are
 about the unshifted layout. It is not done (§12). A relinked artifact
-(`cedarc --relink`) has templates and is loaded unfiltered too.
+(`cedarc relink`) has templates and is loaded unfiltered too.
 
 ### 4.6 The decision program
 

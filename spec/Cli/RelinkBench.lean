@@ -22,8 +22,8 @@
 
   `<input.pb>` is the `ValidationRequest` of the relinked set, `<art.cepa>` the
   artifact to relink, `<schema.cesc>` its compiled schema and `<links.pb>` the
-  links to add, as `cedarc --relink` takes them. It times `compileRelink` and
-  `compileArtifactH` of `<input.pb>` (with the metadata `cedarc` writes for it),
+  links to add, as `cedarc relink` takes them. It times `compileRelink` and
+  `compileArtifactH` of `<input.pb>` (with the SHA-256 of its bytes as input hash),
   each repeated for at least `<ms>` milliseconds, and prints
 
       relink <ns> compile <ns> equal <true|false>

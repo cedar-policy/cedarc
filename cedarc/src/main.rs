@@ -17,10 +17,10 @@
 //! `cedarc`, the command-line tool. The grammar, the formats and the trust assumptions are in
 //! `cedarc/README.md`.
 //!
-//! The forms on a `ValidationRequest` and `--relink` are the four modes, the usage line, the
-//! messages and the exit codes of the Lean `cedarc` (`spec/Cli/Cedarc.lean`, compared by
-//! `tests/cli_diff.rs`). The forms on a policy set and a schema in any of Cedar's formats
-//! (`cedarc compile`, `cedarc schema`) have no Lean counterpart.
+//! The Lean `cedarc` (`spec/Cli/Cedarc.lean`) has the same grammar, usage text, messages and
+//! exit codes, and reads only the `pb` format; `cedarx-integration/tests/cli_diff.rs` compares
+//! the two on protobuf inputs. The checks below are made in the same order in both tools, so
+//! that an invocation with several errors gets the same message from both.
 //!
 //! Before an artifact is written, `cedarc::check_limits` applies the limits that the Lean tool
 //! checks with `Cli.Decode.decodeArtifact` (`Cli/Decode.lean:26-28`) and the checks of
@@ -31,9 +31,9 @@
 use std::process::ExitCode;
 
 use cedarc::{
-    Format, Kind, Metadata, RelinkError, check_limits, compile_artifact, compile_schema, convert,
-    decode_pb, from_ast, from_ast_schema, input_hash, metadata, parse_policies, parse_schema,
-    relink_links, relink_links_json, relink_with_links, schema_id, schema_of_cesc,
+    Format, Kind, Metadata, RelinkError, check_limits, compile_artifact, compile_schema, from_ast,
+    from_ast_schema, input_hash, parse_policies, parse_schema, relink_links, relink_links_json,
+    relink_with_links, schema_id, schema_of_cesc,
 };
 use cedarc_kernel::relink::split_artifact;
 
@@ -41,17 +41,14 @@ use cedarc_kernel::relink::split_artifact;
 #[global_allocator]
 static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
 
-const USAGE: &str = "usage: cedarc (--full | --decision) [--payload <string>] <input.pb> <output.cepa> | cedarc --schema <input.pb> <output.cesc> | cedarc --relink [--remove <id>]... <input.cepa> <schema.cesc> <links.pb> <output.cepa>";
-
-/// The lines printed after `USAGE` (`USAGE` is the Lean tool's line, which the differential
-/// tests compare): one per form that has no Lean counterpart.
-const USAGE_RUST: [&str; 5] = [
-    "       cedarc compile (--full | --decision) --policies <file> (--schema <file> | --trusted-cesc <file.cesc>) [--payload <string>] [--links <links.json>] [--policies-format cedar|json|pb] [--schema-format cedar|json|pb] <output.cepa>",
-    "       cedarc schema --schema <file> [--schema-format cedar|json|pb] <output.cesc>",
-    "       cedarc --relink also reads a links.json in place of links.pb",
-    "       cedarc -h | --help | -V | --version",
-    "       the format of a file is taken from its extension (.cedar or .cedarschema, .json, .pb); --trusted-cesc takes a .cesc that cedarc --schema wrote and is not checked (see cedarc/README.md)",
-];
+/// The usage text, equal to `usage` in `spec/Cli/Cedarc.lean`.
+const USAGE: &str = "\
+usage: cedarc --schema <file> --policies <file> [--out-schema <file.cesc>] [--full | --decision] [--payload <string>] [--links <links.json>] [--schema-format cedar|json|pb] [--policies-format cedar|json|pb] <output.cepa>
+       cedarc --trusted-cesc <file.cesc> --policies <file> [--full | --decision] [--payload <string>] [--links <links.json>] [--policies-format cedar|json|pb] <output.cepa>
+       cedarc --schema <file> [--schema-format cedar|json|pb] <output.cesc>
+       cedarc relink [--remove <id>]... <input.cepa> <schema.cesc> <links.pb|links.json> <output.cepa>
+       cedarc -h | --help | -V | --version
+The format of a file is taken from its extension (.cedar or .cedarschema, .json, .pb), unless --schema-format or --policies-format gives it. --trusted-cesc takes a .cesc written by cedarc and does not check where it comes from (see cedarc/README.md).";
 
 fn read(path: &str) -> Result<Vec<u8>, String> {
     std::fs::read(path).map_err(|e| format!("cannot read {path}: {e}"))
@@ -61,8 +58,8 @@ fn write(path: &str, b: &[u8]) -> Result<(), String> {
     std::fs::write(path, b).map_err(|e| format!("cannot write {path}: {e}"))
 }
 
-/// The `--remove` ids and the other arguments, each in order: a `--remove <id>` may be
-/// anywhere (`removes`, `Cli/Cedarc.lean`).
+/// Splits `args` into the ids of the `--remove <id>` options and the other arguments, each in
+/// order. A `--remove <id>` may be anywhere (`removes`, `Cli/Cedarc.lean`).
 fn removes(args: &[String]) -> (Vec<&str>, Vec<&str>) {
     let (mut rm, mut files) = (Vec::new(), Vec::new());
     let mut i = 0;
@@ -78,7 +75,7 @@ fn removes(args: &[String]) -> (Vec<&str>, Vec<&str>) {
     (rm, files)
 }
 
-/// `cedarc --relink` (`relink`, `Cli/Cedarc.lean`).
+/// Runs `cedarc relink` on the arguments after `relink` (`relink`, `Cli/Cedarc.lean`).
 fn run_relink(args: &[String]) -> Result<(), String> {
     let (rm, files) = removes(args);
     let [inp, cesc, lpb, out] = files[..] else {
@@ -111,33 +108,8 @@ fn run_relink(args: &[String]) -> Result<(), String> {
     write(out, &b)
 }
 
-/// `cedarc --schema` (`Cli/Cedarc.lean`): the policies are read but not converted.
-fn run_schema(inp: &str, out: &str) -> Result<(), String> {
-    let bytes = read(inp)?;
-    let (s, _) = decode_pb(&bytes).map_err(|e| format!("cannot parse {inp}: {e}"))?;
-    let schema = convert::schema(s.as_ref())?;
-    let b = compile_schema(&schema)?;
-    write(out, &b)
-}
-
-/// `cedarc --full|--decision` (`Cli/Cedarc.lean`).
-fn run_compile(k: Kind, payload: &str, inp: &str, out: &str) -> Result<(), String> {
-    let bytes = read(inp)?;
-    let (s, p) = decode_pb(&bytes).map_err(|e| format!("cannot parse {inp}: {e}"))?;
-    let input = from_ast(&p, &s)?;
-    let md = metadata(&bytes, &input.schema, payload.as_bytes().to_vec());
-    let check = if matches!(k, Kind::Full) {
-        Kind::Full
-    } else {
-        Kind::Decision
-    };
-    let b = compile_artifact(&input, k, &md)?;
-    check_limits(&b, &check)?;
-    write(out, &b)
-}
-
-/// The format of `path`: `over` if given, else by the extension, `.cedar` (or `cedar_ext`),
-/// `.json` or `.pb`. `flag` is the override flag, for the message.
+/// Returns the format of `path`: `over` if given, else the format of the extension, `.cedar`
+/// (or `cedar_ext`), `.json` or `.pb`. `flag` is the option that overrides it, for the message.
 fn format_of(
     path: &str,
     over: Option<&str>,
@@ -163,7 +135,7 @@ fn format_of(
     }
 }
 
-/// The flags of `cedarc compile` and `cedarc schema`, and the output file.
+/// The options of the compile forms, and the output file.
 #[derive(Default)]
 struct Flags<'a> {
     full: bool,
@@ -172,14 +144,15 @@ struct Flags<'a> {
     policies: Option<&'a str>,
     schema: Option<&'a str>,
     trusted_cesc: Option<&'a str>,
+    out_schema: Option<&'a str>,
     links: Option<&'a str>,
     policies_format: Option<&'a str>,
     schema_format: Option<&'a str>,
     out: Option<&'a str>,
 }
 
-/// The flags of `args`, in any order, each at most once, and one output file; the usage
-/// error on anything else.
+/// Parses the options of `args`, in any order, each at most once, and at most one output file.
+/// Returns the usage error on anything else.
 fn flags(args: &[String]) -> Result<Flags<'_>, String> {
     let mut f = Flags::default();
     let mut it = args.iter();
@@ -200,6 +173,7 @@ fn flags(args: &[String]) -> Result<Flags<'_>, String> {
             "--policies" => &mut f.policies,
             "--schema" => &mut f.schema,
             "--trusted-cesc" => &mut f.trusted_cesc,
+            "--out-schema" => &mut f.out_schema,
             "--links" => &mut f.links,
             "--policies-format" => &mut f.policies_format,
             "--schema-format" => &mut f.schema_format,
@@ -219,54 +193,49 @@ fn flags(args: &[String]) -> Result<Flags<'_>, String> {
     Ok(f)
 }
 
-/// The schema of `--schema <path>`, in the format of `format_of`.
+/// Reads and parses the schema of `--schema <path>`, in the format given by `format_of`.
 fn read_schema(path: &str, over: Option<&str>) -> Result<cedar_policy::Schema, String> {
     let fmt = format_of(path, over, "cedarschema", "--schema-format")?;
     parse_schema(&read(path)?, fmt).map_err(|e| format!("cannot parse {path}: {e}"))
 }
 
-/// `cedarc schema --schema <file> [--schema-format <f>] <output.cesc>`.
-fn run_schema_formats(f: Flags) -> Result<(), String> {
-    if f.full
-        || f.decision
-        || f.payload.is_some()
-        || f.policies.is_some()
-        || f.trusted_cesc.is_some()
-        || f.links.is_some()
-        || f.policies_format.is_some()
-    {
-        return Err(USAGE.to_string());
-    }
-    let sp = f.schema.ok_or("cedarc schema: missing --schema <file>")?;
-    let out = f.out.ok_or("cedarc schema: missing the output file")?;
+/// Runs `cedarc --schema <file> <output.cesc>`: compiles the schema alone. The output is the
+/// output file or `--out-schema`, exactly one of them.
+fn run_schema(f: Flags) -> Result<(), String> {
+    let out = match (f.out, f.out_schema) {
+        (Some(o), None) | (None, Some(o)) => o,
+        (None, None) => return Err("missing the output file".to_string()),
+        (Some(_), Some(_)) => return Err(USAGE.to_string()),
+    };
+    let sp = f.schema.ok_or_else(|| USAGE.to_string())?;
     let s = read_schema(sp, f.schema_format)?;
     write(out, &cedarc::compile_schema_from(&s)?)
 }
 
-/// `cedarc compile (--full | --decision) --policies <file> ... <output.cepa>`: as
-/// `run_compile`, with the input hash of `cedarc::input_hash`.
-fn run_compile_formats(f: Flags) -> Result<(), String> {
+/// Runs `cedarc --policies <file> (--schema <file> | --trusted-cesc <file.cesc>) ...
+/// <output.cepa>`: compiles the policy set, and with `--out-schema` the schema too. Both files
+/// are written only if both compilations succeed.
+fn run_compile(f: Flags) -> Result<(), String> {
+    let pp = f.policies.ok_or_else(|| USAGE.to_string())?;
     let (k, check) = match (f.full, f.decision) {
-        (true, false) => (Kind::Full, Kind::Full),
+        (_, false) => (Kind::Full, Kind::Full),
         (false, true) => (Kind::Decision, Kind::Decision),
-        (false, false) => return Err("cedarc compile: missing --full or --decision".to_string()),
-        (true, true) => return Err(USAGE.to_string()),
+        (true, true) => return Err("--full and --decision are exclusive".to_string()),
     };
-    let pp = f
-        .policies
-        .ok_or("cedarc compile: missing --policies <file>")?;
-    if f.schema.is_none() && f.trusted_cesc.is_none() {
-        return Err(
-            "cedarc compile: missing --schema <file> (or --trusted-cesc <file.cesc>)".to_string(),
-        );
+    match (f.schema, f.trusted_cesc) {
+        (Some(_), Some(_)) => return Err("--schema and --trusted-cesc are exclusive".to_string()),
+        (None, None) => {
+            return Err("missing --schema <file> or --trusted-cesc <file.cesc>".to_string());
+        }
+        (None, Some(_)) if f.schema_format.is_some() => {
+            return Err("--schema-format does not apply to --trusted-cesc".to_string());
+        }
+        (None, Some(_)) if f.out_schema.is_some() => {
+            return Err("--out-schema needs --schema <file>".to_string());
+        }
+        _ => {}
     }
-    if f.schema.is_some() && f.trusted_cesc.is_some() {
-        return Err("cedarc compile: --schema and --trusted-cesc are exclusive".to_string());
-    }
-    if f.trusted_cesc.is_some() && f.schema_format.is_some() {
-        return Err("cedarc compile: --schema-format does not apply to --trusted-cesc".to_string());
-    }
-    let out = f.out.ok_or("cedarc compile: missing the output file")?;
+    let out = f.out.ok_or("missing the output file")?;
     let s = match f.schema {
         Some(sp) => Some(read_schema(sp, f.schema_format)?),
         None => None,
@@ -276,13 +245,13 @@ fn run_compile_formats(f: Flags) -> Result<(), String> {
         None => None,
     };
     let pfmt = format_of(pp, f.policies_format, "cedar", "--policies-format")?;
-    let pbytes = read(pp)?;
-    let lbytes = f.links.map(read).transpose()?;
     if f.links.is_some() && pfmt != Format::Cedar {
         return Err(format!(
             "--links is only read with Cedar text policies; a {pfmt} policy set carries its links"
         ));
     }
+    let pbytes = read(pp)?;
+    let lbytes = f.links.map(read).transpose()?;
     let ps = parse_policies(&pbytes, pfmt, lbytes.as_deref()).map_err(|e| {
         let e = e.to_string();
         match (f.links, e.strip_prefix("links: ")) {
@@ -307,43 +276,43 @@ fn run_compile_formats(f: Flags) -> Result<(), String> {
     };
     let b = compile_artifact(&input, k, &md)?;
     check_limits(&b, &check)?;
-    write(out, &b)
-}
-
-/// The dispatch of `main` (`Cli/Cedarc.lean`, and the two subcommands).
-fn run(args: &[String]) -> Result<(), String> {
-    match args {
-        [m, rest @ ..] if m == "--relink" => run_relink(rest),
-        [m, inp, out] if m == "--schema" => run_schema(inp, out),
-        [m, rest @ ..] if m == "compile" => run_compile_formats(flags(rest)?),
-        [m, rest @ ..] if m == "schema" => run_schema_formats(flags(rest)?),
-        [flag, rest @ ..] => {
-            let k = match flag.as_str() {
-                "--full" => Kind::Full,
-                "--decision" => Kind::Decision,
-                _ => return Err(USAGE.to_string()),
-            };
-            // The `ValidationRequest` form: no flag other than a leading `--payload`.
-            let old = |inp: &str| !inp.starts_with("--");
-            match rest {
-                [p, payload, inp, out] if p == "--payload" && old(inp) && old(out) => {
-                    run_compile(k, payload, inp, out)
-                }
-                [inp, out] if old(inp) && old(out) => run_compile(k, "", inp, out),
-                _ => Err(USAGE.to_string()),
-            }
-        }
-        [] => Err(USAGE.to_string()),
+    let cesc = match f.out_schema {
+        Some(o) => Some((o, compile_schema(&input.schema)?)),
+        None => None,
+    };
+    write(out, &b)?;
+    match cesc {
+        Some((o, c)) => write(o, &c),
+        None => Ok(()),
     }
 }
 
-fn print_usage(to_stderr: bool) {
-    let lines = std::iter::once(USAGE).chain(USAGE_RUST);
-    for l in lines {
-        if to_stderr {
-            eprintln!("{l}");
-        } else {
-            println!("{l}");
+/// Runs `cedarc` on `args`, the arguments after the program name (`main`, `Cli/Cedarc.lean`).
+/// Without `--policies`, the schema alone is compiled.
+fn run(args: &[String]) -> Result<(), String> {
+    match args {
+        [] => Err(USAGE.to_string()),
+        [m, rest @ ..] if m == "relink" => run_relink(rest),
+        _ => {
+            let f = flags(args)?;
+            if f.policies.is_some() {
+                return run_compile(f);
+            }
+            let needs_policies = [
+                ("--full", f.full),
+                ("--decision", f.decision),
+                ("--payload", f.payload.is_some()),
+                ("--links", f.links.is_some()),
+                ("--policies-format", f.policies_format.is_some()),
+                ("--trusted-cesc", f.trusted_cesc.is_some()),
+            ];
+            if let Some((flag, _)) = needs_policies.iter().find(|(_, set)| *set) {
+                return Err(format!("{flag} needs --policies <file>"));
+            }
+            if f.schema.is_none() {
+                return Err(USAGE.to_string());
+            }
+            run_schema(f)
         }
     }
 }
@@ -361,7 +330,7 @@ fn main() -> ExitCode {
     }
     match args.as_slice() {
         [a] if matches!(a.as_str(), "-h" | "--help" | "help") => {
-            print_usage(false);
+            println!("{USAGE}");
             return ExitCode::SUCCESS;
         }
         [a] if matches!(a.as_str(), "-V" | "--version") => {
@@ -373,7 +342,7 @@ fn main() -> ExitCode {
     match run(&args) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) if e == USAGE => {
-            print_usage(true);
+            eprintln!("{USAGE}");
             ExitCode::from(1)
         }
         Err(e) => {
