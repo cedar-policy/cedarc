@@ -41,6 +41,32 @@ The Lean `cedarc` (`cd ../spec && lake build cedarc`, `.lake/build/bin/cedarc`) 
 has the same command line, reads only the protobuf format, and writes the same bytes; the differential
 tests of `../cedarx-integration` compare the two.
 
+## Command line
+
+The feature `cli` builds a command-line tool, `cedarx`, which authorizes one request:
+
+```console
+$ cargo build --release --features cli   # target/release/cedarx
+$ target/release/cedarx --policies ../demo/out/full.cepa --schema schema.cesc \
+    --entities ../demo/example/entities.json \
+    --principal 'User::"alice"' --action 'Action::"view"' --resource 'Photo::"beach.jpg"' \
+    --context '{"authenticated": true, "source_ip": {"__extn": {"fn": "ip", "arg": "192.168.1.20"}}}'
+ALLOW
+determining policies: owner-access
+```
+
+Here `../demo/out/full.cepa` is written by `../demo/demo.sh compile`, and `schema.cesc` by
+`cedarc --schema ../demo/example/schema.cedarschema schema.cesc`.
+
+The options come in any order, each once; `--context` is optional (the empty context). The uids are
+in Cedar syntax and the context is a JSON object in Cedar's context format, parsed by cedar-policy
+without a schema. A value of an extension type is therefore written in its escape form
+(`{"__extn": {"fn": "ip", "arg": "10.0.0.7"}}`), not as a plain string. The entities are read by
+`Store::from_json`, and the request and the entities are checked against the compiled schema. For an
+artifact with the full program, the tool prints the decision, the determining policies and one line
+per policy that raised an error; for the decision program, the decision only. The exit code is 0 for
+`ALLOW`, 2 for `DENY`, as in the Cedar CLI, and 1 on an error.
+
 ## Capabilities with default features
 
 With no features enabled, `cedarx` has no dependency but the two kernel crates, and a program can:
