@@ -57,13 +57,13 @@ compile() {
   rm -rf "$out"
   step "cat $ex/policy.cedar"
   cat "$ex/policy.cedar"
-  step "demo encode $ex out   # Cedar text -> protobuf, the compiler's input"
+  step "demo encode $ex out   # the policies named by @id, and the requests, as protobuf"
   "$demo" encode "$ex" "$out"
   local t0 t1 k
   for k in full decision; do
-    step "cedarc --$k out/input.pb out/$k.cepa"
+    step "cedarc --schema $ex/schema.cedarschema --policies out/policies.pb --$k out/$k.cepa"
     t0=$(date +%s%N)
-    "$cedarc" "--$k" "$out/input.pb" "$out/$k.cepa"
+    "$cedarc" --schema "$ex/schema.cedarschema" --policies "$out/policies.pb" "--$k" "$out/$k.cepa"
     t1=$(date +%s%N)
     echo "compiled in $(( (t1 - t0) / 1000000 )) ms"
   done

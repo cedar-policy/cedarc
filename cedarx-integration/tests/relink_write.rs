@@ -14,14 +14,14 @@
  * limitations under the License.
  */
 
-//! `cedarc::relink` on the artifacts the Lean `cedarc --full|--decision` writes for
+//! `cedarc::relink` on the artifacts the Lean `cedarc` writes (`--full`, `--decision`) for
 //! the cases of `docs/DESIGN.md` §6 with templates (`fixture::tested_cases`, with the
 //! cedar-benchmarking tasks of `$CEDAR_BENCHMARKING_CORPUS`, read in place), and the compiled schema
 //! of Lean `cedarc --schema`. For each kind: a relink with no link added or removed writes
 //! the artifact again; removing every link and adding them back in order writes it again;
 //! removing the first link and adding it back moves its row and header entry to the end;
 //! and the error of each check of `compileRelink` has its Lean message. The comparison with
-//! the Lean `cedarc --relink` is in `cli_diff.rs`. Needs `cedarc` built (`cd spec && lake build cedarc`),
+//! the Lean `cedarc relink` is in `cli_diff.rs`. Needs `cedarc` built (`cd spec && lake build cedarc`),
 //! or its path in `$CEDARC_LEAN`.
 
 use cedarx_integration::{compile_schema_bytes, fixture};
@@ -32,10 +32,10 @@ use cedar_policy::proto::models;
 use cedar_policy::proto::traits::Protobuf;
 use cedarc::{RelinkError, relink};
 use cedarc_kernel::relink::split_artifact;
-use cedarx::cedar::validation_request;
+use fixture::PbInputs;
 use prost::Message;
 
-fn lean(exe: &std::path::Path, args: &[&str]) {
+fn lean(exe: &std::path::Path, args: &[impl AsRef<std::ffi::OsStr>]) {
     let out = Command::new(exe).args(args).output().expect("Lean exe");
     assert!(
         out.status.success(),
@@ -93,19 +93,16 @@ fn relink_lean_artifacts() {
             .cloned()
             .collect();
         let ids: Vec<String> = links.iter().map(|l| l.link_id.clone().unwrap()).collect();
-        let pb = validation_request(&f.schema, &f.policies).expect("ValidationRequest");
-        let path = dir.join(format!("{i}.pb"));
-        std::fs::write(&path, &pb).unwrap();
-        let p = path.to_str().unwrap();
+        let pbs = PbInputs::write(&dir, &i.to_string(), &f.schema, &f.policies).unwrap();
         let cesc_path = dir.join(format!("{i}.cesc"));
-        lean(&cedarc, &["--schema", p, cesc_path.to_str().unwrap()]);
+        lean(&cedarc, &pbs.args("schema", &cesc_path));
         let cesc = std::fs::read(&cesc_path).unwrap();
         let none = links_pb(&set.templates, &[]);
         let all = links_pb(&set.templates, &links);
         let mut errs = Vec::new();
         for k in ["full", "decision"] {
             let out = dir.join(format!("{i}.{k}"));
-            lean(&cedarc, &[&format!("--{k}"), p, out.to_str().unwrap()]);
+            lean(&cedarc, &pbs.args(k, &out));
             let art = std::fs::read(&out).unwrap();
             match relink(&art, &cesc, &none, &[]) {
                 Ok(b) if b == art => {}

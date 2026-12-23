@@ -30,8 +30,7 @@ Install `cedarc`, then compile a policy set and its schema. The commands run in 
 
 ```console
 $ cargo install --git https://github.com/cedar-policy/cedarc cedarc
-$ cedarc compile --full --policies policy.cedar --schema schema.cedarschema full.cepa
-$ cedarc schema --schema schema.cedarschema schema.cesc
+$ cedarc --schema schema.cedarschema --policies policy.cedar --out-schema schema.cesc full.cepa
 ```
 
 We call the compiled policy set (`full.cepa`) an *artifact*, and the compiled schema
@@ -93,7 +92,7 @@ a *main crate* around it, which we test and do not verify.
   the *full program* (`cedarc --full`), whose result is Cedar's whole response (the decision, the
   determining policies and the erroring policies), or the *decision program*
   (`cedarc --decision`), whose result is the decision only. For a set with templates,
-  `cedarc --relink` changes the links without compiling the policies again; the artifact it
+  `cedarc relink` changes the links without compiling the policies again; the artifact it
   writes is the artifact of a compile of the new set, with the input hash of the starting
   artifact (under the conditions of `GUARANTEES.md` §3). The Lean implementation is cedarc-spec (`spec/CedarcSpec`), about which we state the
   compiler theorems. The Rust implementation is the `cedarc` executable (`cedarc/`). We prove
@@ -172,9 +171,9 @@ conform to the schema the policies were compiled for and are canonical.
   composes this result with the cedarx theorems yet; the composition is planned
   (`docs/RENAMING_PLAN.md`). We test, and do not
   prove, that the two SHA-256 implementations compute the same function. On related inputs and under
-  size bounds, we also prove the converse for `--schema` and `--relink`: when the Lean function
+  size bounds, we also prove the converse for the compilation of a schema and for `cedarc relink`: when the Lean function
   returns bytes, so does the kernel (`rust_cedarc_schema_total`, `compile_relink_total`). We do
-  not prove it for `--full`, `--decision` and `--trusted-cesc`.
+  not prove it for the compilation of a policy set (with `--schema` or `--trusted-cesc`).
 - The symbolic VM is sound: on every concrete input consistent with the partial one, some leaf's
   guard holds, and the outcome of every leaf whose guard holds is the program's outcome
   (`Cedarz.Thm.runSym_sound`, `spec/CedarzSpec/Thm/Sound.lean`).
@@ -198,8 +197,8 @@ cover it.
   it as hypotheses: the `MainCrate*` structures, `LoadProg`, the partial input of cedarz.
 - The completeness of `decode_policy_set` on artifacts with templates, and of the entity and request
   layers of the protobuf loader above the size bounds of `GUARANTEES.md` G12 (2).
-- That `cedarc-kernel` returns bytes whenever `compileArtifactH` does (`--full`, `--decision`,
-  `--trusted-cesc`).
+- That `cedarc-kernel` returns bytes whenever `compileArtifactH` does (the compilation of a
+  policy set, with `--schema` or `--trusted-cesc`).
 - What the Rust `cedarc` does around its kernel: the decoding with cedar-policy, the conversion
   into the kernel's types, the SHA-256 and the limits check.
 - The protobuf decoding of the Lean `cedarc` executable, and the artifact reader of the
@@ -231,17 +230,16 @@ A *template* is a policy with the slots `?principal` and `?resource`, and a *lin
 with its slots filled, under a policy id of its own.
 
 The example is the policy set of `demo/example`, which ends with the template `shared-view` and
-has no link. This section uses the protobuf form of `cedarc`, which the Lean `cedarc` also has:
-it reads a `ValidationRequest` (the schema and the policies), and `demo encode` writes one from
-the Cedar text. From the repo root:
+has no link. The policies of `demo/example/policy.cedar` are named by their `@id` annotations, which
+cedar-policy's text parser does not use as policy ids; `demo encode` writes the policy set with these
+ids as a protobuf `PolicySet`, which `cedarc` compiles. From the repo root:
 
 ```console
 $ demo/demo.sh build      # cedarc and the demo driver (cargo)
 $ demo/rust/target/release/demo encode demo/example demo/out
-wrote demo/out/input.pb (1159 bytes): schema + 5 policies + 1 template
+wrote demo/out/policies.pb (800 bytes): 5 policies + 1 template
 wrote 8 requests to demo/out/requests
-$ cedarc/target/release/cedarc --full demo/out/input.pb demo/out/full.cepa
-$ cedarc/target/release/cedarc --schema demo/out/input.pb demo/out/schema.cesc
+$ cedarc/target/release/cedarc --schema demo/example/schema.cedarschema --policies demo/out/policies.pb --out-schema demo/out/schema.cesc demo/out/full.cepa
 ```
 
 The first half of `cedarx-integration/examples/walkthrough.rs` loads the artifact with its
@@ -276,12 +274,12 @@ The links file is a cedar-policy `PolicySet` in protobuf that holds the link and
 relink adds the link. The second removes it, and its output is `full.cepa` byte for byte: we
 prove that a relink writes the artifact of a compile of the new set, with the input hash of the
 starting artifact (`compileRelink_eq`, `docs/DESIGN.md` §3.1), for the artifacts and ids that
-`GUARANTEES.md` §3 lists under `cedarc --relink`.
+`GUARANTEES.md` §3 lists under `cedarc relink`.
 
 ```console
-$ cedarc/target/release/cedarc --relink demo/out/full.cepa demo/out/schema.cesc demo/out/links.pb demo/out/linked-cli.cepa
+$ cedarc/target/release/cedarc relink demo/out/full.cepa demo/out/schema.cesc demo/out/links.pb demo/out/linked-cli.cepa
 $ : > demo/out/empty.pb
-$ cedarc/target/release/cedarc --relink --remove bob-whiteboard demo/out/linked-cli.cepa demo/out/schema.cesc demo/out/empty.pb demo/out/unlinked.cepa
+$ cedarc/target/release/cedarc relink --remove bob-whiteboard demo/out/linked-cli.cepa demo/out/schema.cesc demo/out/empty.pb demo/out/unlinked.cepa
 $ cmp demo/out/unlinked.cepa demo/out/full.cepa
 ```
 

@@ -75,7 +75,7 @@
 #                   cedarc-dump --typing, ir_dump and backend_diff against cedarc-dump --ir and
 #                   the artifacts of the Lean cedarc, static_diff of the whole pipeline against
 #                   the artifacts of the Lean cedarc, template_diff of the artifacts with
-#                   templates and of relink against the Lean cedarc and cedarc --relink,
+#                   templates and of relink against the Lean cedarc and cedarc relink,
 #                   schema_diff of the compiled schema against cedarc --schema, cli_diff of
 #                   the Rust cedarc binary against the Lean one; the Lean cedarc is
 #                   $CEDARC_LEAN)

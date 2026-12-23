@@ -16,7 +16,7 @@
 
 /-
   CedarcSpec.Exec.Relink — relink an artifact: remove links from it and add
-  links to it, without compiling the policies again (`cedarc --relink`).
+  links to it, without compiling the policies again (`cedarc relink`).
 
   `compileRelink H art cesc A R` takes an artifact `art` with templates, written
   by `cedarc` (`compileArtifactH`), and the compiled schema `cesc` of the schema

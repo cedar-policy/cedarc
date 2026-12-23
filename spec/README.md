@@ -64,8 +64,8 @@ theorems) and `Cedarx.Proto`.
 ## Compiling and running a policy
 
 The entry points are listed in `../docs/DESIGN.md` §1.3, and described in
-`CedarcSpec/Exec.lean` and `CedarxSpec/Exec.lean`. The modes of `cedarc`
-(`--full`, `--decision`, `--schema`, `--relink`) are described in
+`CedarcSpec/Exec.lean` and `CedarxSpec/Exec.lean`. The command line of `cedarc`
+(`--schema`, `--policies`, `relink`) is described in
 `Cli/Cedarc.lean` and in `../README.md`, which compiles, runs and relinks a
 policy set step by step. `cedarx-spec <artifact.cepa> <request.pb>...` runs an
 artifact on the Lean VM and compares each response (or decision) with

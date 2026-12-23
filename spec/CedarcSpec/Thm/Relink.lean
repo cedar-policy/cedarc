@@ -15,7 +15,7 @@
 -/
 
 /-
-  CedarcSpec.Thm.Relink — top-level theorems: `cedarc --relink` writes the bytes
+  CedarcSpec.Thm.Relink — top-level theorems: `cedarc relink` writes the bytes
   that a compile of the relinked input writes.
 
   `compileRelink H art cesc A R` (`Exec/Relink.lean`) takes an artifact `art`

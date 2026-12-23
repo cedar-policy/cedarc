@@ -28,8 +28,10 @@ use std::process::Command;
 
 use cedarc::{compile_schema, from_ast, from_pb};
 use cedarx::cedar::validation_request;
+use fixture::PbInputs;
 
-/// The compiled schema of `cedarc --schema pb`, or the message it prints after `cedarc: `.
+/// The compiled schema of `cedarc --schema <pb> <out>`, with `pb` a protobuf `Schema`, or the
+/// message it prints after `cedarc: `.
 fn lean_schema(
     exe: &std::path::Path,
     pb: &std::path::Path,
@@ -90,9 +92,8 @@ fn compiled_schema_agrees_with_lean() {
         };
         n += 1;
         let pb = validation_request(&f.schema, &f.policies).expect("ValidationRequest");
-        let path = dir.join(format!("{i}.pb"));
-        std::fs::write(&path, &pb).unwrap();
-        let reference = lean_schema(&cedarc, &path, &dir.join(format!("{i}.cesc")));
+        let pbs = PbInputs::write(&dir, &i.to_string(), &f.schema, &f.policies).unwrap();
+        let reference = lean_schema(&cedarc, &pbs.schema, &dir.join(format!("{i}.cesc")));
         let inputs = [
             ("pb", from_pb(&pb)),
             ("ast", from_ast(&f.policies, &f.schema)),

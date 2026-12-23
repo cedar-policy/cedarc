@@ -19,16 +19,18 @@
 //! `docs/DESIGN.md` §6 (`fixture::tested_cases`, with the cedar-benchmarking tasks of
 //! `$CEDAR_BENCHMARKING_CORPUS`, read in place).
 //!
-//! - Each case's `ValidationRequest` with `--full`, `--decision` and `--schema`: same exit
-//!   code, and the same output bytes or the same message.
+//! - Each case's schema and policies, as a protobuf `Schema` and `PolicySet`
+//!   (`fixture::PbInputs`), compiled to the full program, the decision program and the
+//!   compiled schema: same exit code, and the same output bytes or the same message.
 //! - The AST entry (`cedarc::from_ast` of the case's cedar-policy values, then
 //!   `cedarc::compile_artifact`) is compared with the Lean `cedarc`'s bytes by
 //!   `static_diff.rs` and `template_diff.rs`, on all cases and both kinds; it is not
 //!   repeated here.
 //! - The cases with templates: the relink inputs of `template_diff.rs`
-//!   (`support/relink_cases.rs`), with both binaries' `--relink`, on the artifacts and compiled
+//!   (`support/relink_cases.rs`), with both binaries' `relink`, on the artifacts and compiled
 //!   schema the Lean `cedarc` writes for the case's base.
-//! - `--payload` on one case, and usage, read and parse errors.
+//! - `--payload`, `--out-schema` and `--trusted-cesc` on one case, `--help`, and usage, read
+//!   and parse errors.
 //!
 //! The compilations run on `$CEDARC_DIFF_JOBS` threads (default 4); a Rust compilation whose
 //! Lean one takes more than 5 s runs alone.
@@ -46,24 +48,24 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, RwLock};
 
 use cedar_policy::{PolicySet, Schema};
-use cedarx::cedar::validation_request;
+use cedarx_integration::fixture::PbInputs;
 use relink_cases::{base_of, candidates, compare, errors, exe_relink, fresh, run_exe, sequence};
 
 const MODES: [&str; 3] = ["full", "decision", "schema"];
 
-/// The output `exe --mode [extra] pb` writes, or its message.
+/// The output that `exe` writes when it compiles `inp` in `mode` (`PbInputs::args`), with the
+/// arguments `extra` first, or its message.
 fn compile_exe(
     exe: &Path,
     dir: &Path,
     mode: &str,
     extra: &[&str],
-    pb: &Path,
+    inp: &PbInputs,
 ) -> Result<Vec<u8>, String> {
     let out = fresh(dir, "out");
-    let flag = format!("--{mode}");
-    let mut args = vec![flag.as_str()];
-    args.extend(extra);
-    args.extend([pb.to_str().unwrap(), out.to_str().unwrap()]);
+    let rest = inp.args(mode, &out);
+    let mut args = extra.to_vec();
+    args.extend(rest.iter().map(String::as_str));
     let r = run_exe(exe, &args).map(|_| std::fs::read(&out).unwrap());
     let _ = std::fs::remove_file(&out);
     r
@@ -117,13 +119,12 @@ fn run() {
     std::fs::create_dir_all(&dir).unwrap();
     let mut bad = Vec::new();
     let mut cases = Vec::new();
-    for c in fixture::tested_cases(0) {
+    for (i, c) in fixture::tested_cases(0).into_iter().enumerate() {
         match c {
             Ok(f) => {
-                let pb = validation_request(&f.schema, &f.policies).expect("ValidationRequest");
-                let path = fresh(&dir, "pb");
-                std::fs::write(&path, &pb).unwrap();
-                cases.push((f, pb, path));
+                let inp = PbInputs::write(&dir, &format!("case{i}"), &f.schema, &f.policies)
+                    .expect("protobuf inputs");
+                cases.push((f, inp));
             }
             Err((name, e)) => bad.push(format!("{name}: does not load: {e}")),
         }
@@ -141,14 +142,14 @@ fn run() {
         |_| false,
         |&(c, m)| {
             let t = std::time::Instant::now();
-            let r = compile_exe(&lean, &dir, m, &[], &cases[c].2);
+            let r = compile_exe(&lean, &dir, m, &[], &cases[c].1);
             (r, t.elapsed().as_millis())
         },
     );
     let heavy = |i: usize| lean_out[i].1 > HEAVY_MS;
     let rust_out = pool(&jobs, heavy, |&(c, m)| {
         let t = std::time::Instant::now();
-        let r = compile_exe(&rust, &dir, m, &[], &cases[c].2);
+        let r = compile_exe(&rust, &dir, m, &[], &cases[c].1);
         eprintln!(
             "{} --{m}: {} ms (lean {} ms)",
             cases[c].0.name,
@@ -178,17 +179,19 @@ fn run() {
     let plain = PolicySet::from_str("permit(principal, action, resource);").unwrap();
     // The Lean output of `mode` on `schema` and `ps`, compared with the Rust binary's.
     let both = |schema: &Schema, ps: &PolicySet, mode: &str, name: &str, bad: &mut Vec<String>| {
-        let path = fresh(&dir, "pb");
-        std::fs::write(&path, validation_request(schema, ps).unwrap()).unwrap();
-        let l = compile_exe(&lean, &dir, mode, &[], &path);
-        if let Some(d) = compare(&l, &compile_exe(&rust, &dir, mode, &[], &path)) {
+        let stem = fresh(&dir, "in");
+        let stem = stem.file_name().unwrap().to_str().unwrap();
+        let inp = PbInputs::write(&dir, stem, schema, ps).unwrap();
+        let l = compile_exe(&lean, &dir, mode, &[], &inp);
+        if let Some(d) = compare(&l, &compile_exe(&rust, &dir, mode, &[], &inp)) {
             bad.push(format!("{name} --{mode}: {d}"));
         }
+        inp.remove();
         l.expect("Lean cedarc")
     };
     let other_cesc = both(&other_schema, &plain, "schema", "other schema", &mut bad);
     let (mut nt, mut steps, mut acc, mut rej, mut nerr) = (0, 0, 0, 0, 0);
-    for (f, _, _) in &cases {
+    for (f, _) in &cases {
         if f.policies.templates().next().is_none() {
             continue;
         }
@@ -234,8 +237,9 @@ fn run() {
         );
     }
 
-    // `--payload`, and the usage, read and parse errors.
-    let (_, _, p0) = &cases[0];
+    // `--payload`, `--out-schema` and `--trusted-cesc`, then `--help` and the usage, read and
+    // parse errors.
+    let (_, p0) = &cases[0];
     let mut nextra = 0;
     for (mode, payload) in [("full", "hello"), ("decision", "a b")] {
         let extra = ["--payload", payload];
@@ -248,32 +252,134 @@ fn run() {
             bad.push(format!("--{mode} --payload {payload:?}: {d}"));
         }
     }
+    let (s0, pp0) = (p0.schema.to_str().unwrap(), p0.policies.to_str().unwrap());
+    // `--out-schema`: the artifact and the compiled schema of one invocation, against those of
+    // the Lean `cedarc` and against the compiled schema of the schema alone.
+    let alone = compile_exe(&lean, &dir, "schema", &[], p0);
+    let with_schema = |exe: &Path| {
+        let (out, cesc) = (fresh(&dir, "cepa"), fresh(&dir, "cesc"));
+        let (o, c) = (out.to_str().unwrap(), cesc.to_str().unwrap());
+        let r = run_exe(
+            exe,
+            &["--policies", pp0, "--out-schema", c, "--schema", s0, o],
+        );
+        let r = r.map(|_| (std::fs::read(&out).unwrap(), std::fs::read(&cesc).unwrap()));
+        let _ = (std::fs::remove_file(&out), std::fs::remove_file(&cesc));
+        r
+    };
+    nextra += 1;
+    match (with_schema(&lean), with_schema(&rust)) {
+        (Ok((la, lc)), Ok((ra, rc))) => {
+            let lean_full = compile_exe(&lean, &dir, "full", &[], p0);
+            if la != ra || lc != rc {
+                bad.push("--out-schema: the outputs differ".to_string());
+            }
+            if lean_full.as_ref() != Ok(&la) || alone.as_ref() != Ok(&lc) {
+                bad.push(
+                    "--out-schema: not the outputs of the two separate invocations".to_string(),
+                );
+            }
+        }
+        (l, r) => bad.push(format!(
+            "--out-schema: lean {:?}, rust {:?}",
+            l.err(),
+            r.err()
+        )),
+    }
+    // `--trusted-cesc`: the compiled schema of the Lean `cedarc` in place of the schema; the
+    // artifacts are those of `--schema`.
+    let cesc0 = fresh(&dir, "cesc");
+    std::fs::write(&cesc0, alone.as_ref().expect("Lean cedarc --schema")).unwrap();
+    let c0 = cesc0.to_str().unwrap();
+    for mode in ["full", "decision"] {
+        nextra += 1;
+        let out = fresh(&dir, "cepa");
+        let o = out.to_str().unwrap();
+        let flag = format!("--{mode}");
+        let args = ["--trusted-cesc", c0, "--policies", pp0, flag.as_str(), o];
+        let run = |exe: &Path| {
+            let r = run_exe(exe, &args).map(|_| std::fs::read(&out).unwrap());
+            let _ = std::fs::remove_file(&out);
+            r
+        };
+        let (l, r) = (run(&lean), run(&rust));
+        if let Some(d) = compare(&l, &r) {
+            bad.push(format!("--trusted-cesc --{mode}: {d}"));
+        }
+        if l != compile_exe(&lean, &dir, mode, &[], p0) {
+            bad.push(format!(
+                "--trusted-cesc --{mode}: not the artifact of --schema"
+            ));
+        }
+    }
     let garbage = fresh(&dir, "pb");
     std::fs::write(&garbage, [0xffu8, 0xff, 0xff]).unwrap();
-    let (p0, g, out) = (
-        p0.to_str().unwrap(),
-        garbage.to_str().unwrap(),
-        fresh(&dir, "out"),
-    );
+    let (g, out) = (garbage.to_str().unwrap(), fresh(&dir, "out"));
     let out = out.to_str().unwrap();
     let missing = dir.join("missing.pb");
     let missing = missing.to_str().unwrap();
-    // Arguments whose messages agree, then arguments where only the exit code is compared
-    // (the Lean tool reports a missing file with an uncaught IO exception).
+    // `--help`, arguments whose messages agree, then arguments where only the exit code is
+    // compared (the Lean tool reports a missing file with an uncaught IO exception).
+    nextra += 1;
+    if let Some(d) = compare(&run_exe(&lean, &["--help"]), &run_exe(&rust, &["--help"])) {
+        bad.push(format!("--help: {d}"));
+    }
+    let both = ["--schema", s0, "--policies", pp0];
+    let with = |extra: &[&'static str]| -> Vec<&str> {
+        let mut a = both.to_vec();
+        a.extend_from_slice(extra);
+        a
+    };
     let usage: Vec<Vec<&str>> = vec![
         vec![],
         vec!["--full"],
-        vec!["--bogus", p0, out],
-        vec!["--schema", p0],
-        vec!["--schema", "--payload", "x", p0, out],
-        vec!["--full", "--payload", p0, out],
-        vec!["--relink", p0],
-        vec!["--full", g, out],
+        vec!["--bogus", pp0, out],
+        vec!["--schema", s0],
+        vec!["--schema", s0, "--payload", "x", out],
+        vec!["--schema", s0, "--out-schema", out, out],
+        vec!["--full", "--payload", pp0, out],
+        vec!["--trusted-cesc", c0, out],
+        vec!["--policies", pp0, out],
+        vec!["--relink", pp0],
+        vec!["relink", pp0],
+        vec!["relink", "--bogus", pp0, pp0, pp0],
         vec!["--schema", g, out],
+        vec!["--schema", g, "--policies", pp0, out],
+        vec!["--schema", s0, "--policies", g, out],
+        vec!["--trusted-cesc", g, "--policies", pp0, out],
+        vec!["--trusted-cesc", c0, "--schema", s0, "--policies", pp0, out],
+        vec![
+            "--trusted-cesc",
+            c0,
+            "--schema-format",
+            "pb",
+            "--policies",
+            pp0,
+            out,
+        ],
+        vec![
+            "--trusted-cesc",
+            c0,
+            "--out-schema",
+            out,
+            "--policies",
+            pp0,
+            out,
+        ],
+        vec!["--schema", "schema.txt", out],
+        vec!["--schema", s0, "--schema-format", "xml", out],
+        vec!["--schema", s0, "--schema", s0, out],
+        with(&[]),
+        with(&["--full", "--decision", "x.cepa"]),
+        with(&["--decision", "--decision", "x.cepa"]),
+        with(&["--links", "links.json", "x.cepa"]),
+        with(&["--policies-format", "yaml", "x.cepa"]),
+        with(&["a.cepa", "b.cepa"]),
     ];
     let exit_only: Vec<Vec<&str>> = vec![
-        vec!["--full", missing, out],
-        vec!["--relink", missing, missing, missing, out],
+        vec!["--schema", missing, "--policies", pp0, out],
+        vec!["--schema", missing, out],
+        vec!["relink", missing, missing, missing, out],
     ];
     for args in &usage {
         nextra += 1;

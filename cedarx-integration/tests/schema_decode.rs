@@ -33,9 +33,10 @@ use cedarc_kernel::eq::{name_eq, uid_eq};
 use cedarc_kernel::err::ReadErr;
 use cedarc_kernel::schema_decode::{decode_schema, uid_valid_in};
 use cedarx::cedar::validation_request;
+use fixture::PbInputs;
 use support::ir_read::read_schema_id;
 
-fn lean(exe: &std::path::Path, args: &[&str]) -> Vec<u8> {
+fn lean(exe: &std::path::Path, args: &[impl AsRef<std::ffi::OsStr>]) -> Vec<u8> {
     let out = Command::new(exe).args(args).output().expect("Lean exe");
     assert!(
         out.status.success(),
@@ -65,8 +66,9 @@ fn lean_schemas_decode() {
         let path = dir.join(format!("{i}.pb"));
         std::fs::write(&path, &pb).unwrap();
         let p = path.to_str().unwrap();
+        let pbs = PbInputs::write(&dir, &i.to_string(), &f.schema, &f.policies).unwrap();
         let out = dir.join(format!("{i}.cesc"));
-        lean(&cedarc, &["--schema", p, out.to_str().unwrap()]);
+        lean(&cedarc, &pbs.args("schema", &out));
         let mut b = std::fs::read(&out).unwrap();
         let sid = read_schema_id(&String::from_utf8(lean(&dump, &["--schema-id", p])).unwrap());
         let schema = from_pb(&pb).expect("from_pb").schema;

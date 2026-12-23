@@ -22,10 +22,11 @@ use std::path::Path;
 use std::process::Command;
 
 use cedar_policy::proto::traits::Protobuf;
-use cedarx::cedar::{ConvertError, validation_request};
+use cedarx::cedar::ConvertError;
 use cedarx::kind::Kind;
 
 use crate::Error;
+use crate::fixture::PbInputs;
 
 fn io(m: String) -> Error {
     Error::Cedarc(m)
@@ -41,25 +42,20 @@ fn stem(what: &str) -> String {
     .replace(|c: char| !c.is_ascii_alphanumeric() && c != '-', "")
 }
 
-/// Run `cedarc --full` or `--decision` on a schema and policy set, for the program of kind `K`;
-/// return the artifact bytes.
+/// Runs `cedarc` on a schema and a policy set, written as protobuf files, for the program of
+/// kind `K`, and returns the artifact bytes.
 pub fn compile_bytes<K: Kind>(
     cedarc: &Path,
     schema: &cedar_policy::Schema,
     policies: &cedar_policy::PolicySet,
 ) -> Result<Vec<u8>, Error> {
-    let input = validation_request(schema, policies).map_err(Error::Convert)?;
     let dir = std::env::temp_dir();
     let stem = stem("compile");
-    let inp = dir.join(format!("{stem}.pb"));
+    let inp = PbInputs::write(&dir, &stem, schema, policies)
+        .map_err(|e| Error::Convert(ConvertError::Convert(e)))?;
     let outp = dir.join(format!("{stem}.cepa"));
-    std::fs::write(&inp, &input).map_err(|e| io(format!("{}: {e}", inp.display())))?;
-    let res = Command::new(cedarc)
-        .arg(format!("--{}", K::NAME))
-        .arg(&inp)
-        .arg(&outp)
-        .output();
-    let _ = std::fs::remove_file(&inp);
+    let res = Command::new(cedarc).args(inp.args(K::NAME, &outp)).output();
+    inp.remove();
     let res = res.map_err(|e| io(format!("running {}: {e}", cedarc.display())))?;
     if !res.status.success() {
         let _ = std::fs::remove_file(&outp);
@@ -72,7 +68,7 @@ pub fn compile_bytes<K: Kind>(
     bytes
 }
 
-/// Run `cedarc --relink` on an artifact: as `crate::relink_bytes`, through files.
+/// Runs `cedarc relink` on an artifact: as `crate::relink_bytes`, through files.
 pub fn relink_bytes(
     cedarc: &Path,
     artifact: &[u8],
@@ -104,7 +100,7 @@ pub fn relink_bytes(
         return Err(e);
     }
     let mut cmd = Command::new(cedarc);
-    cmd.arg("--relink");
+    cmd.arg("relink");
     for id in remove {
         cmd.arg("--remove").arg(id);
     }

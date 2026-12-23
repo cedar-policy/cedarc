@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-//! The artifact reader of `cedarc --relink` on the artifacts the Lean
-//! `cedarc --full|--decision` writes for the cases of `docs/DESIGN.md` §6
+//! The artifact reader of `cedarc relink` on the artifacts the Lean
+//! `cedarc` writes (`--full`, `--decision`) for the cases of `docs/DESIGN.md` §6
 //! (`fixture::tested_cases`, with the cedar-benchmarking tasks of `$CEDAR_BENCHMARKING_CORPUS`, read
 //! in place). For a case with templates, `split_artifact` accepts both artifacts and gives
-//! the metadata (SHA-256 of the input, the schema id `cedarc-dump --schema-id` prints), the
+//! the metadata (SHA-256 of the policies file, the schema id `cedarc-dump --schema-id` prints), the
 //! kind, the links' rows (the ids and templates of the input's links, in order) and, on the
 //! full kind, no forbids program; `decode_link_types` of section 2 gives the slot ids of
 //! `link_types_entries_with` and signatures that `encode_link_types` writes back to the same
@@ -38,10 +38,11 @@ use cedarc_kernel::err::ReadErr;
 use cedarc_kernel::relink::{decode_link_types, split_artifact};
 use cedarc_kernel::wire::{SECTION_LINK_TYPES, encode_link_types};
 use cedarx::cedar::validation_request;
+use fixture::PbInputs;
 use sha2::{Digest, Sha256};
 use support::ir_read::read_schema_id;
 
-fn lean(exe: &std::path::Path, args: &[&str]) -> Vec<u8> {
+fn lean(exe: &std::path::Path, args: &[impl AsRef<std::ffi::OsStr>]) -> Vec<u8> {
     let out = Command::new(exe).args(args).output().expect("Lean exe");
     assert!(
         out.status.success(),
@@ -71,12 +72,13 @@ fn lean_artifacts_split() {
         let path = dir.join(format!("{i}.pb"));
         std::fs::write(&path, &pb).unwrap();
         let p = path.to_str().unwrap();
+        let pbs = PbInputs::write(&dir, &i.to_string(), &f.schema, &f.policies).unwrap();
         let input = from_pb(&pb).expect("from_pb");
         let inp = &input.tinput;
         let mut errs = Vec::new();
         if inp.templates.is_empty() {
             let out = dir.join(format!("{i}.full"));
-            lean(&cedarc, &["--full", p, out.to_str().unwrap()]);
+            lean(&cedarc, &pbs.args("full", &out));
             let b = std::fs::read(&out).unwrap();
             if !matches!(split_artifact(&b), Err(ReadErr::NoLinksSection)) {
                 errs.push("no NoLinksSection without templates".to_string());
@@ -90,12 +92,14 @@ fn lean_artifacts_split() {
             let expected_types = link_types_entries_with(&inp.templates, &infos, &input.schema);
             for k in ["full", "decision"] {
                 let out = dir.join(format!("{i}.{k}"));
-                lean(&cedarc, &[&format!("--{k}"), p, out.to_str().unwrap()]);
+                lean(&cedarc, &pbs.args(k, &out));
                 let mut b = std::fs::read(&out).unwrap();
                 match split_artifact(&b) {
                     Err(_) => errs.push(format!("{k}: split_artifact fails")),
                     Ok(s) => {
-                        if s.md.hash != Sha256::digest(&pb).to_vec() || s.md.schema_id != sid {
+                        if s.md.hash != Sha256::digest(&pbs.policies_bytes).to_vec()
+                            || s.md.schema_id != sid
+                        {
                             errs.push(format!("{k}: hash or schema id differs"));
                         }
                         if !matches!(

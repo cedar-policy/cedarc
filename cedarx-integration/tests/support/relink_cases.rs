@@ -15,7 +15,7 @@
  */
 
 //! The relink inputs of `cedarx/tests/relink.rs` on a case with templates, run through two
-//! relinks (the Lean `cedarc --relink` and a Rust one), with their outputs compared. Used by
+//! relinks (the Lean `cedarc relink` and a Rust one), with their outputs compared. Used by
 //! `template_diff.rs` (the Rust relink is `cedarc::relink`) and `cli_diff.rs` (the Rust
 //! binary). Each test that includes this file declares `mod fixture`.
 
@@ -54,8 +54,7 @@ pub fn run_exe(exe: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
 }
 
 /// `None` if `a` and `b` agree: equal bytes, equal messages, or both fail to parse the links
-/// (prost's and Lean's parse messages differ), or both print the usage, the Rust tool with a
-/// second line for the forms on Cedar's formats. Else the difference.
+/// (prost's and Lean's parse messages differ). Else the difference.
 pub fn compare(a: &Result<Vec<u8>, String>, b: &Result<Vec<u8>, String>) -> Option<String> {
     match (a, b) {
         (Ok(x), Ok(y)) if x == y => None,
@@ -72,7 +71,6 @@ pub fn compare(a: &Result<Vec<u8>, String>, b: &Result<Vec<u8>, String>) -> Opti
             ))
         }
         (Err(x), Err(y)) if x == y => None,
-        (Err(x), Err(y)) if x.starts_with("usage:") && y.lines().next() == Some(x.as_str()) => None,
         (Err(x), Err(y))
             if x.starts_with("cedarc: cannot parse") && y.starts_with("cedarc: cannot parse") =>
         {
@@ -84,7 +82,7 @@ pub fn compare(a: &Result<Vec<u8>, String>, b: &Result<Vec<u8>, String>) -> Opti
     }
 }
 
-/// `exe --relink` on files in `dir`, the links file name in its messages
+/// `exe relink` on files in `dir`, the links file name in its messages
 /// (`Cli/Cedarc.lean`) replaced by `<links.pb>`.
 pub fn exe_relink(
     exe: &Path,
@@ -103,7 +101,7 @@ pub fn exe_relink(
     std::fs::write(&a, art).unwrap();
     std::fs::write(&s, cesc).unwrap();
     std::fs::write(&l, lpb).unwrap();
-    let mut args = vec!["--relink"];
+    let mut args = vec!["relink"];
     for r in rm {
         args.push("--remove");
         args.push(r);

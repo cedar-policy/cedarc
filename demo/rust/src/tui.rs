@@ -607,7 +607,7 @@ impl App {
         let steps = vec![
             CompileStep {
                 title: "Compile schema",
-                cmd: format!("cedarc schema --schema {sch} {0}/schema.cesc", w.display()),
+                cmd: format!("cedarc --schema {sch} {0}/schema.cesc", w.display()),
                 note: "Reads the Cedar schema text. Entity types, attributes and actions become tables. cedarx checks entities and requests against them.",
                 ran: None,
                 read: Vec::new(),
@@ -615,7 +615,7 @@ impl App {
             CompileStep {
                 title: "Compile full program",
                 cmd: format!(
-                    "cedarc compile --full --policies {pol} --schema {sch} {0}/full.cepa",
+                    "cedarc --schema {sch} --policies {pol} {0}/full.cepa",
                     w.display()
                 ),
                 note: "Reads the policy and schema text. One bytecode program for the whole policy set and every environment of the schema. Gives Cedar's decision and its determining policies.",
@@ -625,7 +625,7 @@ impl App {
             CompileStep {
                 title: "Compile decision program",
                 cmd: format!(
-                    "cedarc compile --decision --policies {pol} --schema {sch} {0}/decision.cepa",
+                    "cedarc --schema {sch} --policies {pol} --decision {0}/decision.cepa",
                     w.display()
                 ),
                 note: "The same policies, stopping at the first satisfied forbid or permit. Gives the decision only.",
@@ -720,22 +720,20 @@ impl App {
         let mut cmd = std::process::Command::new(&self.cfg.3);
         let (name, out) = match k {
             0 => {
-                cmd.arg("schema").arg("--schema").arg(&sch);
+                cmd.arg("--schema").arg(&sch);
                 ("schema", "schema.cesc")
             }
             1 => {
-                cmd.args(["compile", "--full", "--policies"])
-                    .arg(&pol)
-                    .arg("--schema")
-                    .arg(&sch);
-                ("compile --full", "full.cepa")
+                cmd.arg("--schema").arg(&sch).arg("--policies").arg(&pol);
+                ("full program", "full.cepa")
             }
             _ => {
-                cmd.args(["compile", "--decision", "--policies"])
+                cmd.arg("--schema")
+                    .arg(&sch)
+                    .arg("--policies")
                     .arg(&pol)
-                    .arg("--schema")
-                    .arg(&sch);
-                ("compile --decision", "decision.cepa")
+                    .arg("--decision");
+                ("decision program", "decision.cepa")
             }
         };
         let o = cmd
@@ -744,7 +742,7 @@ impl App {
             .map_err(|e| format!("{}: {e}", self.cfg.3.display()))?;
         if !o.status.success() {
             return Err(format!(
-                "cedarc {name}: {}",
+                "cedarc ({name}): {}",
                 String::from_utf8_lossy(&o.stderr)
             ));
         }

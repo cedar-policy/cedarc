@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! Relinking (`cedarc --relink`, `spec/CedarcSpec/Exec/Relink.lean`), through
+//! Relinking (`cedarc relink`, `spec/CedarcSpec/Exec/Relink.lean`), through
 //! `cedarx_integration::relink_bytes`.
 //!
 //! On the bench cases with templates (`tax_preparer`, `hotel_chains/templated`, `sales_orgs/templated`), both kinds:

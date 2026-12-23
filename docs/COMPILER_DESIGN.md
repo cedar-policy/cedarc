@@ -61,7 +61,7 @@ compileSetT inp schema kind (mode := .dispatch) : Except String PCompiledPolicyS
 compileArtifactT inp schema kind md ld : Except String ByteArray   -- compileSetT, encoded
 compileArtifactH inp schema kind md H : Except String ByteArray   -- what cedarc writes (§1.4)
 compileArtifactHC inp cs kind md H : Except String ByteArray      -- the same from a compiled schema cs (§1.4)
-compileRelink H art cesc A R : Except String ByteArray -- cedarc --relink (§1.4), Exec/Relink.lean
+compileRelink H art cesc A R : Except String ByteArray -- cedarc relink (§1.4), Exec/Relink.lean
 compileSchema schema : Except String CompiledSchema    -- the compiled schema (§10)
 ```
 
@@ -76,7 +76,7 @@ that `compileArtifactH` returns with `H` the SHA-256 of `Cli/Sha256.lean`:
 added and the links digest `H (Wire.linksDigestInput cps)`
 (`compileArtifactH_T`). `cedarc --schema` writes the compiled schema
 ([`DESIGN.md` Definition 7](DESIGN.md#def-cesc)), and
-`cedarc --relink` changes the links of an artifact (§1.4).
+`cedarc relink` changes the links of an artifact (§1.4).
 `compileArtifactHC` is `compileArtifactH` with the typing pass reading the
 tables of a compiled schema `cs` in place of the schema (`cedarc --trusted-cesc`): when
 `compileSchema schema = .ok cs` it returns what `compileArtifactH` returns on `schema`
@@ -230,7 +230,7 @@ signatures with which a link passes the type part of `linkValid`
 (`linkTypes_iff`). It runs `linkValidWith` on every slot environment over
 `typeCandidates`, one valid candidate uid per entity type.
 
-`compileRelink H art cesc A R` (`Exec/Relink.lean`, `cedarc --relink`) reads
+`compileRelink H art cesc A R` (`Exec/Relink.lean`, `cedarc relink`) reads
 the artifact apart (`splitArtifact`, with the reader of `Exec/Read.lean`) into
 the metadata, the header, the kind, the main program as bytes, and the links
 section as the digest, the templates with their block bytes, the rows and the

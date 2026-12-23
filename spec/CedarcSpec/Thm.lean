@@ -104,7 +104,7 @@
     `Thm/Authorization.lean`, and `checked_authorization_correct_t`,
     `checked_decision_correct_t` in `Thm/CheckedAuthorization.lean`).
   * `Thm/Relink.lean`: relinking an artifact without compiling again
-    (`compileRelink`, `cedarc --relink`):
+    (`compileRelink`, `cedarc relink`):
     - `compileRelink_eq`: it writes the bytes of a compile of the relinked input;
     - `relinked_ok_iff`: that input compiles iff the added links are valid;
     - `compileRelink_unknown`: it fails if a removed id is not a link;

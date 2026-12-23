@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! Benchmark: changing the links of an artifact by `cedarc --relink`, against a
+//! Benchmark: changing the links of an artifact by `cedarc relink`, against a
 //! full compile of the same set and against cedar-policy's `PolicySet::link`.
 //!
 //!     cargo run --release --example relink
@@ -27,7 +27,7 @@
 //! and the removal of the first 10 links when the base has at least 10. Per
 //! row:
 //!
-//! - `relink_ms`: `cedarc --relink` as a process (`cli::relink_bytes`), mean
+//! - `relink_ms`: `cedarc relink` as a process (`cli::relink_bytes`), mean
 //!   of `RUNS` runs;
 //! - `compile_ms`: `cedarc --full` of the changed set (`cli::compile_bytes`),
 //!   mean of `RUNS` runs;

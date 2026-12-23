@@ -29,8 +29,8 @@ at least 160 columns by 50 rows, and `./demo.sh build`; it does not use cedarx-s
 
 1. Title: the logo, "A compiler and runtime for Cedar policies" and the repository URL.
 2. Inputs: `example/`'s policies, schema, entities and requests.
-3. Compile: one `cedarc` call per Enter, with its time and output size: `cedarc schema`, then
-   `cedarc compile --full` and `cedarc compile --decision`, which read the policy and schema text.
+3. Compile: one `cedarc` call per Enter, with its time and output size: `cedarc --schema` alone,
+   then with `--policies`, for the full and the decision program, on the policy and schema text.
 4. The compiled schema (`.cesc`): the first bytes, then the same bytes decoded.
 5. The compiled programs (`.cepa`), disassembled next to the policies. `d` switches between the
    full and the decision program, `Tab` between scrolling the policies and the program.
@@ -51,7 +51,7 @@ selecting text in the terminal needs Shift.
 
 | step | command it runs | what it shows |
 |---|---|---|
-| `compile` | `demo encode example out`, then `cedarc --full out/input.pb out/full.cepa` and `cedarc --decision out/input.pb out/decision.cepa` | the policy text, the compiler calls and their times, the artifact sizes |
+| `compile` | `demo encode example out`, then `cedarc --schema example/schema.cedarschema --policies out/policies.pb out/full.cepa` and the same with `--decision` to `out/decision.cepa` | the policy text, the compiler calls and their times, the artifact sizes |
 | `show` | `xxd out/full.cepa`, `demo dump` on both artifacts | the raw bytes; the policy table and the bytecode of each program, a blank line before each `trybeg` |
 | `rust` | `demo run out/full.cepa example` | decision and determining policies per request, cedarx vs `cedar-policy`, and ns per request for each |
 | `lean` | `cedarx-spec` on each artifact and `out/requests/*.pb` | the size of the program; per request, the decision and the determining policies (full program) or the decision (decision program), cedarx-spec vs the Lean spec, and ns per request |
@@ -73,7 +73,7 @@ of `requests.json`, ends in `MISMATCH`, and the command exits with status 2.
   holds 8 requests with their expected decision.
   Any directory with the same four files can be passed: `./demo.sh all path/to/dir`.
 - `rust/`: the driver `demo`, on the `cedarx` crate.
-  - `encode` writes `out/input.pb` (the protobuf `ValidationRequest` that `cedarc`
+  - `encode` writes `out/policies.pb` (the protobuf `PolicySet` that `cedarc`
     reads, with the policies and templates, each named by its `@id`) and
     `out/requests/NN-<name>.pb` (one `AuthorizationRequest`
     per request, for `cedarx-spec`).

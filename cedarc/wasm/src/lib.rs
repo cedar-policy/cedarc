@@ -53,7 +53,7 @@ fn err(e: impl std::fmt::Display) -> JsError {
 }
 
 /// The compiled schema (the bytes of a `.cesc`) of a schema in Cedar syntax, as
-/// `cedarc schema` writes it.
+/// `cedarc --schema <file> <output.cesc>` writes it.
 #[wasm_bindgen]
 pub fn compile_schema(schema: &str) -> Result<Vec<u8>, JsError> {
     let schema = parse_schema(schema.as_bytes(), Format::Cedar).map_err(err)?;
@@ -61,8 +61,8 @@ pub fn compile_schema(schema: &str) -> Result<Vec<u8>, JsError> {
 }
 
 /// The artifact (the bytes of a `.cepa`) of a policy set in Cedar syntax, for a schema in
-/// Cedar syntax, as `cedarc compile --full` (`kind` is `"full"`) or `--decision` (`"decision"`)
-/// writes it.
+/// Cedar syntax, as `cedarc --policies` writes it with `--full` (`kind` is `"full"`) or
+/// `--decision` (`"decision"`).
 #[wasm_bindgen]
 pub fn compile_policies(policies: &str, schema: &str, kind: &str) -> Result<Vec<u8>, JsError> {
     let (k, check) = match kind {

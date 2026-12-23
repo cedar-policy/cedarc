@@ -14,23 +14,24 @@
  * limitations under the License.
  */
 
-//! The forms of the command-line tool on Cedar's formats (`cedarc compile` and `cedarc schema`
-//! with `--policies`, `--schema`, `--trusted-cesc`, `--links`, `--policies-format`,
-//! `--schema-format`).
+//! The Rust `cedarc` on Cedar's formats (`--policies`, `--schema`, `--trusted-cesc`,
+//! `--out-schema`, `--links`, `--policies-format`, `--schema-format`), which the Lean `cedarc`
+//! does not read: `cli_diff.rs` compares the two on the `pb` format only.
 //!
 //! - `formats_agree`: on the cases of `docs/DESIGN.md` §6 (`fixture::tested_cases`, with the
 //!   cedar-benchmarking tasks of `$CEDAR_BENCHMARKING_CORPUS`, read in place), the Rust `cedarc`
-//!   compiles each case from Cedar text (with `links.json` for the cases with links), from
-//!   JSON and from protobuf, with `--full`, `--decision` and `--schema`. The artifacts are
-//!   byte-identical to the `ValidationRequest` form's except for the 32 bytes of the input
-//!   hash (the `cesc` form reads the policies as protobuf and the schema from the `.cesc`
-//!   that `--schema` writes, `--trusted-cesc`), and each hash is the SHA-256 of its input as `cedarc::input_hash` defines it
-//!   (recomputed here with `sha2`); the compiled schemas are byte-identical.
-//! - `flags`: format overrides, flag order, `--payload`, `--relink` with `links.json`, and
-//!   the errors.
+//!   compiles each case from protobuf, from Cedar text (with `links.json` for the cases with
+//!   links) and from JSON, to the full program, the decision program and the compiled schema.
+//!   The artifacts are byte-identical to those of the protobuf form except for the 32 bytes of
+//!   the input hash (the `cesc` form reads the policies as protobuf and the schema from the
+//!   `.cesc` that `--schema` writes, `--trusted-cesc`), and each hash is the SHA-256 of its
+//!   input as `cedarc::input_hash` defines it (recomputed here with `sha2`); the compiled
+//!   schemas are byte-identical.
+//! - `flags`: format overrides, flag order, the default kind, `--payload`, `--out-schema`,
+//!   `relink` with `links.json`, and the errors.
 //!
 //! The compilations run on `$CEDARC_DIFF_JOBS` threads (default 4); the compilations of a case
-//! whose `ValidationRequest` compilation takes more than 5 s run alone.
+//! whose protobuf compilation takes more than 5 s run alone.
 //!
 //! Needs the Rust `cedarc` binary (`cargo build --release` in `cedarc/`, or `$CEDARC`).
 
@@ -44,7 +45,6 @@ use std::sync::{Mutex, RwLock};
 
 use cedar_policy::proto::traits::Protobuf;
 use cedar_policy::{EntityUid, PolicyId, PolicySet, Schema, SchemaFragment, SlotId};
-use cedarx::cedar::validation_request;
 use sha2::{Digest, Sha256};
 
 /// The input hash: bytes 8 to 40 of an artifact (`HASH_AT`, `BYTECODE_DESIGN.md` §4.2).
@@ -156,7 +156,8 @@ impl Files {
     }
 }
 
-/// The forms, by name: the arguments after the mode, and the expected input hash.
+/// The forms of the policy compilation, by name: the arguments of `cedarc` without the kind and
+/// the output file, and the expected input hash. The first is the reference.
 fn forms(c: &Files) -> Vec<(&'static str, Vec<String>, Vec<u8>)> {
     let read = |f: &str| std::fs::read(c.dir.join(f)).unwrap();
     let mut cedar = vec![
@@ -174,9 +175,14 @@ fn forms(c: &Files) -> Vec<(&'static str, Vec<String>, Vec<u8>)> {
     };
     vec![
         (
-            "input.pb",
-            vec![c.path("input.pb")],
-            Sha256::digest(read("input.pb")).to_vec(),
+            "pb",
+            vec![
+                "--policies".into(),
+                c.path("policies.pb"),
+                "--schema".into(),
+                c.path("schema.pb"),
+            ],
+            Sha256::digest(read("policies.pb")).to_vec(),
         ),
         ("cedar", cedar, cedar_hash),
         (
@@ -188,16 +194,6 @@ fn forms(c: &Files) -> Vec<(&'static str, Vec<String>, Vec<u8>)> {
                 c.path("schema.json"),
             ],
             Sha256::digest(read("policies.json")).to_vec(),
-        ),
-        (
-            "pb",
-            vec![
-                "--policies".into(),
-                c.path("policies.pb"),
-                "--schema".into(),
-                c.path("schema.pb"),
-            ],
-            Sha256::digest(read("policies.pb")).to_vec(),
         ),
         (
             "cesc",
@@ -212,16 +208,16 @@ fn forms(c: &Files) -> Vec<(&'static str, Vec<String>, Vec<u8>)> {
     ]
 }
 
-/// The `schema` forms: the arguments after `schema` (after `--schema` for the first).
+/// The forms of the schema compilation, by name: the arguments of `cedarc` without the output
+/// file. The first is the reference.
 fn schema_forms(c: &Files) -> Vec<(&'static str, Vec<String>)> {
     vec![
-        ("input.pb", vec![c.path("input.pb")]),
+        ("pb", vec!["--schema".into(), c.path("schema.pb")]),
         (
             "cedar",
             vec!["--schema".into(), c.path("schema.cedarschema")],
         ),
         ("json", vec!["--schema".into(), c.path("schema.json")]),
-        ("pb", vec!["--schema".into(), c.path("schema.pb")]),
     ]
 }
 
@@ -229,10 +225,6 @@ fn schema_forms(c: &Files) -> Vec<(&'static str, Vec<String>)> {
 fn write_files(f: &fixture::Fixture, dir: PathBuf) -> Result<Files, String> {
     std::fs::create_dir_all(&dir).unwrap();
     let w = |name: &str, b: &[u8]| std::fs::write(dir.join(name), b).unwrap();
-    w(
-        "input.pb",
-        &validation_request(&f.schema, &f.policies).map_err(|e| e.to_string())?,
-    );
     w("policies.cedar", f.policies_text.as_bytes());
     let json = f.policies.clone().to_json().map_err(|e| e.to_string())?;
     w(
@@ -286,22 +278,17 @@ fn formats_agree() {
     }
     let nlinks = cases.iter().filter(|c| c.links.is_some()).count();
 
-    // The `ValidationRequest` form first, timed; then the other forms, those of a heavy case
-    // alone.
+    // The protobuf form first, timed; then the other forms, those of a heavy case alone.
     let t = std::time::Instant::now();
     const MODES: [&str; 3] = ["full", "decision", "schema"];
     let args = |c: &Files, m: &str, form: usize| -> Vec<String> {
-        let mut a = match (form, m) {
-            (0, _) => vec![format!("--{m}")],
-            (_, "schema") => vec!["schema".to_string()],
-            _ => vec!["compile".to_string(), format!("--{m}")],
-        };
         if m == "schema" {
-            a.extend(schema_forms(c)[form].1.clone());
+            schema_forms(c)[form].1.clone()
         } else {
+            let mut a = vec![format!("--{m}")];
             a.extend(forms(c)[form].1.clone());
+            a
         }
-        a
     };
     let run = |a: &[String]| {
         let t = std::time::Instant::now();
@@ -317,8 +304,8 @@ fn formats_agree() {
         .collect();
     let jobs: Vec<(usize, &str, usize)> = base_jobs
         .iter()
-        .flat_map(|&(c, m)| (1..5).map(move |form| (c, m, form)))
-        .filter(|&(_, m, form)| m != "schema" || form < 4)
+        .flat_map(|&(c, m)| (1..4).map(move |form| (c, m, form)))
+        .filter(|&(_, m, form)| m != "schema" || form < 3)
         .collect();
     let other = pool(
         &jobs,
@@ -331,6 +318,11 @@ fn formats_agree() {
     for (i, &(c, m, form)) in jobs.iter().enumerate() {
         let case = &cases[c];
         let (fname, _, hash) = &forms(case)[form];
+        let fname = if m == "schema" {
+            schema_forms(case)[form].0
+        } else {
+            fname
+        };
         let r = &base[c * 3 + MODES.iter().position(|x| *x == m).unwrap()].0;
         let o = &other[i];
         let what = format!("{} --{m} {fname}", case.name);
@@ -361,18 +353,18 @@ fn formats_agree() {
             }
             (Err(x), Err(y)) if x == y => same += 1,
             _ => bad.push(format!(
-                "{what}: input.pb form {:?}, this form {:?}",
+                "{what}: pb form {:?}, this form {:?}",
                 r.as_ref().err(),
                 o.as_ref().err()
             )),
         }
     }
-    // The hash of the `ValidationRequest` form.
+    // The hash of the protobuf form.
     for (i, &(c, m)) in base_jobs.iter().enumerate() {
         if let (Ok(b), true) = (&base[i].0, m != "schema") {
             if b[HASH] != forms(&cases[c])[0].2[..] {
                 bad.push(format!(
-                    "{} --{m} input.pb: the hash is not the SHA-256 of input.pb",
+                    "{} --{m} pb: the hash is not the SHA-256 of policies.pb",
                     cases[c].name
                 ));
             }
@@ -382,7 +374,7 @@ fn formats_agree() {
     let _ = std::fs::remove_dir_all(&dir);
     eprintln!(
         "{} cases ({nlinks} with links.json, {compile_s} s): {same} of {} outputs of the Cedar text, JSON and \
-         protobuf forms equal to the input.pb form's (artifacts outside the hash); {hashes} hashes checked; {} differ",
+         cesc forms equal to the pb form's (artifacts outside the hash); {hashes} hashes checked; {} differ",
         cases.len(),
         jobs.len(),
         bad.len()
@@ -438,8 +430,9 @@ fn flags() {
             .as_bytes(),
     );
     w("s.data", &std::fs::read(dir.join("s.json")).unwrap());
-    w("input.pb", &validation_request(&schema, &ps).unwrap());
-    w("base.pb", &validation_request(&schema, &base).unwrap());
+    w("s.pb", &schema.encode().unwrap());
+    w("p.pb", &ps.encode().unwrap());
+    w("base.pb", &base.encode().unwrap());
     w("bad.cedar", b"permit(principal");
     w(
         "bad.json",
@@ -452,19 +445,27 @@ fn flags() {
     };
     let ok = |args: &[&str]| out_of(&dir, args).unwrap_or_else(|e| panic!("{args:?}: {e}"));
     let err = |args: &[&str]| out_of(&dir, args).expect_err(&format!("{args:?} succeeds"));
-    let (pc, pt, pj, sc, sj, sd, lj) = (
+    let (pc, pt, pj, sc, sj, sd, sp, lj) = (
         p("p.cedar"),
         p("p.txt"),
         p("p.json"),
         p("s.cedarschema"),
         p("s.json"),
         p("s.data"),
+        p("s.pb"),
         p("links.json"),
     );
 
-    let reference = ok(&["--full", "--payload", "hi", &p("input.pb")]);
+    let reference = ok(&[
+        "--full",
+        "--payload",
+        "hi",
+        "--schema",
+        &sp,
+        "--policies",
+        &p("p.pb"),
+    ]);
     let cedar = ok(&[
-        "compile",
         "--full",
         "--payload",
         "hi",
@@ -478,9 +479,8 @@ fn flags() {
     assert_eq!(mask(cedar.clone()), mask(reference.clone()));
     let pcb = POLICIES.as_bytes();
     assert_eq!(cedar[HASH], hash_with_links(pcb, LINKS.as_bytes())[..]);
-    // Flag order, and the format overrides.
+    // Flag order, the default kind, and the format overrides.
     let reordered = ok(&[
-        "compile",
         "--links",
         &lj,
         "--schema",
@@ -489,11 +489,9 @@ fn flags() {
         &pc,
         "--payload",
         "hi",
-        "--full",
     ]);
     assert_eq!(reordered, cedar);
     let over = ok(&[
-        "compile",
         "--full",
         "--payload",
         "hi",
@@ -510,7 +508,6 @@ fn flags() {
     ]);
     assert_eq!(over, cedar);
     let json = ok(&[
-        "compile",
         "--full",
         "--payload",
         "hi",
@@ -522,25 +519,51 @@ fn flags() {
     assert_eq!(mask(json.clone()), mask(reference));
     assert_eq!(json[HASH], Sha256::digest(std::fs::read(&pj).unwrap())[..]);
     // Without links: the hash is the SHA-256 of the policies file.
-    let nolinks = ok(&["compile", "--decision", "--policies", &pc, "--schema", &sc]);
+    let nolinks = ok(&["--decision", "--policies", &pc, "--schema", &sc]);
     assert_eq!(
         mask(nolinks.clone()),
-        mask(ok(&["--decision", &p("base.pb")]))
+        mask(ok(&[
+            "--decision",
+            "--schema",
+            &sp,
+            "--policies",
+            &p("base.pb")
+        ]))
     );
     assert_eq!(nolinks[HASH], Sha256::digest(pcb)[..]);
-    // `schema` takes the schema file as `--schema`.
-    let cesc = ok(&["--schema", &p("input.pb")]);
-    assert_eq!(ok(&["schema", "--schema", &sc]), cesc);
-    assert_eq!(
-        ok(&["schema", "--schema-format", "json", "--schema", &sd]),
-        cesc
-    );
+    // Without `--policies`, the schema alone, to the output file or to `--out-schema`.
+    let cesc = ok(&["--schema", &sp]);
+    assert_eq!(ok(&["--schema", &sc]), cesc);
+    assert_eq!(ok(&["--schema-format", "json", "--schema", &sd]), cesc);
+    let oc = p("o.cesc");
+    run_exe(&rust(), &["--schema", &sc, "--out-schema", &oc]).unwrap();
+    assert_eq!(std::fs::read(&oc).unwrap(), cesc);
+    // `--out-schema` with `--policies`: the artifact and the compiled schema of one invocation.
+    let (oa, oc) = (p("both.cepa"), p("both.cesc"));
+    run_exe(
+        &rust(),
+        &[
+            "--policies",
+            &pc,
+            "--links",
+            &lj,
+            "--payload",
+            "hi",
+            "--schema",
+            &sc,
+            "--out-schema",
+            &oc,
+            &oa,
+        ],
+    )
+    .unwrap();
+    assert_eq!(std::fs::read(&oa).unwrap(), cedar);
+    assert_eq!(std::fs::read(&oc).unwrap(), cesc);
 
     // `--trusted-cesc`: the schema from the `.cesc`, the same artifact as `--schema`.
     let cs = p("c.cesc");
     w("c.cesc", &cesc);
     let from_cesc = ok(&[
-        "compile",
         "--full",
         "--payload",
         "hi",
@@ -557,8 +580,8 @@ fn flags() {
     bad[last / 2] ^= 1;
     w("bad.cesc", &bad);
 
-    // `--relink` reads `links.json` as it reads `links.pb`.
-    let art = ok(&["--full", &p("base.pb")]);
+    // `relink` reads `links.json` as it reads `links.pb`.
+    let art = ok(&["--full", "--schema", &sp, "--policies", &p("base.pb")]);
     w("a.cepa", &art);
     w("s.cesc", &cesc);
     let mut lpb = PolicySet::new();
@@ -574,48 +597,31 @@ fn flags() {
     )
     .unwrap();
     w("links.pb", &lpb.encode().unwrap());
-    let rel = |l: &str| out_of(&dir, &["--relink", &p("a.cepa"), &p("s.cesc"), l]);
+    let rel = |l: &str| out_of(&dir, &["relink", &p("a.cepa"), &p("s.cesc"), l]);
     let rpb = rel(&p("links.pb")).unwrap();
     assert_eq!(rel(&lj).unwrap(), rpb);
     let bj = p("bad.json");
     assert!(rel(&bj).unwrap_err().contains("nope"), "{:?}", rel(&bj));
 
-    // Errors. The Rust-only forms are not Lean forms: the old spelling is a usage error.
+    // Errors. `compile`, `schema` and `--relink` are not forms of the command line.
     let usage = |args: &[&str]| assert!(err(args).starts_with("usage:"), "{args:?}: {}", err(args));
-    usage(&["--full", "--policies", &pc, "--schema", &sc]);
+    usage(&[]);
+    usage(&["compile", "--full", "--policies", &pc, "--schema", &sc]);
+    usage(&["schema", "--schema", &sc]);
+    usage(&["--relink", &p("a.cepa"), &p("s.cesc"), &lj]);
     usage(&["--schema", "--schema", &sc]);
+    usage(&["--policies", &pc, "--schema", &sc, "--policies", &pc]);
+    usage(&["--policies", &pc, "--schema", &sc, "--bogus", "x"]);
     usage(&[
-        "compile",
-        "--full",
-        "--policies",
-        &pc,
-        "--schema",
-        &sc,
-        "--policies",
-        &pc,
-    ]);
-    usage(&[
-        "compile",
-        "--full",
-        "--policies",
-        &pc,
-        "--schema",
-        &sc,
-        "--bogus",
-        "x",
-    ]);
-    usage(&[
-        "compile",
-        "--full",
+        "--decision",
         "--decision",
         "--policies",
         &pc,
         "--schema",
         &sc,
     ]);
-    usage(&["schema", "--schema", &sc, "--policies", &pc]);
-    usage(&["schema", "--schema", &sc, "--links", &lj]);
-    usage(&["schema", "--compiled-schema", &cs, "--policies", &pc]);
+    usage(&["--schema", &sc, "--out-schema", &p("x.cesc")]);
+    usage(&["--compiled-schema", &cs, "--policies", &pc]);
     let msg = |args: &[&str], want: &str| {
         let e = err(args);
         assert!(
@@ -623,21 +629,19 @@ fn flags() {
             "{args:?}: {e:?} does not contain {want:?}"
         );
     };
+    msg(&["--full", "--policies", &pc], "missing --schema");
+    msg(&["--full", "--schema", &sc], "--full needs --policies");
     msg(
-        &["compile", "--full", "--policies", &pc],
-        "missing --schema",
+        &["--schema", &sc, "--links", &lj],
+        "--links needs --policies",
     );
+    msg(&["--trusted-cesc", &cs], "--trusted-cesc needs --policies");
     msg(
-        &["compile", "--full", "--schema", &sc],
-        "missing --policies",
-    );
-    msg(
-        &["compile", "--policies", &pc, "--schema", &sc],
-        "missing --full or --decision",
+        &["--full", "--decision", "--policies", &pc, "--schema", &sc],
+        "--full and --decision are exclusive",
     );
     msg(
         &[
-            "compile",
             "--full",
             "--policies",
             &pc,
@@ -650,8 +654,6 @@ fn flags() {
     );
     msg(
         &[
-            "compile",
-            "--full",
             "--policies",
             &pc,
             "--trusted-cesc",
@@ -661,23 +663,31 @@ fn flags() {
         ],
         "does not apply",
     );
-    msg(&["schema"], "missing --schema");
     msg(
-        &["compile", "--full", "--policies", &pc, "--schema"],
+        &[
+            "--policies",
+            &pc,
+            "--trusted-cesc",
+            &cs,
+            "--out-schema",
+            &p("x.cesc"),
+        ],
+        "--out-schema needs --schema",
+    );
+    msg(
+        &["--full", "--policies", &pc, "--schema"],
         "missing the output file",
     );
     msg(
-        &["compile", "--full", "--policies", &pt, "--schema", &sc],
+        &["--full", "--policies", &pt, "--schema", &sc],
         "cannot tell the format of",
     );
     msg(
-        &["compile", "--full", "--policies", &pc, "--schema", &sd],
+        &["--full", "--policies", &pc, "--schema", &sd],
         "use --schema-format",
     );
     msg(
         &[
-            "compile",
-            "--full",
             "--policies",
             &pc,
             "--schema",
@@ -688,75 +698,27 @@ fn flags() {
         "unknown format yaml",
     );
     msg(
-        &[
-            "compile",
-            "--full",
-            "--policies",
-            &pj,
-            "--schema",
-            &sj,
-            "--links",
-            &lj,
-        ],
+        &["--policies", &pj, "--schema", &sj, "--links", &lj],
         "--links is only read with Cedar text",
     );
     msg(
-        &[
-            "compile",
-            "--full",
-            "--policies",
-            &p("bad.cedar"),
-            "--schema",
-            &sc,
-        ],
+        &["--policies", &p("bad.cedar"), "--schema", &sc],
         &format!("cannot parse {}", p("bad.cedar")),
     );
     msg(
-        &[
-            "compile",
-            "--full",
-            "--policies",
-            &pc,
-            "--schema",
-            &sc,
-            "--links",
-            &bj,
-        ],
+        &["--policies", &pc, "--schema", &sc, "--links", &bj],
         &format!("cannot parse {bj}"),
     );
     msg(
-        &[
-            "compile",
-            "--full",
-            "--policies",
-            &pc,
-            "--schema-format",
-            "pb",
-            "--schema",
-            &sc,
-        ],
+        &["--policies", &pc, "--schema-format", "pb", "--schema", &sc],
         &format!("cannot parse {sc}"),
     );
     msg(
-        &[
-            "compile",
-            "--full",
-            "--policies",
-            &p("missing.cedar"),
-            "--schema",
-            &sc,
-        ],
+        &["--policies", &p("missing.cedar"), "--schema", &sc],
         "cannot read",
     );
     msg(
-        &[
-            "compile",
-            "--full",
-            "--policies",
-            &pc,
-            "--trusted-cesc",
-            &p("bad.cesc"),
-        ],
+        &["--policies", &pc, "--trusted-cesc", &p("bad.cesc")],
         &format!("{}: compiled schema", p("bad.cesc")),
     );
 
@@ -771,8 +733,8 @@ fn flags() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// `cedarc::compile`, given the hash of the protobuf file, returns the bytes of the command line
-/// on that file, in both kinds, and `compile_schema_from` those of `cedarc schema`.
+/// `cedarc::compile`, given the hash of the protobuf policies file, returns the bytes of the
+/// command line on that file, in both kinds, and `compile_schema_from` those of `cedarc --schema`.
 #[test]
 fn library_agrees_with_cli() {
     let dir = tmp("formats-lib");
@@ -790,7 +752,6 @@ fn library_agrees_with_cli() {
         let cli = out_of(
             &dir,
             &[
-                "compile",
                 flag,
                 "--policies",
                 &p("p.pb"),
@@ -805,7 +766,7 @@ fn library_agrees_with_cli() {
             "{flag}"
         );
     }
-    let cli = out_of(&dir, &["schema", "--schema", &p("s.cedarschema")]).unwrap();
+    let cli = out_of(&dir, &["--schema", &p("s.cedarschema")]).unwrap();
     assert_eq!(cedarc::compile_schema_from(&schema).unwrap(), cli);
     let _ = std::fs::remove_dir_all(&dir);
 }

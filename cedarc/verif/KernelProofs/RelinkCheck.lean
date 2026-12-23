@@ -1246,7 +1246,7 @@ theorem compile_relink_1_ok {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : Byte
   exact ⟨sp', sec, lt', sid', cs', added', drows', di', hsp', hrs, hF, hlt', h1, h2, h3, h4, h5,
     h6, h7, h8⟩
 
-/-- What `cedarc --relink` writes, for any hash `H` of the links digest: if stage 1
+/-- What `cedarc relink` writes, for any hash `H` of the links digest: if stage 1
     (`compile_relink_1`) returns the split artifact `sp`, the rows `rows` and the digest input
     `di`, the digest `d` holds the bytes of `H` of the bytes of `di`, and stage 2
     (`compile_relink_2`) writes `r`, then `compileRelink` (`Relink.lean:316`) returns the bytes

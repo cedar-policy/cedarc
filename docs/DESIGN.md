@@ -67,10 +67,9 @@ defined in §1.5; each definition is linked where the term is first used.
       └──────────────► cedarz, the schema facts of a partial     cedarz/kernel/src/input.rs
                        store (`PInput::set_schema`)
 
-`cedarc` writes two files from a protobuf `ValidationRequest` (or, in the Rust
-`cedarc`, from policies and a schema in Cedar text, JSON or protobuf, by `cedarc compile` and
-`cedarc schema`; cedar-policy converts them in the main crate (`cedarc/src`), outside the
-[kernel](#def-kernel), and the Lean `cedarc` reads only the `ValidationRequest`): an
+`cedarc` writes two files from a schema and a policy set (in the Rust `cedarc`, in Cedar text,
+JSON or protobuf, which cedar-policy converts in the main crate (`cedarc/src`), outside the
+[kernel](#def-kernel); the Lean `cedarc` reads only protobuf): an
 artifact (`.cepa`, [`BYTECODE_DESIGN.md`](BYTECODE_DESIGN.md) Definition 7) with one program, the
 full program (`cedarc --full`) or the decision program (`cedarc --decision`, the *kind* of the
 program, [`BYTECODE_DESIGN.md`](BYTECODE_DESIGN.md) Definition 2), and the
@@ -129,7 +128,7 @@ compileSetT inp schema kind (mode := .dispatch) : Except String PCompiledPolicyS
                                                             -- with templates and links (§9)
 compileArtifactT inp schema kind md ld : Except String ByteArray   -- compileSetT, encoded
 compileArtifactH inp schema kind md H : Except String ByteArray    -- with section 2 and the links digest: what `cedarc` writes
-compileRelink H art cesc A R : Except String ByteArray             -- `cedarc --relink` (§3.1, §9.2)
+compileRelink H art cesc A R : Except String ByteArray             -- `cedarc relink` (§3.1, §9.2)
 Store.ofEntities es : Option Store                          -- once per set of entities
 isAuthorizedP cps req store : Except VmFailure Response    -- on a full program
 decideP cps req store : Except VmFailure Decision          -- on a decision program
@@ -165,7 +164,7 @@ been satisfied.
 ### 1.4 Scope
 
 Static policies, templates and links (§9), in cedarx-spec and cedarx; cedarz
-rejects an artifact with templates. `cedarc --relink` changes the links of an
+rejects an artifact with templates. `cedarc relink` changes the links of an
 artifact (§9.2); cedarx cannot. All extensions are
 supported: decimal, datetime and duration as `Int64`s with their own tags and
 opcodes, IP addresses as arena values with their own tag and opcodes.
@@ -319,7 +318,7 @@ The checked `_packed` and `_ctx` theorems of cedarx do not take `InputsCanonical
 | `linkTypes_iff`, `linkTypes_iff_validate` | `CedarcSpec/Thm/Template.lean` | the link types table (section 2) | a link passes the table lookup and the uid check iff it passes `linkValid`, iff the linked policy passes `validatePolicy` |
 | `decodeSchema_encodeSchema`, `uidValidIn_iff`, `cesc_uidValid` | `CedarcSpec/Thm/SchemaDecode.lean` | the compiled schema (`.cesc`) | it decodes to the schema id and tables it was written from; the uid check on the tables is the compiler's (`slotUIDValid`) |
 | `decompileSchema_compileSchema`, `typePoliciesC_eq`, `compileArtifactHC_eq`, `idIsTablesHash_tablesOf` | `CedarcSpec/Thm/SchemaDecompile.lean` | typing from a compiled schema (`.cesc`) | with `compileSchema schema = .ok cs`, the schema read back from `cs` is `schema`, so typing the policies from `cs` and compiling the artifact from `cs` are `typePolicies` and `compileArtifactH` on `schema`; `FromCompileSchema cs` is the only assumption of the first three, and `IdIsTablesHash` is also taken by the fourth (`CedarcSpec/Exec/Provenance.lean`) |
-| `compileRelink_eq`, `relinked_ok_iff`, `compileRelink_compiles`, `compileRelink_unknown`, `compileRelink_collision`, `compileRelink_schemaId`, `compileRelink_noLinkTypes` | `CedarcSpec/Thm/Relink.lean` | `cedarc --relink` | on an artifact that `cedarc` wrote for an input with templates and metadata with no section, with removed ids that are links and fresh added ids, relinking returns the bytes a compile of the relinked input writes, for any hash of the links digest; it fails on an unknown removed id, a reused id, another schema, or no section 2 |
+| `compileRelink_eq`, `relinked_ok_iff`, `compileRelink_compiles`, `compileRelink_unknown`, `compileRelink_collision`, `compileRelink_schemaId`, `compileRelink_noLinkTypes` | `CedarcSpec/Thm/Relink.lean` | `cedarc relink` | on an artifact that `cedarc` wrote for an input with templates and metadata with no section, with removed ids that are links and fresh added ids, relinking returns the bytes a compile of the relinked input writes, for any hash of the links digest; it fails on an unknown removed id, a reused id, another schema, or no section 2 |
 | `end_to_end`, `end_to_end_decision` and their `_t` variants | `cedarx/verif/KernelProofs/EndToEnd.lean` | Rust kernel, from the artifact bytes | Cedar's response (or decision), or `OutOfMemory`, for both load paths |
 | `end_to_end_checked`, `end_to_end_checked_decision` and their `_t` variants | `cedarx/verif/KernelProofs/CheckedEndToEnd.lean` | Rust kernel with the compiled schema | the same, with the kernel's checks in place of conformance |
 | `end_to_end_checked_packed`, `end_to_end_checked_decision_packed` and their `_t` and `_decision_t` variants | `cedarx/verif/KernelProofs/CheckedEndToEnd.lean` | the same, stated from the packed request and store | a canonical request and a canonical store related to the packed ones exist, and the conclusion of `end_to_end_checked` holds for them; the hypotheses are `MainCrateRequestP`, `MainCrateStoreP` and `htr` (§3.4) |
@@ -691,7 +690,7 @@ theorem uidValidIn_iff {schema : Schema} {cs : CompiledSchema}
     uidValidIn cs u = slotUIDValid u schema
 ```
 
-`compileRelink H art cesc A R` (`Exec/Relink.lean`, `cedarc --relink`) takes an
+`compileRelink H art cesc A R` (`Exec/Relink.lean`, `cedarc relink`) takes an
 artifact `art`, the compiled schema `cesc` of its schema, links `A` to add and
 the ids `R` of links to remove. It removes the links of ids in `R`, checks
 each link of `A` with section 2 and `uidValidIn`, appends the rows of `A`, and
@@ -743,7 +742,7 @@ What is tested and not proved about templates and relinking: `TInput.ofProto` (t
 of Cedar's protobuf `PolicySet`), the links digest (`Cli/Sha256.lean` in the Lean `cedarc`, the
 `sha2` crate in the Rust one), the
 link generation of the Rust tests, the reading of the links file and of the
-`--remove` ids by `cedarc --relink`, and the agreement of the main crate's
+`--remove` ids by `cedarc relink`, and the agreement of the main crate's
 `PolicySet::load` with `LoadLinks` (§3.5). The Rust tests compare cedarx on the
 bench case with templates (`tax_preparer`) against cedar-policy, and relinked artifacts
 against fresh compiles (§5).
@@ -978,7 +977,7 @@ theorems. This section has the detail of what each trusted part does.
   static policies, templates and links (`TInput.ofProto`), since the theorems
   are about the `TInput` it builds and the schema it decodes, and the Lean
   compiler and runtime that run `compileArtifactH`.
-- Trusted for `cedarc --relink` (`spec/Cli/Cedarc.lean`): the reading of the
+- Trusted for `cedarc relink` (`spec/Cli/Cedarc.lean`): the reading of the
   links file with `CedarProto` (a protobuf `PolicySet`; its links whose id
   differs from their template id become `A`, in message order, and a self-link
   is an error) and of the `--remove` ids into `R`, since the theorems are about
@@ -1135,7 +1134,7 @@ checks, and §4.3 what is open.
 
 ### 4.1 The compiled schema
 
-`cedarc --schema <input.pb> <out.cesc>` (`spec/Cli/Cedarc.lean`) writes the
+`cedarc --schema <schema> <out.cesc>` (`spec/Cli/Cedarc.lean`) writes the
 tables of `compileSchema` (`CedarcSpec/Exec/SchemaCheck.lean`). The kernel
 (`cedarx/kernel/src/schema.rs`) decodes and runs them; `CompiledSchema`
 (`cedarx/src/schema.rs`) wraps it, and `PolicySet` (`cedarx/src/authz.rs`)
@@ -1567,8 +1566,8 @@ only if a named size limit is exceeded.
   `ipaddr` and adds the action entities. The compiled schema rejects
   `ctx_ip_string`, a string where the schema has an `ipaddr`.
 
-**Typing from a compiled schema.** `cedarc compile (--full | --decision) --policies <file>
---trusted-cesc <file.cesc>` types the policies without the Cedar schema. The kernel
+**Typing from a compiled schema.** `cedarc --policies <file> --trusted-cesc <file.cesc>`
+types the policies without the Cedar schema. The kernel
 reads the tables back into a `Schema` (`decompileSchema`,
 `CedarcSpec/Exec/SchemaDecompile.lean`; `decompile_schema` in
 `cedarc/kernel/src/schema_decompile.rs`) and runs the same typing pass on it, which
@@ -2531,7 +2530,7 @@ Observations on the tables:
   (`cbm/oopsla/*`, `large_hierarchy`) it changes little. The schema parse is not part of it; it
   is an offline cost, larger than cedar-policy's validator on 34 of the 55 cases.
 - `cedarc --full` is the Rust `cedarc` library, called in process (`cedarc::compile`: it converts, types and compiles the full program; the last column of the loading table). It takes 0.1 ms (`scope_eq`) to 65.7 ms (`large_context`: 100 policies with arithmetic over a 41-field context), median 0.6 ms. `doc_sharing` (406 policies) takes 32.0 ms and `k8s_authz` 9.5 ms; the `cbm/` cases take 0.3 ms (`cbm/generated/ip_simple`) to 1.0 ms (`cbm/generated/many_policies`). cedar-policy's validator takes at most 7.75 ms (`doc_sharing`). `tax_preparer`, a case with templates,
-  takes 0.8 ms, with `hasValidLink`, the link checks and section 2 included. `cedarc --relink` of one link on `tax_preparer` takes 7.56 ms as a process and 0.16 ms in process (§6.2).
+  takes 0.8 ms, with `hasValidLink`, the link checks and section 2 included. `cedarc relink` of one link on `tax_preparer` takes 7.56 ms as a process and 0.16 ms in process (§6.2).
 - Percentiles of authorization: the p99 of the Rust full program is within
   2× of its p50 on 43 cases, and 2.04× (`iot_fleet`) to 5.3× (`tags_n_roles`: p50 180 ns, p99 960 ns) on the other 12. The calls cycle through the
   requests, so the percentiles mix requests that do different work. cedar-policy is above 2× only on `tags_n_roles` (3.5×). Below 100 ns
@@ -2745,7 +2744,7 @@ adds N = 1, 10 or 100 links (links of the base under fresh ids, cycling
 through them when there are fewer than N) or removes the first 10, and
 measures:
 
-- `cedarc --relink` on the base artifact, as a process (`cedarx_integration::cli::relink_bytes`),
+- `cedarc relink` on the base artifact, as a process (`cedarx_integration::cli::relink_bytes`),
   against `cedarc --full` of the changed set (`cli::compile_bytes`), each the
   mean of 5 runs. `cedarc` is the Rust `cedarc` (`cedarc/`). Both include the
   start of the process, writing and reading the files, and the protobuf parse
@@ -2771,7 +2770,7 @@ example `cedarx-integration/examples/relink.rs`, after `cargo build --release --
 <!-- relink-table:begin -->
 Measured 2026-12-12 on one AMD EPYC 9R14, one run, by `cedarx/scripts/bench_relink.py`.
 The base is the case's set with its links, compiled by `cedarc --full`; each row
-adds N links or removes 10, by `cedarc --relink` and by a full `cedarc --full` of
+adds N links or removes 10, by `cedarc relink` and by a full `cedarc --full` of
 the changed set (both as a process, mean of 5 runs), and in one process
 (the Rust `cedarc`'s `cedarc::relink` and `cedarc::compile_artifact`, by
 `cedarc/examples/relink_bench.rs`). The loads are
@@ -2779,7 +2778,7 @@ the changed set (both as a process, mean of 5 runs), and in one process
 section 2; cedar-policy is N calls of `PolicySet::link` (or `unlink`) on a
 clone of the base set.
 
-| case | links | change | cedarc --relink (ms) | relink in process (ms) | cedarc --full (ms) | compile in process (ms) | from_bytes (µs) | from_bytes without section 2 (µs) | cedar-policy link/unlink (µs) |
+| case | links | change | cedarc relink (ms) | relink in process (ms) | cedarc --full (ms) | compile in process (ms) | from_bytes (µs) | from_bytes without section 2 (µs) | cedar-policy link/unlink (µs) |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|
 | `hotel_chains/templated` | 384 | add 1 | 8.60 | 0.51 | 10.8 | 1.44 | 145 | 145 | 1.22 |
 | `hotel_chains/templated` | 384 | add 10 | 8.49 | 0.53 | 10.8 | 1.47 | 150 | 150 | 8.09 |
@@ -2797,9 +2796,9 @@ clone of the base set.
 
 Observations:
 
-- Relink against recompile, as processes: `cedarc --relink` takes 7.54 ms (`tax_preparer`, remove 10) to 9.86 ms (`sales_orgs/templated`, add 1), and `cedarc --full` of the changed set 7.57 ms (`tax_preparer`, remove 10) to 12.4 ms (`sales_orgs/templated`, add 100). The relink is faster on all twelve rows, by 0.03 ms (`tax_preparer`, remove 10) to 3.25 ms (`sales_orgs/templated`, add 100). On `tax_preparer` the difference is 0.03 to 0.40 ms, and on the two cases with 384 links 1.75 to 3.25 ms.
+- Relink against recompile, as processes: `cedarc relink` takes 7.54 ms (`tax_preparer`, remove 10) to 9.86 ms (`sales_orgs/templated`, add 1), and `cedarc --full` of the changed set 7.57 ms (`tax_preparer`, remove 10) to 12.4 ms (`sales_orgs/templated`, add 100). The relink is faster on all twelve rows, by 0.03 ms (`tax_preparer`, remove 10) to 3.25 ms (`sales_orgs/templated`, add 100). On `tax_preparer` the difference is 0.03 to 0.40 ms, and on the two cases with 384 links 1.75 to 3.25 ms.
 - In process, `cedarc::relink` takes 0.14 ms (`tax_preparer`, remove 10) to 0.77 ms
-  (`sales_orgs/templated`, add 100), so most of the time of `cedarc --relink` is the
+  (`sales_orgs/templated`, add 100), so most of the time of `cedarc relink` is the
   start of the process and the files (on `tax_preparer`, remove 10, 0.14 of 7.54 ms). Against `cedarc::compile_artifact` in process, the relink is 1.14× (`tax_preparer`, remove 10) to 3.46× (`sales_orgs/templated`, add 1) faster
   on eleven rows, and 0.95× on `tax_preparer`, add 100 (0.38 against 0.36 ms), where
   compiling the policies is cheap. A relink decodes the artifact, section 2 and
@@ -2809,7 +2808,7 @@ Observations:
   and without section 2 are `bytes` and `bytes_nosec2` in
   `figures/relink-rows.json`; the loader copies section 2 once into
   `Metadata::sections`.
-- cedar-policy changes an in-memory set: one `PolicySet::link` takes 0.94 µs (`tax_preparer`) to 1.25 µs (`sales_orgs/templated`), 100 take 80.3 to 103 µs, and 10 `unlink` 2.87 to 3.78 µs. An in-process relink of one link takes 170 (`tax_preparer`) to 470 (`sales_orgs/templated`) times as long, and `cedarc --relink` of one link as a process 7000 to 8000 times as long. A
+- cedar-policy changes an in-memory set: one `PolicySet::link` takes 0.94 µs (`tax_preparer`) to 1.25 µs (`sales_orgs/templated`), 100 take 80.3 to 103 µs, and 10 `unlink` 2.87 to 3.78 µs. An in-process relink of one link takes 170 (`tax_preparer`) to 470 (`sales_orgs/templated`) times as long, and `cedarc relink` of one link as a process 7000 to 8000 times as long. A
   cedarx set is loaded from an artifact and is not changed afterwards, so a change of
   links is a relink that writes a new artifact, which fits changes measured in
   milliseconds.
@@ -3464,7 +3463,7 @@ in the links section of the artifact (`BYTECODE_DESIGN.md` §4.2), with the
 link types section (section 2, `BYTECODE_DESIGN.md` §4.4); cedarx-spec and
 cedarx run them, and the theorems of §3.1 cover them. A template with no slot
 or no valid link is rejected at compile time (`hasSlot`, `hasValidLink`).
-`cedarc --relink` changes the links of an artifact without compiling the
+`cedarc relink` changes the links of an artifact without compiling the
 policies again. `compileRelink_eq` (§3.1) says that its output is the artifact
 a compile of the relinked input writes, when the artifact comes from an input
 with templates and metadata with no section, every removed id is a link and
@@ -3553,10 +3552,10 @@ the first block that returns `1`; in cedarx it reads only the links of the
 request's buckets (§9.5). The paths do not change, and
 `DecisionPath.codeOf_exec` gives the three programs.
 
-**Changing the links.** `cedarc --relink` is the way to change the links of
+**Changing the links.** `cedarc relink` is the way to change the links of
 an artifact:
 
-    cedarc --relink [--remove <id>]... <input.cepa> <schema.cesc> <links.pb> <output.cepa>
+    cedarc relink [--remove <id>]... <input.cepa> <schema.cesc> <links.pb> <output.cepa>
 
 `<input.cepa>` is an artifact `cedarc` wrote, `<schema.cesc>` the compiled schema
 of its schema (`cedarc --schema`), and `<links.pb>` a protobuf `PolicySet`
@@ -3763,7 +3762,7 @@ the accepted slot-type signatures of each template in section 2 (`linkTypes`,
 `BYTECODE_DESIGN.md` §4.4), and `linkTypes_iff` (§3.1) proves that the table
 plus item 1 is `linkValid`. The uid validity comes from the compiled schema:
 `decodeSchema` reads the `.cesc` back, and `uidValidIn` on its tables is
-`slotUIDValid` (`uidValidIn_iff`). `cedarc --relink` uses both (§9.2).
+`slotUIDValid` (`uidValidIn_iff`). `cedarc relink` uses both (§9.2).
 
 ### 9.4 Compiling a template, and the theorem
 
@@ -3904,7 +3903,7 @@ and verify, so `link_statuses` reads every link.
   those of the slot.
 - **cedarz** rejects an artifact with the links section
   (`ArtifactLoadError::Templates`).
-- **Relinking in `cedarc`** (`cedarc --relink`, §9.2). The uid validity of
+- **Relinking in `cedarc`** (`cedarc relink`, §9.2). The uid validity of
   added links comes from the `.cesc`, which has a Lean decoder
   (`decodeSchema`) proved against `encodeSchema`, and a `.cesc` of another
   schema id is rejected. In Rust, `cedarc::relink`

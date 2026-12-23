@@ -19,6 +19,9 @@ features = ["cedar", "experimental"]
 # Conversion from cedar-policy types (`cedar::entity`, `request`, `Store::from_cedar`, ...).
 # The VM itself has no dependencies.
 cedar = ["dep:cedar-policy"]
+# The command-line tool `cedarx` (`src/bin/cedarx.rs`), which authorizes one request. It reads
+# the request with cedar-policy.
+cli = ["cedar"]
 # Experimental: policy sets sliced to fixed principal, action or resource UIDs
 # (`SlicedPolicySet`, `docs/SLICING_DESIGN.md`). The API may change.
 slicing = []
@@ -72,6 +75,16 @@ required-features = ["internals"]
 [[test]]
 name = "api"
 required-features = ["internals"]
+
+[[test]]
+name = "cli"
+required-features = ["cli"]
+
+[[bin]]
+name = "cedarx"
+required-features = ["cli"]
+# The library has the same name; its documentation is the crate's.
+doc = false
 
 [[example]]
 name = "overlay_rebuild"

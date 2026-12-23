@@ -31,14 +31,14 @@ each pass.
   (`cedarc/verif/KernelProofs/EndToEnd.lean`; `rust_cedarc_decompile` is in `SchemaDecompile.lean`). Each
   holds for any hash `H`: if the inputs are related, the digest the main crate passes to the second kernel
   stage is `H` of the bytes the first stage returned (`hd`), and both stages return `ok`, then the bytes
-  returned are the bytes of the Lean function of that mode: `compileArtifactH` (`--full`, `--decision`),
-  `compileArtifactHC` (the same with `--trusted-cesc`), `tablesOf` followed by `compileSchemaArtifact`
-  (`--schema`), and `compileRelink` (`--relink`). With `H` the SHA-256 (`Cli.Sha256.hash`) they are the
+  returned are the bytes of the Lean function of that mode: `compileArtifactH` (`--policies` with
+  `--schema`), `compileArtifactHC` (`--policies` with `--trusted-cesc`), `tablesOf` followed by
+  `compileSchemaArtifact` (the compiled schema), and `compileRelink` (`cedarc relink`). With `H` the SHA-256 (`Cli.Sha256.hash`) they are the
   bytes the Lean `cedarc` writes, so every theorem stated over those bytes holds of the Rust output
   whenever the Rust tool returns one.
 - `compileArtifactHC_eq` gives `compileArtifactHC` as `compileArtifactH` on the schema the tables were
   compiled from, given `FromCompileSchema`, which the Rust tool assumes and does not check.
-  `rust_cedarc_relink` has no hypothesis on templates or ids; what `--relink` writes equals the
+  `rust_cedarc_relink` has no hypothesis on templates or ids; what `cedarc relink` writes equals the
   compilation of the relinked set only under the conditions of `compileRelink_eq` (templates, metadata
   without sections, removed ids that are links, fresh added ids; [`DESIGN.md`](DESIGN.md) §9).
 - `rust_cedarc_accepted`, `rust_cedarc_authorization`, `rust_cedarc_decision` and
@@ -95,7 +95,7 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
   kernel encodes with the digest. The theorems quantify over `H` and assume that the digest the
   main crate passes is `H` of the bytes the kernel returned. The same split serves `compileRelink` and the
   schema id. The library function `compile` takes the input hash from the caller; the command line hashes
-  the raw input bytes.
+  the bytes of the policies file.
 - **Error messages.** The Lean compiler returns `Except String`. The kernel returns an error code
   with the data the message needs, and the main crate formats it. The refinement theorems relate `ok` to
   `ok` only, so the message text is not part of them.
