@@ -1714,11 +1714,11 @@ impl UncheckedSession<'_, kind::DecisionProgram> {
 /// [`Store::from_json`], [`Store::from_protobuf`] or [`Store::new`]. It can be used with any
 /// [`PolicySet`] of the same compiled schema.
 ///
-/// The store does not hold the schema's action entities. It holds the given entities and the
-/// schema actions that they name as parents and that are not among them. A run looks up any other
-/// schema action in the action table of the compiled schema, and reads it as an entity with no
-/// attributes, no tags and the ancestors given by the schema. The responses are those on the store
-/// with every schema action added.
+/// The store holds the given entities that are not schema actions. A run looks up every schema
+/// action in the action table of the compiled schema, and reads it as an entity with no
+/// attributes, no tags and the ancestors given by the schema. The responses are those on the given
+/// entities with the ancestors of their action entities closed over the schema's action hierarchy
+/// and every missing schema action added.
 #[derive(Clone, Debug)]
 pub struct Store {
     pub(crate) store: UncheckedStore,
@@ -1728,33 +1728,34 @@ pub struct Store {
     empty: u32,
 }
 
-/// The compiled schema's tables, for the actions of a [`Store`]. Its `Debug` shows only the
-/// number of actions.
+/// The compiled schema of a [`Store`], whose action table holds the store's schema actions. Its
+/// `Debug` shows only the number of actions.
 #[derive(Clone)]
-struct SchemaActions(Arc<cedarx_kernel::KSchema>);
+struct SchemaActions(Arc<CompiledSchema>);
 
 impl fmt::Debug for SchemaActions {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "SchemaActions({} actions)", self.0.acts.len())
+        write!(f, "SchemaActions({} actions)", self.0.ks.acts.len())
     }
 }
 
 impl Store {
     /// Loads entities from cedar-policy's JSON entities format and checks them against `schema`.
-    /// The schema actions that the entities name as parents and that are missing from `json` are
-    /// added first, with their ancestors in the schema (`cedarx_kernel::add_parent_actions`); the
-    /// other schema actions are not added. The returned store can be used with any [`PolicySet`]
-    /// of `schema`. Entities that do not conform give [`SchemaError::Entity`]. A store that leaves
-    /// no room in its arena for the record with no fields, which is packed before the check, gives
+    /// An action entity of `json` conforms if it has no attributes and no tags, and if its
+    /// ancestors, closed over the schema's action hierarchy, are its ancestors in the schema; the
+    /// returned store reads it, and every other schema action, from the action table of the
+    /// compiled schema. The returned store keeps a clone of the `Arc` `schema` and can be used
+    /// with any [`PolicySet`] of `schema`. Entities that do not conform give [`SchemaError::Entity`]. A store that leaves no room in
+    /// its arena for the record with no fields, which is packed before the check, gives
     /// `SchemaError::Pack(PackError::TooLarge)`, whether it conforms or not.
-    pub fn from_json(schema: &CompiledSchema, json: &str) -> Result<Store, SchemaError> {
+    pub fn from_json(schema: &Arc<CompiledSchema>, json: &str) -> Result<Store, SchemaError> {
         let store = UncheckedStore::from_json(json).map_err(SchemaError::Load)?;
         Self::check(schema, store)
     }
 
     /// Loads entities from cedar-policy's protobuf `Entities` message and checks them against
     /// `schema`, as [`Store::from_json`] does.
-    pub fn from_protobuf(schema: &CompiledSchema, bytes: &[u8]) -> Result<Store, SchemaError> {
+    pub fn from_protobuf(schema: &Arc<CompiledSchema>, bytes: &[u8]) -> Result<Store, SchemaError> {
         let store = UncheckedStore::from_protobuf(bytes).map_err(SchemaError::Load)?;
         Self::check(schema, store)
     }
@@ -1764,7 +1765,7 @@ impl Store {
     /// [`Store::from_json`] loads from the same entities, up to the order of set elements.
     #[cfg(feature = "cedar")]
     pub fn from_cedar(
-        schema: &CompiledSchema,
+        schema: &Arc<CompiledSchema>,
         entities: &cedar_policy::Entities,
     ) -> Result<Store, SchemaError> {
         let store = crate::cedar::unchecked_store(entities).map_err(|e| match e {
@@ -1777,27 +1778,38 @@ impl Store {
     /// Builds a store from `entities` and checks them against `schema`, as [`Store::from_json`]
     /// does.
     pub fn new(
-        schema: &CompiledSchema,
+        schema: &Arc<CompiledSchema>,
         entities: impl IntoIterator<Item = Entity>,
     ) -> Result<Store, SchemaError> {
         let store = UncheckedStore::new(entities).map_err(SchemaError::Pack)?;
         Self::check(schema, store)
     }
 
-    /// Packs the empty record that the runs give the schema actions, adds the schema actions that
-    /// the store names as parents and lacks, with their ancestors in the schema
-    /// (`cedarx_kernel::add_parent_actions`), then checks the store against the schema
-    /// (`CompiledSchema::check_store`). The kernel's `check_entities` does not require every
-    /// action in the store; the checked runs read the actions that the store lacks from the
-    /// compiled schema (`cedarx_kernel::WithActions`). The transitive closure of the parents of an
-    /// action entity of the store must be its ancestors in the schema.
-    /// `end_to_end_checked` is stated for the run on `WithActions` over this store
+    /// Packs the empty record that the runs give the schema actions, checks the store against
+    /// the schema with the ancestors of its action entities closed over the schema's action
+    /// hierarchy, and clears the data flag of its action entities (`cedarx_kernel::check_store`).
+    /// The checked runs then read every schema action from the action table of the compiled
+    /// schema (`cedarx_kernel::WithActions`). A store whose entities do not conform gives the
+    /// [`SchemaError::Entity`] of the first entity that `cedarx_kernel::check_entity_closed`
+    /// rejects.
+    ///
+    /// In the Lean spec, the runs on this store are runs on `addActions cs es`, where `es` is the
+    /// given store and `cs` the compiled schema; `end_to_end_checked` is stated for them
     /// (`GUARANTEES.md` [ACTIONS]).
-    fn check(schema: &CompiledSchema, store: UncheckedStore) -> Result<Store, SchemaError> {
-        let (store, empty) = store
-            .add_parent_actions(&schema.ks)
-            .map_err(SchemaError::Pack)?;
-        schema.check_store_impl(&store)?;
+    fn check(
+        schema: &Arc<CompiledSchema>,
+        mut store: UncheckedStore,
+    ) -> Result<Store, SchemaError> {
+        let empty =
+            match cedarx_kernel::check_store(&schema.ks, &mut store.arena.data, &mut store.index) {
+                Ok(empty) => empty,
+                Err(cedarx_kernel::StoreError::Pack(e)) => {
+                    return Err(SchemaError::Pack(PackError::from(e)));
+                }
+                Err(cedarx_kernel::StoreError::Entities) => {
+                    return Err(schema.store_error(&store.arena.data, store.index()));
+                }
+            };
         // The checked runs give a schema action the id `nbase + x` and need it below `2^32`
         // (`hlen`); an overlay run starts the table at `entries + k` with `k <= OVERLAY_MAX`.
         if store.entries() + schema.ks.acts.len() + cedarx_kernel::overlay::OVERLAY_MAX
@@ -1808,7 +1820,7 @@ impl Store {
         Ok(Store {
             store,
             compiled_schema: schema.id,
-            acts: SchemaActions(Arc::clone(&schema.ks)),
+            acts: SchemaActions(Arc::clone(schema)),
             empty,
         })
     }
@@ -1816,17 +1828,17 @@ impl Store {
     /// Returns the schema's actions for the checked runs on this store.
     pub(crate) fn actions(&self) -> Acts<'_> {
         Acts {
-            ks: &self.acts.0,
+            ks: &self.acts.0.ks,
             empty: self.empty,
         }
     }
 
-    /// Returns the ancestors of `uid`. For a UID the store holds, they are the transitive closure
-    /// of its parents in the store. For a schema action the store does not hold, they are its
-    /// ancestors in the schema. Empty for any other UID.
+    /// Returns the ancestors of `uid`. For a schema action, they are its ancestors in the schema.
+    /// For any other UID the store holds, they are the transitive closure of its parents in the
+    /// store. Empty for any other UID.
     pub fn ancestors(&self, uid: &EntityUid) -> std::collections::BTreeSet<EntityUid> {
         let key = crate::arena::uid_key_bytes(uid.ty.encoded().as_bytes(), uid.eid.as_bytes());
-        let ks = &*self.acts.0;
+        let ks = &self.acts.0.ks;
         if !self.store.holds_key(&key)
             && let Some(x) = cedarx_kernel::find_action_sorted(ks, &key, 0, key.len())
         {
@@ -1841,25 +1853,15 @@ impl Store {
         self.store.ancestors(uid).unwrap_or_default()
     }
 
-    /// Returns the number of entities in the store, counting the schema's actions that the store
-    /// does not hold.
+    /// Returns the number of entities in the store: the entities of the store that are not schema
+    /// actions, and the schema's actions.
     pub fn len(&self) -> usize {
-        let ks = &*self.acts.0;
-        let ix = self.store.index();
-        let held = (0..ix.has_data.len())
-            .filter(|&i| {
-                ix.has_data[i] && {
-                    let (o, n) = ix.key(i);
-                    cedarx_kernel::find_action_sorted(ks, &ix.keys, o, n).is_some()
-                }
-            })
-            .count();
-        self.store.len() + ks.acts.len() - held
+        self.store.len() + self.acts.0.ks.acts.len()
     }
 
     /// Returns `true` if the store has no entities: no entity of its own and no schema action.
     pub fn is_empty(&self) -> bool {
-        self.store.is_empty() && self.acts.0.acts.is_empty()
+        self.store.is_empty() && self.acts.0.ks.acts.is_empty()
     }
 }
 
@@ -2084,9 +2086,10 @@ impl<K: Kind> PolicySet<K> {
         Self::build(set, compiled_schema)
     }
 
-    /// Checks an `UncheckedStore` against the compiled schema of the set, as [`Store::new`] does,
-    /// and returns the checked [`Store`]. The checked [`Store`] loaders ([`Store::from_json`] and
-    /// the others) load and check in one step; this function only checks.
+    /// Checks an `UncheckedStore` against the compiled schema of the set, as [`Store::from_json`]
+    /// does, and returns the checked [`Store`]: the store without its action entities, which are
+    /// read from the action table of the compiled schema. The checked [`Store`] loaders load and
+    /// check in one step; this function only checks.
     pub fn check_store(&self, store: UncheckedStore) -> Result<Store, SchemaError> {
         Store::check(&self.compiled_schema, store)
     }

@@ -41,8 +41,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // walkthrough:begin
     // Load the compiled schema once (it is shared, behind an Arc), then the
     // artifact, and check the entities once.
-    // Store::from_json adds the schema's action entities, which entities.json
-    // does not list.
+    // entities.json need not list the schema's action entities: the checked
+    // runs read them from the compiled schema.
     let full = read(out.join("full.cepa"))?;
     let cesc = read(out.join("schema.cesc"))?;
     let schema = CompiledSchema::from_bytes(&cesc)?.into_shared();

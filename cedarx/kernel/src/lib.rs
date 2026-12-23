@@ -90,7 +90,7 @@ pub mod slice;
 pub mod turbo;
 pub mod utf8;
 
-pub use actions::{AddError, WithActions, add_parent_actions, checked_hier_matches};
+pub use actions::{StoreError, WithActions, check_store, checked_hier_matches};
 pub use authz::{
     FORBID, PERMIT, Parts, decide, is_authorized, is_authorized_f, is_authorized_many, status_error,
 };
@@ -131,5 +131,6 @@ pub use proto::{MAX_NEST, ProtoError, load_entities, load_request};
 
 pub mod schema;
 pub use schema::{
-    KSchema, SchemaError, check_entities, check_request, decode_schema, find_action_sorted,
+    KSchema, SchemaError, check_entities, check_entities_closed, check_entity_closed,
+    check_request, decode_schema, find_action_sorted,
 };

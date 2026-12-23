@@ -22,14 +22,14 @@ set_option maxRecDepth 2048
 namespace cedarx_kernel
 
 /-- [cedarx_kernel::schema::Span]
-    Source: 'kernel/src/schema.rs', lines 103:0-106:1
+    Source: 'kernel/src/schema.rs', lines 102:0-105:1
     Visibility: public -/
 structure schema.Span where
   o : Std.Usize
   n : Std.Usize
 
 /-- [cedarx_kernel::schema::SAction]
-    Source: 'kernel/src/schema.rs', lines 168:0-178:1
+    Source: 'kernel/src/schema.rs', lines 165:0-175:1
     Visibility: public -/
 structure schema.SAction where
   key : schema.Span
@@ -39,16 +39,15 @@ structure schema.SAction where
   context : Std.U32
 
 /-- [cedarx_kernel::schema::SEids]
-    Source: 'kernel/src/schema.rs', lines 111:0-119:1
+    Source: 'kernel/src/schema.rs', lines 110:0-116:1
     Visibility: public -/
 @[discriminant isize]
 inductive schema.SEids where
 | Any : schema.SEids
 | OneOf : alloc.vec.Vec schema.Span → schema.SEids
-| Unsorted : alloc.vec.Vec schema.Span → schema.SEids
 
 /-- [cedarx_kernel::schema::SEntry]
-    Source: 'kernel/src/schema.rs', lines 154:0-163:1
+    Source: 'kernel/src/schema.rs', lines 151:0-160:1
     Visibility: public -/
 structure schema.SEntry where
   tyk : schema.Span
@@ -58,7 +57,7 @@ structure schema.SEntry where
   tags : Option Std.U32
 
 /-- [cedarx_kernel::schema::SField]
-    Source: 'kernel/src/schema.rs', lines 124:0-129:1
+    Source: 'kernel/src/schema.rs', lines 121:0-126:1
     Visibility: public -/
 structure schema.SField where
   key : schema.Span
@@ -66,7 +65,7 @@ structure schema.SField where
   node : Std.U32
 
 /-- [cedarx_kernel::schema::SNode]
-    Source: 'kernel/src/schema.rs', lines 134:0-149:1
+    Source: 'kernel/src/schema.rs', lines 131:0-146:1
     Visibility: public -/
 @[discriminant isize]
 inductive schema.SNode where
@@ -84,7 +83,7 @@ inductive schema.SNode where
 | Ip : schema.SNode
 
 /-- [cedarx_kernel::schema::KSchema]
-    Source: 'kernel/src/schema.rs', lines 183:0-194:1
+    Source: 'kernel/src/schema.rs', lines 180:0-191:1
     Visibility: public -/
 structure schema.KSchema where
   bytes : alloc.vec.Vec Std.U8
@@ -94,7 +93,7 @@ structure schema.KSchema where
   order : alloc.vec.Vec Std.U32
 
 /-- [cedarx_kernel::actions::WithActions]
-    Source: 'kernel/src/actions.rs', lines 49:0-54:1
+    Source: 'kernel/src/actions.rs', lines 50:0-55:1
     Visibility: public -/
 structure actions.WithActions (E : Type _) where
   inner : E
@@ -162,23 +161,13 @@ inductive pack.PackError where
 | TooDeep : pack.PackError
 | Unsorted : pack.PackError
 
-/-- [cedarx_kernel::build_index::IndexError]
-    Source: 'kernel/src/build_index.rs', lines 48:0-60:1
+/-- [cedarx_kernel::actions::StoreError]
+    Source: 'kernel/src/actions.rs', lines 237:0-243:1
     Visibility: public -/
 @[discriminant isize]
-inductive build_index.IndexError where
-| DuplicateEntity : Std.U32 → build_index.IndexError
-| TooLarge : build_index.IndexError
-| ShortKey : build_index.IndexError
-| Invalid : build_index.IndexError
-
-/-- [cedarx_kernel::actions::AddError]
-    Source: 'kernel/src/actions.rs', lines 237:0-242:1
-    Visibility: public -/
-@[discriminant isize]
-inductive actions.AddError where
-| Pack : pack.PackError → actions.AddError
-| Index : build_index.IndexError → actions.AddError
+inductive actions.StoreError where
+| Pack : pack.PackError → actions.StoreError
+| Entities : actions.StoreError
 
 /-- [cedarx_kernel::pack::PValue]
     Source: 'kernel/src/pack.rs', lines 55:0-66:1
@@ -197,24 +186,6 @@ inductive pack.PValue where
 | Record :
   alloc.vec.Vec ((alloc.vec.Vec Std.U8) × pack.PValue) →
   pack.PValue
-
-/-- [cedarx_kernel::build_index::Keys]
-    Source: 'kernel/src/build_index.rs', lines 72:0-76:1
-    Visibility: public -/
-structure build_index.Keys where
-  buf : alloc.vec.Vec Std.U8
-  off : alloc.vec.Vec Std.U32
-  fp : alloc.vec.Vec Std.U64
-
-/-- [cedarx_kernel::build_index::KEntities]
-    Source: 'kernel/src/build_index.rs', lines 505:0-511:1
-    Visibility: public -/
-structure build_index.KEntities where
-  buf : alloc.vec.Vec Std.U8
-  off : alloc.vec.Vec Std.U32
-  pst : alloc.vec.Vec Std.U32
-  attrs : alloc.vec.Vec Std.U32
-  tags : alloc.vec.Vec Std.U32
 
 /-- [cedarx_kernel::prog::VerifyError]
     Source: 'kernel/src/prog.rs', lines 499:0-523:1
@@ -566,6 +537,34 @@ structure authz.Parts (Self : Type _) where
   part : Self → Std.Usize → Result (Option (prog.Program × links.KLinks ×
     links.KLinkIndex × (alloc.vec.Vec Std.U8)))
 
+/-- [cedarx_kernel::build_index::IndexError]
+    Source: 'kernel/src/build_index.rs', lines 48:0-60:1
+    Visibility: public -/
+@[discriminant isize]
+inductive build_index.IndexError where
+| DuplicateEntity : Std.U32 → build_index.IndexError
+| TooLarge : build_index.IndexError
+| ShortKey : build_index.IndexError
+| Invalid : build_index.IndexError
+
+/-- [cedarx_kernel::build_index::Keys]
+    Source: 'kernel/src/build_index.rs', lines 72:0-76:1
+    Visibility: public -/
+structure build_index.Keys where
+  buf : alloc.vec.Vec Std.U8
+  off : alloc.vec.Vec Std.U32
+  fp : alloc.vec.Vec Std.U64
+
+/-- [cedarx_kernel::build_index::KEntities]
+    Source: 'kernel/src/build_index.rs', lines 505:0-511:1
+    Visibility: public -/
+structure build_index.KEntities where
+  buf : alloc.vec.Vec Std.U8
+  off : alloc.vec.Vec Std.U32
+  pst : alloc.vec.Vec Std.U32
+  attrs : alloc.vec.Vec Std.U32
+  tags : alloc.vec.Vec Std.U32
+
 /-- [cedarx_kernel::overlay::Overlay]
     Source: 'kernel/src/overlay.rs', lines 64:0-71:1
     Visibility: public -/
@@ -649,7 +648,7 @@ structure proto.Builder where
   tmp : alloc.vec.Vec Std.U8
 
 /-- [cedarx_kernel::schema::SchemaError]
-    Source: 'kernel/src/schema.rs', lines 200:0-213:1
+    Source: 'kernel/src/schema.rs', lines 197:0-212:1
     Visibility: public -/
 @[discriminant isize]
 inductive schema.SchemaError where
@@ -659,6 +658,7 @@ inductive schema.SchemaError where
 | Node : Std.Usize → Std.U8 → schema.SchemaError
 | Flag : Std.Usize → Std.U8 → schema.SchemaError
 | Trailing : Std.Usize → schema.SchemaError
+| Unsorted : Std.Usize → schema.SchemaError
 
 /-- [cedarx_kernel::slice::SliceError]
     Source: 'kernel/src/slice.rs', lines 97:0-114:1

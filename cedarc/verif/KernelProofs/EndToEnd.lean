@@ -40,8 +40,9 @@ stage returned, and both stages return `ok`, the Rust bytes are those the Lean f
 * `rust_cedarc_schema`: `--schema`, `tablesOf s >>= fun t => compileSchemaArtifact (H t) s`
   (`Cli/Cedarc.lean`).
 * `rust_cedarc_schema_sorted`: when the schema has an environment, the eid lists of the tables
-  the Rust `--schema` writes are strictly increasing (`compileSchema_eids_sorted`), the lists
-  the runtime searches by bisection.
+  the Rust `--schema` writes are strictly increasing (`compileSchema_eids_sorted`); the cedarx
+  decoder rejects a list that is not, and `decode_schema_complete` (`cedarx/verif`) applies to
+  these bytes.
 * `rust_cedarc_relink`: `cedarc relink`, `compileRelink` (`Relink.lean:316`).
 
 With `H` the SHA-256 of `Cli.Sha256.hash` and the same inputs, these are the bytes the Lean
@@ -168,7 +169,8 @@ theorem rust_cedarc_schema {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : 
     `rust_cedarc_schema`, if the Lean schema `s'` has an environment `env` (`henv`), then the bytes
     `r` hold the bytes `b` of `encodeSchema id cs`, for a schema id `id` and the compiled schema
     `cs` returned by `compileSchema s'`, and every eid list of the entity nodes and of the entity
-    type entries of `cs` is strictly increasing.
+    type entries of `cs` is strictly increasing. These are the lists that the cedarx decoder
+    `decode_schema` requires to be strictly increasing.
     In the Lean spec, this is `compileSchema_eids_sorted` (`spec/CedarcSpec/Thm/SchemaSorted.lean`)
     applied to the output of `rust_cedarc_schema`. -/
 theorem rust_cedarc_schema_sorted {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')

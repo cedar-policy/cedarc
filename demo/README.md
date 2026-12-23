@@ -67,8 +67,8 @@ of `requests.json`, ends in `MISMATCH`, and the command exits with status 2.
   attributes, `contains`, `unless` and `isInRange`. The template has no link
   here, so it decides no request; the walkthrough of `../README.md` links it.
   `entities.json` does not list the actions `view` and `edit`: cedar-policy
-  adds them when it reads the entities with the schema, and
-  cedarx's store loaders add them on the checked path. The demo driver uses
+  adds them when it reads the entities with the schema, and the checked runs
+  of cedarx read them from the compiled schema. The demo driver uses
   `UncheckedPolicySet` and `UncheckedStore`, behind cedarx's `internals` feature. `requests.json`
   holds 8 requests with their expected decision.
   Any directory with the same four files can be passed: `./demo.sh all path/to/dir`.

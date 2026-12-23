@@ -63,7 +63,7 @@ defined in §1.5; each definition is linked where the term is first used.
       │  compileSchema: type nodes, entity and action entries    CedarcSpec/Exec/SchemaCheck.lean
       │  encodeSchema ("CESC", version 1)
       ├──────────────► cedarx, kernel `check_request`,           cedarx/kernel/src/schema.rs
-      │                `check_entities` (`PolicySet`, §1.5 Definition 12)
+      │                `check_store` (`PolicySet`, §1.5 Definition 12)
       └──────────────► cedarz, the schema facts of a partial     cedarz/kernel/src/input.rs
                        store (`PInput::set_schema`)
 
@@ -136,7 +136,7 @@ decideProg p req store : Except VmFailure Decision
 compileSchema schema : Except String CompiledSchema         -- the compiled schema
 checkRequest cs req : Bool                                  -- Cedar's validateRequest
 checkEntities cs es : Bool                                  -- Cedar's entitiesMatchEnvironment
-addActions cs es : Entities                                 -- es with the schema's actions it lacks
+addActions cs es : Entities                                 -- es with the ancestors of its actions closed (closeActions), and the schema's actions it lacks
 checkStore cs es : Except CheckError Store                  -- checkEntities on addActions; store of closeActions with the action table
 isAuthorizedChecked cps cs req store : Except CheckError Response   -- checkRequest, then isAuthorizedP
 decideChecked cps cs req store : Except CheckError Decision         -- checkRequest, then decideP
@@ -248,7 +248,7 @@ other (§3.1, §4.2).
 
 <a id="def-checked"></a>
 **Definition 12 (Checked path).** The *checked path* is the Rust API of `PolicySet`, `Store` and `Session`
-(and `MultiPolicySet`, `MultiSession`): the kernel's `check_request` and `check_entities` run on the decoded
+(and `MultiPolicySet`, `MultiSession`): the kernel's `check_request` and `check_store` run on the decoded
 compiled schema before a program runs, and a request or entities that fail them are rejected (§4). The
 *unchecked path* is `UncheckedPolicySet`, `UncheckedStore` and `UncheckedSession`, behind the feature
 `internals`, which run no check and take conformance as a precondition.
@@ -320,10 +320,10 @@ The checked `_packed` and `_ctx` theorems of cedarx do not take `InputsCanonical
 | `decompileSchema_compileSchema`, `typePoliciesC_eq`, `compileArtifactHC_eq`, `idIsTablesHash_tablesOf` | `CedarcSpec/Thm/SchemaDecompile.lean` | typing from a compiled schema (`.cesc`) | with `compileSchema schema = .ok cs`, the schema read back from `cs` is `schema`, so typing the policies from `cs` and compiling the artifact from `cs` are `typePolicies` and `compileArtifactH` on `schema`; `FromCompileSchema cs` is the only assumption of the first three, and `IdIsTablesHash` is also taken by the fourth (`CedarcSpec/Exec/Provenance.lean`) |
 | `compileRelink_eq`, `relinked_ok_iff`, `compileRelink_compiles`, `compileRelink_unknown`, `compileRelink_collision`, `compileRelink_schemaId`, `compileRelink_noLinkTypes` | `CedarcSpec/Thm/Relink.lean` | `cedarc relink` | on an artifact that `cedarc` wrote for an input with templates and metadata with no section, with removed ids that are links and fresh added ids, relinking returns the bytes a compile of the relinked input writes, for any hash of the links digest; it fails on an unknown removed id, a reused id, another schema, or no section 2 |
 | `end_to_end`, `end_to_end_decision` and their `_t` variants | `cedarx/verif/KernelProofs/EndToEnd.lean` | Rust kernel, from the artifact bytes | Cedar's response (or decision), or `OutOfMemory`, for both load paths |
-| `end_to_end_checked`, `end_to_end_checked_decision` and their `_t` variants | `cedarx/verif/KernelProofs/CheckedEndToEnd.lean` | Rust kernel with the compiled schema | the same, with the kernel's checks in place of conformance, for the run on `WithActions` over the store, on the entities of the store with the schema's actions added (`insertActions cs es`) |
-| `end_to_end_checked_loaded`, and the `_loaded` form of every other checked theorem that takes `MainCrateEmpty`: the decision, template, `_packed` and `_preq` variants of `end_to_end_checked` and of `end_to_end_proto_checked`, the `_ctx` variants of `end_to_end_proto_checked`, the three checked `end_to_end_many` theorems, the four checked `end_to_end_overlay` theorems and `end_to_end_sliced_checked` | `CheckedEndToEnd.lean`, `ProtoLoad.lean`, `ManyEndToEnd.lean`, `OverlayChecked.lean`, `OverlayAgree.lean`, `SliceEnd.lean` in `cedarx/verif/KernelProofs` | the store `Store::check` builds (§4.1) | the conclusion of the theorem without `_loaded`, for the store after the kernel's `add_parent_actions`, on `addActions cs es` (the entities of `checked_store_authorization_correct`) in place of `insertActions cs es`; `MainCrateEmpty` is not a hypothesis |
+| `end_to_end_checked`, `end_to_end_checked_decision` and their `_t` variants | `cedarx/verif/KernelProofs/CheckedEndToEnd.lean` | Rust kernel with the compiled schema, on the store `Store::check` builds (§4.1) | the same, with the kernel's `check_request` and `check_store` in place of conformance, for the run on `WithActions` over the index `check_store` returns, on `addActions cs es`: the entities of the store with the ancestors of each action entity closed over the schema's action hierarchy and the schema's actions added where it lacks them (the entities of `checked_store_authorization_correct`) |
+| `check_entities_closed_iff`, `check_store_sound`, `check_store_complete`, `check_store_total`, `insertActions_dropActions` | `cedarx/verif/KernelProofs/StoreCheck.lean` | the store check of `Store::check` (§4.1) | the closed check of the kernel accepts the store of `es` iff `checkEntities cs (addActions cs es)` holds; when `check_store` returns `Ok`, its index holds `dropActions cs es`, the entities of `es` that are not schema actions, its bytes hold the record with no fields, and `insertActions cs (dropActions cs es) = addActions cs es`; on the store `Store::new` packed, `check_store` returns `Ok`, the packer's `TooLarge` or `Entities` with the index unchanged, and not `Entities` when `checkEntities cs (addActions cs es)` holds |
 | `withActions_storeR`, `insertActions_find?`, `insertActions_eq_cedar`, `insertActions_insensitive`, `checked_response_insensitive`, `checked_store_insensitive`, `checked_store_decision_insensitive` | `cedarx/verif/KernelProofs/WithActions.lean`, `CedarcSpec/Thm/InsertActions.lean`, `CedarcSpec/Thm/Insensitive.lean` | the action table of the compiled schema (§4.1) | the kernel's `WithActions` over a store of the entities `es` is related to `insertActions cs es`, which returns the entity of `es` for a UID that `es` holds and otherwise the schema's action, the entity Cedar builds from the schema; two sets of entities that differ only in the action entities they hold and both pass the checks give the same response |
-| `end_to_end_checked_packed`, `end_to_end_checked_decision_packed` and their `_t` and `_decision_t` variants | `cedarx/verif/KernelProofs/CheckedEndToEnd.lean` | the same, stated from the packed request and store | a canonical request and a canonical store related to the packed ones exist, and the conclusion of `end_to_end_checked` (of `end_to_end_checked_loaded` for the `_loaded` forms) holds for them; the hypotheses are `MainCrateRequestP`, `MainCrateStoreP` and `htr` (§3.4) |
+| `end_to_end_checked_packed`, `end_to_end_checked_decision_packed` and their `_t` and `_decision_t` variants | `cedarx/verif/KernelProofs/CheckedEndToEnd.lean` | the same, stated from the packed request and store | a canonical request and a canonical store related to the packed ones exist, and the conclusion of `end_to_end_checked` holds for them; the hypotheses are `MainCrateRequestP`, `MainCrateStoreP` and `htr` (§3.4) |
 | `end_to_end_proto`, `end_to_end_proto_decision` and their `_t` variants | `cedarx/verif/KernelProofs/ProtoLoad.lean` | Rust kernel with the protobuf store loader | the same, for the entities the protobuf bytes decode to |
 | `end_to_end_proto_checked`, `end_to_end_proto_checked_decision` and their `_t` variants | `cedarx/verif/KernelProofs/ProtoLoad.lean` | Rust kernel with the compiled schema and the protobuf store loader | the same as `end_to_end_checked`, for the entities the protobuf bytes decode to |
 | `end_to_end_proto_ctx`, `end_to_end_proto_checked_ctx` and their `_decision`, `_t` and `_decision_t` variants | `cedarx/verif/KernelProofs/ProtoLoad.lean` | the same, with the canonicity of the entities proved (`load_entities_canonical`) | the same, with `hctx : Canonical (.record req.context)` as the only canonicity hypothesis |
@@ -465,7 +465,8 @@ extension strings are those of `cedar-common-kernel`, proved equal to Cedar's, s
 theorem (`KernelProofs.ProtoExpr.ext_agree`) and not a hypothesis. `end_to_end_proto_checked` and
 its variants do the same to `end_to_end_checked`: the hypotheses of that theorem, with
 `MainCrateStore` replaced as in `end_to_end_proto`. `end_to_end_checked` takes, in place of A1, the
-kernel's `check_request` and `check_entities` returning `true` on the decoded compiled schema (§4); it keeps
+kernel's `check_request` returning `true` and `check_store` returning `Ok` on the decoded compiled
+schema (§4); it keeps
 A2 and A3 and adds that every ancestor set of `es` is well formed (`d.ancestors.WellFormed`). The
 `_packed` variants drop A2 (§3.4). The `_preq` variants also replace `MainCrateRequestP` by
 the kernel's protobuf loader `load_request` on the bytes of the request: the request is the one
@@ -874,11 +875,9 @@ theorems. This section has the detail of what each trusted part does.
   hashes that `cedarc` writes, [`BYTECODE_DESIGN.md`](BYTECODE_DESIGN.md) §4.2).
   The kernel's input checks are proved sound and complete from the decoded
   schema tables (§4). `decode_schema` returns `Ok` on what `encodeSchema`
-  writes (`decode_schema_complete`, below).
+  writes when its eid lists are strictly increasing, and so on what `compileSchemaArtifact`
+  writes for a schema with a request environment (`decode_schema_complete`, below).
 - In Rust: the [main-crate](#def-main-crate) conversions, the JSON entity loader, the
-  action entities that the store loaders add (§4.1; the theorems are
-  about the store with them, so what is tested is that it is the store
-  cedar-policy builds with the schema), the
   completeness of `decode_policy_set` on artifacts with templates, of the entity and request layers of the
   protobuf loader above its size bounds, and of `compileArtifactH` in the kernel of `cedarc`
   (§4, "Completeness not proved"), and the agreement of
@@ -1044,12 +1043,12 @@ commands (about 13 minutes with the Lake and Cargo caches in place) and change w
 | the Lean tests | `cd spec && lake exe tests` | 709 of 709 pass |
 | the Aeneas translations are current | `scripts/extract.sh` in `cedar-common/verif`, `cedarx/verif`, `cedarz/verif` and `cedarc/verif`, then a diff against the checked-in files | no difference |
 | the extension parsers against Cedar's (`cedar-common-kernel`) | `cd cedar-common/verif && lake build` | 3716 jobs |
-| the Rust kernel against the Lean spec | `cd cedarx/verif && lake build` | 4515 jobs |
-| the symbolic VM kernel against `CedarzSpec` | `cd cedarz/verif && lake build` | 4594 jobs |
+| the Rust kernel against the Lean spec | `cd cedarx/verif && lake build` | 4513 jobs |
+| the symbolic VM kernel against `CedarzSpec` | `cd cedarz/verif && lake build` | 4592 jobs |
 | the Rust `cedarc` kernel against the Lean `cedarc` | `cd cedarc/verif && lake build` | 4395 jobs |
-| no `sorry`, `admit`, `native_decide` or `axiom` | a search of the sources of the Lean packages, comments excluded | none, in 500 Lean files |
+| no `sorry`, `admit`, `native_decide` or `axiom` | a search of the sources of the Lean packages, comments excluded | none, in 499 Lean files |
 | Verus on the shared parsers, and their Rust tests | `cedar-common/kernel/verus/verify.sh`, `cargo test --release` in `cedar-common/kernel/` | 73 verified, 0 errors; tests pass |
-| Verus on the cedarx kernel | `cedarx/kernel/verus/verify.sh` | 796 verified (828 with the `turbo` feature), 0 errors |
+| Verus on the cedarx kernel | `cedarx/kernel/verus/verify.sh` | 793 verified (825 with the `turbo` feature), 0 errors |
 | Verus on the cedarz kernel, and its argument checks (`symbolic-vm-design.md` §12.3) | `cedarz/kernel/verus/verify.sh`, `cedarz/kernel/scripts/check.sh` | 305 verified, 0 errors |
 | Verus on the cedarc kernel | `cedarc/kernel/verus/verify.sh` | 1650 verified, 0 errors |
 | the Rust `cedarc` the tests of the command line run | `cargo build --release` in `cedarc/` | built |
@@ -1105,18 +1104,21 @@ check a request and a set of entities against them:
   (`cedarx/verif/KernelProofs/CheckedEndToEnd.lean`): `end_to_end` and
   `end_to_end_decision` with, in place of A1, the bytes of
   `compileSchemaArtifact sid schema` decoded by the kernel's `decode_schema` (for any schema id `sid`), and
-  the kernel's `check_request` and `check_entities` returning `true`. The run is on
-  `WithActions` over the store, and the response is Cedar's on `insertActions cs es`. It adds
+  the kernel's `check_request` returning `true` and `check_store` returning `Ok` on the index
+  that `build_index` returns. The run is on `WithActions` over the index that `check_store`
+  returns, and the response is Cedar's on `addActions cs es`. It adds
   one hypothesis on the inputs: the ancestor sets of the entities are well
   formed, `d.ancestors.WellFormed` (Cedar compares the ancestors of an action entity with `=` on `Set`).
-  The entities are closed (`es.Transitive`, A3) as in `end_to_end`.
-- `check_request_iff`, `check_entities_iff`
-  (`cedarx/verif/KernelProofs/SchemaComplete.lean`): on canonical inputs (`Canonical` context, `EsCanonical es`), the kernel's
+  The entities are closed (`es.Transitive`, A3) as in `end_to_end`. The id `nbase` of the first
+  schema action in the table is bounded: `N ix ≤ nbase` and `nbase + ks.acts.length < 2^32`.
+- `check_request_iff` (`cedarx/verif/KernelProofs/SchemaComplete.lean`), `check_entities_iff`
+  (`cedarx/verif/KernelProofs/StoreCheck.lean`): on canonical inputs (`Canonical` context, `EsCanonical es`), the kernel's
   `check_request` returns `true` iff `checkRequest cs req` holds, and, for an
-  `env ∈ schema.environments`, `check_entities` iff
-  `checkEntities cs (insertActions cs es)` holds. The `only if` directions are
-  `check_request_sound` and `check_entities_sound`; the `if` directions are
-  `check_request_complete` and `check_entities_complete`. All four start from
+  `env ∈ schema.environments`, `check_entities_closed`, the check of
+  `CompiledSchema::check_entities` and of the store loaders, returns `true` iff
+  `checkEntities cs (addActions cs es)` holds. The `only if` directions are
+  `check_request_sound` and `check_entities_closed_sound`; the `if` directions are
+  `check_request_complete` and `check_entities_closed_complete`. All four start from
   the decoded tables, `KSR ks cs` with `compileSchema schema = .ok cs`, not
   from the bytes. Completeness takes two hypotheses that soundness does not.
   `OrderR ks cs`: `ks.order` is `actionOrder cs.acts`, the table `check_request`
@@ -1126,6 +1128,19 @@ check a request and a set of entities against them:
   `check_request_iff_validate` and `check_entities_iff_env` chain the two
   iffs with `checkRequest_iff` and `checkEntities_iff`, so the kernel's checks
   are Cedar's `validateRequest` and `entitiesMatchEnvironment`.
+- `check_entities_closed_iff`, `check_store_sound`, `check_store_complete`,
+  `check_store_total`, `insertActions_dropActions`
+  (`cedarx/verif/KernelProofs/StoreCheck.lean`): under the hypotheses of `check_entities_iff`,
+  the kernel's `check_entities_closed` returns `true` iff `checkEntities cs (addActions cs es)`
+  holds. Let `es` be transitively closed canonical entities with well-formed ancestor sets,
+  packed by `Store::new` (`MainCrateStore`) and indexed by `build_index`. If `check_store` returns `Ok`,
+  then `checkEntities cs (addActions cs es)` holds, the index it returns holds
+  `dropActions cs es` (the entities of `es` whose UID is not a schema action) in the bytes it
+  returns, those bytes hold the record with no fields at the address it returns, and
+  `insertActions cs (dropActions cs es) = addActions cs es` (`check_store_sound`). Conversely, if
+  `checkEntities cs (addActions cs es)` holds, `check_store` returns `Ok` or the packer's
+  `TooLarge` (`check_store_complete`). On every such store it returns `Ok`, `TooLarge` or
+  `Entities`, the last with the index unchanged, and does not panic (`check_store_total`).
 
 Both files hold the [schema id](#def-schema-id), which
 `cedarc` writes (the `.cepa` in a section of its metadata, the `.cesc` in its
@@ -1167,16 +1182,19 @@ the value once. A record is checked by a merge of its sorted fields with the
 node's sorted fields. `check_request` looks up the action, tests the principal
 and resource against the action's entity nodes, and checks the context. That
 is Cedar's `validateRequest`: the request is in some environment of the schema.
-`check_entities` checks each entity against its type entry, or, for an action,
+The kernel's `check_entities` checks each entity against its type entry, or, for an action,
 checks that it has no attributes and no tags and that its ancestors are the
 schema's. That is `entitiesMatchEnvironment` on the store with the schema's
 actions added where it lacks them (`insertActions`): the kernel does not check
-that every action of the schema is in the store, and a checked run reads the
-actions the store lacks from the compiled schema (below). The eids of an enum
-type are sorted in the tables `compileSchema` writes (`compileSchema_eids_sorted`),
-and the kernel searches such a list by bisection (`eid_in_sorted`); a list that is
-not sorted decodes as `SEids::Unsorted` and is searched linearly, and
-`decode_schema_sorted` states that the bytes of `compileSchemaArtifact` have none. Every environment of a schema has the schema's own
+that every action of the schema is in the store. The store check of the checked
+path and of `CompiledSchema::check_entities`, `check_entities_closed`, differs from
+`check_entities` only on action entities, whose ancestors it closes over the schema's
+hierarchy (below), and a checked run reads every action from the compiled schema. The eids of an enum
+type are strictly increasing in the tables `compileSchema` writes for a schema with a request
+environment (`compileSchema_eids_sorted`), and the kernel searches each list by bisection
+(`eid_in_sorted`). `decode_schema` rejects a list that is not strictly increasing
+(`SchemaError::Unsorted`), so `decode_schema_complete` takes a request environment of the
+schema. Every environment of a schema has the schema's own
 entity types and actions and differs only in its request type, so
 `entitiesMatchEnvironment` gives the same result for all of them, and the
 entity check runs once per store, at load.
@@ -1186,37 +1204,44 @@ The kernel's checker runs on the packed request and on the indexed store
 `Store::from_json`, `Store::from_protobuf`). There every value has its tag, so
 `decimal`, `datetime` and `duration` are told from `Long`. The ancestors it
 checks are those of the index, the closure of the given parents: for an
-entity type each must be of an allowed type, for an action they must be the
-schema's ancestors, which is Cedar's check on all ancestors.
+entity type each must be of an allowed type, which is Cedar's check on all
+ancestors; for an action, the closed check below applies.
 `CompiledSchema::check_request` and `check_entities`, on this crate's values,
-pack them and run the same checks.
+pack them and run `check_request` and the closed check `check_entities_closed`.
 
 **The action entities.** The store loaders of `PolicySet`'s default API (`Store::new`,
 `Store::from_json`, `Store::from_protobuf`) do not add the schema's action entities, so a
-store does not have to list them and its size does not depend on the number of actions. The
-store keeps the given entities. `Store::check` calls the kernel's `add_parent_actions`
-(`cedarx/kernel/src/actions.rs`), which packs a record with no fields and adds the schema
-actions that the entities name as parents and that the store does not hold, each with no
-attributes or tags and the schema's ancestors as parents; it then calls `build_index` again,
-so the ancestor sets stay closed. Nothing is added, and the index is not built again, when no
-entity names such an action as a parent. `add_parent_actions_storeR` proves that the index it
-returns holds the transitive closure of the store with the added actions, and
-`add_parent_actions_total` that it returns `Ok` or a `TooLarge` error. Then `check_entities` runs on that
-store: an action entity the store has is rejected if its closed ancestors are not the schema's
-or it has attributes or tags. `check_entities` does not require every action of the schema
-in the store. A checked run reads an entity that is missing from the store from the compiled schema's
-action table: the kernel's `WithActions` (`cedarx/kernel/src/actions.rs`) wraps the store's
-`Entities` instance and, on a miss, finds the UID among the schema's actions by bisection
-over `KSchema::order` and answers as an entity with an empty attribute record, an empty tag
-record and the schema's ancestors. The VM therefore sees the store with every schema action
-added: `withActions_storeR` proves that `WithActions` over a store of `es` is a store of
-`insertActions cs es`, and `end_to_end_checked` and the other checked theorems state Cedar's
-response on `insertActions cs es` for the run on `WithActions`. The empty record that the table
-answers for an action's attributes and tags is the one `add_parent_actions` packs.
-`end_to_end_checked` takes it as the hypothesis `MainCrateEmpty`; `end_to_end_checked_loaded` and
-the other `_loaded` theorems start from the call of `add_parent_actions` and state Cedar's
-response on `addActions cs es`, which is `insertActions cs` of that closure when the schema check
-passes (`parentClosure_insertActions`). On two stores that pass the checks and differ only in the action entities
+store does not have to list them and its size does not depend on the number of actions.
+`Store::check` calls the kernel's `check_store` (`cedarx/kernel/src/actions.rs`) on the index
+that `build_index` returns. `check_store` packs a record with no fields, then runs
+`check_entities_closed` (`cedarx/kernel/src/schema.rs`), and returns the `Entities` error,
+with the index unchanged, if it returns `false`. We define the *closed check* of an index entry
+with data, whose key is the UID `u` and whose ancestor run is `ps`, as follows. If `u` has an
+entity type of the schema, it is the check of `check_entity`. Otherwise `u` must be a schema
+action `a`; its attribute and tag records must have no fields; every member of `ps` must be a
+schema ancestor of `a`; and every schema ancestor `k` of `a` must be a member of `ps` or a
+schema ancestor of a member of `ps` that is a schema action. The kernel computes it as
+`check_entity(...) || action_closed(...)`, so the loop over the parents' ancestors runs only on
+action entries whose run is not already the schema's ancestors. The closed check of `u` holds
+iff `checkEntity cs u d'` holds, where `d'` is the entity of `u` with the ancestors
+`ps ∪ ⋃ {anc(p) | p ∈ ps}`, those that `closeActions` computes; the inclusion of that union in
+the schema's ancestors follows from the transitivity of the schema's action hierarchy, so the
+kernel does not test it. When every entry passes, `check_store` clears `has_data` of every
+entry whose key is a schema action (one bisection of the action table per entry with data). The
+index then holds `dropActions cs es`, the entities of `es` that are not schema actions; the
+cleared entries remain as keys without data, as the UIDs that are only named as parents are.
+
+A checked run reads every schema action from the compiled schema's action table: the kernel's
+`WithActions` (`cedarx/kernel/src/actions.rs`) wraps the store's `Entities` instance and, on a
+miss, finds the UID among the schema's actions by bisection over `KSchema::order` and returns
+the entity with the empty record packed by `check_store` as attributes and tags, and the
+schema's ancestors. `withActions_storeR` proves that `WithActions` over a store of `es` is a
+store of `insertActions cs es`, and `insertActions_dropActions` that
+`insertActions cs (dropActions cs es)` is `addActions cs es` when `checkEntities cs
+(addActions cs es)` holds, so `end_to_end_checked` and the other checked theorems state Cedar's
+response on `addActions cs es` for the run on `WithActions`. The VM reads an action entity
+given in the store from the table, as it reads an action that the store lacks.
+On two stores that pass the checks and differ only in the action entities
 they hold, the response is the same (`checked_response_insensitive`). An overlay on a checked store gives the
 errors it has over the store with every action, whether or not the store holds them: an added
 entity whose UID is a schema action is `InStore` (rule 5 of
@@ -1230,8 +1255,10 @@ a schema. cedar-policy closes the ancestors of the given entities before it
 adds the schema's actions, and then requires each given action entity to equal
 the schema's. So with the schema `edit in [view]`, `view in [read]`, a store
 with only `edit`, with parents `[view]`, is rejected by cedar-policy
-(`ActionDeclarationMismatch`) and accepted by cedarx: `view` is added, and the
-closure gives `edit` the ancestors `{view, read}`. The extra stores are those
+(`ActionDeclarationMismatch`) and accepted by cedarx: the run of `edit` in the index is
+`{view}`, `view` is a schema ancestor of `edit`, and `read`, the other schema ancestor, is a
+schema ancestor of `view`, so the closed check holds, and `addActions` gives `edit` the
+ancestors `{view, read}`. The extra stores are those
 whose action parents are correct but incomplete. On every store either
 accepts, the entities a checked run sees are the store's and the schema's action entities, as
 cedar-policy's `Entities` holds them, so the equivalence on validated inputs is unaffected.
@@ -1247,7 +1274,7 @@ computes, and the two accept the same action entities. Then `checkStore` runs
 `checkEntities` on the result, and the theorems
 `checked_store_authorization_correct` and `checked_store_decision_correct` are
 about Cedar's answer on `addActions cs es`. `hierTests`
-(`spec/Tests/SchemaCheck.lean`) and `check_store_adds_actions`
+(`spec/Tests/SchemaCheck.lean`) and `check_store_closes_and_drops_action_entities`
 (`cedarx-integration/tests/schema.rs`) both test the example above.
 
 **The proofs.** `checkRequest_iff` and `checkEntities_iff` (§4) follow the
@@ -1300,10 +1327,12 @@ only if a named size limit is exceeded.
   (`CheckedEndToEnd.lean`). Valid input: the exact bytes that
   `encodeSchema sid cs` (for the first) or `compileSchemaArtifact sid sch` (for
   the second) writes, given as a `Vec U8` whose elements are those bytes; 64-bit
-  platform. Conclusion: `decode_schema` returns `Ok ks` with `KSR ks cs`
+  platform; for the first, every eid list of the entity nodes and of the entity type entries of
+  `cs` is strictly increasing, and for the second, `sch` has a request environment, from which
+  `compileSchema_eids_sorted` gives the first's hypothesis. Conclusion: `decode_schema` returns `Ok ks` with `KSR ks cs`
   (`ks` related to `compileSchema sch`) and `ks.bytes` equal to the input. The
   proof shows that each reader's checks hold on the encoder's output: the magic,
-  version and id, the tag bytes, the trailing check `q = len`, and
+  version and id, the tag bytes, the order of each eid list, the trailing check `q = len`, and
   `rd_count`'s test that `n` items fit in the remaining bytes, which holds
   because each item writer emits at least one byte (`count_le`). Limits: the
   input is exactly the encoder's bytes; a different byte string that also
@@ -1570,10 +1599,14 @@ only if a named size limit is exceeded.
   the mismatches per case. `checked_policy_set` in the same file runs the
   fixtures' 260 requests through `PolicySet` and gets the responses of
   the unchecked set, and `AuthzError::Invalid` for a request with an
-  undeclared context attribute. `check_store_adds_actions` checks the added
-  action entities on a three-level action hierarchy: a store with none, some
-  or all of them gives the store cedar-policy builds with the schema, and an
-  action entity with other ancestors or with an attribute is rejected.
+  undeclared context attribute. `check_store_closes_and_drops_action_entities`
+  checks the closed check on a three-level action hierarchy: a store with none,
+  some or all of the action entities, or with `edit` in `view` only, is
+  accepted, holds no action entity, and gives cedar-policy's responses on its
+  `Entities` read with the schema; an action entity whose closed parents are not
+  the schema's ancestors, or that has an attribute, is rejected; and
+  `CompiledSchema::check_entities` accepts exactly the stores that
+  `check_store` accepts.
   `check_store_without_actions_agrees_with_cedar_policy` takes the action
   entities, or every other one, out of the store of each fixture and task:
   `check_store` gives the store of the fixture's entities, and the checked
@@ -2032,7 +2065,7 @@ is 0.57× (`cbm/tinytodo`) to 1.49× (`clinical_records`) the text. The sizes ar
 anything but `cedarc` (the Rust `cedarc` library, in process, in its `compile_ms`).
 
 <!-- bench-table:begin -->
-Measured 2026-12-22 on one AMD EPYC 9R14, one run, by `cedarx/scripts/bench_table.py`
+Measured 2026-12-23 on one AMD EPYC 9R14, one run, by `cedarx/scripts/bench_table.py`
 (Rust: 0.3 s per measurement, at most 10000 requests per case; Lean:
 300 ms per measurement, the first 100 of the same requests).
 
@@ -2045,61 +2078,61 @@ cedar-policy computes the whole response. The Rust sets are loaded by
 
 | case | policies | requests | Lean full | Lean decision | Lean spec | Rust full | Rust decision | full / decision (Rust) | cedar-policy | cedar-policy / Rust full |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `scope_eq` | 1 | 1 | 597 | 504 | 912 | 59 | 32 | 1.9× | 1079 | 18.2× |
-| `hierarchy_in` | 1 | 1 | 635 | 554 | 1069 | 73 | 45 | 1.6× | 1176 | 16.2× |
-| `abac_when` | 1 | 1 | 1077 | 938 | 1139 | 94 | 65 | 1.4× | 1355 | 14.5× |
-| `acl_scan` | 20 | 1 | 3246 | 3045 | 7923 | 76 | 44 | 1.7× | 7418 | 97.9× |
-| `large_context` | 100 | 1 | 12.4 M | 12.4 M | 1.84 M | 60.2 k | 60.0 k | 1.0× | 1.19 M | 19.8× |
-| `large_hierarchy` | 100 | 1 | 3.49 M | 3.49 M | 92.4 M | 14.9 k | 14.8 k | 1.0× | 209.8 k | 14.0× |
-| `bank_transfers` | 19 | 4114 (100) | 5322 | 4561 | 32.4 k | 392 | 225 | 1.7× | 16.5 k | 42.1× |
-| `clinical_records` | 14 | 2772 (100) | 4864 | 4330 | 17.3 k | 360 | 224 | 1.6× | 11.1 k | 30.7× |
-| `doc_sharing` | 406 | 6968 (100) | 60.5 k | 37.5 k | 561.3 k | 1332 | 590 | 2.3× | 275.7 k | 207.0× |
-| `guard_flag_false` | 20 | 378 (100) | 20.6 k | 18.5 k | 19.1 k | 553 | 489 | 1.1× | 17.1 k | 31.0× |
-| `guard_flag_true` | 20 | 378 (100) | 35.2 k | 9312 | 27.3 k | 1097 | 276 | 4.0× | 20.7 k | 18.9× |
-| `guard_has_role` | 20 | 378 (100) | 20.7 k | 18.4 k | 37.9 k | 1090 | 981 | 1.1× | 20.9 k | 19.1× |
-| `guard_ip_range` | 20 | 378 (100) | 20.6 k | 15.9 k | 147.6 k | 684 | 512 | 1.3× | 24.2 k | 35.3× |
-| `guard_middle` | 20 | 378 (100) | 21.3 k | 19.8 k | 20.1 k | 573 | 527 | 1.1× | 17.8 k | 31.0× |
-| `guard_or_reads` | 20 | 378 (100) | 37.0 k | 27.6 k | 50.2 k | 2000 | 1486 | 1.3× | 26.5 k | 13.2× |
-| `guard_scope_in` | 20 | 378 (100) | 14.0 k | 12.0 k | 23.3 k | 772 | 646 | 1.2× | 15.3 k | 19.9× |
-| `guard_three` | 20 | 378 (100) | 35.5 k | 33.7 k | 23.3 k | 888 | 817 | 1.1× | 21.5 k | 24.2× |
-| `hotel_chains` | 6 | 201 (100) | 4681 | 4147 | 33.8 k | 252 | 167 | 1.5× | 11.1 k | 44.3× |
-| `hotel_chains/templated` | 384 | 201 (100) | 38.5 k | 9774 | 451.0 k | 1886 | 366 | 5.1× | 280.9 k | 149.0× |
-| `iot_fleet` | 23 | 4880 (100) | 7208 | 4618 | 23.6 k | 253 | 160 | 1.6× | 15.3 k | 60.3× |
-| `k8s_authz` | 24 | 4104 (100) | 13.1 k | 12.8 k | 50.5 k | 570 | 391 | 1.5× | 18.6 k | 32.7× |
-| `ops` | 37 | 200 (100) | 12.1 k | 4509 | 75.3 k | 1917 | 114 | 16.8× | 53.6 k | 28.0× |
-| `saas_tenants` | 20 | 4488 (100) | 12.4 k | 4358 | 46.1 k | 496 | 144 | 3.4× | 16.8 k | 33.8× |
-| `sales_orgs` | 10 | 84 | 4569 | 4098 | 14.4 k | 170 | 113 | 1.5× | 9548 | 56.1× |
-| `sales_orgs/templated` | 390 | 84 | 41.5 k | 13.1 k | 279.3 k | 1598 | 264 | 6.1× | 271.6 k | 170.0× |
-| `streaming_service` | 6 | 318 (100) | 1685 | 1197 | 7170 | 199 | 128 | 1.6× | 5849 | 29.4× |
-| `tags_n_roles` | 2 | 36 | 5582 | 4919 | 5477 | 288 | 232 | 1.2× | 3799 | 13.2× |
-| `tax_preparer` | 66 | 45 | 11.8 k | 8718 | 41.2 k | 538 | 391 | 1.4× | 44.6 k | 83.0× |
-| `verified_access` | 17 | 540 (100) | 66.6 k | 40.4 k | 86.8 k | 947 | 522 | 1.8× | 17.1 k | 18.0× |
-| `cbm/tinytodo` | 4 | 9 | 1550 | 1394 | 7490 | 86 | 49 | 1.7× | 4278 | 49.6× |
-| `cbm/oopsla/tinytodo` | 4 | 10000 (100) | 1794 | 1178 | 10.6 k | 176 | 142 | 1.2× | 4850 | 27.6× |
-| `cbm/oopsla/gdrive` | 5 | 10000 (100) | 2717 | 2581 | 12.8 k | 256 | 198 | 1.3× | 4478 | 17.5× |
-| `cbm/oopsla/github` | 8 | 10000 (100) | 10.2 k | 9892 | 98.0 k | 470 | 359 | 1.3× | 9050 | 19.3× |
-| `cbm/generated/access_control` | 7 | 1024 (100) | 5090 | 2151 | 25.3 k | 250 | 68 | 3.7× | 7071 | 28.3× |
-| `cbm/generated/api_gateway` | 7 | 512 (100) | 8365 | 5697 | 22.1 k | 315 | 143 | 2.2× | 7348 | 23.3× |
-| `cbm/generated/cdn_edge` | 6 | 1024 (100) | 6958 | 4904 | 30.9 k | 155 | 97 | 1.6× | 6105 | 39.4× |
-| `cbm/generated/cicd` | 8 | 1536 (100) | 4364 | 4105 | 8913 | 170 | 99 | 1.7× | 6806 | 40.0× |
-| `cbm/generated/cloud_infra` | 7 | 1536 (100) | 3566 | 3362 | 13.9 k | 114 | 90 | 1.3× | 5351 | 46.9× |
-| `cbm/generated/data_platform` | 10 | 1536 (100) | 4218 | 2639 | 15.3 k | 215 | 111 | 1.9× | 7550 | 35.1× |
-| `cbm/generated/database_acl` | 10 | 2048 (100) | 4378 | 2939 | 17.4 k | 253 | 134 | 1.9× | 7648 | 30.2× |
-| `cbm/generated/decimal_simple` | 5 | 1024 (100) | 2593 | 2428 | 8413 | 126 | 96 | 1.3× | 4872 | 38.7× |
-| `cbm/generated/deeply_nested` | 8 | 1848 (100) | 15.7 k | 15.4 k | 18.4 k | 316 | 243 | 1.3× | 7436 | 23.6× |
-| `cbm/generated/duration_datetime` | 6 | 1024 (100) | 4028 | 2119 | 8777 | 190 | 96 | 2.0× | 5928 | 31.3× |
-| `cbm/generated/financial` | 9 | 1536 (100) | 1982 | 1760 | 14.9 k | 172 | 103 | 1.7× | 7173 | 41.7× |
-| `cbm/generated/gaming` | 8 | 1536 (100) | 2733 | 2440 | 8159 | 161 | 121 | 1.3× | 6511 | 40.5× |
-| `cbm/generated/healthcare` | 9 | 3036 (100) | 6506 | 3546 | 26.5 k | 232 | 77 | 3.0× | 7519 | 32.4× |
-| `cbm/generated/iot_platform` | 8 | 1536 (100) | 2165 | 1287 | 12.4 k | 146 | 67 | 2.2× | 6561 | 45.0× |
-| `cbm/generated/ip_complex` | 8 | 1024 (100) | 5560 | 2177 | 46.3 k | 177 | 103 | 1.7× | 7533 | 42.5× |
-| `cbm/generated/ip_simple` | 5 | 512 (100) | 2765 | 1674 | 34.0 k | 176 | 90 | 2.0× | 5848 | 33.2× |
-| `cbm/generated/k8s_policies` | 10 | 2688 (100) | 8171 | 5600 | 16.7 k | 189 | 127 | 1.5× | 7772 | 41.1× |
-| `cbm/generated/many_policies` | 50 | 256 (100) | 32.1 k | 4469 | 72.5 k | 2142 | 215 | 9.9× | 45.2 k | 21.1× |
-| `cbm/generated/nested_attrs` | 6 | 1024 (100) | 6154 | 5930 | 7436 | 271 | 187 | 1.4× | 5336 | 19.7× |
-| `cbm/generated/rbac_deep` | 8 | 1280 (100) | 3381 | 2133 | 9512 | 200 | 88 | 2.3× | 5815 | 29.1× |
-| `cbm/generated/trading` | 8 | 1936 (100) | 3107 | 2880 | 18.4 k | 240 | 167 | 1.4× | 7125 | 29.7× |
-| `cbm/generated/warehouse` | 10 | 1536 (100) | 2592 | 2356 | 15.2 k | 236 | 125 | 1.9× | 8002 | 33.9× |
+| `scope_eq` | 1 | 1 | 597 | 506 | 899 | 54 | 32 | 1.7× | 1121 | 20.6× |
+| `hierarchy_in` | 1 | 1 | 640 | 545 | 1126 | 69 | 47 | 1.5× | 1188 | 17.2× |
+| `abac_when` | 1 | 1 | 1067 | 932 | 1080 | 92 | 65 | 1.4× | 1408 | 15.3× |
+| `acl_scan` | 20 | 1 | 3267 | 3061 | 8049 | 72 | 44 | 1.7× | 7835 | 108.4× |
+| `large_context` | 100 | 1 | 12.3 M | 12.3 M | 1.81 M | 60.7 k | 60.4 k | 1.0× | 1.20 M | 19.7× |
+| `large_hierarchy` | 100 | 1 | 3.41 M | 3.41 M | 92.3 M | 15.1 k | 14.8 k | 1.0× | 210.5 k | 14.0× |
+| `bank_transfers` | 19 | 4114 (100) | 5348 | 4565 | 32.7 k | 383 | 223 | 1.7× | 16.0 k | 41.8× |
+| `clinical_records` | 14 | 2772 (100) | 4901 | 4356 | 17.2 k | 356 | 220 | 1.6× | 11.2 k | 31.3× |
+| `doc_sharing` | 406 | 6968 (100) | 59.8 k | 37.8 k | 568.1 k | 1372 | 601 | 2.3× | 277.3 k | 202.2× |
+| `guard_flag_false` | 20 | 378 (100) | 20.1 k | 18.1 k | 18.3 k | 570 | 493 | 1.2× | 17.0 k | 29.8× |
+| `guard_flag_true` | 20 | 378 (100) | 35.6 k | 9394 | 26.9 k | 1110 | 287 | 3.9× | 20.8 k | 18.7× |
+| `guard_has_role` | 20 | 378 (100) | 20.5 k | 18.2 k | 38.0 k | 1088 | 980 | 1.1× | 19.6 k | 18.0× |
+| `guard_ip_range` | 20 | 378 (100) | 20.5 k | 15.9 k | 147.7 k | 672 | 513 | 1.3× | 23.6 k | 35.1× |
+| `guard_middle` | 20 | 378 (100) | 21.3 k | 19.8 k | 19.8 k | 582 | 524 | 1.1× | 17.6 k | 30.3× |
+| `guard_or_reads` | 20 | 378 (100) | 38.3 k | 28.6 k | 51.1 k | 2009 | 1479 | 1.4× | 25.6 k | 12.8× |
+| `guard_scope_in` | 20 | 378 (100) | 14.4 k | 12.2 k | 22.7 k | 787 | 666 | 1.2× | 15.3 k | 19.5× |
+| `guard_three` | 20 | 378 (100) | 34.8 k | 33.1 k | 22.7 k | 892 | 819 | 1.1× | 20.9 k | 23.4× |
+| `hotel_chains` | 6 | 201 (100) | 4624 | 4097 | 33.8 k | 253 | 167 | 1.5× | 11.2 k | 44.5× |
+| `hotel_chains/templated` | 384 | 201 (100) | 39.2 k | 9907 | 439.3 k | 1898 | 370 | 5.1× | 286.0 k | 150.7× |
+| `iot_fleet` | 23 | 4880 (100) | 7212 | 4631 | 23.0 k | 248 | 158 | 1.6× | 15.1 k | 61.0× |
+| `k8s_authz` | 24 | 4104 (100) | 13.1 k | 12.6 k | 49.8 k | 551 | 377 | 1.5× | 19.0 k | 34.5× |
+| `ops` | 37 | 200 (100) | 12.2 k | 4541 | 75.2 k | 1892 | 113 | 16.8× | 54.0 k | 28.5× |
+| `saas_tenants` | 20 | 4488 (100) | 12.2 k | 4272 | 45.3 k | 486 | 142 | 3.4× | 17.3 k | 35.6× |
+| `sales_orgs` | 10 | 84 | 4490 | 4082 | 14.1 k | 166 | 112 | 1.5× | 8983 | 54.0× |
+| `sales_orgs/templated` | 390 | 84 | 41.0 k | 13.0 k | 276.6 k | 1612 | 264 | 6.1× | 269.1 k | 167.0× |
+| `streaming_service` | 6 | 318 (100) | 1686 | 1207 | 7113 | 206 | 133 | 1.5× | 5886 | 28.6× |
+| `tags_n_roles` | 2 | 36 | 5595 | 4831 | 5400 | 283 | 228 | 1.2× | 3765 | 13.3× |
+| `tax_preparer` | 66 | 45 | 11.7 k | 8638 | 42.1 k | 536 | 387 | 1.4× | 46.5 k | 86.9× |
+| `verified_access` | 17 | 540 (100) | 67.1 k | 40.7 k | 87.0 k | 952 | 527 | 1.8× | 16.8 k | 17.7× |
+| `cbm/tinytodo` | 4 | 9 | 1544 | 1395 | 7318 | 81 | 50 | 1.6× | 4182 | 51.9× |
+| `cbm/oopsla/tinytodo` | 4 | 10000 (100) | 1777 | 1160 | 10.4 k | 175 | 142 | 1.2× | 4536 | 26.0× |
+| `cbm/oopsla/gdrive` | 5 | 10000 (100) | 2724 | 2584 | 12.8 k | 258 | 198 | 1.3× | 4503 | 17.5× |
+| `cbm/oopsla/github` | 8 | 10000 (100) | 10.2 k | 9839 | 98.3 k | 469 | 361 | 1.3× | 9031 | 19.3× |
+| `cbm/generated/access_control` | 7 | 1024 (100) | 5078 | 2182 | 25.4 k | 252 | 70 | 3.6× | 7178 | 28.5× |
+| `cbm/generated/api_gateway` | 7 | 512 (100) | 8300 | 5620 | 21.7 k | 316 | 144 | 2.2× | 7439 | 23.5× |
+| `cbm/generated/cdn_edge` | 6 | 1024 (100) | 6936 | 4945 | 31.2 k | 152 | 96 | 1.6× | 6046 | 39.9× |
+| `cbm/generated/cicd` | 8 | 1536 (100) | 4344 | 4105 | 8830 | 169 | 99 | 1.7× | 6963 | 41.2× |
+| `cbm/generated/cloud_infra` | 7 | 1536 (100) | 3544 | 3308 | 13.9 k | 114 | 90 | 1.3× | 5464 | 48.1× |
+| `cbm/generated/data_platform` | 10 | 1536 (100) | 4142 | 2568 | 15.0 k | 213 | 111 | 1.9× | 7626 | 35.9× |
+| `cbm/generated/database_acl` | 10 | 2048 (100) | 4445 | 2970 | 17.1 k | 250 | 133 | 1.9× | 7641 | 30.5× |
+| `cbm/generated/decimal_simple` | 5 | 1024 (100) | 2616 | 2449 | 8277 | 127 | 96 | 1.3× | 4941 | 38.8× |
+| `cbm/generated/deeply_nested` | 8 | 1848 (100) | 15.4 k | 15.3 k | 18.3 k | 319 | 248 | 1.3× | 7454 | 23.4× |
+| `cbm/generated/duration_datetime` | 6 | 1024 (100) | 4098 | 2153 | 8740 | 186 | 96 | 1.9× | 5972 | 32.1× |
+| `cbm/generated/financial` | 9 | 1536 (100) | 1953 | 1730 | 14.9 k | 171 | 102 | 1.7× | 7437 | 43.5× |
+| `cbm/generated/gaming` | 8 | 1536 (100) | 2683 | 2440 | 8061 | 160 | 121 | 1.3× | 6292 | 39.4× |
+| `cbm/generated/healthcare` | 9 | 3036 (100) | 6501 | 3575 | 26.3 k | 230 | 76 | 3.0× | 7576 | 33.0× |
+| `cbm/generated/iot_platform` | 8 | 1536 (100) | 2152 | 1275 | 12.3 k | 145 | 67 | 2.2× | 6792 | 46.9× |
+| `cbm/generated/ip_complex` | 8 | 1024 (100) | 5481 | 2149 | 45.7 k | 182 | 97 | 1.9× | 7688 | 42.3× |
+| `cbm/generated/ip_simple` | 5 | 512 (100) | 2663 | 1601 | 33.8 k | 171 | 87 | 2.0× | 5831 | 34.0× |
+| `cbm/generated/k8s_policies` | 10 | 2688 (100) | 8028 | 5540 | 16.4 k | 188 | 125 | 1.5× | 7743 | 41.3× |
+| `cbm/generated/many_policies` | 50 | 256 (100) | 31.8 k | 4464 | 70.4 k | 2163 | 221 | 9.8× | 46.0 k | 21.2× |
+| `cbm/generated/nested_attrs` | 6 | 1024 (100) | 6201 | 5993 | 7296 | 274 | 190 | 1.4× | 5372 | 19.6× |
+| `cbm/generated/rbac_deep` | 8 | 1280 (100) | 3347 | 2110 | 9436 | 195 | 86 | 2.3× | 5975 | 30.6× |
+| `cbm/generated/trading` | 8 | 1936 (100) | 3099 | 2879 | 18.4 k | 238 | 166 | 1.4× | 7170 | 30.1× |
+| `cbm/generated/warehouse` | 10 | 1536 (100) | 2609 | 2380 | 15.1 k | 232 | 125 | 1.9× | 8278 | 35.8× |
 
 **Loading policies and requests**, µs (ms where marked), as in production: no
 schema at authorization time and no request validation, on either side. The
@@ -2114,61 +2147,61 @@ validator, and `cedarc --full` (`cedarc::compile`, called in process: converts, 
 
 | case | policies (cedar) | policies, protobuf (cedar) | artifact (VM) | request (cedar) | request with schema (cedar) | pack (VM) | offline: schema | offline: validate | offline: cedarc |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `scope_eq` | 25.0 | 2.47 | 0.28 | 0.12 | 0.44 | 0.21 | 57.3 | 3.80 | 0.1 ms |
-| `hierarchy_in` | 26.2 | 2.55 | 0.28 | 0.12 | 0.44 | 0.20 | 62.7 | 4.18 | 0.1 ms |
-| `abac_when` | 34.3 | 3.14 | 0.45 | 0.13 | 0.73 | 0.31 | 65.2 | 4.23 | 0.1 ms |
-| `acl_scan` | 112 | 41.6 | 2.45 | 0.12 | 0.44 | 0.20 | 56.9 | 41.3 | 0.3 ms |
-| `large_context` | 14.1 ms | 3956 | 257 | 0.12 | 11.9 | 4.73 | 127 | 4460 | 32.4 ms |
-| `large_hierarchy` | 2001 | 656 | 54.3 | 0.12 | 0.44 | 0.20 | 76.8 | 902 | 3.7 ms |
-| `bank_transfers` | 431 | 114 | 8.87 | 0.12 | 2.53 | 0.87 | 228 | 303 | 1.1 ms |
-| `clinical_records` | 285 | 70.7 | 5.52 | 0.12 | 1.53 | 0.52 | 193 | 171 | 1.0 ms |
-| `doc_sharing` | 4433 | 1586 | 109 | 0.12 | 0.48 | 0.26 | 164 | 7679 | 13.5 ms |
-| `guard_flag_false` | 250 | 74.4 | 5.37 | 0.12 | 1.51 | 0.51 | 99.1 | 100.0 | 0.5 ms |
-| `guard_flag_true` | 300 | 90.5 | 8.27 | 0.12 | 1.55 | 0.51 | 97.7 | 126 | 0.7 ms |
-| `guard_has_role` | 291 | 83.8 | 7.06 | 0.12 | 1.55 | 0.51 | 98.8 | 142 | 0.7 ms |
-| `guard_ip_range` | 345 | 98.9 | 6.82 | 0.12 | 1.54 | 0.50 | 99.8 | 154 | 0.7 ms |
-| `guard_middle` | 319 | 95.6 | 8.75 | 0.12 | 1.59 | 0.51 | 99.2 | 136 | 0.8 ms |
-| `guard_or_reads` | 286 | 79.1 | 6.50 | 0.12 | 1.53 | 0.50 | 99.7 | 109 | 0.6 ms |
-| `guard_scope_in` | 325 | 101 | 7.92 | 0.12 | 1.55 | 0.50 | 101 | 141 | 0.7 ms |
-| `guard_three` | 344 | 96.3 | 8.83 | 0.12 | 1.55 | 0.52 | 98.9 | 128 | 0.7 ms |
-| `hotel_chains` | 165 | 31.7 | 5.08 | 0.12 | 0.44 | 0.24 | 154 | 248 | 0.8 ms |
-| `hotel_chains/templated` | 6613 | 656 | 143 | 0.12 | 0.44 | 0.28 | 123 | 1242 | 2.4 ms |
-| `iot_fleet` | 438 | 127 | 12.0 | 0.12 | 1.75 | 0.55 | 248 | 666 | 1.8 ms |
-| `k8s_authz` | 599 | 171 | 15.9 | 0.12 | 0.49 | 0.27 | 214 | 2123 | 2.8 ms |
-| `ops` | 779 | 206 | 22.5 | 0.12 | 1.81 | 0.58 | 172 | 652 | 1.9 ms |
-| `saas_tenants` | 301 | 84.3 | 5.82 | 0.13 | 1.13 | 0.52 | 249 | 313 | 1.1 ms |
-| `sales_orgs` | 195 | 50.0 | 6.85 | 0.12 | 0.46 | 0.24 | 262 | 246 | 1.1 ms |
-| `sales_orgs/templated` | 5670 | 705 | 160 | 0.12 | 0.50 | 0.26 | 243 | 1035 | 3.2 ms |
-| `streaming_service` | 165 | 34.1 | 4.07 | 0.13 | 1.69 | 0.48 | 128 | 95.5 | 0.6 ms |
-| `tags_n_roles` | 261 | 43.4 | 7.31 | 0.11 | 0.44 | 0.24 | 131 | 160 | 0.9 ms |
-| `tax_preparer` | 766 | 141 | 25.9 | 0.12 | 1.76 | 0.60 | 115 | 73.4 | 0.6 ms |
-| `verified_access` | 419 | 121 | 10.3 | 0.12 | 5.91 | 1.98 | 166 | 180 | 1.0 ms |
-| `cbm/tinytodo` | 79.2 | 13.5 | 1.06 | 0.12 | 0.44 | 0.23 | 157 | 87.6 | 0.4 ms |
-| `cbm/oopsla/tinytodo` | 79.0 | 13.3 | 1.05 | 0.12 | 0.44 | 0.26 | 157 | 82.7 | 0.4 ms |
-| `cbm/oopsla/gdrive` | 83.9 | 15.4 | 1.43 | 0.13 | 0.44 | 0.26 | 127 | 51.9 | 0.4 ms |
-| `cbm/oopsla/github` | 101 | 25.4 | 4.19 | 0.12 | 0.44 | 0.26 | 147 | 96.3 | 0.5 ms |
-| `cbm/generated/access_control` | 105 | 22.7 | 1.51 | 0.12 | 1.39 | 0.38 | 100 | 44.5 | 0.4 ms |
-| `cbm/generated/api_gateway` | 108 | 25.0 | 1.48 | 0.13 | 2.83 | 0.81 | 108 | 38.1 | 0.4 ms |
-| `cbm/generated/cdn_edge` | 101 | 22.0 | 1.18 | 0.12 | 1.51 | 0.44 | 115 | 41.1 | 0.4 ms |
-| `cbm/generated/cicd` | 133 | 31.8 | 1.82 | 0.12 | 1.29 | 0.39 | 132 | 63.8 | 0.5 ms |
-| `cbm/generated/cloud_infra` | 124 | 28.9 | 1.37 | 0.12 | 1.38 | 0.43 | 149 | 56.7 | 0.4 ms |
-| `cbm/generated/data_platform` | 149 | 37.3 | 2.20 | 0.12 | 1.51 | 0.47 | 161 | 72.4 | 0.5 ms |
-| `cbm/generated/database_acl` | 143 | 35.8 | 2.40 | 0.12 | 1.31 | 0.44 | 150 | 89.3 | 0.6 ms |
-| `cbm/generated/decimal_simple` | 85.7 | 17.3 | 1.00 | 0.12 | 1.17 | 0.34 | 88.7 | 33.1 | 0.3 ms |
-| `cbm/generated/deeply_nested` | 148 | 34.5 | 2.36 | 0.12 | 1.92 | 0.59 | 160 | 60.4 | 0.5 ms |
-| `cbm/generated/duration_datetime` | 94.8 | 20.1 | 1.36 | 0.12 | 1.38 | 0.38 | 92.5 | 39.8 | 0.4 ms |
-| `cbm/generated/financial` | 133 | 33.3 | 1.72 | 0.12 | 1.50 | 0.44 | 128 | 64.7 | 0.5 ms |
-| `cbm/generated/gaming` | 126 | 30.6 | 2.01 | 0.12 | 1.09 | 0.38 | 130 | 61.1 | 0.5 ms |
-| `cbm/generated/healthcare` | 132 | 31.7 | 2.01 | 0.12 | 1.25 | 0.41 | 152 | 65.6 | 0.5 ms |
-| `cbm/generated/iot_platform` | 123 | 29.3 | 1.53 | 0.12 | 1.51 | 0.46 | 140 | 60.3 | 0.5 ms |
-| `cbm/generated/ip_complex` | 143 | 34.2 | 1.65 | 0.12 | 1.28 | 0.39 | 111 | 56.4 | 0.4 ms |
-| `cbm/generated/ip_simple` | 90.0 | 19.1 | 0.91 | 0.12 | 0.90 | 0.30 | 77.1 | 29.9 | 0.3 ms |
-| `cbm/generated/k8s_policies` | 159 | 41.4 | 2.18 | 0.12 | 1.67 | 0.48 | 151 | 77.7 | 0.5 ms |
-| `cbm/generated/many_policies` | 466 | 159 | 9.99 | 0.12 | 0.43 | 0.23 | 76.0 | 203 | 0.9 ms |
-| `cbm/generated/nested_attrs` | 107 | 23.1 | 2.09 | 0.12 | 1.86 | 0.63 | 149 | 44.4 | 0.4 ms |
-| `cbm/generated/rbac_deep` | 100 | 24.6 | 1.80 | 0.12 | 0.66 | 0.31 | 119 | 56.4 | 0.4 ms |
-| `cbm/generated/trading` | 136 | 32.8 | 1.82 | 0.12 | 2.08 | 0.58 | 130 | 56.2 | 0.4 ms |
-| `cbm/generated/warehouse` | 153 | 38.3 | 2.96 | 0.12 | 1.38 | 0.40 | 138 | 78.4 | 0.6 ms |
+| `scope_eq` | 24.8 | 2.55 | 0.28 | 0.13 | 0.44 | 0.21 | 57.5 | 3.73 | 0.1 ms |
+| `hierarchy_in` | 26.1 | 2.55 | 0.28 | 0.13 | 0.44 | 0.21 | 63.3 | 4.04 | 0.1 ms |
+| `abac_when` | 34.8 | 3.13 | 0.46 | 0.13 | 0.77 | 0.32 | 65.6 | 4.10 | 0.1 ms |
+| `acl_scan` | 111 | 41.3 | 2.52 | 0.12 | 0.44 | 0.20 | 57.4 | 40.2 | 0.3 ms |
+| `large_context` | 14.4 ms | 3993 | 254 | 0.12 | 11.9 | 4.77 | 129 | 4491 | 33.0 ms |
+| `large_hierarchy` | 2017 | 654 | 54.4 | 0.13 | 0.44 | 0.21 | 77.4 | 874 | 3.6 ms |
+| `bank_transfers` | 425 | 114 | 9.01 | 0.12 | 2.47 | 0.87 | 229 | 304 | 1.2 ms |
+| `clinical_records` | 285 | 71.2 | 5.48 | 0.12 | 1.53 | 0.51 | 195 | 170 | 1.0 ms |
+| `doc_sharing` | 4512 | 1578 | 110 | 0.12 | 0.49 | 0.26 | 164 | 7738 | 13.3 ms |
+| `guard_flag_false` | 254 | 74.8 | 5.27 | 0.12 | 1.52 | 0.50 | 100 | 98.8 | 0.7 ms |
+| `guard_flag_true` | 300 | 89.7 | 8.17 | 0.12 | 1.59 | 0.50 | 101 | 125 | 0.7 ms |
+| `guard_has_role` | 293 | 83.9 | 7.12 | 0.12 | 1.56 | 0.49 | 101 | 140 | 0.7 ms |
+| `guard_ip_range` | 337 | 98.1 | 6.80 | 0.12 | 1.53 | 0.49 | 101 | 151 | 0.7 ms |
+| `guard_middle` | 320 | 94.1 | 8.63 | 0.12 | 1.51 | 0.49 | 100 | 137 | 0.8 ms |
+| `guard_or_reads` | 288 | 79.1 | 6.63 | 0.12 | 1.53 | 0.49 | 101 | 108 | 0.6 ms |
+| `guard_scope_in` | 323 | 99.8 | 7.88 | 0.12 | 1.59 | 0.49 | 101 | 137 | 0.7 ms |
+| `guard_three` | 348 | 96.1 | 8.84 | 0.12 | 1.58 | 0.50 | 101 | 129 | 0.8 ms |
+| `hotel_chains` | 163 | 32.2 | 4.88 | 0.12 | 0.44 | 0.25 | 154 | 258 | 0.8 ms |
+| `hotel_chains/templated` | 6564 | 654 | 145 | 0.12 | 0.44 | 0.28 | 123 | 1243 | 2.4 ms |
+| `iot_fleet` | 439 | 128 | 12.3 | 0.12 | 1.71 | 0.51 | 249 | 671 | 1.8 ms |
+| `k8s_authz` | 600 | 169 | 15.9 | 0.13 | 0.49 | 0.27 | 218 | 2089 | 2.9 ms |
+| `ops` | 780 | 206 | 22.0 | 0.12 | 1.76 | 0.59 | 176 | 658 | 1.9 ms |
+| `saas_tenants` | 303 | 85.6 | 5.91 | 0.12 | 1.19 | 0.47 | 251 | 314 | 1.1 ms |
+| `sales_orgs` | 196 | 50.2 | 6.92 | 0.13 | 0.45 | 0.24 | 264 | 251 | 1.1 ms |
+| `sales_orgs/templated` | 5718 | 697 | 153 | 0.12 | 0.45 | 0.25 | 245 | 1038 | 3.2 ms |
+| `streaming_service` | 165 | 34.5 | 4.06 | 0.12 | 1.85 | 0.47 | 131 | 95.5 | 0.6 ms |
+| `tags_n_roles` | 263 | 43.7 | 6.93 | 0.12 | 0.44 | 0.25 | 131 | 155 | 0.9 ms |
+| `tax_preparer` | 767 | 140 | 27.9 | 0.13 | 1.78 | 0.61 | 115 | 72.4 | 0.6 ms |
+| `verified_access` | 420 | 121 | 10.4 | 0.14 | 5.84 | 1.95 | 168 | 177 | 1.0 ms |
+| `cbm/tinytodo` | 80.3 | 13.6 | 1.04 | 0.12 | 0.44 | 0.23 | 159 | 85.3 | 0.4 ms |
+| `cbm/oopsla/tinytodo` | 78.3 | 13.2 | 1.04 | 0.12 | 0.44 | 0.26 | 156 | 84.2 | 0.4 ms |
+| `cbm/oopsla/gdrive` | 84.9 | 15.1 | 1.46 | 0.12 | 0.43 | 0.26 | 128 | 50.9 | 0.4 ms |
+| `cbm/oopsla/github` | 99.4 | 25.1 | 4.12 | 0.13 | 0.46 | 0.26 | 146 | 96.3 | 0.5 ms |
+| `cbm/generated/access_control` | 104 | 23.8 | 1.50 | 0.12 | 1.37 | 0.37 | 99.4 | 44.5 | 0.4 ms |
+| `cbm/generated/api_gateway` | 108 | 25.1 | 1.49 | 0.12 | 2.89 | 0.84 | 107 | 37.9 | 0.4 ms |
+| `cbm/generated/cdn_edge` | 100 | 21.6 | 1.14 | 0.12 | 1.55 | 0.42 | 116 | 41.0 | 0.4 ms |
+| `cbm/generated/cicd` | 134 | 32.5 | 1.79 | 0.12 | 1.37 | 0.39 | 134 | 64.0 | 0.5 ms |
+| `cbm/generated/cloud_infra` | 123 | 28.7 | 1.37 | 0.13 | 1.36 | 0.42 | 149 | 57.4 | 0.4 ms |
+| `cbm/generated/data_platform` | 149 | 37.5 | 2.17 | 0.12 | 1.50 | 0.46 | 163 | 72.0 | 0.5 ms |
+| `cbm/generated/database_acl` | 144 | 36.0 | 2.38 | 0.12 | 1.41 | 0.43 | 152 | 88.5 | 0.5 ms |
+| `cbm/generated/decimal_simple` | 85.6 | 17.5 | 0.97 | 0.12 | 1.19 | 0.34 | 89.4 | 33.4 | 0.3 ms |
+| `cbm/generated/deeply_nested` | 141 | 34.7 | 2.41 | 0.12 | 2.03 | 0.57 | 163 | 59.7 | 0.5 ms |
+| `cbm/generated/duration_datetime` | 96.2 | 20.0 | 1.33 | 0.12 | 1.42 | 0.38 | 96.0 | 40.3 | 0.4 ms |
+| `cbm/generated/financial` | 134 | 33.7 | 1.69 | 0.12 | 1.53 | 0.44 | 130 | 65.2 | 0.5 ms |
+| `cbm/generated/gaming` | 124 | 30.8 | 2.02 | 0.12 | 1.16 | 0.36 | 133 | 60.2 | 0.5 ms |
+| `cbm/generated/healthcare` | 129 | 31.3 | 1.93 | 0.12 | 1.29 | 0.40 | 153 | 66.1 | 0.5 ms |
+| `cbm/generated/iot_platform` | 122 | 30.1 | 1.53 | 0.12 | 1.52 | 0.45 | 141 | 59.4 | 0.5 ms |
+| `cbm/generated/ip_complex` | 136 | 34.4 | 1.64 | 0.12 | 1.23 | 0.39 | 110 | 56.0 | 0.5 ms |
+| `cbm/generated/ip_simple` | 90.3 | 18.4 | 0.90 | 0.12 | 0.98 | 0.30 | 78.1 | 29.5 | 0.3 ms |
+| `cbm/generated/k8s_policies` | 158 | 41.3 | 2.19 | 0.13 | 1.68 | 0.51 | 154 | 76.9 | 0.5 ms |
+| `cbm/generated/many_policies` | 464 | 159 | 10.0 | 0.12 | 0.43 | 0.24 | 77.2 | 200 | 0.9 ms |
+| `cbm/generated/nested_attrs` | 106 | 23.3 | 2.05 | 0.13 | 1.96 | 0.62 | 151 | 44.3 | 0.4 ms |
+| `cbm/generated/rbac_deep` | 100 | 25.4 | 1.80 | 0.12 | 0.67 | 0.30 | 122 | 55.7 | 0.4 ms |
+| `cbm/generated/trading` | 135 | 33.1 | 1.86 | 0.12 | 2.03 | 0.57 | 131 | 55.3 | 0.4 ms |
+| `cbm/generated/warehouse` | 155 | 38.2 | 2.81 | 0.12 | 1.47 | 0.40 | 141 | 77.5 | 0.5 ms |
 
 **Loading entities**, µs (ms where marked). The same entities
 in two encodings, both written by cedar-policy from the case's entities (so
@@ -2190,61 +2223,61 @@ cedar-policy with the policies from protobuf too, against the VM from protobuf.
 
 | case | entities | JSON bytes | protobuf bytes | JSON: cedar | JSON with schema: cedar | JSON: VM via cedar | JSON: VM | protobuf: cedar | protobuf: cedar unchecked | protobuf: VM | cold, JSON: cedar | cold, JSON: VM | cedar / VM | cold, protobuf: cedar | cold, protobuf: VM | cedar / VM | cold, all protobuf: cedar | cedar / VM |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `scope_eq` | 1 | 109 | 20 | 1.78 | 1.88 | 2.49 | 0.75 | 1.15 | 0.52 | 0.54 | 28.0 | 1.30 | 21.5× | 27.3 | 1.08 | 25.2× | 4.82 | 4.4× |
-| `hierarchy_in` | 7 | 1052 | 207 | 16.0 | 20.9 | 20.1 | 3.18 | 11.2 | 5.03 | 2.23 | 43.5 | 3.74 | 11.6× | 38.7 | 2.78 | 13.9× | 15.1 | 5.4× |
-| `abac_when` | 2 | 236 | 52 | 4.67 | 5.47 | 6.13 | 1.20 | 2.41 | 1.28 | 0.90 | 40.5 | 2.07 | 19.6× | 38.2 | 1.77 | 21.7× | 7.04 | 4.0× |
-| `acl_scan` | 1 | 109 | 20 | 1.75 | 1.89 | 2.45 | 0.75 | 1.13 | 0.51 | 0.54 | 121 | 3.48 | 34.8× | 120 | 3.27 | 36.9× | 50.2 | 15.4× |
-| `large_context` | 1 | 109 | 20 | 1.73 | 1.89 | 2.43 | 0.74 | 1.14 | 0.52 | 0.53 | 15.3 ms | 323 | 47.4× | 15.3 ms | 322 | 47.5× | 5147 | 16.0× |
-| `large_hierarchy` | 6223 | 3833426 | 955823 | 98.5 ms | 116.5 ms | 118.6 ms | 9668 | 69.9 ms | 26.7 ms | 7454 | 100.7 ms | 9738 | 10.3× | 72.1 ms | 7524 | 9.6× | 70.8 ms | 9.4× |
-| `bank_transfers` | 52 | 21379 | 8102 | 798 | 868 | 937 | 68.8 | 274 | 194 | 48.7 | 1245 | 79.0 | 15.8× | 722 | 58.8 | 12.3× | 405 | 6.9× |
-| `clinical_records` | 49 | 23234 | 8771 | 899 | 940 | 1035 | 77.0 | 276 | 201 | 49.0 | 1195 | 83.4 | 14.3× | 572 | 55.4 | 10.3× | 358 | 6.4× |
-| `doc_sharing` | 101 | 37002 | 13184 | 1192 | 1327 | 1402 | 108 | 488 | 307 | 80.2 | 5901 | 218 | 27.0× | 5197 | 191 | 27.3× | 2350 | 12.3× |
-| `guard_flag_false` | 19 | 4783 | 1366 | 195 | 200 | 224 | 17.2 | 56.0 | 37.1 | 11.4 | 463 | 23.6 | 19.6× | 324 | 17.8 | 18.2× | 148 | 8.3× |
-| `guard_flag_true` | 19 | 4783 | 1366 | 198 | 204 | 227 | 17.2 | 56.1 | 37.2 | 11.4 | 519 | 27.1 | 19.1× | 377 | 21.3 | 17.7× | 167 | 7.9× |
-| `guard_has_role` | 19 | 4783 | 1366 | 198 | 205 | 226 | 17.2 | 55.9 | 37.0 | 11.3 | 509 | 25.8 | 19.7× | 368 | 20.0 | 18.4× | 161 | 8.0× |
-| `guard_ip_range` | 19 | 4783 | 1366 | 200 | 202 | 228 | 17.1 | 56.2 | 37.4 | 11.3 | 569 | 25.1 | 22.7× | 425 | 19.3 | 22.0× | 179 | 9.3× |
-| `guard_middle` | 19 | 4783 | 1366 | 198 | 204 | 226 | 16.9 | 56.4 | 37.4 | 11.3 | 534 | 26.7 | 20.0× | 393 | 21.1 | 18.6× | 170 | 8.1× |
-| `guard_or_reads` | 19 | 4783 | 1366 | 197 | 201 | 225 | 17.1 | 56.7 | 37.2 | 11.4 | 510 | 26.1 | 19.5× | 369 | 20.4 | 18.1× | 162 | 8.0× |
-| `guard_scope_in` | 19 | 4783 | 1366 | 202 | 204 | 230 | 17.1 | 56.4 | 37.0 | 11.3 | 542 | 26.3 | 20.6× | 397 | 20.5 | 19.4× | 172 | 8.4× |
-| `guard_three` | 19 | 4783 | 1366 | 196 | 203 | 224 | 17.2 | 57.1 | 37.8 | 11.6 | 561 | 27.4 | 20.5× | 422 | 21.8 | 19.4× | 175 | 8.0× |
-| `hotel_chains` | 22 | 4163 | 1255 | 112 | 147 | 129 | 12.1 | 49.2 | 26.4 | 8.33 | 288 | 17.7 | 16.2× | 225 | 13.9 | 16.2× | 92.1 | 6.6× |
-| `hotel_chains/templated` | 22 | 3091 | 737 | 48.3 | 61.8 | 57.9 | 8.50 | 37.8 | 15.7 | 5.36 | 6942 | 153 | 45.2× | 6932 | 150 | 46.1× | 974 | 6.5× |
-| `iot_fleet` | 53 | 17365 | 6888 | 655 | 759 | 778 | 56.1 | 238 | 165 | 44.1 | 1108 | 69.0 | 16.1× | 692 | 56.9 | 12.1× | 381 | 6.7× |
-| `k8s_authz` | 62 | 13790 | 6240 | 421 | 507 | 504 | 38.1 | 200 | 116 | 32.1 | 1039 | 54.8 | 19.0× | 818 | 48.8 | 16.7× | 389 | 8.0× |
-| `ops` | 15 | 7732 | 2822 | 364 | 452 | 429 | 29.3 | 118 | 97.8 | 21.6 | 1197 | 54.3 | 22.1× | 952 | 46.6 | 20.4× | 378 | 8.1× |
-| `saas_tenants` | 67 | 28798 | 10495 | 1080 | 1107 | 1239 | 96.1 | 340 | 226 | 60.5 | 1398 | 103 | 13.6× | 658 | 67.4 | 9.8× | 441 | 6.6× |
-| `sales_orgs` | 24 | 5670 | 1926 | 116 | 127 | 135 | 15.5 | 62.4 | 29.0 | 10.1 | 320 | 22.7 | 14.1× | 267 | 17.3 | 15.4× | 122 | 7.0× |
-| `sales_orgs/templated` | 24 | 5513 | 1877 | 105 | 114 | 124 | 14.3 | 61.6 | 27.9 | 9.54 | 6046 | 176 | 34.4× | 6003 | 171 | 35.1× | 1038 | 6.1× |
-| `streaming_service` | 12 | 2289 | 863 | 64.1 | 79.6 | 78.5 | 7.42 | 27.7 | 18.7 | 5.96 | 235 | 12.2 | 19.3× | 199 | 10.7 | 18.6× | 67.8 | 6.3× |
-| `tags_n_roles` | 10 | 2505 | 883 | 77.6 | 127 | 93.3 | 7.64 | 32.7 | 21.6 | 6.53 | 342 | 15.5 | 22.1× | 297 | 14.4 | 20.7× | 80.1 | 5.6× |
-| `tax_preparer` | 6 | 1520 | 692 | 52.6 | 66.2 | 63.5 | 5.93 | 16.7 | 12.2 | 4.61 | 863 | 32.9 | 26.2× | 827 | 31.6 | 26.2× | 202 | 6.4× |
-| `verified_access` | 13 | 1684 | 487 | 39.2 | 47.1 | 47.9 | 5.00 | 21.4 | 11.8 | 3.83 | 476 | 18.2 | 26.1× | 458 | 17.0 | 26.9× | 160 | 9.4× |
-| `cbm/tinytodo` | 9 | 1014 | 229 | 15.4 | 16.9 | 18.8 | 3.02 | 11.1 | 4.69 | 1.96 | 98.9 | 4.40 | 22.5× | 94.7 | 3.35 | 28.3× | 29.0 | 8.7× |
-| `cbm/oopsla/tinytodo` | 160 | 232203 | 112707 | 9906 | 17.7 ms | 12.4 ms | 874 | 3360 | 2768 | 851 | 9990 | 876 | 11.4× | 3444 | 853 | 4.0× | 3378 | 4.0× |
-| `cbm/oopsla/gdrive` | 305 | 337685 | 99765 | 6987 | 8678 | 8346 | 933 | 4265 | 1920 | 733 | 7076 | 935 | 7.6× | 4353 | 735 | 5.9× | 4284 | 5.8× |
-| `cbm/oopsla/github` | 605 | 351767 | 135211 | 7404 | 8058 | 8690 | 979 | 3895 | 1815 | 725 | 7513 | 984 | 7.6× | 4005 | 730 | 5.5× | 3930 | 5.4× |
-| `cbm/generated/access_control` | 47 | 13924 | 5415 | 474 | 549 | 554 | 44.7 | 169 | 124 | 28.9 | 586 | 46.9 | 12.5× | 282 | 31.0 | 9.1× | 199 | 6.4× |
-| `cbm/generated/api_gateway` | 46 | 13610 | 5790 | 490 | 582 | 573 | 39.9 | 168 | 122 | 29.0 | 606 | 42.5 | 14.3× | 283 | 31.6 | 9.0× | 200 | 6.3× |
-| `cbm/generated/cdn_edge` | 62 | 27060 | 9319 | 1109 | 1275 | 1265 | 88.3 | 332 | 260 | 49.4 | 1216 | 90.1 | 13.5× | 439 | 51.2 | 8.6× | 360 | 7.0× |
-| `cbm/generated/cicd` | 63 | 30462 | 11422 | 1346 | 1783 | 1533 | 92.4 | 375 | 296 | 59.1 | 1486 | 94.8 | 15.7× | 515 | 61.5 | 8.4× | 414 | 6.7× |
-| `cbm/generated/cloud_infra` | 108 | 39546 | 13809 | 1188 | 1550 | 1392 | 122 | 493 | 329 | 79.5 | 1317 | 124 | 10.6× | 622 | 81.4 | 7.6× | 527 | 6.5× |
-| `cbm/generated/data_platform` | 63 | 35113 | 14598 | 1607 | 2409 | 1873 | 109 | 458 | 382 | 81.1 | 1764 | 112 | 15.7× | 615 | 83.9 | 7.3× | 503 | 6.0× |
-| `cbm/generated/database_acl` | 64 | 29091 | 11379 | 1142 | 1329 | 1327 | 93.5 | 366 | 287 | 62.5 | 1293 | 96.6 | 13.4× | 517 | 65.6 | 7.9× | 409 | 6.2× |
-| `cbm/generated/decimal_simple` | 47 | 9234 | 3133 | 234 | 273 | 276 | 26.6 | 106 | 62.8 | 16.9 | 325 | 28.1 | 11.6× | 197 | 18.3 | 10.8× | 129 | 7.0× |
-| `cbm/generated/deeply_nested` | 60 | 55977 | 19831 | 3386 | 6424 | 3817 | 161 | 654 | 583 | 114 | 3542 | 164 | 21.5× | 810 | 117 | 6.9× | 696 | 5.9× |
-| `cbm/generated/duration_datetime` | 47 | 14277 | 4906 | 451 | 510 | 517 | 43.4 | 171 | 126 | 23.4 | 551 | 45.4 | 12.2× | 272 | 25.3 | 10.8× | 197 | 7.8× |
-| `cbm/generated/financial` | 63 | 23824 | 8746 | 757 | 876 | 886 | 71.7 | 288 | 196 | 46.6 | 898 | 74.0 | 12.1× | 429 | 48.9 | 8.8× | 329 | 6.7× |
-| `cbm/generated/gaming` | 63 | 24039 | 9528 | 960 | 1125 | 1103 | 70.7 | 305 | 227 | 48.3 | 1092 | 73.2 | 14.9× | 438 | 50.8 | 8.6× | 343 | 6.7× |
-| `cbm/generated/healthcare` | 83 | 49391 | 21136 | 2159 | 3341 | 2497 | 148 | 616 | 490 | 112 | 2298 | 150 | 15.3× | 755 | 115 | 6.6× | 655 | 5.7× |
-| `cbm/generated/iot_platform` | 63 | 28661 | 12165 | 1180 | 1515 | 1367 | 90.1 | 353 | 272 | 62.9 | 1310 | 92.2 | 14.2× | 483 | 65.0 | 7.4× | 389 | 6.0× |
-| `cbm/generated/ip_complex` | 62 | 20573 | 7122 | 765 | 919 | 875 | 63.8 | 242 | 164 | 40.2 | 916 | 66.0 | 13.9× | 393 | 42.4 | 9.3× | 284 | 6.7× |
-| `cbm/generated/ip_simple` | 46 | 8415 | 2446 | 208 | 248 | 243 | 24.6 | 97.7 | 55.3 | 14.8 | 304 | 26.0 | 11.7× | 194 | 16.1 | 12.0× | 123 | 7.6× |
-| `cbm/generated/k8s_policies` | 80 | 45164 | 16828 | 2039 | 2548 | 2335 | 142 | 567 | 449 | 93.6 | 2206 | 145 | 15.2× | 735 | 96.4 | 7.6× | 617 | 6.4× |
-| `cbm/generated/many_policies` | 46 | 7014 | 2083 | 154 | 191 | 183 | 18.6 | 87.2 | 43.5 | 13.0 | 665 | 31.0 | 21.5× | 599 | 25.4 | 23.6× | 291 | 11.5× |
-| `cbm/generated/nested_attrs` | 62 | 30966 | 12412 | 1480 | 2253 | 1699 | 94.2 | 393 | 314 | 67.8 | 1592 | 97.2 | 16.4× | 505 | 70.8 | 7.1× | 421 | 5.9× |
-| `cbm/generated/rbac_deep` | 64 | 15738 | 5249 | 471 | 578 | 552 | 45.2 | 200 | 118 | 32.8 | 577 | 47.5 | 12.1× | 306 | 35.1 | 8.7× | 230 | 6.6× |
-| `cbm/generated/trading` | 80 | 37432 | 13995 | 1275 | 1466 | 1485 | 120 | 439 | 337 | 72.8 | 1418 | 122 | 11.6× | 582 | 75.5 | 7.7× | 479 | 6.3× |
-| `cbm/generated/warehouse` | 63 | 35910 | 13543 | 1411 | 1656 | 1631 | 114 | 426 | 346 | 70.3 | 1572 | 118 | 13.3× | 587 | 73.9 | 7.9× | 473 | 6.4× |
+| `scope_eq` | 1 | 109 | 20 | 1.86 | 1.88 | 2.56 | 0.74 | 1.13 | 0.51 | 0.54 | 27.9 | 1.28 | 21.8× | 27.2 | 1.08 | 25.3× | 4.93 | 4.6× |
+| `hierarchy_in` | 7 | 1052 | 207 | 16.5 | 21.2 | 20.7 | 3.21 | 11.2 | 4.94 | 2.20 | 44.0 | 3.77 | 11.7× | 38.6 | 2.76 | 14.0× | 15.1 | 5.5× |
+| `abac_when` | 2 | 236 | 52 | 4.60 | 5.48 | 6.05 | 1.22 | 2.39 | 1.27 | 0.89 | 40.9 | 2.09 | 19.6× | 38.7 | 1.76 | 22.0× | 7.06 | 4.0× |
+| `acl_scan` | 1 | 109 | 20 | 1.76 | 1.90 | 2.46 | 0.74 | 1.14 | 0.51 | 0.54 | 120 | 3.53 | 34.0× | 120 | 3.33 | 36.0× | 50.4 | 15.1× |
+| `large_context` | 1 | 109 | 20 | 1.77 | 1.90 | 2.47 | 0.73 | 1.15 | 0.53 | 0.52 | 15.6 ms | 320 | 48.8× | 15.6 ms | 320 | 48.8× | 5189 | 16.2× |
+| `large_hierarchy` | 6223 | 3833426 | 955823 | 99.5 ms | 116.7 ms | 119.5 ms | 9726 | 70.0 ms | 26.6 ms | 7404 | 101.7 ms | 9795 | 10.4× | 72.2 ms | 7474 | 9.7× | 70.8 ms | 9.5× |
+| `bank_transfers` | 52 | 21379 | 8102 | 797 | 869 | 938 | 67.2 | 274 | 194 | 48.4 | 1238 | 77.5 | 16.0× | 715 | 58.6 | 12.2× | 404 | 6.9× |
+| `clinical_records` | 49 | 23234 | 8771 | 896 | 936 | 1034 | 76.7 | 273 | 200 | 48.5 | 1192 | 83.0 | 14.4× | 569 | 54.9 | 10.4× | 356 | 6.5× |
+| `doc_sharing` | 101 | 37002 | 13184 | 1195 | 1315 | 1408 | 106 | 486 | 303 | 79.2 | 5984 | 219 | 27.4× | 5275 | 191 | 27.6× | 2341 | 12.2× |
+| `guard_flag_false` | 19 | 4783 | 1366 | 198 | 203 | 226 | 16.9 | 55.1 | 36.7 | 11.1 | 469 | 23.3 | 20.2× | 326 | 17.4 | 18.7× | 147 | 8.4× |
+| `guard_flag_true` | 19 | 4783 | 1366 | 199 | 203 | 227 | 17.0 | 55.9 | 36.9 | 11.1 | 519 | 26.7 | 19.4× | 376 | 20.9 | 18.0× | 166 | 8.0× |
+| `guard_has_role` | 19 | 4783 | 1366 | 197 | 201 | 226 | 16.9 | 55.2 | 36.4 | 11.0 | 510 | 25.6 | 19.9× | 368 | 19.7 | 18.7× | 159 | 8.1× |
+| `guard_ip_range` | 19 | 4783 | 1366 | 199 | 203 | 228 | 16.9 | 55.4 | 36.6 | 11.0 | 559 | 24.8 | 22.5× | 416 | 18.9 | 22.0× | 177 | 9.4× |
+| `guard_middle` | 19 | 4783 | 1366 | 200 | 201 | 229 | 17.2 | 55.5 | 36.7 | 11.0 | 538 | 26.9 | 20.0× | 393 | 20.7 | 19.0× | 167 | 8.1× |
+| `guard_or_reads` | 19 | 4783 | 1366 | 199 | 204 | 228 | 16.9 | 55.4 | 36.5 | 11.0 | 513 | 26.0 | 19.7× | 369 | 20.1 | 18.4× | 160 | 8.0× |
+| `guard_scope_in` | 19 | 4783 | 1366 | 202 | 204 | 230 | 17.0 | 54.5 | 35.7 | 11.0 | 540 | 26.1 | 20.7× | 393 | 20.1 | 19.5× | 170 | 8.4× |
+| `guard_three` | 19 | 4783 | 1366 | 199 | 204 | 227 | 17.1 | 56.1 | 37.0 | 11.2 | 567 | 27.3 | 20.8× | 425 | 21.4 | 19.8× | 173 | 8.1× |
+| `hotel_chains` | 22 | 4163 | 1255 | 115 | 150 | 133 | 12.1 | 49.3 | 26.1 | 8.25 | 289 | 17.5 | 16.5× | 223 | 13.6 | 16.4× | 92.8 | 6.8× |
+| `hotel_chains/templated` | 22 | 3091 | 737 | 48.7 | 62.6 | 58.1 | 8.58 | 37.4 | 15.2 | 5.26 | 6898 | 156 | 44.4× | 6887 | 152 | 45.3× | 978 | 6.4× |
+| `iot_fleet` | 53 | 17365 | 6888 | 654 | 754 | 783 | 55.1 | 237 | 165 | 43.3 | 1108 | 68.2 | 16.2× | 691 | 56.4 | 12.3× | 380 | 6.7× |
+| `k8s_authz` | 62 | 13790 | 6240 | 423 | 513 | 506 | 38.8 | 199 | 115 | 31.9 | 1042 | 55.6 | 18.8× | 819 | 48.6 | 16.8× | 387 | 8.0× |
+| `ops` | 15 | 7732 | 2822 | 366 | 453 | 432 | 28.9 | 118 | 96.4 | 21.1 | 1200 | 53.4 | 22.5× | 952 | 45.6 | 20.9× | 378 | 8.3× |
+| `saas_tenants` | 67 | 28798 | 10495 | 1080 | 1109 | 1238 | 94.2 | 339 | 224 | 59.9 | 1400 | 101 | 13.9× | 659 | 66.8 | 9.9× | 442 | 6.6× |
+| `sales_orgs` | 24 | 5670 | 1926 | 117 | 128 | 137 | 15.2 | 61.3 | 28.4 | 10.0 | 322 | 22.5 | 14.3× | 266 | 17.4 | 15.3× | 121 | 6.9× |
+| `sales_orgs/templated` | 24 | 5513 | 1877 | 106 | 114 | 124 | 14.2 | 60.1 | 27.1 | 9.35 | 6093 | 169 | 36.0× | 6047 | 164 | 36.8× | 1026 | 6.2× |
+| `streaming_service` | 12 | 2289 | 863 | 64.0 | 80.6 | 78.5 | 7.14 | 26.8 | 18.3 | 5.84 | 235 | 11.9 | 19.8× | 198 | 10.6 | 18.7× | 67.4 | 6.4× |
+| `tags_n_roles` | 10 | 2505 | 883 | 79.8 | 128 | 95.6 | 7.36 | 32.2 | 20.9 | 6.60 | 346 | 14.8 | 23.4× | 299 | 14.1 | 21.3× | 79.8 | 5.7× |
+| `tax_preparer` | 6 | 1520 | 692 | 53.7 | 66.6 | 64.8 | 5.84 | 16.8 | 12.2 | 4.56 | 867 | 34.9 | 24.9× | 830 | 33.6 | 24.7× | 203 | 6.1× |
+| `verified_access` | 13 | 1684 | 487 | 39.6 | 46.7 | 48.4 | 5.21 | 21.4 | 11.8 | 3.77 | 477 | 18.5 | 25.7× | 458 | 17.1 | 26.8× | 159 | 9.3× |
+| `cbm/tinytodo` | 9 | 1014 | 229 | 15.8 | 17.4 | 19.2 | 3.01 | 11.3 | 4.71 | 1.93 | 100 | 4.36 | 23.0× | 95.8 | 3.29 | 29.1× | 29.2 | 8.9× |
+| `cbm/oopsla/tinytodo` | 160 | 232203 | 112707 | 10.1 ms | 17.7 ms | 12.6 ms | 869 | 3349 | 2725 | 858 | 10.2 ms | 870 | 11.7× | 3432 | 859 | 4.0× | 3367 | 3.9× |
+| `cbm/oopsla/gdrive` | 305 | 337685 | 99765 | 7062 | 8867 | 8435 | 911 | 4268 | 1894 | 715 | 7152 | 913 | 7.8× | 4357 | 717 | 6.1× | 4288 | 6.0× |
+| `cbm/oopsla/github` | 605 | 351767 | 135211 | 7356 | 8122 | 8635 | 972 | 3871 | 1798 | 700 | 7464 | 977 | 7.6× | 3979 | 705 | 5.6× | 3905 | 5.5× |
+| `cbm/generated/access_control` | 47 | 13924 | 5415 | 470 | 541 | 551 | 44.3 | 168 | 123 | 27.5 | 582 | 46.4 | 12.5× | 279 | 29.6 | 9.4× | 199 | 6.7× |
+| `cbm/generated/api_gateway` | 46 | 13610 | 5790 | 493 | 588 | 577 | 40.5 | 167 | 122 | 28.4 | 609 | 43.1 | 14.1× | 283 | 31.0 | 9.1× | 200 | 6.4× |
+| `cbm/generated/cdn_edge` | 62 | 27060 | 9319 | 1099 | 1262 | 1255 | 86.6 | 324 | 255 | 48.2 | 1205 | 88.3 | 13.6× | 430 | 49.9 | 8.6× | 352 | 7.0× |
+| `cbm/generated/cicd` | 63 | 30462 | 11422 | 1350 | 1790 | 1540 | 91.2 | 373 | 294 | 58.0 | 1491 | 93.5 | 15.9× | 514 | 60.3 | 8.5× | 412 | 6.8× |
+| `cbm/generated/cloud_infra` | 108 | 39546 | 13809 | 1190 | 1555 | 1401 | 120 | 490 | 327 | 78.6 | 1318 | 122 | 10.8× | 619 | 80.5 | 7.7× | 525 | 6.5× |
+| `cbm/generated/data_platform` | 63 | 35113 | 14598 | 1619 | 2403 | 1892 | 110 | 452 | 378 | 79.8 | 1776 | 113 | 15.7× | 608 | 82.7 | 7.4× | 497 | 6.0× |
+| `cbm/generated/database_acl` | 64 | 29091 | 11379 | 1141 | 1331 | 1328 | 93.6 | 365 | 284 | 60.8 | 1292 | 96.7 | 13.4× | 516 | 63.8 | 8.1× | 408 | 6.4× |
+| `cbm/generated/decimal_simple` | 47 | 9234 | 3133 | 237 | 277 | 278 | 26.9 | 106 | 62.7 | 17.0 | 328 | 28.4 | 11.5× | 197 | 18.4 | 10.7× | 128 | 7.0× |
+| `cbm/generated/deeply_nested` | 60 | 55977 | 19831 | 3387 | 6463 | 3822 | 161 | 649 | 583 | 116 | 3535 | 165 | 21.5× | 797 | 119 | 6.7× | 691 | 5.8× |
+| `cbm/generated/duration_datetime` | 47 | 14277 | 4906 | 452 | 511 | 520 | 43.7 | 169 | 125 | 23.4 | 555 | 45.6 | 12.2× | 271 | 25.3 | 10.7× | 195 | 7.7× |
+| `cbm/generated/financial` | 63 | 23824 | 8746 | 761 | 881 | 892 | 73.1 | 289 | 199 | 45.9 | 902 | 75.4 | 12.0× | 430 | 48.2 | 8.9× | 330 | 6.8× |
+| `cbm/generated/gaming` | 63 | 24039 | 9528 | 942 | 1116 | 1088 | 69.1 | 303 | 224 | 47.9 | 1073 | 71.7 | 15.0× | 434 | 50.4 | 8.6× | 340 | 6.7× |
+| `cbm/generated/healthcare` | 83 | 49391 | 21136 | 2186 | 3374 | 2537 | 147 | 609 | 484 | 112 | 2323 | 150 | 15.5× | 746 | 115 | 6.5× | 648 | 5.6× |
+| `cbm/generated/iot_platform` | 63 | 28661 | 12165 | 1170 | 1513 | 1363 | 89.6 | 350 | 270 | 62.5 | 1300 | 91.7 | 14.2× | 479 | 64.6 | 7.4× | 387 | 6.0× |
+| `cbm/generated/ip_complex` | 62 | 20573 | 7122 | 764 | 917 | 873 | 63.6 | 241 | 164 | 39.9 | 908 | 65.8 | 13.8× | 385 | 42.1 | 9.2× | 283 | 6.7× |
+| `cbm/generated/ip_simple` | 46 | 8415 | 2446 | 208 | 248 | 243 | 25.1 | 96.2 | 54.6 | 14.7 | 304 | 26.5 | 11.5× | 192 | 16.1 | 11.9× | 121 | 7.5× |
+| `cbm/generated/k8s_policies` | 80 | 45164 | 16828 | 2040 | 2578 | 2348 | 141 | 565 | 448 | 93.0 | 2206 | 143 | 15.4× | 731 | 95.9 | 7.6× | 615 | 6.4× |
+| `cbm/generated/many_policies` | 46 | 7014 | 2083 | 155 | 192 | 185 | 18.8 | 85.5 | 42.4 | 12.8 | 665 | 31.2 | 21.3× | 595 | 25.2 | 23.6× | 290 | 11.5× |
+| `cbm/generated/nested_attrs` | 62 | 30966 | 12412 | 1490 | 2275 | 1715 | 94.3 | 392 | 315 | 68.1 | 1601 | 97.2 | 16.5× | 503 | 71.1 | 7.1× | 421 | 5.9× |
+| `cbm/generated/rbac_deep` | 64 | 15738 | 5249 | 474 | 580 | 557 | 45.6 | 199 | 117 | 33.0 | 581 | 47.9 | 12.1× | 305 | 35.3 | 8.7× | 230 | 6.5× |
+| `cbm/generated/trading` | 80 | 37432 | 13995 | 1273 | 1457 | 1485 | 120 | 435 | 336 | 71.4 | 1415 | 122 | 11.6× | 578 | 74.1 | 7.8× | 476 | 6.4× |
+| `cbm/generated/warehouse` | 63 | 35910 | 13543 | 1414 | 1669 | 1637 | 114 | 424 | 344 | 69.8 | 1577 | 117 | 13.5× | 587 | 73.2 | 8.0× | 470 | 6.4× |
 
 **Authorization percentiles**, ns per request, p50 / p99: the median and the
 99th percentile of single calls, timed one by one (Rust: at least 100 calls
@@ -2256,61 +2289,61 @@ below 100 ns are coarse.
 
 | case | Lean full | Lean decision | Lean spec | Rust full | Rust decision | Rust session | cedar-policy |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `scope_eq` | 570 / 640 | 490 / 550 | 900 / 1040 | 60 / 70 | 30 / 40 | 110 / 130 | 1080 / 1160 |
-| `hierarchy_in` | 620 / 690 | 530 / 600 | 1060 / 1210 | 80 / 80 | 40 / 50 | 120 / 140 | 1170 / 1250 |
-| `abac_when` | 1060 / 1160 | 920 / 1020 | 1130 / 1270 | 100 / 110 | 60 / 70 | 170 / 180 | 1350 / 1440 |
-| `acl_scan` | 3240 / 3380 | 3080 / 3220 | 7880 / 8401 | 80 / 90 | 40 / 50 | 130 / 150 | 7401 / 7800 |
-| `large_context` | 12.2 M / 12.3 M | 12.3 M / 12.3 M | 1.77 M / 1.84 M | 61.3 k / 68.1 k | 61.0 k / 68.0 k | 63.1 k / 70.5 k | 1.19 M / 1.21 M |
-| `large_hierarchy` | 3.53 M / 3.58 M | 3.52 M / 3.57 M | 92.7 M / 93.1 M | 14.9 k / 15.6 k | 14.8 k / 15.6 k | 14.9 k / 15.7 k | 209.2 k / 227.4 k |
-| `bank_transfers` | 5250 / 6670 | 4540 / 5510 | 32.1 k / 51.4 k | 410 / 750 | 180 / 610 | 630 / 1270 | 15.9 k / 20.2 k |
-| `clinical_records` | 4560 / 6841 | 4040 / 6310 | 16.4 k / 26.1 k | 300 / 910 | 180 / 640 | 500 / 1190 | 11.0 k / 14.1 k |
-| `doc_sharing` | 59.5 k / 70.7 k | 29.4 k / 62.8 k | 557.0 k / 651.1 k | 930 / 4060 | 220 / 3190 | 970 / 4110 | 277.9 k / 298.6 k |
-| `guard_flag_false` | 20.7 k / 23.0 k | 20.3 k / 22.2 k | 18.7 k / 25.2 k | 570 / 640 | 530 / 570 | 730 / 870 | 17.1 k / 18.6 k |
-| `guard_flag_true` | 38.0 k / 55.4 k | 11.3 k / 12.6 k | 28.1 k / 45.3 k | 1210 / 2140 | 340 / 390 | 1380 / 2340 | 20.9 k / 31.1 k |
-| `guard_has_role` | 20.6 k / 22.6 k | 20.2 k / 22.2 k | 37.7 k / 48.8 k | 1250 / 1350 | 1210 / 1320 | 1430 / 1610 | 22.0 k / 23.4 k |
-| `guard_ip_range` | 20.8 k / 23.0 k | 19.0 k / 21.7 k | 146.6 k / 161.7 k | 700 / 780 | 570 / 730 | 870 / 1010 | 24.1 k / 26.1 k |
-| `guard_middle` | 21.2 k / 23.7 k | 20.8 k / 23.0 k | 19.8 k / 28.1 k | 580 / 680 | 550 / 640 | 740 / 880 | 17.7 k / 19.1 k |
-| `guard_or_reads` | 40.3 k / 46.8 k | 37.6 k / 43.5 k | 52.4 k / 67.2 k | 2220 / 2550 | 2100 / 2310 | 2440 / 2830 | 26.9 k / 32.2 k |
-| `guard_scope_in` | 14.0 k / 18.7 k | 13.5 k / 14.7 k | 23.1 k / 31.1 k | 800 / 1100 | 750 / 830 | 970 / 1310 | 15.4 k / 18.7 k |
-| `guard_three` | 35.5 k / 50.1 k | 34.0 k / 49.1 k | 23.2 k / 31.6 k | 900 / 1310 | 850 / 1240 | 1080 / 1500 | 21.5 k / 25.5 k |
-| `hotel_chains` | 4760 / 7820 | 3840 / 7160 | 33.8 k / 41.8 k | 220 / 520 | 140 / 460 | 280 / 590 | 11.0 k / 13.1 k |
-| `hotel_chains/templated` | 38.2 k / 47.8 k | 9160 / 19.5 k | 447.0 k / 520.6 k | 1950 / 2360 | 370 / 600 | 2040 / 2460 | 280.4 k / 298.9 k |
-| `iot_fleet` | 7570 / 8860 | 5380 / 6300 | 23.2 k / 36.3 k | 250 / 530 | 150 / 470 | 430 / 790 | 15.2 k / 18.1 k |
-| `k8s_authz` | 13.2 k / 17.0 k | 13.1 k / 16.2 k | 49.8 k / 72.8 k | 560 / 1000 | 430 / 780 | 620 / 1090 | 18.4 k / 22.1 k |
-| `ops` | 5170 / 66.6 k | 4670 / 5350 | 64.3 k / 168.7 k | 2240 / 4420 | 90 / 401 | 2900 / 5150 | 58.3 k / 77.3 k |
-| `saas_tenants` | 12.2 k / 15.0 k | 2570 / 11.1 k | 45.6 k / 71.5 k | 500 / 820 | 90 / 510 | 680 / 1110 | 16.8 k / 19.3 k |
-| `sales_orgs` | 4400 / 7610 | 4100 / 7380 | 14.9 k / 19.4 k | 170 / 320 | 100 / 260 | 210 / 380 | 9550 / 10.7 k |
-| `sales_orgs/templated` | 41.3 k / 49.2 k | 14.9 k / 21.6 k | 284.6 k / 364.8 k | 1720 / 1970 | 290 / 470 | 1800 / 2050 | 277.0 k / 295.5 k |
-| `streaming_service` | 1720 / 2430 | 1200 / 2030 | 3540 / 47.3 k | 190 / 480 | 110 / 370 | 320 / 630 | 5860 / 9770 |
-| `tags_n_roles` | 4420 / 16.7 k | 4250 / 10.7 k | 3560 / 17.4 k | 190 / 980 | 150 / 630 | 240 / 1050 | 2930 / 10.3 k |
-| `tax_preparer` | 10.3 k / 15.8 k | 8150 / 13.4 k | 41.1 k / 52.4 k | 480 / 740 | 370 / 640 | 720 / 1020 | 44.3 k / 49.9 k |
-| `verified_access` | 65.9 k / 111.3 k | 35.6 k / 110.0 k | 84.6 k / 165.6 k | 1110 / 1430 | 400 / 1200 | 2060 / 2730 | 18.5 k / 20.6 k |
-| `cbm/tinytodo` | 1780 / 1930 | 1680 / 1820 | 7680 / 9011 | 90 / 110 | 50 / 60 | 140 / 170 | 4190 / 4490 |
-| `cbm/oopsla/tinytodo` | 1830 / 2460 | 1190 / 1360 | 12.4 k / 19.5 k | 190 / 280 | 140 / 250 | 240 / 430 | 4860 / 5710 |
-| `cbm/oopsla/gdrive` | 2810 / 3800 | 2650 / 3690 | 11.8 k / 20.1 k | 190 / 600 | 140 / 520 | 260 / 650 | 4130 / 6110 |
-| `cbm/oopsla/github` | 10.0 k / 14.1 k | 9710 / 13.6 k | 95.4 k / 157.0 k | 410 / 960 | 300 / 830 | 480 / 1000 | 8380 / 11.7 k |
-| `cbm/generated/access_control` | 5140 / 6150 | 2990 / 3600 | 25.3 k / 37.5 k | 250 / 450 | 50 / 200 | 370 / 620 | 7040 / 7920 |
-| `cbm/generated/api_gateway` | 8350 / 9700 | 5700 / 6740 | 21.7 k / 30.2 k | 320 / 370 | 140 / 170 | 660 / 890 | 7160 / 7660 |
-| `cbm/generated/cdn_edge` | 7110 / 8320 | 3240 / 3880 | 28.2 k / 42.7 k | 180 / 240 | 100 / 150 | 310 / 450 | 6150 / 7570 |
-| `cbm/generated/cicd` | 4430 / 5180 | 4190 / 4900 | 8760 / 12.7 k | 160 / 270 | 80 / 210 | 290 / 450 | 6170 / 7900 |
-| `cbm/generated/cloud_infra` | 3330 / 4760 | 3130 / 4530 | 12.5 k / 22.6 k | 110 / 180 | 80 / 140 | 240 / 390 | 5190 / 6710 |
-| `cbm/generated/data_platform` | 4240 / 5460 | 2800 / 4020 | 15.4 k / 21.3 k | 210 / 310 | 100 / 240 | 360 / 510 | 7550 / 8220 |
-| `cbm/generated/database_acl` | 4250 / 5560 | 3690 / 4430 | 17.1 k / 23.5 k | 250 / 400 | 140 / 300 | 380 / 580 | 7420 / 9420 |
-| `cbm/generated/decimal_simple` | 2630 / 3140 | 2470 / 2970 | 8420 / 11.0 k | 120 / 190 | 80 / 160 | 220 / 340 | 4840 / 5450 |
-| `cbm/generated/deeply_nested` | 15.9 k / 17.9 k | 15.7 k / 17.6 k | 18.0 k / 25.3 k | 320 / 430 | 230 / 370 | 530 / 790 | 7490 / 8360 |
-| `cbm/generated/duration_datetime` | 4100 / 4910 | 1600 / 4050 | 8850 / 12.0 k | 190 / 320 | 90 / 230 | 310 / 460 | 6150 / 6810 |
-| `cbm/generated/financial` | 2000 / 2290 | 1780 / 2070 | 14.6 k / 18.9 k | 140 / 290 | 80 / 190 | 280 / 500 | 6720 / 8830 |
-| `cbm/generated/gaming` | 2720 / 3180 | 2480 / 2900 | 8140 / 11.0 k | 140 / 330 | 100 / 270 | 230 / 480 | 6000 / 8210 |
-| `cbm/generated/healthcare` | 6671 / 7910 | 5070 / 6471 | 25.8 k / 41.5 k | 250 / 370 | 50 / 210 | 370 / 550 | 7410 / 8590 |
-| `cbm/generated/iot_platform` | 2170 / 2570 | 1300 / 1510 | 12.2 k / 15.2 k | 130 / 240 | 60 / 120 | 280 / 430 | 5970 / 8260 |
-| `cbm/generated/ip_complex` | 5610 / 6480 | 2210 / 2730 | 47.1 k / 58.4 k | 190 / 300 | 120 / 160 | 340 / 500 | 7310 / 9580 |
-| `cbm/generated/ip_simple` | 2820 / 3070 | 1690 / 1900 | 35.2 k / 41.8 k | 180 / 200 | 90 / 110 | 260 / 310 | 5840 / 6230 |
-| `cbm/generated/k8s_policies` | 8120 / 9460 | 5610 / 6710 | 16.3 k / 24.2 k | 160 / 330 | 130 / 220 | 290 / 730 | 7680 / 8830 |
-| `cbm/generated/many_policies` | 32.1 k / 38.8 k | 1790 / 19.6 k | 71.0 k / 108.5 k | 2180 / 2300 | 50 / 680 | 2260 / 2430 | 45.5 k / 50.2 k |
-| `cbm/generated/nested_attrs` | 6320 / 7500 | 6160 / 7360 | 7360 / 10.7 k | 260 / 460 | 150 / 300 | 530 / 870 | 4700 / 7250 |
-| `cbm/generated/rbac_deep` | 3420 / 4140 | 2540 / 3590 | 9280 / 13.2 k | 210 / 270 | 90 / 190 | 280 / 420 | 5820 / 6340 |
-| `cbm/generated/trading` | 3130 / 3810 | 2880 / 3510 | 17.9 k / 24.8 k | 260 / 420 | 120 / 350 | 510 / 850 | 6040 / 9180 |
-| `cbm/generated/warehouse` | 2610 / 3210 | 2390 / 2960 | 14.7 k / 20.3 k | 210 / 460 | 110 / 300 | 350 / 650 | 7430 / 11.0 k |
+| `scope_eq` | 570 / 640 | 490 / 540 | 880 / 1010 | 60 / 60 | 30 / 40 | 100 / 120 | 1150 / 1220 |
+| `hierarchy_in` | 620 / 690 | 520 / 580 | 1070 / 1200 | 70 / 80 | 50 / 60 | 120 / 140 | 1210 / 1290 |
+| `abac_when` | 1040 / 1130 | 900 / 990 | 1060 / 1190 | 90 / 100 | 60 / 70 | 160 / 170 | 1400 / 1490 |
+| `acl_scan` | 3270 / 3410 | 3070 / 3200 | 7900 / 8411 | 70 / 80 | 40 / 50 | 120 / 140 | 7860 / 8260 |
+| `large_context` | 12.2 M / 12.4 M | 12.2 M / 12.2 M | 1.77 M / 1.84 M | 61.5 k / 68.7 k | 61.3 k / 68.7 k | 63.6 k / 72.0 k | 1.19 M / 1.22 M |
+| `large_hierarchy` | 3.42 M / 3.49 M | 3.42 M / 3.47 M | 93.0 M / 94.1 M | 15.1 k / 16.7 k | 14.8 k / 16.2 k | 15.1 k / 15.7 k | 209.8 k / 228.8 k |
+| `bank_transfers` | 5240 / 6690 | 4600 / 5660 | 32.4 k / 51.6 k | 390 / 720 | 170 / 600 | 620 / 1220 | 15.9 k / 20.2 k |
+| `clinical_records` | 4550 / 6750 | 4060 / 6270 | 16.2 k / 25.6 k | 300 / 880 | 170 / 620 | 480 / 1140 | 11.1 k / 14.1 k |
+| `doc_sharing` | 60.2 k / 70.2 k | 29.5 k / 63.0 k | 584.5 k / 682.4 k | 930 / 4130 | 220 / 3300 | 970 / 4140 | 279.8 k / 299.9 k |
+| `guard_flag_false` | 20.1 k / 22.2 k | 19.8 k / 21.4 k | 18.0 k / 23.9 k | 580 / 640 | 540 / 600 | 730 / 860 | 16.9 k / 18.2 k |
+| `guard_flag_true` | 38.2 k / 56.0 k | 11.4 k / 12.6 k | 27.1 k / 43.8 k | 1200 / 2120 | 350 / 390 | 1370 / 2300 | 20.7 k / 30.9 k |
+| `guard_has_role` | 20.4 k / 22.8 k | 20.1 k / 22.4 k | 37.8 k / 46.5 k | 1240 / 1330 | 1200 / 1290 | 1420 / 1600 | 20.5 k / 21.9 k |
+| `guard_ip_range` | 20.8 k / 23.0 k | 19.0 k / 21.6 k | 147.5 k / 163.1 k | 700 / 770 | 570 / 710 | 870 / 1010 | 23.6 k / 25.4 k |
+| `guard_middle` | 21.2 k / 23.5 k | 20.8 k / 22.9 k | 19.5 k / 27.1 k | 590 / 680 | 550 / 630 | 740 / 880 | 17.5 k / 18.9 k |
+| `guard_or_reads` | 43.6 k / 50.0 k | 40.0 k / 46.4 k | 51.9 k / 66.3 k | 2210 / 2500 | 2080 / 2290 | 2390 / 2750 | 25.9 k / 31.1 k |
+| `guard_scope_in` | 14.2 k / 18.9 k | 13.7 k / 14.8 k | 22.4 k / 30.6 k | 810 / 1091 | 750 / 830 | 980 / 1300 | 15.4 k / 18.6 k |
+| `guard_three` | 35.3 k / 49.2 k | 33.8 k / 49.1 k | 22.8 k / 30.9 k | 910 / 1320 | 850 / 1240 | 1090 / 1530 | 20.9 k / 24.9 k |
+| `hotel_chains` | 4720 / 7730 | 3800 / 7110 | 33.6 k / 41.7 k | 220 / 530 | 140 / 460 | 280 / 600 | 11.2 k / 13.1 k |
+| `hotel_chains/templated` | 38.4 k / 48.5 k | 9080 / 19.3 k | 426.6 k / 498.7 k | 1970 / 2380 | 370 / 600 | 2060 / 2500 | 284.8 k / 303.7 k |
+| `iot_fleet` | 7490 / 8760 | 5300 / 6191 | 22.7 k / 38.7 k | 240 / 510 | 140 / 460 | 420 / 760 | 15.0 k / 17.9 k |
+| `k8s_authz` | 12.9 k / 16.6 k | 12.8 k / 15.9 k | 49.0 k / 72.3 k | 530 / 950 | 400 / 750 | 610 / 1040 | 18.8 k / 22.6 k |
+| `ops` | 5200 / 67.5 k | 4660 / 5370 | 65.1 k / 170.2 k | 2260 / 4360 | 90 / 400 | 2880 / 5080 | 58.8 k / 77.5 k |
+| `saas_tenants` | 11.9 k / 14.9 k | 2570 / 10.9 k | 44.9 k / 70.4 k | 490 / 790 | 90 / 500 | 670 / 1080 | 17.3 k / 19.8 k |
+| `sales_orgs` | 4340 / 7590 | 4050 / 7311 | 14.7 k / 19.2 k | 170 / 320 | 100 / 260 | 210 / 360 | 8920 / 10.1 k |
+| `sales_orgs/templated` | 40.6 k / 48.0 k | 14.9 k / 21.6 k | 278.8 k / 357.6 k | 1730 / 1960 | 290 / 480 | 1800 / 2040 | 274.2 k / 295.0 k |
+| `streaming_service` | 1720 / 2360 | 1220 / 1990 | 3470 / 47.5 k | 190 / 490 | 120 / 390 | 320 / 630 | 5920 / 9700 |
+| `tags_n_roles` | 4341 / 16.6 k | 4170 / 10.7 k | 3510 / 17.1 k | 180 / 960 | 150 / 620 | 230 / 1020 | 2920 / 10.3 k |
+| `tax_preparer` | 10.3 k / 15.7 k | 8040 / 13.3 k | 42.0 k / 53.4 k | 470 / 740 | 360 / 630 | 680 / 990 | 46.4 k / 52.1 k |
+| `verified_access` | 66.5 k / 111.8 k | 36.9 k / 110.2 k | 83.8 k / 165.3 k | 1090 / 1400 | 390 / 1180 | 2060 / 2750 | 18.2 k / 20.2 k |
+| `cbm/tinytodo` | 1790 / 1930 | 1680 / 1820 | 7430 / 8720 | 90 / 100 | 50 / 60 | 140 / 160 | 4190 / 4520 |
+| `cbm/oopsla/tinytodo` | 1810 / 2450 | 1190 / 1350 | 12.3 k / 19.3 k | 190 / 280 | 130 / 240 | 240 / 430 | 4580 / 5380 |
+| `cbm/oopsla/gdrive` | 2810 / 3840 | 2630 / 3670 | 11.8 k / 20.1 k | 180 / 600 | 140 / 530 | 260 / 670 | 4160 / 6060 |
+| `cbm/oopsla/github` | 9950 / 14.1 k | 9710 / 13.7 k | 98.7 k / 156.0 k | 400 / 940 | 300 / 840 | 480 / 1000 | 8330 / 11.7 k |
+| `cbm/generated/access_control` | 5140 / 6030 | 2990 / 3530 | 25.6 k / 35.9 k | 250 / 460 | 50 / 220 | 370 / 620 | 7130 / 8000 |
+| `cbm/generated/api_gateway` | 8310 / 9630 | 5570 / 6560 | 21.4 k / 29.4 k | 320 / 370 | 140 / 180 | 660 / 880 | 7200 / 7750 |
+| `cbm/generated/cdn_edge` | 7060 / 8240 | 3270 / 3910 | 28.4 k / 42.0 k | 170 / 240 | 100 / 150 | 310 / 440 | 6140 / 7441 |
+| `cbm/generated/cicd` | 4460 / 5220 | 4230 / 4970 | 8650 / 12.5 k | 160 / 260 | 80 / 200 | 290 / 450 | 6440 / 8080 |
+| `cbm/generated/cloud_infra` | 3310 / 4660 | 3100 / 4430 | 12.1 k / 22.3 k | 110 / 180 | 80 / 140 | 240 / 390 | 5270 / 6890 |
+| `cbm/generated/data_platform` | 4180 / 5380 | 2740 / 3960 | 15.2 k / 20.5 k | 210 / 310 | 100 / 240 | 360 / 510 | 7610 / 8340 |
+| `cbm/generated/database_acl` | 4270 / 5570 | 3690 / 4410 | 16.7 k / 23.0 k | 240 / 390 | 130 / 300 | 370 / 570 | 7420 / 9390 |
+| `cbm/generated/decimal_simple` | 2630 / 3110 | 2450 / 2930 | 8190 / 10.6 k | 120 / 180 | 80 / 160 | 220 / 320 | 4920 / 5510 |
+| `cbm/generated/deeply_nested` | 15.9 k / 17.9 k | 15.5 k / 17.5 k | 17.9 k / 25.4 k | 320 / 440 | 230 / 380 | 530 / 790 | 7520 / 8370 |
+| `cbm/generated/duration_datetime` | 4160 / 5050 | 1640 / 4190 | 8750 / 11.8 k | 200 / 320 | 90 / 230 | 310 / 470 | 6100 / 6811 |
+| `cbm/generated/financial` | 1970 / 2270 | 1760 / 2060 | 15.0 k / 19.2 k | 140 / 290 | 80 / 190 | 270 / 490 | 6960 / 9040 |
+| `cbm/generated/gaming` | 2710 / 3160 | 2450 / 2890 | 7830 / 10.6 k | 140 / 320 | 100 / 270 | 230 / 460 | 5990 / 8180 |
+| `cbm/generated/healthcare` | 6660 / 7830 | 5130 / 6520 | 25.9 k / 41.4 k | 240 / 360 | 50 / 210 | 350 / 540 | 7490 / 8650 |
+| `cbm/generated/iot_platform` | 2130 / 2530 | 1300 / 1530 | 12.1 k / 15.2 k | 130 / 230 | 60 / 120 | 270 / 420 | 5970 / 8210 |
+| `cbm/generated/ip_complex` | 5460 / 6310 | 2130 / 2610 | 44.9 k / 55.5 k | 190 / 310 | 110 / 160 | 330 / 500 | 7470 / 9590 |
+| `cbm/generated/ip_simple` | 2720 / 2990 | 1630 / 1840 | 33.4 k / 39.9 k | 170 / 190 | 90 / 110 | 260 / 310 | 5810 / 6280 |
+| `cbm/generated/k8s_policies` | 8080 / 9330 | 5570 / 6580 | 16.1 k / 23.6 k | 160 / 320 | 130 / 210 | 290 / 720 | 7630 / 8840 |
+| `cbm/generated/many_policies` | 31.9 k / 38.3 k | 1800 / 19.4 k | 68.7 k / 107.6 k | 2250 / 2470 | 50 / 710 | 2300 / 2530 | 46.2 k / 51.6 k |
+| `cbm/generated/nested_attrs` | 6411 / 7610 | 6200 / 7370 | 7190 / 10.4 k | 260 / 470 | 150 / 320 | 530 / 870 | 4590 / 7240 |
+| `cbm/generated/rbac_deep` | 3370 / 4110 | 2560 / 3570 | 9230 / 13.2 k | 200 / 260 | 90 / 180 | 270 / 410 | 5940 / 6470 |
+| `cbm/generated/trading` | 3100 / 3780 | 2840 / 3440 | 18.0 k / 24.8 k | 260 / 410 | 120 / 350 | 510 / 840 | 6070 / 9240 |
+| `cbm/generated/warehouse` | 2610 / 3180 | 2380 / 2950 | 14.7 k / 19.8 k | 200 / 450 | 110 / 300 | 350 / 640 | 7640 / 11.4 k |
 
 **Cold start percentiles**, µs (ms where marked), p50 / p99: load the
 policies, the entities and one request, and authorize it, timed end to end
@@ -2322,61 +2355,61 @@ the sum of the separate means of the loading table.
 
 | case | cedar JSON | cedar protobuf | cedar all protobuf | VM JSON | VM protobuf | mean, VM JSON | mean, VM protobuf |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `scope_eq` | 28.3 / 33.1 | 27.7 / 30.1 | 5.06 / 5.49 | 1.52 / 1.70 | 1.25 / 1.37 | 1.53 | 1.26 |
-| `hierarchy_in` | 44.8 / 53.1 | 40.0 / 44.9 | 15.6 / 16.8 | 4.03 / 4.36 | 3.07 / 3.29 | 4.06 | 3.08 |
-| `abac_when` | 41.5 / 55.3 | 39.0 / 45.2 | 7.65 / 8.30 | 2.39 / 2.51 | 2.04 / 2.13 | 2.40 | 2.05 |
-| `acl_scan` | 123 / 141 | 125 / 140 | 49.8 / 56.3 | 4.09 / 4.45 | 3.75 / 4.04 | 4.12 | 3.78 |
-| `large_context` | 15.6 ms / 15.8 ms | 15.7 ms / 15.9 ms | 5218 / 5263 | 336 / 357 | 337 / 357 | 336 | 338 |
-| `large_hierarchy` | 101.3 ms / 105.3 ms | 75.1 ms / 92.9 ms | 73.6 ms / 78.4 ms | 9923 / 10.3 ms | 7599 / 7689 | 9923 | 7598 |
-| `bank_transfers` | 1294 / 1331 | 763 / 798 | 426 / 455 | 82.7 / 91.3 | 61.9 / 69.4 | 82.8 | 62.1 |
-| `clinical_records` | 1235 / 1279 | 608 / 645 | 374 / 400 | 84.5 / 93.7 | 56.9 / 63.2 | 84.8 | 57.0 |
-| `doc_sharing` | 5986 / 6122 | 5364 / 5453 | 2394 / 2433 | 224 / 243 | 195 / 212 | 224 | 195 |
-| `guard_flag_false` | 470 / 497 | 337 / 362 | 153 / 170 | 25.2 / 27.4 | 18.6 / 20.0 | 25.4 | 18.7 |
-| `guard_flag_true` | 523 / 551 | 391 / 423 | 175 / 198 | 28.3 / 31.5 | 21.9 / 24.0 | 28.4 | 22.0 |
-| `guard_has_role` | 514 / 540 | 381 / 407 | 167 / 184 | 27.4 / 30.2 | 20.9 / 22.4 | 27.4 | 20.8 |
-| `guard_ip_range` | 575 / 603 | 439 / 466 | 184 / 201 | 26.9 / 29.8 | 20.4 / 21.8 | 27.0 | 20.5 |
-| `guard_middle` | 544 / 577 | 410 / 434 | 181 / 199 | 28.4 / 31.3 | 22.2 / 24.0 | 28.5 | 22.3 |
-| `guard_or_reads` | 520 / 557 | 387 / 415 | 168 / 185 | 27.8 / 30.8 | 21.6 / 23.1 | 27.7 | 21.4 |
-| `guard_scope_in` | 546 / 575 | 409 / 436 | 177 / 194 | 28.3 / 31.5 | 21.5 / 22.9 | 28.4 | 21.6 |
-| `guard_three` | 567 / 604 | 437 / 472 | 185 / 204 | 29.4 / 32.9 | 23.1 / 24.8 | 29.5 | 23.2 |
-| `hotel_chains` | 296 / 322 | 235 / 256 | 97.6 / 111 | 18.5 / 19.9 | 14.6 / 15.6 | 18.6 | 14.7 |
-| `hotel_chains/templated` | 6863 / 7098 | 6982 / 7108 | 999 / 1032 | 161 / 179 | 158 / 173 | 162 | 158 |
-| `iot_fleet` | 1154 / 1197 | 736 / 770 | 402 / 427 | 73.0 / 80.8 | 61.9 / 68.2 | 73.1 | 62.0 |
-| `k8s_authz` | 1089 / 1137 | 878 / 909 | 413 / 442 | 58.7 / 65.9 | 52.7 / 59.5 | 58.9 | 52.8 |
-| `ops` | 1279 / 1333 | 1004 / 1074 | 416 / 457 | 60.4 / 67.9 | 52.3 / 59.6 | 59.2 | 51.5 |
-| `saas_tenants` | 1443 / 1486 | 694 / 726 | 459 / 487 | 106 / 118 | 71.6 / 79.5 | 106 | 71.8 |
-| `sales_orgs` | 343 / 370 | 281 / 306 | 125 / 140 | 23.9 / 26.0 | 18.4 / 19.8 | 24.0 | 18.5 |
-| `sales_orgs/templated` | 6081 / 6174 | 6111 / 6244 | 1072 / 1118 | 179 / 194 | 181 / 198 | 179 | 181 |
-| `streaming_service` | 252 / 276 | 211 / 233 | 73.9 / 83.7 | 13.4 / 14.6 | 11.8 / 12.8 | 13.5 | 11.9 |
-| `tags_n_roles` | 362 / 393 | 314 / 342 | 86.4 / 99.3 | 16.3 / 17.7 | 15.2 / 16.6 | 16.5 | 15.3 |
-| `tax_preparer` | 882 / 915 | 855 / 899 | 211 / 232 | 35.9 / 40.3 | 34.6 / 38.9 | 36.0 | 34.7 |
-| `verified_access` | 490 / 523 | 473 / 504 | 169 / 189 | 21.9 / 24.4 | 20.5 / 22.3 | 21.9 | 20.4 |
-| `cbm/tinytodo` | 103 / 118 | 97.6 / 112 | 30.6 / 34.2 | 5.33 / 5.79 | 4.08 / 4.46 | 5.36 | 4.11 |
-| `cbm/oopsla/tinytodo` | 10.2 ms / 10.3 ms | 3500 / 3561 | 3414 / 3481 | 902 / 927 | 881 / 907 | 904 | 882 |
-| `cbm/oopsla/gdrive` | 7204 / 7274 | 4459 / 4515 | 4372 / 4483 | 949 / 980 | 744 / 770 | 951 | 744 |
-| `cbm/oopsla/github` | 7449 / 7512 | 4076 / 4120 | 3985 / 4022 | 1008 / 1042 | 737 / 770 | 1009 | 739 |
-| `cbm/generated/access_control` | 598 / 626 | 295 / 321 | 204 / 225 | 49.8 / 55.8 | 32.6 / 36.7 | 50.0 | 32.8 |
-| `cbm/generated/api_gateway` | 632 / 657 | 300 / 323 | 206 / 224 | 45.5 / 50.7 | 32.7 / 36.4 | 45.7 | 32.9 |
-| `cbm/generated/cdn_edge` | 1243 / 1272 | 458 / 482 | 366 / 387 | 94.2 / 104 | 56.0 / 66.6 | 94.3 | 56.1 |
-| `cbm/generated/cicd` | 1513 / 1539 | 547 / 574 | 428 / 453 | 99.8 / 111 | 64.8 / 72.6 | 100 | 64.8 |
-| `cbm/generated/cloud_infra` | 1349 / 1384 | 654 / 685 | 541 / 566 | 126 / 140 | 86.8 / 97.6 | 127 | 86.9 |
-| `cbm/generated/data_platform` | 1821 / 1852 | 646 / 678 | 518 / 546 | 119 / 131 | 87.4 / 97.3 | 119 | 87.5 |
-| `cbm/generated/database_acl` | 1336 / 1368 | 542 / 571 | 422 / 446 | 102 / 114 | 66.7 / 74.9 | 102 | 66.8 |
-| `cbm/generated/decimal_simple` | 337 / 361 | 205 / 226 | 133 / 148 | 29.4 / 32.5 | 20.1 / 21.7 | 29.5 | 20.2 |
-| `cbm/generated/deeply_nested` | 3553 / 3590 | 838 / 874 | 711 / 740 | 170 / 186 | 120 / 134 | 171 | 120 |
-| `cbm/generated/duration_datetime` | 566 / 593 | 282 / 305 | 199 / 218 | 56.0 / 62.6 | 28.8 / 32.0 | 56.2 | 28.9 |
-| `cbm/generated/financial` | 921 / 953 | 452 / 477 | 336 / 357 | 77.1 / 85.4 | 51.0 / 57.2 | 77.3 | 51.1 |
-| `cbm/generated/gaming` | 1115 / 1146 | 461 / 486 | 353 / 375 | 79.3 / 88.6 | 51.0 / 56.4 | 79.5 | 51.1 |
-| `cbm/generated/healthcare` | 2422 / 2456 | 780 / 812 | 661 / 690 | 184 / 202 | 131 / 146 | 185 | 131 |
-| `cbm/generated/iot_platform` | 1364 / 1395 | 498 / 526 | 391 / 415 | 111 / 123 | 74.5 / 83.2 | 111 | 74.6 |
-| `cbm/generated/ip_complex` | 941 / 980 | 402 / 430 | 289 / 313 | 69.0 / 76.4 | 43.9 / 48.8 | 69.2 | 44.0 |
-| `cbm/generated/ip_simple` | 312 / 337 | 203 / 223 | 126 / 140 | 26.7 / 29.4 | 16.5 / 17.8 | 26.8 | 16.6 |
-| `cbm/generated/k8s_policies` | 2234 / 2266 | 769 / 804 | 632 / 665 | 152 / 167 | 101 / 112 | 153 | 101 |
-| `cbm/generated/many_policies` | 682 / 714 | 622 / 650 | 301 / 322 | 32.6 / 36.3 | 26.5 / 28.5 | 32.7 | 26.6 |
-| `cbm/generated/nested_attrs` | 1650 / 1687 | 532 / 562 | 435 / 459 | 102 / 115 | 74.9 / 83.2 | 102 | 75.1 |
-| `cbm/generated/rbac_deep` | 595 / 621 | 322 / 345 | 238 / 258 | 49.9 / 57.2 | 35.7 / 40.5 | 50.1 | 35.8 |
-| `cbm/generated/trading` | 1437 / 1463 | 600 / 630 | 485 / 511 | 126 / 139 | 76.2 / 85.4 | 127 | 76.2 |
-| `cbm/generated/warehouse` | 1607 / 1642 | 607 / 640 | 477 / 505 | 136 / 150 | 82.5 / 92.9 | 136 | 82.5 |
+| `scope_eq` | 28.4 / 32.7 | 27.8 / 30.6 | 5.05 / 5.44 | 1.47 / 1.64 | 1.24 / 1.33 | 1.48 | 1.25 |
+| `hierarchy_in` | 44.5 / 53.3 | 39.6 / 45.2 | 15.2 / 16.3 | 4.01 / 4.33 | 3.04 / 3.24 | 4.03 | 3.06 |
+| `abac_when` | 41.7 / 49.8 | 39.0 / 44.1 | 7.47 / 8.14 | 2.37 / 2.50 | 2.02 / 2.12 | 2.38 | 2.03 |
+| `acl_scan` | 122 / 140 | 124 / 138 | 50.3 / 57.2 | 4.06 / 4.45 | 3.79 / 4.07 | 4.09 | 3.81 |
+| `large_context` | 15.5 ms / 15.7 ms | 16.2 ms / 16.4 ms | 5242 / 5287 | 332 / 354 | 333 / 352 | 333 | 334 |
+| `large_hierarchy` | 102.4 ms / 109.1 ms | 75.0 ms / 79.7 ms | 73.4 ms / 77.0 ms | 9880 / 9990 | 7598 / 7879 | 9881 | 7604 |
+| `bank_transfers` | 1293 / 1330 | 760 / 800 | 420 / 444 | 82.3 / 91.2 | 62.5 / 69.8 | 82.2 | 62.7 |
+| `clinical_records` | 1231 / 1266 | 600 / 635 | 369 / 394 | 85.2 / 93.9 | 58.0 / 65.3 | 85.4 | 58.2 |
+| `doc_sharing` | 6049 / 6212 | 5378 / 5800 | 2386 / 2430 | 229 / 246 | 200 / 218 | 230 | 200 |
+| `guard_flag_false` | 472 / 496 | 335 / 359 | 152 / 169 | 24.9 / 27.0 | 18.6 / 19.9 | 25.0 | 18.7 |
+| `guard_flag_true` | 524 / 567 | 393 / 419 | 175 / 191 | 28.2 / 30.8 | 22.1 / 23.8 | 28.2 | 22.1 |
+| `guard_has_role` | 517 / 543 | 380 / 407 | 167 / 184 | 27.2 / 29.8 | 20.9 / 22.4 | 27.2 | 20.9 |
+| `guard_ip_range` | 577 / 612 | 436 / 465 | 184 / 205 | 26.7 / 29.8 | 20.4 / 21.9 | 26.9 | 20.5 |
+| `guard_middle` | 546 / 572 | 410 / 435 | 180 / 200 | 28.1 / 31.3 | 21.9 / 23.4 | 28.3 | 22.0 |
+| `guard_or_reads` | 518 / 545 | 382 / 409 | 165 / 181 | 27.6 / 30.5 | 21.6 / 23.3 | 27.5 | 21.5 |
+| `guard_scope_in` | 545 / 578 | 409 / 436 | 177 / 194 | 27.7 / 30.5 | 21.5 / 23.1 | 27.8 | 21.6 |
+| `guard_three` | 572 / 602 | 438 / 465 | 186 / 204 | 29.3 / 32.4 | 22.8 / 24.6 | 29.4 | 22.8 |
+| `hotel_chains` | 293 / 319 | 233 / 256 | 96.5 / 112 | 18.8 / 20.3 | 14.8 / 15.9 | 18.9 | 14.9 |
+| `hotel_chains/templated` | 6876 / 7034 | 6997 / 7225 | 1010 / 1045 | 165 / 180 | 163 / 178 | 165 | 163 |
+| `iot_fleet` | 1156 / 1193 | 729 / 764 | 397 / 421 | 71.7 / 79.7 | 61.6 / 69.2 | 71.8 | 61.7 |
+| `k8s_authz` | 1101 / 1138 | 875 / 907 | 410 / 433 | 58.4 / 65.7 | 51.5 / 57.5 | 58.4 | 51.6 |
+| `ops` | 1291 / 1356 | 1003 / 1082 | 417 / 456 | 59.1 / 66.9 | 52.1 / 59.3 | 58.1 | 51.0 |
+| `saas_tenants` | 1432 / 1468 | 686 / 718 | 450 / 481 | 105 / 116 | 70.8 / 78.4 | 105 | 70.9 |
+| `sales_orgs` | 341 / 370 | 280 / 306 | 124 / 139 | 23.7 / 26.1 | 18.4 / 19.7 | 23.8 | 18.5 |
+| `sales_orgs/templated` | 6033 / 6174 | 6120 / 6233 | 1067 / 1107 | 183 / 202 | 179 / 196 | 183 | 180 |
+| `streaming_service` | 253 / 280 | 211 / 237 | 73.9 / 83.9 | 13.3 / 14.6 | 11.5 / 12.4 | 13.4 | 11.6 |
+| `tags_n_roles` | 361 / 391 | 315 / 345 | 85.2 / 97.5 | 16.1 / 17.5 | 15.2 / 16.6 | 16.3 | 15.4 |
+| `tax_preparer` | 890 / 925 | 851 / 887 | 210 / 230 | 36.7 / 41.5 | 36.3 / 41.1 | 36.8 | 36.4 |
+| `verified_access` | 491 / 521 | 475 / 503 | 169 / 187 | 21.8 / 24.4 | 20.3 / 22.0 | 21.8 | 20.2 |
+| `cbm/tinytodo` | 104 / 119 | 100 / 115 | 30.1 / 33.8 | 5.37 / 5.83 | 4.09 / 4.45 | 5.40 | 4.12 |
+| `cbm/oopsla/tinytodo` | 10.2 ms / 10.4 ms | 3451 / 3505 | 3360 / 3409 | 896 / 926 | 877 / 905 | 898 | 879 |
+| `cbm/oopsla/gdrive` | 7180 / 7322 | 4412 / 4476 | 4312 / 4370 | 923 / 957 | 724 / 759 | 925 | 726 |
+| `cbm/oopsla/github` | 7483 / 7648 | 4017 / 4073 | 3925 / 3975 | 998 / 1027 | 720 / 752 | 999 | 720 |
+| `cbm/generated/access_control` | 598 / 625 | 294 / 319 | 203 / 220 | 49.2 / 54.4 | 31.4 / 34.7 | 49.4 | 31.6 |
+| `cbm/generated/api_gateway` | 635 / 671 | 301 / 325 | 206 / 224 | 46.3 / 51.7 | 33.4 / 37.4 | 46.5 | 33.5 |
+| `cbm/generated/cdn_edge` | 1234 / 1263 | 453 / 479 | 359 / 382 | 91.3 / 101 | 53.9 / 59.7 | 91.3 | 54.0 |
+| `cbm/generated/cicd` | 1517 / 1569 | 539 / 571 | 421 / 447 | 102 / 112 | 65.2 / 73.2 | 102 | 65.3 |
+| `cbm/generated/cloud_infra` | 1347 / 1387 | 651 / 681 | 534 / 560 | 125 / 138 | 85.1 / 94.2 | 126 | 85.2 |
+| `cbm/generated/data_platform` | 1841 / 1883 | 643 / 676 | 511 / 539 | 120 / 133 | 87.8 / 96.5 | 120 | 87.7 |
+| `cbm/generated/database_acl` | 1334 / 1367 | 541 / 569 | 415 / 438 | 102 / 114 | 67.1 / 75.3 | 102 | 67.3 |
+| `cbm/generated/decimal_simple` | 335 / 360 | 204 / 225 | 131 / 144 | 30.2 / 33.2 | 20.0 / 21.9 | 30.3 | 20.2 |
+| `cbm/generated/deeply_nested` | 3565 / 3610 | 836 / 866 | 704 / 734 | 171 / 185 | 123 / 136 | 171 | 124 |
+| `cbm/generated/duration_datetime` | 565 / 591 | 281 / 302 | 197 / 220 | 56.4 / 68.9 | 28.7 / 31.9 | 56.5 | 28.8 |
+| `cbm/generated/financial` | 931 / 960 | 450 / 476 | 338 / 361 | 78.0 / 87.3 | 50.2 / 56.0 | 78.3 | 50.3 |
+| `cbm/generated/gaming` | 1094 / 1134 | 457 / 484 | 349 / 371 | 76.9 / 85.5 | 52.5 / 58.5 | 77.1 | 52.5 |
+| `cbm/generated/healthcare` | 2434 / 2487 | 775 / 809 | 655 / 682 | 185 / 202 | 130 / 144 | 185 | 131 |
+| `cbm/generated/iot_platform` | 1362 / 1397 | 494 / 524 | 387 / 411 | 111 / 124 | 73.1 / 81.4 | 112 | 73.2 |
+| `cbm/generated/ip_complex` | 931 / 962 | 404 / 427 | 289 / 308 | 68.2 / 75.7 | 43.9 / 48.9 | 68.4 | 44.0 |
+| `cbm/generated/ip_simple` | 313 / 339 | 201 / 219 | 124 / 142 | 27.6 / 30.5 | 17.2 / 18.7 | 27.8 | 17.3 |
+| `cbm/generated/k8s_policies` | 2247 / 2290 | 770 / 798 | 627 / 655 | 150 / 163 | 101 / 113 | 150 | 102 |
+| `cbm/generated/many_policies` | 683 / 712 | 618 / 645 | 298 / 321 | 32.8 / 36.4 | 26.8 / 29.0 | 32.8 | 26.8 |
+| `cbm/generated/nested_attrs` | 1646 / 1683 | 528 / 560 | 429 / 455 | 100 / 112 | 73.8 / 82.1 | 100 | 73.9 |
+| `cbm/generated/rbac_deep` | 598 / 624 | 318 / 341 | 235 / 255 | 50.1 / 55.2 | 36.8 / 41.0 | 50.3 | 36.9 |
+| `cbm/generated/trading` | 1435 / 1465 | 597 / 626 | 480 / 505 | 124 / 136 | 75.1 / 83.3 | 124 | 75.1 |
+| `cbm/generated/warehouse` | 1626 / 1665 | 606 / 632 | 474 / 503 | 146 / 159 | 83.3 / 92.0 | 146 | 83.3 |
 
 **With validation**, µs, except the authorization columns in ns per request:
 the inputs checked against the schema, from protobuf. cedar-policy parses the
@@ -2397,81 +2430,85 @@ request, the checks, and authorization (the full program).
 
 | case | schema, text (cedar) | schema, protobuf (cedar) | compiled schema (VM) | entities with schema (cedar) | check store (VM) | check request (VM) | authorization, validated (cedar) | authorization, not validated (cedar) | authorization, checked full (VM) | authorization, checked decision (VM) | cedar validated / VM checked full | cold, validated (cedar) | cold, checked (VM) | cedar / VM |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `scope_eq` | 57.5 | 5.10 | 0.23 | 1.46 | 0.02 | 0.04 | 1654 | 1278 | 152 | 124 | 10.9× | 11.5 | 1.86 | 6.2× |
-| `hierarchy_in` | 63.3 | 6.64 | 0.27 | 16.1 | 0.21 | 0.04 | 1748 | 1363 | 166 | 138 | 10.5× | 28.2 | 3.91 | 7.2× |
-| `abac_when` | 65.3 | 5.82 | 0.31 | 3.32 | 0.07 | 0.06 | 2227 | 1556 | 236 | 210 | 9.4× | 16.0 | 2.78 | 5.8× |
-| `acl_scan` | 57.4 | 5.02 | 0.23 | 1.46 | 0.02 | 0.04 | 8302 | 7884 | 170 | 137 | 48.9× | 57.2 | 4.46 | 12.8× |
-| `large_context` | 130 | 18.3 | 0.56 | 1.44 | 0.02 | 1.54 | 1.20 M | 1.18 M | 63.8 k | 65.6 k | 18.8× | 5175 | 323 | 16.0× |
-| `large_hierarchy` | 80.4 | 9.70 | 0.43 | 100.1 ms | 604 | 0.04 | 207.8 k | 207.2 k | 15.9 k | 15.6 k | 13.1× | 100.9 ms | 8222 | 12.3× |
-| `bank_transfers` | 228 | 48.0 | 1.21 | 391 | 7.16 | 0.24 | 19.9 k | 17.2 k | 957 | 752 | 20.9× | 614 | 73.5 | 8.4× |
-| `clinical_records` | 193 | 49.4 | 1.15 | 397 | 7.06 | 0.13 | 13.7 k | 12.0 k | 708 | 575 | 19.3× | 566 | 68.5 | 8.3× |
-| `doc_sharing` | 163 | 43.6 | 0.95 | 682 | 10.9 | 0.05 | 291.6 k | 291.0 k | 1543 | 758 | 189.0× | 2633 | 211 | 12.5× |
-| `guard_flag_false` | 99.3 | 10.4 | 0.48 | 82.2 | 1.76 | 0.14 | 19.4 k | 17.7 k | 889 | 815 | 21.8× | 201 | 21.4 | 9.4× |
-| `guard_flag_true` | 98.9 | 10.4 | 0.48 | 82.1 | 1.76 | 0.14 | 24.1 k | 22.4 k | 1431 | 592 | 16.8× | 221 | 25.2 | 8.8× |
-| `guard_has_role` | 99.3 | 10.2 | 0.46 | 82.2 | 1.75 | 0.14 | 23.6 k | 21.9 k | 1470 | 1355 | 16.1× | 213 | 24.0 | 8.9× |
-| `guard_ip_range` | 101 | 10.4 | 0.48 | 81.8 | 1.75 | 0.14 | 26.7 k | 25.1 k | 987 | 825 | 27.1× | 236 | 23.1 | 10.3× |
-| `guard_middle` | 98.9 | 10.4 | 0.47 | 81.3 | 1.80 | 0.14 | 20.3 k | 18.6 k | 913 | 856 | 22.2× | 224 | 24.8 | 9.0× |
-| `guard_or_reads` | 98.8 | 10.4 | 0.47 | 82.2 | 1.76 | 0.14 | 28.3 k | 26.6 k | 2446 | 1891 | 11.6× | 215 | 24.5 | 8.8× |
-| `guard_scope_in` | 99.0 | 10.4 | 0.45 | 81.4 | 1.75 | 0.14 | 18.5 k | 16.8 k | 1156 | 1017 | 16.0× | 226 | 24.3 | 9.3× |
-| `guard_three` | 98.8 | 10.3 | 0.47 | 81.6 | 1.76 | 0.14 | 23.5 k | 21.7 k | 1224 | 1139 | 19.2× | 230 | 25.4 | 9.0× |
-| `hotel_chains` | 156 | 43.5 | 1.38 | 70.8 | 1.30 | 0.05 | 12.1 k | 11.7 k | 378 | 295 | 32.1× | 176 | 18.5 | 9.5× |
-| `hotel_chains/templated` | 128 | 39.4 | 1.12 | 51.2 | 0.67 | 0.05 | 296.5 k | 295.7 k | 2135 | 546 | 138.9× | 1062 | 161 | 6.6× |
-| `iot_fleet` | 251 | 66.6 | 1.45 | 346 | 6.73 | 0.14 | 18.0 k | 16.1 k | 592 | 474 | 30.3× | 599 | 71.9 | 8.3× |
-| `k8s_authz` | 214 | 59.3 | 1.47 | 276 | 4.48 | 0.07 | 20.9 k | 20.4 k | 744 | 540 | 28.1× | 571 | 59.3 | 9.6× |
-| `ops` | 176 | 31.0 | 0.92 | 167 | 2.90 | 0.15 | 57.7 k | 55.7 k | 2508 | 575 | 23.0× | 522 | 55.7 | 9.4× |
-| `saas_tenants` | 248 | 76.3 | 1.56 | 486 | 8.52 | 0.12 | 19.3 k | 17.9 k | 857 | 448 | 22.5× | 705 | 83.4 | 8.5× |
-| `sales_orgs` | 265 | 98.9 | 2.29 | 79.1 | 1.25 | 0.05 | 10.2 k | 9714 | 297 | 238 | 34.3× | 263 | 23.3 | 11.3× |
-| `sales_orgs/templated` | 251 | 96.7 | 1.96 | 78.1 | 1.19 | 0.05 | 290.9 k | 290.4 k | 1902 | 376 | 153.0× | 1187 | 179 | 6.6× |
-| `streaming_service` | 131 | 19.8 | 0.76 | 40.5 | 1.05 | 0.13 | 8023 | 6051 | 490 | 406 | 16.4× | 118 | 14.6 | 8.1× |
-| `tags_n_roles` | 132 | 24.7 | 0.73 | 47.4 | 0.65 | 0.04 | 4381 | 3980 | 406 | 343 | 10.8× | 138 | 17.5 | 7.9× |
-| `tax_preparer` | 115 | 11.3 | 0.50 | 24.7 | 0.64 | 0.14 | 50.5 k | 48.4 k | 993 | 822 | 50.9× | 238 | 38.7 | 6.1× |
-| `verified_access` | 166 | 22.6 | 0.74 | 29.9 | 0.46 | 0.63 | 24.6 k | 18.4 k | 2491 | 2016 | 9.9× | 216 | 23.1 | 9.4× |
-| `cbm/tinytodo` | 160 | 35.0 | 1.04 | 14.1 | 0.34 | 0.06 | 5019 | 4581 | 214 | 175 | 23.4× | 72.5 | 6.07 | 12.0× |
-| `cbm/oopsla/tinytodo` | 155 | 35.1 | 1.08 | 4691 | 124 | 0.06 | 5395 | 4973 | 316 | 280 | 17.1× | 4807 | 1010 | 4.8× |
-| `cbm/oopsla/gdrive` | 127 | 24.4 | 0.83 | 5368 | 73.4 | 0.05 | 5531 | 5116 | 389 | 325 | 14.2× | 5419 | 828 | 6.5× |
-| `cbm/oopsla/github` | 144 | 39.2 | 0.94 | 5054 | 75.2 | 0.05 | 10.2 k | 9737 | 606 | 494 | 16.8× | 5160 | 825 | 6.3× |
-| `cbm/generated/access_control` | 102 | 13.2 | 0.48 | 230 | 4.34 | 0.09 | 8866 | 7364 | 478 | 295 | 18.6× | 288 | 37.5 | 7.7× |
-| `cbm/generated/api_gateway` | 108 | 12.2 | 0.52 | 237 | 5.06 | 0.27 | 11.1 k | 8042 | 909 | 707 | 12.2× | 302 | 39.9 | 7.6× |
-| `cbm/generated/cdn_edge` | 115 | 18.1 | 0.62 | 454 | 6.79 | 0.11 | 7942 | 6329 | 422 | 359 | 18.8× | 521 | 60.3 | 8.6× |
-| `cbm/generated/cicd` | 131 | 22.9 | 0.87 | 535 | 8.85 | 0.10 | 8526 | 7156 | 412 | 328 | 20.7× | 627 | 73.1 | 8.6× |
-| `cbm/generated/cloud_infra` | 148 | 29.3 | 1.00 | 691 | 10.5 | 0.11 | 7472 | 5919 | 380 | 351 | 19.6× | 784 | 95.1 | 8.2× |
-| `cbm/generated/data_platform` | 164 | 27.0 | 0.93 | 673 | 13.2 | 0.12 | 9978 | 8360 | 510 | 396 | 19.5× | 779 | 102 | 7.6× |
-| `cbm/generated/database_acl` | 150 | 27.6 | 0.88 | 501 | 9.06 | 0.12 | 9904 | 8400 | 542 | 415 | 18.3× | 603 | 78.7 | 7.7× |
-| `cbm/generated/decimal_simple` | 89.4 | 11.2 | 0.46 | 148 | 2.40 | 0.08 | 6440 | 5124 | 313 | 283 | 20.6× | 192 | 22.6 | 8.5× |
-| `cbm/generated/deeply_nested` | 157 | 23.7 | 0.97 | 1112 | 19.0 | 0.17 | 10.4 k | 8145 | 713 | 630 | 14.5× | 1224 | 144 | 8.5× |
-| `cbm/generated/duration_datetime` | 93.5 | 12.5 | 0.48 | 227 | 3.28 | 0.10 | 7795 | 6178 | 411 | 307 | 19.0× | 280 | 32.1 | 8.7× |
-| `cbm/generated/financial` | 129 | 22.7 | 0.83 | 397 | 6.72 | 0.11 | 9743 | 8138 | 445 | 372 | 21.9× | 480 | 58.2 | 8.2× |
-| `cbm/generated/gaming` | 132 | 21.0 | 0.80 | 426 | 7.79 | 0.09 | 8002 | 6758 | 378 | 339 | 21.2× | 509 | 61.6 | 8.3× |
-| `cbm/generated/healthcare` | 149 | 24.6 | 0.90 | 893 | 16.7 | 0.10 | 9531 | 8134 | 492 | 306 | 19.4× | 992 | 140 | 7.1× |
-| `cbm/generated/iot_platform` | 137 | 23.1 | 0.87 | 492 | 9.20 | 0.11 | 9046 | 7372 | 421 | 331 | 21.5× | 589 | 79.0 | 7.5× |
-| `cbm/generated/ip_complex` | 112 | 15.7 | 0.57 | 336 | 5.21 | 0.09 | 9334 | 7940 | 410 | 327 | 22.7× | 410 | 50.4 | 8.1× |
-| `cbm/generated/ip_simple` | 77.1 | 7.63 | 0.37 | 135 | 1.94 | 0.07 | 7378 | 6326 | 339 | 249 | 21.8× | 178 | 20.4 | 8.7× |
-| `cbm/generated/k8s_policies` | 150 | 27.1 | 0.97 | 817 | 14.0 | 0.13 | 10.4 k | 8554 | 499 | 431 | 20.8× | 933 | 117 | 8.0× |
-| `cbm/generated/many_policies` | 76.6 | 6.77 | 0.34 | 122 | 1.94 | 0.04 | 47.6 k | 47.2 k | 2228 | 333 | 21.4× | 350 | 30.2 | 11.6× |
-| `cbm/generated/nested_attrs` | 150 | 22.4 | 0.93 | 590 | 10.4 | 0.18 | 7973 | 5822 | 700 | 600 | 11.4× | 667 | 87.7 | 7.6× |
-| `cbm/generated/rbac_deep` | 119 | 19.8 | 0.66 | 284 | 4.81 | 0.06 | 6924 | 6233 | 355 | 236 | 19.5× | 350 | 43.0 | 8.1× |
-| `cbm/generated/trading` | 125 | 20.9 | 0.75 | 591 | 10.2 | 0.16 | 10.1 k | 7961 | 631 | 541 | 16.1× | 678 | 88.7 | 7.6× |
-| `cbm/generated/warehouse` | 134 | 23.5 | 0.94 | 580 | 9.80 | 0.10 | 10.3 k | 8760 | 491 | 375 | 20.9× | 685 | 86.6 | 7.9× |
+| `scope_eq` | 57.8 | 5.11 | 0.22 | 1.43 | 0.02 | 0.03 | 1608 | 1253 | 147 | 118 | 10.9× | 11.5 | 1.72 | 6.7× |
+| `hierarchy_in` | 63.7 | 6.60 | 0.25 | 15.9 | 0.17 | 0.03 | 1664 | 1289 | 157 | 129 | 10.6× | 27.8 | 3.71 | 7.5× |
+| `abac_when` | 65.9 | 5.85 | 0.29 | 3.34 | 0.06 | 0.06 | 2248 | 1493 | 232 | 204 | 9.7× | 16.1 | 2.66 | 6.0× |
+| `acl_scan` | 57.8 | 4.93 | 0.22 | 1.49 | 0.02 | 0.03 | 7920 | 7502 | 164 | 134 | 48.4× | 57.4 | 4.35 | 13.2× |
+| `large_context` | 131 | 18.3 | 0.52 | 1.46 | 0.02 | 1.46 | 1.21 M | 1.19 M | 62.4 k | 62.2 k | 19.3× | 5160 | 320 | 16.1× |
+| `large_hierarchy` | 81.6 | 9.68 | 0.41 | 100.6 ms | 465 | 0.03 | 208.6 k | 208.0 k | 15.8 k | 15.5 k | 13.2× | 101.5 ms | 8112 | 12.5× |
+| `bank_transfers` | 228 | 47.6 | 1.18 | 389 | 6.47 | 0.23 | 18.6 k | 15.8 k | 937 | 732 | 19.8× | 608 | 73.3 | 8.3× |
+| `clinical_records` | 196 | 49.5 | 1.04 | 397 | 6.41 | 0.12 | 12.7 k | 11.1 k | 681 | 523 | 18.7× | 561 | 67.2 | 8.3× |
+| `doc_sharing` | 164 | 43.7 | 0.82 | 673 | 9.66 | 0.04 | 262.2 k | 261.7 k | 1551 | 756 | 169.0× | 2635 | 213 | 12.3× |
+| `guard_flag_false` | 101 | 10.2 | 0.44 | 81.6 | 1.59 | 0.13 | 18.2 k | 16.5 k | 879 | 809 | 20.8× | 199 | 21.2 | 9.4× |
+| `guard_flag_true` | 102 | 10.3 | 0.43 | 80.1 | 1.59 | 0.13 | 22.2 k | 20.4 k | 1393 | 579 | 15.9× | 221 | 24.8 | 8.9× |
+| `guard_has_role` | 101 | 10.3 | 0.43 | 80.4 | 1.58 | 0.13 | 21.4 k | 19.6 k | 1435 | 1520 | 14.9× | 212 | 23.9 | 8.9× |
+| `guard_ip_range` | 102 | 10.3 | 0.43 | 80.1 | 1.58 | 0.13 | 25.4 k | 23.6 k | 976 | 814 | 26.0× | 236 | 23.0 | 10.3× |
+| `guard_middle` | 102 | 10.4 | 0.44 | 80.7 | 1.59 | 0.13 | 19.5 k | 17.7 k | 901 | 851 | 21.7× | 225 | 24.9 | 9.0× |
+| `guard_or_reads` | 101 | 10.3 | 0.43 | 80.7 | 1.58 | 0.13 | 27.0 k | 25.3 k | 2390 | 1856 | 11.3× | 214 | 24.1 | 8.9× |
+| `guard_scope_in` | 102 | 10.3 | 0.43 | 80.2 | 1.58 | 0.13 | 16.8 k | 15.1 k | 1118 | 1004 | 15.0× | 225 | 24.3 | 9.3× |
+| `guard_three` | 102 | 10.3 | 0.45 | 81.1 | 1.58 | 0.13 | 22.3 k | 20.6 k | 1198 | 1128 | 18.6× | 228 | 25.1 | 9.1× |
+| `hotel_chains` | 158 | 43.2 | 1.34 | 70.5 | 1.19 | 0.04 | 11.8 k | 11.4 k | 371 | 287 | 31.8× | 173 | 18.4 | 9.4× |
+| `hotel_chains/templated` | 129 | 39.3 | 1.06 | 51.0 | 0.61 | 0.04 | 273.6 k | 273.1 k | 2232 | 548 | 122.6× | 1053 | 166 | 6.4× |
+| `iot_fleet` | 253 | 65.5 | 1.36 | 343 | 6.17 | 0.13 | 16.9 k | 14.9 k | 573 | 452 | 29.5× | 595 | 73.0 | 8.2× |
+| `k8s_authz` | 220 | 59.7 | 1.35 | 273 | 4.08 | 0.05 | 19.7 k | 19.2 k | 719 | 522 | 27.4× | 567 | 61.1 | 9.3× |
+| `ops` | 179 | 30.6 | 0.89 | 165 | 2.72 | 0.14 | 54.7 k | 52.6 k | 2465 | 555 | 22.2× | 521 | 55.7 | 9.4× |
+| `saas_tenants` | 250 | 75.4 | 1.55 | 480 | 7.64 | 0.11 | 18.0 k | 16.7 k | 828 | 431 | 21.8× | 698 | 84.2 | 8.3× |
+| `sales_orgs` | 267 | 99.3 | 2.18 | 78.7 | 1.21 | 0.04 | 9544 | 9030 | 287 | 231 | 33.3× | 263 | 23.4 | 11.3× |
+| `sales_orgs/templated` | 251 | 96.2 | 1.86 | 77.8 | 1.14 | 0.04 | 267.1 k | 266.2 k | 1896 | 376 | 140.9× | 1178 | 181 | 6.5× |
+| `streaming_service` | 133 | 19.7 | 0.70 | 40.6 | 0.97 | 0.12 | 7577 | 5649 | 472 | 393 | 16.1× | 118 | 14.4 | 8.2× |
+| `tags_n_roles` | 132 | 24.7 | 0.68 | 46.3 | 0.62 | 0.04 | 4318 | 3897 | 389 | 336 | 11.1× | 138 | 17.1 | 8.1× |
+| `tax_preparer` | 116 | 11.2 | 0.44 | 24.5 | 0.58 | 0.13 | 46.4 k | 44.3 k | 973 | 788 | 47.7× | 239 | 38.7 | 6.2× |
+| `verified_access` | 170 | 22.8 | 0.67 | 29.7 | 0.41 | 0.60 | 24.4 k | 17.9 k | 2422 | 1980 | 10.1× | 217 | 22.8 | 9.5× |
+| `cbm/tinytodo` | 161 | 35.1 | 1.01 | 14.4 | 0.34 | 0.05 | 4674 | 4217 | 205 | 168 | 22.8× | 72.1 | 6.17 | 11.7× |
+| `cbm/oopsla/tinytodo` | 155 | 34.6 | 0.99 | 4606 | 116 | 0.06 | 5043 | 4587 | 310 | 271 | 16.3× | 4721 | 1002 | 4.7× |
+| `cbm/oopsla/gdrive` | 128 | 24.2 | 0.73 | 5324 | 52.3 | 0.04 | 4980 | 4563 | 371 | 308 | 13.4× | 5408 | 797 | 6.8× |
+| `cbm/oopsla/github` | 146 | 39.4 | 0.88 | 5020 | 54.3 | 0.04 | 9417 | 8986 | 594 | 488 | 15.8× | 5118 | 794 | 6.4× |
+| `cbm/generated/access_control` | 102 | 13.2 | 0.48 | 228 | 4.05 | 0.08 | 8486 | 6998 | 462 | 283 | 18.4× | 287 | 37.7 | 7.6× |
+| `cbm/generated/api_gateway` | 109 | 11.9 | 0.47 | 235 | 4.58 | 0.25 | 10.4 k | 7394 | 946 | 761 | 11.0× | 300 | 39.6 | 7.6× |
+| `cbm/generated/cdn_edge` | 115 | 18.2 | 0.59 | 447 | 6.28 | 0.10 | 7512 | 5944 | 408 | 338 | 18.4× | 517 | 59.5 | 8.7× |
+| `cbm/generated/cicd` | 133 | 22.7 | 0.80 | 532 | 8.23 | 0.09 | 7990 | 6590 | 401 | 314 | 19.9× | 621 | 73.0 | 8.5× |
+| `cbm/generated/cloud_infra` | 151 | 29.1 | 0.92 | 684 | 9.47 | 0.10 | 6954 | 5489 | 360 | 331 | 19.3× | 780 | 94.5 | 8.3× |
+| `cbm/generated/data_platform` | 165 | 26.6 | 0.87 | 666 | 12.4 | 0.11 | 9407 | 7780 | 498 | 381 | 18.9× | 777 | 103 | 7.6× |
+| `cbm/generated/database_acl` | 151 | 27.4 | 0.83 | 499 | 8.40 | 0.11 | 9397 | 7892 | 530 | 402 | 17.7× | 599 | 77.4 | 7.7× |
+| `cbm/generated/decimal_simple` | 90.3 | 11.0 | 0.44 | 147 | 2.14 | 0.07 | 6153 | 4803 | 301 | 274 | 20.5× | 191 | 22.8 | 8.4× |
+| `cbm/generated/deeply_nested` | 159 | 23.6 | 0.87 | 1105 | 18.0 | 0.16 | 9898 | 7686 | 711 | 621 | 13.9× | 1211 | 143 | 8.4× |
+| `cbm/generated/duration_datetime` | 95.0 | 12.4 | 0.46 | 224 | 2.95 | 0.09 | 7434 | 5840 | 396 | 298 | 18.8× | 278 | 32.3 | 8.6× |
+| `cbm/generated/financial` | 130 | 22.4 | 0.75 | 395 | 6.09 | 0.10 | 9042 | 7407 | 441 | 358 | 20.5× | 479 | 58.8 | 8.2× |
+| `cbm/generated/gaming` | 134 | 20.9 | 0.74 | 423 | 7.14 | 0.08 | 7516 | 6313 | 367 | 321 | 20.5× | 506 | 60.9 | 8.3× |
+| `cbm/generated/healthcare` | 152 | 24.4 | 0.86 | 883 | 15.5 | 0.09 | 8998 | 7628 | 465 | 294 | 19.4× | 987 | 139 | 7.1× |
+| `cbm/generated/iot_platform` | 141 | 22.9 | 0.76 | 490 | 8.54 | 0.10 | 8357 | 6698 | 411 | 312 | 20.3× | 588 | 78.1 | 7.5× |
+| `cbm/generated/ip_complex` | 113 | 15.4 | 0.52 | 334 | 4.72 | 0.08 | 8686 | 7366 | 396 | 308 | 21.9× | 408 | 50.2 | 8.1× |
+| `cbm/generated/ip_simple` | 77.8 | 7.46 | 0.34 | 135 | 1.70 | 0.06 | 7054 | 5962 | 319 | 235 | 22.1× | 176 | 20.3 | 8.7× |
+| `cbm/generated/k8s_policies` | 153 | 26.8 | 0.92 | 814 | 12.9 | 0.12 | 9705 | 7867 | 483 | 412 | 20.1× | 927 | 116 | 8.0× |
+| `cbm/generated/many_policies` | 78.0 | 6.76 | 0.33 | 119 | 1.68 | 0.04 | 44.0 k | 43.5 k | 2269 | 342 | 19.4× | 348 | 30.4 | 11.5× |
+| `cbm/generated/nested_attrs` | 148 | 21.9 | 0.86 | 583 | 9.79 | 0.16 | 7721 | 5495 | 683 | 586 | 11.3× | 664 | 86.0 | 7.7× |
+| `cbm/generated/rbac_deep` | 122 | 19.7 | 0.64 | 280 | 4.28 | 0.05 | 6499 | 5792 | 341 | 227 | 19.1× | 348 | 43.7 | 8.0× |
+| `cbm/generated/trading` | 127 | 20.6 | 0.72 | 591 | 9.43 | 0.15 | 9471 | 7295 | 604 | 522 | 15.7× | 671 | 86.3 | 7.8× |
+| `cbm/generated/warehouse` | 140 | 23.6 | 0.79 | 572 | 9.10 | 0.09 | 9614 | 8092 | 477 | 356 | 20.2× | 683 | 87.6 | 7.8× |
 <!-- bench-table:end -->
 
-The tables of §6.1 to §6.4 and `figures/size-rows.json` come from separate runs, dated in each table.
+The tables of §6 to §6.4 and `figures/size-rows.json` come from one regeneration on the same tree, on a
+32-core AMD EPYC 9R14: `bench_table.py`, `bench_batch.py`, `bench_relink.py`, `memory_table.py` and the
+`sizes` example ran at the same time, each pinned with `taskset -c` to its own core (cores 1 to 5), with
+every process it starts; then `turbo_table.py` ran alone, its `kbench` runs pinned to core 31. Each
+table is dated.
 
 Observations on the tables:
 
-- On the Rust VM, the full program is 13.2× (`guard_or_reads` and `tags_n_roles`; 14.0× on `large_hierarchy`) to 207.0× (`doc_sharing`, 406 policies) faster than cedar-policy, median 31.0×. These sets
+- On the Rust VM, the full program is 12.8× (`guard_or_reads`; 13.3× on `tags_n_roles`, 14.0× on `large_hierarchy`) to 202.2× (`doc_sharing`, 406 policies) faster than cedar-policy, median 31.3×. These sets
   are loaded by `from_bytes`, so the programs run without the load-time
   rewrites; §6.1 runs the batches with them (`BYTECODE_DESIGN.md` §6.8). On the sets
   without templates, the decision-only program is 1.0× (`large_context` and `large_hierarchy`) to 16.8× (`ops`) as fast as the full program.
 - The three cases with templates are `tax_preparer` (the policies column counts the static policies and the generated links: 2 +
   64), `hotel_chains/templated` and `sales_orgs/templated`. The full program runs the slot tests of
   every link on every request, and the block of every template some link of
-  which holds (§9.2). On `tax_preparer` the Rust full program is 83.0× faster than cedar-policy on the linked
-  set (538 against 44.6 k ns). The decision program computes the links only when the decision depends
+  which holds (§9.2). On `tax_preparer` the Rust full program is 86.9× faster than cedar-policy on the linked
+  set (536 against 46.5 k ns). The decision program computes the links only when the decision depends
   on them, stops at the first satisfied link, and in Rust reads only the links
-  of the request's buckets (§9.2, §9.5): it is 1.4× faster than the full program on `tax_preparer` (391 against 538 ns), 5.1× on `hotel_chains/templated` (366 against 1886 ns) and 6.1× on `sales_orgs/templated` (264 against 1598 ns). In the Lean VM, which has the early stops
-  but no index, the decision program is 1.3× faster than the full
-  program on `tax_preparer` (8718 against 11.8 k). Loading the full artifact of `tax_preparer` takes 25.9 µs (the loading table); §6.2 loads
-  the relinked artifacts of the three cases in 22.8 to 189 µs. The decision kind also builds the
+  of the request's buckets (§9.2, §9.5): it is 1.4× faster than the full program on `tax_preparer` (387 against 536 ns), 5.1× on `hotel_chains/templated` (370 against 1898 ns) and 6.1× on `sales_orgs/templated` (264 against 1612 ns). In the Lean VM, which has the early stops
+  but no index, the decision program is 1.4× faster than the full
+  program on `tax_preparer` (8638 against 11.7 k). Loading the full artifact of `tax_preparer` takes 27.9 µs (the loading table); §6.2 loads
+  the relinked artifacts of the three cases in 23.0 to 188 µs. The decision kind also builds the
   index of the links, which these tables do not time.
 - The decision-only program is faster where the typing removes work: on
   `scope_eq` and `hierarchy_in` only the principal scope is evaluated, and on
@@ -2484,11 +2521,11 @@ Observations on the tables:
   once for the two conjuncts of `large_hierarchy` that use it. `normMerged` nests to the
   right the conjuncts that repeat a read, in both programs, so the full program shares too and
   the decision program has little advantage left on these two cases. In the Lean VM, where each
-  `ldvar_ context` erases the 41-field context into the arena again, `large_context` takes 12.4 ms for each of the two programs.
+  `ldvar_ context` erases the 41-field context into the arena again, `large_context` takes 12.3 ms for each of the two programs.
 - Policies pinned to a UID (`principal == User::"uN"`, `COMPILER_DESIGN.md`
   §6.1) run through one `jmpact` on the principal, so a request runs the
   policies of its own principal and not all of them. `acl_scan` has 20 permits
-  of this kind and `doc_sharing` 400: the Rust full program takes 76 and 1332 ns and is 97.9× and 207.0× faster than cedar-policy; the decision-only program takes 44 and 590 ns. The index applies from 8 pinned policies on, so
+  of this kind and `doc_sharing` 400: the Rust full program takes 72 and 1372 ns and is 108.4× and 202.2× faster than cedar-policy; the decision-only program takes 44 and 601 ns. The index applies from 8 pinned policies on, so
   the cases with fewer have no index, and the policies of a
   template are not indexed (§9.5).
 - The seven fixtures of `benches/gen_domains.py` that are not `guard_*` check the
@@ -2497,19 +2534,19 @@ Observations on the tables:
   (`iot_fleet`, `k8s_authz`), action groups and a tenant-isolation forbid
   (`saas_tenants`), 400 scope-only sharing policies (`doc_sharing`), and
   decimals, datetimes, tags and entity-valued attribute chains
-  (`bank_transfers`, `clinical_records`). On them, the Rust full program is 18.0× (`verified_access`) to 207.0× (`doc_sharing`) faster than
+  (`bank_transfers`, `clinical_records`). On them, the Rust full program is 17.7× (`verified_access`) to 202.2× (`doc_sharing`) faster than
   cedar-policy, and the decision-only program 1.5× (`k8s_authz`) to 3.4×
   (`saas_tenants`) faster than the full program, inside the 1.0× to 16.8× of the other cases. The decision-only program has more instructions than
   the full program on six of the seven (`k8s_authz` 1431 against 762, `saas_tenants`
   392 against 295, `doc_sharing` 8723 against 7100, `verified_access` 452 against 427; instruction counts are in `figures/size-rows.json`), and fewer on `iot_fleet` (521 against 575), where it shares the forbids of every class
   (`COMPILER_DESIGN.md` §8).
   `verified_access` is the slowest of the sets of at most 20 policies other than the `guard_*` fixtures
-  (947 ns full for 17 policies): every policy reads the context, packing it takes 1.98 µs, and in the Lean VM the full program is only 1.30× faster than the Cedar Lean spec (66.6 k against 86.8 k). On `doc_sharing` the full program takes 1332 ns and the decision-only program 590 ns, and the p99 of the full program is 4.4× its p50 (4060 against 930 ns).
+  (952 ns full for 17 policies): every policy reads the context, packing it takes 1.95 µs, and in the Lean VM the full program is only 1.30× faster than the Cedar Lean spec (67.1 k against 87.0 k). On `doc_sharing` the full program takes 1372 ns and the decision-only program 601 ns, and the p99 of the full program is 4.4× its p50 (4130 against 930 ns).
 - The eight `guard_*` fixtures have 20 permits each, a cheap check that cannot fail and then an
-  entity read (`benches/README.md`). The Rust full program is 13.2× (`guard_or_reads`, whose
-  policies are a disjunction of two entity reads and have no safe prefix) to 35.3× (`guard_ip_range`)
-  faster than cedar-policy, and the decision-only program 1.1× (`guard_flag_false`, `guard_has_role`, `guard_middle`, `guard_three`) to 1.3× (`guard_or_reads` and `guard_ip_range`) faster than
-  the full program, and 4.0× on `guard_flag_true`, whose decision program has 133 instructions against 421. The full program has fewer instructions than the decision program on the other seven (341 against 361 on
+  entity read (`benches/README.md`). The Rust full program is 12.8× (`guard_or_reads`, whose
+  policies are a disjunction of two entity reads and have no safe prefix) to 35.1× (`guard_ip_range`)
+  faster than cedar-policy, and the decision-only program 1.1× (`guard_has_role`, `guard_middle`, `guard_three`) to 1.4× (`guard_or_reads`) faster than
+  the full program, and 3.9× on `guard_flag_true`, whose decision program has 133 instructions against 421. The full program has fewer instructions than the decision program on the other seven (341 against 361 on
   `guard_or_reads`). Where a policy has a safe prefix, the rule that tests it before the handler
   (`peel`, `COMPILER_DESIGN.md` Definition 19a) applies. In the Lean VM the full program is slower than the Cedar Lean spec
   on `guard_flag_false`, `guard_flag_true`, `guard_middle` and `guard_three` (the observation on the Lean VM, below).
@@ -2518,26 +2555,26 @@ Observations on the tables:
   among them seven of the `guard_*` fixtures (`guard_has_role` 381 against 401), `tags_n_roles` (384 against 388), `cbm/oopsla/tinytodo` (44 against 81)
   and `verified_access` (427 against 452); the decision-only program has fewer on 4
   (`guard_flag_true` 133 against 421, `streaming_service` 147 against 198, `iot_fleet` 521 against 575 and `cbm/oopsla/github` 211 against 231), and
-  four have the same number (`tax_preparer` 39, `hotel_chains/templated` 1, `cbm/generated/healthcare` 95 and `cbm/generated/warehouse` 138). The decision-only program is still the faster on `tags_n_roles` (232 against 288 ns) and
-  `cbm/oopsla/tinytodo` (142 against 176 ns): it stops at the first satisfied
+  four have the same number (`tax_preparer` 39, `hotel_chains/templated` 1, `cbm/generated/healthcare` 95 and `cbm/generated/warehouse` 138). The decision-only program is still the faster on `tags_n_roles` (228 against 283 ns) and
+  `cbm/oopsla/tinytodo` (142 against 175 ns): it stops at the first satisfied
   policy of a phase, and does not write a result slot per policy.
-- In the Lean VM, the full program is slower than the Cedar Lean spec on `large_context`, on `tags_n_roles` (5582 against 5477 ns, 2% more) and on four of the `guard_*` fixtures (`guard_flag_false`, `guard_flag_true`, `guard_middle`, `guard_three`), and the decision-only program on `large_context` and `guard_three`. On `guard_flag_false` the full program takes 20.6 k ns against 19.1 k ns for the spec, 8% more. On `tax_preparer` the full program is 3.5× faster than the Cedar Lean spec (11.8 k against 41.2 k), since the spec evaluates
+- In the Lean VM, the full program is slower than the Cedar Lean spec on `large_context`, on `tags_n_roles` (5595 against 5400 ns, 4% more) and on four of the `guard_*` fixtures (`guard_flag_false`, `guard_flag_true`, `guard_middle`, `guard_three`), and the decision-only program on `large_context`, `guard_middle` (19786 against 19779 ns) and `guard_three`. On `guard_flag_false` the full program takes 20.1 k ns against 18.3 k ns for the spec, 10% more. On `tax_preparer` the full program is 3.6× faster than the Cedar Lean spec (11.7 k against 42.1 k), since the spec evaluates
   the 64 linked policies one by one. `large_context` is slow because each
   `ldvar_ context` erases the 41-field context into the arena again. The Lean VM also copies the
   entity record in `getatr` (`BYTECODE_DESIGN.md` §5.3), which the Rust VM does not, and does not use the
   attribute hints (`COMPILER_DESIGN.md` §4.3).
 - Loading the policies: decoding and verifying the full artifact
-  (`from_bytes`, without the load-time rewrites of `BYTECODE_DESIGN.md` §6.8) is 24.0× (`cbm/oopsla/github`) to 99.0× (`cbm/generated/ip_simple`) faster than cedar-policy's parse of the policy text (`hotel_chains` 5.08 against 165 µs). cedar-policy's protobuf decode of the policies
-  (`PolicySet::decode`) is 2.7× (`acl_scan`) to 10.9× (`abac_when`) faster than its parse, and 4.4× (`sales_orgs/templated`) to 21.1× (`cbm/generated/cloud_infra`) slower than the artifact decode (`hotel_chains` 31.7 µs). Packing a request is slower than cedar-policy's
-  `Request::new`, which with no schema only moves its arguments (0.11 to 0.13 µs): packing writes the context into bytes, from 0.20 µs to 4.73 µs for the 41-field context of `large_context`; an `UncheckedSession` repacks into the buffers of
+  (`from_bytes`, without the load-time rewrites of `BYTECODE_DESIGN.md` §6.8) is 24.1× (`cbm/oopsla/github`) to 100.1× (`cbm/generated/ip_simple`) faster than cedar-policy's parse of the policy text (`hotel_chains` 4.88 against 163 µs). cedar-policy's protobuf decode of the policies
+  (`PolicySet::decode`) is 2.7× (`acl_scan`) to 11.1× (`abac_when`) faster than its parse, and 4.5× (`hotel_chains/templated`) to 21.0× (`cbm/generated/ip_complex`, `cbm/generated/cloud_infra`) slower than the artifact decode (`hotel_chains` 32.2 µs). Packing a request is slower than cedar-policy's
+  `Request::new`, which with no schema only moves its arguments (0.12 to 0.14 µs): packing writes the context into bytes, from 0.20 µs to 4.77 µs for the 41-field context of `large_context`; an `UncheckedSession` repacks into the buffers of
   the previous request instead.
-- Loading the entities from JSON: the VM's `UncheckedStore::from_json` is 2.3× (`acl_scan`, `large_context`) to 21.0× (`cbm/generated/deeply_nested`) faster than
-  cedar-policy's `Entities::from_json_str`, and 3.3× (`acl_scan`, `large_context`, `scope_eq`) to 23.7× (`cbm/generated/deeply_nested`) faster than the VM's path through that parse (`large_hierarchy`: 9668 µs against 118.6 ms). That path is 1.13× (`cbm/generated/deeply_nested`) to 1.40× (`acl_scan`, `large_context`, `scope_eq`) slower than
+- Loading the entities from JSON: the VM's `UncheckedStore::from_json` is 2.4× (`acl_scan`, `large_context`) to 21.0× (`cbm/generated/deeply_nested`) faster than
+  cedar-policy's `Entities::from_json_str`, and 3.3× (`acl_scan`) to 23.7× (`cbm/generated/deeply_nested`) faster than the VM's path through that parse (`large_hierarchy`: 9726 µs against 119.5 ms). That path is 1.13× (`cbm/generated/deeply_nested`) to 1.40× (`acl_scan`) slower than
   cedar-policy's parse alone, since it adds the conversion and the store to
-  it; the conversion reads extension values with the parsers of `cedar-common-kernel`. Parsing with the schema costs cedar-policy 1.01× (`guard_scope_in`, `guard_ip_range`) to 1.90× (`cbm/generated/deeply_nested`) the parse without it, and `Request::new` with the schema 0.43 µs (`cbm/generated/many_policies`) to 11.9 µs (`large_context`) instead of 0.11 to 0.13 µs.
+  it; the conversion reads extension values with the parsers of `cedar-common-kernel`. Parsing with the schema costs cedar-policy 1.01× (`guard_middle`, `guard_scope_in`, `scope_eq`) to 1.91× (`cbm/generated/deeply_nested`) the parse without it, and `Request::new` with the schema 0.43 µs (`cbm/generated/many_policies`) to 11.9 µs (`large_context`) instead of 0.12 to 0.14 µs.
 - Loading the entities from protobuf: `UncheckedStore::from_protobuf` is 2.1× (`acl_scan`, `scope_eq`) to 9.4× (`large_hierarchy`) faster than
   cedar-policy's `Entities::decode`. Against `decode_unchecked`, which skips
-  the transitive closure, the ratio of the two times is 0.95× (`acl_scan`) to 5.4× (`cbm/generated/duration_datetime`), so the VM's loader is slower only on the three cases with one entity, where the two are close (`scope_eq` 0.54 against 0.52 µs, `acl_scan` 0.54 against 0.51 µs, `large_context` 0.53 against 0.52 µs), although
+  the transitive closure, the ratio of the two times is 0.95× (`acl_scan`, `scope_eq`) to 5.3× (`cbm/generated/duration_datetime`), so the VM's loader is slower only on `scope_eq` and `acl_scan`, two of the three cases with one entity, where the two are close (`scope_eq` 0.54 against 0.51 µs, `acl_scan` 0.54 against 0.51 µs; on the third, `large_context`, 0.52 against 0.53 µs), although
   the VM's loaders always compute the closure and build the index. The loader
   is the kernel's `proto::load_entities` (`BYTECODE_DESIGN.md` §6.4). It copies byte ranges with
   `extend_from_slice`, not a loop of `push`, and takes the input as a slice:
@@ -2545,43 +2582,43 @@ Observations on the tables:
   allocation above the `mmap` threshold.
 - Protobuf against JSON: the protobuf encoding is 2.1× (`cbm/oopsla/tinytodo`)
   to 5.5× (`scope_eq`, `acl_scan`, `large_context`) smaller. It saves more time for
-  cedar-policy (up to 5.2×, `cbm/generated/deeply_nested`) than for the VM (at most 1.9×, `cbm/generated/duration_datetime`), whose JSON parser is close to its protobuf decoder: on `cbm/oopsla/tinytodo` they take 874 and 851 µs. There, most
+  cedar-policy (up to 5.2×, `cbm/generated/deeply_nested`) than for the VM (at most 1.9×, `cbm/generated/duration_datetime`), whose JSON parser is close to its protobuf decoder: on `cbm/oopsla/tinytodo` they take 869 and 858 µs. There, most
   of the time is the packing of the task records, whose duplicates the packer removes (`mem::dedup_sum`, `BYTECODE_DESIGN.md` §6).
 - Cold start (load the policies, the entities and one request, and authorize
   it; the sum of four measurements, each a loop over warm caches, not a process
   start) is faster on the VM in every
-  case, with either encoding: 7.6× (`cbm/oopsla/gdrive`, `cbm/oopsla/github`) to 47.4× (`large_context`) from JSON, 4.0× (`cbm/oopsla/tinytodo`) to 47.5× (`large_context`) from protobuf. With the policies from
-  protobuf too ("all protobuf"), cedar-policy is 4.0× (`cbm/oopsla/tinytodo`, `abac_when`) to 16.0× (`large_context`) slower than the VM from protobuf;
+  case, with either encoding: 7.6× (`cbm/oopsla/github`) to 48.8× (`large_context`) from JSON, 4.0× (`cbm/oopsla/tinytodo`) to 48.8× (`large_context`) from protobuf. With the policies from
+  protobuf too ("all protobuf"), cedar-policy is 3.9× (`cbm/oopsla/tinytodo`) to 16.2× (`large_context`) slower than the VM from protobuf;
   on the cases whose entities take most of the time
   (`cbm/oopsla/*`, `large_hierarchy`) it changes little. The schema parse is not part of it; it
   is an offline cost, larger than cedar-policy's validator on 34 of the 55 cases.
 - `cedarc --full` is the Rust `cedarc` library, called in process (`cedarc::compile`: it converts, types and compiles the full program; the last column of the loading table). It takes 0.1 ms (`scope_eq`) to 65.7 ms (`large_context`: 100 policies with arithmetic over a 41-field context), median 0.6 ms. `doc_sharing` (406 policies) takes 32.0 ms and `k8s_authz` 9.5 ms; the `cbm/` cases take 0.3 ms (`cbm/generated/ip_simple`) to 1.0 ms (`cbm/generated/many_policies`). cedar-policy's validator takes at most 7.75 ms (`doc_sharing`). `tax_preparer`, a case with templates,
   takes 0.8 ms, with `hasValidLink`, the link checks and section 2 included. `cedarc relink` of one link on `tax_preparer` takes 7.56 ms as a process and 0.16 ms in process (§6.2).
 - Percentiles of authorization: the p99 of the Rust full program is within
-  2× of its p50 on 43 cases, and 2.06× (`cbm/generated/k8s_policies`) to 5.2× (`tags_n_roles`: p50 190 ns, p99 980 ns) on the other 12. The calls cycle through the
+  2× of its p50 on 44 cases, and 2.07× (`cbm/generated/financial`) to 5.3× (`tags_n_roles`: p50 180 ns, p99 960 ns) on the other 11. The calls cycle through the
   requests, so the percentiles mix requests that do different work. cedar-policy is above 2× only on `tags_n_roles` (3.5×). Below 100 ns
   the Rust percentiles are coarse: single calls are timed to about 10 ns.
-- Percentiles of the cold start, timed end to end: p99 / p50 is 1.01 (`cbm/oopsla/github`, cedar-policy, JSON) to 1.33 (`abac_when`, cedar-policy, JSON) on every path and case. The faster
+- Percentiles of the cold start, timed end to end: p99 / p50 is 1.01 (`large_context`, cedar-policy, all protobuf) to 1.22 (`cbm/generated/duration_datetime`, the VM, JSON) on every path and case. The faster
   cedar-policy path
-  against the faster VM path is 3.8× (`abac_when`) to 15.5× (`large_context`) at the p50 and 3.8× (`cbm/oopsla/tinytodo`) to 14.7× (`large_context`) at the p99.
-  The mean of the end-to-end runs is 1.02× (`clinical_records`, `large_hierarchy` and four other cases) to 1.24× (`cbm/generated/duration_datetime`) the sum of the separate means for the VM
-  from JSON, and 1.01× (`cbm/generated/gaming`, `large_hierarchy` and three other cases) to 1.23× (`cbm/tinytodo`) from protobuf. Each separate loop runs one step with only its own data in the caches, which the end-to-end run does not.
+  against the faster VM path is 3.7× (`abac_when`) to 15.8× (`large_context`) at the p50 and 3.8× (`cbm/oopsla/tinytodo`, `abac_when`) to 15.0× (`large_context`) at the p99.
+  The mean of the end-to-end runs is 1.01× (`large_hierarchy`, `cbm/oopsla/gdrive`) to 1.25× (`cbm/generated/warehouse`) the sum of the separate means for the VM
+  from JSON, and 1.01× (`cbm/oopsla/gdrive`, `cbm/generated/trading`) to 1.25× (`cbm/tinytodo`) from protobuf. Each separate loop runs one step with only its own data in the caches, which the end-to-end run does not.
 - The Lean times of `streaming_service` take one of two values from run to
   run, for the full program and for the spec. The bench writes the entities
   and the requests with cedar-policy's protobuf encoding, whose order changes
-  between runs, and the Lean measurements depend on that order. This run gave 1685 and 7170 ns. The Rust
+  between runs, and the Lean measurements depend on that order. This run gave 1686 and 7113 ns. The Rust
   times do not change.
 - With validation (the table *With validation*; `bench-validated-cold-*.png`,
   `bench-validated-authz-*.png`): the cold start, timed end to end, is faster on
-  cedarx in every case, 4.8× (`cbm/oopsla/tinytodo`) to 16.0× (`large_context`), median 8.3×. The `.cesc` decode is at most 17% of cedarx's cold start
+  cedarx in every case, 4.7× (`cbm/oopsla/tinytodo`) to 16.1× (`large_context`), median 8.3×. The `.cesc` decode is at most 16% of cedarx's cold start
   (`cbm/tinytodo`). Per request on a validated store, cedarx
-  with the request check is 9.4× (`abac_when`) to 189.0× (`doc_sharing`) faster than cedar-policy with `Request::new` and the schema, median 19.5×. The
-  request check makes packing and authorization 1.00× to 1.24× as long (the
-  check, over the pack plus the Rust full program of the same run), median 1.15×; the largest is
-  `cbm/generated/api_gateway` (check 0.27 µs, packing and authorization 1129 ns). For cedar-policy,
-  building the request with the schema costs 1.00× (`doc_sharing`) to 1.43× (`abac_when`)
-  of the same without it. The store check is 3.8% (`scope_eq`) to 17.7% (`streaming_service`) of the time of `UncheckedStore::from_protobuf`, median 14.4%.
-- The 22 `cbm/generated/*` cases (5 to 10 policies, `many_policies` 50; 256 to 3036 requests, generated as described under Cases, not cedar-benchmarking's own) are in the tables above. The Rust full program is 19.7× (`nested_attrs`) to 46.9× (`cloud_infra`) faster than cedar-policy, median 33.6×, and the decision-only program 1.3× (`cloud_infra`, `decimal_simple`, `deeply_nested`, `gaming`) to 9.9× (`many_policies`) faster than the full program, median 1.8×. In the Lean VM the full program is 1.2× (`nested_attrs`, `deeply_nested`) to 12.3× (`ip_simple`) faster than the spec, median 3.8×, and slower than it on none. Cold start from JSON is 10.6× (`cloud_infra`) to 21.5× (`many_policies`, `deeply_nested`) faster on the VM, and with validation 7.1× (`healthcare`) to 11.6× (`many_policies`).
+  with the request check is 9.7× (`abac_when`) to 169.0× (`doc_sharing`) faster than cedar-policy with `Request::new` and the schema, median 19.3×. The
+  request check makes packing and authorization 1.00× to 1.22× as long (the
+  check, over the pack plus the Rust full program of the same run), median 1.13×; the largest is
+  `cbm/generated/api_gateway` (check 0.25 µs, packing and authorization 1155 ns). For cedar-policy,
+  building the request with the schema costs 1.00× (`doc_sharing`) to 1.51× (`abac_when`)
+  of the same without it. The store check is 3.6% (`acl_scan`, `scope_eq`) to 17.5% (`cbm/tinytodo`) of the time of `UncheckedStore::from_protobuf`, median 13.2%.
+- The 22 `cbm/generated/*` cases (5 to 10 policies, `many_policies` 50; 256 to 3036 requests, generated as described under Cases, not cedar-benchmarking's own) are in the tables above. The Rust full program is 19.6× (`nested_attrs`) to 48.1× (`cloud_infra`) faster than cedar-policy, median 34.9×, and the decision-only program 1.3× (`cloud_infra`, `decimal_simple`, `deeply_nested`, `gaming`) to 9.8× (`many_policies`) faster than the full program, median 1.9×. In the Lean VM the full program is 1.2× (`nested_attrs`, `deeply_nested`) to 12.7× (`ip_simple`) faster than the spec, median 3.7×, and slower than it on none. Cold start from JSON is 10.8× (`cloud_infra`) to 21.5× (`deeply_nested`) faster on the VM, and with validation 7.1× (`healthcare`) to 11.5× (`many_policies`).
 
 ### 6.1 Batched authorization
 
@@ -2601,7 +2638,7 @@ those rows, each as PNG and PDF:
   against cedar-policy at the same N, the ratio of the totals being the same ratio.
 
 <!-- batch-table:begin -->
-Measured 2026-12-22 on one AMD EPYC 9R14, one run, by `cedarx/scripts/bench_batch.py`
+Measured 2026-12-23 on one AMD EPYC 9R14, one run, by `cedarx/scripts/bench_batch.py`
 (0.3 s per measurement, the first N of the case's requests, cycling when
 the case has fewer).
 
@@ -2616,61 +2653,61 @@ faster for the case, and `Entities::decode_unchecked`; cedarx,
 
 | case | policies | entities | load: cedar | load: cedarx | total, 10: cedar | total, 10: cedarx | cedar / cedarx | total, 100: cedar | total, 100: cedarx | cedar / cedarx | total, 1000: cedar | total, 1000: cedarx | cedar / cedarx |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `scope_eq` | 1 | 1 | 3.01 | 0.89 | 15.3 | 1.87 | 8.2× | 126 | 10.5 | 12.0× | 1231 | 97.2 | 12.7× |
-| `hierarchy_in` | 1 | 7 | 7.40 | 2.52 | 20.5 | 3.68 | 5.6× | 138 | 14.0 | 9.9× | 1312 | 116 | 11.3× |
-| `abac_when` | 1 | 2 | 4.46 | 1.46 | 19.1 | 3.00 | 6.4× | 150 | 16.6 | 9.0× | 1461 | 152 | 9.6× |
-| `acl_scan` | 20 | 1 | 41.1 | 3.29 | 116 | 4.46 | 26.0× | 787 | 14.8 | 53.3× | 7496 | 118 | 63.6× |
-| `large_context` | 100 | 1 | 4016 | 357 | 15.8 ms | 880 | 18.0× | 122.4 ms | 5589 | 21.9× | 1186.3 ms | 52.7 ms | 22.5× |
-| `large_hierarchy` | 100 | 6223 | 27.4 ms | 7458 | 29.4 ms | 7603 | 3.9× | 47.1 ms | 8920 | 5.3× | 224.0 ms | 22.1 ms | 10.1× |
-| `bank_transfers` | 19 | 52 | 290 | 60.8 | 438 | 64.2 | 6.8× | 1790 | 94.4 | 19.0× | 15.3 ms | 462 | 33.2× |
-| `clinical_records` | 14 | 49 | 269 | 55.6 | 375 | 58.9 | 6.4× | 1317 | 88.3 | 14.9× | 11.6 ms | 611 | 19.0× |
-| `doc_sharing` | 406 | 101 | 1921 | 203 | 4575 | 218 | 21.0× | 28.5 ms | 375 | 75.9× | 270.4 ms | 2062 | 131.1× |
-| `guard_flag_false` | 20 | 19 | 110 | 18.1 | 275 | 24.5 | 11.2× | 1745 | 81.7 | 21.4× | 16.5 ms | 660 | 25.0× |
-| `guard_flag_true` | 20 | 19 | 128 | 21.7 | 360 | 37.1 | 9.7× | 2144 | 135 | 15.9× | 20.2 ms | 1126 | 17.9× |
-| `guard_has_role` | 20 | 19 | 120 | 20.1 | 325 | 33.7 | 9.7× | 2156 | 157 | 13.7× | 19.5 ms | 1253 | 15.6× |
-| `guard_ip_range` | 20 | 19 | 134 | 21.0 | 370 | 28.7 | 12.9× | 2485 | 98.3 | 25.3× | 23.7 ms | 806 | 29.4× |
-| `guard_middle` | 20 | 19 | 135 | 22.3 | 308 | 28.8 | 10.7× | 1851 | 85.9 | 21.6× | 17.3 ms | 665 | 26.0× |
-| `guard_or_reads` | 20 | 19 | 115 | 19.8 | 391 | 44.1 | 8.9× | 2654 | 232 | 11.5× | 25.3 ms | 2098 | 12.0× |
-| `guard_scope_in` | 20 | 19 | 134 | 21.1 | 303 | 31.4 | 9.7× | 1725 | 115 | 15.1× | 15.7 ms | 944 | 16.6× |
-| `guard_three` | 20 | 19 | 136 | 23.5 | 341 | 33.2 | 10.3× | 2130 | 116 | 18.4× | 20.0 ms | 945 | 21.2× |
-| `hotel_chains` | 6 | 22 | 58.3 | 14.5 | 163 | 16.7 | 9.8× | 1131 | 38.8 | 29.1× | 11.1 ms | 310 | 35.9× |
-| `hotel_chains/templated` | 384 | 22 | 694 | 160 | 3450 | 170 | 20.3× | 28.0 ms | 261 | 107.1× | 272.9 ms | 1231 | 221.7× |
-| `iot_fleet` | 23 | 53 | 272 | 59.9 | 421 | 63.8 | 6.6× | 1709 | 96.0 | 17.8× | 14.3 ms | 407 | 35.2× |
-| `k8s_authz` | 24 | 62 | 287 | 49.8 | 486 | 55.8 | 8.7× | 2241 | 106 | 21.2× | 19.4 ms | 674 | 28.8× |
-| `ops` | 37 | 15 | 300 | 48.3 | 654 | 49.9 | 13.1× | 4273 | 107 | 40.0× | 52.4 ms | 2184 | 24.0× |
-| `saas_tenants` | 20 | 67 | 305 | 66.8 | 465 | 72.8 | 6.4× | 1988 | 130 | 15.3× | 17.3 ms | 785 | 22.0× |
-| `sales_orgs` | 10 | 24 | 76.2 | 19.0 | 166 | 21.0 | 7.9× | 976 | 39.8 | 24.5× | 9102 | 231 | 39.5× |
-| `sales_orgs/templated` | 390 | 24 | 757 | 168 | 3395 | 174 | 19.5× | 27.0 ms | 221 | 121.8× | 262.6 ms | 708 | 371.0× |
-| `streaming_service` | 6 | 12 | 52.1 | 10.7 | 92.1 | 12.3 | 7.5× | 464 | 32.6 | 14.3× | 5742 | 324 | 17.7× |
-| `tags_n_roles` | 2 | 10 | 64.6 | 14.3 | 108 | 17.9 | 6.0× | 463 | 47.2 | 9.8× | 4034 | 338 | 11.9× |
-| `tax_preparer` | 66 | 6 | 155 | 34.2 | 600 | 40.8 | 14.7× | 4659 | 88.8 | 52.5× | 45.2 ms | 572 | 79.0× |
-| `verified_access` | 17 | 13 | 137 | 16.1 | 319 | 33.2 | 9.6× | 1988 | 202 | 9.8× | 17.5 ms | 1826 | 9.6× |
-| `cbm/tinytodo` | 4 | 9 | 18.1 | 3.14 | 60.9 | 4.46 | 13.6× | 446 | 16.1 | 27.7× | 4299 | 132 | 32.4× |
-| `cbm/oopsla/tinytodo` | 4 | 160 | 2801 | 856 | 2844 | 857 | 3.3× | 3231 | 869 | 3.7× | 7533 | 1109 | 6.8× |
-| `cbm/oopsla/gdrive` | 5 | 305 | 1929 | 707 | 1969 | 709 | 2.8× | 2326 | 726 | 3.2× | 5904 | 917 | 6.4× |
-| `cbm/oopsla/github` | 8 | 605 | 1828 | 708 | 1903 | 710 | 2.7× | 2577 | 732 | 3.5× | 9353 | 1021 | 9.2× |
-| `cbm/generated/access_control` | 7 | 47 | 143 | 29.9 | 214 | 33.8 | 6.3× | 851 | 70.2 | 12.1× | 7024 | 371 | 19.0× |
-| `cbm/generated/api_gateway` | 7 | 46 | 146 | 30.3 | 217 | 35.8 | 6.1× | 866 | 85.2 | 10.2× | 7358 | 618 | 11.9× |
-| `cbm/generated/cdn_edge` | 6 | 62 | 275 | 49.2 | 346 | 52.5 | 6.6× | 974 | 82.5 | 11.8× | 6361 | 335 | 19.0× |
-| `cbm/generated/cicd` | 8 | 63 | 323 | 61.2 | 387 | 63.8 | 6.1× | 961 | 87.1 | 11.0× | 7273 | 372 | 19.6× |
-| `cbm/generated/cloud_infra` | 7 | 108 | 356 | 78.8 | 420 | 81.7 | 5.1× | 983 | 107 | 9.2× | 6101 | 339 | 18.0× |
-| `cbm/generated/data_platform` | 10 | 63 | 413 | 83.7 | 487 | 87.0 | 5.6× | 1155 | 117 | 9.8× | 7936 | 427 | 18.6× |
-| `cbm/generated/database_acl` | 10 | 64 | 317 | 63.2 | 388 | 66.4 | 5.9× | 1031 | 95.0 | 10.9× | 7478 | 391 | 19.1× |
-| `cbm/generated/decimal_simple` | 5 | 47 | 76.6 | 17.7 | 126 | 20.0 | 6.3× | 563 | 40.8 | 13.8× | 4801 | 219 | 21.9× |
-| `cbm/generated/deeply_nested` | 8 | 60 | 605 | 119 | 678 | 124 | 5.5× | 1326 | 168 | 7.9× | 7870 | 643 | 12.2× |
-| `cbm/generated/duration_datetime` | 6 | 47 | 138 | 25.2 | 191 | 28.3 | 6.8× | 693 | 58.1 | 11.9× | 6184 | 310 | 20.0× |
-| `cbm/generated/financial` | 9 | 63 | 227 | 47.7 | 297 | 50.0 | 6.0× | 933 | 70.0 | 13.3× | 7113 | 298 | 23.9× |
-| `cbm/generated/gaming` | 8 | 63 | 251 | 50.2 | 313 | 52.5 | 6.0× | 874 | 72.0 | 12.1× | 7022 | 339 | 20.7× |
-| `cbm/generated/healthcare` | 9 | 83 | 499 | 124 | 574 | 128 | 4.5× | 1245 | 158 | 7.9× | 8034 | 469 | 17.1× |
-| `cbm/generated/iot_platform` | 8 | 63 | 297 | 65.6 | 359 | 68.0 | 5.3× | 917 | 89.7 | 10.2× | 7402 | 357 | 20.7× |
-| `cbm/generated/ip_complex` | 8 | 62 | 192 | 41.3 | 282 | 45.3 | 6.2× | 1100 | 80.8 | 13.6× | 7757 | 332 | 23.3× |
-| `cbm/generated/ip_simple` | 5 | 46 | 70.4 | 15.6 | 130 | 18.1 | 7.2× | 666 | 40.1 | 16.6× | 6025 | 261 | 23.1× |
-| `cbm/generated/k8s_policies` | 10 | 80 | 484 | 97.1 | 565 | 102 | 5.5× | 1300 | 145 | 8.9× | 8511 | 570 | 14.9× |
-| `cbm/generated/many_policies` | 50 | 46 | 202 | 25.1 | 634 | 45.5 | 13.9× | 4541 | 223 | 20.4× | 43.6 ms | 1998 | 21.8× |
-| `cbm/generated/nested_attrs` | 6 | 62 | 333 | 72.0 | 375 | 75.1 | 5.0× | 748 | 103 | 7.3× | 5715 | 558 | 10.2× |
-| `cbm/generated/rbac_deep` | 8 | 64 | 134 | 34.0 | 187 | 36.0 | 5.2× | 683 | 54.7 | 12.5× | 5807 | 290 | 20.0× |
-| `cbm/generated/trading` | 8 | 80 | 370 | 72.7 | 429 | 75.1 | 5.7× | 961 | 96.3 | 10.0× | 6362 | 328 | 19.4× |
-| `cbm/generated/warehouse` | 10 | 63 | 371 | 73.1 | 436 | 75.2 | 5.8× | 1019 | 94.7 | 10.8× | 8488 | 426 | 19.9× |
+| `scope_eq` | 1 | 1 | 3.07 | 0.85 | 15.5 | 1.84 | 8.4× | 127 | 10.5 | 12.0× | 1236 | 97.2 | 12.7× |
+| `hierarchy_in` | 1 | 7 | 7.38 | 2.50 | 20.5 | 3.64 | 5.6× | 138 | 13.8 | 10.0× | 1312 | 116 | 11.4× |
+| `abac_when` | 1 | 2 | 4.46 | 1.40 | 19.8 | 3.05 | 6.5× | 155 | 17.6 | 8.8× | 1507 | 163 | 9.2× |
+| `acl_scan` | 20 | 1 | 42.8 | 3.29 | 119 | 4.44 | 26.9× | 807 | 14.7 | 55.1× | 7685 | 117 | 65.7× |
+| `large_context` | 100 | 1 | 4039 | 362 | 15.8 ms | 900 | 17.5× | 121.2 ms | 5767 | 21.0× | 1177.6 ms | 54.4 ms | 21.7× |
+| `large_hierarchy` | 100 | 6223 | 28.5 ms | 7451 | 30.6 ms | 7603 | 4.0× | 49.0 ms | 8973 | 5.5× | 233.5 ms | 22.6 ms | 10.3× |
+| `bank_transfers` | 19 | 52 | 299 | 60.0 | 454 | 63.4 | 7.2× | 1861 | 93.7 | 19.9× | 16.0 ms | 452 | 35.4× |
+| `clinical_records` | 14 | 49 | 268 | 54.4 | 375 | 57.8 | 6.5× | 1311 | 86.5 | 15.2× | 11.5 ms | 606 | 19.1× |
+| `doc_sharing` | 406 | 101 | 1945 | 202 | 4577 | 216 | 21.1× | 28.5 ms | 364 | 78.1× | 270.4 ms | 2069 | 130.7× |
+| `guard_flag_false` | 20 | 19 | 113 | 17.8 | 287 | 24.2 | 11.9× | 1843 | 82.3 | 22.4× | 17.4 ms | 669 | 26.0× |
+| `guard_flag_true` | 20 | 19 | 130 | 21.5 | 369 | 37.0 | 10.0× | 2223 | 136 | 16.3× | 20.9 ms | 1148 | 18.2× |
+| `guard_has_role` | 20 | 19 | 122 | 20.0 | 339 | 33.5 | 10.1× | 2273 | 157 | 14.5× | 20.6 ms | 1239 | 16.6× |
+| `guard_ip_range` | 20 | 19 | 136 | 20.0 | 378 | 27.7 | 13.7× | 2558 | 97.2 | 26.3× | 24.4 ms | 806 | 30.2× |
+| `guard_middle` | 20 | 19 | 136 | 22.3 | 318 | 29.0 | 11.0× | 1935 | 88.0 | 22.0× | 18.1 ms | 685 | 26.4× |
+| `guard_or_reads` | 20 | 19 | 117 | 19.4 | 402 | 43.6 | 9.2× | 2741 | 231 | 11.9× | 26.1 ms | 2097 | 12.5× |
+| `guard_scope_in` | 20 | 19 | 137 | 20.9 | 314 | 31.3 | 10.0× | 1785 | 116 | 15.4× | 16.2 ms | 949 | 17.1× |
+| `guard_three` | 20 | 19 | 139 | 23.1 | 352 | 32.8 | 10.7× | 2210 | 115 | 19.2× | 20.8 ms | 941 | 22.1× |
+| `hotel_chains` | 6 | 22 | 58.6 | 13.7 | 166 | 15.8 | 10.6× | 1157 | 37.4 | 30.9× | 11.4 ms | 288 | 39.5× |
+| `hotel_chains/templated` | 384 | 22 | 703 | 157 | 3599 | 167 | 21.6× | 29.6 ms | 260 | 113.9× | 291.6 ms | 1244 | 234.3× |
+| `iot_fleet` | 23 | 53 | 276 | 58.4 | 435 | 62.1 | 7.0× | 1789 | 93.6 | 19.1× | 15.0 ms | 401 | 37.5× |
+| `k8s_authz` | 24 | 62 | 291 | 50.0 | 496 | 55.8 | 8.9× | 2290 | 105 | 21.7× | 19.9 ms | 666 | 29.9× |
+| `ops` | 37 | 15 | 303 | 48.4 | 667 | 50.1 | 13.3× | 4404 | 107 | 41.1× | 53.8 ms | 2171 | 24.8× |
+| `saas_tenants` | 20 | 67 | 310 | 65.7 | 476 | 71.8 | 6.6× | 2039 | 132 | 15.4× | 17.8 ms | 786 | 22.6× |
+| `sales_orgs` | 10 | 24 | 75.7 | 18.7 | 170 | 20.7 | 8.2× | 1022 | 40.2 | 25.5× | 9555 | 237 | 40.2× |
+| `sales_orgs/templated` | 390 | 24 | 759 | 177 | 3493 | 182 | 19.2× | 27.9 ms | 230 | 121.2× | 272.5 ms | 715 | 380.9× |
+| `streaming_service` | 6 | 12 | 52.6 | 10.4 | 93.7 | 12.1 | 7.7× | 475 | 33.4 | 14.2× | 5899 | 335 | 17.6× |
+| `tags_n_roles` | 2 | 10 | 64.6 | 14.2 | 107 | 17.7 | 6.0× | 459 | 46.8 | 9.8× | 3989 | 333 | 12.0× |
+| `tax_preparer` | 66 | 6 | 155 | 34.1 | 625 | 40.9 | 15.3× | 4786 | 90.5 | 52.9× | 46.3 ms | 585 | 79.1× |
+| `verified_access` | 17 | 13 | 134 | 15.8 | 321 | 32.7 | 9.8× | 2022 | 200 | 10.1× | 17.8 ms | 1834 | 9.7× |
+| `cbm/tinytodo` | 4 | 9 | 18.3 | 3.10 | 61.9 | 4.39 | 14.1× | 455 | 15.8 | 28.7× | 4378 | 130 | 33.6× |
+| `cbm/oopsla/tinytodo` | 4 | 160 | 2739 | 846 | 2785 | 848 | 3.3× | 3195 | 860 | 3.7× | 7702 | 1102 | 7.0× |
+| `cbm/oopsla/gdrive` | 5 | 305 | 1926 | 718 | 1967 | 720 | 2.7× | 2341 | 736 | 3.2× | 6064 | 926 | 6.5× |
+| `cbm/oopsla/github` | 8 | 605 | 1835 | 710 | 1911 | 713 | 2.7× | 2597 | 735 | 3.5× | 9498 | 1030 | 9.2× |
+| `cbm/generated/access_control` | 7 | 47 | 145 | 28.8 | 220 | 32.8 | 6.7× | 885 | 68.6 | 12.9× | 7329 | 372 | 19.7× |
+| `cbm/generated/api_gateway` | 7 | 46 | 147 | 30.2 | 222 | 35.7 | 6.2× | 891 | 85.8 | 10.4× | 7597 | 626 | 12.1× |
+| `cbm/generated/cdn_edge` | 6 | 62 | 281 | 48.8 | 354 | 52.0 | 6.8× | 1012 | 81.2 | 12.5× | 6701 | 332 | 20.2× |
+| `cbm/generated/cicd` | 8 | 63 | 327 | 61.4 | 394 | 64.1 | 6.2× | 998 | 88.0 | 11.3× | 7615 | 373 | 20.4× |
+| `cbm/generated/cloud_infra` | 7 | 108 | 359 | 78.0 | 425 | 80.8 | 5.3× | 1002 | 106 | 9.5× | 6281 | 340 | 18.5× |
+| `cbm/generated/data_platform` | 10 | 63 | 421 | 83.4 | 500 | 86.6 | 5.8× | 1217 | 116 | 10.5× | 8507 | 414 | 20.5× |
+| `cbm/generated/database_acl` | 10 | 64 | 326 | 65.1 | 399 | 68.2 | 5.8× | 1054 | 96.6 | 10.9× | 7607 | 395 | 19.3× |
+| `cbm/generated/decimal_simple` | 5 | 47 | 77.0 | 17.6 | 128 | 20.0 | 6.4× | 584 | 41.1 | 14.2× | 4997 | 221 | 22.6× |
+| `cbm/generated/deeply_nested` | 8 | 60 | 616 | 117 | 690 | 122 | 5.7× | 1350 | 165 | 8.2× | 8001 | 638 | 12.5× |
+| `cbm/generated/duration_datetime` | 6 | 47 | 141 | 24.2 | 196 | 27.3 | 7.2× | 714 | 57.7 | 12.4× | 6358 | 309 | 20.6× |
+| `cbm/generated/financial` | 9 | 63 | 230 | 47.0 | 304 | 49.2 | 6.2× | 966 | 68.9 | 14.0× | 7388 | 293 | 25.2× |
+| `cbm/generated/gaming` | 8 | 63 | 255 | 50.2 | 321 | 52.3 | 6.1× | 920 | 71.7 | 12.8× | 7470 | 337 | 22.2× |
+| `cbm/generated/healthcare` | 9 | 83 | 507 | 123 | 586 | 126 | 4.6× | 1286 | 156 | 8.3× | 8363 | 462 | 18.1× |
+| `cbm/generated/iot_platform` | 8 | 63 | 301 | 63.4 | 364 | 65.8 | 5.5× | 937 | 86.8 | 10.8× | 7592 | 349 | 21.7× |
+| `cbm/generated/ip_complex` | 8 | 62 | 194 | 41.7 | 289 | 45.7 | 6.3× | 1148 | 81.9 | 14.0× | 8124 | 339 | 23.9× |
+| `cbm/generated/ip_simple` | 5 | 46 | 70.7 | 15.4 | 133 | 17.9 | 7.5× | 695 | 40.0 | 17.4× | 6314 | 261 | 24.2× |
+| `cbm/generated/k8s_policies` | 10 | 80 | 492 | 94.4 | 579 | 99.1 | 5.8× | 1358 | 141 | 9.6× | 9010 | 560 | 16.1× |
+| `cbm/generated/many_policies` | 50 | 46 | 204 | 24.6 | 654 | 45.1 | 14.5× | 4704 | 221 | 21.3× | 45.0 ms | 1988 | 22.6× |
+| `cbm/generated/nested_attrs` | 6 | 62 | 337 | 72.3 | 381 | 75.4 | 5.0× | 771 | 104 | 7.4× | 5906 | 562 | 10.5× |
+| `cbm/generated/rbac_deep` | 8 | 64 | 134 | 33.9 | 188 | 35.9 | 5.2× | 691 | 55.0 | 12.6× | 5882 | 291 | 20.2× |
+| `cbm/generated/trading` | 8 | 80 | 373 | 70.8 | 435 | 73.2 | 5.9× | 990 | 94.2 | 10.5× | 6645 | 326 | 20.4× |
+| `cbm/generated/warehouse` | 10 | 63 | 381 | 79.6 | 448 | 81.7 | 5.5× | 1053 | 101 | 10.5× | 8781 | 425 | 20.7× |
 
 **The batch alone**, ns per request (the batch time without the load, divided by
 N), and cedar-policy's time over cedarx's. The load is also split: cedar-policy's
@@ -2678,76 +2715,76 @@ policies come from protobuf where marked (`pb`) and from text otherwise.
 
 | case | cedar, 10 | cedarx, 10 | cedar / cedarx | cedar, 100 | cedarx, 100 | cedar / cedarx | cedar, 1000 | cedarx, 1000 | cedar / cedarx | policies, cedar | entities, cedar | artifact, cedarx | entities, cedarx |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `scope_eq` | 1,233 | 98 | 12.6× | 1,230 | 96 | 12.8× | 1,228 | 96 | 12.8× | 2.46 pb | 0.55 | 0.30 | 0.58 |
-| `hierarchy_in` | 1,313 | 116 | 11.3× | 1,305 | 114 | 11.4× | 1,304 | 114 | 11.5× | 2.48 pb | 4.92 | 0.30 | 2.22 |
-| `abac_when` | 1,464 | 154 | 9.5× | 1,456 | 151 | 9.6× | 1,456 | 151 | 9.7× | 3.19 pb | 1.26 | 0.52 | 0.94 |
-| `acl_scan` | 7,461 | 116 | 64.2× | 7,462 | 115 | 65.0× | 7,455 | 115 | 65.1× | 40.6 pb | 0.55 | 2.71 | 0.58 |
-| `large_context` | 1,181,517 | 52,310 | 22.6× | 1,183,607 | 52,320 | 22.6× | 1,182,258 | 52,312 | 22.6× | 4016 pb | 0.56 | 357 | 0.58 |
-| `large_hierarchy` | 196,547 | 14,556 | 13.5× | 196,628 | 14,617 | 13.5× | 196,605 | 14,670 | 13.4× | 662 pb | 26.7 ms | 66.6 | 7391 |
-| `bank_transfers` | 14,854 | 340 | 43.7× | 15,002 | 336 | 44.7× | 15,037 | 401 | 37.5× | 107 pb | 183 | 11.3 | 49.6 |
-| `clinical_records` | 10,694 | 332 | 32.2× | 10,485 | 327 | 32.1× | 11,317 | 555 | 20.4× | 69.2 pb | 199 | 6.98 | 48.6 |
-| `doc_sharing` | 265,409 | 1,484 | 178.9× | 265,414 | 1,717 | 154.5× | 268,488 | 1,859 | 144.4× | 1610 pb | 312 | 125 | 78.4 |
-| `guard_flag_false` | 16,477 | 641 | 25.7× | 16,355 | 636 | 25.7× | 16,348 | 641 | 25.5× | 75.0 pb | 34.8 | 7.06 | 11.1 |
-| `guard_flag_true` | 23,158 | 1,538 | 15.1× | 20,155 | 1,128 | 17.9× | 20,029 | 1,105 | 18.1× | 93.0 pb | 35.2 | 10.6 | 11.1 |
-| `guard_has_role` | 20,465 | 1,358 | 15.1× | 20,360 | 1,373 | 14.8× | 19,369 | 1,233 | 15.7× | 85.7 pb | 34.7 | 8.96 | 11.1 |
-| `guard_ip_range` | 23,560 | 772 | 30.5× | 23,506 | 773 | 30.4× | 23,525 | 785 | 30.0× | 99.1 pb | 35.2 | 9.84 | 11.2 |
-| `guard_middle` | 17,325 | 646 | 26.8× | 17,157 | 635 | 27.0× | 17,142 | 643 | 26.7× | 100.0 pb | 35.2 | 11.3 | 11.1 |
-| `guard_or_reads` | 27,610 | 2,429 | 11.4× | 25,392 | 2,118 | 12.0× | 25,141 | 2,078 | 12.1× | 80.2 pb | 34.8 | 8.54 | 11.3 |
-| `guard_scope_in` | 16,908 | 1,029 | 16.4× | 15,909 | 935 | 17.0× | 15,575 | 923 | 16.9× | 99.2 pb | 35.1 | 9.87 | 11.2 |
-| `guard_three` | 20,458 | 976 | 21.0× | 19,932 | 925 | 21.5× | 19,869 | 921 | 21.6× | 101 pb | 35.5 | 12.1 | 11.4 |
-| `hotel_chains` | 10,500 | 216 | 48.6× | 10,725 | 243 | 44.2× | 11,081 | 296 | 37.5× | 32.2 pb | 26.0 | 6.14 | 8.41 |
-| `hotel_chains/templated` | 275,608 | 949 | 290.3× | 273,007 | 1,013 | 269.6× | 272,188 | 1,071 | 254.2× | 679 pb | 14.7 | 155 | 5.19 |
-| `iot_fleet` | 14,899 | 382 | 39.0× | 14,367 | 361 | 39.9× | 14,069 | 347 | 40.5× | 121 pb | 151 | 14.4 | 45.5 |
-| `k8s_authz` | 19,969 | 592 | 33.7× | 19,547 | 559 | 35.0× | 19,114 | 624 | 30.6× | 172 pb | 114 | 19.1 | 30.7 |
-| `ops` | 35,443 | 162 | 218.1× | 39,730 | 584 | 68.0× | 52,056 | 2,136 | 24.4× | 206 pb | 94.0 | 27.4 | 20.9 |
-| `saas_tenants` | 16,069 | 605 | 26.6× | 16,833 | 628 | 26.8× | 16,990 | 718 | 23.6× | 82.8 pb | 222 | 7.09 | 59.7 |
-| `sales_orgs` | 9,024 | 205 | 44.1× | 8,998 | 208 | 43.2× | 9,026 | 212 | 42.6× | 48.9 pb | 27.3 | 8.86 | 10.1 |
-| `sales_orgs/templated` | 263,737 | 530 | 497.3× | 262,046 | 529 | 495.6× | 261,816 | 539 | 485.5× | 732 pb | 25.4 | 159 | 9.27 |
-| `streaming_service` | 3,999 | 164 | 24.4× | 4,123 | 219 | 18.8× | 5,690 | 313 | 18.2× | 34.1 pb | 18.0 | 4.85 | 5.81 |
-| `tags_n_roles` | 4,306 | 354 | 12.2× | 3,989 | 328 | 12.2× | 3,969 | 323 | 12.3× | 43.8 pb | 20.7 | 7.62 | 6.71 |
-| `tax_preparer` | 44,489 | 666 | 66.8× | 45,044 | 546 | 82.5× | 45,037 | 538 | 83.8× | 143 pb | 12.2 | 29.7 | 4.46 |
-| `verified_access` | 18,254 | 1,713 | 10.7× | 18,515 | 1,859 | 10.0× | 17,322 | 1,810 | 9.6× | 125 pb | 11.5 | 12.4 | 3.74 |
-| `cbm/tinytodo` | 4,273 | 132 | 32.4× | 4,279 | 129 | 33.1× | 4,281 | 129 | 33.1× | 13.3 pb | 4.81 | 1.22 | 1.92 |
-| `cbm/oopsla/tinytodo` | 4,309 | 140 | 30.7× | 4,301 | 138 | 31.3× | 4,732 | 254 | 18.6× | 13.1 pb | 2788 | 1.21 | 854 |
-| `cbm/oopsla/gdrive` | 3,956 | 177 | 22.4× | 3,965 | 183 | 21.6× | 3,974 | 210 | 18.9× | 14.8 pb | 1915 | 1.71 | 706 |
-| `cbm/oopsla/github` | 7,444 | 238 | 31.3× | 7,488 | 244 | 30.6× | 7,525 | 313 | 24.0× | 25.0 pb | 1803 | 5.33 | 702 |
-| `cbm/generated/access_control` | 7,109 | 388 | 18.3× | 7,089 | 403 | 17.6× | 6,881 | 341 | 20.2× | 23.3 pb | 119 | 1.85 | 28.1 |
-| `cbm/generated/api_gateway` | 7,198 | 551 | 13.1× | 7,203 | 549 | 13.1× | 7,212 | 588 | 12.3× | 25.2 pb | 120 | 1.85 | 28.5 |
-| `cbm/generated/cdn_edge` | 7,021 | 330 | 21.3× | 6,986 | 333 | 21.0× | 6,086 | 286 | 21.3× | 21.4 pb | 254 | 1.36 | 47.9 |
-| `cbm/generated/cicd` | 6,402 | 263 | 24.3× | 6,381 | 259 | 24.7× | 6,950 | 311 | 22.4× | 31.5 pb | 292 | 2.21 | 59.0 |
-| `cbm/generated/cloud_infra` | 6,433 | 284 | 22.7× | 6,270 | 279 | 22.5× | 5,746 | 260 | 22.1× | 27.3 pb | 328 | 1.62 | 77.2 |
-| `cbm/generated/data_platform` | 7,420 | 334 | 22.2× | 7,421 | 336 | 22.1× | 7,523 | 344 | 21.9× | 36.7 pb | 377 | 2.71 | 81.0 |
-| `cbm/generated/database_acl` | 7,111 | 314 | 22.7× | 7,135 | 318 | 22.5× | 7,160 | 327 | 21.9× | 35.1 pb | 282 | 2.98 | 60.3 |
-| `cbm/generated/decimal_simple` | 4,917 | 234 | 21.0× | 4,860 | 231 | 21.1× | 4,724 | 201 | 23.5× | 17.5 pb | 59.0 | 1.19 | 16.5 |
-| `cbm/generated/deeply_nested` | 7,311 | 502 | 14.6× | 7,212 | 494 | 14.6× | 7,265 | 524 | 13.9× | 34.2 pb | 570 | 2.81 | 116 |
-| `cbm/generated/duration_datetime` | 5,323 | 312 | 17.1× | 5,552 | 329 | 16.9× | 6,047 | 285 | 21.2× | 20.0 pb | 118 | 1.69 | 23.5 |
-| `cbm/generated/financial` | 7,064 | 226 | 31.2× | 7,057 | 223 | 31.7× | 6,886 | 250 | 27.5× | 32.2 pb | 195 | 2.12 | 45.6 |
-| `cbm/generated/gaming` | 6,188 | 221 | 28.0× | 6,232 | 217 | 28.7× | 6,771 | 289 | 23.4× | 30.5 pb | 221 | 2.42 | 47.8 |
-| `cbm/generated/healthcare` | 7,471 | 340 | 22.0× | 7,456 | 338 | 22.1× | 7,535 | 345 | 21.8× | 29.6 pb | 469 | 2.39 | 122 |
-| `cbm/generated/iot_platform` | 6,187 | 243 | 25.4× | 6,197 | 242 | 25.6× | 7,105 | 292 | 24.3× | 28.8 pb | 268 | 1.80 | 63.8 |
-| `cbm/generated/ip_complex` | 9,092 | 397 | 22.9× | 9,082 | 395 | 23.0× | 7,566 | 291 | 26.0× | 32.8 pb | 159 | 2.00 | 39.3 |
-| `cbm/generated/ip_simple` | 5,959 | 246 | 24.3× | 5,958 | 245 | 24.3× | 5,955 | 245 | 24.3× | 18.4 pb | 52.0 | 1.15 | 14.5 |
-| `cbm/generated/k8s_policies` | 8,165 | 482 | 16.9× | 8,165 | 482 | 16.9× | 8,028 | 473 | 17.0× | 41.1 pb | 443 | 2.73 | 94.4 |
-| `cbm/generated/many_policies` | 43,228 | 2,044 | 21.1× | 43,397 | 1,979 | 21.9× | 43,385 | 1,973 | 22.0× | 160 pb | 41.1 | 12.3 | 12.8 |
-| `cbm/generated/nested_attrs` | 4,157 | 308 | 13.5× | 4,148 | 307 | 13.5× | 5,381 | 486 | 11.1× | 23.5 pb | 310 | 2.41 | 69.6 |
-| `cbm/generated/rbac_deep` | 5,321 | 199 | 26.7× | 5,490 | 207 | 26.5× | 5,673 | 256 | 22.1× | 24.4 pb | 109 | 2.22 | 31.8 |
-| `cbm/generated/trading` | 5,916 | 236 | 25.0× | 5,914 | 236 | 25.1× | 5,993 | 255 | 23.5× | 31.5 pb | 338 | 2.26 | 70.5 |
-| `cbm/generated/warehouse` | 6,481 | 216 | 29.9× | 6,478 | 216 | 30.0× | 8,117 | 353 | 23.0× | 36.7 pb | 334 | 3.54 | 69.5 |
+| `scope_eq` | 1,242 | 99 | 12.6× | 1,235 | 97 | 12.8× | 1,233 | 96 | 12.8× | 2.53 pb | 0.54 | 0.31 | 0.55 |
+| `hierarchy_in` | 1,313 | 114 | 11.5× | 1,304 | 113 | 11.5× | 1,305 | 113 | 11.5× | 2.54 pb | 4.84 | 0.30 | 2.20 |
+| `abac_when` | 1,535 | 164 | 9.3× | 1,503 | 162 | 9.3× | 1,503 | 162 | 9.3× | 3.21 pb | 1.25 | 0.52 | 0.89 |
+| `acl_scan` | 7,656 | 115 | 66.5× | 7,645 | 114 | 67.2× | 7,643 | 114 | 67.2× | 42.3 pb | 0.54 | 2.74 | 0.55 |
+| `large_context` | 1,174,422 | 53,839 | 21.8× | 1,171,672 | 54,053 | 21.7× | 1,173,569 | 54,014 | 21.7× | 4038 pb | 0.53 | 362 | 0.55 |
+| `large_hierarchy` | 205,041 | 15,197 | 13.5× | 205,163 | 15,220 | 13.5× | 205,011 | 15,149 | 13.5× | 675 pb | 27.8 ms | 67.7 | 7383 |
+| `bank_transfers` | 15,547 | 345 | 45.0× | 15,623 | 337 | 46.3× | 15,680 | 392 | 40.0× | 109 pb | 190 | 11.3 | 48.6 |
+| `clinical_records` | 10,664 | 330 | 32.3× | 10,430 | 321 | 32.5× | 11,274 | 551 | 20.5× | 68.3 pb | 200 | 6.90 | 47.5 |
+| `doc_sharing` | 263,218 | 1,477 | 178.2× | 265,142 | 1,626 | 163.1× | 268,494 | 1,867 | 143.8× | 1631 pb | 313 | 125 | 76.5 |
+| `guard_flag_false` | 17,433 | 641 | 27.2× | 17,297 | 645 | 26.8× | 17,289 | 651 | 26.5× | 77.6 pb | 35.3 | 6.99 | 10.8 |
+| `guard_flag_true` | 23,903 | 1,557 | 15.4× | 20,934 | 1,150 | 18.2× | 20,801 | 1,126 | 18.5× | 94.3 pb | 35.3 | 10.7 | 10.8 |
+| `guard_has_role` | 21,623 | 1,345 | 16.1× | 21,504 | 1,365 | 15.8× | 20,460 | 1,219 | 16.8× | 87.2 pb | 35.1 | 9.06 | 11.0 |
+| `guard_ip_range` | 24,281 | 770 | 31.5× | 24,225 | 772 | 31.4× | 24,240 | 786 | 30.8× | 101 pb | 34.9 | 9.15 | 10.8 |
+| `guard_middle` | 18,175 | 670 | 27.1× | 17,990 | 657 | 27.4× | 17,987 | 663 | 27.1× | 101 pb | 34.8 | 11.3 | 10.9 |
+| `guard_or_reads` | 28,522 | 2,423 | 11.8× | 26,246 | 2,112 | 12.4× | 26,000 | 2,078 | 12.5× | 81.5 pb | 35.2 | 8.45 | 11.0 |
+| `guard_scope_in` | 17,684 | 1,036 | 17.1× | 16,476 | 953 | 17.3× | 16,090 | 928 | 17.3× | 102 pb | 35.2 | 9.99 | 10.9 |
+| `guard_three` | 21,279 | 973 | 21.9× | 20,710 | 919 | 22.5× | 20,648 | 918 | 22.5× | 104 pb | 35.1 | 12.1 | 11.0 |
+| `hotel_chains` | 10,787 | 209 | 51.7× | 10,980 | 237 | 46.3× | 11,334 | 275 | 41.3× | 32.6 pb | 26.0 | 5.91 | 7.77 |
+| `hotel_chains/templated` | 289,649 | 965 | 300.1× | 289,247 | 1,029 | 281.1× | 290,862 | 1,087 | 267.6× | 688 pb | 14.5 | 152 | 5.00 |
+| `iot_fleet` | 15,816 | 374 | 42.3× | 15,130 | 353 | 42.9× | 14,772 | 343 | 43.1× | 124 pb | 153 | 14.7 | 43.6 |
+| `k8s_authz` | 20,547 | 582 | 35.3× | 19,989 | 553 | 36.1× | 19,624 | 616 | 31.9× | 176 pb | 115 | 18.9 | 31.0 |
+| `ops` | 36,392 | 165 | 220.8× | 41,002 | 588 | 69.8× | 53,521 | 2,122 | 25.2× | 208 pb | 95.4 | 27.8 | 20.6 |
+| `saas_tenants` | 16,573 | 612 | 27.1× | 17,288 | 665 | 26.0× | 17,457 | 720 | 24.2× | 85.5 pb | 225 | 7.06 | 58.7 |
+| `sales_orgs` | 9,401 | 208 | 45.3× | 9,468 | 215 | 44.0× | 9,479 | 219 | 43.3× | 48.3 pb | 27.3 | 8.75 | 9.90 |
+| `sales_orgs/templated` | 273,410 | 532 | 514.4× | 271,654 | 536 | 506.9× | 271,716 | 539 | 504.6× | 734 pb | 25.1 | 168 | 9.23 |
+| `streaming_service` | 4,111 | 167 | 24.6× | 4,220 | 229 | 18.4× | 5,846 | 324 | 18.0× | 34.5 pb | 18.0 | 4.75 | 5.69 |
+| `tags_n_roles` | 4,231 | 351 | 12.1× | 3,947 | 325 | 12.1× | 3,925 | 319 | 12.3× | 43.9 pb | 20.7 | 7.67 | 6.55 |
+| `tax_preparer` | 46,983 | 674 | 69.7× | 46,312 | 564 | 82.2× | 46,139 | 551 | 83.7× | 143 pb | 12.1 | 29.7 | 4.40 |
+| `verified_access` | 18,675 | 1,684 | 11.1× | 18,872 | 1,847 | 10.2× | 17,684 | 1,818 | 9.7× | 123 pb | 11.5 | 12.1 | 3.68 |
+| `cbm/tinytodo` | 4,357 | 129 | 33.7× | 4,364 | 127 | 34.3× | 4,359 | 127 | 34.2× | 13.6 pb | 4.74 | 1.20 | 1.90 |
+| `cbm/oopsla/tinytodo` | 4,555 | 139 | 32.8× | 4,555 | 137 | 33.2× | 4,963 | 256 | 19.4× | 13.3 pb | 2726 | 1.19 | 845 |
+| `cbm/oopsla/gdrive` | 4,111 | 170 | 24.2× | 4,141 | 179 | 23.2× | 4,138 | 208 | 19.9× | 15.2 pb | 1911 | 1.69 | 717 |
+| `cbm/oopsla/github` | 7,587 | 240 | 31.5× | 7,621 | 247 | 30.8× | 7,663 | 319 | 24.0× | 25.2 pb | 1810 | 5.27 | 705 |
+| `cbm/generated/access_control` | 7,441 | 396 | 18.8× | 7,395 | 398 | 18.6× | 7,184 | 343 | 20.9× | 23.7 pb | 122 | 1.82 | 27.0 |
+| `cbm/generated/api_gateway` | 7,448 | 556 | 13.4× | 7,433 | 557 | 13.4× | 7,449 | 596 | 12.5× | 25.8 pb | 121 | 1.82 | 28.4 |
+| `cbm/generated/cdn_edge` | 7,358 | 320 | 23.0× | 7,319 | 324 | 22.6× | 6,420 | 283 | 22.7× | 21.6 pb | 259 | 1.38 | 47.5 |
+| `cbm/generated/cicd` | 6,726 | 264 | 25.5× | 6,716 | 266 | 25.3× | 7,288 | 312 | 23.4× | 31.7 pb | 295 | 2.22 | 59.2 |
+| `cbm/generated/cloud_infra` | 6,592 | 284 | 23.2× | 6,427 | 279 | 23.1× | 5,922 | 262 | 22.6× | 27.6 pb | 331 | 1.66 | 76.3 |
+| `cbm/generated/data_platform` | 7,969 | 326 | 24.5× | 7,963 | 329 | 24.2× | 8,087 | 331 | 24.4× | 37.2 pb | 383 | 2.73 | 80.6 |
+| `cbm/generated/database_acl` | 7,232 | 312 | 23.2× | 7,280 | 315 | 23.1× | 7,281 | 330 | 22.1× | 36.1 pb | 290 | 2.97 | 62.1 |
+| `cbm/generated/decimal_simple` | 5,088 | 236 | 21.6× | 5,070 | 235 | 21.6× | 4,920 | 203 | 24.2× | 17.5 pb | 59.5 | 1.17 | 16.4 |
+| `cbm/generated/deeply_nested` | 7,434 | 503 | 14.8× | 7,341 | 489 | 15.0× | 7,385 | 521 | 14.2× | 34.7 pb | 581 | 2.71 | 114 |
+| `cbm/generated/duration_datetime` | 5,494 | 311 | 17.7× | 5,734 | 335 | 17.1× | 6,217 | 285 | 21.8× | 20.5 pb | 120 | 1.73 | 22.5 |
+| `cbm/generated/financial` | 7,369 | 219 | 33.7× | 7,355 | 219 | 33.6× | 7,158 | 246 | 29.1× | 32.5 pb | 198 | 2.09 | 44.9 |
+| `cbm/generated/gaming` | 6,661 | 216 | 30.9× | 6,656 | 215 | 30.9× | 7,216 | 287 | 25.1× | 31.1 pb | 224 | 2.37 | 47.8 |
+| `cbm/generated/healthcare` | 7,843 | 340 | 23.1× | 7,788 | 329 | 23.7× | 7,856 | 340 | 23.1× | 30.6 pb | 477 | 2.37 | 120 |
+| `cbm/generated/iot_platform` | 6,370 | 236 | 27.0× | 6,367 | 233 | 27.3× | 7,291 | 286 | 25.5× | 28.9 pb | 272 | 1.76 | 61.7 |
+| `cbm/generated/ip_complex` | 9,537 | 406 | 23.5× | 9,538 | 402 | 23.7× | 7,930 | 298 | 26.6× | 33.1 pb | 161 | 1.97 | 39.7 |
+| `cbm/generated/ip_simple` | 6,247 | 243 | 25.7× | 6,244 | 245 | 25.5× | 6,243 | 245 | 25.5× | 18.4 pb | 52.3 | 1.12 | 14.3 |
+| `cbm/generated/k8s_policies` | 8,690 | 471 | 18.4× | 8,662 | 470 | 18.4× | 8,518 | 466 | 18.3× | 41.7 pb | 450 | 2.69 | 91.7 |
+| `cbm/generated/many_policies` | 44,919 | 2,049 | 21.9× | 44,994 | 1,962 | 22.9× | 44,785 | 1,963 | 22.8× | 163 pb | 41.4 | 12.1 | 12.5 |
+| `cbm/generated/nested_attrs` | 4,327 | 312 | 13.9× | 4,339 | 314 | 13.8× | 5,568 | 490 | 11.4× | 23.9 pb | 313 | 2.45 | 69.8 |
+| `cbm/generated/rbac_deep` | 5,395 | 201 | 26.8× | 5,568 | 211 | 26.4× | 5,748 | 257 | 22.3× | 24.8 pb | 109 | 2.20 | 31.7 |
+| `cbm/generated/trading` | 6,168 | 233 | 26.5× | 6,174 | 234 | 26.4× | 6,272 | 255 | 24.6× | 32.0 pb | 341 | 2.23 | 68.6 |
+| `cbm/generated/warehouse` | 6,716 | 212 | 31.7× | 6,721 | 211 | 31.8× | 8,400 | 345 | 24.3× | 38.0 pb | 343 | 3.60 | 76.0 |
 <!-- batch-table:end -->
 
 Observations on the batch tables (55 cases; the first 10, 100 or 1000 requests, so
 the per-request means differ between N where the first requests are cheaper or
 dearer than the rest, as in `ops`):
 
-- Load plus batch, cedar-policy over cedarx: median 6.6× at N = 10, 13.3× at 100 and 19.9× at 1000. The minimum is `cbm/oopsla/github` at N = 10 (2.7×; `cbm/oopsla/gdrive` 2.8×) and `cbm/oopsla/gdrive` at 100 and 1000 (3.2× and 6.4×), where the entity load dominates both sides (`gdrive`: a load of 1929 µs for cedar-policy, 707 µs for cedarx). The maximum is `acl_scan` at N = 10 (26.0×) and `sales_orgs/templated` at 100 and 1000 (121.8× and 371.0×).
-- The batch alone, without the load: 9.5× (`abac_when`) to 497.3× (`sales_orgs/templated`) at N = 10, and 9.6× (`verified_access`) to 485.5× (`sales_orgs/templated`) at 1000; median 24.3× and 22.1×. This
+- Load plus batch, cedar-policy over cedarx: median 6.8× at N = 10, 14.0× at 100 and 20.5× at 1000. The minimum is `cbm/oopsla/github` and `cbm/oopsla/gdrive` at N = 10 (2.7×) and `cbm/oopsla/gdrive` at 100 and 1000 (3.2× and 6.5×), where the entity load dominates both sides (`gdrive`: a load of 1926 µs for cedar-policy, 718 µs for cedarx). The maximum is `acl_scan` at N = 10 (26.9×) and `sales_orgs/templated` at 100 and 1000 (121.2× and 380.9×).
+- The batch alone, without the load: 9.3× (`abac_when`) to 514.4× (`sales_orgs/templated`) at N = 10, and 9.3× (`abac_when`) to 504.6× (`sales_orgs/templated`) at 1000; median 24.6× and 23.1×. This
   is the per-request ratio of the first table, on programs with the load-time
   rewrites (which the first table does not have), plus the cost of building the
   request, which is a clone of its four parts and a `Request::new` for
-  cedar-policy and a repack into a reused buffer for cedarx. `sales_orgs/templated`, `hotel_chains/templated` and `doc_sharing` have the three largest ratios at N = 1000 (485.5×, 254.2× and 144.4×) and at N = 100 (495.6×, 269.6× and 154.5×, with `tax_preparer` at 82.5×); at N = 10 `sales_orgs/templated` (497.3×), `hotel_chains/templated` (290.3×), `ops` (218.1×) and `doc_sharing` (178.9×) are the four largest. `tax_preparer` is 66.8× at N = 10 and 83.8× at N = 1000 with its 64 links.
+  cedar-policy and a repack into a reused buffer for cedarx. `sales_orgs/templated`, `hotel_chains/templated` and `doc_sharing` have the three largest ratios at N = 1000 (504.6×, 267.6× and 143.8×) and at N = 100 (506.9×, 281.1× and 163.1×, with `tax_preparer` at 82.2×); at N = 10 `sales_orgs/templated` (514.4×), `hotel_chains/templated` (300.1×), `ops` (220.8×) and `doc_sharing` (178.2×) are the four largest. `tax_preparer` is 69.7× at N = 10 and 83.7× at N = 1000 with its 64 links.
 - The load is a larger share of cedarx's time than of cedar-policy's. At N = 10
-  it is a median 91% of cedarx's total and 61% of cedar-policy's; at 1000, 8.2% and 1.6%. The load is 2.6× (`cbm/oopsla/github`) to 12.5× (`acl_scan`)
-  faster on cedarx, median 4.8×; cedarx's load includes `fuse_program`
+  it is a median 91% of cedarx's total and 60% of cedar-policy's; at 1000, 8.0% and 1.6%. The load is 2.6× (`cbm/oopsla/github`) to 13.0× (`acl_scan`)
+  faster on cedarx, median 5.0×; cedarx's load includes `fuse_program`
   (`from_bytes_with` with `optimize: true`, `BYTECODE_DESIGN.md` §6.8), on the template blocks
   too. On the large entity sets (`large_hierarchy`,
   `cbm/oopsla/*`) the entities are most of cedarx's load, so the ratio of
@@ -2794,7 +2831,7 @@ example `cedarx-integration/examples/relink.rs`, after `cargo build --release --
 --example relink_bench` in `cedarc/`), and its rows are in `figures/relink-rows.json`.
 
 <!-- relink-table:begin -->
-Measured 2026-12-22 on one AMD EPYC 9R14, one run, by `cedarx/scripts/bench_relink.py`.
+Measured 2026-12-23 on one AMD EPYC 9R14, one run, by `cedarx/scripts/bench_relink.py`.
 The base is the case's set with its links, compiled by `cedarc --full`; each row
 adds N links or removes 10, by `cedarc relink` and by a full `cedarc --full` of
 the changed set (both as a process, mean of 5 runs), and in one process
@@ -2806,18 +2843,18 @@ clone of the base set.
 
 | case | links | change | cedarc relink (ms) | relink in process (ms) | cedarc --full (ms) | compile in process (ms) | from_bytes (µs) | from_bytes without section 2 (µs) | cedar-policy link/unlink (µs) |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|
-| `hotel_chains/templated` | 384 | add 1 | 9.47 | 0.49 | 10.6 | 0.85 | 140 | 142 | 1.19 |
-| `hotel_chains/templated` | 384 | add 10 | 9.45 | 0.51 | 10.8 | 0.86 | 146 | 146 | 8.18 |
-| `hotel_chains/templated` | 384 | add 100 | 9.68 | 0.64 | 11.1 | 0.93 | 181 | 179 | 103 |
-| `hotel_chains/templated` | 384 | remove 10 | 9.41 | 0.49 | 10.5 | 0.84 | 141 | 141 | 3.71 |
-| `sales_orgs/templated` | 384 | add 1 | 9.54 | 0.57 | 11.5 | 1.25 | 150 | 149 | 1.25 |
-| `sales_orgs/templated` | 384 | add 10 | 9.56 | 0.59 | 11.7 | 1.29 | 167 | 166 | 8.34 |
-| `sales_orgs/templated` | 384 | add 100 | 9.90 | 0.73 | 12.3 | 1.34 | 189 | 192 | 103 |
-| `sales_orgs/templated` | 384 | remove 10 | 9.71 | 0.57 | 11.6 | 1.25 | 154 | 153 | 3.65 |
-| `tax_preparer` | 64 | add 1 | 8.35 | 0.14 | 8.24 | 0.12 | 26.9 | 26.7 | 0.92 |
-| `tax_preparer` | 64 | add 10 | 8.34 | 0.15 | 8.24 | 0.13 | 30.7 | 30.3 | 7.65 |
-| `tax_preparer` | 64 | add 100 | 8.77 | 0.33 | 9.04 | 0.24 | 68.7 | 68.2 | 79.9 |
-| `tax_preparer` | 64 | remove 10 | 8.25 | 0.13 | 8.20 | 0.11 | 22.8 | 22.6 | 2.84 |
+| `hotel_chains/templated` | 384 | add 1 | 9.25 | 0.48 | 10.6 | 0.84 | 140 | 140 | 1.25 |
+| `hotel_chains/templated` | 384 | add 10 | 9.28 | 0.50 | 10.6 | 0.85 | 145 | 145 | 7.94 |
+| `hotel_chains/templated` | 384 | add 100 | 9.60 | 0.63 | 11.1 | 0.92 | 177 | 176 | 103 |
+| `hotel_chains/templated` | 384 | remove 10 | 9.25 | 0.48 | 10.6 | 0.84 | 139 | 138 | 3.48 |
+| `sales_orgs/templated` | 384 | add 1 | 9.48 | 0.57 | 11.6 | 1.25 | 151 | 148 | 1.31 |
+| `sales_orgs/templated` | 384 | add 10 | 9.50 | 0.59 | 11.6 | 1.24 | 153 | 153 | 8.37 |
+| `sales_orgs/templated` | 384 | add 100 | 9.47 | 0.72 | 11.7 | 1.32 | 188 | 190 | 103 |
+| `sales_orgs/templated` | 384 | remove 10 | 9.14 | 0.56 | 11.1 | 1.25 | 144 | 146 | 3.47 |
+| `tax_preparer` | 64 | add 1 | 7.91 | 0.13 | 7.91 | 0.12 | 27.4 | 27.3 | 0.97 |
+| `tax_preparer` | 64 | add 10 | 7.91 | 0.15 | 8.00 | 0.13 | 31.8 | 30.8 | 7.54 |
+| `tax_preparer` | 64 | add 100 | 8.37 | 0.33 | 8.58 | 0.23 | 68.8 | 68.3 | 80.1 |
+| `tax_preparer` | 64 | remove 10 | 7.85 | 0.12 | 7.83 | 0.11 | 23.0 | 22.9 | 2.75 |
 <!-- relink-table:end -->
 
 Observations:
@@ -2828,9 +2865,9 @@ Observations:
   start of the process and the files (on `tax_preparer`, remove 10, 0.14 of 7.54 ms). Against `cedarc::compile_artifact` in process, the relink is 1.14× (`tax_preparer`, remove 10) to 3.46× (`sales_orgs/templated`, add 1) faster
   on eleven rows, and 0.95× on `tax_preparer`, add 100 (0.38 against 0.36 ms), where
   compiling the policies is cheap. A relink decodes the artifact, section 2 and
-  the `.cesc` and writes every row again. Adding 100 links instead of 1 adds 0.15 ms (`hotel_chains/templated`) to 0.19 ms (`tax_preparer`)
+  the `.cesc` and writes every row again. Adding 100 links instead of 1 adds 0.14 ms (`sales_orgs/templated`) to 0.19 ms (`tax_preparer`)
   to the relink in process.
-- The load cost of section 2: `from_bytes` with and without it differ by at most 3.5 µs, in 22.6 to 192 µs, with no consistent sign (26.9 against 26.7 µs on `tax_preparer`, add 1; 189 against 192 µs on `sales_orgs/templated`, add 100). The sizes of the artifacts with
+- The load cost of section 2: `from_bytes` with and without it differ by at most 2.8 µs, in 22.9 to 190 µs, with no consistent sign (151 against 148 µs on `sales_orgs/templated`, add 1; 188 against 190 µs on `sales_orgs/templated`, add 100). The sizes of the artifacts with
   and without section 2 are `bytes` and `bytes_nosec2` in
   `figures/relink-rows.json`; the loader copies section 2 once into
   `Metadata::sections`.
@@ -2900,127 +2937,127 @@ load path, `UncheckedPolicySet::from_bytes`, not the load-time rewrites of §6.1
   allocator reuses pages that earlier loads freed.
 
 <!-- memory-table:begin -->
-Measured 2026-12-22 on one AMD EPYC 9R14, one run, by `cedarx/scripts/memory_table.py` (at most 10000 requests per case). Sizes in bytes, KB and MB of 1000 bytes.
+Measured 2026-12-23 on one AMD EPYC 9R14, one run, by `cedarx/scripts/memory_table.py` (at most 10000 requests per case). Sizes in bytes, KB and MB of 1000 bytes.
 
 **Live heap after loading**: the live bytes of the loaded structure, the input bytes not counted. Policies: cedar-policy's `PolicySet` from the text (`from_str`) and from protobuf (`decode`), cedarx's `UncheckedPolicySet::from_bytes` on the full and the decision artifact. Entities, with no schema: cedar-policy's `Entities` from JSON (`from_json_str`) and protobuf (`decode`), cedarx's `UncheckedStore` (`UncheckedStore::from_json` and `UncheckedStore::from_protobuf` leave the same live bytes on every case). The schema: cedar-policy's `Schema` from protobuf (`decode`) and cedarx's `CompiledSchema::from_bytes` on the `.cesc`. *With validation*: cedar-policy's `Schema` (`decode`), `PolicySet` (`decode`) and `Entities` validated with the schema (`decode_unchecked`, then `from_entities`), against cedarx's `PolicySet::from_bytes` (full artifact and `.cesc`) and the checked store (`UncheckedStore::from_protobuf`, then `PolicySet::check_store`). For reference, the size of the full artifact and the number of instructions of its program, which cedarx holds as one `Op` of 40 bytes and one `u32` stack height each.
 
 | case | policies | full artifact | instructions (full) | text (cedar) | protobuf (cedar) | full (cedarx) | decision (cedarx) | text / full | entities | JSON (cedar) | protobuf (cedar) | store (cedarx) | protobuf / store | schema (cedar) | compiled schema (cedarx) | validated (cedar) | validated (cedarx) | cedar / cedarx, validated |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `scope_eq` | 1 | 142 B | 5 | 2.73 KB | 2.57 KB | 342 B | 474 B | 8.0× | 1 | 876 B | 852 B | 67 B | 12.7× | 4.99 KB | 1.27 KB | 8.13 KB | 1.71 KB | 4.7× |
-| `hierarchy_in` | 1 | 144 B | 5 | 2.74 KB | 2.57 KB | 344 B | 476 B | 8.0× | 7 | 4.76 KB | 4.47 KB | 536 B | 8.3× | 5.38 KB | 1.32 KB | 13.2 KB | 2.23 KB | 5.9× |
-| `abac_when` | 1 | 194 B | 18 | 3.86 KB | 3.66 KB | 904 B | 948 B | 4.3× | 2 | 2.91 KB | 2.86 KB | 157 B | 18.2× | 6.11 KB | 1.69 KB | 12.3 KB | 2.79 KB | 4.4× |
-| `acl_scan` | 20 | 1.2 KB | 101 | 31.9 KB | 29.8 KB | 5.87 KB | 8.51 KB | 5.4× | 1 | 876 B | 852 B | 67 B | 12.7× | 4.99 KB | 1.27 KB | 35.3 KB | 7.24 KB | 4.9× |
-| `large_context` | 100 | 71.6 KB | 13701 | 4.02 MB | 3.78 MB | 613 KB | 617 KB | 6.6× | 1 | 876 B | 852 B | 67 B | 12.7× | 11.7 KB | 3.49 KB | 3.79 MB | 616 KB | 6.1× |
-| `large_hierarchy` | 100 | 19.3 KB | 3401 | 556 KB | 516 KB | 157 KB | 162 KB | 3.5× | 6223 | 24.2 MB | 22.9 MB | 1.53 MB | 14.9× | 8.27 KB | 1.84 KB | 23.4 MB | 1.69 MB | 13.8× |
-| `bank_transfers` | 19 | 3.29 KB | 491 | 89.3 KB | 89.7 KB | 23.4 KB | 25.2 KB | 3.8× | 52 | 175 KB | 181 KB | 13.9 KB | 13.0× | 26.5 KB | 5.81 KB | 295 KB | 43.2 KB | 6.8× |
-| `clinical_records` | 14 | 2.14 KB | 274 | 60.9 KB | 58.3 KB | 13.4 KB | 14.3 KB | 4.6× | 49 | 146 KB | 153 KB | 12.8 KB | 11.9× | 27.4 KB | 5.43 KB | 237 KB | 31.7 KB | 7.5× |
-| `doc_sharing` | 406 | 33.8 KB | 7100 | 1.23 MB | 1.32 MB | 333 KB | 404 KB | 3.7× | 101 | 301 KB | 314 KB | 26.6 KB | 11.8× | 29.5 KB | 3.75 KB | 1.66 MB | 363 KB | 4.6× |
-| `guard_flag_false` | 20 | 1.88 KB | 281 | 60.5 KB | 55.7 KB | 13.6 KB | 14.5 KB | 4.4× | 19 | 49.4 KB | 48.4 KB | 3.32 KB | 14.6× | 8.62 KB | 2.48 KB | 112 KB | 19.4 KB | 5.8× |
-| `guard_flag_true` | 20 | 2.77 KB | 421 | 75.9 KB | 70.1 KB | 19.9 KB | 6.89 KB | 3.8× | 19 | 49.4 KB | 48.4 KB | 3.32 KB | 14.6× | 8.62 KB | 2.48 KB | 127 KB | 25.8 KB | 4.9× |
-| `guard_has_role` | 20 | 2.3 KB | 381 | 70 KB | 64.3 KB | 18 KB | 18.9 KB | 3.9× | 19 | 49.4 KB | 48.4 KB | 2.94 KB | 16.5× | 8.62 KB | 2.48 KB | 121 KB | 23.5 KB | 5.2× |
-| `guard_ip_range` | 20 | 3.05 KB | 321 | 73.3 KB | 79.4 KB | 16.1 KB | 17 KB | 4.6× | 19 | 49.4 KB | 48.4 KB | 2.94 KB | 16.5× | 8.62 KB | 2.48 KB | 136 KB | 21.5 KB | 6.3× |
-| `guard_middle` | 20 | 3.12 KB | 461 | 82.1 KB | 75.8 KB | 21.9 KB | 22.8 KB | 3.7× | 19 | 49.4 KB | 48.4 KB | 2.94 KB | 16.5× | 8.62 KB | 2.48 KB | 133 KB | 27.4 KB | 4.8× |
-| `guard_or_reads` | 20 | 2.24 KB | 341 | 63.8 KB | 58.6 KB | 16.3 KB | 17.2 KB | 3.9× | 19 | 49.4 KB | 48.4 KB | 3.32 KB | 14.6× | 8.62 KB | 2.48 KB | 115 KB | 22.1 KB | 5.2× |
-| `guard_scope_in` | 20 | 2.73 KB | 441 | 73.4 KB | 67.4 KB | 20.8 KB | 21.7 KB | 3.5× | 19 | 49.4 KB | 48.4 KB | 3.32 KB | 14.6× | 8.62 KB | 2.48 KB | 124 KB | 26.6 KB | 4.7× |
-| `guard_three` | 20 | 2.9 KB | 481 | 84.9 KB | 78.7 KB | 22.5 KB | 23.3 KB | 3.8× | 19 | 49.4 KB | 48.4 KB | 2.94 KB | 16.5× | 8.62 KB | 2.48 KB | 135 KB | 27.9 KB | 4.9× |
-| `hotel_chains` | 6 | 2.21 KB | 241 | 30 KB | 25.3 KB | 12 KB | 14.6 KB | 2.5× | 22 | 27.6 KB | 26.7 KB | 2.34 KB | 11.4× | 29.1 KB | 4.56 KB | 77.7 KB | 18.9 KB | 4.1× |
-| `hotel_chains/templated` | 384 | 34.1 KB | 1 | 1.57 MB | 732 KB | 124 KB | 138 KB | 12.7× | 22 | 15.3 KB | 14.5 KB | 1.57 KB | 9.3× | 25.9 KB | 3.8 KB | 769 KB | 129 KB | 6.0× |
-| `iot_fleet` | 23 | 4.31 KB | 575 | 98 KB | 95.7 KB | 28 KB | 25.5 KB | 3.5× | 53 | 145 KB | 151 KB | 12.3 KB | 12.2× | 37.1 KB | 5.95 KB | 290 KB | 46.3 KB | 6.3× |
-| `k8s_authz` | 24 | 6.07 KB | 762 | 129 KB | 124 KB | 37.7 KB | 70.8 KB | 3.4× | 62 | 148 KB | 152 KB | 13.3 KB | 11.4× | 37.4 KB | 6.33 KB | 311 KB | 57.3 KB | 5.4× |
-| `ops` | 37 | 6.45 KB | 1096 | 145 KB | 153 KB | 52.3 KB | 57.5 KB | 2.8× | 15 | 65 KB | 66.3 KB | 5.05 KB | 13.1× | 18.8 KB | 4.49 KB | 237 KB | 61.9 KB | 3.8× |
-| `saas_tenants` | 20 | 2.35 KB | 295 | 71.9 KB | 68.9 KB | 14.7 KB | 19 KB | 4.9× | 67 | 197 KB | 207 KB | 14.7 KB | 14.0× | 47 KB | 7.01 KB | 314 KB | 36.5 KB | 8.6× |
-| `sales_orgs` | 10 | 2.59 KB | 364 | 45.4 KB | 43 KB | 17.4 KB | 18.4 KB | 2.6× | 24 | 30.9 KB | 29.6 KB | 3.39 KB | 8.7× | 58.9 KB | 9.1 KB | 123 KB | 30 KB | 4.1× |
-| `sales_orgs/templated` | 390 | 41.3 KB | 147 | 1.56 MB | 756 KB | 142 KB | 162 KB | 10.9× | 24 | 29.7 KB | 28.5 KB | 2.88 KB | 9.9× | 57.4 KB | 8.77 KB | 833 KB | 154 KB | 5.4× |
-| `streaming_service` | 6 | 1.46 KB | 198 | 32 KB | 32.1 KB | 9.42 KB | 7.05 KB | 3.4× | 12 | 25.9 KB | 25.6 KB | 1.59 KB | 16.1× | 15.7 KB | 4.05 KB | 72.5 KB | 15.1 KB | 4.8× |
-| `tags_n_roles` | 2 | 2.47 KB | 384 | 44.8 KB | 38.1 KB | 17.7 KB | 17.9 KB | 2.5× | 10 | 28.5 KB | 28.1 KB | 1.72 KB | 16.4× | 19 KB | 3.43 KB | 82.1 KB | 22.9 KB | 3.6× |
-| `tax_preparer` | 66 | 8.42 KB | 39 | 210 KB | 144 KB | 27.2 KB | 31.5 KB | 7.7× | 6 | 15.5 KB | 15.7 KB | 1.46 KB | 10.8× | 10.2 KB | 2.84 KB | 169 KB | 31.6 KB | 5.4× |
-| `verified_access` | 17 | 3.81 KB | 427 | 93.5 KB | 90.8 KB | 21.7 KB | 22.8 KB | 4.3× | 13 | 20.5 KB | 21 KB | 1.15 KB | 18.3× | 17.8 KB | 4.31 KB | 129 KB | 27.2 KB | 4.7× |
-| `cbm/tinytodo` | 4 | 537 B | 44 | 12.2 KB | 10.8 KB | 2.4 KB | 4.05 KB | 5.1× | 9 | 5.18 KB | 4.96 KB | 572 B | 8.7× | 25 KB | 4.28 KB | 38.3 KB | 7.28 KB | 5.3× |
-| `cbm/oopsla/tinytodo` | 4 | 537 B | 44 | 12.2 KB | 10.8 KB | 2.4 KB | 4.05 KB | 5.1× | 160 | 1.78 MB | 1.75 MB | 290 KB | 6.0× | 25 KB | 4.28 KB | 1.78 MB | 297 KB | 6.0× |
-| `cbm/oopsla/gdrive` | 5 | 658 B | 71 | 13.5 KB | 12 KB | 3.62 KB | 4.01 KB | 3.7× | 305 | 1.54 MB | 1.43 MB | 146 KB | 9.8× | 16 KB | 3.44 KB | 1.46 MB | 153 KB | 9.5× |
-| `cbm/oopsla/github` | 8 | 1.48 KB | 231 | 19.5 KB | 19.4 KB | 10.9 KB | 9.98 KB | 1.8× | 605 | 1.36 MB | 1.25 MB | 175 KB | 7.1× | 22.5 KB | 4.08 KB | 1.28 MB | 190 KB | 6.7× |
-| `cbm/generated/access_control` | 7 | 617 B | 70 | 18.3 KB | 18.1 KB | 3.54 KB | 3.76 KB | 5.2× | 47 | 96.4 KB | 94.9 KB | 10.8 KB | 8.7× | 9.73 KB | 2.6 KB | 122 KB | 17 KB | 7.2× |
-| `cbm/generated/api_gateway` | 7 | 679 B | 67 | 19.2 KB | 18.7 KB | 3.48 KB | 3.87 KB | 5.5× | 46 | 106 KB | 104 KB | 12.1 KB | 8.6× | 10.2 KB | 2.85 KB | 133 KB | 18.5 KB | 7.2× |
-| `cbm/generated/cdn_edge` | 6 | 544 B | 45 | 16.3 KB | 17.9 KB | 2.44 KB | 2.84 KB | 6.7× | 62 | 184 KB | 181 KB | 12.4 KB | 14.6× | 12.9 KB | 2.96 KB | 211 KB | 17.8 KB | 11.9× |
-| `cbm/generated/cicd` | 8 | 840 B | 87 | 23.3 KB | 24.4 KB | 4.47 KB | 4.91 KB | 5.2× | 63 | 209 KB | 206 KB | 20.7 KB | 9.9× | 16.2 KB | 4.23 KB | 245 KB | 29.4 KB | 8.3× |
-| `cbm/generated/cloud_infra` | 7 | 656 B | 58 | 20.1 KB | 23 KB | 3.1 KB | 3.76 KB | 6.5× | 108 | 285 KB | 278 KB | 27.8 KB | 10.0× | 17.1 KB | 4.57 KB | 318 KB | 35.5 KB | 9.0× |
-| `cbm/generated/data_platform` | 10 | 976 B | 100 | 27.5 KB | 27.5 KB | 5.16 KB | 5.6 KB | 5.3× | 63 | 263 KB | 261 KB | 20.6 KB | 12.6× | 18.8 KB | 4.58 KB | 306 KB | 30.4 KB | 10.1× |
-| `cbm/generated/database_acl` | 10 | 983 B | 118 | 27.2 KB | 27 KB | 5.92 KB | 6.09 KB | 4.6× | 64 | 181 KB | 178 KB | 20.8 KB | 8.5× | 19.6 KB | 4.37 KB | 223 KB | 31.2 KB | 7.2× |
-| `cbm/generated/decimal_simple` | 5 | 415 B | 37 | 13.4 KB | 14.9 KB | 1.97 KB | 2.23 KB | 6.8× | 47 | 62.5 KB | 60.9 KB | 6.87 KB | 8.9× | 8.53 KB | 2.41 KB | 83.8 KB | 11.3 KB | 7.4× |
-| `cbm/generated/deeply_nested` | 8 | 1.03 KB | 101 | 25.2 KB | 26 KB | 5.13 KB | 5.44 KB | 4.9× | 60 | 397 KB | 395 KB | 36.5 KB | 10.8× | 19.1 KB | 5.07 KB | 439 KB | 46.7 KB | 9.4× |
-| `cbm/generated/duration_datetime` | 6 | 576 B | 60 | 16.8 KB | 16.3 KB | 3.09 KB | 3.4 KB | 5.4× | 47 | 101 KB | 98.9 KB | 6.84 KB | 14.4× | 9.46 KB | 2.58 KB | 124 KB | 12.5 KB | 9.9× |
-| `cbm/generated/financial` | 9 | 731 B | 75 | 23.6 KB | 24.8 KB | 3.91 KB | 4.31 KB | 6.0× | 63 | 163 KB | 159 KB | 13.2 KB | 12.1× | 14.5 KB | 3.95 KB | 198 KB | 21.1 KB | 9.4× |
-| `cbm/generated/gaming` | 8 | 816 B | 93 | 22.9 KB | 23.5 KB | 4.67 KB | 4.84 KB | 4.9× | 63 | 167 KB | 164 KB | 12.7 KB | 13.0× | 14.6 KB | 4.04 KB | 202 KB | 21.4 KB | 9.4× |
-| `cbm/generated/healthcare` | 9 | 833 B | 95 | 23.7 KB | 23.2 KB | 4.81 KB | 4.8 KB | 4.9× | 83 | 342 KB | 337 KB | 27.1 KB | 12.4× | 17.6 KB | 4.46 KB | 377 KB | 36.4 KB | 10.4× |
-| `cbm/generated/iot_platform` | 8 | 683 B | 65 | 21.4 KB | 22.7 KB | 3.43 KB | 3.87 KB | 6.2× | 63 | 200 KB | 197 KB | 21.5 KB | 9.1× | 16 KB | 4.28 KB | 235 KB | 29.3 KB | 8.0× |
-| `cbm/generated/ip_complex` | 8 | 726 B | 73 | 23.8 KB | 27.9 KB | 3.79 KB | 4.46 KB | 6.3× | 62 | 161 KB | 159 KB | 12.5 KB | 12.7× | 11.9 KB | 2.76 KB | 198 KB | 19.1 KB | 10.4× |
-| `cbm/generated/ip_simple` | 5 | 454 B | 34 | 14.2 KB | 16.4 KB | 1.89 KB | 2.37 KB | 7.5× | 46 | 62.3 KB | 60.9 KB | 4.57 KB | 13.3× | 6.69 KB | 1.77 KB | 83.7 KB | 8.26 KB | 10.1× |
-| `cbm/generated/k8s_policies` | 10 | 962 B | 91 | 28.6 KB | 30.8 KB | 4.77 KB | 5.11 KB | 6.0× | 80 | 290 KB | 285 KB | 23.8 KB | 12.0× | 17.8 KB | 4.53 KB | 333 KB | 33.2 KB | 10.0× |
-| `cbm/generated/many_policies` | 50 | 3.29 KB | 468 | 114 KB | 103 KB | 23.2 KB | 23.9 KB | 4.9× | 46 | 57.9 KB | 56.4 KB | 4.63 KB | 12.2× | 6.05 KB | 1.66 KB | 166 KB | 29.5 KB | 5.6× |
-| `cbm/generated/nested_attrs` | 6 | 870 B | 78 | 18.5 KB | 17.9 KB | 4.03 KB | 4.16 KB | 4.6× | 62 | 216 KB | 213 KB | 20.5 KB | 10.4× | 17.5 KB | 4.55 KB | 248 KB | 29.1 KB | 8.5× |
-| `cbm/generated/rbac_deep` | 8 | 748 B | 89 | 20.3 KB | 18.5 KB | 4.5 KB | 4.58 KB | 4.5× | 64 | 132 KB | 128 KB | 12.3 KB | 10.4× | 15.2 KB | 2.65 KB | 161 KB | 19.5 KB | 8.2× |
-| `cbm/generated/trading` | 8 | 774 B | 85 | 23.3 KB | 25 KB | 4.31 KB | 4.53 KB | 5.4× | 80 | 219 KB | 215 KB | 22.1 KB | 9.7× | 13.8 KB | 4.02 KB | 253 KB | 30.5 KB | 8.3× |
-| `cbm/generated/warehouse` | 10 | 1.06 KB | 138 | 29.6 KB | 29 KB | 6.79 KB | 6.79 KB | 4.4× | 63 | 211 KB | 208 KB | 20.7 KB | 10.0× | 15.7 KB | 4.24 KB | 251 KB | 31.8 KB | 7.9× |
+| `scope_eq` | 1 | 142 B | 5 | 2.73 KB | 2.57 KB | 342 B | 474 B | 8.0× | 1 | 876 B | 852 B | 67 B | 12.7× | 4.99 KB | 1.07 KB | 8.13 KB | 1.63 KB | 5.0× |
+| `hierarchy_in` | 1 | 144 B | 5 | 2.74 KB | 2.57 KB | 344 B | 476 B | 8.0× | 7 | 4.76 KB | 4.47 KB | 536 B | 8.3× | 5.38 KB | 1.12 KB | 13.2 KB | 2.15 KB | 6.1× |
+| `abac_when` | 1 | 194 B | 18 | 3.86 KB | 3.66 KB | 904 B | 948 B | 4.3× | 2 | 2.91 KB | 2.86 KB | 157 B | 18.2× | 6.11 KB | 1.46 KB | 12.3 KB | 2.67 KB | 4.6× |
+| `acl_scan` | 20 | 1.2 KB | 101 | 31.9 KB | 29.8 KB | 5.87 KB | 8.51 KB | 5.4× | 1 | 876 B | 852 B | 67 B | 12.7× | 4.99 KB | 1.07 KB | 35.3 KB | 7.15 KB | 4.9× |
+| `large_context` | 100 | 71.6 KB | 13701 | 4.02 MB | 3.78 MB | 613 KB | 617 KB | 6.6× | 1 | 876 B | 852 B | 67 B | 12.7× | 11.7 KB | 3.25 KB | 3.79 MB | 616 KB | 6.1× |
+| `large_hierarchy` | 100 | 19.3 KB | 3401 | 556 KB | 516 KB | 157 KB | 162 KB | 3.5× | 6223 | 24.2 MB | 22.9 MB | 1.53 MB | 14.9× | 8.27 KB | 1.61 KB | 23.4 MB | 1.69 MB | 13.8× |
+| `bank_transfers` | 19 | 3.29 KB | 491 | 89.3 KB | 89.7 KB | 23.4 KB | 25.2 KB | 3.8× | 52 | 175 KB | 181 KB | 12.9 KB | 14.0× | 26.5 KB | 5.36 KB | 295 KB | 41.8 KB | 7.1× |
+| `clinical_records` | 14 | 2.14 KB | 274 | 60.9 KB | 58.3 KB | 13.4 KB | 14.3 KB | 4.6× | 49 | 146 KB | 153 KB | 12.8 KB | 11.9× | 27.4 KB | 4.98 KB | 237 KB | 31.3 KB | 7.6× |
+| `doc_sharing` | 406 | 33.8 KB | 7100 | 1.23 MB | 1.32 MB | 333 KB | 404 KB | 3.7× | 101 | 301 KB | 314 KB | 26.6 KB | 11.8× | 29.5 KB | 3.45 KB | 1.66 MB | 363 KB | 4.6× |
+| `guard_flag_false` | 20 | 1.88 KB | 281 | 60.5 KB | 55.7 KB | 13.6 KB | 14.5 KB | 4.4× | 19 | 49.4 KB | 48.4 KB | 2.94 KB | 16.5× | 8.62 KB | 2.18 KB | 112 KB | 18.9 KB | 6.0× |
+| `guard_flag_true` | 20 | 2.77 KB | 421 | 75.9 KB | 70.1 KB | 19.9 KB | 6.89 KB | 3.8× | 19 | 49.4 KB | 48.4 KB | 2.94 KB | 16.5× | 8.62 KB | 2.18 KB | 127 KB | 25.2 KB | 5.0× |
+| `guard_has_role` | 20 | 2.3 KB | 381 | 70 KB | 64.3 KB | 18 KB | 18.9 KB | 3.9× | 19 | 49.4 KB | 48.4 KB | 2.94 KB | 16.5× | 8.62 KB | 2.18 KB | 121 KB | 23.3 KB | 5.2× |
+| `guard_ip_range` | 20 | 3.05 KB | 321 | 73.3 KB | 79.4 KB | 16.1 KB | 17 KB | 4.6× | 19 | 49.4 KB | 48.4 KB | 3.32 KB | 14.6× | 8.62 KB | 2.18 KB | 136 KB | 21.7 KB | 6.3× |
+| `guard_middle` | 20 | 3.12 KB | 461 | 82.1 KB | 75.8 KB | 21.9 KB | 22.8 KB | 3.7× | 19 | 49.4 KB | 48.4 KB | 2.94 KB | 16.5× | 8.62 KB | 2.18 KB | 133 KB | 27.2 KB | 4.9× |
+| `guard_or_reads` | 20 | 2.24 KB | 341 | 63.8 KB | 58.6 KB | 16.3 KB | 17.2 KB | 3.9× | 19 | 49.4 KB | 48.4 KB | 2.94 KB | 16.5× | 8.62 KB | 2.18 KB | 115 KB | 21.6 KB | 5.3× |
+| `guard_scope_in` | 20 | 2.73 KB | 441 | 73.4 KB | 67.4 KB | 20.8 KB | 21.7 KB | 3.5× | 19 | 49.4 KB | 48.4 KB | 2.94 KB | 16.5× | 8.62 KB | 2.18 KB | 124 KB | 26.1 KB | 4.8× |
+| `guard_three` | 20 | 2.9 KB | 481 | 84.9 KB | 78.7 KB | 22.5 KB | 23.3 KB | 3.8× | 19 | 49.4 KB | 48.4 KB | 3.32 KB | 14.6× | 8.62 KB | 2.18 KB | 135 KB | 28.1 KB | 4.8× |
+| `hotel_chains` | 6 | 2.21 KB | 241 | 30 KB | 25.3 KB | 12 KB | 14.6 KB | 2.5× | 22 | 27.6 KB | 26.7 KB | 2.98 KB | 9.0× | 29.1 KB | 4.27 KB | 77.7 KB | 19.4 KB | 4.0× |
+| `hotel_chains/templated` | 384 | 34.1 KB | 1 | 1.57 MB | 732 KB | 124 KB | 138 KB | 12.7× | 22 | 15.3 KB | 14.5 KB | 1.57 KB | 9.3× | 25.9 KB | 3.57 KB | 769 KB | 129 KB | 6.0× |
+| `iot_fleet` | 23 | 4.31 KB | 575 | 98 KB | 95.7 KB | 28 KB | 25.5 KB | 3.5× | 53 | 145 KB | 151 KB | 12.3 KB | 12.2× | 37.1 KB | 5.49 KB | 290 KB | 45.9 KB | 6.3× |
+| `k8s_authz` | 24 | 6.07 KB | 762 | 129 KB | 124 KB | 37.7 KB | 70.8 KB | 3.4× | 62 | 148 KB | 152 KB | 13.3 KB | 11.4× | 37.4 KB | 5.88 KB | 311 KB | 57 KB | 5.5× |
+| `ops` | 37 | 6.45 KB | 1096 | 145 KB | 153 KB | 52.3 KB | 57.5 KB | 2.8× | 15 | 65 KB | 66.3 KB | 5.05 KB | 13.1× | 18.8 KB | 4.07 KB | 237 KB | 61.6 KB | 3.8× |
+| `saas_tenants` | 20 | 2.35 KB | 295 | 71.9 KB | 68.9 KB | 14.7 KB | 19 KB | 4.9× | 67 | 197 KB | 207 KB | 14.7 KB | 14.0× | 47 KB | 6.56 KB | 314 KB | 36.1 KB | 8.7× |
+| `sales_orgs` | 10 | 2.59 KB | 364 | 45.4 KB | 43 KB | 17.4 KB | 18.4 KB | 2.6× | 24 | 30.9 KB | 29.6 KB | 3.39 KB | 8.7× | 58.9 KB | 8.77 KB | 123 KB | 29.7 KB | 4.1× |
+| `sales_orgs/templated` | 390 | 41.3 KB | 147 | 1.56 MB | 756 KB | 142 KB | 162 KB | 10.9× | 24 | 29.7 KB | 28.5 KB | 2.88 KB | 9.9× | 57.4 KB | 8.44 KB | 833 KB | 154 KB | 5.4× |
+| `streaming_service` | 6 | 1.46 KB | 198 | 32 KB | 32.1 KB | 9.42 KB | 7.05 KB | 3.4× | 12 | 25.9 KB | 25.6 KB | 1.71 KB | 14.9× | 15.7 KB | 3.63 KB | 72.5 KB | 14.9 KB | 4.9× |
+| `tags_n_roles` | 2 | 2.47 KB | 384 | 44.8 KB | 38.1 KB | 17.7 KB | 17.9 KB | 2.5× | 10 | 28.5 KB | 28.1 KB | 1.75 KB | 16.1× | 19 KB | 3.14 KB | 82.1 KB | 22.7 KB | 3.6× |
+| `tax_preparer` | 66 | 8.42 KB | 39 | 210 KB | 144 KB | 27.2 KB | 31.5 KB | 7.7× | 6 | 15.5 KB | 15.7 KB | 1.39 KB | 11.3× | 10.2 KB | 2.55 KB | 169 KB | 31.3 KB | 5.4× |
+| `verified_access` | 17 | 3.81 KB | 427 | 93.5 KB | 90.8 KB | 21.7 KB | 22.8 KB | 4.3× | 13 | 20.5 KB | 21 KB | 1.15 KB | 18.3× | 17.8 KB | 3.89 KB | 129 KB | 26.9 KB | 4.8× |
+| `cbm/tinytodo` | 4 | 537 B | 44 | 12.2 KB | 10.8 KB | 2.4 KB | 4.05 KB | 5.1× | 9 | 5.18 KB | 4.96 KB | 572 B | 8.7× | 25 KB | 3.98 KB | 38.3 KB | 7.1 KB | 5.4× |
+| `cbm/oopsla/tinytodo` | 4 | 537 B | 44 | 12.2 KB | 10.8 KB | 2.4 KB | 4.05 KB | 5.1× | 160 | 1.78 MB | 1.75 MB | 290 KB | 6.0× | 25 KB | 3.98 KB | 1.78 MB | 296 KB | 6.0× |
+| `cbm/oopsla/gdrive` | 5 | 658 B | 71 | 13.5 KB | 12 KB | 3.62 KB | 4.01 KB | 3.7× | 305 | 1.54 MB | 1.43 MB | 146 KB | 9.8× | 16 KB | 3.11 KB | 1.46 MB | 152 KB | 9.6× |
+| `cbm/oopsla/github` | 8 | 1.48 KB | 231 | 19.5 KB | 19.4 KB | 10.9 KB | 9.98 KB | 1.8× | 605 | 1.36 MB | 1.25 MB | 175 KB | 7.1× | 22.5 KB | 3.75 KB | 1.28 MB | 190 KB | 6.7× |
+| `cbm/generated/access_control` | 7 | 617 B | 70 | 18.3 KB | 18.1 KB | 3.54 KB | 3.76 KB | 5.2× | 47 | 96.4 KB | 94.9 KB | 7.01 KB | 13.5× | 9.73 KB | 2.3 KB | 122 KB | 17.3 KB | 7.0× |
+| `cbm/generated/api_gateway` | 7 | 679 B | 67 | 19.2 KB | 18.7 KB | 3.48 KB | 3.87 KB | 5.5× | 46 | 106 KB | 104 KB | 11.1 KB | 9.4× | 10.2 KB | 2.56 KB | 133 KB | 17.3 KB | 7.7× |
+| `cbm/generated/cdn_edge` | 6 | 544 B | 45 | 16.3 KB | 17.9 KB | 2.44 KB | 2.84 KB | 6.7× | 62 | 184 KB | 181 KB | 11.9 KB | 15.3× | 12.9 KB | 2.66 KB | 211 KB | 17.1 KB | 12.3× |
+| `cbm/generated/cicd` | 8 | 840 B | 87 | 23.3 KB | 24.4 KB | 4.47 KB | 4.91 KB | 5.2× | 63 | 209 KB | 206 KB | 20.7 KB | 9.9× | 16.2 KB | 3.81 KB | 245 KB | 29.1 KB | 8.4× |
+| `cbm/generated/cloud_infra` | 7 | 656 B | 58 | 20.1 KB | 23 KB | 3.1 KB | 3.76 KB | 6.5× | 108 | 285 KB | 278 KB | 25.7 KB | 10.8× | 17.1 KB | 4.11 KB | 318 KB | 33.1 KB | 9.6× |
+| `cbm/generated/data_platform` | 10 | 976 B | 100 | 27.5 KB | 27.5 KB | 5.16 KB | 5.6 KB | 5.3× | 63 | 263 KB | 261 KB | 20.6 KB | 12.6× | 18.8 KB | 4.16 KB | 306 KB | 30.1 KB | 10.2× |
+| `cbm/generated/database_acl` | 10 | 983 B | 118 | 27.2 KB | 27 KB | 5.92 KB | 6.09 KB | 4.6× | 64 | 181 KB | 178 KB | 16.2 KB | 11.0× | 19.6 KB | 3.94 KB | 223 KB | 26.2 KB | 8.5× |
+| `cbm/generated/decimal_simple` | 5 | 415 B | 37 | 13.4 KB | 14.9 KB | 1.97 KB | 2.23 KB | 6.8× | 47 | 62.5 KB | 60.9 KB | 6.87 KB | 8.9× | 8.53 KB | 2.11 KB | 83.8 KB | 11.1 KB | 7.6× |
+| `cbm/generated/deeply_nested` | 8 | 1.03 KB | 101 | 25.2 KB | 26 KB | 5.13 KB | 5.44 KB | 4.9× | 60 | 397 KB | 395 KB | 36.5 KB | 10.8× | 19.1 KB | 4.64 KB | 439 KB | 46.4 KB | 9.5× |
+| `cbm/generated/duration_datetime` | 6 | 576 B | 60 | 16.8 KB | 16.3 KB | 3.09 KB | 3.4 KB | 5.4× | 47 | 101 KB | 98.9 KB | 6.84 KB | 14.4× | 9.46 KB | 2.28 KB | 124 KB | 12.4 KB | 10.0× |
+| `cbm/generated/financial` | 9 | 731 B | 75 | 23.6 KB | 24.8 KB | 3.91 KB | 4.31 KB | 6.0× | 63 | 163 KB | 159 KB | 13.2 KB | 12.1× | 14.5 KB | 3.52 KB | 198 KB | 20.8 KB | 9.5× |
+| `cbm/generated/gaming` | 8 | 816 B | 93 | 22.9 KB | 23.5 KB | 4.67 KB | 4.84 KB | 4.9× | 63 | 167 KB | 164 KB | 15.7 KB | 10.4× | 14.6 KB | 3.62 KB | 202 KB | 24.2 KB | 8.3× |
+| `cbm/generated/healthcare` | 9 | 833 B | 95 | 23.7 KB | 23.2 KB | 4.81 KB | 4.8 KB | 4.9× | 83 | 342 KB | 337 KB | 40.4 KB | 8.3× | 17.6 KB | 4.03 KB | 377 KB | 49.4 KB | 7.6× |
+| `cbm/generated/iot_platform` | 8 | 683 B | 65 | 21.4 KB | 22.7 KB | 3.43 KB | 3.87 KB | 6.2× | 63 | 200 KB | 197 KB | 15.9 KB | 12.4× | 16 KB | 3.86 KB | 235 KB | 23.3 KB | 10.1× |
+| `cbm/generated/ip_complex` | 8 | 726 B | 73 | 23.8 KB | 27.9 KB | 3.79 KB | 4.46 KB | 6.3× | 62 | 161 KB | 159 KB | 12.5 KB | 12.7× | 11.9 KB | 2.46 KB | 198 KB | 18.9 KB | 10.5× |
+| `cbm/generated/ip_simple` | 5 | 454 B | 34 | 14.2 KB | 16.4 KB | 1.89 KB | 2.37 KB | 7.5× | 46 | 62.3 KB | 60.9 KB | 4.57 KB | 13.3× | 6.69 KB | 1.54 KB | 83.7 KB | 8.14 KB | 10.3× |
+| `cbm/generated/k8s_policies` | 10 | 962 B | 91 | 28.6 KB | 30.8 KB | 4.77 KB | 5.11 KB | 6.0× | 80 | 290 KB | 285 KB | 23.8 KB | 12.0× | 17.8 KB | 4.11 KB | 333 KB | 32.9 KB | 10.1× |
+| `cbm/generated/many_policies` | 50 | 3.29 KB | 468 | 114 KB | 103 KB | 23.2 KB | 23.9 KB | 4.9× | 46 | 57.9 KB | 56.4 KB | 4.63 KB | 12.2× | 6.05 KB | 1.43 KB | 166 KB | 29.4 KB | 5.6× |
+| `cbm/generated/nested_attrs` | 6 | 870 B | 78 | 18.5 KB | 17.9 KB | 4.03 KB | 4.16 KB | 4.6× | 62 | 216 KB | 213 KB | 20.5 KB | 10.4× | 17.5 KB | 4.12 KB | 248 KB | 28.8 KB | 8.6× |
+| `cbm/generated/rbac_deep` | 8 | 748 B | 89 | 20.3 KB | 18.5 KB | 4.5 KB | 4.58 KB | 4.5× | 64 | 132 KB | 128 KB | 12.3 KB | 10.4× | 15.2 KB | 2.35 KB | 161 KB | 19.3 KB | 8.3× |
+| `cbm/generated/trading` | 8 | 774 B | 85 | 23.3 KB | 25 KB | 4.31 KB | 4.53 KB | 5.4× | 80 | 219 KB | 215 KB | 22.1 KB | 9.7× | 13.8 KB | 3.59 KB | 253 KB | 30.1 KB | 8.4× |
+| `cbm/generated/warehouse` | 10 | 1.06 KB | 138 | 29.6 KB | 29 KB | 6.79 KB | 6.79 KB | 4.4× | 63 | 211 KB | 208 KB | 20.7 KB | 10.0× | 15.7 KB | 3.81 KB | 251 KB | 31.5 KB | 8.0× |
 
 **High-water mark during loading**: the largest live heap during the load, above the live heap before it (the input not counted), for the loads of the table above.
 
 | case | text (cedar) | protobuf (cedar) | full (cedarx) | decision (cedarx) | text / full | JSON (cedar) | protobuf (cedar) | store, JSON (cedarx) | store, protobuf (cedarx) | protobuf (cedar) / store, protobuf | validated (cedar) | validated (cedarx) | cedar / cedarx, validated |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `scope_eq` | 63.4 KB | 4.27 KB | 494 B | 634 B | 128.3× | 4.76 KB | 4.74 KB | 265 B | 203 B | 23.3× | 13.1 KB | 1.85 KB | 7.1× |
-| `hierarchy_in` | 63.4 KB | 4.27 KB | 500 B | 640 B | 126.7× | 15.2 KB | 14.9 KB | 1.6 KB | 1.29 KB | 11.5× | 26.8 KB | 2.99 KB | 9.0× |
-| `abac_when` | 111 KB | 5.1 KB | 1.09 KB | 1.13 KB | 102.2× | 7.3 KB | 7.25 KB | 740 B | 523 B | 13.9× | 19.8 KB | 3.15 KB | 6.3× |
-| `acl_scan` | 150 KB | 39.7 KB | 7.22 KB | 10 KB | 20.8× | 4.76 KB | 4.74 KB | 265 B | 203 B | 23.3× | 44.7 KB | 8.53 KB | 5.2× |
+| `scope_eq` | 63.4 KB | 4.27 KB | 494 B | 634 B | 128.3× | 4.76 KB | 4.74 KB | 265 B | 203 B | 23.3× | 13.1 KB | 1.76 KB | 7.4× |
+| `hierarchy_in` | 63.4 KB | 4.27 KB | 500 B | 640 B | 126.7× | 15.2 KB | 14.9 KB | 1.6 KB | 1.29 KB | 11.5× | 26.8 KB | 2.9 KB | 9.2× |
+| `abac_when` | 111 KB | 5.1 KB | 1.09 KB | 1.13 KB | 102.2× | 7.3 KB | 7.25 KB | 740 B | 523 B | 13.9× | 19.8 KB | 3.03 KB | 6.5× |
+| `acl_scan` | 150 KB | 39.7 KB | 7.22 KB | 10 KB | 20.8× | 4.76 KB | 4.74 KB | 265 B | 203 B | 23.3× | 44.7 KB | 8.44 KB | 5.3× |
 | `large_context` | 17.9 MB | 3.82 MB | 684 KB | 688 KB | 26.2× | 4.76 KB | 4.74 KB | 265 B | 203 B | 23.3× | 3.83 MB | 687 KB | 5.6× |
 | `large_hierarchy` | 1.92 MB | 564 KB | 178 KB | 182 KB | 10.8× | 33.9 MB | 32.6 MB | 5.11 MB | 3.66 MB | 8.9× | 53.5 MB | 3.82 MB | 14.0× |
-| `bank_transfers` | 456 KB | 99.2 KB | 27 KB | 28.7 KB | 16.9× | 247 KB | 253 KB | 27 KB | 22.4 KB | 11.3× | 509 KB | 51.6 KB | 9.9× |
-| `clinical_records` | 290 KB | 65.3 KB | 15.7 KB | 16.6 KB | 18.5× | 217 KB | 224 KB | 24.9 KB | 21.1 KB | 10.6× | 413 KB | 39.9 KB | 10.3× |
-| `doc_sharing` | 4.25 MB | 1.51 MB | 366 KB | 441 KB | 11.6× | 445 KB | 459 KB | 56.3 KB | 44.6 KB | 10.3× | 2.05 MB | 381 KB | 5.4× |
-| `guard_flag_false` | 282 KB | 65.6 KB | 15.5 KB | 16.3 KB | 18.2× | 81.2 KB | 80.2 KB | 6.23 KB | 5.04 KB | 15.9× | 182 KB | 21.2 KB | 8.6× |
-| `guard_flag_true` | 318 KB | 80 KB | 22.5 KB | 7.79 KB | 14.1× | 81.2 KB | 80.2 KB | 6.19 KB | 5.04 KB | 15.9× | 196 KB | 27.5 KB | 7.1× |
-| `guard_has_role` | 310 KB | 74.3 KB | 20.3 KB | 21.2 KB | 15.2× | 81.2 KB | 80.2 KB | 6.34 KB | 4.66 KB | 17.2× | 190 KB | 25.2 KB | 7.5× |
-| `guard_ip_range` | 356 KB | 89.3 KB | 19.4 KB | 20.2 KB | 18.4× | 81.2 KB | 80.2 KB | 5.85 KB | 4.66 KB | 17.2× | 205 KB | 23.3 KB | 8.8× |
-| `guard_middle` | 328 KB | 85.8 KB | 25 KB | 25.9 KB | 13.1× | 81.2 KB | 80.2 KB | 5.81 KB | 4.66 KB | 17.2× | 202 KB | 29.1 KB | 6.9× |
-| `guard_or_reads` | 319 KB | 68.5 KB | 18.5 KB | 19.4 KB | 17.2× | 81.2 KB | 80.2 KB | 6.52 KB | 5.04 KB | 15.9× | 184 KB | 23.8 KB | 7.7× |
-| `guard_scope_in` | 319 KB | 77.3 KB | 23.4 KB | 24.3 KB | 13.6× | 81.2 KB | 80.2 KB | 6.52 KB | 5.04 KB | 15.9× | 193 KB | 28.4 KB | 6.8× |
-| `guard_three` | 380 KB | 88.7 KB | 25.3 KB | 26.1 KB | 15.0× | 81.2 KB | 80.2 KB | 5.85 KB | 4.66 KB | 17.2× | 205 KB | 29.6 KB | 6.9× |
-| `hotel_chains` | 227 KB | 28.6 KB | 14.4 KB | 17.3 KB | 15.8× | 61.1 KB | 60.2 KB | 6.35 KB | 4.67 KB | 12.9× | 131 KB | 21.2 KB | 6.2× |
-| `hotel_chains/templated` | 6.62 MB | 1.13 MB | 124 KB | 138 KB | 53.5× | 48.9 KB | 48.1 KB | 5.24 KB | 3.9 KB | 12.3× | 1.16 MB | 131 KB | 8.8× |
-| `iot_fleet` | 441 KB | 107 KB | 32.6 KB | 29.6 KB | 13.5× | 218 KB | 224 KB | 24.6 KB | 20 KB | 11.2× | 468 KB | 54 KB | 8.7× |
-| `k8s_authz` | 505 KB | 136 KB | 44.6 KB | 81.2 KB | 11.3× | 263 KB | 267 KB | 27.8 KB | 21.3 KB | 12.5× | 559 KB | 65.3 KB | 8.6× |
-| `ops` | 739 KB | 171 KB | 58.7 KB | 64 KB | 12.6× | 94.3 KB | 95.6 KB | 9.8 KB | 7.84 KB | 12.2× | 298 KB | 64.7 KB | 4.6× |
-| `saas_tenants` | 280 KB | 78.8 KB | 17.3 KB | 21.8 KB | 16.2× | 318 KB | 328 KB | 32.5 KB | 25 KB | 13.1× | 595 KB | 46.7 KB | 12.7× |
-| `sales_orgs` | 230 KB | 48.2 KB | 20.4 KB | 21.3 KB | 11.3× | 66.2 KB | 64.9 KB | 9.75 KB | 7.37 KB | 8.8× | 192 KB | 33.9 KB | 5.7× |
-| `sales_orgs/templated` | 5.13 MB | 1.16 MB | 142 KB | 162 KB | 36.0× | 65 KB | 63.7 KB | 8.97 KB | 6.67 KB | 9.6× | 1.21 MB | 158 KB | 7.7× |
-| `streaming_service` | 209 KB | 35.3 KB | 10.9 KB | 8.09 KB | 19.2× | 43.4 KB | 43.1 KB | 3.15 KB | 2.43 KB | 17.7× | 110 KB | 15.9 KB | 6.9× |
-| `tags_n_roles` | 322 KB | 39.9 KB | 20.2 KB | 20.4 KB | 15.9× | 45.1 KB | 44.7 KB | 4.22 KB | 4.18 KB | 10.7× | 114 KB | 25.3 KB | 4.5× |
-| `tax_preparer` | 720 KB | 212 KB | 27.3 KB | 31.6 KB | 26.3× | 24.5 KB | 24.8 KB | 2.66 KB | 2.12 KB | 11.7× | 222 KB | 32.2 KB | 6.9× |
-| `verified_access` | 462 KB | 99.4 KB | 25.9 KB | 27 KB | 17.9× | 38.6 KB | 39.1 KB | 3.05 KB | 2.28 KB | 17.1× | 167 KB | 30.2 KB | 5.5× |
-| `cbm/tinytodo` | 141 KB | 13.2 KB | 3.05 KB | 4.83 KB | 46.3× | 20.8 KB | 20.6 KB | 1.66 KB | 1.34 KB | 15.4× | 61 KB | 8.04 KB | 7.6× |
+| `bank_transfers` | 456 KB | 99.2 KB | 27 KB | 28.7 KB | 16.9× | 247 KB | 253 KB | 25.7 KB | 20.9 KB | 12.1× | 509 KB | 49.8 KB | 10.2× |
+| `clinical_records` | 290 KB | 65.3 KB | 15.7 KB | 16.6 KB | 18.5× | 217 KB | 224 KB | 24.8 KB | 21.1 KB | 10.6× | 413 KB | 39.6 KB | 10.4× |
+| `doc_sharing` | 4.25 MB | 1.51 MB | 366 KB | 441 KB | 11.6× | 445 KB | 459 KB | 56.3 KB | 44.1 KB | 10.4× | 2.05 MB | 380 KB | 5.4× |
+| `guard_flag_false` | 282 KB | 65.6 KB | 15.5 KB | 16.3 KB | 18.2× | 81.2 KB | 80.2 KB | 5.81 KB | 4.66 KB | 17.2× | 182 KB | 20.6 KB | 8.8× |
+| `guard_flag_true` | 318 KB | 80 KB | 22.5 KB | 7.79 KB | 14.1× | 81.2 KB | 80.2 KB | 6.34 KB | 4.66 KB | 17.2× | 196 KB | 26.9 KB | 7.3× |
+| `guard_has_role` | 310 KB | 74.3 KB | 20.3 KB | 21.2 KB | 15.2× | 81.2 KB | 80.2 KB | 5.83 KB | 4.66 KB | 17.2× | 190 KB | 25 KB | 7.6× |
+| `guard_ip_range` | 356 KB | 89.3 KB | 19.4 KB | 20.2 KB | 18.4× | 81.2 KB | 80.2 KB | 6.23 KB | 5.04 KB | 15.9× | 205 KB | 23.5 KB | 8.7× |
+| `guard_middle` | 328 KB | 85.8 KB | 25 KB | 25.9 KB | 13.1× | 81.2 KB | 80.2 KB | 5.85 KB | 4.66 KB | 17.2× | 202 KB | 28.9 KB | 7.0× |
+| `guard_or_reads` | 319 KB | 68.5 KB | 18.5 KB | 19.4 KB | 17.2× | 81.2 KB | 80.2 KB | 5.85 KB | 4.66 KB | 17.2× | 184 KB | 23.3 KB | 7.9× |
+| `guard_scope_in` | 319 KB | 77.3 KB | 23.4 KB | 24.3 KB | 13.6× | 81.2 KB | 80.2 KB | 5.81 KB | 4.66 KB | 17.2× | 193 KB | 27.8 KB | 7.0× |
+| `guard_three` | 380 KB | 88.7 KB | 25.3 KB | 26.1 KB | 15.0× | 81.2 KB | 80.2 KB | 6.23 KB | 5.04 KB | 15.9× | 205 KB | 29.8 KB | 6.9× |
+| `hotel_chains` | 227 KB | 28.6 KB | 14.4 KB | 17.3 KB | 15.8× | 61.1 KB | 60.2 KB | 8.12 KB | 5.31 KB | 11.4× | 131 KB | 21.7 KB | 6.0× |
+| `hotel_chains/templated` | 6.62 MB | 1.13 MB | 124 KB | 138 KB | 53.5× | 48.9 KB | 48.1 KB | 5.25 KB | 3.9 KB | 12.3× | 1.16 MB | 131 KB | 8.8× |
+| `iot_fleet` | 441 KB | 107 KB | 32.6 KB | 29.6 KB | 13.5× | 218 KB | 224 KB | 24.6 KB | 20 KB | 11.2× | 468 KB | 53.7 KB | 8.7× |
+| `k8s_authz` | 505 KB | 136 KB | 44.6 KB | 81.2 KB | 11.3× | 263 KB | 267 KB | 26.7 KB | 22.7 KB | 11.8× | 559 KB | 66.3 KB | 8.4× |
+| `ops` | 739 KB | 171 KB | 58.7 KB | 64 KB | 12.6× | 94.3 KB | 95.6 KB | 9.02 KB | 7.54 KB | 12.7× | 298 KB | 64.1 KB | 4.6× |
+| `saas_tenants` | 280 KB | 78.8 KB | 17.3 KB | 21.8 KB | 16.2× | 318 KB | 328 KB | 32.4 KB | 25 KB | 13.1× | 595 KB | 46.4 KB | 12.8× |
+| `sales_orgs` | 230 KB | 48.2 KB | 20.4 KB | 21.3 KB | 11.3× | 66.2 KB | 64.9 KB | 9.55 KB | 7.18 KB | 9.0× | 192 KB | 33.5 KB | 5.7× |
+| `sales_orgs/templated` | 5.13 MB | 1.16 MB | 142 KB | 162 KB | 36.0× | 65 KB | 63.7 KB | 9.05 KB | 6.67 KB | 9.6× | 1.21 MB | 158 KB | 7.7× |
+| `streaming_service` | 209 KB | 35.3 KB | 10.9 KB | 8.09 KB | 19.2× | 43.4 KB | 43.1 KB | 3.32 KB | 2.56 KB | 16.8× | 110 KB | 15.8 KB | 7.0× |
+| `tags_n_roles` | 322 KB | 39.9 KB | 20.2 KB | 20.4 KB | 15.9× | 45.1 KB | 44.7 KB | 4.6 KB | 3.41 KB | 13.1× | 114 KB | 24.4 KB | 4.7× |
+| `tax_preparer` | 720 KB | 212 KB | 27.3 KB | 31.6 KB | 26.3× | 24.5 KB | 24.8 KB | 3.15 KB | 2.46 KB | 10.1× | 222 KB | 32.4 KB | 6.9× |
+| `verified_access` | 462 KB | 99.4 KB | 25.9 KB | 27 KB | 17.9× | 38.6 KB | 39.1 KB | 3.05 KB | 2.28 KB | 17.1× | 167 KB | 29.9 KB | 5.6× |
+| `cbm/tinytodo` | 141 KB | 13.2 KB | 3.05 KB | 4.83 KB | 46.3× | 20.8 KB | 20.6 KB | 1.66 KB | 1.34 KB | 15.4× | 61 KB | 7.86 KB | 7.8× |
 | `cbm/oopsla/tinytodo` | 141 KB | 13.2 KB | 3.05 KB | 4.83 KB | 46.3× | 2.05 MB | 2.02 MB | 378 KB | 335 KB | 6.0× | 2.4 MB | 341 KB | 7.0× |
-| `cbm/oopsla/gdrive` | 147 KB | 14.9 KB | 4.31 KB | 4.7 KB | 34.2× | 2.15 MB | 2.04 MB | 489 KB | 345 KB | 5.9× | 3.19 MB | 352 KB | 9.0× |
-| `cbm/oopsla/github` | 158 KB | 23.7 KB | 12.4 KB | 11.2 KB | 12.8× | 2.39 MB | 2.28 MB | 563 KB | 378 KB | 6.0× | 3.35 MB | 393 KB | 8.5× |
-| `cbm/generated/access_control` | 159 KB | 21.8 KB | 4.12 KB | 4.33 KB | 38.7× | 165 KB | 163 KB | 17.4 KB | 15.5 KB | 10.5× | 271 KB | 21.7 KB | 12.5× |
-| `cbm/generated/api_gateway` | 163 KB | 22.4 KB | 4.18 KB | 4.58 KB | 39.0× | 174 KB | 172 KB | 20 KB | 16.7 KB | 10.3× | 280 KB | 23.1 KB | 12.1× |
-| `cbm/generated/cdn_edge` | 162 KB | 21.2 KB | 3 KB | 3.4 KB | 54.0× | 299 KB | 297 KB | 21.5 KB | 18 KB | 16.5× | 452 KB | 23.4 KB | 19.3× |
-| `cbm/generated/cicd` | 205 KB | 28.8 KB | 5.37 KB | 5.8 KB | 38.3× | 325 KB | 321 KB | 32.1 KB | 28.6 KB | 11.3× | 487 KB | 37.3 KB | 13.1× |
-| `cbm/generated/cloud_infra` | 204 KB | 26.8 KB | 3.82 KB | 4.51 KB | 53.5× | 433 KB | 426 KB | 52.2 KB | 45 KB | 9.5× | 677 KB | 52.7 KB | 12.8× |
-| `cbm/generated/data_platform` | 216 KB | 32.7 KB | 6.18 KB | 6.62 KB | 34.9× | 379 KB | 376 KB | 31.1 KB | 28.3 KB | 13.3× | 548 KB | 38.1 KB | 14.4× |
-| `cbm/generated/database_acl` | 188 KB | 32.2 KB | 6.92 KB | 7.06 KB | 27.1× | 296 KB | 294 KB | 33.4 KB | 29 KB | 10.1× | 466 KB | 39.3 KB | 11.8× |
-| `cbm/generated/decimal_simple` | 153 KB | 17.8 KB | 2.37 KB | 2.63 KB | 64.4× | 131 KB | 129 KB | 14.6 KB | 11.5 KB | 11.2× | 207 KB | 15.9 KB | 13.0× |
-| `cbm/generated/deeply_nested` | 206 KB | 30.3 KB | 6.18 KB | 6.47 KB | 33.4× | 512 KB | 510 KB | 46 KB | 43.9 KB | 11.6× | 667 KB | 54.1 KB | 12.3× |
-| `cbm/generated/duration_datetime` | 153 KB | 19.6 KB | 3.64 KB | 3.94 KB | 42.0× | 169 KB | 167 KB | 14.6 KB | 11.5 KB | 14.6× | 273 KB | 17.2 KB | 15.9× |
-| `cbm/generated/financial` | 185 KB | 29.5 KB | 4.64 KB | 5.02 KB | 39.8× | 279 KB | 276 KB | 26.3 KB | 22.1 KB | 12.5× | 448 KB | 30 KB | 14.9× |
-| `cbm/generated/gaming` | 177 KB | 27.8 KB | 5.46 KB | 5.61 KB | 32.4× | 283 KB | 280 KB | 24.7 KB | 20.6 KB | 13.6× | 444 KB | 29.3 KB | 15.1× |
-| `cbm/generated/healthcare` | 201 KB | 27.9 KB | 5.67 KB | 5.6 KB | 35.4× | 474 KB | 469 KB | 48.5 KB | 41.9 KB | 11.2× | 687 KB | 51.2 KB | 13.4× |
-| `cbm/generated/iot_platform` | 175 KB | 27 KB | 4.14 KB | 4.58 KB | 42.3× | 316 KB | 313 KB | 34.6 KB | 29.4 KB | 10.6× | 476 KB | 37.2 KB | 12.8× |
-| `cbm/generated/ip_complex` | 214 KB | 32.2 KB | 4.57 KB | 5.26 KB | 46.9× | 277 KB | 274 KB | 24.2 KB | 20.3 KB | 13.5× | 439 KB | 26.9 KB | 16.3× |
-| `cbm/generated/ip_simple` | 156 KB | 19.3 KB | 2.38 KB | 2.88 KB | 65.7× | 130 KB | 129 KB | 11 KB | 9.2 KB | 14.0× | 206 KB | 12.9 KB | 16.0× |
-| `cbm/generated/k8s_policies` | 229 KB | 36 KB | 5.78 KB | 6.1 KB | 39.5× | 420 KB | 415 KB | 45.1 KB | 38.5 KB | 10.8× | 600 KB | 47.8 KB | 12.5× |
-| `cbm/generated/many_policies` | 449 KB | 127 KB | 26.3 KB | 26.8 KB | 17.1× | 126 KB | 124 KB | 12.1 KB | 9.26 KB | 13.4× | 288 KB | 34.1 KB | 8.4× |
-| `cbm/generated/nested_attrs` | 180 KB | 21.2 KB | 4.92 KB | 5.04 KB | 36.6× | 332 KB | 329 KB | 30.8 KB | 28.4 KB | 11.6× | 464 KB | 37 KB | 12.5× |
-| `cbm/generated/rbac_deep` | 158 KB | 22.8 KB | 5.24 KB | 5.29 KB | 30.2× | 248 KB | 245 KB | 23.4 KB | 20.8 KB | 11.8× | 386 KB | 27.9 KB | 13.8× |
-| `cbm/generated/trading` | 208 KB | 29.4 KB | 5.08 KB | 5.28 KB | 40.9× | 347 KB | 344 KB | 36.9 KB | 32 KB | 10.7× | 542 KB | 40.3 KB | 13.4× |
-| `cbm/generated/warehouse` | 195 KB | 34.2 KB | 7.85 KB | 7.8 KB | 24.8× | 326 KB | 323 KB | 32.5 KB | 28.6 KB | 11.3× | 493 KB | 39.7 KB | 12.4× |
+| `cbm/oopsla/gdrive` | 147 KB | 14.9 KB | 4.31 KB | 4.7 KB | 34.2× | 2.15 MB | 2.04 MB | 490 KB | 345 KB | 5.9× | 3.19 MB | 352 KB | 9.1× |
+| `cbm/oopsla/github` | 158 KB | 23.7 KB | 12.4 KB | 11.2 KB | 12.8× | 2.4 MB | 2.28 MB | 563 KB | 378 KB | 6.0× | 3.35 MB | 393 KB | 8.5× |
+| `cbm/generated/access_control` | 159 KB | 21.8 KB | 4.12 KB | 4.33 KB | 38.7× | 165 KB | 163 KB | 13.6 KB | 11.7 KB | 14.0× | 271 KB | 17.7 KB | 15.3× |
+| `cbm/generated/api_gateway` | 163 KB | 22.4 KB | 4.18 KB | 4.58 KB | 39.0× | 174 KB | 172 KB | 19.2 KB | 15.7 KB | 11.0× | 280 KB | 21.9 KB | 12.8× |
+| `cbm/generated/cdn_edge` | 162 KB | 21.2 KB | 3 KB | 3.4 KB | 54.0× | 299 KB | 297 KB | 20.9 KB | 17.4 KB | 17.0× | 452 KB | 22.7 KB | 19.9× |
+| `cbm/generated/cicd` | 205 KB | 28.8 KB | 5.37 KB | 5.8 KB | 38.3× | 324 KB | 322 KB | 31.2 KB | 28.6 KB | 11.3× | 487 KB | 37 KB | 13.2× |
+| `cbm/generated/cloud_infra` | 204 KB | 26.8 KB | 3.82 KB | 4.51 KB | 53.5× | 432 KB | 427 KB | 49.9 KB | 42.9 KB | 9.9× | 677 KB | 50.3 KB | 13.5× |
+| `cbm/generated/data_platform` | 216 KB | 32.7 KB | 6.18 KB | 6.62 KB | 34.9× | 379 KB | 376 KB | 31.1 KB | 28.3 KB | 13.3× | 548 KB | 37.7 KB | 14.5× |
+| `cbm/generated/database_acl` | 188 KB | 32.2 KB | 6.92 KB | 7.06 KB | 27.1× | 297 KB | 294 KB | 28.7 KB | 24.4 KB | 12.0× | 466 KB | 34.4 KB | 13.5× |
+| `cbm/generated/decimal_simple` | 153 KB | 17.8 KB | 2.37 KB | 2.63 KB | 64.4× | 131 KB | 130 KB | 14.6 KB | 11.5 KB | 11.2× | 207 KB | 15.8 KB | 13.1× |
+| `cbm/generated/deeply_nested` | 206 KB | 30.3 KB | 6.18 KB | 6.47 KB | 33.4× | 512 KB | 510 KB | 49.5 KB | 43.9 KB | 11.6× | 668 KB | 53.8 KB | 12.4× |
+| `cbm/generated/duration_datetime` | 153 KB | 19.6 KB | 3.64 KB | 3.94 KB | 42.0× | 169 KB | 167 KB | 14.6 KB | 11.5 KB | 14.6× | 273 KB | 17 KB | 16.0× |
+| `cbm/generated/financial` | 185 KB | 29.5 KB | 4.64 KB | 5.02 KB | 39.8× | 279 KB | 276 KB | 26.3 KB | 22.1 KB | 12.5× | 448 KB | 29.7 KB | 15.1× |
+| `cbm/generated/gaming` | 177 KB | 27.8 KB | 5.46 KB | 5.61 KB | 32.4× | 283 KB | 280 KB | 28.1 KB | 23.6 KB | 11.9× | 444 KB | 32.1 KB | 13.8× |
+| `cbm/generated/healthcare` | 201 KB | 27.9 KB | 5.67 KB | 5.6 KB | 35.4× | 474 KB | 469 KB | 61.8 KB | 55.2 KB | 8.5× | 687 KB | 64.2 KB | 10.7× |
+| `cbm/generated/iot_platform` | 175 KB | 27 KB | 4.14 KB | 4.58 KB | 42.3× | 316 KB | 313 KB | 28.9 KB | 23.8 KB | 13.1× | 476 KB | 31.2 KB | 15.3× |
+| `cbm/generated/ip_complex` | 214 KB | 32.2 KB | 4.57 KB | 5.26 KB | 46.9× | 277 KB | 274 KB | 24 KB | 20.3 KB | 13.5× | 439 KB | 26.7 KB | 16.4× |
+| `cbm/generated/ip_simple` | 156 KB | 19.3 KB | 2.38 KB | 2.88 KB | 65.7× | 130 KB | 129 KB | 11 KB | 9.2 KB | 14.0× | 206 KB | 12.8 KB | 16.1× |
+| `cbm/generated/k8s_policies` | 229 KB | 36 KB | 5.78 KB | 6.1 KB | 39.5× | 420 KB | 415 KB | 46.4 KB | 38.5 KB | 10.8× | 600 KB | 47.5 KB | 12.6× |
+| `cbm/generated/many_policies` | 449 KB | 127 KB | 26.3 KB | 26.8 KB | 17.1× | 126 KB | 124 KB | 12.1 KB | 9.26 KB | 13.4× | 288 KB | 34 KB | 8.5× |
+| `cbm/generated/nested_attrs` | 180 KB | 21.2 KB | 4.92 KB | 5.04 KB | 36.6× | 332 KB | 329 KB | 32.1 KB | 28.4 KB | 11.6× | 464 KB | 36.7 KB | 12.6× |
+| `cbm/generated/rbac_deep` | 158 KB | 22.8 KB | 5.24 KB | 5.29 KB | 30.2× | 248 KB | 245 KB | 23.4 KB | 20.8 KB | 11.8× | 386 KB | 27.7 KB | 13.9× |
+| `cbm/generated/trading` | 208 KB | 29.4 KB | 5.08 KB | 5.28 KB | 40.9× | 347 KB | 344 KB | 36.8 KB | 32 KB | 10.7× | 542 KB | 40 KB | 13.5× |
+| `cbm/generated/warehouse` | 195 KB | 34.2 KB | 7.85 KB | 7.8 KB | 24.8× | 326 KB | 323 KB | 32.9 KB | 28.6 KB | 11.3× | 493 KB | 39.3 KB | 12.5× |
 
 **Per authorization and per request**, on the loaded policies and store, over the requests of the per-request table (each pass cycles once through them). *allocs* and *bytes* are the allocations and the allocated bytes per request in the second pass (a `realloc` is one allocation of its new size); *peak* is the high-water mark of the first pass above the loaded state, which includes the per-thread state the pass creates (cedarx: the `Vm`; the `UncheckedSession` with its `Vm` and packed request). cedar-policy: `Authorizer::is_authorized`; cedarx: `UncheckedPolicySet::is_authorized` (full), `is_authorized_into` with a reused `Response` (into), `UncheckedSession::is_authorized` (packs the request too) and `UncheckedPolicySet::decide` (decision), on requests packed beforehand except for the session. *Request*: the mean live bytes of one request built by `Request::new` with no schema, from clones of its parts (which share their heap parts through `Arc`s), the bytes `Request::new` with the schema allocates, and the live bytes of `PackedRequest::new`.
 
@@ -3103,7 +3140,7 @@ Measured 2026-12-22 on one AMD EPYC 9R14, one run, by `cedarx/scripts/memory_tab
 | `guard_or_reads` | 20 | 4.66 KB | 37.1 KB | 31.2 KB | 111 KB | 174 KB | 205 KB | 4.2× | 512 B |
 | `guard_scope_in` | 20 | 4.66 KB | 38.5 KB | 36.2 KB | 125 KB | 204 KB | 240 KB | 4.7× | 512 B |
 | `guard_three` | 20 | 4.66 KB | 38.7 KB | 41.4 KB | 142 KB | 192 KB | 233 KB | 4.4× | 512 B |
-| `hotel_chains` | 6 | 20.1 KB | 19.2 KB | 22.6 KB | 80.6 KB | 169 KB | 191 KB | 4.3× | 2.05 KB |
+| `hotel_chains` | 6 | 19.9 KB | 19.2 KB | 22.6 KB | 80.6 KB | 169 KB | 191 KB | 4.3× | 2.05 KB |
 | `hotel_chains/templated` | 384 | 20.1 KB | 90.7 KB | 242 KB | 1.13 MB | 232 KB | 1.13 MB | 2.1× | 1.02 KB |
 | `iot_fleet` | 23 | 15.1 KB | 49 KB | 48.2 KB | 194 KB | 611 KB | 659 KB | 9.5× | 2.05 KB |
 | `k8s_authz` | 24 | 18.2 KB | 57.9 KB | 63.6 KB | 239 KB | 1.39 MB | 1.45 MB | 18.3× | 2.05 KB |
@@ -3123,7 +3160,7 @@ Measured 2026-12-22 on one AMD EPYC 9R14, one run, by `cedarx/scripts/memory_tab
 | `cbm/generated/api_gateway` | 7 | 4.66 KB | 17.3 KB | 11.3 KB | 44.5 KB | 45.8 KB | 57.2 KB | 2.1× | 1.02 KB |
 | `cbm/generated/cdn_edge` | 6 | 6.47 KB | 15.4 KB | 11.3 KB | 47 KB | 44.3 KB | 55.6 KB | 2.0× | 1.02 KB |
 | `cbm/generated/cicd` | 8 | 7.3 KB | 21.3 KB | 15.1 KB | 60.7 KB | 70.6 KB | 85.7 KB | 2.5× | 1.02 KB |
-| `cbm/generated/cloud_infra` | 7 | 8.37 KB | 19.7 KB | 15.6 KB | 60.7 KB | 60 KB | 75.7 KB | 2.1× | 1.02 KB |
+| `cbm/generated/cloud_infra` | 7 | 8.11 KB | 19.7 KB | 15.6 KB | 60.7 KB | 60 KB | 75.7 KB | 2.2× | 1.02 KB |
 | `cbm/generated/data_platform` | 10 | 7.02 KB | 24.4 KB | 18.7 KB | 72.4 KB | 84.7 KB | 103 KB | 2.7× | 1.02 KB |
 | `cbm/generated/database_acl` | 10 | 10.4 KB | 21.9 KB | 17.8 KB | 71.5 KB | 96.4 KB | 114 KB | 3.0× | 1.02 KB |
 | `cbm/generated/decimal_simple` | 5 | 5.22 KB | 13.7 KB | 9.09 KB | 37.9 KB | 36.8 KB | 45.9 KB | 1.9× | 512 B |
@@ -3135,10 +3172,10 @@ Measured 2026-12-22 on one AMD EPYC 9R14, one run, by `cedarx/scripts/memory_tab
 | `cbm/generated/iot_platform` | 8 | 7.3 KB | 18.6 KB | 14.2 KB | 57.7 KB | 65.3 KB | 79.5 KB | 2.5× | 1.02 KB |
 | `cbm/generated/ip_complex` | 8 | 6.74 KB | 21.3 KB | 14.6 KB | 59.5 KB | 60.8 KB | 75.4 KB | 2.2× | 1.02 KB |
 | `cbm/generated/ip_simple` | 5 | 4.66 KB | 16.2 KB | 9.06 KB | 37 KB | 33.9 KB | 43 KB | 1.6× | 512 B |
-| `cbm/generated/k8s_policies` | 10 | 7.56 KB | 24.4 KB | 19.7 KB | 76.8 KB | 82.9 KB | 103 KB | 2.6× | 1.02 KB |
+| `cbm/generated/k8s_policies` | 10 | 7.3 KB | 24.4 KB | 19.7 KB | 76.8 KB | 82.9 KB | 103 KB | 2.6× | 1.02 KB |
 | `cbm/generated/many_policies` | 50 | 4.66 KB | 82.7 KB | 47.6 KB | 184 KB | 277 KB | 324 KB | 3.2× | 256 B |
 | `cbm/generated/nested_attrs` | 6 | 6.74 KB | 17.3 KB | 13.6 KB | 52.9 KB | 53.1 KB | 66.8 KB | 2.2× | 1.02 KB |
-| `cbm/generated/rbac_deep` | 8 | 10.4 KB | 18.4 KB | 11.5 KB | 48.4 KB | 71 KB | 82.6 KB | 2.5× | 1.02 KB |
+| `cbm/generated/rbac_deep` | 8 | 10.6 KB | 18.4 KB | 11.5 KB | 48.4 KB | 71 KB | 82.6 KB | 2.4× | 1.02 KB |
 | `cbm/generated/trading` | 8 | 6.74 KB | 21.3 KB | 14.3 KB | 57.9 KB | 60.4 KB | 74.8 KB | 2.2× | 1.02 KB |
 | `cbm/generated/warehouse` | 10 | 7.3 KB | 22.8 KB | 18.5 KB | 70.6 KB | 96.5 KB | 115 KB | 3.2× | 1.02 KB |
 <!-- memory-table:end -->
@@ -3152,7 +3189,7 @@ tables):
   (`hotel_chains/templated`, 124 KB against 1.57 MB) smaller than
   cedar-policy's set parsed from the text, median 4.9×; `scope_eq` is 8.0× (342 B against 2.73 KB). cedar-policy's set from
   protobuf is 0.47× (`hotel_chains/templated`) to 1.17× (`cbm/generated/ip_complex`) the size of the set from the text; it is below 0.7× on the three cases with templates.
-- cedarx's live heap is larger than its artifact, up to 9.9× on
+- cedarx's live heap is larger than its artifact, up to 9.8× on
   `doc_sharing` (333 KB against 33.8 KB): the loader decodes each instruction
   into an `Op` of 40 bytes and a stack height of 4 bytes, so the 7100
   instructions of `doc_sharing` take 312 KB of its 333 KB, and the 13701 of `large_context`
@@ -3172,13 +3209,13 @@ tables):
   1.53 MB against 22.9 MB. `UncheckedStore::from_json` and `UncheckedStore::from_protobuf` build
   the same store, so the same live bytes. During the load, cedar-policy from
   protobuf reaches 5.9× (`cbm/oopsla/gdrive`) to 23.3× (`scope_eq`) the
-  high-water mark of `UncheckedStore::from_protobuf`, median 12.2×; `large_hierarchy`
+  high-water mark of `UncheckedStore::from_protobuf`, median 12.3×; `large_hierarchy`
   32.6 MB against 3.66 MB. cedarx from JSON reaches more than from protobuf
-  on every case (`cbm/oopsla/gdrive` 489 KB against 345 KB), since it parses the
+  on every case (`cbm/oopsla/gdrive` 490 KB against 345 KB), since it parses the
   text first.
 - With validation, cedarx holds 3.6× (`tags_n_roles`) to 13.8× (`large_hierarchy`, where the entities are most of it) less than cedar-policy, median
-  6.3×. cedar-policy's `Schema` is 3.4× (`large_context`, 11.7 KB against 3.49 KB) to 7.9×
-  (`doc_sharing`, 29.5 KB against 3.75 KB) the compiled schema.
+  6.3×. cedar-policy's `Schema` is 3.6× (`large_context`, 11.7 KB against 3.25 KB) to 8.6×
+  (`doc_sharing`, 29.5 KB against 3.45 KB) the compiled schema.
 - Authorization, steady state: cedar-policy's `is_authorized` makes 15
   (`abac_when`) to 6079 (`sales_orgs/templated`) allocations per request, median 101,
   of 2.23 KB to 1.06 MB (median 16.6 KB), and reaches 864 B to 43.1 KB above the loaded state.
@@ -3231,7 +3268,7 @@ Rust columns of §6, and the full columns run `is_authorized_into`, which reuses
 of code (`BYTECODE_DESIGN.md` §6.7).
 
 <!-- turbo-table:begin -->
-Measured 2026-12-22 on one AMD EPYC 9R14, by `cedarx/scripts/turbo_table.py`: 4 invocations
+Measured 2026-12-23 on one AMD EPYC 9R14, by `cedarx/scripts/turbo_table.py`: 4 invocations
 of `examples/kbench.rs` per build, alternating the builds, each the minimum over 10 rounds of
 100 ms, pinned to core 31. The builds are the default kernel, `turbo`
 and `turbo-memo` (which includes `turbo`). Mean ns per request on the same requests as the
@@ -3243,159 +3280,159 @@ Sets loaded by `from_bytes`:
 
 | case | entities | policies | decision: default | turbo | turbo / default | turbo-memo | turbo-memo / default | turbo-memo / turbo | full: default | turbo | turbo / default | turbo-memo | turbo-memo / default | turbo-memo / turbo |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `scope_eq` | 1 | 1 | 28.0 | 28.0 | 1.000 | 28.5 | 1.018 | 1.018 | 35.6 | 35.5 | 0.997 | 35.8 | 1.006 | 1.008 |
-| `hierarchy_in` | 7 | 1 | 41.8 | 38.3 | 0.916 | 39.3 | 0.940 | 1.026 | 49.2 | 45.6 | 0.927 | 45.8 | 0.931 | 1.004 |
-| `abac_when` | 2 | 1 | 60.5 | 58.7 | 0.970 | 60.6 | 1.002 | 1.032 | 70.1 | 68.7 | 0.980 | 69.4 | 0.990 | 1.010 |
-| `acl_scan` | 1 | 20 | 40.8 | 40.6 | 0.995 | 41.4 | 1.015 | 1.020 | 51.1 | 51.0 | 0.998 | 51.9 | 1.016 | 1.018 |
-| `large_context` | 1 | 100 | 57005.4 | 55763.0 | 0.978 | 57568.7 | 1.010 | 1.032 | 58929.4 | 57090.1 | 0.969 | 59471.2 | 1.009 | 1.042 |
-| `large_hierarchy` | 6223 | 100 | 14926.6 | 14264.0 | 0.956 | 14475.0 | 0.970 | 1.015 | 15040.5 | 14459.5 | 0.961 | 14707.7 | 0.978 | 1.017 |
-| `bank_transfers` | 52 | 19 | 217.6 | 219.3 | 1.008 | 220.7 | 1.014 | 1.006 | 359.6 | 366.5 | 1.019 | 358.9 | 0.998 | 0.979 |
-| `clinical_records` | 49 | 14 | 215.1 | 202.5 | 0.941 | 204.5 | 0.951 | 1.010 | 334.4 | 323.7 | 0.968 | 321.2 | 0.961 | 0.992 |
-| `doc_sharing` | 101 | 406 | 575.8 | 554.9 | 0.964 | 535.5 | 0.930 | 0.965 | 1289.7 | 1218.1 | 0.944 | 1201.3 | 0.931 | 0.986 |
-| `guard_flag_false` | 19 | 20 | 462.9 | 467.0 | 1.009 | 450.3 | 0.973 | 0.964 | 529.9 | 527.1 | 0.995 | 513.6 | 0.969 | 0.974 |
-| `guard_flag_true` | 19 | 20 | 266.2 | 266.3 | 1.000 | 253.3 | 0.952 | 0.951 | 1020.6 | 1008.3 | 0.988 | 932.0 | 0.913 | 0.924 |
-| `guard_has_role` | 19 | 20 | 972.5 | 932.8 | 0.959 | 813.9 | 0.837 | 0.873 | 1061.6 | 1025.3 | 0.966 | 894.5 | 0.843 | 0.872 |
-| `guard_ip_range` | 19 | 20 | 490.9 | 488.5 | 0.995 | 482.6 | 0.983 | 0.988 | 639.2 | 639.1 | 1.000 | 627.3 | 0.981 | 0.982 |
-| `guard_middle` | 19 | 20 | 500.3 | 494.3 | 0.988 | 477.2 | 0.954 | 0.965 | 547.4 | 544.0 | 0.994 | 530.2 | 0.969 | 0.975 |
-| `guard_or_reads` | 19 | 20 | 1432.4 | 1414.1 | 0.987 | 1274.7 | 0.890 | 0.901 | 1874.3 | 1879.0 | 1.003 | 1659.7 | 0.886 | 0.883 |
-| `guard_scope_in` | 19 | 20 | 641.6 | 616.4 | 0.961 | 547.3 | 0.853 | 0.888 | 736.4 | 713.9 | 0.969 | 632.6 | 0.859 | 0.886 |
-| `guard_three` | 19 | 20 | 782.0 | 783.0 | 1.001 | 779.0 | 0.996 | 0.995 | 839.7 | 838.0 | 0.998 | 831.2 | 0.990 | 0.992 |
-| `hotel_chains` | 22 | 6 | 155.3 | 154.3 | 0.994 | 140.6 | 0.905 | 0.911 | 229.3 | 222.2 | 0.969 | 195.3 | 0.852 | 0.879 |
-| `hotel_chains/templated` | 22 | 384 | 362.4 | 353.9 | 0.977 | 353.7 | 0.976 | 0.999 | 1779.5 | 1733.7 | 0.974 | 1730.9 | 0.973 | 0.998 |
-| `iot_fleet` | 53 | 23 | 152.6 | 153.3 | 1.005 | 155.0 | 1.016 | 1.011 | 223.9 | 237.5 | 1.061 | 236.8 | 1.058 | 0.997 |
-| `k8s_authz` | 62 | 24 | 369.1 | 351.5 | 0.952 | 319.6 | 0.866 | 0.909 | 517.9 | 508.2 | 0.981 | 469.7 | 0.907 | 0.924 |
-| `ops` | 15 | 37 | 105.9 | 104.6 | 0.988 | 106.0 | 1.001 | 1.013 | 1692.0 | 1678.4 | 0.992 | 1503.3 | 0.888 | 0.896 |
-| `saas_tenants` | 67 | 20 | 137.6 | 132.2 | 0.961 | 134.2 | 0.975 | 1.015 | 463.1 | 452.0 | 0.976 | 439.4 | 0.949 | 0.972 |
-| `sales_orgs` | 24 | 10 | 108.7 | 105.7 | 0.972 | 108.0 | 0.994 | 1.022 | 146.8 | 143.6 | 0.978 | 141.0 | 0.960 | 0.982 |
-| `sales_orgs/templated` | 24 | 390 | 251.3 | 249.7 | 0.994 | 250.4 | 0.996 | 1.003 | 1488.9 | 1478.7 | 0.993 | 1485.8 | 0.998 | 1.005 |
-| `streaming_service` | 12 | 6 | 123.1 | 119.4 | 0.970 | 122.7 | 0.997 | 1.028 | 174.4 | 172.4 | 0.989 | 171.7 | 0.985 | 0.996 |
-| `tags_n_roles` | 10 | 2 | 218.9 | 215.7 | 0.985 | 210.0 | 0.959 | 0.974 | 258.5 | 255.5 | 0.988 | 250.7 | 0.970 | 0.981 |
-| `tax_preparer` | 6 | 66 | 362.5 | 344.5 | 0.950 | 349.8 | 0.965 | 1.015 | 477.9 | 463.7 | 0.970 | 468.7 | 0.981 | 1.011 |
-| `verified_access` | 13 | 17 | 502.5 | 493.4 | 0.982 | 477.7 | 0.951 | 0.968 | 875.5 | 873.5 | 0.998 | 855.3 | 0.977 | 0.979 |
-| `cbm/tinytodo` | 9 | 4 | 46.6 | 45.9 | 0.985 | 47.6 | 1.021 | 1.037 | 66.0 | 63.9 | 0.968 | 68.7 | 1.041 | 1.075 |
-| `cbm/oopsla/tinytodo` | 160 | 4 | 141.3 | 134.6 | 0.953 | 136.2 | 0.964 | 1.012 | 166.2 | 158.9 | 0.956 | 160.5 | 0.966 | 1.010 |
-| `cbm/oopsla/gdrive` | 305 | 5 | 197.1 | 192.2 | 0.975 | 193.5 | 0.982 | 1.007 | 246.1 | 241.5 | 0.981 | 246.0 | 1.000 | 1.019 |
-| `cbm/oopsla/github` | 605 | 8 | 357.4 | 344.2 | 0.963 | 341.7 | 0.956 | 0.993 | 454.4 | 438.3 | 0.965 | 438.0 | 0.964 | 0.999 |
-| `cbm/generated/access_control` | 47 | 7 | 64.5 | 62.7 | 0.972 | 66.9 | 1.037 | 1.067 | 215.4 | 210.4 | 0.977 | 194.7 | 0.904 | 0.925 |
-| `cbm/generated/api_gateway` | 46 | 7 | 133.9 | 133.9 | 1.000 | 132.5 | 0.990 | 0.990 | 285.2 | 276.3 | 0.969 | 252.3 | 0.885 | 0.913 |
-| `cbm/generated/cdn_edge` | 62 | 6 | 95.9 | 94.3 | 0.983 | 96.1 | 1.002 | 1.019 | 133.6 | 131.8 | 0.987 | 135.0 | 1.010 | 1.024 |
-| `cbm/generated/cicd` | 63 | 8 | 98.0 | 94.0 | 0.959 | 95.2 | 0.971 | 1.013 | 150.6 | 147.6 | 0.980 | 149.5 | 0.993 | 1.013 |
-| `cbm/generated/cloud_infra` | 108 | 7 | 90.0 | 89.2 | 0.991 | 90.8 | 1.009 | 1.018 | 107.9 | 109.2 | 1.012 | 107.4 | 0.995 | 0.984 |
-| `cbm/generated/data_platform` | 63 | 10 | 109.2 | 105.2 | 0.963 | 106.6 | 0.976 | 1.013 | 189.4 | 187.4 | 0.989 | 190.1 | 1.004 | 1.014 |
-| `cbm/generated/database_acl` | 64 | 10 | 128.5 | 125.4 | 0.976 | 127.8 | 0.995 | 1.019 | 232.0 | 228.2 | 0.984 | 233.9 | 1.008 | 1.025 |
-| `cbm/generated/decimal_simple` | 47 | 5 | 91.9 | 89.5 | 0.974 | 89.9 | 0.978 | 1.004 | 105.1 | 102.8 | 0.978 | 103.9 | 0.989 | 1.011 |
-| `cbm/generated/deeply_nested` | 60 | 8 | 249.3 | 238.0 | 0.955 | 240.4 | 0.964 | 1.010 | 303.6 | 292.5 | 0.963 | 294.9 | 0.971 | 1.008 |
-| `cbm/generated/duration_datetime` | 47 | 6 | 90.5 | 89.1 | 0.985 | 90.5 | 1.000 | 1.016 | 161.8 | 156.3 | 0.966 | 155.7 | 0.962 | 0.996 |
-| `cbm/generated/financial` | 63 | 9 | 102.3 | 98.4 | 0.962 | 99.9 | 0.977 | 1.015 | 150.0 | 144.9 | 0.966 | 146.3 | 0.975 | 1.010 |
-| `cbm/generated/gaming` | 63 | 8 | 118.9 | 112.9 | 0.950 | 114.0 | 0.959 | 1.010 | 143.6 | 137.0 | 0.954 | 136.8 | 0.953 | 0.999 |
-| `cbm/generated/healthcare` | 83 | 9 | 77.3 | 74.7 | 0.966 | 75.5 | 0.977 | 1.011 | 211.6 | 209.0 | 0.988 | 213.4 | 1.009 | 1.021 |
-| `cbm/generated/iot_platform` | 63 | 8 | 67.0 | 66.4 | 0.991 | 67.5 | 1.007 | 1.017 | 128.8 | 124.6 | 0.967 | 129.2 | 1.003 | 1.037 |
-| `cbm/generated/ip_complex` | 62 | 8 | 96.2 | 95.0 | 0.988 | 96.7 | 1.005 | 1.018 | 161.9 | 161.6 | 0.998 | 162.9 | 1.006 | 1.008 |
-| `cbm/generated/ip_simple` | 46 | 5 | 84.9 | 84.1 | 0.991 | 84.8 | 0.999 | 1.008 | 148.4 | 149.0 | 1.004 | 148.5 | 1.001 | 0.997 |
-| `cbm/generated/k8s_policies` | 80 | 10 | 125.1 | 124.5 | 0.995 | 126.0 | 1.007 | 1.012 | 176.9 | 175.5 | 0.992 | 178.1 | 1.007 | 1.015 |
-| `cbm/generated/many_policies` | 46 | 50 | 218.7 | 203.0 | 0.928 | 170.1 | 0.778 | 0.838 | 2034.4 | 1953.5 | 0.960 | 1627.4 | 0.800 | 0.833 |
-| `cbm/generated/nested_attrs` | 62 | 6 | 185.4 | 175.5 | 0.947 | 178.3 | 0.962 | 1.016 | 257.7 | 248.9 | 0.966 | 254.7 | 0.988 | 1.023 |
-| `cbm/generated/rbac_deep` | 64 | 8 | 82.5 | 78.4 | 0.950 | 78.0 | 0.945 | 0.995 | 170.4 | 157.3 | 0.923 | 170.5 | 1.001 | 1.084 |
-| `cbm/generated/trading` | 80 | 8 | 163.5 | 158.8 | 0.971 | 160.2 | 0.980 | 1.009 | 223.0 | 216.2 | 0.970 | 216.3 | 0.970 | 1.000 |
-| `cbm/generated/warehouse` | 63 | 10 | 122.3 | 118.2 | 0.966 | 119.1 | 0.974 | 1.008 | 214.9 | 210.0 | 0.977 | 213.7 | 0.994 | 1.018 |
+| `scope_eq` | 1 | 1 | 28.0 | 28.0 | 1.000 | 28.4 | 1.014 | 1.014 | 35.7 | 35.4 | 0.992 | 35.6 | 0.997 | 1.006 |
+| `hierarchy_in` | 7 | 1 | 41.6 | 38.3 | 0.921 | 38.9 | 0.935 | 1.016 | 49.1 | 44.9 | 0.914 | 45.7 | 0.931 | 1.018 |
+| `abac_when` | 2 | 1 | 61.4 | 61.7 | 1.005 | 60.8 | 0.990 | 0.985 | 70.3 | 70.5 | 1.003 | 70.7 | 1.006 | 1.003 |
+| `acl_scan` | 1 | 20 | 40.4 | 40.8 | 1.010 | 41.4 | 1.025 | 1.015 | 51.5 | 51.4 | 0.998 | 52.0 | 1.010 | 1.012 |
+| `large_context` | 1 | 100 | 55814.4 | 57637.8 | 1.033 | 55822.8 | 1.000 | 0.969 | 57690.8 | 60695.5 | 1.052 | 57625.4 | 0.999 | 0.949 |
+| `large_hierarchy` | 6223 | 100 | 14983.8 | 14314.8 | 0.955 | 14361.1 | 0.958 | 1.003 | 15267.6 | 14598.8 | 0.956 | 14553.2 | 0.953 | 0.997 |
+| `bank_transfers` | 52 | 19 | 219.2 | 216.4 | 0.987 | 223.0 | 1.017 | 1.030 | 362.2 | 354.0 | 0.977 | 371.9 | 1.027 | 1.051 |
+| `clinical_records` | 49 | 14 | 216.3 | 200.1 | 0.925 | 205.6 | 0.951 | 1.027 | 336.3 | 320.8 | 0.954 | 331.2 | 0.985 | 1.032 |
+| `doc_sharing` | 101 | 406 | 577.6 | 554.0 | 0.959 | 516.0 | 0.893 | 0.931 | 1299.9 | 1244.7 | 0.958 | 1122.5 | 0.864 | 0.902 |
+| `guard_flag_false` | 19 | 20 | 472.9 | 472.0 | 0.998 | 457.5 | 0.967 | 0.969 | 538.4 | 535.0 | 0.994 | 511.2 | 0.949 | 0.956 |
+| `guard_flag_true` | 19 | 20 | 268.6 | 264.7 | 0.985 | 245.8 | 0.915 | 0.929 | 1022.8 | 1047.8 | 1.024 | 905.5 | 0.885 | 0.864 |
+| `guard_has_role` | 19 | 20 | 957.8 | 917.3 | 0.958 | 810.2 | 0.846 | 0.883 | 1048.4 | 1008.1 | 0.962 | 886.6 | 0.846 | 0.879 |
+| `guard_ip_range` | 19 | 20 | 492.0 | 488.5 | 0.993 | 478.5 | 0.973 | 0.980 | 635.5 | 640.5 | 1.008 | 625.2 | 0.984 | 0.976 |
+| `guard_middle` | 19 | 20 | 504.6 | 497.7 | 0.986 | 481.3 | 0.954 | 0.967 | 546.9 | 551.8 | 1.009 | 529.8 | 0.969 | 0.960 |
+| `guard_or_reads` | 19 | 20 | 1441.4 | 1390.5 | 0.965 | 1266.5 | 0.879 | 0.911 | 1892.6 | 1835.7 | 0.970 | 1650.2 | 0.872 | 0.899 |
+| `guard_scope_in` | 19 | 20 | 633.3 | 626.1 | 0.989 | 525.6 | 0.830 | 0.839 | 729.4 | 727.3 | 0.997 | 605.2 | 0.830 | 0.832 |
+| `guard_three` | 19 | 20 | 790.7 | 789.0 | 0.998 | 768.2 | 0.972 | 0.974 | 842.8 | 839.1 | 0.996 | 820.7 | 0.974 | 0.978 |
+| `hotel_chains` | 22 | 6 | 157.2 | 150.1 | 0.955 | 140.4 | 0.893 | 0.935 | 228.3 | 221.8 | 0.972 | 187.7 | 0.822 | 0.846 |
+| `hotel_chains/templated` | 22 | 384 | 359.0 | 352.5 | 0.982 | 353.5 | 0.985 | 1.003 | 1788.4 | 1719.7 | 0.962 | 1710.4 | 0.956 | 0.995 |
+| `iot_fleet` | 53 | 23 | 152.9 | 153.0 | 1.001 | 155.9 | 1.020 | 1.019 | 233.2 | 232.0 | 0.995 | 234.7 | 1.006 | 1.012 |
+| `k8s_authz` | 62 | 24 | 364.3 | 341.3 | 0.937 | 313.1 | 0.859 | 0.917 | 515.9 | 497.8 | 0.965 | 454.8 | 0.882 | 0.914 |
+| `ops` | 15 | 37 | 105.1 | 103.4 | 0.984 | 103.4 | 0.984 | 1.000 | 1696.0 | 1679.2 | 0.990 | 1431.8 | 0.844 | 0.853 |
+| `saas_tenants` | 67 | 20 | 140.2 | 130.4 | 0.930 | 136.8 | 0.976 | 1.049 | 468.9 | 445.4 | 0.950 | 417.9 | 0.891 | 0.938 |
+| `sales_orgs` | 24 | 10 | 108.8 | 105.9 | 0.973 | 105.8 | 0.972 | 0.999 | 147.1 | 145.7 | 0.990 | 133.7 | 0.909 | 0.918 |
+| `sales_orgs/templated` | 24 | 390 | 251.3 | 250.6 | 0.997 | 250.9 | 0.998 | 1.001 | 1487.2 | 1489.5 | 1.002 | 1497.1 | 1.007 | 1.005 |
+| `streaming_service` | 12 | 6 | 124.3 | 122.2 | 0.983 | 124.2 | 0.999 | 1.016 | 180.8 | 176.9 | 0.978 | 161.5 | 0.893 | 0.913 |
+| `tags_n_roles` | 10 | 2 | 218.2 | 213.1 | 0.977 | 208.2 | 0.954 | 0.977 | 257.5 | 252.2 | 0.979 | 245.1 | 0.952 | 0.972 |
+| `tax_preparer` | 6 | 66 | 364.5 | 352.0 | 0.966 | 347.0 | 0.952 | 0.986 | 482.0 | 471.4 | 0.978 | 467.2 | 0.969 | 0.991 |
+| `verified_access` | 13 | 17 | 498.8 | 500.9 | 1.004 | 461.7 | 0.926 | 0.922 | 896.3 | 906.9 | 1.012 | 822.6 | 0.918 | 0.907 |
+| `cbm/tinytodo` | 9 | 4 | 46.3 | 46.6 | 1.006 | 46.6 | 1.006 | 1.000 | 64.7 | 67.9 | 1.049 | 65.8 | 1.017 | 0.969 |
+| `cbm/oopsla/tinytodo` | 160 | 4 | 140.8 | 134.5 | 0.955 | 136.6 | 0.970 | 1.016 | 166.4 | 158.6 | 0.953 | 160.8 | 0.966 | 1.014 |
+| `cbm/oopsla/gdrive` | 305 | 5 | 197.3 | 191.3 | 0.970 | 192.5 | 0.976 | 1.006 | 245.4 | 240.2 | 0.979 | 241.5 | 0.984 | 1.005 |
+| `cbm/oopsla/github` | 605 | 8 | 356.6 | 343.2 | 0.962 | 343.5 | 0.963 | 1.001 | 455.5 | 437.8 | 0.961 | 439.6 | 0.965 | 1.004 |
+| `cbm/generated/access_control` | 47 | 7 | 64.5 | 64.0 | 0.992 | 67.0 | 1.039 | 1.047 | 213.0 | 209.5 | 0.984 | 184.9 | 0.868 | 0.883 |
+| `cbm/generated/api_gateway` | 46 | 7 | 135.4 | 135.8 | 1.003 | 135.1 | 0.998 | 0.995 | 282.6 | 286.2 | 1.013 | 247.1 | 0.874 | 0.863 |
+| `cbm/generated/cdn_edge` | 62 | 6 | 96.2 | 94.9 | 0.986 | 95.8 | 0.996 | 1.009 | 133.3 | 130.5 | 0.979 | 135.4 | 1.016 | 1.038 |
+| `cbm/generated/cicd` | 63 | 8 | 98.8 | 94.5 | 0.956 | 95.4 | 0.966 | 1.010 | 152.3 | 147.9 | 0.971 | 150.6 | 0.989 | 1.018 |
+| `cbm/generated/cloud_infra` | 108 | 7 | 90.3 | 89.5 | 0.991 | 90.4 | 1.001 | 1.010 | 107.9 | 104.9 | 0.972 | 105.9 | 0.981 | 1.010 |
+| `cbm/generated/data_platform` | 63 | 10 | 110.6 | 105.8 | 0.957 | 106.5 | 0.963 | 1.007 | 190.8 | 184.7 | 0.968 | 187.2 | 0.981 | 1.014 |
+| `cbm/generated/database_acl` | 64 | 10 | 128.6 | 124.3 | 0.967 | 126.5 | 0.984 | 1.018 | 234.3 | 225.1 | 0.961 | 228.4 | 0.975 | 1.015 |
+| `cbm/generated/decimal_simple` | 47 | 5 | 91.8 | 89.5 | 0.975 | 89.7 | 0.977 | 1.002 | 105.3 | 105.8 | 1.005 | 102.8 | 0.976 | 0.972 |
+| `cbm/generated/deeply_nested` | 60 | 8 | 250.5 | 242.2 | 0.967 | 239.7 | 0.957 | 0.990 | 306.9 | 297.9 | 0.971 | 295.1 | 0.962 | 0.991 |
+| `cbm/generated/duration_datetime` | 47 | 6 | 91.2 | 90.4 | 0.991 | 90.2 | 0.989 | 0.998 | 155.8 | 159.2 | 1.022 | 149.0 | 0.956 | 0.936 |
+| `cbm/generated/financial` | 63 | 9 | 103.5 | 99.7 | 0.963 | 99.8 | 0.964 | 1.001 | 150.4 | 143.6 | 0.955 | 146.5 | 0.974 | 1.020 |
+| `cbm/generated/gaming` | 63 | 8 | 121.8 | 114.3 | 0.938 | 114.3 | 0.938 | 1.000 | 144.9 | 138.1 | 0.953 | 140.7 | 0.971 | 1.019 |
+| `cbm/generated/healthcare` | 83 | 9 | 77.5 | 74.6 | 0.963 | 76.0 | 0.981 | 1.019 | 212.1 | 206.8 | 0.975 | 212.2 | 1.000 | 1.026 |
+| `cbm/generated/iot_platform` | 63 | 8 | 67.9 | 67.0 | 0.987 | 67.0 | 0.987 | 1.000 | 129.3 | 124.2 | 0.961 | 126.8 | 0.981 | 1.021 |
+| `cbm/generated/ip_complex` | 62 | 8 | 96.6 | 96.1 | 0.995 | 96.3 | 0.997 | 1.002 | 162.6 | 162.8 | 1.001 | 162.9 | 1.002 | 1.001 |
+| `cbm/generated/ip_simple` | 46 | 5 | 84.3 | 83.7 | 0.993 | 84.9 | 1.007 | 1.014 | 148.4 | 147.3 | 0.993 | 149.2 | 1.005 | 1.013 |
+| `cbm/generated/k8s_policies` | 80 | 10 | 126.2 | 125.3 | 0.993 | 126.0 | 0.998 | 1.006 | 178.6 | 175.7 | 0.984 | 176.6 | 0.989 | 1.005 |
+| `cbm/generated/many_policies` | 46 | 50 | 216.5 | 213.7 | 0.987 | 167.4 | 0.773 | 0.783 | 2005.8 | 1928.0 | 0.961 | 1521.2 | 0.758 | 0.789 |
+| `cbm/generated/nested_attrs` | 62 | 6 | 187.4 | 181.8 | 0.970 | 178.3 | 0.951 | 0.981 | 259.6 | 254.5 | 0.980 | 254.4 | 0.980 | 1.000 |
+| `cbm/generated/rbac_deep` | 64 | 8 | 83.3 | 78.3 | 0.940 | 78.9 | 0.947 | 1.008 | 170.7 | 164.8 | 0.965 | 155.2 | 0.909 | 0.942 |
+| `cbm/generated/trading` | 80 | 8 | 166.7 | 160.4 | 0.962 | 160.2 | 0.961 | 0.999 | 224.6 | 219.3 | 0.976 | 217.3 | 0.967 | 0.991 |
+| `cbm/generated/warehouse` | 63 | 10 | 123.9 | 118.3 | 0.955 | 118.7 | 0.958 | 1.003 | 216.7 | 209.7 | 0.968 | 210.8 | 0.973 | 1.005 |
 
 Summary over the 55 cases, ratio over the default build; *faster* and *slower* are more than 3% below and above 1 (the last two rows are the ratio over `turbo`, not over the default build):
 
 | build and program | geometric mean | faster | within 3% | slower |
 |---|---:|---:|---:|---:|
-| turbo, decision | 0.974 | 22 | 33 | 0 |
-| turbo, full | 0.980 | 21 | 33 | 1 |
-| turbo-memo, decision | 0.968 | 21 | 33 | 1 |
-| turbo-memo, full | 0.964 | 23 | 30 | 2 |
-| turbo-memo over turbo, decision | 0.993 | 11 | 40 | 4 |
-| turbo-memo over turbo, full | 0.985 | 10 | 41 | 4 |
+| turbo, decision | 0.976 | 23 | 31 | 1 |
+| turbo, full | 0.981 | 19 | 34 | 2 |
+| turbo-memo, decision | 0.960 | 26 | 28 | 1 |
+| turbo-memo, full | 0.946 | 28 | 27 | 0 |
+| turbo-memo over turbo, decision | 0.984 | 12 | 40 | 3 |
+| turbo-memo over turbo, full | 0.964 | 21 | 31 | 3 |
 
 Sets loaded by `from_bytes_with`:
 
 | case | entities | policies | decision: default | turbo | turbo / default | turbo-memo | turbo-memo / default | turbo-memo / turbo | full: default | turbo | turbo / default | turbo-memo | turbo-memo / default | turbo-memo / turbo |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `scope_eq` | 1 | 1 | 24.5 | 24.6 | 1.004 | 25.2 | 1.029 | 1.024 | 32.7 | 32.6 | 0.997 | 33.0 | 1.009 | 1.012 |
-| `hierarchy_in` | 7 | 1 | 40.3 | 36.6 | 0.908 | 37.9 | 0.940 | 1.036 | 49.0 | 45.6 | 0.931 | 46.3 | 0.945 | 1.015 |
-| `abac_when` | 2 | 1 | 54.1 | 52.7 | 0.974 | 53.7 | 0.993 | 1.019 | 64.7 | 62.8 | 0.971 | 63.1 | 0.975 | 1.005 |
-| `acl_scan` | 1 | 20 | 36.6 | 36.4 | 0.995 | 37.5 | 1.025 | 1.030 | 49.0 | 48.6 | 0.992 | 49.7 | 1.014 | 1.023 |
-| `large_context` | 1 | 100 | 49857.4 | 49395.1 | 0.991 | 49681.3 | 0.996 | 1.006 | 50678.0 | 49499.0 | 0.977 | 50504.6 | 0.997 | 1.020 |
-| `large_hierarchy` | 6223 | 100 | 14091.9 | 13519.7 | 0.959 | 13550.0 | 0.962 | 1.002 | 14177.6 | 13669.0 | 0.964 | 13786.2 | 0.972 | 1.009 |
-| `bank_transfers` | 52 | 19 | 207.0 | 204.8 | 0.989 | 208.6 | 1.008 | 1.019 | 340.8 | 343.8 | 1.009 | 339.9 | 0.997 | 0.989 |
-| `clinical_records` | 49 | 14 | 203.6 | 187.6 | 0.921 | 190.5 | 0.936 | 1.015 | 318.6 | 302.5 | 0.949 | 304.7 | 0.956 | 1.007 |
-| `doc_sharing` | 101 | 406 | 545.3 | 514.9 | 0.944 | 495.0 | 0.908 | 0.961 | 1209.0 | 1182.1 | 0.978 | 1113.8 | 0.921 | 0.942 |
-| `guard_flag_false` | 19 | 20 | 402.4 | 400.4 | 0.995 | 402.0 | 0.999 | 1.004 | 452.2 | 450.6 | 0.996 | 453.5 | 1.003 | 1.006 |
-| `guard_flag_true` | 19 | 20 | 233.8 | 232.2 | 0.993 | 221.3 | 0.947 | 0.953 | 910.2 | 901.7 | 0.991 | 840.0 | 0.923 | 0.932 |
-| `guard_has_role` | 19 | 20 | 929.6 | 877.6 | 0.944 | 761.3 | 0.819 | 0.867 | 1022.4 | 962.0 | 0.941 | 836.9 | 0.819 | 0.870 |
-| `guard_ip_range` | 19 | 20 | 463.0 | 463.9 | 1.002 | 451.2 | 0.975 | 0.973 | 606.0 | 602.0 | 0.993 | 593.1 | 0.979 | 0.985 |
-| `guard_middle` | 19 | 20 | 421.7 | 417.3 | 0.990 | 416.9 | 0.989 | 0.999 | 462.8 | 460.0 | 0.994 | 458.1 | 0.990 | 0.996 |
-| `guard_or_reads` | 19 | 20 | 1382.6 | 1340.2 | 0.969 | 1224.4 | 0.886 | 0.914 | 1821.1 | 1777.5 | 0.976 | 1597.7 | 0.877 | 0.899 |
-| `guard_scope_in` | 19 | 20 | 615.0 | 592.6 | 0.964 | 514.5 | 0.837 | 0.868 | 712.3 | 690.5 | 0.969 | 605.8 | 0.850 | 0.877 |
-| `guard_three` | 19 | 20 | 681.8 | 677.0 | 0.993 | 660.1 | 0.968 | 0.975 | 732.5 | 725.0 | 0.990 | 705.9 | 0.964 | 0.974 |
-| `hotel_chains` | 22 | 6 | 148.9 | 142.7 | 0.958 | 134.4 | 0.903 | 0.942 | 218.0 | 210.4 | 0.965 | 185.9 | 0.853 | 0.884 |
-| `hotel_chains/templated` | 22 | 384 | 358.2 | 352.8 | 0.985 | 351.1 | 0.980 | 0.995 | 933.2 | 889.2 | 0.953 | 890.8 | 0.955 | 1.002 |
-| `iot_fleet` | 53 | 23 | 143.0 | 142.8 | 0.999 | 142.8 | 0.999 | 1.000 | 215.7 | 223.3 | 1.035 | 219.7 | 1.019 | 0.984 |
-| `k8s_authz` | 62 | 24 | 344.9 | 329.2 | 0.954 | 303.3 | 0.879 | 0.921 | 494.9 | 481.2 | 0.972 | 445.9 | 0.901 | 0.927 |
-| `ops` | 15 | 37 | 99.1 | 97.6 | 0.985 | 97.6 | 0.985 | 1.000 | 1562.7 | 1565.3 | 1.002 | 1434.7 | 0.918 | 0.917 |
-| `saas_tenants` | 67 | 20 | 132.1 | 124.1 | 0.939 | 127.2 | 0.963 | 1.025 | 439.8 | 419.0 | 0.953 | 419.7 | 0.954 | 1.002 |
-| `sales_orgs` | 24 | 10 | 100.6 | 97.5 | 0.969 | 98.8 | 0.982 | 1.013 | 138.6 | 136.2 | 0.983 | 135.7 | 0.979 | 0.996 |
-| `sales_orgs/templated` | 24 | 390 | 248.7 | 247.5 | 0.995 | 248.0 | 0.997 | 1.002 | 443.0 | 438.5 | 0.990 | 442.9 | 1.000 | 1.010 |
-| `streaming_service` | 12 | 6 | 115.3 | 113.3 | 0.983 | 115.1 | 0.998 | 1.016 | 167.1 | 163.1 | 0.976 | 164.3 | 0.983 | 1.007 |
-| `tags_n_roles` | 10 | 2 | 216.5 | 211.6 | 0.977 | 206.1 | 0.952 | 0.974 | 256.0 | 249.5 | 0.975 | 245.6 | 0.959 | 0.984 |
-| `tax_preparer` | 6 | 66 | 347.4 | 330.9 | 0.953 | 330.9 | 0.953 | 1.000 | 311.4 | 296.2 | 0.951 | 295.1 | 0.948 | 0.996 |
-| `verified_access` | 13 | 17 | 457.6 | 453.7 | 0.991 | 440.3 | 0.962 | 0.970 | 814.3 | 800.8 | 0.983 | 766.9 | 0.942 | 0.958 |
-| `cbm/tinytodo` | 9 | 4 | 43.3 | 43.0 | 0.993 | 43.7 | 1.009 | 1.016 | 59.9 | 59.9 | 1.000 | 63.1 | 1.053 | 1.053 |
-| `cbm/oopsla/tinytodo` | 160 | 4 | 137.2 | 131.9 | 0.961 | 133.4 | 0.972 | 1.011 | 163.3 | 156.6 | 0.959 | 159.4 | 0.976 | 1.018 |
-| `cbm/oopsla/gdrive` | 305 | 5 | 192.2 | 186.9 | 0.972 | 187.8 | 0.977 | 1.005 | 240.3 | 238.4 | 0.992 | 240.1 | 0.999 | 1.007 |
-| `cbm/oopsla/github` | 605 | 8 | 344.8 | 326.3 | 0.946 | 333.4 | 0.967 | 1.022 | 437.7 | 419.6 | 0.959 | 426.3 | 0.974 | 1.016 |
-| `cbm/generated/access_control` | 47 | 7 | 60.9 | 58.9 | 0.967 | 63.6 | 1.044 | 1.080 | 192.2 | 196.3 | 1.021 | 180.8 | 0.941 | 0.921 |
-| `cbm/generated/api_gateway` | 46 | 7 | 118.6 | 118.7 | 1.001 | 118.4 | 0.998 | 0.997 | 243.0 | 241.7 | 0.995 | 229.6 | 0.945 | 0.950 |
-| `cbm/generated/cdn_edge` | 62 | 6 | 88.8 | 88.1 | 0.992 | 88.8 | 1.000 | 1.008 | 125.2 | 126.1 | 1.007 | 126.8 | 1.013 | 1.006 |
-| `cbm/generated/cicd` | 63 | 8 | 91.2 | 87.5 | 0.959 | 88.2 | 0.967 | 1.008 | 142.3 | 137.5 | 0.966 | 139.4 | 0.980 | 1.014 |
-| `cbm/generated/cloud_infra` | 108 | 7 | 84.9 | 83.8 | 0.987 | 84.7 | 0.998 | 1.011 | 102.9 | 102.0 | 0.991 | 104.1 | 1.012 | 1.021 |
-| `cbm/generated/data_platform` | 63 | 10 | 101.3 | 97.5 | 0.962 | 98.3 | 0.970 | 1.008 | 176.5 | 170.2 | 0.964 | 173.3 | 0.982 | 1.018 |
-| `cbm/generated/database_acl` | 64 | 10 | 118.0 | 113.1 | 0.958 | 114.1 | 0.967 | 1.009 | 215.2 | 204.4 | 0.950 | 208.1 | 0.967 | 1.018 |
-| `cbm/generated/decimal_simple` | 47 | 5 | 86.3 | 83.5 | 0.968 | 84.0 | 0.973 | 1.006 | 99.9 | 96.8 | 0.969 | 97.5 | 0.976 | 1.007 |
-| `cbm/generated/deeply_nested` | 60 | 8 | 229.1 | 220.7 | 0.963 | 222.4 | 0.971 | 1.008 | 285.6 | 275.3 | 0.964 | 279.0 | 0.977 | 1.013 |
-| `cbm/generated/duration_datetime` | 47 | 6 | 84.1 | 83.8 | 0.996 | 84.1 | 1.000 | 1.004 | 146.7 | 147.4 | 1.005 | 147.3 | 1.004 | 0.999 |
-| `cbm/generated/financial` | 63 | 9 | 95.2 | 92.1 | 0.967 | 92.2 | 0.968 | 1.001 | 139.2 | 135.2 | 0.971 | 135.8 | 0.976 | 1.004 |
-| `cbm/generated/gaming` | 63 | 8 | 110.4 | 103.0 | 0.933 | 104.2 | 0.944 | 1.012 | 134.6 | 127.5 | 0.947 | 128.5 | 0.955 | 1.008 |
-| `cbm/generated/healthcare` | 83 | 9 | 72.5 | 69.1 | 0.953 | 69.9 | 0.964 | 1.012 | 197.5 | 191.8 | 0.971 | 195.1 | 0.988 | 1.017 |
-| `cbm/generated/iot_platform` | 63 | 8 | 63.7 | 63.7 | 1.000 | 64.1 | 1.006 | 1.006 | 121.7 | 119.5 | 0.982 | 122.9 | 1.010 | 1.028 |
-| `cbm/generated/ip_complex` | 62 | 8 | 92.7 | 92.0 | 0.992 | 92.9 | 1.002 | 1.010 | 154.1 | 153.6 | 0.997 | 153.8 | 0.998 | 1.001 |
-| `cbm/generated/ip_simple` | 46 | 5 | 78.7 | 78.4 | 0.996 | 79.4 | 1.009 | 1.013 | 140.8 | 140.6 | 0.999 | 140.8 | 1.000 | 1.001 |
-| `cbm/generated/k8s_policies` | 80 | 10 | 115.7 | 115.4 | 0.997 | 116.5 | 1.007 | 1.010 | 167.2 | 164.5 | 0.984 | 169.2 | 1.012 | 1.029 |
-| `cbm/generated/many_policies` | 46 | 50 | 191.1 | 182.3 | 0.954 | 152.3 | 0.797 | 0.835 | 1806.3 | 1721.5 | 0.953 | 1413.7 | 0.783 | 0.821 |
-| `cbm/generated/nested_attrs` | 62 | 6 | 166.8 | 164.1 | 0.984 | 160.5 | 0.962 | 0.978 | 241.7 | 232.4 | 0.962 | 231.5 | 0.958 | 0.996 |
-| `cbm/generated/rbac_deep` | 64 | 8 | 78.3 | 73.3 | 0.936 | 73.2 | 0.935 | 0.999 | 159.3 | 146.2 | 0.918 | 148.7 | 0.933 | 1.017 |
-| `cbm/generated/trading` | 80 | 8 | 153.8 | 147.6 | 0.960 | 148.5 | 0.966 | 1.006 | 207.7 | 203.7 | 0.981 | 206.1 | 0.992 | 1.012 |
-| `cbm/generated/warehouse` | 63 | 10 | 113.9 | 107.1 | 0.940 | 107.2 | 0.941 | 1.001 | 197.5 | 186.4 | 0.944 | 190.0 | 0.962 | 1.019 |
+| `scope_eq` | 1 | 1 | 24.7 | 24.5 | 0.992 | 25.4 | 1.028 | 1.037 | 32.8 | 32.8 | 1.000 | 33.2 | 1.012 | 1.012 |
+| `hierarchy_in` | 7 | 1 | 40.4 | 36.9 | 0.913 | 37.5 | 0.928 | 1.016 | 49.3 | 45.5 | 0.923 | 45.9 | 0.931 | 1.009 |
+| `abac_when` | 2 | 1 | 53.6 | 52.0 | 0.970 | 53.5 | 0.998 | 1.029 | 63.7 | 63.0 | 0.989 | 62.6 | 0.983 | 0.994 |
+| `acl_scan` | 1 | 20 | 36.6 | 36.7 | 1.003 | 37.0 | 1.011 | 1.008 | 48.6 | 48.8 | 1.004 | 49.4 | 1.016 | 1.012 |
+| `large_context` | 1 | 100 | 49173.7 | 49850.4 | 1.014 | 49435.0 | 1.005 | 0.992 | 49641.7 | 50169.3 | 1.011 | 49663.6 | 1.000 | 0.990 |
+| `large_hierarchy` | 6223 | 100 | 14141.8 | 13525.1 | 0.956 | 13467.6 | 0.952 | 0.996 | 14487.6 | 13884.6 | 0.958 | 13677.1 | 0.944 | 0.985 |
+| `bank_transfers` | 52 | 19 | 208.0 | 205.2 | 0.987 | 211.3 | 1.016 | 1.030 | 344.2 | 336.1 | 0.976 | 354.9 | 1.031 | 1.056 |
+| `clinical_records` | 49 | 14 | 203.7 | 187.0 | 0.918 | 191.6 | 0.941 | 1.025 | 316.8 | 297.5 | 0.939 | 308.1 | 0.973 | 1.036 |
+| `doc_sharing` | 101 | 406 | 548.8 | 515.9 | 0.940 | 482.7 | 0.880 | 0.936 | 1209.0 | 1183.6 | 0.979 | 1042.3 | 0.862 | 0.881 |
+| `guard_flag_false` | 19 | 20 | 414.5 | 407.3 | 0.983 | 395.9 | 0.955 | 0.972 | 463.1 | 464.3 | 1.003 | 446.8 | 0.965 | 0.962 |
+| `guard_flag_true` | 19 | 20 | 232.5 | 232.1 | 0.998 | 219.6 | 0.945 | 0.946 | 901.8 | 906.2 | 1.005 | 821.3 | 0.911 | 0.906 |
+| `guard_has_role` | 19 | 20 | 902.7 | 876.6 | 0.971 | 746.9 | 0.827 | 0.852 | 988.1 | 961.0 | 0.973 | 820.5 | 0.830 | 0.854 |
+| `guard_ip_range` | 19 | 20 | 458.8 | 459.5 | 1.002 | 448.7 | 0.978 | 0.976 | 600.2 | 604.2 | 1.007 | 585.7 | 0.976 | 0.969 |
+| `guard_middle` | 19 | 20 | 427.1 | 425.4 | 0.996 | 415.8 | 0.974 | 0.977 | 472.3 | 469.5 | 0.994 | 456.7 | 0.967 | 0.973 |
+| `guard_or_reads` | 19 | 20 | 1383.6 | 1338.9 | 0.968 | 1218.1 | 0.880 | 0.910 | 1814.2 | 1767.1 | 0.974 | 1586.8 | 0.875 | 0.898 |
+| `guard_scope_in` | 19 | 20 | 614.1 | 601.2 | 0.979 | 511.9 | 0.834 | 0.851 | 712.4 | 703.1 | 0.987 | 591.4 | 0.830 | 0.841 |
+| `guard_three` | 19 | 20 | 677.3 | 679.7 | 1.004 | 653.9 | 0.965 | 0.962 | 724.2 | 724.9 | 1.001 | 698.5 | 0.965 | 0.964 |
+| `hotel_chains` | 22 | 6 | 148.5 | 142.6 | 0.960 | 134.3 | 0.904 | 0.942 | 220.0 | 205.6 | 0.935 | 179.8 | 0.817 | 0.875 |
+| `hotel_chains/templated` | 22 | 384 | 361.2 | 350.9 | 0.971 | 353.7 | 0.979 | 1.008 | 934.8 | 890.0 | 0.952 | 891.6 | 0.954 | 1.002 |
+| `iot_fleet` | 53 | 23 | 143.0 | 142.9 | 0.999 | 146.5 | 1.024 | 1.025 | 217.1 | 217.9 | 1.004 | 223.2 | 1.028 | 1.024 |
+| `k8s_authz` | 62 | 24 | 344.2 | 320.2 | 0.930 | 293.5 | 0.853 | 0.917 | 491.2 | 472.6 | 0.962 | 425.1 | 0.865 | 0.899 |
+| `ops` | 15 | 37 | 98.1 | 96.4 | 0.983 | 96.6 | 0.985 | 1.002 | 1584.6 | 1568.8 | 0.990 | 1341.8 | 0.847 | 0.855 |
+| `saas_tenants` | 67 | 20 | 132.4 | 122.6 | 0.926 | 129.6 | 0.979 | 1.057 | 439.3 | 418.3 | 0.952 | 397.8 | 0.906 | 0.951 |
+| `sales_orgs` | 24 | 10 | 100.6 | 99.2 | 0.986 | 98.4 | 0.978 | 0.992 | 139.9 | 136.8 | 0.978 | 125.9 | 0.900 | 0.920 |
+| `sales_orgs/templated` | 24 | 390 | 249.1 | 247.9 | 0.995 | 248.8 | 0.999 | 1.004 | 439.1 | 440.5 | 1.003 | 435.4 | 0.992 | 0.988 |
+| `streaming_service` | 12 | 6 | 117.8 | 115.0 | 0.976 | 116.4 | 0.988 | 1.012 | 171.4 | 167.3 | 0.976 | 154.1 | 0.899 | 0.921 |
+| `tags_n_roles` | 10 | 2 | 216.3 | 209.7 | 0.969 | 201.6 | 0.932 | 0.961 | 253.3 | 247.5 | 0.977 | 238.5 | 0.942 | 0.964 |
+| `tax_preparer` | 6 | 66 | 345.7 | 331.9 | 0.960 | 332.9 | 0.963 | 1.003 | 307.0 | 299.3 | 0.975 | 295.1 | 0.961 | 0.986 |
+| `verified_access` | 13 | 17 | 463.6 | 455.7 | 0.983 | 423.4 | 0.913 | 0.929 | 818.0 | 815.6 | 0.997 | 734.0 | 0.897 | 0.900 |
+| `cbm/tinytodo` | 9 | 4 | 43.2 | 43.0 | 0.995 | 43.5 | 1.007 | 1.012 | 60.3 | 60.2 | 0.998 | 62.2 | 1.032 | 1.033 |
+| `cbm/oopsla/tinytodo` | 160 | 4 | 136.9 | 130.7 | 0.955 | 133.2 | 0.973 | 1.019 | 163.3 | 155.0 | 0.949 | 157.8 | 0.966 | 1.018 |
+| `cbm/oopsla/gdrive` | 305 | 5 | 192.3 | 186.3 | 0.969 | 188.7 | 0.981 | 1.013 | 240.5 | 235.2 | 0.978 | 238.1 | 0.990 | 1.012 |
+| `cbm/oopsla/github` | 605 | 8 | 341.7 | 330.0 | 0.966 | 335.2 | 0.981 | 1.016 | 434.7 | 423.2 | 0.974 | 423.1 | 0.973 | 1.000 |
+| `cbm/generated/access_control` | 47 | 7 | 61.3 | 59.5 | 0.971 | 63.0 | 1.028 | 1.059 | 191.3 | 197.2 | 1.031 | 171.6 | 0.897 | 0.870 |
+| `cbm/generated/api_gateway` | 46 | 7 | 118.5 | 118.6 | 1.001 | 118.4 | 0.999 | 0.998 | 246.6 | 244.9 | 0.993 | 222.7 | 0.903 | 0.909 |
+| `cbm/generated/cdn_edge` | 62 | 6 | 90.1 | 88.9 | 0.987 | 89.1 | 0.989 | 1.002 | 125.3 | 124.4 | 0.993 | 126.3 | 1.008 | 1.015 |
+| `cbm/generated/cicd` | 63 | 8 | 91.9 | 88.4 | 0.962 | 88.6 | 0.964 | 1.002 | 141.7 | 136.8 | 0.965 | 139.6 | 0.985 | 1.020 |
+| `cbm/generated/cloud_infra` | 108 | 7 | 85.0 | 84.6 | 0.995 | 85.0 | 1.000 | 1.005 | 102.7 | 99.5 | 0.969 | 104.5 | 1.018 | 1.050 |
+| `cbm/generated/data_platform` | 63 | 10 | 101.5 | 97.7 | 0.963 | 98.4 | 0.969 | 1.007 | 177.0 | 168.8 | 0.954 | 172.9 | 0.977 | 1.024 |
+| `cbm/generated/database_acl` | 64 | 10 | 118.2 | 112.1 | 0.948 | 113.3 | 0.959 | 1.011 | 213.1 | 203.9 | 0.957 | 206.9 | 0.971 | 1.015 |
+| `cbm/generated/decimal_simple` | 47 | 5 | 86.2 | 84.0 | 0.974 | 84.3 | 0.978 | 1.004 | 99.9 | 98.2 | 0.983 | 97.6 | 0.977 | 0.994 |
+| `cbm/generated/deeply_nested` | 60 | 8 | 228.5 | 222.8 | 0.975 | 223.4 | 0.978 | 1.003 | 287.4 | 280.7 | 0.977 | 279.5 | 0.973 | 0.996 |
+| `cbm/generated/duration_datetime` | 47 | 6 | 85.5 | 84.6 | 0.989 | 84.8 | 0.992 | 1.002 | 147.1 | 147.1 | 1.000 | 140.0 | 0.952 | 0.952 |
+| `cbm/generated/financial` | 63 | 9 | 96.0 | 92.9 | 0.968 | 92.7 | 0.966 | 0.998 | 139.2 | 134.6 | 0.967 | 135.7 | 0.975 | 1.008 |
+| `cbm/generated/gaming` | 63 | 8 | 111.1 | 104.0 | 0.936 | 103.9 | 0.935 | 0.999 | 134.2 | 127.5 | 0.950 | 127.8 | 0.952 | 1.002 |
+| `cbm/generated/healthcare` | 83 | 9 | 72.5 | 68.5 | 0.945 | 69.0 | 0.952 | 1.007 | 197.1 | 191.6 | 0.972 | 193.4 | 0.981 | 1.009 |
+| `cbm/generated/iot_platform` | 63 | 8 | 64.5 | 63.7 | 0.988 | 64.2 | 0.995 | 1.008 | 121.4 | 117.8 | 0.970 | 119.5 | 0.984 | 1.014 |
+| `cbm/generated/ip_complex` | 62 | 8 | 93.1 | 92.5 | 0.994 | 92.8 | 0.997 | 1.003 | 153.8 | 153.8 | 1.000 | 154.0 | 1.001 | 1.001 |
+| `cbm/generated/ip_simple` | 46 | 5 | 77.9 | 77.9 | 1.000 | 78.7 | 1.010 | 1.010 | 139.7 | 139.6 | 0.999 | 140.1 | 1.003 | 1.004 |
+| `cbm/generated/k8s_policies` | 80 | 10 | 116.2 | 114.9 | 0.989 | 115.9 | 0.997 | 1.009 | 165.9 | 163.9 | 0.988 | 165.2 | 0.996 | 1.008 |
+| `cbm/generated/many_policies` | 46 | 50 | 190.0 | 185.5 | 0.976 | 148.8 | 0.783 | 0.802 | 1787.3 | 1803.7 | 1.009 | 1355.2 | 0.758 | 0.751 |
+| `cbm/generated/nested_attrs` | 62 | 6 | 167.9 | 160.9 | 0.958 | 160.7 | 0.957 | 0.999 | 243.7 | 234.3 | 0.961 | 232.7 | 0.955 | 0.993 |
+| `cbm/generated/rbac_deep` | 64 | 8 | 78.0 | 72.4 | 0.928 | 73.6 | 0.944 | 1.017 | 156.2 | 151.3 | 0.969 | 151.3 | 0.969 | 1.000 |
+| `cbm/generated/trading` | 80 | 8 | 154.7 | 148.5 | 0.960 | 149.1 | 0.964 | 1.004 | 207.0 | 204.4 | 0.987 | 205.0 | 0.990 | 1.003 |
+| `cbm/generated/warehouse` | 63 | 10 | 114.1 | 107.4 | 0.941 | 108.7 | 0.953 | 1.012 | 199.3 | 188.5 | 0.946 | 189.3 | 0.950 | 1.004 |
 
 Summary over the 55 cases, ratio over the default build; *faster* and *slower* are more than 3% below and above 1 (the last two rows are the ratio over `turbo`, not over the default build):
 
 | build and program | geometric mean | faster | within 3% | slower |
 |---|---:|---:|---:|---:|
-| turbo, decision | 0.972 | 27 | 28 | 0 |
-| turbo, full | 0.976 | 21 | 33 | 1 |
-| turbo-memo, decision | 0.964 | 26 | 28 | 1 |
-| turbo-memo, full | 0.962 | 24 | 30 | 1 |
-| turbo-memo over turbo, decision | 0.992 | 8 | 44 | 3 |
-| turbo-memo over turbo, full | 0.985 | 12 | 42 | 1 |
+| turbo, decision | 0.972 | 23 | 32 | 0 |
+| turbo, full | 0.979 | 17 | 37 | 1 |
+| turbo-memo, decision | 0.960 | 26 | 29 | 0 |
+| turbo-memo, full | 0.947 | 29 | 24 | 2 |
+| turbo-memo over turbo, decision | 0.988 | 11 | 41 | 3 |
+| turbo-memo over turbo, full | 0.968 | 20 | 31 | 4 |
 <!-- turbo-table:end -->
 
 Observations:
 
 - Geometric mean over the 55 cases is in the summary under each table. On sets loaded by `from_bytes`, `turbo`
-  takes 0.974 of the default build's time on the decision programs and 0.980 on the full programs, and `turbo-memo`
-  0.968 and 0.964. With the load-time rewrites (`from_bytes_with` with `optimize: true`) the means are 0.972 and 0.976 for `turbo`,
-  0.964 and 0.962 for `turbo-memo`. So `turbo-memo` saves about 3% to 4% on average, and `turbo`
+  takes 0.976 of the default build's time on the decision programs and 0.981 on the full programs, and `turbo-memo`
+  0.960 and 0.946. With the load-time rewrites (`from_bytes_with` with `optimize: true`) the means are 0.972 and 0.979 for `turbo`,
+  0.960 and 0.947 for `turbo-memo`. So `turbo-memo` saves about 4% to 5% on average, and `turbo`
   alone 2% to 3%.
-- The gains are on the cases that look up entities. With `from_bytes`, `turbo-memo` takes 0.78 (`cbm/generated/many_policies`; 0.84 on `guard_has_role`, 0.85 on `guard_scope_in`) of the default build's time on the decision programs and 0.80 (`cbm/generated/many_policies`; 0.84 on `guard_has_role`, 0.85 on `hotel_chains`) on the full programs. With the rewrites it takes 0.80 (decision) and 0.78 (full) on `cbm/generated/many_policies`, and 0.82 and 0.84 on `guard_has_role` and `guard_scope_in` (decision). `hierarchy_in` is 0.92 (decision) and 0.93 (full) with `turbo` alone on `from_bytes`. The cases with 1 or 2 entities (`scope_eq`,
-  `acl_scan`, `abac_when`) and the programs that run for most of their time in the dispatch loop
-  (`large_context`) are within 3% of the default build.
-- Rows above 1.03 over the default build: with `from_bytes`, `turbo` full on `iot_fleet` (1.061), `turbo-memo` decision on `cbm/generated/access_control` (1.037) and `turbo-memo` full on `cbm/tinytodo` (1.041) and `iot_fleet` (1.058); with the rewrites, `turbo` full on `iot_fleet` (1.035), `turbo-memo` decision on `cbm/generated/access_control` (1.044) and `turbo-memo` full on `cbm/tinytodo` (1.053). Three rows are above
-  1.05: `iot_fleet` full (`turbo` and `turbo-memo`) on `from_bytes` and `cbm/tinytodo` full (`turbo-memo`) with the rewrites.
-- `turbo-memo` against `turbo` (the last column of each half): 0.82 (`cbm/generated/many_policies`, full, with the rewrites) to 1.08
-  (`cbm/generated/rbac_deep`, full, on `from_bytes`, and `cbm/generated/access_control`, decision, with the rewrites). It is within 3% of 1 on 40 of the 55 cases for the decision programs and 41 for the full programs on `from_bytes` (summary table).
+- The gains are on the cases that look up entities. With `from_bytes`, `turbo-memo` takes 0.77 (`cbm/generated/many_policies`; 0.83 on `guard_scope_in`, 0.85 on `guard_has_role`) of the default build's time on the decision programs and 0.76 (`cbm/generated/many_policies`; 0.82 on `hotel_chains`, 0.83 on `guard_scope_in`) on the full programs. With the rewrites it takes 0.78 (decision) and 0.76 (full) on `cbm/generated/many_policies`, and 0.83 on `guard_has_role` and on `guard_scope_in` (decision). `hierarchy_in` is 0.92 (decision) and 0.91 (full) with `turbo` alone on `from_bytes`. The cases with 1 or 2 entities (`scope_eq`,
+  `acl_scan`, `abac_when`) are within 3% of the default build. The programs of `large_context`, which run for most of their time in the dispatch loop,
+  are within 3% of it too, except with `turbo` on `from_bytes` (1.033 decision, 1.052 full).
+- Rows above 1.03 over the default build: with `from_bytes`, `turbo` decision on `large_context` (1.033), `turbo` full on `cbm/tinytodo` (1.049) and `large_context` (1.052), and `turbo-memo` decision on `cbm/generated/access_control` (1.039); with the rewrites, `turbo` full on `cbm/generated/access_control` (1.031) and `turbo-memo` full on `bank_transfers` (1.031) and `cbm/tinytodo` (1.032). One row is above
+  1.05: `large_context` full (`turbo`) on `from_bytes`.
+- `turbo-memo` against `turbo` (the last column of each half): 0.75 (`cbm/generated/many_policies`, full, with the rewrites) to 1.06
+  (`cbm/generated/access_control`, decision, with the rewrites). It is within 3% of 1 on 40 of the 55 cases for the decision programs and 31 for the full programs on `from_bytes` (summary table).
 - The Lean theorems cover the default build, not the `turbo` builds. Each `turbo` lookup returns the same value as the kernel
   function it replaces, by the Verus contracts of `BYTECODE_DESIGN.md` §7.6, which add no model of the standard library; the
   main-crate code that calls the `turbo` functions is trusted. `cedarx/scripts/turbo_digest_check.sh`

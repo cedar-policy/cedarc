@@ -25,11 +25,12 @@
 //! compiled_schema.check_entities(entities)         Cedar's `entitiesMatchEnvironment`
 //! ```
 //!
-//! The `Store` loaders run the store check once. They do not add the schema's action entities:
-//! the store keeps its own entities, and the schema actions it names as parents and lacks; a
-//! checked run reads any other schema action from the compiled schema's action table
-//! (`cedarx_kernel::WithActions`). With the `internals` feature, `check_store` and `check_packed` expose
-//! the steps on the unchecked types.
+//! The `Store` loaders run the store check once (`cedarx_kernel::check_store`). It checks the
+//! store with the ancestors of its action entities closed over the schema's action hierarchy,
+//! then clears the data flag of these entities, and a checked run reads every schema action from
+//! the compiled schema's action table (`cedarx_kernel::WithActions`). `check_entities` runs the
+//! same check of the entities, `cedarx_kernel::check_entities_closed`. With the `internals`
+//! feature, `check_store` and `check_packed` expose the checks on the unchecked types.
 //!
 //! The checks run on the packed values, where every value has its tag: a
 //! `decimal` is not a `Long`. [`crate::PolicySet`] runs them before it
@@ -40,7 +41,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use cedarx_kernel::schema::{
-    KSchema, SchemaError as KError, check_any, check_entity, decode_schema,
+    KSchema, SchemaError as KError, check_any, check_entity, check_entity_closed, decode_schema,
 };
 use cedarx_kernel::{SortedIndex, Vars, off, seg, uid_key};
 
@@ -59,8 +60,8 @@ use crate::wire::LoadError;
 /// threads.
 #[derive(Debug)]
 pub struct CompiledSchema {
-    /// Shared with the checked [`crate::Store`]s, which read the schema's actions from it.
-    pub(crate) ks: Arc<KSchema>,
+    /// The decoded tables.
+    pub(crate) ks: KSchema,
     /// Distinct for each decoded compiled schema: a
     /// [`crate::Store`] records the compiled schema that checked it.
     pub(crate) id: u64,
@@ -154,6 +155,7 @@ fn schema_error(e: KError) -> LoadError {
         KError::Node(o, c) => (o, format!("bad node code {c}")),
         KError::Flag(o, c) => (o, format!("bad flag {c}")),
         KError::Trailing(o) => (o, "trailing bytes".to_string()),
+        KError::Unsorted(o) => (o, "eid list not in strictly increasing order".to_string()),
     };
     LoadError::decode(offset, msg)
 }
@@ -164,7 +166,7 @@ impl CompiledSchema {
     pub fn from_bytes(b: &[u8]) -> Result<CompiledSchema, LoadError> {
         let ks = decode_schema(b.to_vec()).map_err(schema_error)?;
         Ok(CompiledSchema {
-            ks: Arc::new(ks),
+            ks,
             id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
         })
     }
@@ -216,22 +218,38 @@ impl CompiledSchema {
         }
     }
 
-    /// The first of the entries `0..n` of `ix` with entity data that `check_entity` rejects, as
-    /// a `SchemaError::Entity`.
+    /// Returns the first of the entries `0..n` of `ix` with entity data that `check_entity`
+    /// rejects, or `check_entity_closed` if `closed`, as a `SchemaError::Entity`.
     fn entity_error(
         &self,
         st: &Vec<u8>,
         rq: &Vec<u8>,
         ix: &SortedIndex,
         n: usize,
+        closed: bool,
     ) -> Option<SchemaError> {
         let e = Vec::new();
         (0..n)
-            .find(|&i| ix.has_data[i] && !check_entity(&self.ks, st, rq, &e, &e, ix, i))
+            .find(|&i| {
+                ix.has_data[i]
+                    && !if closed {
+                        check_entity_closed(&self.ks, st, ix, i)
+                    } else {
+                        check_entity(&self.ks, st, rq, &e, &e, ix, i)
+                    }
+            })
             .map(|i| {
                 let (o, n) = ix.key(i);
                 SchemaError::Entity(index_uid(&ix.keys[o..o + n]))
             })
+    }
+
+    /// Returns the error of a store (`ix`, with the store segment `st`) that
+    /// `cedarx_kernel::check_entities_closed` rejects, as [`CompiledSchema::entity_error`] names
+    /// it.
+    pub(crate) fn store_error(&self, st: &Vec<u8>, ix: &SortedIndex) -> SchemaError {
+        self.entity_error(st, &Vec::new(), ix, ix.has_data.len(), true)
+            .unwrap_or(SchemaError::Entity(index_uid(&[])))
     }
 
     /// The schema actions an overlay on a checked store names (`crate::overlay::SchemaActions`):
@@ -245,7 +263,7 @@ impl CompiledSchema {
         added: &[Entity],
         key: &mut Vec<u8>,
     ) -> crate::overlay::SchemaActions {
-        let ks = &*self.ks;
+        let ks = &self.ks;
         let mut is_action = |u: &crate::value::EntityUid| {
             key.clear();
             crate::store::push_key(key, u.ty.encoded().as_bytes(), u.eid.as_bytes());
@@ -261,13 +279,12 @@ impl CompiledSchema {
         }
     }
 
-    pub(crate) fn check_store_impl(&self, store: &UncheckedStore) -> Result<(), SchemaError> {
+    fn check_store_impl(&self, store: &UncheckedStore) -> Result<(), SchemaError> {
         let (st, ix) = (&store.arena.data, store.index());
-        if cedarx_kernel::check_entities(&self.ks, st, ix) {
+        if cedarx_kernel::check_entities_closed(&self.ks, st, ix) {
             return Ok(());
         }
-        let err = self.entity_error(st, &Vec::new(), ix, ix.has_data.len());
-        Err(err.unwrap_or(SchemaError::Entity(index_uid(&[]))))
+        Err(self.store_error(st, ix))
     }
 
     #[cfg(feature = "overlay")]
@@ -283,7 +300,7 @@ impl CompiledSchema {
         if cedarx_kernel::check_overlay(&self.ks, st, rq, ov) {
             return Ok(());
         }
-        let err = self.entity_error(st, rq, &ov.ix, ov.k as usize);
+        let err = self.entity_error(st, rq, &ov.ix, ov.k as usize, false);
         Err(err.unwrap_or(SchemaError::Entity(index_uid(&[]))))
     }
 
@@ -294,14 +311,16 @@ impl CompiledSchema {
         self.check_packed_impl(&p)
     }
 
-    /// Checks that the entities `es` conform to the schema, with the actions of the schema that
-    /// are missing from `es` added: each entity conforms to its entity type or action, with its
+    /// Checks that the entities `es` conform to the schema, with the ancestors of each action
+    /// entity of `es` closed over the schema's action hierarchy and the actions of the schema that
+    /// are missing from `es` added: every entity conforms to its entity type or action, with its
     /// ancestors. The ancestors of an action entity of `es`, the transitive closure of its parents
-    /// in `es`, must be the ancestors of that action in the schema. The missing actions are not
-    /// added to `es` and do not give an error.
+    /// in `es` together with the schema ancestors of each of them, must be the ancestors of that
+    /// action in the schema. The missing actions do not give an error. This is the check that the
+    /// checked [`crate::Store`] loaders run; the function does not change `es`.
     ///
-    /// In the Lean spec, this is Cedar's `entitiesMatchEnvironment` on `es` with the schema's
-    /// missing actions added (`insertActions`).
+    /// In the Lean spec, this is Cedar's `entitiesMatchEnvironment` on `addActions cs es`, where
+    /// `cs` is the compiled schema.
     pub fn check_entities<'a>(
         &self,
         es: impl IntoIterator<Item = &'a Entity>,
@@ -331,15 +350,17 @@ impl CompiledSchema {
         self.check_packed_impl(req)
     }
 
-    /// Checks that the entities of `store` conform to the schema, with the actions of the schema
-    /// that are missing from `store` added: every entity conforms to its entity type or action,
-    /// with its ancestors (the transitive closure of its parents). The schema's actions need not
-    /// be entities of the store. The function does not add actions: the checked [`crate::Store`]
-    /// loaders first add the schema actions that the store names as parents and lacks, and read
-    /// the other actions from the compiled schema.
+    /// Checks that the entities of `store` conform to the schema, with the ancestors of each
+    /// action entity of `store` closed over the schema's action hierarchy and the actions of the
+    /// schema that are missing from `store` added: every entity conforms to its entity type or
+    /// action, with its ancestors. The ancestors of an action entity of `store`, the transitive
+    /// closure of its parents in `store` together with the schema ancestors of each of them, must
+    /// be the ancestors of that action in the schema. This is the check that the checked
+    /// [`crate::Store`] loaders run (`cedarx_kernel::check_entities_closed`); the function does
+    /// not change `store`.
     ///
-    /// In the Lean spec, this is Cedar's `entitiesMatchEnvironment` on the store with the
-    /// schema's missing actions added (`insertActions`).
+    /// In the Lean spec, this is Cedar's `entitiesMatchEnvironment` on `addActions cs es`, where
+    /// `es` is the store and `cs` the compiled schema.
     pub fn check_store(&self, store: &UncheckedStore) -> Result<(), SchemaError> {
         self.check_store_impl(store)
     }

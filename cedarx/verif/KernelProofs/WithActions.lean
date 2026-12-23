@@ -29,11 +29,6 @@ schema they lack. Hits on the table come from `find_action_sorted_ok`, misses fr
 `find_action_sorted_true`; both need the order `cedarc` writes (`OrderR`), which
 `decode_schema_full` proves of a decoded artifact.
 
-`MainCrateEmpty` is the record with no fields packed after the store, the attribute and tag
-record of every action answered from the table; the kernel's `actions::add_parent_actions`, which
-`Store::check` calls, packs it first. `storeR_of_build_ext` is the store relation on the buffer
-that holds it.
-
 `end_to_end_on`, `end_to_end_decision_on`, `end_to_end_t_on` and `end_to_end_decision_t_on` are
 `EndToEnd.end_to_end` and its variants for any `Entities` instance that is a store of `es`.
 -/
@@ -352,57 +347,11 @@ theorem withActions_storeR {E : Type} (EI : exec.Entities E) (inner : E) {m : Me
         show u' ∈ (cs.acts[x'.val]).ancestors ↔ u' ∈ Set.make (cs.acts[x'.val]).ancestors
         exact (Set.mem_make _ _).symm
 
-/-! ### The empty record and the store buffer that holds it -/
-
-/-- A record with no fields was packed at depth 0 into the store segment (segment 0) `bf`, at the
-    address `empty`, and `bf'` is the final buffer: the first step of the kernel's
-    `actions::add_parent_actions`, which `Store::check` (`src/authz.rs`) calls. The `_loaded`
-    theorems take the call of `add_parent_actions` in place of this hypothesis. -/
-def MainCrateEmpty (bf bf' : alloc.vec.Vec Std.U8) (empty : Std.U32) : Prop :=
-  ∃ st st' : alloc.vec.Vec Std.U32,
-    pack.pack_record_in bf 0#u32 (alloc.vec.Vec.new _) 0#u32 st = Result.ok (.Ok empty, bf', st')
+/-! ### The empty record -/
 
 theorem vr_empty_record : Pack.VR (.record Map.empty) (.Record (alloc.vec.Vec.new _)) :=
   Pack.VR.record [] (alloc.vec.Vec.new _) rfl (fun i h1 _ => by simp at h1)
     (fun i h1 _ => by simp at h1)
-
-/-- The empty record extends the buffer, and holds the record with no fields. -/
-theorem mainCrateEmpty_facts (hplat : System.Platform.numBits = 64)
-    {bf bf' : alloc.vec.Vec Std.U8} {empty : Std.U32} (h : MainCrateEmpty bf bf' empty) :
-    BExt (toBytes bf) (toBytes bf') ∧ Pack.Holds 0 (toBytes bf') (.record Map.empty) (toU32 empty) := by
-  obtain ⟨st, st', hp⟩ := h
-  have hs : (0#u32 : Std.U32).val < 4 := by decide
-  obtain ⟨-, hP⟩ := Pack.pack_record_in_value hplat vr_empty_record
-    Cedarc.Schema.Thm.canonical_empty_record hs hp
-  exact ⟨hP.bext, hP.holds⟩
-
-/-- `IndexBuild.storeR_of_build` on a buffer that extends the packed store. -/
-theorem storeR_of_build_ext (hplat : System.Platform.numBits = 64)
-    {fe : build_index.KEntities} {ix : index.SortedIndex} {es : Entities}
-    {ds : List EntityData} {us : List EntityUID} {st : alloc.vec.Vec Std.U32} {items} {bf stf addrs}
-    (hp : Pack.PackStore 0#u32 (alloc.vec.Vec.new Std.U8) st items bf stf addrs)
-    (hargs : List.Forall₂ Pack.EntArgs items ds)
-    (h : build_index.build_index fe = Result.ok (.Ok ix)) (hrel : IndexBuild.KRel fe es ds addrs us)
-    (htr : es.Transitive) {bf' : alloc.vec.Vec Std.U8} (hext : BExt (toBytes bf) (toBytes bf'))
-    (rq li wk : alloc.vec.Vec Std.U8) :
-    StoreR (Mem.ofVecs bf' rq li wk) Index.EI ix es := by
-  have hsem := IndexBuild.build_index_sem h hrel htr
-  have hidx := indexR_of_sem hsem.1 hsem.2
-  have hs : (0#u32 : Std.U32).val < 4 := by decide
-  obtain ⟨-, -, hall⟩ := Pack.pack_store_spec hplat hs hp hargs
-  have hs0 : (0#u32 : Std.U32).val = 0 := by decide
-  rw [hs0] at hall
-  intro a u s o n _ hk
-  obtain ⟨r, hr, hm⟩ := hidx u s o n hk
-  refine ⟨r, hr a, ?_⟩
-  cases r with
-  | none => exact hm
-  | some id =>
-    obtain ⟨k, hk1, hk2, hf, ha, ht, hanc⟩ := hm
-    obtain ⟨h1, h2⟩ := (Forall₂.getElem' hall k hk2 hk1).extend (by decide) hext
-    obtain ⟨-, hca, -, hct⟩ := Forall₂.getElem' hargs k (by rw [hargs.length_eq]; exact hk1) hk1
-    exact ⟨ds[k], hf, ⟨⟨_, ha, hca, h1 _ (Pack.segIs_st bf' rq li wk)⟩,
-      ⟨_, ht, hct, h2 _ (Pack.segIs_st bf' rq li wk)⟩, hanc⟩⟩
 
 /-! ### The compiled schema -/
 
@@ -425,32 +374,6 @@ theorem decode_schema_full (hplat : System.Platform.numBits = 64) {sid : ByteArr
   rw [hdec, WP.spec_ok] at H
   obtain ⟨hK, hO⟩ := H ks rfl
   exact ⟨cs, hcs, hK, hO, SchemaDecode.encodeSchema_anc_eid henc⟩
-
-/-! ### The checked store -/
-
-/-- **The checked store.** The store `Store::check` returns on the entities `es`: the packed
-    and indexed store (`MainCrateStore`, `build_index`), the empty record packed after it
-    (`MainCrateEmpty`), read through `WithActions` with the tables `ks` of `cs` and an `nbase` at
-    least the number of index entries, is a store of `insertActions cs es`. -/
-theorem checked_storeR (hplat : System.Platform.numBits = 64) {es : Entities}
-    {bf bf' : alloc.vec.Vec Std.U8} {fe : build_index.KEntities} {ix : index.SortedIndex}
-    (hstore : EndToEnd.MainCrateStore es bf fe) (hix : build_index.build_index fe = Result.ok (.Ok ix))
-    (htr : es.Transitive) {empty : Std.U32} (hemp : MainCrateEmpty bf bf' empty)
-    {cs : CompiledSchema} {ks : schema.KSchema} (hK : KSR ks cs) (hO : OrderR ks cs)
-    (hdist : ActsDistinct cs) (hE : ∀ a ∈ cs.acts, ∀ w ∈ a.ancestors, (utf8 w.eid).length < 2^32)
-    {nbase : Std.U32} (hnb : N ix ≤ nbase.val) (hlen : nbase.val + cs.acts.length < 2^32)
-    (rq li wk : alloc.vec.Vec Std.U8) :
-    StoreR (Mem.ofVecs bf' rq li wk) (WAI Index.EI) ⟨ix, ks, nbase, empty⟩
-      (Cedarc.Schema.insertActions cs es) := by
-  obtain ⟨st, stf, items, addrs, ds, us, hpk, hargs, hrel⟩ := hstore.pack
-  obtain ⟨hixok, -⟩ := IndexBuild.build_index_sem hix hrel htr
-  obtain ⟨hext, hhold⟩ := mainCrateEmpty_facts hplat hemp
-  refine withActions_storeR Index.EI ix
-    (storeR_of_build_ext hplat hpk hargs hix hrel htr hext rq li wk) hK hO hdist hE ?_ hlen
-    (hhold _ (Pack.segIs_st bf' rq li wk))
-  intro a u s o n id hk he
-  have := Overlay.indexEI_entity_lt hixok hk he
-  omega
 
 theorem waI_large {E : Type} (EI : exec.Entities E) (w : actions.WithActions E)
     (h : EI.large w.inner ⦃ _ => True ⦄) : (WAI EI).large w ⦃ _ => True ⦄ := by

@@ -53,11 +53,11 @@
 //! accepted.
 //!
 //! The eids of an `eids` list are compared by their bytes after the length word, a proper
-//! prefix first (Lean's order on `String`). `decode_schema` checks whether a list is strictly
-//! increasing in that order: such a list ([`SEids::OneOf`], every list `compileSchema` writes
-//! for a schema with a request environment) is searched by bisection, any other
-//! ([`SEids::Unsorted`]) one eid after the other. The store need not hold the schema's actions ([`check_entities`]); the checked
-//! runtime answers a lookup of an action the store lacks from the action table
+//! prefix first (Lean's order on `String`). `decode_schema` rejects a list that is not strictly
+//! increasing in that order ([`SchemaError::Unsorted`]); `compileSchema` writes only strictly
+//! increasing lists for a schema with a request environment. A list is searched by bisection
+//! ([`SEids::OneOf`]). The store need not hold the schema's actions ([`check_entities`]); in the
+//! checked runtime, a lookup of an action the store lacks reads the action table
 //! (`actions::WithActions`).
 
 use alloc::vec::Vec;
@@ -71,9 +71,8 @@ use crate::decode::{DecodeError, rd_byte, rd_count, rd_word};
 use crate::exec::Vars;
 use crate::index::{SortedIndex, flag_at, rd_at};
 use crate::mem::{
-    TAG_BOOL, TAG_DEC, TAG_DT, TAG_DUR, TAG_INT, TAG_IP, TAG_REC, TAG_SET, TAG_STR, TAG_UID,
-    bytes_cmp, count, off, read_bool, rec_field, rec_find, seg, set_elem, str_view, tag_at,
-    uid_key,
+    TAG_BOOL, TAG_DEC, TAG_DT, TAG_DUR, TAG_INT, TAG_IP, TAG_REC, TAG_SET, TAG_STR, TAG_UID, count,
+    off, read_bool, rec_field, rec_find, seg, set_elem, str_view, tag_at, uid_key,
 };
 
 /// The version `cedarc --schema` writes (`Cedarc.Schema.version`): the newest
@@ -112,10 +111,8 @@ pub enum SEids {
     Any,
     /// `[u32 elen][eid]` of each valid eid: the key of a valid UID is the
     /// type prefix, then one of these. The eids are strictly increasing by
-    /// [`eid_cmp`].
+    /// [`eid_cmp`]; [`decode_schema`] rejects any other list.
     OneOf(Vec<Span>),
-    /// The same, for a list that is not strictly increasing by [`eid_cmp`].
-    Unsorted(Vec<Span>),
 }
 
 /// A field of a record node.
@@ -210,6 +207,8 @@ pub enum SchemaError {
     Flag(usize, u8),
     /// Bytes after the actions.
     Trailing(usize),
+    /// An eid list that is not strictly increasing; the offset of its flag byte.
+    Unsorted(usize),
 }
 
 // Decoding.
@@ -338,7 +337,8 @@ fn rd_eid_keys(b: &Vec<u8>, pos: usize, k: usize) -> Result<(Vec<Span>, usize), 
     Ok((v, p))
 }
 
-/// The eids of the spans `ks` of `b` are strictly increasing by [`eid_cmp`].
+/// Checks that the eids of the spans `ks` of `b` are strictly increasing by [`eid_cmp`];
+/// [`rd_eids`] rejects a list for which it returns `false`.
 fn eids_sorted(b: &Vec<u8>, ks: &Vec<Span>) -> bool {
     let mut i: usize = 1;
     #[cfg_attr(verus_keep_ghost, verus_spec(
@@ -355,7 +355,9 @@ fn eids_sorted(b: &Vec<u8>, ks: &Vec<Span>) -> bool {
     true
 }
 
-/// The valid eids of a type.
+/// Reads the valid eids of a type: flag 0 for any eid, or flag 1 and a list of eids, which must
+/// be strictly increasing by [`eid_cmp`] (else [`SchemaError::Unsorted`] with the offset `pos`
+/// of the flag byte).
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     requires pos <= b.len()
     ensures r matches Ok((_, q)) ==> q <= b.len()
@@ -370,7 +372,7 @@ fn rd_eids(b: &Vec<u8>, pos: usize) -> Result<(SEids, usize), SchemaError> {
         if eids_sorted(b, &ks) {
             Ok((SEids::OneOf(ks), q3))
         } else {
-            Ok((SEids::Unsorted(ks), q3))
+            Err(SchemaError::Unsorted(pos))
         }
     } else {
         Err(SchemaError::Flag(pos, f))
@@ -772,19 +774,55 @@ fn key_cmp(s: &Vec<u8>, ko: usize, kl: usize, bf: &Vec<u8>, k: Span) -> u8 {
     1
 }
 
+/// Compares the slices `a` and `b` lexicographically, a proper prefix first: returns 0 if `a` is
+/// before `b`, 1 if they are equal, 2 if `a` is after `b`.
+fn slice_cmp(a: &[u8], b: &[u8]) -> u8 {
+    let n = if a.len() < b.len() { a.len() } else { b.len() };
+    let mut i: usize = 0;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant i <= n, n <= a.len(), n <= b.len(),
+        decreases n - i
+    ))]
+    while i < n {
+        if a[i] < b[i] {
+            return 0;
+        }
+        if a[i] > b[i] {
+            return 2;
+        }
+        i += 1;
+    }
+    if a.len() < b.len() {
+        0
+    } else if a.len() == b.len() {
+        1
+    } else {
+        2
+    }
+}
+
 /// The eid of `s[ko..ko+kl]` against that of the span `k` of `bf`, both of the form
-/// `[u32 elen][eid]`, by the bytes after the length word (`mem::bytes_cmp`): 0 if it is
+/// `[u32 elen][eid]`, by the bytes after the length word ([`slice_cmp`]): 0 if it is
 /// before, 1 if equal, 2 if after, 3 if a range is shorter than the length word or not in its
 /// vector.
 pub fn eid_cmp(s: &Vec<u8>, ko: usize, kl: usize, bf: &Vec<u8>, k: Span) -> u8 {
-    if kl < 4 || k.n < 4 || ko > usize::MAX - 4 || k.o > usize::MAX - 4 {
+    if kl < 4
+        || k.n < 4
+        || kl > s.len()
+        || ko > s.len() - kl
+        || k.n > bf.len()
+        || k.o > bf.len() - k.n
+    {
         return 3;
     }
-    bytes_cmp(s, ko + 4, kl - 4, bf, k.o + 4, k.n - 4)
+    slice_cmp(
+        &s.as_slice()[ko + 4..ko + kl],
+        &bf.as_slice()[k.o + 4..k.o + k.n],
+    )
 }
 
 /// `s[ko..ko+kl]` is one of the spans `ks` of `bf`, found by bisection: the eids of `ks` are
-/// strictly increasing by [`eid_cmp`] ([`SEids::OneOf`]).
+/// strictly increasing by [`eid_cmp`], as in every [`SEids::OneOf`] list.
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     ensures r ==> spec_key_in(s@, ko as int, kl as int, bf@, ks@)
 ))]
@@ -814,6 +852,10 @@ fn eid_in_sorted(s: &Vec<u8>, ko: usize, kl: usize, bf: &Vec<u8>, ks: &Vec<Span>
 
 /// The key `s[ko..ko+kl]` is a valid UID of the type of prefix `tyk`: it
 /// starts with `tyk`, and the rest is any eid or one of the listed ones.
+///
+/// Inlined into its callers: called out of line, it adds a call per entity and per ancestor to
+/// the store check (`check_entities_closed`), which then executes up to 25% more instructions.
+#[inline(always)]
 fn key_ok(s: &Vec<u8>, ko: usize, kl: usize, bf: &Vec<u8>, tyk: Span, eids: &SEids) -> bool {
     if !key_starts(s, ko, kl, bf, tyk) {
         return false;
@@ -822,9 +864,6 @@ fn key_ok(s: &Vec<u8>, ko: usize, kl: usize, bf: &Vec<u8>, tyk: Span, eids: &SEi
         SEids::Any => true,
         SEids::OneOf(ks) => {
             ko <= usize::MAX - tyk.n && eid_in_sorted(s, ko + tyk.n, kl - tyk.n, bf, ks)
-        }
-        SEids::Unsorted(ks) => {
-            ko <= usize::MAX - tyk.n && key_in(s, ko + tyk.n, kl - tyk.n, bf, ks)
         }
     }
 }
@@ -1386,4 +1425,146 @@ pub fn check_entities(ks: &KSchema, st: &Vec<u8>, ix: &SortedIndex) -> bool {
     let li: Vec<u8> = Vec::new();
     let wk: Vec<u8> = Vec::new();
     entries_ok(ks, st, &rq, &li, &wk, ix)
+}
+
+// Closed store check.
+
+/// Checks entry `i` of the index `ix`, which has entity data, against its entity type or its
+/// action, with the ancestors of an action entity closed over the schema's action hierarchy.
+/// Returns `true` if [`check_entity`] accepts the entry, with the store segment `st` and three
+/// empty segments, or if the entry is an action entity of the schema whose ancestors in `ix`,
+/// closed over the schema's action hierarchy, are the action's schema ancestors (`action_closed`).
+///
+/// In the Lean spec, this is `checkEntity` on the entity that `closeActions` computes for the
+/// entry. Soundness and completeness are proved on the Aeneas translation by
+/// `KernelProofs.StoreCheck.check_entity_closed_sound` and
+/// `KernelProofs.StoreCheck.check_entity_closed_complete`.
+#[cfg_attr(verus_keep_ghost, verus_spec(requires i < usize::MAX))]
+pub fn check_entity_closed(ks: &KSchema, st: &Vec<u8>, ix: &SortedIndex, i: usize) -> bool {
+    let rq: Vec<u8> = Vec::new();
+    let li: Vec<u8> = Vec::new();
+    let wk: Vec<u8> = Vec::new();
+    check_entity(ks, st, &rq, &li, &wk, ix, i) || action_closed(ks, st, &rq, &li, &wk, ix, i)
+}
+
+/// Checks that entry `i` of the index `ix` is an action entity of the schema with closed
+/// ancestors: its key has no entity type of the schema, its attribute and tag records have no
+/// fields, its key is the key of the action at some position `x` of `ks.acts`, each of its
+/// ancestors in `ix` is one of the ancestors of that action in the schema (`ancestors_in`), and
+/// each schema ancestor of that action is one of its ancestors in `ix` or a schema ancestor of
+/// one of them (`ancestors_cover_closed`).
+#[cfg_attr(verus_keep_ghost, verus_spec(requires i < usize::MAX))]
+fn action_closed(
+    ks: &KSchema,
+    st: &Vec<u8>,
+    rq: &Vec<u8>,
+    li: &Vec<u8>,
+    wk: &Vec<u8>,
+    ix: &SortedIndex,
+    i: usize,
+) -> bool {
+    let bf = &ks.bytes;
+    let (ko, kl) = ix.key(i);
+    let at = rd_at(&ix.attrs, i);
+    let tg = rd_at(&ix.tags, i);
+    let ety = match find_entry(&ks.ets, bf, &ix.keys, ko, kl) {
+        Some(_) => true,
+        None => false,
+    };
+    if ety
+        || count(seg(st, rq, li, wk, at), off(at)) != 0
+        || count(seg(st, rq, li, wk, tg), off(tg)) != 0
+    {
+        return false;
+    }
+    let lo = rd_at(&ix.anc_start, i) as usize;
+    let hi = rd_at(&ix.anc_start, i + 1) as usize;
+    match find_action_sorted(ks, &ix.keys, ko, kl) {
+        Some(x) => {
+            let ancs = &ks.acts[x].ancestors;
+            ancestors_in(ix, lo, hi, bf, ancs) && ancestors_cover_closed(ks, ix, lo, hi, ancs)
+        }
+        None => false,
+    }
+}
+
+/// Checks that each of the spans `ancs` of the schema bytes is the key of one of the ancestors
+/// `ancs[lo..hi]` of the index `ix` (`has_ancestor`), or one of the schema ancestors of the
+/// action whose key is one of them (`parent_has`).
+fn ancestors_cover_closed(
+    ks: &KSchema,
+    ix: &SortedIndex,
+    lo: usize,
+    hi: usize,
+    ancs: &Vec<Span>,
+) -> bool {
+    let mut x: usize = 0;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant x <= ancs.len(),
+        decreases ancs.len() - x
+    ))]
+    while x < ancs.len() {
+        if !has_ancestor(ix, lo, hi, &ks.bytes, ancs[x]) && !parent_has(ks, ix, lo, hi, ancs[x]) {
+            return false;
+        }
+        x += 1;
+    }
+    true
+}
+
+/// Returns `true` if the key of one of the ancestors `ancs[lo..hi]` of the index `ix` is the
+/// key of an action of `ks` (`find_action_sorted`) of which the span `k` of the schema bytes is
+/// a schema ancestor.
+fn parent_has(ks: &KSchema, ix: &SortedIndex, lo: usize, hi: usize, k: Span) -> bool {
+    let mut j: usize = lo;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant lo <= j,
+        decreases hi - j
+    ))]
+    while j < hi {
+        let (ko, kl) = ix.key(rd_at(&ix.ancs, j) as usize);
+        if action_has(ks, &ix.keys, ko, kl, k) {
+            return true;
+        }
+        j += 1;
+    }
+    false
+}
+
+/// Returns `true` if `s[ko..ko+kl]` is the key of an action of `ks` (`find_action_sorted`) of
+/// which the span `k` of the schema bytes is a schema ancestor.
+fn action_has(ks: &KSchema, s: &Vec<u8>, ko: usize, kl: usize, k: Span) -> bool {
+    match find_action_sorted(ks, s, ko, kl) {
+        Some(y) => key_in(&ks.bytes, k.o, k.n, &ks.bytes, &ks.acts[y].ancestors),
+        None => false,
+    }
+}
+
+/// Checks that every entry of the index `ix` with entity data passes [`check_entity_closed`].
+fn entries_closed_ok(ks: &KSchema, st: &Vec<u8>, ix: &SortedIndex) -> bool {
+    let n = ix.has_data.len();
+    let mut i: usize = 0;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant i <= n, n == ix.has_data.len(),
+        decreases n - i
+    ))]
+    while i < n {
+        if flag_at(&ix.has_data, i) && !check_entity_closed(ks, st, ix, i) {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+/// Checks the indexed store (`ix`, with the store segment `st`) against the schema as
+/// [`check_entities`] does, with [`check_entity_closed`] for each entry with entity data: the
+/// ancestors of an action entity of the store need only be the schema ancestors of that action
+/// once they are closed over the schema's action hierarchy.
+///
+/// In the Lean spec, this is `checkEntities cs (addActions cs es)`, where `es` is the store and
+/// `cs` the compiled schema. The equivalence is proved on the Aeneas translation by
+/// `KernelProofs.StoreCheck.check_entities_closed_iff`.
+pub fn check_entities_closed(ks: &KSchema, st: &Vec<u8>, ix: &SortedIndex) -> bool {
+    entries_closed_ok(ks, st, ix)
 }

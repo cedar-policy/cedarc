@@ -12,8 +12,10 @@ the added entities with their closed ancestors. The theorems of §7.4 and §7.5 
 
 - A1 and A2 ([Definition 9](DESIGN.md#def-conform), [Definition 10](DESIGN.md#def-canonical)) for the
   combined entities `es`, or on the checked path ([Definition 12](DESIGN.md#def-checked)) the kernel's
-  `check_request`, `check_entities` and `check_overlay` returning `true`, together with
-  `d.ancestors.WellFormed` for every entity of `es`.
+  `check_request` and `check_overlay` returning `true` and `check_store` returning `Ok` on the base,
+  together with `d.ancestors.WellFormed` for every entity of `es`. On the checked path the response is
+  Cedar's on `addActions cs es`, the combined entities with the ancestors of their action entities
+  closed over the schema's action hierarchy and with the schema's actions they lack.
 - A3 ([Definition 11](DESIGN.md#def-closed)) for the base only: `htr_b : es_b.Transitive`. That `es` is
   closed is proved (`overlay_transitive`, §7.3), as is the closure of the ancestors of the added entities
   (`prepare_overlay_spec`, §7.3).
@@ -80,9 +82,9 @@ attributes of a base entity; adding entities to a `MultiSession` and to `evaluat
 
 Facts about the code that the design relies on:
 
-- The kernel's `actions::add_parent_actions` (`cedarx/kernel/src/actions.rs`), which adds the
-  schema actions a checked store names as parents, copies the index into a `KEntities` and calls
-  `build_index` again. Rebuilding the store per request is what the overlay avoids: on the store
+- `UncheckedStore` keeps the index and the packed bytes, not the `KEntities` that `build_index`
+  reads, so a store of the base and the added entities is built again from the start. Rebuilding
+  the store per request is what the overlay avoids: on the store
   of §11.1, `Store::new(base ++ added)` takes 57 to 104 µs per request and allocates 1256 to 1537
   times; `cedarx/examples/overlay_rebuild.rs` times `UncheckedStore::new` alone on k = 1, 2 and 100
   entities. `build_index` allocates hash tables and sort buffers on every call, which §3.3 argues from
@@ -678,9 +680,11 @@ real request buffer (the base `check_entities` passes empty `rq`, `li`, `wk`). I
 (`ancestors_ok`, `ancestors_are`) read `ix.anc_start`, `ix.ancs`, `ix.key`, which the overlay layout
 provides (§3.3), and they test membership, so repeated keys in an ancestor run do not change the answer.
 
-What carries over from the base's check. The base `Store` was checked by `check_entities` with the
+What carries over from the base's check. The base `Store` was checked by `check_store` with the
 same compiled schema (`Store.compiled_schema` equals the `PolicySet`'s, tested at each call by
-`PolicySet::check`) and is immutable, so `checkEntities cs es_b = true` stays true. The overlay check
+`PolicySet::check`) and is immutable, so `checkEntities cs (addActions cs es_b) = true` stays true,
+and the index of the base holds `dropActions cs es_b`, the entities of `es_b` that are not actions of
+the schema. The overlay check
 adds `checkEntity` for each added entity and nothing else, so no base entry is visited and the cost is
 `O(k)` in the number of entries visited. Each `check_entity` is linear in the size of the entity's
 record and ancestor list.
@@ -689,17 +693,17 @@ Alternatives for the incremental check, with costs. "Per request" counts entries
 
 | Alternative | Proof | Per request | Main crate | Verdict |
 |---|---|---|---|---|
-| (a) Rebuild the combined index and run `check_entities` on it | none new: `check_entities_sound` and `build_index_sem` apply as they are | the whole-store rebuild (57 µs per request on the store of §11.1) plus `entries_ok` over every entry of about 100; the base `KEntities` is not kept by `UncheckedStore`, so it is also rebuilt from the index, as `add_parent_actions` does | none | Rejected: it is the cost the overlay exists to avoid |
+| (a) Rebuild the combined index and run `check_entities` on it | none new: `check_entities_sound` and `build_index_sem` apply as they are | the whole-store rebuild (57 µs per request on the store of §11.1) plus `entries_ok` over every entry of about 100; the base `KEntities` is not kept by `UncheckedStore`, so it is also rebuilt from the index | none | Rejected: it is the cost the overlay exists to avoid |
 | (b) `check_entity` on each added entity of the overlay (`check_overlay`) | per-entity lemmas stated for `IxOK0` and any segment (`check_entity_sound_at`), plus `check_overlay_sound` and `checkEntities_union` | `k` entries visited, no allocation, each linear in the entity's record and ancestor list | none beyond the call | **Chosen** |
 | (c) Run the whole-store function over a one-off `SortedIndex` built from the added entities alone (`build_index`) | none new for the check itself, but the closed ancestor lists of the added entities would have to be the parent lists, and the index would lack the base ancestors it names | `build_index` per request with its allocations, plus the `check_entities` calls | extra code to build the index | Rejected: more time than (b), the same segment generalization is needed (the records are in the request segment, and `check_entities` passes an empty `rq`), and the result is not the check of the combined store |
 
 What is not re-run, and why that is sound. `check_overlay` does not check that every schema action is an
-entity of the store; the kernel's `check_entities` does not either, and a checked run reads the actions that the
-store lacks from the compiled schema (`WithActions`). The Lean `checkEntities` that the proofs use requires it
-(`acts.all (es.contains ·.uid)`) of the store with every action added, `insertActions cs es`, which
-`withActions_storeR` relates to the run on `WithActions` over the overlay. On that store every schema action
-is an entity, and `es` has
-every key `es_b` has, so the condition follows from the base's result. Nothing the added
+entity of the store. The checked base holds no action entity (`check_store` drops them), and a checked run
+reads every action of the schema from the compiled schema (`WithActions`). The Lean `checkEntities` that the
+proofs use requires every action (`acts.all (es.contains ·.uid)`) of the store with every action added,
+`insertActions cs es'`, where `es'` is the added entities and `dropActions cs es_b`; `withActions_storeR`
+relates this store to the run on `WithActions` over the overlay. On that store every schema action is an
+entity, so the condition holds. Nothing the added
 entities do can make it false: rule 5 forbids an added entity with a base key, and the added entities only
 add keys. `checkEntities_union` proves it.
 
@@ -1282,12 +1286,19 @@ stated for `MainCrateStore` bases only, and the protobuf case is the same coroll
 
 ### 7.5 Headline theorems, checked path
 
-`check_request` runs on `rq0`, the request without the tail. `check_entities` runs on the base once.
-`check_overlay` runs on `rq`, with empty `li`, `wk`, because the added records are in `rq`. In place of
-`hmem` and `hwf`, the theorems take the three checks (`hcr`, `hce`, `hco`) and the compiled schema `ks`
-decoded from the bytes of `compileSchemaArtifact sid sch` (`hsc`, `hsdec`). They still take `hin`,
-`htr_b`, and `hanc_wf`: every ancestor set of the combined entities `es` is well formed
-(`d.ancestors.WellFormed`), which is not the closure A3.
+`check_request` runs on `rq0`, the request without the tail. `check_store` runs on the base once, when the
+base `Store` is loaded; it returns the buffer `bf'` and the index `ix`, which holds the entities of the base
+that are not actions of the schema. `check_overlay` runs on `bf'` and `rq`, with empty `li`, `wk`, because
+the added records are in `rq`. We define `OverlayRunChecked req es_b es_a es ks bf bf' rq0 rq vars ix empty
+ov` as `OverlayRun` on the checked base: the base `es_b` is packed into `bf` and indexed into `ix0`,
+`check_store ks bf ix0` returns `empty`, `bf'` and `ix`, and `prepare_overlay` runs on `ix`. In place of
+`hmem` and `hwf`, the theorems take the two checks of the request and the overlay (`hcr`, `hco`), the
+check of the base inside `hrun`, the compiled schema `cs` of `sch` (`hcs`), and the tables `ks` decoded
+from the bytes of `compileSchemaArtifact sid sch` (`hsc`, `hsdec`). `hnb` and `hlen` bound the first id
+that `WithActions` gives to an action of the table. They still take `hin`, `htr_b`, and `hanc_wf`: every
+ancestor set of the combined entities `es` is well formed (`d.ancestors.WellFormed`), which is not the
+closure A3. The run is on `WithActions` over the overlaid store, and the conclusion is on
+`addActions cs es`.
 
 ```lean
 theorem end_to_end_overlay_checked (hplat : System.Platform.numBits = 64)
@@ -1299,30 +1310,33 @@ theorem end_to_end_overlay_checked (hplat : System.Platform.numBits = 64)
     {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {cs : CompiledSchema} (hcs : compileSchema sch = .ok cs)
     {req : Request} {es_b es_a es : Entities}
     (hin : Cedarc.Compiler.InputsCanonical req es)
     (hanc_wf : ∀ u d, es.find? u = some d → d.ancestors.WellFormed) (htr_b : es_b.Transitive)
-    {bf rq0 rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
-    {ix : index.SortedIndex} {ov : overlay.Overlay}
-    (hrun : OverlayRun req es_b es_a es bf rq0 rq vars ix ov)
+    {bf bf' rq0 rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
+    {ix : index.SortedIndex} {empty : Std.U32} {ov : overlay.Overlay}
+    (hrun : OverlayRunChecked req es_b es_a es ks bf bf' rq0 rq vars ix empty ov)
     (e1 e2 e3 : alloc.vec.Vec Std.U8)
     (hcr : schema.check_request ks e1 rq0 e2 e3 vars = Result.ok true)
-    (hce : schema.check_entities ks bf ix = Result.ok true)
-    (hco : overlay.check_overlay ks bf rq ov = Result.ok true) :
+    (hco : overlay.check_overlay ks bf' rq ov = Result.ok true)
+    {nbase : Std.U32} (hnb : ov.nbase.val + ov.k.val ≤ nbase.val)
+    (hlen : nbase.val + ks.acts.val.length < 2^32) :
     kps.kind = artifact.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
       (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)),
-      authz.is_authorized (OvI Index.EI) fp kps.links lx kps.effects bf rq vars ⟨ix, ov⟩ wk stack
-        refs fields res tres permits forbids erroring ⦃ r => Authz.AuthzPost ps_ req es r ∧
+      authz.is_authorized (WithActions.WAI (OvI Index.EI)) fp kps.links lx kps.effects bf' rq vars
+        ⟨⟨ix, ov⟩, ks, nbase, empty⟩ wk stack
+        refs fields res tres permits forbids erroring ⦃ r => Authz.AuthzPost ps_ req (Cedarc.Schema.addActions cs es) r ∧
           ∀ allow, r.1 = .Ok allow →
             r.2.2.2.2.2.2.2.1.val.map (fun k => ps_[k.val]!.id) =
-              ps_.filterMap (satisfiedWithEffect .permit · req es) ∧
+              ps_.filterMap (satisfiedWithEffect .permit · req (Cedarc.Schema.addActions cs es)) ∧
             r.2.2.2.2.2.2.2.2.1.val.map (fun k => ps_[k.val]!.id) =
-              ps_.filterMap (satisfiedWithEffect .forbid · req es) ∧
+              ps_.filterMap (satisfiedWithEffect .forbid · req (Cedarc.Schema.addActions cs es)) ∧
             r.2.2.2.2.2.2.2.2.2.val.map (fun x => ps_[x.1.val]!.id) =
-              ps_.filterMap (errored · req es) ⦄)
+              ps_.filterMap (errored · req (Cedarc.Schema.addActions cs es)) ⦄)
 
 theorem end_to_end_overlay_checked_decision (hplat : System.Platform.numBits = 64)
     {sch : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
@@ -1333,33 +1347,41 @@ theorem end_to_end_overlay_checked_decision (hplat : System.Platform.numBits = 6
     {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {cs : CompiledSchema} (hcs : compileSchema sch = .ok cs)
     {req : Request} {es_b es_a es : Entities}
     (hin : Cedarc.Compiler.InputsCanonical req es)
     (hanc_wf : ∀ u d, es.find? u = some d → d.ancestors.WellFormed) (htr_b : es_b.Transitive)
-    {bf rq0 rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
-    {ix : index.SortedIndex} {ov : overlay.Overlay}
-    (hrun : OverlayRun req es_b es_a es bf rq0 rq vars ix ov)
+    {bf bf' rq0 rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
+    {ix : index.SortedIndex} {empty : Std.U32} {ov : overlay.Overlay}
+    (hrun : OverlayRunChecked req es_b es_a es ks bf bf' rq0 rq vars ix empty ov)
     (e1 e2 e3 : alloc.vec.Vec Std.U8)
     (hcr : schema.check_request ks e1 rq0 e2 e3 vars = Result.ok true)
-    (hce : schema.check_entities ks bf ix = Result.ok true)
-    (hco : overlay.check_overlay ks bf rq ov = Result.ok true) :
+    (hco : overlay.check_overlay ks bf' rq ov = Result.ok true)
+    {nbase : Std.U32} (hnb : ov.nbase.val + ov.k.val ≤ nbase.val)
+    (hlen : nbase.val + ks.acts.val.length < 2^32) :
     kps.kind = artifact.KIND_DECISION ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
         (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
         (res tres : alloc.vec.Vec Std.U8),
-      authz.decide (OvI Index.EI) fp kps.links lx bf rq vars ⟨ix, ov⟩ wk stack refs fields res tres ⦃ r =>
+      authz.decide (WithActions.WAI (OvI Index.EI)) fp kps.links lx bf' rq vars
+        ⟨⟨ix, ov⟩, ks, nbase, empty⟩ wk stack refs fields res tres ⦃ r =>
         (∀ f, r.1 = .Err f → f = .OutOfMemory) ∧
         (∀ allow, r.1 = .Ok allow →
-          (allow = true ↔ (isAuthorized req es ps_).decision = .allow)) ⦄)
+          (allow = true ↔ (isAuthorized req (Cedarc.Schema.addActions cs es) ps_).decision = .allow)) ⦄)
 ```
 
-Proof of the checked pair: `check_request_sound` on `rq0`. `canonical_split` and `transitive_left` (after
-`overlay_transitive` gives `es.Transitive`) for the base, then `check_entities_sound` on `hce`, as in
-`end_to_end_checked`, gives `checkEntities cs es_b = true`. `check_overlay_sound` (§6) on `hco` gives
-`checkEntity` for each added entity. `checkEntities_union` gives `checkEntities cs es = true`. `Cedarc.Schema.Thm.checked_instance` gives `env` and `hwf` for `es`.
-Then `end_to_end_overlay` (or the decision form). The bridge to the store with every action added that
-`end_to_end_checked` carries is inherited unchanged (§8).
+Proof of the checked pair: `check_request_sound` on `rq0` gives `checkRequest`. `overlay_checked_facts`
+then gives entities `es'`, the added entities and `dropActions cs es_b`, such that `Overlaid` over `ix` is
+a store of `es'`, `checkEntities cs (insertActions cs es') = true`, and `insertActions cs es'` is
+`addActions cs es`. Its proof takes the closed check of each base entity that no added entity shadows
+from `check_store` (`check_store_run`, `check_entity_closed_sound_of_canonical`), the entities of `ix`
+from `drop_actions_sem`, and `checkEntity` of each added entity from `check_overlay_sound` (§6) on `hco`.
+On a run that `check_overlay` accepts, the closure of the ancestors of an added entity over `ix` equals
+its closure over `es_b`, so `overlaid_storeR` applies to `es'`, and `checkEntities_insertActions` gives
+the check of `insertActions cs es'`. `withActions_storeR` relates `WithActions` over the overlaid store
+to `insertActions cs es'`, and `Cedarc.Schema.Thm.checked_instance` gives `env` and `hwf`. Then
+`WithActions.end_to_end_on` gives the conclusion on `insertActions cs es'`, which is `addActions cs es`.
 
 ### 7.6 Agreement with a rebuilt store
 
@@ -1552,7 +1574,7 @@ Lean, `cedarx/verif/KernelProofs/`:
 | `OverlaySpec.lean` | `prepare_overlay_facts`, `prepare_overlay_spec` |
 | `OverlayEnd.lean` | `transitive_left`, `canonical_split`, `overlay_transitive`, `reqR_extend`, `overlaid_storeR` |
 | `OverlayEndToEnd.lean` | `end_to_end_overlay`, `end_to_end_overlay_decision` |
-| `OverlayChecked.lean` | `check_overlay_sound`, `checkEntities_union`, `overlay_checked_instance`, `end_to_end_overlay_checked`, `end_to_end_overlay_checked_decision` |
+| `OverlayChecked.lean` | `check_overlay_sound`, `checkEntities_union`, `OverlayRunChecked`, `overlay_checked_facts`, `end_to_end_overlay_checked`, `end_to_end_overlay_checked_decision` |
 | `OverlayAgree.lean` | `overlay_agrees_with_rebuild`, `_decision`, and `end_to_end_overlay_proto`, `_proto_decision`, `_checked_proto`, `_checked_decision_proto` |
 
 In existing files: `LinksEnd.progRunG` (`progRun` over any `Entities` instance; `progRun` is its

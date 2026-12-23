@@ -27,10 +27,11 @@
   `cs` is the compiled schema (`compileSchema`, the second artifact of `cedarc`),
   `cps` the compiled policy set. `addActions` closes the ancestors of the action
   entities `es` has (`closeActions`), then adds the schema's action entities that
-  `es` lacks (`insertActions`): the entities the checked runtime sees, whose store
-  holds the given entities and answers the other schema actions from the action
-  table. `checkStore` runs `checkEntities` on `addActions cs es` and builds the
-  store of `closeActions cs es` with the action table; the other two run `checkRequest`, then `isAuthorizedP` or `decideP`.
+  `es` lacks (`insertActions`). The entities of a checked run are `addActions cs es`.
+  `checkStore` runs `checkEntities` on `addActions cs es` and builds a store that holds
+  `closeActions cs es` and the action table; a lookup of a schema action that the store
+  does not hold reads the action table. The other two run `checkRequest`, then
+  `isAuthorizedP` or `decideP`.
   Their theorems are `checked_store_authorization_correct` and
   `checked_store_decision_correct` (`Thm/CheckedAuthorization.lean`).
 -/
@@ -74,8 +75,8 @@ public def actionTable (cs : CompiledSchema) : Array Cedarx.Packed.EntityEntry :
   (cs.acts.map fun a => Store.actEntry a.uid (Cedar.Data.Set.make a.ancestors)).toArray
 
 /-- Check `addActions cs es` against the schema, then build the store of `closeActions cs es`
-    with the schema's action table (`actionTable`): the store answers the actions `es` lacks
-    from the table. -/
+    with the schema's action table (`actionTable`). A lookup of an action that
+    `closeActions cs es` does not contain reads the table. -/
 public def checkStore (cs : CompiledSchema) (es : Entities) : Except CheckError Store :=
   if checkEntities cs (addActions cs es) then
     match Store.ofEntities (closeActions cs es) with

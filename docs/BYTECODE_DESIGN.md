@@ -886,7 +886,7 @@ slots; `authz::decide` runs a decision program.
   of an artifact are changed by `cedarc relink`, which writes a new artifact
   that `reload` loads. cedarz rejects an artifact with the links section
   (`ArtifactLoadError::Templates`).
-- `Store::new(entities)`, `Store::from_json` and `Store::from_protobuf` (§6.4).
+- `Store::new(&schema, entities)`, `Store::from_json` and `Store::from_protobuf` (§6.4).
 - `PackedRequest::new(&request)`, and `repack`, which reuses the buffers.
 - `Vm`, the scratch state of one thread; `Session`, a `Vm` and a request buffer
   bound to a shared `PolicySet` and `Store`, for a service worker.
@@ -900,9 +900,12 @@ slots; `authz::decide` runs a decision program.
   none. `reload(artifact)` and `reload_with(artifact)` load another artifact
   in place of the set, for the same compiled schema, with the same checks; the
   set is unchanged on error, and the stores checked before stay checked. The
-  store loaders `Store::from_json(&schema, ..)`, `from_protobuf` and `new` add
-  the schema's action entities that the store lacks, then check the store, and
-  fail with a `SchemaError`; the request check fails with `AuthzError::Invalid`.
+  store loaders `Store::from_json(&schema, ..)`, `from_protobuf` and `new` take the
+  same `&Arc<CompiledSchema>`, keep an `Arc::clone` of it, check the store against
+  the schema with `check_store`, and fail with a `SchemaError`.
+  The checked store holds no action entity of the schema: `check_store` drops
+  them, and the VM reads every action of the schema, with its ancestors, from the
+  action table of the compiled schema; the request check fails with `AuthzError::Invalid`.
   `Session` is the session of a `PolicySet` and a `Store`: it checks each
   request. A `UncheckedSession` (`internals`) does not.
 - `MultiPolicySet` (`src/multi.rs`, [`MULTI_POLICY_SET.md`](MULTI_POLICY_SET.md)
@@ -988,9 +991,11 @@ added entities. `StoreBuilder` and `build_index` are not run on the base again.
 
 The kernel's `schema::decode_schema` reads the compiled schema `cedarc
 --schema` writes ([`COMPILER_DESIGN.md`](COMPILER_DESIGN.md) §10), and
-`schema::check_request` and `schema::check_entities` check the packed request
-and the indexed store against it, by the tags of the values;
-`PolicySet` runs them before it authorizes. The decoded tables keep the
+`schema::check_request` checks the packed request against it, and
+`actions::check_store` checks the indexed store (with `schema::check_entities_closed`)
+and drops the action entities of the store, by the tags of the values;
+the store loaders run `check_store`, and `PolicySet` runs `check_request` before it
+authorizes. The decoded tables keep the
 input bytes, and a string of them is a span of those bytes, so that an entity
 type is the prefix of the keys of its UIDs and an action is its key; equal
 types share one node. `check_request` finds the action by bisection on an order
@@ -1033,7 +1038,8 @@ in place of conformance. The checks are proved sound from the bytes, and, on
 canonical inputs, to accept exactly what Cedar's `validateRequest` and
 `entitiesMatchEnvironment` accept (`check_request_iff`, `check_entities_iff`,
 §7.4). The decoder is proved to return `Ok` on the bytes of
-`compileSchemaArtifact` (`decode_schema_complete`); the completeness of
+`compileSchemaArtifact` for a schema with a request environment (`decode_schema_complete`);
+it rejects a compiled schema with an eid list that is not strictly increasing; the completeness of
 `decode_policy_set` on the bytes of `compileArtifact` is proved
 (`decode_policy_set_complete`, §7.6). The unchecked path leaves conformance a
 precondition.
@@ -1706,9 +1712,10 @@ VM. The decoders and `end_to_end` assume `System.Platform.numBits = 64`.
   memory holds, through `check_value_sound`: a node accepts only instances of
   the type it denotes), `decode_schema_correct` (on `encodeSchema`'s output,
   the decoded tables are those of `compileSchema`), `decode_schema_complete` and
-  `decode_schema_enc_complete` (on the bytes of `compileSchemaArtifact`, and of
-  `encodeSchema` for any schema id, `decode_schema` returns `Ok` with tables
-  related to the compiled schema), and `end_to_end_checked`
+  `decode_schema_enc_complete` (on the bytes of `compileSchemaArtifact` for a
+  schema with a request environment, and of `encodeSchema` for any schema id
+  and a compiled schema whose eid lists are strictly increasing,
+  `decode_schema` returns `Ok` with tables related to the compiled schema), and `end_to_end_checked`
   and `end_to_end_checked_decision`. `SchemaComplete.lean` proves the
   converses: `check_value_complete`, `check_request_complete` and
   `check_entities_complete`, from the decoded tables (`KSR ks cs`). Each returns
@@ -1717,8 +1724,12 @@ VM. The decoders and `end_to_end` assume `System.Platform.numBits = 64`.
   (`ks.order` is `actionOrder cs.acts`, which `check_request` bisects) and
   `KeysUid ix` (the keys of the index entries with data, and of their ancestor
   runs, are keys of UIDs; `build_index_keys` proves it of `build_index`).
-  `check_request_iff` and `check_entities_iff` state the two directions
-  together, on canonical inputs (`Canonical (.record req.context)`, `EsCanonical es`).
+  `check_request_iff` states the two directions together, on canonical inputs
+  (`Canonical (.record req.context)`). `check_entities_iff` (`StoreCheck.lean`) states them,
+  on canonical inputs (`EsCanonical es`), for `check_entities_closed`, the check of the store
+  loaders and of `CompiledSchema::check_entities`: it returns `true` iff
+  `checkEntities cs (addActions cs es)` holds (`check_entities_closed_sound`,
+  `check_entities_closed_complete`).
 
 | file | content |
 |---|---|
@@ -1829,8 +1840,9 @@ hypothesis.
 `end_to_end_proto_checked_decision`) does the same to `end_to_end_checked`
 (`end_to_end_checked_decision`): `load_entities_correct` gives `MainCrateStore`,
 and the theorem is `end_to_end_checked` on it, so the `check_request` and
-`check_entities` hypotheses, the well-formedness of the ancestor sets and
-`es.Transitive` are those of `end_to_end_checked` (§7.4). The `_t` variants of both exist.
+`check_store` hypotheses, the well-formedness of the ancestor sets and
+`es.Transitive` are those of `end_to_end_checked` (§7.4), and the conclusion is
+on `addActions cs es`. The `_t` variants of both exist.
 
 The proof follows the decoder message by message, each loop of
 `kernel/src/proto.rs` against the `CedarProto` parser that reads the same

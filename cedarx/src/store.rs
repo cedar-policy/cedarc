@@ -20,7 +20,7 @@
 
 #![cfg_attr(not(feature = "internals"), allow(dead_code))]
 
-use cedarx_kernel::{AddError, IndexError, KSchema, PValue, SortedIndex};
+use cedarx_kernel::{IndexError, PValue, SortedIndex};
 use cedarx_kernel::{KEntities, build_index};
 
 use crate::arena::{ArenaBuf, PackError, SEG_STORE, le_u32, le_u64, pack_pfields};
@@ -37,7 +37,7 @@ pub struct UncheckedStore {
     /// One entry per UID, sorted by key bytes (`arena::uid_key`): every
     /// entity of the store, and every UID that only occurs as a parent. The id
     /// of a UID is its position.
-    index: SortedIndex,
+    pub(crate) index: SortedIndex,
 }
 
 /// The entities of a store being built: their attributes and tags packed in
@@ -191,31 +191,6 @@ impl UncheckedStore {
             b.end_entity(&attrs, &tags)?;
         }
         b.finish()
-    }
-
-    /// Adds to the store the schema actions of `ks` that it names as parents and lacks, and packs
-    /// a record with no fields at the end of its arena, the attribute and tag record of every
-    /// schema action (`cedarx_kernel::add_parent_actions`). Returns the store and the address of
-    /// that record.
-    pub(crate) fn add_parent_actions(
-        mut self,
-        ks: &KSchema,
-    ) -> Result<(UncheckedStore, u32), PackError> {
-        let (index, empty) =
-            cedarx_kernel::add_parent_actions(ks, &mut self.arena.data, self.index).map_err(
-                |err| match err {
-                    AddError::Pack(e) => PackError::from(e),
-                    AddError::Index(IndexError::DuplicateEntity(k)) => {
-                        PackError::DuplicateEntity(format!("number {k}"))
-                    }
-                    AddError::Index(IndexError::TooLarge) => PackError::TooLarge,
-                    AddError::Index(IndexError::ShortKey | IndexError::Invalid) => {
-                        PackError::IndexInvariant
-                    }
-                },
-            )?;
-        self.index = index;
-        Ok((self, empty))
     }
 
     /// The ancestors of `uid`: the entries the index lists for it, which are the transitive

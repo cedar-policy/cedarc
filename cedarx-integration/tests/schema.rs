@@ -706,15 +706,18 @@ fn too_deep_value() {
     }
 }
 
-/// `cedarx::PolicySet::check_store` keeps the entities of the store and adds only the schema
-/// actions that they name as parents and lack; the checked runs answer the other actions from the
-/// compiled schema. On a small hierarchy (`edit` in `view` in `read`), a store with none, some or
-/// all of the actions, or with `edit` in `view` only, checks, and gives cedar-policy's answers
-/// on its `Entities` read with the schema. The Lean `checkStore` accepts the `edit` in `view`
-/// store too (`hierTests`, `spec/Tests/SchemaCheck.lean`). An action entity of the store whose
-/// ancestors or attributes are not the schema's is rejected, as before.
+/// Checks that `cedarx::PolicySet::check_store` accepts a store whose action entities have
+/// parents that, closed over the schema's action hierarchy, are the schema's ancestors, and that
+/// the checked store holds no action entity: the checked runs read every action, with its
+/// ancestors, from the compiled schema. On a small hierarchy (`edit` in `view` in `read`), a store
+/// with none, some or all of the actions, or with `edit` in `view` only, checks, and gives
+/// cedar-policy's responses on its `Entities` read with the schema. The Lean `checkStore` accepts
+/// the `edit` in `view` store too (`hierTests`, `spec/Tests/SchemaCheck.lean`). An action entity
+/// of the store whose closed parents are not the schema's ancestors, or that has attributes, is
+/// rejected. On every one of these entity lists, `CompiledSchema::check_entities` returns `Ok`
+/// exactly when `PolicySet::check_store` does.
 #[test]
-fn check_store_adds_actions() {
+fn check_store_closes_and_drops_action_entities() {
     use cedarx::{Decision, PackedRequest, SchemaError, UncheckedStore, Vm, kind};
     let (schema, _) = Schema::from_cedarschema_str(
         "entity User; entity Doc;
@@ -762,6 +765,14 @@ fn check_store_adds_actions() {
         &[r#"Action::"view""#, r#"Action::"read""#],
     );
     let all = [read.clone(), view.clone(), edit.clone()];
+    let same = |es: &Vec<cedarx::Entity>| {
+        assert_eq!(
+            set.compiled_schema().check_entities(es).is_ok(),
+            set.check_store(UncheckedStore::new(es.clone()).unwrap())
+                .is_ok(),
+            "{es:?}"
+        );
+    };
     // none, some, all of the actions
     let mut vm = Vm::new();
     for acts in [
@@ -780,14 +791,15 @@ fn check_store_adds_actions() {
     ] {
         let mut es = users();
         es.extend(acts.iter().cloned());
-        // the store holds the given entities, and the actions they name as parents and lack,
-        // with their schema ancestors
+        // each entity of the store and each action named as a parent has its ancestors in the
+        // closed store `want`; the ancestors of an action are the schema's
         let mut want = es.clone();
         for p in acts.iter().flat_map(|a| a.parents.iter()) {
             if !want.iter().any(|e| &e.uid == p) {
                 want.push(all.iter().find(|a| &a.uid == p).unwrap().clone());
             }
         }
+        same(&es);
         let store = set.check_store(UncheckedStore::new(es).unwrap()).unwrap();
         let held = UncheckedStore::new(want.clone()).unwrap();
         for u in want.iter().map(|e| &e.uid) {
@@ -852,9 +864,10 @@ fn check_store_adds_actions() {
     ] {
         let mut es = users();
         es.extend(bad.iter().cloned());
+        same(&es);
         let s = UncheckedStore::new(es).unwrap();
-        // the entity named is one of `bad`, or an action whose ancestors the closure over `bad`
-        // changed
+        // the entity named is an action entity of the store (one of `bad`) or an action of the
+        // schema
         let names_bad = |r: Result<(), SchemaError>| match r {
             Err(SchemaError::Entity(u)) => {
                 bad.iter().any(|b| b.uid == u) || all.iter().any(|b| b.uid == u)
@@ -870,6 +883,7 @@ fn check_store_adds_actions() {
                 .filter(|a| !bad.iter().any(|b| b.uid == a.uid))
                 .cloned(),
         );
+        same(&es);
         assert!(
             names_bad(
                 set.compiled_schema()
@@ -1257,7 +1271,7 @@ fn store_from_cedar_equals_from_json() {
     )
     .unwrap();
     let cesc = compile_schema_bytes(&schema).unwrap();
-    let compiled = CompiledSchema::from_bytes(&cesc).unwrap();
+    let compiled = CompiledSchema::from_bytes(&cesc).unwrap().into_shared();
     let json = r#"[{"uid":{"type":"User","id":"alice"},"attrs":{"name":"Alice"},"parents":[]},
                    {"uid":{"type":"Doc","id":"d"},"attrs":{},"parents":[]}]"#;
     let entities = Entities::from_json_str(json, Some(&schema)).unwrap();
@@ -1331,12 +1345,13 @@ fn response_ids_and_get() {
 }
 
 /// The eid lists of every fixture's compiled schema, and of two probe schemas, are strictly
-/// increasing by their bytes, a proper prefix first, so `decode_schema` marks them `OneOf` and
-/// the kernel searches them by bisection (`schema::eid_in_sorted`); a list in another order is
-/// `Unsorted` and searched one eid after the other.
+/// increasing by their bytes, a proper prefix first, so `decode_schema` accepts them and the
+/// kernel searches them by bisection (`schema::eid_in_sorted`); a `.cesc` with a list in another
+/// order is rejected by `decode_schema` with `SchemaError::Unsorted` and by
+/// `CompiledSchema::from_bytes`.
 #[test]
 fn one_of_eids_are_sorted() {
-    use cedarx_kernel::schema::{SEids, SNode, decode_schema};
+    use cedarx_kernel::schema::{SEids, SNode, SchemaError, decode_schema};
     // eids with common prefixes, upper case and non-ASCII characters
     const EIDS: &[&str] = &[
         "a",
@@ -1407,7 +1422,6 @@ fn one_of_eids_are_sorted() {
                 lists += 1;
                 eids += e.len();
             }
-            SEids::Unsorted(_) => panic!("{name}: an eid list is not sorted"),
         };
         for n in &ks.nodes {
             if let SNode::Entity(_, e) = n {
@@ -1421,8 +1435,8 @@ fn one_of_eids_are_sorted() {
     println!("{} schemas, {lists} eid lists, {eids} eids", schemas.len());
     assert!(lists > 0);
 
-    // the same enum with its two eids swapped in the bytes: the lists are `Unsorted`, and the
-    // check accepts the same eids
+    // the same enum with its two eids swapped in the bytes: `decode_schema` rejects the first
+    // swapped list, at its flag byte (before its `u32` count)
     let (sw, _) = Schema::from_cedarschema_str(
         r#"entity Color enum ["ab", "zz"]; entity User { c: Color };
            action "a" appliesTo { principal: User, resource: User };"#,
@@ -1430,40 +1444,30 @@ fn one_of_eids_are_sorted() {
     .unwrap();
     let mut cesc = compile_schema_bytes(&sw).unwrap();
     let (from, to) = (b"\x02\0\0\0ab\x02\0\0\0zz", b"\x02\0\0\0zz\x02\0\0\0ab");
-    let mut swapped = 0;
+    let mut first = None;
     let mut i = 0;
     while i + from.len() <= cesc.len() {
         if &cesc[i..i + from.len()] == from {
             cesc[i..i + from.len()].copy_from_slice(to);
-            swapped += 1;
+            first.get_or_insert(i);
             i += from.len();
         } else {
             i += 1;
         }
     }
-    assert!(swapped > 0);
-    let ks = decode_schema(cesc.clone()).unwrap();
-    let unsorted = ks
-        .nodes
-        .iter()
-        .filter(|n| matches!(n, SNode::Entity(_, SEids::Unsorted(_))))
-        .count()
-        + ks.ets
-            .iter()
-            .filter(|e| matches!(e.eids, SEids::Unsorted(_)))
-            .count();
-    assert_eq!(unsorted, swapped);
-    let cs = CompiledSchema::from_bytes(&cesc).unwrap();
-    let user = |c: &str| {
-        cedarx::Entity::new(cedarx::EntityUid::parse_type("User", "u")).attr(
-            "c",
-            cedarx::Value::EntityUid(cedarx::EntityUid::parse_type("Color", c)),
-        )
+    let flag = first.unwrap() - 5;
+    assert_eq!(&cesc[flag..flag + 5], b"\x01\x02\0\0\0");
+    assert!(matches!(
+        decode_schema(cesc.clone()),
+        Err(SchemaError::Unsorted(p)) if p == flag
+    ));
+    let Err(e) = CompiledSchema::from_bytes(&cesc) else {
+        panic!("from_bytes accepted an unsorted eid list")
     };
-    for c in ["ab", "zz"] {
-        assert_eq!(cs.check_entities(&[user(c)]), Ok(()), "{c}");
-    }
-    for bad in ["aa", "a", "zzz"] {
-        assert!(cs.check_entities(&[user(bad)]).is_err(), "{bad}");
-    }
+    assert_eq!(e.offset(), Some(flag), "{e}");
+    assert_eq!(
+        e.message(),
+        "eid list not in strictly increasing order",
+        "{e}"
+    );
 }

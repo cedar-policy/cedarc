@@ -201,12 +201,14 @@ attribute that fails.
 
 `PolicySet::from_bytes` rejects an artifact and a compiled schema compiled from different schemas (their
 schema ids differ), and an artifact with no schema id. The store loaders do not add the schema's action
-entities: the store keeps the given entities and the schema actions they name as parents and lack (with
-the schema's ancestors and no attributes), and a checked run reads any other schema action from the
-compiled schema, as an entity with no attributes or tags and the schema's ancestors. So building a store
-costs time in its own entities, not in the number of actions. The theorems of the checked path are
-stated of this run (`../GUARANTEES.md` [ACTIONS]). An action entity the store has is kept,
-and rejected if its closed ancestors are not the schema's. The loaders accept the stores cedar-policy
+entities, and a checked run reads every schema action from the compiled schema, as an entity with no
+attributes or tags and the schema's ancestors. So building a store costs time in its own entities, not
+in the number of actions. An action entity given in the store is checked and then read from the
+compiled schema: it is rejected if it has attributes or tags, if a parent is not a schema ancestor of
+the action, or if a schema ancestor of the action is neither a parent nor a schema ancestor of a
+parent. The theorems of the checked path are stated of this run, on the given entities with the
+ancestors of each action entity closed over the schema's action hierarchy and the missing schema
+actions added (`../GUARANTEES.md` [ACTIONS]). The loaders accept the stores cedar-policy
 accepts when it reads entities with a schema, and also those whose action parents are correct but
 incomplete (`../docs/DESIGN.md` §4.1). A `Store` records the compiled
 schema that checked it, and a set of another compiled schema rejects it

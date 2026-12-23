@@ -39,7 +39,11 @@ the decoded tables (`KSR ks cs`) and under the hypotheses of the soundness theor
   Lean checker the entities of `es` and the schema's actions `es` lacks. `IndexSem` does not say that the keys of such an entry, and of the entries of its
   ancestor run, are keys of UIDs; the proof takes that as `KeysUid ix`
   (`build_index_keys`: `build_index` returns such an index).
-* `check_request_iff`, `check_entities_iff`: the two directions together.
+* `check_request_iff`: the two directions together.
+
+The exactness of `check_entities_closed`, the entity check of the store loaders and of
+`CompiledSchema::check_entities`, is `check_entities_iff` (stated of `addActions cs es`); it is
+proved at the end of `StoreCheck.lean`, from `StoreCheck.check_entities_closed_iff`.
 -/
 
 open Aeneas Aeneas.Std Aeneas.Std.WP Result
@@ -248,14 +252,6 @@ theorem key_ok_total (s : alloc.vec.Vec Std.U8) (ko kl : Std.Usize) (bf : alloc.
         unfold schema.eid_in_sorted
         exact eid_in_sorted_loop_total 0#usize _ (by simp [alloc.vec.Vec.len])
       · simp
-    | Unsorted ks =>
-      have hle := hb hbt
-      step as ⟨i, hi⟩
-      split
-      · step as ⟨i1, hi1⟩
-        step as ⟨i2, hi2⟩
-        exact key_in_loop_total 0#usize
-      · simp
   · simp
 
 /-- The distance from `x` to `y` going up, wrapping at `len`. -/
@@ -349,7 +345,7 @@ theorem key_ok_true {s : alloc.vec.Vec Std.U8} {ko kl : Std.Usize} {bf : alloc.v
   simp only [Std.bind_ok, hbt, ↓reduceIte]
   cases ke with
   | Any => simp
-  | OneOf ks | Unsorted ks =>
+  | OneOf ks =>
     cases eids with
     | any => exact hE.elim
     | oneOf es =>
@@ -379,11 +375,9 @@ theorem key_ok_true {s : alloc.vec.Vec Std.U8} {ko kl : Std.Usize} {bf : alloc.v
         · rw [hi2, hfj.len]; omega
         · rw [hi1, hi2]; have := hK.1; omega
         · rw [hi1, hi2]; rw [hfj.2]; exact h2.symm
-      first
-        | exact key_in_loop_true (ks := ks) 0#usize j (by simp) hjk hKI
-        | (unfold schema.eid_in_sorted
-           exact eid_in_sorted_loop_true hE hP j hjk hKI 0#usize _ (by simp)
-             (by simp [alloc.vec.Vec.len]; omega) (by simp [alloc.vec.Vec.len]))
+      unfold schema.eid_in_sorted
+      exact eid_in_sorted_loop_true hE hP j hjk hKI 0#usize _ (by simp)
+        (by simp [alloc.vec.Vec.len]; omega) (by simp [alloc.vec.Vec.len])
 
 theorem NodesR.get' {bf : alloc.vec.Vec Std.U8} {ns : alloc.vec.Vec schema.SNode} {ns' : Array Node}
     (h : NodesR bf ns ns') {i : Nat} {y : Node} (hy : ns'[i]? = some y) :
@@ -2278,39 +2272,5 @@ theorem check_request_iff_validate (st rq li wk : alloc.vec.Vec Std.U8)
     (hc : Canonical (.record req.context)) :
     schema.check_request ks st rq li wk vars = Result.ok true ↔ validateRequest s req = .ok () :=
   (check_request_iff st rq li wk hplat hcs hK hO hR hc).trans (checkRequest_iff hcs hc)
-
-/-- **The entity check is exact.** `check_entities` accepts the indexed store if and only if the
-    Lean checker accepts the entities it holds with the schema's actions it lacks
-    (`insertActions`; `check_entities_sound`, `check_entities_complete`), when the schema has
-    an environment. -/
-theorem check_entities_iff (hplat : System.Platform.numBits = 64) {s : Schema}
-    {cs : CompiledSchema} (hcs : compileSchema s = .ok cs) {ks : schema.KSchema} (hK : KSR ks cs)
-    {ix : index.SortedIndex} (hix : IxOK ix) {es : Entities} {ds : List EntityData}
-    {addrs : List (Std.U32 × Std.U32)} (hS : IndexSem ix es ds addrs)
-    {st : alloc.vec.Vec Std.U8} (hE : List.Forall₂ (Pack.EntAt 0 (toBytes st)) addrs ds)
-    (hcan : Cedarc.Compiler.EsCanonical es) (hwf : Map.WellFormed es)
-    (hanc : ∀ u d, es.find? u = some d → d.ancestors.WellFormed) (hkeys : KeysUid ix)
-    (hO : OrderR ks cs) {env : TypeEnv} (henv : env ∈ s.environments) :
-    schema.check_entities ks st ix = Result.ok true ↔
-      Cedarc.Schema.checkEntities cs (Cedarc.Schema.insertActions cs es) = true :=
-  ⟨check_entities_sound hplat hcs hK hix hS hE hcan hwf hanc henv,
-    check_entities_complete hplat hcs hK hO henv hix hS hE hcan hwf hkeys⟩
-
-/-- `check_entities` accepts the indexed store if and only if Cedar's `entitiesMatchEnvironment`
-    holds of the entities with the schema's actions the store lacks (`insertActions`), in any
-    environment of the schema. -/
-theorem check_entities_iff_env (hplat : System.Platform.numBits = 64) {s : Schema}
-    {cs : CompiledSchema} (hcs : compileSchema s = .ok cs) {ks : schema.KSchema} (hK : KSR ks cs)
-    {ix : index.SortedIndex} (hix : IxOK ix) {es : Entities} {ds : List EntityData}
-    {addrs : List (Std.U32 × Std.U32)} (hS : IndexSem ix es ds addrs)
-    {st : alloc.vec.Vec Std.U8} (hE : List.Forall₂ (Pack.EntAt 0 (toBytes st)) addrs ds)
-    (hcan : Cedarc.Compiler.EsCanonical es) (hwf : Map.WellFormed es)
-    (hanc : ∀ u d, es.find? u = some d → d.ancestors.WellFormed) (hkeys : KeysUid ix)
-    (hO : OrderR ks cs) {env : TypeEnv} (henv : env ∈ s.environments) :
-    schema.check_entities ks st ix = Result.ok true ↔
-      entitiesMatchEnvironment env (Cedarc.Schema.insertActions cs es) = .ok () :=
-  (check_entities_iff hplat hcs hK hix hS hE hcan hwf hanc hkeys hO henv).trans
-    (checkEntities_iff hcs henv (entities_canonical (insertActions_esCanonical cs hcan)
-      (insertActions_wf cs hwf)))
 
 end KernelProofs.SchemaComplete

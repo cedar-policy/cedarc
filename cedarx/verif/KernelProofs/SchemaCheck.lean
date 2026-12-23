@@ -30,8 +30,15 @@ request and an indexed store against the tables `decode_schema` reads from the b
 request, and `checkEntities` of the entities the memory holds with the schema's actions they
 lack (`insertActions`), and so (by `Cedarc.Schema.Thm.checked_instance`) the inputs are an
 instance of an environment of the schema. The actions are found by bisection
-(`find_action_sorted_ok`). `end_to_end_checked` is `EndToEnd.end_to_end` with the two checks in place of that
-hypothesis.
+(`find_action_sorted_ok`). `end_to_end_checked` is `EndToEnd.end_to_end` with the two checks in
+place of that hypothesis.
+
+The store loaders and `CompiledSchema::check_entities` run `schema.check_entities_closed` instead
+of `schema.check_entities`. The theorem `StoreCheck.check_entities_closed_sound` states that if
+`check_entities_closed` returns `true`, then `checkEntities` accepts `addActions cs es`: the
+entities `es` of the store, with the ancestors of their action entities closed over the schema's
+action hierarchy and with the schema's actions they lack. `StoreCheck.check_entities_closed_iff`
+states the converse as well.
 
 The proofs are of partial correctness, from `= ok true`: what the checks establish when they
 accept. Verus proves that they do not panic and terminate (`verus/verify.sh`).
@@ -83,26 +90,23 @@ theorem SpR.len {bf : alloc.vec.Vec Std.U8} {k : schema.Span} {l : List UInt8} (
     k.n.val = l.length := by
   rw [← h.2, vbytes_len h.1]
 
-/-- The eids of a decoded list: `decode_schema` gives `OneOf` to a list strictly increasing in
-    Lean's order on `String` (the order of the UTF-8 bytes, `utf8_lt_iff`), `Unsorted` to any
-    other. -/
+/-- The eids of a decoded list: `decode_schema` returns `OneOf` only for a list strictly
+    increasing in Lean's order on `String` (the order of the UTF-8 bytes, `utf8_lt_iff`), and
+    rejects any other list. -/
 def EidsR (bf : alloc.vec.Vec Std.U8) (ety : EntityType) : schema.SEids → Eids → Prop
   | .Any, .any => True
   | .OneOf ks, .oneOf es =>
     List.Forall₂ (fun k e => SpR bf k (eidKey e)) ks.val es ∧ es.Pairwise (· < ·)
-  | .Unsorted ks, .oneOf es =>
-    List.Forall₂ (fun k e => SpR bf k (eidKey e)) ks.val es ∧ ¬ es.Pairwise (· < ·)
   | _, _ => False
 
 /-- The eids of the spans of a decoded list. -/
 theorem EidsR.spans {bf : alloc.vec.Vec Std.U8} {ety : EntityType} {ke : schema.SEids}
     {es : List String} (h : EidsR bf ety ke (.oneOf es)) :
-    ∃ ks, (ke = .OneOf ks ∨ ke = .Unsorted ks) ∧
+    ∃ ks, ke = .OneOf ks ∧
       List.Forall₂ (fun k e => SpR bf k (eidKey e)) ks.val es := by
   cases ke with
   | Any => exact h.elim
-  | OneOf ks => exact ⟨ks, .inl rfl, h.1⟩
-  | Unsorted ks => exact ⟨ks, .inr rfl, h.1⟩
+  | OneOf ks => exact ⟨ks, rfl, h.1⟩
 
 def FieldR (bf : alloc.vec.Vec Std.U8) (f : schema.SField) (g : Attr × Bool × Nat) : Prop :=
   SpR bf f.key (utf8 g.1) ∧ f.req = g.2.1 ∧ f.node.val = g.2.2
@@ -328,7 +332,7 @@ theorem key_ok_sound {s : alloc.vec.Vec Std.U8} {ko kl : Std.Usize} {bf : alloc.
       cases eids with
       | any => rfl
       | oneOf _ => exact hE.elim
-    | OneOf ks | Unsorted ks =>
+    | OneOf ks =>
       cases eids with
       | any => exact hE.elim
       | oneOf es =>
@@ -343,9 +347,7 @@ theorem key_ok_sound {s : alloc.vec.Vec Std.U8} {ko kl : Std.Usize} {bf : alloc.
           obtain ⟨j, hj, -, -, h3'⟩ : ∃ j, ∃ (hj : j < ks.length),
               i2.val = (ks.val[j]'(by scalar_tac)).n.val ∧ i1.val + i2.val ≤ s.length ∧
               vbytes s i1.val i2.val = sb bf (ks.val[j]'(by scalar_tac)) := by
-            first
-              | (unfold schema.eid_in_sorted at h; exact eid_in_sorted_loop_ok _ _ h)
-              | (obtain ⟨j, -, hj, h4⟩ := key_in_loop_ok 0#usize h; exact ⟨j, hj, h4⟩)
+            unfold schema.eid_in_sorted at h; exact eid_in_sorted_loop_ok _ _ h
           have hl := hE.length_eq
           have hf := (List.forall₂_iff_get.mp hE).2 j (by scalar_tac) (by scalar_tac)
           simp only [List.get_eq_getElem] at hf
@@ -359,6 +361,69 @@ theorem key_ok_sound {s : alloc.vec.Vec Std.U8} {ko kl : Std.Usize} {bf : alloc.
         · simp at h
   · simp at h
 
+/-- **The loop of `slice_cmp`.** For slices `a` and `b`, `n` the smaller of their lengths and
+    `i ≤ n`, the loop from `i` returns the comparison (`cmpBytes`) of the bytes of `a` from `i` with
+    the bytes of `b` from `i`. -/
+theorem slice_cmp_loop_spec (a b : Slice Std.U8) (n i : Std.Usize)
+    (hn : n.val = min a.val.length b.val.length) (hi : i.val ≤ n.val) :
+    schema.slice_cmp_loop a b n i ⦃ r =>
+      r.val = cmpBytes ((a.val.drop i.val).map toU8) ((b.val.drop i.val).map toU8) ⦄ := by
+  unfold schema.slice_cmp_loop
+  dsimp only
+  split
+  · have hia : i.val < a.val.length := by scalar_tac
+    have hib : i.val < b.val.length := by scalar_tac
+    step as ⟨x, hx⟩
+    step as ⟨y, hy⟩
+    rw [List.drop_eq_getElem_cons hia, List.drop_eq_getElem_cons hib, List.map_cons,
+      List.map_cons, ← hx, ← hy, cmpBytes_cons]
+    simp only [toU8_lt_iff]
+    split
+    · simp [*]
+    split
+    · rename_i hxy hyx
+      simp only [WP.spec_ok]; rfl
+    · step as ⟨i3, hi3⟩
+      apply WP.spec_mono (slice_cmp_loop_spec a b n i3 hn (by scalar_tac))
+      intro r hr
+      rw [hr, hi3]
+  · rename_i hge
+    have hin : n.val ≤ i.val := by scalar_tac
+    split
+    · rename_i hlt
+      have e1 : a.val.drop i.val = [] := List.drop_eq_nil_of_le (by scalar_tac)
+      have hib : i.val < b.val.length := by scalar_tac
+      rw [e1, List.drop_eq_getElem_cons hib]
+      simp [cmpBytes]
+      omega
+    split
+    · rename_i _ heq
+      have e1 : a.val.drop i.val = [] := List.drop_eq_nil_of_le (by scalar_tac)
+      have e2 : b.val.drop i.val = [] := List.drop_eq_nil_of_le (by scalar_tac)
+      rw [e1, e2]
+      simp [cmpBytes]
+    · rename_i hlt hne
+      have e2 : b.val.drop i.val = [] := List.drop_eq_nil_of_le (by scalar_tac)
+      have hia : i.val < a.val.length := by scalar_tac
+      rw [e2, List.drop_eq_getElem_cons hia]
+      simp [cmpBytes]
+      omega
+termination_by n.val - i.val
+decreasing_by scalar_decr_tac
+
+/-- **The comparison of slices.** For all slices `a` and `b`, `slice_cmp a b` returns the
+    comparison (`cmpBytes`) of the bytes of `a` with the bytes of `b`: 0 if `a` is before `b` in
+    lexicographic order, 1 if they are equal, 2 if `a` is after `b`. -/
+theorem slice_cmp_spec (a b : Slice Std.U8) :
+    schema.slice_cmp a b ⦃ r => r.val = cmpBytes (a.val.map toU8) (b.val.map toU8) ⦄ := by
+  unfold schema.slice_cmp
+  dsimp only
+  split <;> simp only [Aeneas.Std.bind_ok]
+  · apply WP.spec_mono (slice_cmp_loop_spec a b _ 0#usize (by scalar_tac) (by simp))
+    intro r hr; simpa using hr
+  · apply WP.spec_mono (slice_cmp_loop_spec a b _ 0#usize (by scalar_tac) (by simp))
+    intro r hr; simpa using hr
+
 /-- `eid_cmp` compares the bytes after the length words, when both ranges hold one. -/
 theorem eid_cmp_spec (s : alloc.vec.Vec Std.U8) (ko kl : Std.Usize) (bf : alloc.vec.Vec Std.U8)
     (k : schema.Span) :
@@ -369,24 +434,42 @@ theorem eid_cmp_spec (s : alloc.vec.Vec Std.U8) (ko kl : Std.Usize) (bf : alloc.
   have hs := s.property
   have hb := bf.property
   unfold schema.eid_cmp
+  dsimp only
   split
   · simp only [WP.spec_ok]; intro h; scalar_tac
   split
   · simp only [WP.spec_ok]; intro _ h; scalar_tac
-  step as ⟨i, hi⟩
+  split
+  · simp only [WP.spec_ok]; intro _ _ h; scalar_tac
+  step as ⟨i2, hi2⟩
   split
   · simp only [WP.spec_ok]; intro _ _ h; scalar_tac
   split
   · simp only [WP.spec_ok]; intro _ _ _ h; scalar_tac
-  step as ⟨i1, hi1⟩
-  step as ⟨i2, hi2⟩
-  step as ⟨i3, hi3⟩
-  step as ⟨i4, hi4⟩
-  apply WP.spec_mono (bytes_cmp_spec s i1 i2 bf i3 i4)
-  intro r hr h1 h2 h3 h4
-  split at hr
-  · rw [hr, hi1, hi2, hi3, hi4]
-  · exfalso; rename_i hn; apply hn; constructor <;> scalar_tac
+  step as ⟨i5, hi5⟩
+  split
+  · simp only [WP.spec_ok]; intro _ _ _ h; scalar_tac
+  step with alloc.vec.Vec.as_slice_spec alloc.alloc.Global s as ⟨t1, ht1⟩
+  step as ⟨i6, hi6⟩
+  step as ⟨i7, hi7⟩
+  step with core.slice.index.SliceIndexRangeUsizeSlice.index.step_spec
+    { start := i6, «end» := i7 } t1 (by scalar_tac) (by simp [Slice.length, ht1]; scalar_tac)
+    as ⟨a, ha, ha'⟩
+  step with alloc.vec.Vec.as_slice_spec alloc.alloc.Global bf as ⟨t2, ht2⟩
+  step as ⟨i8, hi8⟩
+  step as ⟨i9, hi9⟩
+  step with core.slice.index.SliceIndexRangeUsizeSlice.index.step_spec
+    { start := i8, «end» := i9 } t2 (by scalar_tac) (by simp [Slice.length, ht2]; scalar_tac)
+    as ⟨b, hb', hb''⟩
+  have hea : a.val.map toU8 = vbytes s (ko.val + 4) (kl.val - 4) := by
+    have e : i7.val - (ko.val + 4) = kl.val - 4 := by scalar_tac
+    rw [ha, ht1]; simp only [List.slice, hi6, e]; rfl
+  have heb : b.val.map toU8 = vbytes bf (k.o.val + 4) (k.n.val - 4) := by
+    have e : i9.val - (k.o.val + 4) = k.n.val - 4 := by scalar_tac
+    rw [hb', ht2]; simp only [List.slice, hi8, e]; rfl
+  apply WP.spec_mono (slice_cmp_spec a b)
+  intro r hr _ _ _ _
+  rw [hr, hea, heb]
 
 /-- The bytes after the length word of the span of an eid are the eid's. -/
 theorem eid_bytes {bf : alloc.vec.Vec Std.U8} {k : schema.Span} {e : String}

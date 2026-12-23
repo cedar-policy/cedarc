@@ -353,7 +353,7 @@ fn main() {
 
     // The compiled schema (`cedarc --schema`), on the same inputs built with no
     // schema.
-    let compiled_schema = compile_schema(&schema).unwrap();
+    let compiled_schema = compile_schema(&schema).unwrap().into_shared();
     println!("{:<24} {:<44} not valid because", "case", "compiled schema");
     for k in &ks {
         let ents = Entities::from_json_value(J::Array(k.entities.clone()), None).unwrap();

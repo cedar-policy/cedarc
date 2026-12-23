@@ -1714,7 +1714,8 @@ fn from_store_matches_closure() {
     let cs = CompiledSchema::from_bytes(&a.cesc).unwrap().into_shared();
     let ents = entities();
     let store = Store::new(&cs, ents.clone()).unwrap();
-    // `Store::new` adds the schema's actions: compare with the closure over those too
+    // the store does not hold the schema's actions; `Store::ancestors` returns their
+    // ancestors in the schema, so compare with the closure over those too
     let mut all = ents.clone();
     all.push(Entity::new(uid("Action", "read")).parent(uid("Action", "all")));
     for u in ["u0", "u4", "u9", "u1", "nobody"] {

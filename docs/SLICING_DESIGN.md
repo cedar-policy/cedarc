@@ -855,8 +855,8 @@ variable of the request has in `es` exactly the pinned ancestors. Completeness o
 proved.
 
 **Checked path** (`SliceEnd.lean`). `end_to_end_sliced_checked` takes the hypotheses of `end_to_end_checked`
-(`CheckedEndToEnd.lean:99`: `hc`, `hv`, `hdec`, `hsc`, `hsv`, `hsdec`, `hin`, `hanc`, `htr`, `hreq`, `hstore`, `hix`,
-`e1 e2 e3`, `hcr`, `hce`) and those of `end_to_end_sliced` that are about the slice (`hreq0`, `hsp`, `hload`,
+(`CheckedEndToEnd.lean`: `hc`, `hv`, `hdec`, `hsc`, `hsv`, `hsdec`, `hcs`, `hin`, `hanc`, `htr`, `hreq`, `hstore`,
+`hix0`, `hchk : actions.check_store ks bf ix0 = Result.ok (.Ok empty, bf', ix)`, `e1 e2 e3`, `hcr`, `hnb`, `hlen`) and those of `end_to_end_sliced` that are about the slice (`hreq0`, `hsp`, `hload`,
 `hfuel`), with `hmatch : slice.slice_matches rq0 vars0 rq vars fx = Result.ok 0#u8` and
 `hmatchH : pin.hier = true → actions.checked_hier_matches ks ix rq0 pin rq vars fx = Result.ok 0#u8` in place of
 `hmem`, `hwf`, `hagree` and `hhier`:
@@ -866,16 +866,20 @@ proved.
         (∀ lx wk stack refs fields res tres permits forbids erroring,
           authz.is_authorized_f (WithActions.WAI Index.EI) fp fuel kps.links lx sp.effects bf' rq vars
               ⟨ix, ks, nbase, empty⟩ wk stack refs fields res tres permits forbids erroring ⦃ r =>
-            SlicedAuthzPost ps sp.keep req (insertActions cs es) r ∧
-            SlicedOrdered ps sp.keep req (insertActions cs es) r ⦄)
+            SlicedAuthzPost ps sp.keep req (addActions cs es) r ∧
+            SlicedOrdered ps sp.keep req (addActions cs es) r ⦄)
 
-The run is on the checked store (`WithActions` over the index) and the response is Cedar's on the entities with
-the schema's actions they lack (`insertActions cs es`), as in `end_to_end_checked`. `checked_hier_matches`
+The run is on the checked store (`WithActions` over the index that `check_store` returns) and the response is
+Cedar's on `addActions cs es`, as in `end_to_end_checked`: the entities of `es` with the ancestors of their action
+entities closed over the schema's action hierarchy, and with the schema's actions they lack. The index that
+`check_store` returns holds no action entity of the schema; it holds `dropActions cs es`, and
+`insertActions cs (dropActions cs es)` is `addActions cs es` (`check_store_sound`). `checked_hier_matches`
 compares the pins of a UID that is an action of the schema with the action's ancestors in the schema, and those
 of any other UID with its ancestors in the index; `checked_hier_matches_sound` gives `HierAgrees` on
-`insertActions cs es` (an action entity of the store has the schema's ancestors, by `check_entities_sound`).
+`insertActions cs es'`, where `es'` are the entities that the index holds. On the checked store `es'` is
+`dropActions cs es`, so this is `HierAgrees` on `addActions cs es`.
 It is built from `end_to_end_sliced`, with `Agrees` from `slice_matches_sound` and `HierAgrees` from
-`checked_hier_matches_sound`, and from the schema-check theorems (`check_request_sound`, `check_entities_sound`)
+`checked_hier_matches_sound`, and from the schema-check theorems (`check_request_sound`, `check_store_sound`)
 the way `end_to_end_checked` is built from `end_to_end`: the checks give `InstanceOfWellFormedEnvironment` and
 `hin`, which `end_to_end_sliced` needs in place of `hmem` and `hwf`. The theorem does not say in which order the
 main crate runs the checks (the schema check first, then `slice_matches`, §5.4): the kernel does not sequence
