@@ -49,10 +49,10 @@ turbo-memo = ["turbo"]
 [dependencies]
 cedarx-kernel = { path = "kernel" }
 cedar-common-kernel = { path = "../cedar-common/kernel" }
-cedar-policy = { version = "=4.15.0", optional = true, features = ["protobufs"] }
+cedar-policy = { version = "=4.16.0", optional = true, features = ["protobufs"] }
 
 [dev-dependencies]
-cedar-policy = { version = "=4.15.0", features = ["protobufs"] }
+cedar-policy = { version = "=4.16.0", features = ["protobufs"] }
 serde_json = "1"
 libc = "=0.2.191"
 

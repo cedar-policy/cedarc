@@ -24,7 +24,7 @@ UID, and the store carries the tables of the compiled schema that `cedarc
 VM reads from them what holds of every entity of a type where the store
 does not say (`../../docs/symbolic-vm-design.md` §2.1). The format is that of
 Cedar's type-aware partial evaluation (TPE), with
-the `knowledge` key of cedar-policy/cedar#2581 (not in cedar-policy 4.15), and
+the `knowledge` key of cedar-policy/cedar#2581 (not in cedar-policy 4.16), and
 a few extensions for what cedarz can leave unknown and TPE cannot. A file that
 uses no extension means what it means to TPE.
 

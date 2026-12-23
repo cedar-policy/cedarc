@@ -18,7 +18,7 @@
 //! the values the Lean `cedarc` gets from cedar-spec's protobuf decoding
 //! (`CedarProto/Schema.lean`, `Type.lean`, `Expr.lean`, `TemplateBody.lean`) of what
 //! cedar-policy encodes
-//! (`cedar-policy-4.15.0/src/proto/{validator,policy,ast}.rs`):
+//! (`cedar-policy-4.16.0/src/proto/{validator,policy,ast}.rs`):
 //!
 //! - entity types and actions sorted by `Name.lt` and `EntityUID.lt`
 //!   (`Cedar/Spec/Value.lean:226,235`: the `id` first, then the `path`), duplicates dropped

@@ -14,8 +14,8 @@ members = ["kernel"]
 
 [dependencies]
 cedarc-kernel = { path = "kernel" }
-cedar-policy = { version = "=4.15.0", features = ["protobufs"] }
-cedar-policy-core = "=4.15.0"
+cedar-policy = { version = "=4.16.0", features = ["protobufs"] }
+cedar-policy-core = "=4.16.0"
 # The protobuf `PolicySet` of `relink`, decoded as Lean decodes it (`models::PolicySet`).
 prost = "0.14"
 # The links file of `--links` and `--relink` (`input::parse_links`).

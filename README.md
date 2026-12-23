@@ -77,7 +77,7 @@ reloading a relinked artifact, swapping sets while requests run, and the loader 
 "Compile, run and relink a policy set" below covers templates and links.
 
 The artifact format is version 1. The theorems assume a 64-bit target. The Rust crates pin
-`cedar-policy =4.15.0`. The slicing and entity-overlay APIs of `cedarx` are experimental and may
+`cedar-policy =4.16.0`. The slicing and entity-overlay APIs of `cedarx` are experimental and may
 change; they are off by default, and the cargo features `slicing`, `overlay` or `experimental`
 enable them.
 
@@ -137,7 +137,7 @@ or an operand of `2^32` or more, which the `u32` fields of the format cannot hol
 an artifact beyond the limits of the same section, for example more than `2^30` literal bytes in
 one program. For templates and links, `cedarc` follows cedar-spec's link
 check `validatePolicy`, which applies the definition for static policies to the linked policy.
-cedar-policy 4.15 disagrees with it in both directions: it accepts some links that
+cedar-policy 4.16 disagrees with it in both directions: it accepts some links that
 `validatePolicy` rejects, and rejects some templates whose links `validatePolicy` accepts
 (`GUARANTEES.md` §2).
 

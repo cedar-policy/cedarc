@@ -276,9 +276,9 @@ Lean function's result. It is *partial*: it says nothing when the Rust function 
 
 ## 2. Ground truth: the Cedar Lean spec
 
-The Cedar Lean spec ([Definition 2](#def-spec)) is pinned in `spec/lakefile.lean` to commit `b182068f` of
-cedar-spec's `main` (`cedar-lean`; toolchain `leanprover/lean4:v4.36.0`, batteries `v4.36.0`).
-`GUARANTEES.md` G1 says how the pin differs from `release/4.15.x`, the branch that matches cedar-policy 4.15.
+The Cedar Lean spec ([Definition 2](#def-spec)) is pinned in `spec/lakefile.lean` to commit `68abdbe1` of
+cedar-spec (`cedar-lean`; toolchain `leanprover/lean4:v4.36.0`, batteries `v4.36.0`), the commit tagged
+`v4.16.0` on `release/4.16.x`, the branch that matches cedar-policy 4.16 (`GUARANTEES.md` G1).
 The definitions used:
 
 - `Cedar/Spec/Expr.lean`: `Expr = lit | var | ite | and | or | unaryApp |
@@ -3692,8 +3692,8 @@ type is enough to test it.
   small schema and eight hand-written templates T1 to T8: `failEnvs` equals
   the filter of the environments by `typecheckPolicy` on each template, and
   `linkValid` equals `validatePolicy` on each link to the 10 candidate uids
-  (100 links for the two templates with two slots). A third suite has the differences with
-  cedar-policy 4.15 below, a fourth the `action in []` case above (a ninth template, T9), and a fifth checks that
+  (100 links for the two templates with two slots). A third suite has the cases of the comparison with
+  cedar-policy 4.16 below, a fourth the `action in []` case above (a ninth template, T9), and a fifth checks that
   `linkTypeCheck (linkTypes t schema)` equals `linkValid` on every link.
 - `cedarx-template-check`, driven by `lean_link_check` in
   `cedarx-integration/tests/templates.rs`: on the cases of the benchmark set (§6), templates made from the static policies by replacing the uid of a
@@ -3706,9 +3706,9 @@ type is enough to test it.
 `cedarc` checks the links of its input (§9.2) with `linkValidWith`, from one
 `templateInfo` per template, instead of typing each linked policy.
 
-**Templates and links accepted by cedar-policy.** cedar-policy 4.15, the Rust library cedarx
+**Templates and links accepted by cedar-policy.** cedar-policy 4.16, the Rust library cedarx
 tests against, validates templates and links by its own rule. In
-`cedar-policy-core-4.15.0`:
+`cedar-policy-core-4.16.0`:
 
 - `Validator::validate` (`src/validator.rs:121`) typechecks every template,
   linked or not. `Typechecker::typecheck_policy`
@@ -3721,12 +3721,15 @@ tests against, validates templates and links by its own rule. In
 - A template typed `false` in every environment gets the `impossiblePolicy`
   warning (`typecheck.rs:126`), not an error.
 - On a link it checks only that the entity type of each slot uid is declared
-  (`validate_slots`, `src/validator.rs:241`). It does not check the members of
-  an enumeration or the action ids, and it does not type the linked policy.
+  and, for an enumeration, that the uid is one of its members
+  (`validate_slots`, `src/validator.rs:241`, and
+  `validate_entity_types_in_slots`, `src/validator/rbac.rs:112`). It does not
+  check the action ids, and it does not type the linked policy.
 
 Since `V` is among the slot types tried, cedar-policy accepts a template iff
 the entity checks pass on it and `failEnvs t` is empty, and then accepts every
-link whose slot entity types are declared. This is argued from the Rust
+link whose slot entity types are declared and whose slot uids of an enumeration
+type are members. This is argued from the Rust
 source, not proved.
 
 `cedar_policy_templates` in `cedarx-integration/tests/templates.rs` runs cedar-policy and
@@ -3736,16 +3739,16 @@ and `Color` is an enumeration of `"red"` and `"blue"`), and the two differ in
 both directions. cedar-policy accepts the
 links of `permit(principal is User in ?principal, action, resource) when {
 true };` and `permit(principal, action, resource == ?resource) when { false };`
-to `Color::"green"` (not a member of the enumeration `Color`) and to
-`Action::"nope"` (not an action), whose linked policies `checkEntities`
-rejects. It rejects `permit(principal == ?principal, action == Action::"read",
+to `Action::"nope"` (not an action), whose linked policies `checkEntities`
+rejects. Both reject the links of these templates to `Color::"green"` (not a
+member of the enumeration `Color`). It rejects `permit(principal == ?principal, action == Action::"read",
 resource) when { principal.level > 1 };`, where `read` has the principal types
 `User` and `Admin` and only `Admin` has `level`, though its link to
 `Admin::"a"` is a static policy that `validatePolicy` accepts: its scope
 `principal == Admin::"a"` is typed `false` in the environments whose principal
 is a `User`, and the condition is not typed there. On these
 260 links, `validatePolicy` accepts 121. cedar-policy accepts 2 of the 8
-templates (T4, T5) and 18 of their 20 links, 4 of which `validatePolicy`
+templates (T4, T5) and 16 of their 20 links, 2 of which `validatePolicy`
 rejects; the other 107 links that `validatePolicy` accepts are links of
 templates cedar-policy rejects. The test prints these counts per template.
 

@@ -17,10 +17,11 @@
 import Lake
 open Lake DSL
 
--- The Cedar Lean spec, pinned to a commit of cedar-spec's `main`. The spec is the
--- ground truth for the evaluator semantics the bytecode VM is proved against.
+-- The Cedar Lean spec, pinned to the commit tagged v4.16.0 on `release/4.16.x` of
+-- cedar-spec. The spec is the ground truth for the evaluator semantics the bytecode VM
+-- is proved against.
 require Cedar from git "https://github.com/cedar-policy/cedar-spec"
-  @ "b182068fb59ab06789b565e177156b7abceeafce" / "cedar-lean"
+  @ "68abdbe136886c14b50596dc57917adf69e08283" / "cedar-lean"
 
 package spec where
   -- Release build for the benchmark: optimize the emitted C.
