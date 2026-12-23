@@ -263,9 +263,10 @@ end Main
 /-! ### The schema side
 
 The store's schema tables come from the bytes `cedarc --schema` writes. Decoded by the cedarx
-kernel, they are related to the Lean tables (`SchemaR`), and the hypothesis that `Consistent`
-adds for them, `checkEntities cs es`, is what the cedarx kernel's checker establishes on the
-concrete store when it accepts it. -/
+kernel, they are related to the Lean tables (`SchemaR`). When the cedarx kernel's checker
+accepts a concrete store of entities `es`, `checkEntities` holds of `insertActions cs es`, the
+entities `es` with the schema's actions added where `es` lacks them; this is the hypothesis that
+`Consistent` adds for the tables, for those entities. -/
 
 theorem schema_side (hplat : System.Platform.numBits = 64) {sid : ByteArray} {sch : Schema}
     {bytes : ByteArray} (hc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok bytes)
@@ -274,15 +275,16 @@ theorem schema_side (hplat : System.Platform.numBits = 64) {sid : ByteArray} {sc
     (hdec : cedarx_kernel.schema.decode_schema v = Result.ok (.Ok ks)) :
     ∃ cs, SchemaR (some ks) (some cs) ∧
       ∀ {ix : cedarx_kernel.index.SortedIndex} {es : Entities} {ds : List EntityData}
-        {addrs : List (Std.U32 × Std.U32)} {st : alloc.vec.Vec Std.U8},
+        {addrs : List (Std.U32 × Std.U32)} {st : alloc.vec.Vec Std.U8} {env : TypeEnv},
         KernelProofs.Index.IxOK ix → KernelProofs.Index.IndexSem ix es ds addrs →
         List.Forall₂ (KernelProofs.Pack.EntAt 0 (KernelProofs.toBytes st)) addrs ds →
         Cedarc.Compiler.EsCanonical es → Map.WellFormed es →
         (∀ u d, es.find? u = some d → d.ancestors.WellFormed) →
+        env ∈ sch.environments →
         cedarx_kernel.schema.check_entities ks st ix = Result.ok true →
-        Cedarc.Schema.checkEntities cs es = true := by
+        Cedarc.Schema.checkEntities cs (Cedarc.Schema.insertActions cs es) = true := by
   obtain ⟨cs, hcs, hK⟩ := KernelProofs.CheckedEndToEnd.decode_schema_correct hplat hc v hv hdec
-  exact ⟨cs, hK, fun hix hS hE hcan hwf hanc h =>
-    KernelProofs.SchemaCheck.check_entities_sound hplat hcs hK hix hS hE hcan hwf hanc h⟩
+  exact ⟨cs, hK, fun hix hS hE hcan hwf hanc henv h =>
+    KernelProofs.SchemaCheck.check_entities_sound hplat hcs hK hix hS hE hcan hwf hanc henv h⟩
 
 end CedarzProofs

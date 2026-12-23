@@ -2,11 +2,11 @@
 
 [DIGEST] KernelProofs.decideP_linksDigest
   axioms: Classical.choice Quot.sound propext
-  closure: 1321e4b57bcbb172c128883d4723f449ef0a5f9088ab581c9f47b32d072238ab (96 repository constants, 7 implementation, 21 external)
+  closure: d60866769d778a8706488a02037bb49d61eb84b7f55b13c61f164589d441d377 (96 repository constants, 7 implementation, 21 external)
 
 [DIGEST] KernelProofs.isAuthorizedP_linksDigest
   axioms: Classical.choice Quot.sound propext
-  closure: f6cd1693a4f8ef59ef269871e7cd0bf32daf7bf842d06b8e398af65f05a1384f (96 repository constants, 7 implementation, 21 external)
+  closure: c6804fa79a95c9ecc01ad267efb2209447cc2a8a310aacb8179b334efa38e80e (96 repository constants, 7 implementation, 21 external)
 
 [RUST-CEDARC] KernelProofs.rust_cedarc_artifact
   axioms: Classical.choice Quot.sound propext
@@ -472,7 +472,7 @@ ctor Cedarx.Packed.SlotTest.eq 827c93cfb9523e79 DIGEST RUST-TOTAL
 ctor Cedarx.Packed.SlotTest.mem 54da754fbe6a723d DIGEST RUST-TOTAL
 ctor Cedarx.Packed.SlotTest.none 798e53a42dbd0fea DIGEST RUST-TOTAL
 inductive Cedarx.Packed.Store 8d3dcd36714091ec DIGEST
-ctor Cedarx.Packed.Store.mk b745abc199a8f8f4 DIGEST
+ctor Cedarx.Packed.Store.mk 020de481892f2922 DIGEST
 inductive Cedarx.Packed.VmFailure 73f03b026bcc7af9 DIGEST
 ctor Cedarx.Packed.VmFailure.fault 66f68631ce3dc39d DIGEST
 ctor Cedarx.Packed.VmFailure.outOfFuel 22a8a8d63ac4048c DIGEST

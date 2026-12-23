@@ -91,6 +91,8 @@ import KernelProofs.OverlaySpec
 import KernelProofs.OverlayEnd
 import KernelProofs.OverlayEndToEnd
 import KernelProofs.OverlayChecked
+import KernelProofs.WithActions
+import KernelProofs.StoreCheck
 import KernelProofs.OverlayAgree
 import KernelProofs.ProtoWire
 import KernelProofs.ProtoStrict

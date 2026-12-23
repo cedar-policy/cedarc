@@ -196,8 +196,8 @@ pub(crate) fn unchecked_store_direct(
 }
 
 /// Pack cedar-policy entities, without the checks, through the protobuf loader. To authorize,
-/// build a checked store with [`crate::Store::from_cedar`], which adds the action entities and
-/// checks the store against the compiled schema.
+/// build a checked store with [`crate::Store::from_cedar`], which checks the store against the
+/// compiled schema; the checked runs read the schema's actions from the compiled schema.
 #[cfg(feature = "internals")]
 #[doc(hidden)]
 pub fn store(es: &cedar_policy::Entities) -> Result<UncheckedStore, ConvertError> {

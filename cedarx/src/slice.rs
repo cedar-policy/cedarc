@@ -61,7 +61,7 @@ use crate::authz::{
 };
 use crate::request::PackedRequest;
 use crate::schema::CompiledSchema;
-use crate::store::{Hinted, UncheckedStore};
+use crate::store::{Acts, Hinted, UncheckedStore, with_actions};
 use crate::value::{EntityUid, Request};
 use crate::vm::{Vm, VmFailure, vars};
 use crate::wire::{LoadError, artifact_error};
@@ -398,8 +398,15 @@ impl Fixed {
     }
 
     /// `slice_matches` on the request, then, for a set built with a `SliceWithHierarchy`,
-    /// `slice_hier_matches` on the index of `store`.
-    fn check(&self, store: &UncheckedStore, req: &PackedRequest) -> Result<(), AuthzError> {
+    /// `slice_hier_matches` on the index of `store`. With `Some(ks)` (a checked store, which need
+    /// not hold the schema's actions), `checked_hier_matches`: the pins of a variable that is an
+    /// action of the schema are compared with its ancestors in the schema instead of the store's.
+    fn check(
+        &self,
+        store: &UncheckedStore,
+        req: &PackedRequest,
+        ks: Option<&cedarx_kernel::KSchema>,
+    ) -> Result<(), AuthzError> {
         let r = cedarx_kernel::slice_matches(
             &self.fixed.arena.data,
             &vars(&self.fixed),
@@ -416,14 +423,25 @@ impl Fixed {
         if self.hier.is_none() {
             return Ok(());
         }
-        let r = cedarx_kernel::slice_hier_matches(
-            store.index(),
-            &self.fixed.arena.data,
-            &self.pin,
-            &req.arena.data,
-            &vars(req),
-            &self.fix,
-        );
+        let r = match ks {
+            Some(ks) => cedarx_kernel::checked_hier_matches(
+                ks,
+                store.index(),
+                &self.fixed.arena.data,
+                &self.pin,
+                &req.arena.data,
+                &vars(req),
+                &self.fix,
+            ),
+            None => cedarx_kernel::slice_hier_matches(
+                store.index(),
+                &self.fixed.arena.data,
+                &self.pin,
+                &req.arena.data,
+                &vars(req),
+                &self.fix,
+            ),
+        };
         match r {
             0 => Ok(()),
             1 => Err(AuthzError::InvalidHierarchyForSlice(SliceVar::Principal)),
@@ -700,7 +718,17 @@ impl UncheckedSlicedPolicySet {
     /// once on the first store it builds. A later change of the hierarchy in the store is not
     /// seen until the next call, or the next request.
     pub fn check_store(&self, store: &UncheckedStore) -> Result<(), AuthzError> {
-        self.fx.check(store, &self.fx.fixed)
+        self.fx.check(store, &self.fx.fixed, None)
+    }
+
+    /// `UncheckedSlicedPolicySet::check_store`, with `Some(ks)` for a checked store
+    /// (`Fixed::check`).
+    pub(crate) fn check_store_ks(
+        &self,
+        store: &UncheckedStore,
+        ks: Option<&cedarx_kernel::KSchema>,
+    ) -> Result<(), AuthzError> {
+        self.fx.check(store, &self.fx.fixed, ks)
     }
 
     /// Experimental. Check that the request's fixed variables are the set's (and, with a
@@ -724,7 +752,20 @@ impl UncheckedSlicedPolicySet {
         req: &PackedRequest,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
-        self.fx.check(store, req)?;
+        self.is_authorized_into_acts(vm, store, req, None, out)
+    }
+
+    /// `UncheckedSlicedPolicySet::is_authorized_into`, with `Some(acts)` on the store with the
+    /// schema's actions: the run of a checked [`Store`].
+    pub(crate) fn is_authorized_into_acts(
+        &self,
+        vm: &mut Vm,
+        store: &UncheckedStore,
+        req: &PackedRequest,
+        acts: Option<Acts<'_>>,
+        out: &mut Response,
+    ) -> Result<(), AuthzError> {
+        self.fx.check(store, req, acts.map(|a| a.ks))?;
         let mut permits = std::mem::take(&mut out.determining);
         let mut forbids = std::mem::take(&mut vm.spare);
         let set = &self.set;
@@ -734,31 +775,34 @@ impl UncheckedSlicedPolicySet {
                 vm,
                 store,
                 req,
+                acts,
                 &mut permits,
                 &mut forbids,
                 &mut out.erroring,
             )
         } else {
-            cedarx_kernel::is_authorized_f(
-                set.prog(),
-                self.fuel,
-                set.klinks(),
-                set.kindex(),
-                set.effects(),
-                &store.arena.data,
-                &req.arena.data,
-                &vars(req),
-                store,
-                &mut vm.work,
-                &mut vm.stack,
-                &mut vm.refs,
-                &mut vm.fields,
-                &mut vm.res,
-                &mut vm.tres,
-                &mut permits,
-                &mut forbids,
-                &mut out.erroring,
-            )
+            with_actions!(acts, store.entries() as u32, store, |e| {
+                cedarx_kernel::is_authorized_f(
+                    set.prog(),
+                    self.fuel,
+                    set.klinks(),
+                    set.kindex(),
+                    set.effects(),
+                    &store.arena.data,
+                    &req.arena.data,
+                    &vars(req),
+                    e,
+                    &mut vm.work,
+                    &mut vm.stack,
+                    &mut vm.refs,
+                    &mut vm.fields,
+                    &mut vm.res,
+                    &mut vm.tres,
+                    &mut permits,
+                    &mut forbids,
+                    &mut out.erroring,
+                )
+            })
         };
         let allow = match allow {
             Ok(allow) => allow,
@@ -784,37 +828,44 @@ impl UncheckedSlicedPolicySet {
 /// `is_authorized_f` on `store` with the hints of `vm`, out of line as the hinted path of
 /// `UncheckedPolicySet`. The memos of `turbo-memo` are not used on a sliced set.
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 fn sliced_hinted(
     s: &UncheckedSlicedPolicySet,
     vm: &mut Vm,
     store: &UncheckedStore,
     req: &PackedRequest,
+    acts: Option<Acts<'_>>,
     permits: &mut Vec<u32>,
     forbids: &mut Vec<u32>,
     erroring: &mut Vec<(u32, crate::program::CedarError)>,
 ) -> Result<bool, VmFailure> {
-    cedarx_kernel::is_authorized_f(
-        s.set.prog(),
-        s.fuel,
-        s.set.klinks(),
-        s.set.kindex(),
-        s.set.effects(),
-        &store.arena.data,
-        &req.arena.data,
-        &vars(req),
+    with_actions!(
+        acts,
+        store.entries() as u32,
         &Hinted {
             store,
             hints: &vm.hints,
         },
-        &mut vm.work,
-        &mut vm.stack,
-        &mut vm.refs,
-        &mut vm.fields,
-        &mut vm.res,
-        &mut vm.tres,
-        permits,
-        forbids,
-        erroring,
+        |e| cedarx_kernel::is_authorized_f(
+            s.set.prog(),
+            s.fuel,
+            s.set.klinks(),
+            s.set.kindex(),
+            s.set.effects(),
+            &store.arena.data,
+            &req.arena.data,
+            &vars(req),
+            e,
+            &mut vm.work,
+            &mut vm.stack,
+            &mut vm.refs,
+            &mut vm.fields,
+            &mut vm.res,
+            &mut vm.tres,
+            permits,
+            forbids,
+            erroring,
+        )
     )
 }
 
@@ -974,7 +1025,8 @@ impl SlicedPolicySet {
                 crate::schema::SchemaError::OtherCompiledSchema,
             ));
         }
-        self.set.check_store(&store.store)
+        self.set
+            .check_store_ks(&store.store, Some(store.actions().ks))
     }
 
     /// Experimental. Checks `req` against the compiled schema, checks that its fixed variables are
@@ -988,7 +1040,10 @@ impl SlicedPolicySet {
         req: &PackedRequest,
     ) -> Result<Response, AuthzError> {
         self.check(store, req)?;
-        self.set.is_authorized(vm, &store.store, req)
+        let mut out = Response::default();
+        self.set
+            .is_authorized_into_acts(vm, &store.store, req, Some(store.actions()), &mut out)?;
+        Ok(out)
     }
 
     /// Same as [`SlicedPolicySet::is_authorized`], but writes the response into `out`.
@@ -1000,7 +1055,8 @@ impl SlicedPolicySet {
         out: &mut Response,
     ) -> Result<(), AuthzError> {
         self.check(store, req)?;
-        self.set.is_authorized_into(vm, &store.store, req, out)
+        self.set
+            .is_authorized_into_acts(vm, &store.store, req, Some(store.actions()), out)
     }
 }
 
@@ -1180,7 +1236,16 @@ impl UncheckedSlicedDecisionSet {
 
     /// As `UncheckedSlicedPolicySet::check_store`.
     pub fn check_store(&self, store: &UncheckedStore) -> Result<(), AuthzError> {
-        self.fx.check(store, &self.fx.fixed)
+        self.fx.check(store, &self.fx.fixed, None)
+    }
+
+    /// `UncheckedSlicedDecisionSet::check_store`, with `Some(ks)` for a checked store.
+    pub(crate) fn check_store_ks(
+        &self,
+        store: &UncheckedStore,
+        ks: Option<&cedarx_kernel::KSchema>,
+    ) -> Result<(), AuthzError> {
+        self.fx.check(store, &self.fx.fixed, ks)
     }
 
     /// Experimental. Check that the request's fixed variables are the set's (and, with a
@@ -1193,30 +1258,44 @@ impl UncheckedSlicedDecisionSet {
         store: &UncheckedStore,
         req: &PackedRequest,
     ) -> Result<Decision, AuthzError> {
-        self.fx.check(store, req)?;
+        self.decide_acts(vm, store, req, None)
+    }
+
+    /// `UncheckedSlicedDecisionSet::decide`, with `Some(acts)` on the store with the schema's
+    /// actions: the run of a checked [`Store`].
+    pub(crate) fn decide_acts(
+        &self,
+        vm: &mut Vm,
+        store: &UncheckedStore,
+        req: &PackedRequest,
+        acts: Option<Acts<'_>>,
+    ) -> Result<Decision, AuthzError> {
+        self.fx.check(store, req, acts.map(|a| a.ks))?;
         if self.never_allows {
             return Ok(Decision::Deny);
         }
         if !self.set.templates().is_empty() {
-            return self.set.decide(vm, store, req);
+            return self.set.decide_acts(vm, store, req, acts);
         }
         if self.set.hinted(store) {
-            sliced_decision_hinted(self, vm, store, req)
+            sliced_decision_hinted(self, vm, store, req, acts)
         } else {
-            cedarx_kernel::exec_prog_f(
-                self.set.prog(),
-                self.fuel,
-                1,
-                &store.arena.data,
-                &req.arena.data,
-                &mut vm.work,
-                &mut vm.stack,
-                &mut vm.refs,
-                &mut vm.fields,
-                &vars(req),
-                store,
-                &mut vm.res,
-            )
+            with_actions!(acts, store.entries() as u32, store, |e| {
+                cedarx_kernel::exec_prog_f(
+                    self.set.prog(),
+                    self.fuel,
+                    1,
+                    &store.arena.data,
+                    &req.arena.data,
+                    &mut vm.work,
+                    &mut vm.stack,
+                    &mut vm.refs,
+                    &mut vm.fields,
+                    &vars(req),
+                    e,
+                    &mut vm.res,
+                )
+            })
         }
         .map_err(AuthzError::Vm)?;
         Ok(if vm.res[0] == 1 {
@@ -1235,23 +1314,29 @@ fn sliced_decision_hinted(
     vm: &mut Vm,
     store: &UncheckedStore,
     req: &PackedRequest,
+    acts: Option<Acts<'_>>,
 ) -> Result<(), VmFailure> {
-    cedarx_kernel::exec_prog_f(
-        s.set.prog(),
-        s.fuel,
-        1,
-        &store.arena.data,
-        &req.arena.data,
-        &mut vm.work,
-        &mut vm.stack,
-        &mut vm.refs,
-        &mut vm.fields,
-        &vars(req),
+    with_actions!(
+        acts,
+        store.entries() as u32,
         &Hinted {
             store,
             hints: &vm.hints,
         },
-        &mut vm.res,
+        |e| cedarx_kernel::exec_prog_f(
+            s.set.prog(),
+            s.fuel,
+            1,
+            &store.arena.data,
+            &req.arena.data,
+            &mut vm.work,
+            &mut vm.stack,
+            &mut vm.refs,
+            &mut vm.fields,
+            &vars(req),
+            e,
+            &mut vm.res,
+        )
     )
 }
 
@@ -1392,7 +1477,8 @@ impl SlicedDecisionSet {
                 crate::schema::SchemaError::OtherCompiledSchema,
             ));
         }
-        self.set.check_store(&store.store)
+        self.set
+            .check_store_ks(&store.store, Some(store.actions().ks))
     }
 
     /// Experimental. Checks `req` against the compiled schema, checks that its fixed variables are
@@ -1406,7 +1492,8 @@ impl SlicedDecisionSet {
         req: &PackedRequest,
     ) -> Result<Decision, AuthzError> {
         self.check(store, req)?;
-        self.set.decide(vm, &store.store, req)
+        self.set
+            .decide_acts(vm, &store.store, req, Some(store.actions()))
     }
 }
 

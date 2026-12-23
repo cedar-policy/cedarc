@@ -113,8 +113,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let _fast: PolicySet = PolicySet::from_bytes_with(
         &schema, &std::fs::read("tests/fixture/doc/doc_example.cepa")?, &LoadOptions { optimize: true })?;
 
-    // Entities, checked against the schema once. The schema's action entities are
-    // added, then Cedar's entity validation runs. `Store::new` takes a Vec<Entity>
+    // Entities, checked against the schema once (Cedar's entity validation). The store
+    // need not list the schema's action entities. `Store::new` takes a Vec<Entity>
     // and `Store::from_protobuf` cedar-policy's protobuf.
     let store = Store::from_json(&schema, &std::fs::read_to_string("tests/fixture/doc/doc_example_entities.json")?)?;
 
@@ -194,17 +194,23 @@ are `#[non_exhaustive]`, so a `match` on them outside the crate needs a `_` arm;
 `SchemaError::Load(EntityLoadError)`, ...) prints that error and has no `source()`.
 
 A request that does not conform to the schema gives `SchemaError::UnknownAction`, `Principal`,
-`Resource` or `Context`, and a store `SchemaError::Entity` (with the UID of an entity that fails) or
-`MissingAction`. The checks run in the kernel and return a boolean. When one rejects, the kernel checks
-are run again on the parts of the input to report the part that fails. The error does not name the
+`Resource` or `Context`, and a store `SchemaError::Entity` (with the UID of an entity that fails). The
+checks run in the kernel and return a boolean. When one rejects, the kernel checks are run again on the
+parts of the input to report the part that fails. The error does not name the
 attribute that fails.
 
 `PolicySet::from_bytes` rejects an artifact and a compiled schema compiled from different schemas (their
-schema ids differ), and an artifact with no schema id. The store loaders first add the schema's action
-entities that the store lacks, with the schema's ancestors and no attributes, and close the ancestors
-again; an action entity the store has is kept, and rejected if its closed ancestors are not the schema's.
-They accept the stores cedar-policy accepts when it reads entities with a schema, and also those whose
-action parents are correct but incomplete (`../docs/DESIGN.md` §4.1). A `Store` records the compiled
+schema ids differ), and an artifact with no schema id. The store loaders do not add the schema's action
+entities, and a checked run reads every schema action from the compiled schema, as an entity with no
+attributes or tags and the schema's ancestors. So building a store costs time in its own entities, not
+in the number of actions. An action entity given in the store is checked and then read from the
+compiled schema: it is rejected if it has attributes or tags, if a parent is not a schema ancestor of
+the action, or if a schema ancestor of the action is neither a parent nor a schema ancestor of a
+parent. The theorems of the checked path are stated of this run, on the given entities with the
+ancestors of each action entity closed over the schema's action hierarchy and the missing schema
+actions added (`../GUARANTEES.md` [ACTIONS]). The loaders accept the stores cedar-policy
+accepts when it reads entities with a schema, and also those whose action parents are correct but
+incomplete (`../docs/DESIGN.md` §4.1). A `Store` records the compiled
 schema that checked it, and a set of another compiled schema rejects it
 (`SchemaError::OtherCompiledSchema`).
 
@@ -351,10 +357,11 @@ The non-default `internals` feature exposes the unchecked path and the low-level
 benchmarking and external testing: `UncheckedPolicySet`, `UncheckedSession`, `UncheckedStore`,
 `UncheckedMultiPolicySet`, `UncheckedMultiSession`, `Vm`, `Op`, `Cell`, `Program`, `PackedRequest`,
 `Outcome`, `PolicyResult`, `Var`, `PatElem`, `EntityLoadError`, `pub mod arena`, the `PolicySet::new`
-method and `CompiledSchema::check_store`, `Store::store`, `evaluate` on the unchecked sets, and the helpers of
+method and `CompiledSchema::check_store`, `PolicySet::is_authorized_packed_unchecked` and
+`decide_packed_unchecked` (authorization alone, for benchmarks), `evaluate` on the unchecked sets, and the helpers of
 the `cedar` feature (`cedar::store`, `cedar::store_direct`, `cedar::packed_request`). The unchecked types assume that the request and the entities conform
 to the schema the policies were compiled with, assumption A1 of the theorems (`../GUARANTEES.md` §2). The methods of the default types that take `Vm`, `PackedRequest` or `UncheckedStore` as arguments
-(`PolicySet::is_authorized_packed`, `decide_packed` and `CompiledSchema::check_packed`, `add_actions`,
+(`PolicySet::is_authorized_packed`, `decide_packed` and `CompiledSchema::check_packed`,
 `check_store`) exist only with this feature; `Session` and the one-request `PolicySet::is_authorized` and
 `decide` are the checked entry points.
 

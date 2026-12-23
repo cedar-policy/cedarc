@@ -144,6 +144,8 @@ cedarx KernelProofs.Overlay.overlay_agrees_with_rebuild
 [SLICE]
 cedarx KernelProofs.SliceDecision.end_to_end_sliced_decision
 cedarx KernelProofs.SliceEnd.end_to_end_sliced
+cedarx KernelProofs.SliceEnd.end_to_end_sliced_checked
+cedarx KernelProofs.SliceEnd.slice_hier_matches_complete
 cedarx KernelProofs.SliceEnd.slice_hier_matches_sound
 cedarx KernelProofs.SliceEnd.slice_matches_complete
 cedarx KernelProofs.SliceEnd.slice_matches_sound
@@ -160,6 +162,27 @@ cedarx KernelProofs.SchemaComplete.check_entities_iff
 cedarx KernelProofs.SchemaComplete.check_request_iff
 spec Cedarc.Schema.Thm.checkEntities_iff
 spec Cedarc.Schema.Thm.checkRequest_iff
+
+[ACTIONS]
+cedarx KernelProofs.SchemaCheck.find_action_sorted_ok
+cedarx KernelProofs.SchemaComplete.find_action_sorted_true
+cedarx KernelProofs.SliceEnd.checked_hier_matches_complete
+cedarx KernelProofs.SliceEnd.checked_hier_matches_complete_store
+cedarx KernelProofs.SliceEnd.checked_hier_matches_sound
+cedarx KernelProofs.SliceEnd.checked_hier_matches_sound_sem
+cedarx KernelProofs.StoreCheck.check_entities_closed_iff
+cedarx KernelProofs.StoreCheck.check_store_complete
+cedarx KernelProofs.StoreCheck.check_store_sound
+cedarx KernelProofs.StoreCheck.check_store_total
+cedarx KernelProofs.StoreCheck.insertActions_dropActions
+cedarx KernelProofs.WithActions.withActions_storeR
+spec Cedarc.Schema.Thm.checked_response_insensitive
+spec Cedarc.Schema.Thm.checked_store_decision_insensitive
+spec Cedarc.Schema.Thm.checked_store_insensitive
+spec Cedarc.Schema.Thm.compileSchema_eids_sorted
+spec Cedarc.Schema.Thm.insertActions_eq_cedar
+spec Cedarc.Schema.Thm.insertActions_find?
+spec Cedarc.Schema.Thm.insertActions_insensitive
 
 [DECODE]
 cedarx KernelProofs.Artifact.decode_policy_set_correct

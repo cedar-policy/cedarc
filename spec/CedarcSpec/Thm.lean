@@ -155,9 +155,12 @@ import CedarcSpec.Thm.Evaluation
 import CedarcSpec.Thm.Authorization
 import CedarcSpec.Thm.MergedTyping
 import CedarcSpec.Thm.SchemaCheck
+import CedarcSpec.Thm.InsertActions
+import CedarcSpec.Thm.SchemaSorted
 import CedarcSpec.Thm.SchemaDecode
 import CedarcSpec.Thm.SchemaDecompile
 import CedarcSpec.Thm.CheckedAuthorization
+import CedarcSpec.Thm.Insensitive
 import CedarcSpec.Thm.Size
 import CedarcSpec.Thm.Template
 import CedarcSpec.Thm.Relink

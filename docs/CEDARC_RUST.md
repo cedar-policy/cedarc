@@ -249,7 +249,7 @@ The Verus annotations are `cfg_attr(verus_keep_ghost, …)` attributes, `proof!`
 In Lean the translations of the recursive functions and loops of `Kernel/Funs.lean` are
 `partial_fixpoint`s, so a refinement theorem starts from a Rust `ok`. That the translations do not
 diverge follows from the Verus proof only through Charon and Aeneas, which are trusted. Proving it in
-Lean takes a lemma per `partial_fixpoint` (541 in `Kernel/Funs.lean`) that the function does not
+Lean takes a lemma per `partial_fixpoint` (576 in `Kernel/Funs.lean`) that the function does not
 diverge, by induction on the measure above and bottom-up, since each needs the lemmas of its callees.
 `clone_expr_ok_n` (`KernelProofs/Clone.lean`) has that shape for one group of three functions, and the
 `Total*.lean` files have it for the functions that `tables_of`, `compile_schema_artifact` and

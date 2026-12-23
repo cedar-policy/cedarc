@@ -1248,8 +1248,8 @@ pub fn prepare_overlay(
 }
 
 /// Does every added entity pass the schema check of the entity-type or action it has? The
-/// attribute and tag records are in the request segment `rq`. `actions_present` is not run: it
-/// concerns the base.
+/// attribute and tag records are in the request segment `rq`. As in `schema::check_entities`,
+/// the schema's actions need not be among the entities.
 pub fn check_overlay(ks: &KSchema, st: &Vec<u8>, rq: &Vec<u8>, ov: &Overlay) -> bool {
     let li: Vec<u8> = Vec::new();
     let wk: Vec<u8> = Vec::new();

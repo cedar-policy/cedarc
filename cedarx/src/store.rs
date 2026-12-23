@@ -37,7 +37,7 @@ pub struct UncheckedStore {
     /// One entry per UID, sorted by key bytes (`arena::uid_key`): every
     /// entity of the store, and every UID that only occurs as a parent. The id
     /// of a UID is its position.
-    index: SortedIndex,
+    pub(crate) index: SortedIndex,
 }
 
 /// The entities of a store being built: their attributes and tags packed in
@@ -193,66 +193,6 @@ impl UncheckedStore {
         b.finish()
     }
 
-    /// The store with the entities `added`, each a key and the keys of its
-    /// parents (`uid_key_bytes`), with no attributes or tags. No key of
-    /// `added` may be an entity of the store. The kernel's `build_index`
-    /// builds the index again, from the entities of the store, each with its
-    /// ancestors as parents, and the added ones: the ancestor sets stay
-    /// closed, so an entity that names an added one as a parent also gets
-    /// the parents of the added one.
-    pub(crate) fn add_entities(
-        mut self,
-        added: &[(&[u8], Vec<&[u8]>)],
-    ) -> Result<UncheckedStore, PackError> {
-        let ix = &self.index;
-        let empty = pack_pfields(&mut self.arena, &Vec::new(), 0, &mut Vec::new())?;
-        let ents: Vec<usize> = (0..ix.has_data.len()).filter(|&i| ix.has_data[i]).collect();
-        let (mut buf, mut off) = (Vec::new(), vec![0u32]);
-        let (mut attrs, mut tags) = (Vec::new(), Vec::new());
-        for &i in &ents {
-            let (o, n) = ix.key(i);
-            buf.extend_from_slice(&ix.keys[o..o + n]);
-            off.push(buf.len() as u32);
-            attrs.push(ix.attrs[i]);
-            tags.push(ix.tags[i]);
-        }
-        for (k, _) in added {
-            buf.extend_from_slice(k);
-            off.push(buf.len() as u32);
-            attrs.push(empty);
-            tags.push(empty);
-        }
-        let mut pst = vec![(off.len() - 1) as u32];
-        for &i in &ents {
-            for &a in &ix.ancs[ix.anc_start[i] as usize..ix.anc_start[i + 1] as usize] {
-                let (o, n) = ix.key(a as usize);
-                buf.extend_from_slice(&ix.keys[o..o + n]);
-                off.push(buf.len() as u32);
-            }
-            pst.push((off.len() - 1) as u32);
-        }
-        for (_, ps) in added {
-            for p in ps {
-                buf.extend_from_slice(p);
-                off.push(buf.len() as u32);
-            }
-            pst.push((off.len() - 1) as u32);
-        }
-        let fe = KEntities {
-            buf,
-            off,
-            pst,
-            attrs,
-            tags,
-        };
-        self.index = build_index(fe).map_err(|err| match err {
-            IndexError::DuplicateEntity(k) => PackError::DuplicateEntity(format!("number {k}")),
-            IndexError::TooLarge => PackError::TooLarge,
-            IndexError::ShortKey | IndexError::Invalid => PackError::IndexInvariant,
-        })?;
-        Ok(self)
-    }
-
     /// The ancestors of `uid`: the entries the index lists for it, which are the transitive
     /// closure of its parents. Empty for a UID that is not in the index, the same meaning as in
     /// the hierarchy check of a sliced set (`slice_hier_matches`). The keys of the index are UID
@@ -274,6 +214,13 @@ impl UncheckedStore {
                 uid_of_key(k).ok_or(PackError::IndexInvariant)
             })
             .collect()
+    }
+
+    /// Whether the store holds the entity of this key (`uid_key_bytes`), with its data.
+    pub(crate) fn holds_key(&self, key: &Vec<u8>) -> bool {
+        let ix = &self.index;
+        ix.find(key, 0, key.len())
+            .is_some_and(|j| ix.has_data[j as usize])
     }
 
     /// The number of entities with data.
@@ -321,6 +268,40 @@ pub(crate) fn index_uid(k: &[u8]) -> EntityUid {
         )
     })
 }
+
+/// The schema's actions for a checked run: the compiled schema's tables, and the address of a
+/// record with no fields in the store segment. A kernel call on a store `E` with `Some(acts)`
+/// runs on `cedarx_kernel::WithActions` over `E` ([`with_actions`]).
+#[derive(Clone, Copy)]
+pub(crate) struct Acts<'a> {
+    pub(crate) ks: &'a cedarx_kernel::KSchema,
+    pub(crate) empty: u32,
+}
+
+/// `$body` with `$e` bound to the entities `$base` (a reference to an `Entities`) or, with
+/// `$acts = Some(t)`, to `WithActions` over `$base` with the ids of `$base` below `$nbase`.
+/// The body is written once and compiled for both types.
+macro_rules! with_actions {
+    ($acts:expr, $nbase:expr, $base:expr, |$e:ident| $body:expr) => {
+        match $acts {
+            None => {
+                let $e = $base;
+                $body
+            }
+            Some(t) => {
+                let w = cedarx_kernel::WithActions {
+                    inner: $base,
+                    ks: t.ks,
+                    nbase: $nbase,
+                    empty: t.empty,
+                };
+                let $e = &w;
+                $body
+            }
+        }
+    };
+}
+pub(crate) use with_actions;
 
 /// The UID of a UID key (`uid_key_bytes`) in Cedar syntax, or the bytes of another key.
 fn key_display(k: &[u8]) -> String {

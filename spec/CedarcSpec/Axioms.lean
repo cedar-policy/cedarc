@@ -123,6 +123,168 @@ import CedarcSpec.OptPassesBytecode
 /-- info: 'Cedarc.Thm.checked_store_decision_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Thm.checked_store_decision_correct
 
+/-- info: 'Cedarc.Schema.Thm.insertActions_wf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.insertActions_wf
+
+/-- info: 'Cedarc.Schema.Thm.insertActions_find?' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.insertActions_find?
+
+/-- info: 'Cedarc.Schema.Thm.insertActions_of_contains' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.insertActions_of_contains
+
+/-- info: 'Cedarc.Schema.Thm.insertActions_eq_cedar' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.insertActions_eq_cedar
+
+/-- info: 'Cedarc.Schema.Thm.checkEntities_insertActions' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.checkEntities_insertActions
+
+/-- info: 'Cedarc.Schema.Thm.checkEntity_of_insertActions' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.checkEntity_of_insertActions
+
+/-- info: 'Cedarc.Schema.Thm.insertActions_esCanonical' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.insertActions_esCanonical
+
+/-- info: 'Cedarx.Packed.ofEntities_acts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarx.Packed.ofEntities_acts
+
+/-- info: 'Cedarx.Packed.storeCorr_withActs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarx.Packed.storeCorr_withActs
+
+/-- info: 'Cedarc.Proof.isAuthorizedP_correct_corr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.isAuthorizedP_correct_corr
+
+/-- info: 'Cedarc.Proof.decideP_correct_corr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.decideP_correct_corr
+
+/-- info: 'Cedarc.Schema.Thm.insertActions_mem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.insertActions_mem
+
+/-- info: 'Cedarc.Thm.checkStore_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Thm.checkStore_ok
+
+/-- info: 'Cedarc.Thm.checkStore_storeCorr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Thm.checkStore_storeCorr
+
+/-- info: 'Cedarc.Schema.Thm.insertActions_find?_action' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.insertActions_find?_action
+
+/-- info: 'Cedarc.Schema.Thm.insertActions_insensitive' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.insertActions_insensitive
+
+/-- info: 'Cedarc.Schema.Thm.EntInv.push' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.EntInv.push
+
+/-- info: 'Cedarc.Schema.Thm.intern_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.intern_inv
+
+/-- info: 'Cedarc.Schema.Thm.compileFields_inv_of' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.compileFields_inv_of
+
+/-- info: 'Cedarc.Schema.Thm.compileType_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.compileType_inv
+
+/-- info: 'Cedarc.Schema.Thm.entityNodes_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.entityNodes_inv
+
+/-- info: 'Cedarc.Schema.Thm.compileEntry_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.compileEntry_inv
+
+/-- info: 'Cedarc.Schema.Thm.compileAction_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.compileAction_inv
+
+/-- info: 'Cedarc.Schema.Thm.compileEntries_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.compileEntries_inv
+
+/-- info: 'Cedarc.Schema.Thm.compileActions_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.compileActions_inv
+
+/-- info: 'Cedarc.Schema.Thm.compileSchema_entInv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.compileSchema_entInv
+
+/-- info: 'Cedarc.Schema.Thm.sortedBy_pairwise'' does not depend on any axioms -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.sortedBy_pairwise'
+
+/-- info: 'Cedarc.Schema.Thm.set_toList_pairwise' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.set_toList_pairwise
+
+/-- info: 'Cedarc.Schema.Thm.eidsOf_sorted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.eidsOf_sorted
+
+/-- info: 'Cedarc.Schema.Thm.compileSchema_eids_sorted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.compileSchema_eids_sorted
+
+/-- info: 'Cedarc.Schema.Thm.checked_response_insensitive' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.checked_response_insensitive
+
+/-- info: 'Cedarc.Schema.Thm.closeActions_find?_off' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.closeActions_find?_off
+
+/-- info: 'Cedarc.Schema.Thm.closeActions_wf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.closeActions_wf
+
+/-- info: 'Cedarc.Schema.Thm.addActions_insensitive' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.addActions_insensitive
+
+/-- info: 'Cedarc.Schema.Thm.checked_store_insensitive' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.checked_store_insensitive
+
+/-- info: 'Cedarc.Schema.Thm.checked_store_decision_insensitive' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.checked_store_decision_insensitive
+
+/-- info: 'Cedarc.Schema.Thm.insertActions_eq' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.insertActions_eq
+
+/-- info: 'Cedarc.Schema.Thm.insStep_wf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.insStep_wf
+
+/-- info: 'Cedarc.Schema.Thm.insStep_find?' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.insStep_find?
+
+/-- info: 'Cedarc.Schema.Thm.foldl_insStep_wf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.foldl_insStep_wf
+
+/-- info: 'Cedarc.Schema.Thm.foldl_insStep_find?' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.foldl_insStep_find?
+
+/-- info: 'Cedarc.Schema.Thm.forall₂_find?_actionData' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.forall₂_find?_actionData
+
+/-- info: 'Cedarc.Schema.Thm.forall₂_mem' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.forall₂_mem
+
+/-- info: 'Cedarc.Schema.Thm.env_action_facts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.env_action_facts
+
+/-- info: 'Cedarc.Schema.Thm.find?_mem' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.find?_mem
+
+/-- info: 'Cedarc.Schema.Thm.canonical_empty_record' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.canonical_empty_record
+
+/-- info: 'Cedarc.Schema.Thm.insertCanonical_superset' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.insertCanonical_superset
+
+/-- info: 'Cedarc.Schema.Thm.insStep_mem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.insStep_mem
+
+/-- info: 'Cedarc.Proof.envRel_prog_corr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.envRel_prog_corr
+
+/-- info: 'Cedarc.Proof.runProg_of_code_corr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.runProg_of_code_corr
+
+/-- info: 'Cedarc.Proof.decideProg_correct_corr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.decideProg_correct_corr
+
+/-- info: 'Cedarc.Proof.entities_inputOK' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.entities_inputOK
+
+/-- info: 'Cedarc.Proof.envRel_of_corr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.envRel_of_corr
+
+/-- info: 'Cedarc.Proof.storeCorr_of_instance' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.storeCorr_of_instance
+
 /-- info: 'Cedarc.Thm.full_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Thm.full_size
 

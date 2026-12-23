@@ -35,6 +35,3534 @@ def Slice.Insts.CoreCmpPartialEqSlice {T : Type _} {U : Type _}
   eq := core.slice.cmp.PartialEqSlice.eq cmpPartialEqInst
 }
 
+/-- [cedarx_kernel::actions::{impl cedarx_kernel::exec::Entities for cedarx_kernel::actions::WithActions<'a, E>}::large]:
+    Source: 'kernel/src/actions.rs', lines 97:4-99:5
+    Visibility: public -/
+def actions.WithActions.Insts.Cedarx_kernelExecEntities.large
+  {E : Type _} (execEntitiesInst : exec.Entities E)
+  (self : actions.WithActions E) :
+  Result Bool
+  := do
+  execEntitiesInst.large self.inner
+
+/-- [cedarx_kernel::schema::same_slices]:
+    Source: 'kernel/src/schema.rs', lines 691:0-704:1 -/
+def schema.same_slices
+  (a : Slice Std.U8) (b : Slice Std.U8) : Result Bool := do
+  core.slice.cmp.PartialEqSlice.eq core.cmp.PartialEqU8 a b
+
+/-- [cedarx_kernel::schema::same_bytes]:
+    Source: 'kernel/src/schema.rs', lines 682:0-687:1
+    Visibility: public -/
+def schema.same_bytes
+  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
+  (o2 : Std.Usize) (n : Std.Usize) :
+  Result Bool
+  := do
+  let i := alloc.vec.Vec.len s1
+  if n > i
+  then ok false
+  else
+    let i1 := alloc.vec.Vec.len s1
+    let i2 ← i1 - n
+    if o1 > i2
+    then ok false
+    else
+      let i3 := alloc.vec.Vec.len s2
+      if n > i3
+      then ok false
+      else
+        let i4 := alloc.vec.Vec.len s2
+        let i5 ← i4 - n
+        if o2 > i5
+        then ok false
+        else
+          let s ← alloc.vec.Vec.as_slice alloc.alloc.Global s1
+          let i6 ← o1 + n
+          let s3 ←
+            core.slice.index.Slice.index
+              (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) s
+              { start := o1, «end» := i6 }
+          let s4 ← alloc.vec.Vec.as_slice alloc.alloc.Global s2
+          let i7 ← o2 + n
+          let s5 ←
+            core.slice.index.Slice.index
+              (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) s4
+              { start := o2, «end» := i7 }
+          schema.same_slices s3 s5
+
+/-- [cedarx_kernel::schema::key_is]:
+    Source: 'kernel/src/schema.rs', lines 711:0-713:1
+    Visibility: public -/
+def schema.key_is
+  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize)
+  (bf : alloc.vec.Vec Std.U8) (k : schema.Span) :
+  Result Bool
+  := do
+  if kl = k.n
+  then schema.same_bytes s ko bf k.o kl
+  else ok false
+
+/-- [cedarx_kernel::schema::key_in]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 736:4-743:1 -/
+@[rust_loop]
+def schema.key_in_loop
+  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize)
+  (bf : alloc.vec.Vec Std.U8) (ks : alloc.vec.Vec schema.Span) (i : Std.Usize)
+  :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len ks
+  if i < i1
+  then
+    let s1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.Span)
+        ks i
+    let b ← schema.key_is s ko kl bf s1
+    if b
+    then ok true
+    else let i2 ← i + 1#usize
+         schema.key_in_loop s ko kl bf ks i2
+  else ok false
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::key_in]:
+    Source: 'kernel/src/schema.rs', lines 728:0-743:1 -/
+@[reducible]
+def schema.key_in
+  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize)
+  (bf : alloc.vec.Vec Std.U8) (ks : alloc.vec.Vec schema.Span) :
+  Result Bool
+  := do
+  schema.key_in_loop s ko kl bf ks 0#usize
+
+/-- [cedarx_kernel::actions::{impl cedarx_kernel::exec::Entities for cedarx_kernel::actions::WithActions<'a, E>}::is_ancestor]:
+    Source: 'kernel/src/actions.rs', lines 87:4-94:5
+    Visibility: public -/
+def actions.WithActions.Insts.Cedarx_kernelExecEntities.is_ancestor
+  {E : Type _} (execEntitiesInst : exec.Entities E)
+  (self : actions.WithActions E) (id : Std.U32) (s : alloc.vec.Vec Std.U8)
+  (o : Std.Usize) (n : Std.Usize) :
+  Result Bool
+  := do
+  if id < self.nbase
+  then execEntitiesInst.is_ancestor self.inner id s o n
+  else
+    let i ← id - self.nbase
+    let x ← lift (UScalar.cast .Usize i)
+    let i1 := alloc.vec.Vec.len self.ks.acts
+    if x < i1
+    then
+      let s1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+          schema.SAction) self.ks.acts x
+      schema.key_in s o n self.ks.bytes s1.ancestors
+    else ok false
+
+/-- [cedarx_kernel::actions::{impl cedarx_kernel::exec::Entities for cedarx_kernel::actions::WithActions<'a, E>}::tags]:
+    Source: 'kernel/src/actions.rs', lines 78:4-84:5
+    Visibility: public -/
+def actions.WithActions.Insts.Cedarx_kernelExecEntities.tags
+  {E : Type _} (execEntitiesInst : exec.Entities E)
+  (self : actions.WithActions E) (id : Std.U32) :
+  Result Std.U32
+  := do
+  if id < self.nbase
+  then execEntitiesInst.tags self.inner id
+  else ok self.empty
+
+/-- [cedarx_kernel::actions::{impl cedarx_kernel::exec::Entities for cedarx_kernel::actions::WithActions<'a, E>}::attrs]:
+    Source: 'kernel/src/actions.rs', lines 69:4-75:5
+    Visibility: public -/
+def actions.WithActions.Insts.Cedarx_kernelExecEntities.attrs
+  {E : Type _} (execEntitiesInst : exec.Entities E)
+  (self : actions.WithActions E) (id : Std.U32) :
+  Result Std.U32
+  := do
+  if id < self.nbase
+  then execEntitiesInst.attrs self.inner id
+  else ok self.empty
+
+/-- [cedarx_kernel::schema::key_cmp]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 765:4-775:1 -/
+@[rust_loop]
+def schema.key_cmp_loop
+  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : Result Std.U8 := do
+  let i1 := Slice.len a
+  if i < i1
+  then
+    let i2 ← Slice.index_usize a i
+    let i3 ← Slice.index_usize b i
+    if i2 < i3
+    then ok 0#u8
+    else
+      if i2 > i3
+      then ok 2#u8
+      else let i4 ← i + 1#usize
+           schema.key_cmp_loop a b i4
+  else ok 1#u8
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::key_cmp]:
+    Source: 'kernel/src/schema.rs', lines 748:0-775:1 -/
+def schema.key_cmp
+  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize)
+  (bf : alloc.vec.Vec Std.U8) (k : schema.Span) :
+  Result Std.U8
+  := do
+  let i := alloc.vec.Vec.len s
+  if kl > i
+  then ok 3#u8
+  else
+    let i1 := alloc.vec.Vec.len s
+    let i2 ← i1 - kl
+    if ko > i2
+    then ok 3#u8
+    else
+      let i3 := alloc.vec.Vec.len bf
+      if k.n > i3
+      then ok 3#u8
+      else
+        let i4 := alloc.vec.Vec.len bf
+        let i5 ← i4 - k.n
+        if k.o > i5
+        then ok 3#u8
+        else
+          if kl < k.n
+          then ok 0#u8
+          else
+            if kl > k.n
+            then ok 2#u8
+            else
+              let s1 ← alloc.vec.Vec.as_slice alloc.alloc.Global s
+              let i6 ← ko + kl
+              let a ←
+                core.slice.index.Slice.index
+                  (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) s1
+                  { start := ko, «end» := i6 }
+              let s2 ← alloc.vec.Vec.as_slice alloc.alloc.Global bf
+              let i7 ← k.o + k.n
+              let b ←
+                core.slice.index.Slice.index
+                  (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) s2
+                  { start := k.o, «end» := i7 }
+              schema.key_cmp_loop a b 0#usize
+
+/-- [cedarx_kernel::schema::find_action_sorted]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 1183:4-1203:1
+    Visibility: public -/
+@[rust_loop]
+def schema.find_action_sorted_loop
+  (v : alloc.vec.Vec schema.SAction) (v1 : alloc.vec.Vec Std.U32)
+  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize)
+  (bf : alloc.vec.Vec Std.U8) (lo : Std.Usize) (hi : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  if lo < hi
+  then
+    let i ← hi - lo
+    let i1 ← i / 2#usize
+    let mid ← lo + i1
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v1
+        mid
+    let x ← lift (UScalar.cast .Usize i2)
+    let i3 := alloc.vec.Vec.len v
+    if x >= i3
+    then ok none
+    else
+      let s1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+          schema.SAction) v x
+      let b ← schema.key_is s ko kl bf s1.key
+      if b
+      then ok (some x)
+      else
+        let c ← schema.key_cmp s ko kl bf s1.key
+        if c = 0#u8
+        then schema.find_action_sorted_loop v v1 s ko kl bf lo mid
+        else
+          if c = 2#u8
+          then
+            let lo1 ← mid + 1#usize
+            schema.find_action_sorted_loop v v1 s ko kl bf lo1 hi
+          else ok none
+  else ok none
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::find_action_sorted]:
+    Source: 'kernel/src/schema.rs', lines 1175:0-1203:1
+    Visibility: public -/
+def schema.find_action_sorted
+  (ks : schema.KSchema) (s : alloc.vec.Vec Std.U8) (ko : Std.Usize)
+  (kl : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  let hi := alloc.vec.Vec.len ks.order
+  schema.find_action_sorted_loop ks.acts ks.order s ko kl ks.bytes 0#usize hi
+
+/-- [cedarx_kernel::actions::table_id]:
+    Source: 'kernel/src/actions.rs', lines 167:0-179:1 -/
+def actions.table_id
+  (ks : schema.KSchema) (nbase : Std.U32) (s : alloc.vec.Vec Std.U8)
+  (o : Std.Usize) (n : Std.Usize) :
+  Result (Option Std.U32)
+  := do
+  let o1 ← schema.find_action_sorted ks s o n
+  match o1 with
+  | none => ok none
+  | some x =>
+    let i ← lift (UScalar.cast .Usize nbase)
+    let i1 ← lift (UScalar.cast .Usize core.num.U32.MAX)
+    if i < i1
+    then
+      let i2 ← lift (UScalar.cast .Usize core.num.U32.MAX)
+      let i3 ← lift (UScalar.cast .Usize nbase)
+      let i4 ← i2 - i3
+      if x < i4
+      then
+        let i5 ← lift (UScalar.cast .U32 x)
+        let i6 ← nbase + i5
+        ok (some i6)
+      else ok none
+    else ok none
+
+/-- [cedarx_kernel::actions::{impl cedarx_kernel::exec::Entities for cedarx_kernel::actions::WithActions<'a, E>}::entity]:
+    Source: 'kernel/src/actions.rs', lines 61:4-66:5
+    Visibility: public -/
+def actions.WithActions.Insts.Cedarx_kernelExecEntities.entity
+  {E : Type _} (execEntitiesInst : exec.Entities E)
+  (self : actions.WithActions E) (a : Std.U32) (s : alloc.vec.Vec Std.U8)
+  (o : Std.Usize) (n : Std.Usize) :
+  Result (Option Std.U32)
+  := do
+  let o1 ← execEntitiesInst.entity self.inner a s o n
+  match o1 with
+  | none => actions.table_id self.ks self.nbase s o n
+  | some _ => ok o1
+
+/-- Trait implementation: [cedarx_kernel::actions::{impl cedarx_kernel::exec::Entities for cedarx_kernel::actions::WithActions<'a, E>}]
+    Source: 'kernel/src/actions.rs', lines 57:0-100:1 -/
+@[reducible]
+def actions.WithActions.Insts.Cedarx_kernelExecEntities {E : Type _}
+  (execEntitiesInst : exec.Entities E) : exec.Entities (actions.WithActions E)
+  := {
+  entity := actions.WithActions.Insts.Cedarx_kernelExecEntities.entity
+    execEntitiesInst
+  attrs := actions.WithActions.Insts.Cedarx_kernelExecEntities.attrs
+    execEntitiesInst
+  tags := actions.WithActions.Insts.Cedarx_kernelExecEntities.tags
+    execEntitiesInst
+  is_ancestor :=
+    actions.WithActions.Insts.Cedarx_kernelExecEntities.is_ancestor
+    execEntitiesInst
+  large := actions.WithActions.Insts.Cedarx_kernelExecEntities.large
+    execEntitiesInst
+}
+
+/-- [cedarx_kernel::mem::rd_u32]:
+    Source: 'kernel/src/mem.rs', lines 229:0-240:1
+    Visibility: public -/
+def mem.rd_u32
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.U32 := do
+  let i := alloc.vec.Vec.len s
+  if o < i
+  then
+    let i1 := alloc.vec.Vec.len s
+    let i2 ← i1 - o
+    if i2 >= 4#usize
+    then
+      let i3 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s o
+      let i4 ← lift (UScalar.cast .U32 i3)
+      let i5 ← o + 1#usize
+      let i6 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s i5
+      let i7 ← lift (UScalar.cast .U32 i6)
+      let i8 ← i7 <<< 8#i32
+      let i9 ← lift (i4 ||| i8)
+      let i10 ← o + 2#usize
+      let i11 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s
+          i10
+      let i12 ← lift (UScalar.cast .U32 i11)
+      let i13 ← i12 <<< 16#i32
+      let i14 ← lift (i9 ||| i13)
+      let i15 ← o + 3#usize
+      let i16 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s
+          i15
+      let i17 ← lift (UScalar.cast .U32 i16)
+      let i18 ← i17 <<< 24#i32
+      ok (i14 ||| i18)
+    else ok 0#u32
+  else ok 0#u32
+
+/-- [cedarx_kernel::mem::uid_key]:
+    Source: 'kernel/src/mem.rs', lines 439:0-444:1
+    Visibility: public -/
+def mem.uid_key
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) :
+  Result (Std.Usize × Std.Usize)
+  := do
+  let i ← o + 1#usize
+  let i1 ← mem.rd_u32 s i
+  let tl ← lift (UScalar.cast .Usize i1)
+  let i2 ← o + 5#usize
+  let i3 ← i2 + tl
+  let i4 ← mem.rd_u32 s i3
+  let el ← lift (UScalar.cast .Usize i4)
+  let i5 ← 8#usize + tl
+  let i6 ← i5 + el
+  ok (i, i6)
+
+/-- [cedarx_kernel::mem::OFF_MASK]
+    Source: 'kernel/src/mem.rs', lines 96:0-96:38
+    Visibility: public -/
+@[global_simps, irreducible] def mem.OFF_MASK : Std.U32 := 1073741823#u32
+
+/-- [cedarx_kernel::mem::off]:
+    Source: 'kernel/src/mem.rs', lines 180:0-186:1
+    Visibility: public -/
+def mem.off (a : Std.U32) : Result Std.Usize := do
+  let i ← lift (a &&& mem.OFF_MASK)
+  ok (UScalar.cast .Usize i)
+
+/-- [cedarx_kernel::index::rd_at]:
+    Source: 'kernel/src/index.rs', lines 250:0-252:1
+    Visibility: public -/
+def index.rd_at
+  (v : alloc.vec.Vec Std.U32) (i : Std.Usize) : Result Std.U32 := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v i
+  else ok 0#u32
+
+/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::key]:
+    Source: 'kernel/src/index.rs', lines 401:4-405:5
+    Visibility: public -/
+def index.SortedIndex.key
+  (self : index.SortedIndex) (i : Std.Usize) :
+  Result (Std.Usize × Std.Usize)
+  := do
+  let i1 ← index.rd_at self.starts i
+  let a ← lift (UScalar.cast .Usize i1)
+  let i2 ← i + 1#usize
+  let i3 ← index.rd_at self.starts i2
+  let b ← lift (UScalar.cast .Usize i3)
+  if a <= b
+  then let i4 ← b - a
+       ok (a, i4)
+  else ok (a, 0#usize)
+
+/-- [cedarx_kernel::mem::rd_u64]:
+    Source: 'kernel/src/mem.rs', lines 264:0-280:1
+    Visibility: public -/
+def mem.rd_u64
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.U64 := do
+  let i := alloc.vec.Vec.len s
+  if o < i
+  then
+    let i1 := alloc.vec.Vec.len s
+    let i2 ← i1 - o
+    if i2 >= 8#usize
+    then
+      let s1 ← alloc.vec.Vec.as_slice alloc.alloc.Global s
+      let i3 ← o + 8#usize
+      let t ←
+        core.slice.index.Slice.index
+          (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) s1
+          { start := o, «end» := i3 }
+      let i4 ← Slice.index_usize t 0#usize
+      let i5 ← lift (UScalar.cast .U64 i4)
+      let i6 ← Slice.index_usize t 1#usize
+      let i7 ← lift (UScalar.cast .U64 i6)
+      let i8 ← i7 <<< 8#i32
+      let i9 ← lift (i5 ||| i8)
+      let i10 ← Slice.index_usize t 2#usize
+      let i11 ← lift (UScalar.cast .U64 i10)
+      let i12 ← i11 <<< 16#i32
+      let i13 ← lift (i9 ||| i12)
+      let i14 ← Slice.index_usize t 3#usize
+      let i15 ← lift (UScalar.cast .U64 i14)
+      let i16 ← i15 <<< 24#i32
+      let i17 ← lift (i13 ||| i16)
+      let i18 ← Slice.index_usize t 4#usize
+      let i19 ← lift (UScalar.cast .U64 i18)
+      let i20 ← i19 <<< 32#i32
+      let i21 ← lift (i17 ||| i20)
+      let i22 ← Slice.index_usize t 5#usize
+      let i23 ← lift (UScalar.cast .U64 i22)
+      let i24 ← i23 <<< 40#i32
+      let i25 ← lift (i21 ||| i24)
+      let i26 ← Slice.index_usize t 6#usize
+      let i27 ← lift (UScalar.cast .U64 i26)
+      let i28 ← i27 <<< 48#i32
+      let i29 ← lift (i25 ||| i28)
+      let i30 ← Slice.index_usize t 7#usize
+      let i31 ← lift (UScalar.cast .U64 i30)
+      let i32 ← i31 <<< 56#i32
+      ok (i29 ||| i32)
+    else ok 0#u64
+  else ok 0#u64
+
+/-- [cedarx_kernel::index::words_cmp]: loop 0:
+    Source: 'kernel/src/index.rs', lines 306:4-318:1
+    Visibility: public -/
+@[rust_loop]
+def index.words_cmp_loop
+  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
+  (o2 : Std.Usize) (n : Std.Usize) (i : Std.Usize) :
+  Result Std.U8
+  := do
+  let i1 ← n - i
+  if 8#usize <= i1
+  then
+    let i2 ← o1 + i
+    let x ← mem.rd_u64 s1 i2
+    let i3 ← o2 + i
+    let y ← mem.rd_u64 s2 i3
+    if x < y
+    then ok 0#u8
+    else
+      if x > y
+      then ok 2#u8
+      else let i4 ← i + 8#usize
+           index.words_cmp_loop s1 o1 s2 o2 n i4
+  else ok 1#u8
+partial_fixpoint
+
+/-- [cedarx_kernel::index::words_cmp]:
+    Source: 'kernel/src/index.rs', lines 295:0-318:1
+    Visibility: public -/
+def index.words_cmp
+  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
+  (o2 : Std.Usize) (n : Std.Usize) :
+  Result Std.U8
+  := do
+  if n < 8#usize
+  then ok 3#u8
+  else
+    let i := alloc.vec.Vec.len s1
+    if n > i
+    then ok 3#u8
+    else
+      let i1 := alloc.vec.Vec.len s1
+      let i2 ← i1 - n
+      if o1 > i2
+      then ok 3#u8
+      else
+        let i3 := alloc.vec.Vec.len s2
+        if n > i3
+        then ok 3#u8
+        else
+          let i4 := alloc.vec.Vec.len s2
+          let i5 ← i4 - n
+          if o2 > i5
+          then ok 3#u8
+          else index.words_cmp_loop s1 o1 s2 o2 n 0#usize
+
+/-- [cedarx_kernel::index::rd64_at]:
+    Source: 'kernel/src/index.rs', lines 257:0-259:1
+    Visibility: public -/
+def index.rd64_at
+  (v : alloc.vec.Vec Std.U64) (i : Std.Usize) : Result Std.U64 := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
+  else ok 0#u64
+
+/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::cmp_at]:
+    Source: 'kernel/src/index.rs', lines 416:4-432:5
+    Visibility: public -/
+def index.SortedIndex.cmp_at
+  (self : index.SortedIndex) (i : Std.Usize) (q : Std.U64)
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize) :
+  Result Std.U8
+  := do
+  let f ← index.rd64_at self.fps i
+  if f < q
+  then ok 0#u8
+  else
+    if f > q
+    then ok 2#u8
+    else
+      let (p, m) ← index.SortedIndex.key self i
+      if m < n
+      then ok 0#u8
+      else if m > n
+           then ok 2#u8
+           else index.words_cmp self.keys p s o n
+
+/-- [cedarx_kernel::index::fingerprint]:
+    Source: 'kernel/src/index.rs', lines 269:0-275:1
+    Visibility: public -/
+def index.fingerprint
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize) :
+  Result Std.U64
+  := do
+  if n >= 8#usize
+  then
+    let i := alloc.vec.Vec.len s
+    if o <= i
+    then
+      let i1 := alloc.vec.Vec.len s
+      let i2 ← i1 - o
+      if n <= i2
+      then let i3 ← o + n
+           let i4 ← i3 - 8#usize
+           mem.rd_u64 s i4
+      else ok 0#u64
+    else ok 0#u64
+  else ok 0#u64
+
+/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::anc_find]: loop 0:
+    Source: 'kernel/src/index.rs', lines 527:8-541:5
+    Visibility: public -/
+@[rust_loop]
+def index.SortedIndex.anc_find_loop
+  (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
+  (v2 : alloc.vec.Vec Std.U64) (v3 : alloc.vec.Vec Bool)
+  (v4 : alloc.vec.Vec Std.U32) (v5 : alloc.vec.Vec Std.U32)
+  (v6 : alloc.vec.Vec Std.U32) (v7 : alloc.vec.Vec Std.U32)
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize) (q : Std.U64)
+  (lo : Std.Usize) (hi : Std.Usize) :
+  Result Bool
+  := do
+  if lo < hi
+  then
+    let i ← hi - lo
+    let i1 ← i / 2#usize
+    let mid ← lo + i1
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v7
+        mid
+    let i3 ← lift (UScalar.cast .Usize i2)
+    let c ←
+      index.SortedIndex.cmp_at
+        {
+          keys := v,
+          starts := v1,
+          fps := v2,
+          has_data := v3,
+          attrs := v4,
+          tags := v5,
+          anc_start := v6,
+          ancs := v7
+        } i3 q s o n
+    if c = 1#u8
+    then ok true
+    else
+      if c = 0#u8
+      then
+        let lo1 ← mid + 1#usize
+        index.SortedIndex.anc_find_loop v v1 v2 v3 v4 v5 v6 v7 s o n q lo1 hi
+      else
+        if c = 2#u8
+        then
+          index.SortedIndex.anc_find_loop v v1 v2 v3 v4 v5 v6 v7 s o n q lo mid
+        else ok false
+  else ok false
+partial_fixpoint
+
+/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::anc_find]:
+    Source: 'kernel/src/index.rs', lines 510:4-541:5
+    Visibility: public -/
+def index.SortedIndex.anc_find
+  (self : index.SortedIndex) (id : Std.U32) (s : alloc.vec.Vec Std.U8)
+  (o : Std.Usize) (n : Std.Usize) :
+  Result Bool
+  := do
+  let i ← lift (UScalar.cast .Usize id)
+  let i1 ← index.rd_at self.anc_start i
+  let lo0 ← lift (UScalar.cast .Usize i1)
+  let i2 ← i + 1#usize
+  let i3 ← index.rd_at self.anc_start i2
+  let hi0 ← lift (UScalar.cast .Usize i3)
+  let q ← index.fingerprint s o n
+  let i4 := alloc.vec.Vec.len self.ancs
+  let hi ← if hi0 <= i4
+             then ok hi0
+             else ok (alloc.vec.Vec.len self.ancs)
+  index.SortedIndex.anc_find_loop self.keys self.starts self.fps self.has_data
+    self.attrs self.tags self.anc_start self.ancs s o n q lo0 hi
+
+/-- [cedarx_kernel::slice::ancs_have]: loop 0:
+    Source: 'kernel/src/slice.rs', lines 1922:4-1930:1 -/
+@[rust_loop]
+def slice.ancs_have_loop
+  (ix : index.SortedIndex) (id : Std.U32) (rq0 : alloc.vec.Vec Std.U8)
+  (pinned : alloc.vec.Vec Std.U32) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len pinned
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+        pinned i
+    let i3 ← mem.off i2
+    let (kk, nn) ← mem.uid_key rq0 i3
+    let b ← index.SortedIndex.anc_find ix id rq0 kk nn
+    if b
+    then let i4 ← i + 1#usize
+         slice.ancs_have_loop ix id rq0 pinned i4
+    else ok false
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::slice::ancs_have]:
+    Source: 'kernel/src/slice.rs', lines 1912:0-1930:1 -/
+@[reducible]
+def slice.ancs_have
+  (ix : index.SortedIndex) (id : Std.U32) (rq0 : alloc.vec.Vec Std.U8)
+  (pinned : alloc.vec.Vec Std.U32) :
+  Result Bool
+  := do
+  slice.ancs_have_loop ix id rq0 pinned 0#usize
+
+/-- [cedarx_kernel::mem::rd_u8]:
+    Source: 'kernel/src/mem.rs', lines 221:0-223:1
+    Visibility: public -/
+def mem.rd_u8 (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.U8 := do
+  let i := alloc.vec.Vec.len s
+  if o < i
+  then alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s o
+  else ok 0#u8
+
+/-- [cedarx_kernel::mem::tag_at]:
+    Source: 'kernel/src/mem.rs', lines 402:0-404:1
+    Visibility: public -/
+def mem.tag_at (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.U8 := do
+  mem.rd_u8 s o
+
+/-- [cedarx_kernel::mem::SEG_REQUEST]
+    Source: 'kernel/src/mem.rs', lines 169:0-169:31
+    Visibility: public -/
+@[global_simps, irreducible] def mem.SEG_REQUEST : Std.U32 := 1#u32
+
+/-- [cedarx_kernel::mem::SEG_SHIFT]
+    Source: 'kernel/src/mem.rs', lines 91:0-91:30
+    Visibility: public -/
+@[global_simps, irreducible] def mem.SEG_SHIFT : Std.U32 := 30#u32
+
+/-- [cedarx_kernel::mem::TAG_UID]
+    Source: 'kernel/src/mem.rs', lines 67:0-67:26
+    Visibility: public -/
+@[global_simps, irreducible] def mem.TAG_UID : Std.U8 := 3#u8
+
+/-- [cedarx_kernel::slice::var_is_uid]:
+    Source: 'kernel/src/slice.rs', lines 1666:0-1668:1 -/
+def slice.var_is_uid
+  (rq : alloc.vec.Vec Std.U8) (a : Std.U32) : Result Bool := do
+  let i ← a >>> mem.SEG_SHIFT
+  if i = mem.SEG_REQUEST
+  then let i1 ← mem.off a
+       let i2 ← mem.tag_at rq i1
+       ok (i2 = mem.TAG_UID)
+  else ok false
+
+/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::find]: loop 0:
+    Source: 'kernel/src/index.rs', lines 451:8-465:5
+    Visibility: public -/
+@[rust_loop]
+def index.SortedIndex.find_loop
+  (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
+  (v2 : alloc.vec.Vec Std.U64) (v3 : alloc.vec.Vec Bool)
+  (v4 : alloc.vec.Vec Std.U32) (v5 : alloc.vec.Vec Std.U32)
+  (v6 : alloc.vec.Vec Std.U32) (v7 : alloc.vec.Vec Std.U32)
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize) (q : Std.U64)
+  (lo : Std.Usize) (hi : Std.Usize) :
+  Result (Option Std.U32)
+  := do
+  if lo < hi
+  then
+    let i ← hi - lo
+    let i1 ← i / 2#usize
+    let mid ← lo + i1
+    let c ←
+      index.SortedIndex.cmp_at
+        {
+          keys := v,
+          starts := v1,
+          fps := v2,
+          has_data := v3,
+          attrs := v4,
+          tags := v5,
+          anc_start := v6,
+          ancs := v7
+        } mid q s o n
+    if c = 1#u8
+    then let i2 ← lift (UScalar.cast .U32 mid)
+         ok (some i2)
+    else
+      if c = 0#u8
+      then
+        let lo1 ← mid + 1#usize
+        index.SortedIndex.find_loop v v1 v2 v3 v4 v5 v6 v7 s o n q lo1 hi
+      else
+        if c = 2#u8
+        then index.SortedIndex.find_loop v v1 v2 v3 v4 v5 v6 v7 s o n q lo mid
+        else ok none
+  else ok none
+partial_fixpoint
+
+/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::find]:
+    Source: 'kernel/src/index.rs', lines 439:4-465:5
+    Visibility: public -/
+def index.SortedIndex.find
+  (self : index.SortedIndex) (s : alloc.vec.Vec Std.U8) (o : Std.Usize)
+  (n : Std.Usize) :
+  Result (Option Std.U32)
+  := do
+  let len := alloc.vec.Vec.len self.has_data
+  let q ← index.fingerprint s o n
+  let i ← lift (UScalar.cast .Usize core.num.U32.MAX)
+  let hi ← if len <= i
+             then ok len
+             else ok 0#usize
+  index.SortedIndex.find_loop self.keys self.starts self.fps self.has_data
+    self.attrs self.tags self.anc_start self.ancs s o n q 0#usize hi
+
+/-- [cedarx_kernel::index::flag_at]:
+    Source: 'kernel/src/index.rs', lines 345:0-347:1
+    Visibility: public -/
+def index.flag_at (v : alloc.vec.Vec Bool) (i : Std.Usize) : Result Bool := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Bool) v i
+  else ok false
+
+/-- [cedarx_kernel::index::{impl cedarx_kernel::exec::Entities for cedarx_kernel::index::SortedIndex}::entity]:
+    Source: 'kernel/src/index.rs', lines 624:4-634:5
+    Visibility: public -/
+def index.SortedIndex.Insts.Cedarx_kernelExecEntities.entity
+  (self : index.SortedIndex) (_a : Std.U32) (s : alloc.vec.Vec Std.U8)
+  (o : Std.Usize) (n : Std.Usize) :
+  Result (Option Std.U32)
+  := do
+  let o1 ← index.SortedIndex.find self s o n
+  match o1 with
+  | none => ok none
+  | some i =>
+    let i1 ← lift (UScalar.cast .Usize i)
+    let b ← index.flag_at self.has_data i1
+    if b
+    then ok o1
+    else ok none
+
+/-- [cedarx_kernel::slice::hier_var_matches]:
+    Source: 'kernel/src/slice.rs', lines 1881:0-1903:1 -/
+def slice.hier_var_matches
+  (ix : index.SortedIndex) (rq0 : alloc.vec.Vec Std.U8)
+  (pinned : alloc.vec.Vec Std.U32) (rq : alloc.vec.Vec Std.U8) (a : Std.U32) :
+  Result Bool
+  := do
+  let b ← slice.var_is_uid rq a
+  if b
+  then
+    let i ← mem.off a
+    let (k, n) ← mem.uid_key rq i
+    let o ←
+      index.SortedIndex.Insts.Cedarx_kernelExecEntities.entity ix a rq k n
+    match o with
+    | none => let i1 := alloc.vec.Vec.len pinned
+              ok (i1 = 0#usize)
+    | some id =>
+      let i1 ← lift (UScalar.cast .Usize id)
+      let i2 ← index.rd_at ix.anc_start i1
+      let lo ← lift (UScalar.cast .Usize i2)
+      let i3 ← lift (UScalar.cast .Usize id)
+      let i4 ← i3 + 1#usize
+      let i5 ← index.rd_at ix.anc_start i4
+      let hi ← lift (UScalar.cast .Usize i5)
+      if lo > hi
+      then ok false
+      else
+        let i6 := alloc.vec.Vec.len ix.ancs
+        if hi > i6
+        then ok false
+        else
+          let i7 ← hi - lo
+          let i8 := alloc.vec.Vec.len pinned
+          if i7 != i8
+          then ok false
+          else slice.ancs_have ix id rq0 pinned
+  else ok false
+
+/-- [cedarx_kernel::actions::pinned_in]: loop 0:
+    Source: 'kernel/src/actions.rs', lines 224:4-232:1 -/
+@[rust_loop]
+def actions.pinned_in_loop
+  (bf : alloc.vec.Vec Std.U8) (rq0 : alloc.vec.Vec Std.U8)
+  (pinned : alloc.vec.Vec Std.U32) (ancs : alloc.vec.Vec schema.Span)
+  (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len pinned
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+        pinned i
+    let i3 ← mem.off i2
+    let (kk, nn) ← mem.uid_key rq0 i3
+    let b ← schema.key_in rq0 kk nn bf ancs
+    if b
+    then let i4 ← i + 1#usize
+         actions.pinned_in_loop bf rq0 pinned ancs i4
+    else ok false
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::actions::pinned_in]:
+    Source: 'kernel/src/actions.rs', lines 214:0-232:1 -/
+@[reducible]
+def actions.pinned_in
+  (bf : alloc.vec.Vec Std.U8) (rq0 : alloc.vec.Vec Std.U8)
+  (pinned : alloc.vec.Vec Std.U32) (ancs : alloc.vec.Vec schema.Span) :
+  Result Bool
+  := do
+  actions.pinned_in_loop bf rq0 pinned ancs 0#usize
+
+/-- [cedarx_kernel::actions::var_hier_matches]:
+    Source: 'kernel/src/actions.rs', lines 188:0-208:1 -/
+def actions.var_hier_matches
+  (ks : schema.KSchema) (ix : index.SortedIndex) (rq0 : alloc.vec.Vec Std.U8)
+  (pinned : alloc.vec.Vec Std.U32) (rq : alloc.vec.Vec Std.U8) (a : Std.U32) :
+  Result Bool
+  := do
+  let i ← a >>> mem.SEG_SHIFT
+  if i != mem.SEG_REQUEST
+  then ok false
+  else
+    let i1 ← mem.off a
+    let i2 ← mem.tag_at rq i1
+    if i2 != mem.TAG_UID
+    then ok false
+    else
+      let (k, n) ← mem.uid_key rq i1
+      let o ← schema.find_action_sorted ks rq k n
+      match o with
+      | none => slice.hier_var_matches ix rq0 pinned rq a
+      | some x =>
+        let s ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+            schema.SAction) ks.acts x
+        let i3 := alloc.vec.Vec.len s.ancestors
+        let i4 := alloc.vec.Vec.len pinned
+        if i3 = i4
+        then actions.pinned_in ks.bytes rq0 pinned s.ancestors
+        else ok false
+
+/-- [cedarx_kernel::actions::checked_hier_matches]:
+    Source: 'kernel/src/actions.rs', lines 140:0-158:1
+    Visibility: public -/
+def actions.checked_hier_matches
+  (ks : schema.KSchema) (ix : index.SortedIndex) (rq0 : alloc.vec.Vec Std.U8)
+  (pin : slice.Pin) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars)
+  (fx : slice.SliceFix) :
+  Result Std.U8
+  := do
+  if fx.principal
+  then
+    let b ←
+      actions.var_hier_matches ks ix rq0 pin.principal rq vars.principal
+    if b
+    then
+      if fx.action
+      then
+        let b1 ← actions.var_hier_matches ks ix rq0 pin.action rq vars.action
+        if b1
+        then
+          if fx.resource
+          then
+            let b2 ←
+              actions.var_hier_matches ks ix rq0 pin.resource rq vars.resource
+            if b2
+            then ok 0#u8
+            else ok 3#u8
+          else ok 0#u8
+        else ok 2#u8
+      else
+        if fx.resource
+        then
+          let b1 ←
+            actions.var_hier_matches ks ix rq0 pin.resource rq vars.resource
+          if b1
+          then ok 0#u8
+          else ok 3#u8
+        else ok 0#u8
+    else ok 1#u8
+  else
+    if fx.action
+    then
+      let b ← actions.var_hier_matches ks ix rq0 pin.action rq vars.action
+      if b
+      then
+        if fx.resource
+        then
+          let b1 ←
+            actions.var_hier_matches ks ix rq0 pin.resource rq vars.resource
+          if b1
+          then ok 0#u8
+          else ok 3#u8
+        else ok 0#u8
+      else ok 2#u8
+    else
+      if fx.resource
+      then
+        let b ←
+          actions.var_hier_matches ks ix rq0 pin.resource rq vars.resource
+        if b
+        then ok 0#u8
+        else ok 3#u8
+      else ok 0#u8
+
+/-- [cedarx_kernel::schema::action_has]:
+    Source: 'kernel/src/schema.rs', lines 1536:0-1541:1 -/
+def schema.action_has
+  (ks : schema.KSchema) (s : alloc.vec.Vec Std.U8) (ko : Std.Usize)
+  (kl : Std.Usize) (k : schema.Span) :
+  Result Bool
+  := do
+  let o ← schema.find_action_sorted ks s ko kl
+  match o with
+  | none => ok false
+  | some y =>
+    let s1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        schema.SAction) ks.acts y
+    schema.key_in ks.bytes k.o k.n ks.bytes s1.ancestors
+
+/-- [cedarx_kernel::schema::parent_has]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 1524:4-1532:1 -/
+@[rust_loop]
+def schema.parent_has_loop
+  (ks : schema.KSchema) (ix : index.SortedIndex) (hi : Std.Usize)
+  (k : schema.Span) (j : Std.Usize) :
+  Result Bool
+  := do
+  if j < hi
+  then
+    let i ← index.rd_at ix.ancs j
+    let i1 ← lift (UScalar.cast .Usize i)
+    let (ko, kl) ← index.SortedIndex.key ix i1
+    let b ← schema.action_has ks ix.keys ko kl k
+    if b
+    then ok true
+    else let j1 ← j + 1#usize
+         schema.parent_has_loop ks ix hi k j1
+  else ok false
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::parent_has]:
+    Source: 'kernel/src/schema.rs', lines 1518:0-1532:1 -/
+@[reducible]
+def schema.parent_has
+  (ks : schema.KSchema) (ix : index.SortedIndex) (lo : Std.Usize)
+  (hi : Std.Usize) (k : schema.Span) :
+  Result Bool
+  := do
+  schema.parent_has_loop ks ix hi k lo
+
+/-- [cedarx_kernel::schema::has_ancestor]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 1308:4-1316:1 -/
+@[rust_loop]
+def schema.has_ancestor_loop
+  (ix : index.SortedIndex) (hi : Std.Usize) (bf : alloc.vec.Vec Std.U8)
+  (k : schema.Span) (j : Std.Usize) :
+  Result Bool
+  := do
+  if j < hi
+  then
+    let i ← index.rd_at ix.ancs j
+    let i1 ← lift (UScalar.cast .Usize i)
+    let (ko, kl) ← index.SortedIndex.key ix i1
+    let b ← schema.key_is ix.keys ko kl bf k
+    if b
+    then ok true
+    else let j1 ← j + 1#usize
+         schema.has_ancestor_loop ix hi bf k j1
+  else ok false
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::has_ancestor]:
+    Source: 'kernel/src/schema.rs', lines 1302:0-1316:1 -/
+@[reducible]
+def schema.has_ancestor
+  (ix : index.SortedIndex) (lo : Std.Usize) (hi : Std.Usize)
+  (bf : alloc.vec.Vec Std.U8) (k : schema.Span) :
+  Result Bool
+  := do
+  schema.has_ancestor_loop ix hi bf k lo
+
+/-- [cedarx_kernel::schema::ancestors_cover_closed]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 1506:4-1513:1 -/
+@[rust_loop]
+def schema.ancestors_cover_closed_loop
+  (ks : schema.KSchema) (ix : index.SortedIndex) (lo : Std.Usize)
+  (hi : Std.Usize) (ancs : alloc.vec.Vec schema.Span) (x : Std.Usize) :
+  Result Bool
+  := do
+  let i := alloc.vec.Vec.len ancs
+  if x < i
+  then
+    let s ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.Span)
+        ancs x
+    let b ← schema.has_ancestor ix lo hi ks.bytes s
+    if b
+    then
+      let x1 ← x + 1#usize
+      schema.ancestors_cover_closed_loop ks ix lo hi ancs x1
+    else
+      let b1 ← schema.parent_has ks ix lo hi s
+      if b1
+      then
+        let x1 ← x + 1#usize
+        schema.ancestors_cover_closed_loop ks ix lo hi ancs x1
+      else ok false
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::ancestors_cover_closed]:
+    Source: 'kernel/src/schema.rs', lines 1494:0-1513:1 -/
+@[reducible]
+def schema.ancestors_cover_closed
+  (ks : schema.KSchema) (ix : index.SortedIndex) (lo : Std.Usize)
+  (hi : Std.Usize) (ancs : alloc.vec.Vec schema.Span) :
+  Result Bool
+  := do
+  schema.ancestors_cover_closed_loop ks ix lo hi ancs 0#usize
+
+/-- [cedarx_kernel::schema::ancestors_in]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 1266:4-1274:1 -/
+@[rust_loop]
+def schema.ancestors_in_loop
+  (ix : index.SortedIndex) (hi : Std.Usize) (bf : alloc.vec.Vec Std.U8)
+  (ks : alloc.vec.Vec schema.Span) (j : Std.Usize) :
+  Result Bool
+  := do
+  if j < hi
+  then
+    let i ← index.rd_at ix.ancs j
+    let i1 ← lift (UScalar.cast .Usize i)
+    let (ko, kl) ← index.SortedIndex.key ix i1
+    let b ← schema.key_in ix.keys ko kl bf ks
+    if b
+    then let j1 ← j + 1#usize
+         schema.ancestors_in_loop ix hi bf ks j1
+    else ok false
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::ancestors_in]:
+    Source: 'kernel/src/schema.rs', lines 1260:0-1274:1 -/
+@[reducible]
+def schema.ancestors_in
+  (ix : index.SortedIndex) (lo : Std.Usize) (hi : Std.Usize)
+  (bf : alloc.vec.Vec Std.U8) (ks : alloc.vec.Vec schema.Span) :
+  Result Bool
+  := do
+  schema.ancestors_in_loop ix hi bf ks lo
+
+/-- [cedarx_kernel::schema::key_starts]:
+    Source: 'kernel/src/schema.rs', lines 720:0-722:1
+    Visibility: public -/
+def schema.key_starts
+  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize)
+  (bf : alloc.vec.Vec Std.U8) (p : schema.Span) :
+  Result Bool
+  := do
+  if p.n <= kl
+  then schema.same_bytes s ko bf p.o p.n
+  else ok false
+
+/-- [cedarx_kernel::schema::find_entry]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 1223:4-1230:1
+    Visibility: public -/
+@[rust_loop]
+def schema.find_entry_loop
+  (ets : alloc.vec.Vec schema.SEntry) (bf : alloc.vec.Vec Std.U8)
+  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) (x : Std.Usize)
+  :
+  Result (Option Std.Usize)
+  := do
+  let i := alloc.vec.Vec.len ets
+  if x < i
+  then
+    let s1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.SEntry)
+        ets x
+    let b ← schema.key_starts s ko kl bf s1.tyk
+    if b
+    then ok (some x)
+    else let x1 ← x + 1#usize
+         schema.find_entry_loop ets bf s ko kl x1
+  else ok none
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::find_entry]:
+    Source: 'kernel/src/schema.rs', lines 1211:0-1230:1
+    Visibility: public -/
+@[reducible]
+def schema.find_entry
+  (ets : alloc.vec.Vec schema.SEntry) (bf : alloc.vec.Vec Std.U8)
+  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  schema.find_entry_loop ets bf s ko kl 0#usize
+
+/-- [cedarx_kernel::mem::count]:
+    Source: 'kernel/src/mem.rs', lines 463:0-466:1
+    Visibility: public -/
+def mem.count (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.U32 := do
+  let i ← o + 1#usize
+  mem.rd_u32 s i
+
+/-- [cedarx_kernel::mem::seg]:
+    Source: 'kernel/src/mem.rs', lines 193:0-215:1
+    Visibility: public -/
+def mem.seg
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s ← a >>> mem.SEG_SHIFT
+  let i ← lift (s &&& 2#u32)
+  if i = 0#u32
+  then let i1 ← lift (s &&& 1#u32)
+       if i1 = 0#u32
+       then ok st
+       else ok rq
+  else let i1 ← lift (s &&& 1#u32)
+       if i1 = 0#u32
+       then ok li
+       else ok wk
+
+/-- [cedarx_kernel::schema::action_closed]:
+    Source: 'kernel/src/schema.rs', lines 1457:0-1489:1 -/
+def schema.action_closed
+  (ks : schema.KSchema) (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (ix : index.SortedIndex) (i : Std.Usize) :
+  Result Bool
+  := do
+  let (ko, kl) ← index.SortedIndex.key ix i
+  let «at» ← index.rd_at ix.attrs i
+  let tg ← index.rd_at ix.tags i
+  let o ← schema.find_entry ks.ets ks.bytes ix.keys ko kl
+  let ety ← match o with
+              | none => ok false
+              | some _ => ok true
+  if ety
+  then ok false
+  else
+    let v ← mem.seg st rq li wk «at»
+    let i1 ← mem.off «at»
+    let i2 ← mem.count v i1
+    if i2 != 0#u32
+    then ok false
+    else
+      let v1 ← mem.seg st rq li wk tg
+      let i3 ← mem.off tg
+      let i4 ← mem.count v1 i3
+      if i4 != 0#u32
+      then ok false
+      else
+        let i5 ← index.rd_at ix.anc_start i
+        let lo ← lift (UScalar.cast .Usize i5)
+        let i6 ← i + 1#usize
+        let i7 ← index.rd_at ix.anc_start i6
+        let hi ← lift (UScalar.cast .Usize i7)
+        let o1 ← schema.find_action_sorted ks ix.keys ko kl
+        match o1 with
+        | none => ok false
+        | some x =>
+          let s ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+              schema.SAction) ks.acts x
+          let b ← schema.ancestors_in ix lo hi ks.bytes s.ancestors
+          if b
+          then schema.ancestors_cover_closed ks ix lo hi s.ancestors
+          else ok false
+
+/-- [cedarx_kernel::mem::probe]:
+    Source: 'kernel/src/mem.rs', lines 724:0-730:1 -/
+def mem.probe
+  (lo : Std.U32) (hi : Std.U32) (g : Std.U32) : Result Std.U32 := do
+  if lo <= g
+  then if g < hi
+       then ok g
+       else let i ← hi - lo
+            let i1 ← i / 2#u32
+            lo + i1
+  else let i ← hi - lo
+       let i1 ← i / 2#u32
+       lo + i1
+
+/-- [cedarx_kernel::mem::rec_field]:
+    Source: 'kernel/src/mem.rs', lines 482:0-486:1
+    Visibility: public -/
+def mem.rec_field
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (i : Std.U32) :
+  Result (Std.U32 × Std.U32)
+  := do
+  let i1 ← o + 5#usize
+  let i2 ← lift (UScalar.cast .Usize i)
+  let i3 ← 8#usize * i2
+  let b ← i1 + i3
+  let i4 ← mem.rd_u32 s b
+  let i5 ← b + 4#usize
+  let i6 ← mem.rd_u32 s i5
+  ok (i4, i6)
+
+/-- [cedarx_kernel::mem::str_view]:
+    Source: 'kernel/src/mem.rs', lines 426:0-429:1
+    Visibility: public -/
+def mem.str_view
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) :
+  Result (Std.Usize × Std.Usize)
+  := do
+  let i ← o + 5#usize
+  let i1 ← o + 1#usize
+  let i2 ← mem.rd_u32 s i1
+  let i3 ← lift (UScalar.cast .Usize i2)
+  ok (i, i3)
+
+/-- [cedarx_kernel::mem::bytes_cmp]: loop 0:
+    Source: 'kernel/src/mem.rs', lines 378:4-395:1
+    Visibility: public -/
+@[rust_loop]
+def mem.bytes_cmp_loop
+  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (n1 : Std.Usize)
+  (s2 : alloc.vec.Vec Std.U8) (o2 : Std.Usize) (n2 : Std.Usize) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result Std.U8
+  := do
+  if i < n
+  then
+    let i1 ← o1 + i
+    let x ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s1 i1
+    let i2 ← o2 + i
+    let y ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s2 i2
+    if x < y
+    then ok 0#u8
+    else
+      if x > y
+      then ok 2#u8
+      else let i3 ← i + 1#usize
+           mem.bytes_cmp_loop s1 o1 n1 s2 o2 n2 n i3
+  else if n1 < n2
+       then ok 0#u8
+       else if n1 = n2
+            then ok 1#u8
+            else ok 2#u8
+partial_fixpoint
+
+/-- [cedarx_kernel::mem::bytes_cmp]:
+    Source: 'kernel/src/mem.rs', lines 366:0-395:1
+    Visibility: public -/
+def mem.bytes_cmp
+  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (n1 : Std.Usize)
+  (s2 : alloc.vec.Vec Std.U8) (o2 : Std.Usize) (n2 : Std.Usize) :
+  Result Std.U8
+  := do
+  let i := alloc.vec.Vec.len s1
+  if n1 > i
+  then ok 3#u8
+  else
+    let i1 := alloc.vec.Vec.len s1
+    let i2 ← i1 - n1
+    if o1 > i2
+    then ok 3#u8
+    else
+      let i3 := alloc.vec.Vec.len s2
+      if n2 > i3
+      then ok 3#u8
+      else
+        let i4 := alloc.vec.Vec.len s2
+        let i5 ← i4 - n2
+        if o2 > i5
+        then ok 3#u8
+        else
+          let n ← if n1 < n2
+                    then ok n1
+                    else ok n2
+          mem.bytes_cmp_loop s1 o1 n1 s2 o2 n2 n 0#usize
+
+/-- [cedarx_kernel::mem::rec_loop]: loop 0:
+    Source: 'kernel/src/mem.rs', lines 811:4-828:1 -/
+@[rust_loop]
+def mem.rec_loop_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (ks : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) (g : Std.U32)
+  (sr : alloc.vec.Vec Std.U8) (or : Std.Usize) (lo : Std.U32) (hi : Std.U32) :
+  Result (Option Std.U32)
+  := do
+  if lo < hi
+  then
+    let mid ← mem.probe lo hi g
+    let (k, v) ← mem.rec_field sr or mid
+    let sk ← mem.seg st rq li wk k
+    let i ← mem.off k
+    let (p, n) ← mem.str_view sk i
+    let c ← mem.bytes_cmp sk p n ks ko kl
+    if c = 1#u8
+    then ok (some v)
+    else
+      if c = 0#u8
+      then
+        let lo1 ← mid + 1#u32
+        mem.rec_loop_loop st rq li wk ks ko kl g sr or lo1 hi
+      else
+        if c = 2#u8
+        then mem.rec_loop_loop st rq li wk ks ko kl g sr or lo mid
+        else ok none
+  else ok none
+partial_fixpoint
+
+/-- [cedarx_kernel::mem::rec_loop]:
+    Source: 'kernel/src/mem.rs', lines 791:0-828:1 -/
+@[reducible]
+def mem.rec_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (ks : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) (g : Std.U32)
+  (sr : alloc.vec.Vec Std.U8) (or : Std.Usize) (lo : Std.U32) (hi : Std.U32) :
+  Result (Option Std.U32)
+  := do
+  mem.rec_loop_loop st rq li wk ks ko kl g sr or lo hi
+
+/-- [cedarx_kernel::mem::words_eq]: loop 0:
+    Source: 'kernel/src/mem.rs', lines 354:4-361:1
+    Visibility: public -/
+@[rust_loop]
+def mem.words_eq_loop
+  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
+  (o2 : Std.Usize) (n : Std.Usize) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 ← n - i
+  if 8#usize < i1
+  then
+    let i2 ← o1 + i
+    let i3 ← mem.rd_u64 s1 i2
+    let i4 ← o2 + i
+    let i5 ← mem.rd_u64 s2 i4
+    if i3 != i5
+    then ok false
+    else let i6 ← i + 8#usize
+         mem.words_eq_loop s1 o1 s2 o2 n i6
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::mem::words_eq]:
+    Source: 'kernel/src/mem.rs', lines 344:0-361:1
+    Visibility: public -/
+def mem.words_eq
+  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
+  (o2 : Std.Usize) (n : Std.Usize) :
+  Result Bool
+  := do
+  let i ← o1 + n
+  let i1 ← i - 8#usize
+  let i2 ← mem.rd_u64 s1 i1
+  let i3 ← o2 + n
+  let i4 ← i3 - 8#usize
+  let i5 ← mem.rd_u64 s2 i4
+  if i2 != i5
+  then ok false
+  else mem.words_eq_loop s1 o1 s2 o2 n 0#usize
+
+/-- [cedarx_kernel::mem::bytes_eq]: loop 0:
+    Source: 'kernel/src/mem.rs', lines 302:4-309:1
+    Visibility: public -/
+@[rust_loop]
+def mem.bytes_eq_loop
+  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
+  (o2 : Std.Usize) (n : Std.Usize) (i : Std.Usize) :
+  Result Bool
+  := do
+  if i < n
+  then
+    let i1 ← o1 + i
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s1 i1
+    let i3 ← o2 + i
+    let i4 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s2 i3
+    if i2 != i4
+    then ok false
+    else let i5 ← i + 1#usize
+         mem.bytes_eq_loop s1 o1 s2 o2 n i5
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::mem::bytes_eq]:
+    Source: 'kernel/src/mem.rs', lines 284:0-309:1
+    Visibility: public -/
+def mem.bytes_eq
+  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
+  (o2 : Std.Usize) (n : Std.Usize) :
+  Result Bool
+  := do
+  let i := alloc.vec.Vec.len s1
+  if n > i
+  then ok false
+  else
+    let i1 := alloc.vec.Vec.len s1
+    let i2 ← i1 - n
+    if o1 > i2
+    then ok false
+    else
+      let i3 := alloc.vec.Vec.len s2
+      if n > i3
+      then ok false
+      else
+        let i4 := alloc.vec.Vec.len s2
+        let i5 ← i4 - n
+        if o2 > i5
+        then ok false
+        else
+          if n >= 16#usize
+          then mem.words_eq s1 o1 s2 o2 n
+          else
+            if n >= 8#usize
+            then
+              let i6 ← mem.rd_u64 s1 o1
+              let i7 ← mem.rd_u64 s2 o2
+              if i6 = i7
+              then
+                let i8 ← o1 + n
+                let i9 ← i8 - 8#usize
+                let i10 ← mem.rd_u64 s1 i9
+                let i11 ← o2 + n
+                let i12 ← i11 - 8#usize
+                let i13 ← mem.rd_u64 s2 i12
+                ok (i10 = i13)
+              else ok false
+            else mem.bytes_eq_loop s1 o1 s2 o2 n 0#usize
+
+/-- [cedarx_kernel::mem::rec_hit]:
+    Source: 'kernel/src/mem.rs', lines 764:0-786:1 -/
+def mem.rec_hit
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (ks : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) (g : Std.U32)
+  (sr : alloc.vec.Vec Std.U8) (or : Std.Usize) (hi : Std.U32) :
+  Result (Option Std.U32)
+  := do
+  if g < hi
+  then
+    let (k, v) ← mem.rec_field sr or g
+    let sk ← mem.seg st rq li wk k
+    let i ← mem.off k
+    let (p, n) ← mem.str_view sk i
+    if n = kl
+    then
+      let b ← mem.bytes_eq sk p ks ko kl
+      if b
+      then ok (some v)
+      else ok none
+    else ok none
+  else ok none
+
+/-- [cedarx_kernel::mem::rec_find_at]:
+    Source: 'kernel/src/mem.rs', lines 740:0-758:1
+    Visibility: public -/
+def mem.rec_find_at
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (r : Std.U32)
+  (ks : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) (g : Std.U32) :
+  Result (Option Std.U32)
+  := do
+  let sr ← mem.seg st rq li wk r
+  let or ← mem.off r
+  let hi ← mem.count sr or
+  let o ← mem.rec_hit st rq li wk ks ko kl g sr or hi
+  match o with
+  | none => mem.rec_loop st rq li wk ks ko kl g sr or 0#u32 hi
+  | some _ => ok o
+
+/-- [cedarx_kernel::mem::rec_find]:
+    Source: 'kernel/src/mem.rs', lines 704:0-715:1
+    Visibility: public -/
+def mem.rec_find
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (r : Std.U32)
+  (ks : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) :
+  Result (Option Std.U32)
+  := do
+  mem.rec_find_at st rq li wk r ks ko kl core.num.U32.MAX
+
+/-- [cedarx_kernel::schema::check_required]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 1089:4-1102:1
+    Visibility: public -/
+@[rust_loop]
+def schema.check_required_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (bf : alloc.vec.Vec Std.U8) (a : Std.U32) (fs : alloc.vec.Vec schema.SField)
+  (x : Std.Usize) :
+  Result Bool
+  := do
+  let i := alloc.vec.Vec.len fs
+  if x < i
+  then
+    let s ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.SField)
+        fs x
+    if s.req
+    then
+      let o ← mem.rec_find st rq li wk a bf s.key.o s.key.n
+      match o with
+      | none => ok false
+      | some _ =>
+        let x1 ← x + 1#usize
+        schema.check_required_loop st rq li wk bf a fs x1
+    else
+      let x1 ← x + 1#usize
+      schema.check_required_loop st rq li wk bf a fs x1
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::check_required]:
+    Source: 'kernel/src/schema.rs', lines 1075:0-1102:1
+    Visibility: public -/
+@[reducible]
+def schema.check_required
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (bf : alloc.vec.Vec Std.U8) (a : Std.U32) (fs : alloc.vec.Vec schema.SField)
+  :
+  Result Bool
+  := do
+  schema.check_required_loop st rq li wk bf a fs 0#usize
+
+/-- [cedarx_kernel::schema::find_field]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 1019:4-1027:1 -/
+@[rust_loop]
+def schema.find_field_loop
+  (fs : alloc.vec.Vec schema.SField) (bf : alloc.vec.Vec Std.U8)
+  (s : alloc.vec.Vec Std.U8) (p : Std.Usize) (n : Std.Usize) (len : Std.Usize)
+  (x : Std.Usize) (k : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  if k < len
+  then
+    let s1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.SField)
+        fs x
+    let b ← schema.key_is s p n bf s1.key
+    if b
+    then ok (some x)
+    else
+      let i ← x + 1#usize
+      let x1 ← if i < len
+                 then ok i
+                 else ok 0#usize
+      let k1 ← k + 1#usize
+      schema.find_field_loop fs bf s p n len x1 k1
+  else ok none
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::find_field]:
+    Source: 'kernel/src/schema.rs', lines 1004:0-1027:1 -/
+def schema.find_field
+  (fs : alloc.vec.Vec schema.SField) (bf : alloc.vec.Vec Std.U8)
+  (s : alloc.vec.Vec Std.U8) (p : Std.Usize) (n : Std.Usize) (h : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  let len := alloc.vec.Vec.len fs
+  let x ← if h < len
+            then ok h
+            else ok 0#usize
+  schema.find_field_loop fs bf s p n len x 0#usize
+
+/-- [cedarx_kernel::schema::slice_cmp]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 786:4-802:1 -/
+@[rust_loop]
+def schema.slice_cmp_loop
+  (a : Slice Std.U8) (b : Slice Std.U8) (n : Std.Usize) (i : Std.Usize) :
+  Result Std.U8
+  := do
+  if i < n
+  then
+    let i1 ← Slice.index_usize a i
+    let i2 ← Slice.index_usize b i
+    if i1 < i2
+    then ok 0#u8
+    else
+      if i1 > i2
+      then ok 2#u8
+      else let i3 ← i + 1#usize
+           schema.slice_cmp_loop a b n i3
+  else
+    let i1 := Slice.len a
+    let i2 := Slice.len b
+    if i1 < i2
+    then ok 0#u8
+    else
+      let i3 := Slice.len a
+      let i4 := Slice.len b
+      if i3 = i4
+      then ok 1#u8
+      else ok 2#u8
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::slice_cmp]:
+    Source: 'kernel/src/schema.rs', lines 779:0-802:1 -/
+def schema.slice_cmp
+  (a : Slice Std.U8) (b : Slice Std.U8) : Result Std.U8 := do
+  let i := Slice.len a
+  let i1 := Slice.len b
+  let n ← if i < i1
+            then ok (Slice.len a)
+            else ok (Slice.len b)
+  schema.slice_cmp_loop a b n 0#usize
+
+/-- [cedarx_kernel::schema::eid_cmp]:
+    Source: 'kernel/src/schema.rs', lines 808:0-822:1
+    Visibility: public -/
+def schema.eid_cmp
+  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize)
+  (bf : alloc.vec.Vec Std.U8) (k : schema.Span) :
+  Result Std.U8
+  := do
+  if kl < 4#usize
+  then ok 3#u8
+  else
+    if k.n < 4#usize
+    then ok 3#u8
+    else
+      let i := alloc.vec.Vec.len s
+      if kl > i
+      then ok 3#u8
+      else
+        let i1 := alloc.vec.Vec.len s
+        let i2 ← i1 - kl
+        if ko > i2
+        then ok 3#u8
+        else
+          let i3 := alloc.vec.Vec.len bf
+          if k.n > i3
+          then ok 3#u8
+          else
+            let i4 := alloc.vec.Vec.len bf
+            let i5 ← i4 - k.n
+            if k.o > i5
+            then ok 3#u8
+            else
+              let s1 ← alloc.vec.Vec.as_slice alloc.alloc.Global s
+              let i6 ← ko + 4#usize
+              let i7 ← ko + kl
+              let s2 ←
+                core.slice.index.Slice.index
+                  (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) s1
+                  { start := i6, «end» := i7 }
+              let s3 ← alloc.vec.Vec.as_slice alloc.alloc.Global bf
+              let i8 ← k.o + 4#usize
+              let i9 ← k.o + k.n
+              let s4 ←
+                core.slice.index.Slice.index
+                  (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) s3
+                  { start := i8, «end» := i9 }
+              schema.slice_cmp s2 s4
+
+/-- [cedarx_kernel::schema::eid_in_sorted]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 836:4-851:1 -/
+@[rust_loop]
+def schema.eid_in_sorted_loop
+  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize)
+  (bf : alloc.vec.Vec Std.U8) (ks : alloc.vec.Vec schema.Span) (lo : Std.Usize)
+  (hi : Std.Usize) :
+  Result Bool
+  := do
+  if lo < hi
+  then
+    let i ← hi - lo
+    let i1 ← i / 2#usize
+    let mid ← lo + i1
+    let s1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.Span)
+        ks mid
+    let c ← schema.eid_cmp s ko kl bf s1
+    if c = 1#u8
+    then schema.key_is s ko kl bf s1
+    else
+      if c = 0#u8
+      then schema.eid_in_sorted_loop s ko kl bf ks lo mid
+      else
+        if c = 2#u8
+        then
+          let lo1 ← mid + 1#usize
+          schema.eid_in_sorted_loop s ko kl bf ks lo1 hi
+        else ok false
+  else ok false
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::eid_in_sorted]:
+    Source: 'kernel/src/schema.rs', lines 829:0-851:1 -/
+def schema.eid_in_sorted
+  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize)
+  (bf : alloc.vec.Vec Std.U8) (ks : alloc.vec.Vec schema.Span) :
+  Result Bool
+  := do
+  let hi := alloc.vec.Vec.len ks
+  schema.eid_in_sorted_loop s ko kl bf ks 0#usize hi
+
+/-- [cedarx_kernel::schema::key_ok]:
+    Source: 'kernel/src/schema.rs', lines 859:0-869:1 -/
+def schema.key_ok
+  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize)
+  (bf : alloc.vec.Vec Std.U8) (tyk : schema.Span) (eids : schema.SEids) :
+  Result Bool
+  := do
+  let b ← schema.key_starts s ko kl bf tyk
+  if b
+  then
+    match eids with
+    | schema.SEids.Any => ok true
+    | schema.SEids.OneOf ks =>
+      let i ← core.num.Usize.MAX - tyk.n
+      if ko <= i
+      then
+        let i1 ← ko + tyk.n
+        let i2 ← kl - tyk.n
+        schema.eid_in_sorted s i1 i2 bf ks
+      else ok false
+  else ok false
+
+/-- [cedarx_kernel::mem::set_elem]:
+    Source: 'kernel/src/mem.rs', lines 474:0-477:1
+    Visibility: public -/
+def mem.set_elem
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (i : Std.U32) :
+  Result Std.U32
+  := do
+  let i1 ← o + 5#usize
+  let i2 ← lift (UScalar.cast .Usize i)
+  let i3 ← 4#usize * i2
+  let i4 ← i1 + i3
+  mem.rd_u32 s i4
+
+/-- [cedarx_kernel::mem::read_bool]:
+    Source: 'kernel/src/mem.rs', lines 408:0-411:1
+    Visibility: public -/
+def mem.read_bool
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Bool := do
+  let i ← o + 1#usize
+  let i1 ← mem.rd_u8 s i
+  ok (i1 != 0#u8)
+
+/-- [cedarx_kernel::mem::TAG_DUR]
+    Source: 'kernel/src/mem.rs', lines 79:0-79:26
+    Visibility: public -/
+@[global_simps, irreducible] def mem.TAG_DUR : Std.U8 := 9#u8
+
+/-- [cedarx_kernel::mem::TAG_DT]
+    Source: 'kernel/src/mem.rs', lines 77:0-77:25
+    Visibility: public -/
+@[global_simps, irreducible] def mem.TAG_DT : Std.U8 := 8#u8
+
+/-- [cedarx_kernel::mem::TAG_DEC]
+    Source: 'kernel/src/mem.rs', lines 75:0-75:26
+    Visibility: public -/
+@[global_simps, irreducible] def mem.TAG_DEC : Std.U8 := 7#u8
+
+/-- [cedarx_kernel::mem::TAG_IP]
+    Source: 'kernel/src/mem.rs', lines 73:0-73:25
+    Visibility: public -/
+@[global_simps, irreducible] def mem.TAG_IP : Std.U8 := 6#u8
+
+/-- [cedarx_kernel::mem::TAG_REC]
+    Source: 'kernel/src/mem.rs', lines 71:0-71:26
+    Visibility: public -/
+@[global_simps, irreducible] def mem.TAG_REC : Std.U8 := 5#u8
+
+/-- [cedarx_kernel::mem::TAG_SET]
+    Source: 'kernel/src/mem.rs', lines 69:0-69:26
+    Visibility: public -/
+@[global_simps, irreducible] def mem.TAG_SET : Std.U8 := 4#u8
+
+/-- [cedarx_kernel::mem::TAG_STR]
+    Source: 'kernel/src/mem.rs', lines 65:0-65:26
+    Visibility: public -/
+@[global_simps, irreducible] def mem.TAG_STR : Std.U8 := 2#u8
+
+/-- [cedarx_kernel::mem::TAG_INT]
+    Source: 'kernel/src/mem.rs', lines 63:0-63:26
+    Visibility: public -/
+@[global_simps, irreducible] def mem.TAG_INT : Std.U8 := 1#u8
+
+/-- [cedarx_kernel::mem::TAG_BOOL]
+    Source: 'kernel/src/mem.rs', lines 61:0-61:27
+    Visibility: public -/
+@[global_simps, irreducible] def mem.TAG_BOOL : Std.U8 := 0#u8
+
+mutual
+
+/-- [cedarx_kernel::schema::check_value]:
+    Source: 'kernel/src/schema.rs', lines 916:0-963:1
+    Visibility: public -/
+def schema.check_value
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
+  (a : Std.U32) (i : Std.U32) :
+  Result Bool
+  := do
+  let i1 ← lift (UScalar.cast .Usize i)
+  let i2 := alloc.vec.Vec.len nodes
+  if i1 >= i2
+  then ok false
+  else
+    let s ← mem.seg st rq li wk a
+    let o ← mem.off a
+    let t ← mem.tag_at s o
+    let i3 ← lift (UScalar.cast .Usize i)
+    let s1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.SNode)
+        nodes i3
+    match s1 with
+    | schema.SNode.BoolAny => ok (t = mem.TAG_BOOL)
+    | schema.SNode.BoolTrue =>
+      if t = mem.TAG_BOOL
+      then mem.read_bool s o
+      else ok false
+    | schema.SNode.BoolFalse =>
+      if t = mem.TAG_BOOL
+      then let b ← mem.read_bool s o
+           ok (¬ b)
+      else ok false
+    | schema.SNode.Long => ok (t = mem.TAG_INT)
+    | schema.SNode.Str => ok (t = mem.TAG_STR)
+    | schema.SNode.Entity tyk eids =>
+      if t != mem.TAG_UID
+      then ok false
+      else let (ko, kl) ← mem.uid_key s o
+           schema.key_ok s ko kl bf tyk eids
+    | schema.SNode.Set j =>
+      if t != mem.TAG_SET
+      then ok false
+      else
+        if j >= i
+        then ok false
+        else
+          let i4 ← mem.count s o
+          schema.check_set st rq li wk bf nodes a j i4
+    | schema.SNode.Record fs =>
+      if t != mem.TAG_REC
+      then ok false
+      else
+        let i4 ← mem.count s o
+        let b ← schema.check_fields st rq li wk bf nodes a i fs i4
+        if b
+        then schema.check_required st rq li wk bf a fs
+        else ok false
+    | schema.SNode.Decimal => ok (t = mem.TAG_DEC)
+    | schema.SNode.Datetime => ok (t = mem.TAG_DT)
+    | schema.SNode.Duration => ok (t = mem.TAG_DUR)
+    | schema.SNode.Ip => ok (t = mem.TAG_IP)
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::check_set]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 988:4-995:1
+    Visibility: public -/
+@[rust_loop]
+def schema.check_set_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
+  (j : Std.U32) (n : Std.U32) (s : alloc.vec.Vec Std.U8) (o : Std.Usize)
+  (k : Std.U32) :
+  Result Bool
+  := do
+  if k < n
+  then
+    let i ← mem.set_elem s o k
+    let b ← schema.check_value st rq li wk bf nodes i j
+    if b
+    then
+      let k1 ← k + 1#u32
+      schema.check_set_loop st rq li wk bf nodes j n s o k1
+    else ok false
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::check_set]:
+    Source: 'kernel/src/schema.rs', lines 970:0-995:1
+    Visibility: public -/
+def schema.check_set
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
+  (a : Std.U32) (j : Std.U32) (n : Std.U32) :
+  Result Bool
+  := do
+  let s ← mem.seg st rq li wk a
+  let o ← mem.off a
+  schema.check_set_loop st rq li wk bf nodes j n s o 0#u32
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::check_fields]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 1054:4-1072:1
+    Visibility: public -/
+@[rust_loop]
+def schema.check_fields_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
+  (i : Std.U32) (fs : alloc.vec.Vec schema.SField) (n : Std.U32)
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (k : Std.U32) (h : Std.Usize) :
+  Result Bool
+  := do
+  if k < n
+  then
+    let (ka, va) ← mem.rec_field s o k
+    let v ← mem.seg st rq li wk ka
+    let i1 ← mem.off ka
+    let (p, len) ← mem.str_view v i1
+    let o1 ← schema.find_field fs bf v p len h
+    match o1 with
+    | none => ok false
+    | some x =>
+      let s1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+          schema.SField) fs x
+      if s1.node >= i
+      then ok false
+      else
+        let b ← schema.check_value st rq li wk bf nodes va s1.node
+        if b
+        then
+          let h1 ← x + 1#usize
+          let k1 ← k + 1#u32
+          schema.check_fields_loop st rq li wk bf nodes i fs n s o k1 h1
+        else ok false
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::check_fields]:
+    Source: 'kernel/src/schema.rs', lines 1034:0-1072:1
+    Visibility: public -/
+def schema.check_fields
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
+  (a : Std.U32) (i : Std.U32) (fs : alloc.vec.Vec schema.SField) (n : Std.U32)
+  :
+  Result Bool
+  := do
+  let s ← mem.seg st rq li wk a
+  let o ← mem.off a
+  schema.check_fields_loop st rq li wk bf nodes i fs n s o 0#u32 0#usize
+partial_fixpoint
+
+end
+
+/-- [cedarx_kernel::schema::tags_ok]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 1338:4-1346:1 -/
+@[rust_loop]
+def schema.tags_ok_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
+  (t : Std.U32) (n : Std.U32) (s : alloc.vec.Vec Std.U8) (o : Std.Usize)
+  (k : Std.U32) :
+  Result Bool
+  := do
+  if k < n
+  then
+    let (_, va) ← mem.rec_field s o k
+    let b ← schema.check_value st rq li wk bf nodes va t
+    if b
+    then
+      let k1 ← k + 1#u32
+      schema.tags_ok_loop st rq li wk bf nodes t n s o k1
+    else ok false
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::tags_ok]:
+    Source: 'kernel/src/schema.rs', lines 1320:0-1346:1 -/
+def schema.tags_ok
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
+  (a : Std.U32) (t : Std.U32) (n : Std.U32) :
+  Result Bool
+  := do
+  let s ← mem.seg st rq li wk a
+  let o ← mem.off a
+  schema.tags_ok_loop st rq li wk bf nodes t n s o 0#u32
+
+/-- [cedarx_kernel::schema::ancestors_cover]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 1283:4-1290:1 -/
+@[rust_loop]
+def schema.ancestors_cover_loop
+  (ix : index.SortedIndex) (lo : Std.Usize) (hi : Std.Usize)
+  (bf : alloc.vec.Vec Std.U8) (ks : alloc.vec.Vec schema.Span) (x : Std.Usize)
+  :
+  Result Bool
+  := do
+  let i := alloc.vec.Vec.len ks
+  if x < i
+  then
+    let s ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.Span)
+        ks x
+    let b ← schema.has_ancestor ix lo hi bf s
+    if b
+    then let x1 ← x + 1#usize
+         schema.ancestors_cover_loop ix lo hi bf ks x1
+    else ok false
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::ancestors_cover]:
+    Source: 'kernel/src/schema.rs', lines 1277:0-1290:1 -/
+@[reducible]
+def schema.ancestors_cover
+  (ix : index.SortedIndex) (lo : Std.Usize) (hi : Std.Usize)
+  (bf : alloc.vec.Vec Std.U8) (ks : alloc.vec.Vec schema.Span) :
+  Result Bool
+  := do
+  schema.ancestors_cover_loop ix lo hi bf ks 0#usize
+
+/-- [cedarx_kernel::schema::ancestors_are]:
+    Source: 'kernel/src/schema.rs', lines 1295:0-1299:1 -/
+def schema.ancestors_are
+  (ix : index.SortedIndex) (i : Std.Usize) (bf : alloc.vec.Vec Std.U8)
+  (ks : alloc.vec.Vec schema.Span) :
+  Result Bool
+  := do
+  let i1 ← index.rd_at ix.anc_start i
+  let lo ← lift (UScalar.cast .Usize i1)
+  let i2 ← i + 1#usize
+  let i3 ← index.rd_at ix.anc_start i2
+  let hi ← lift (UScalar.cast .Usize i3)
+  let b ← schema.ancestors_in ix lo hi bf ks
+  if b
+  then schema.ancestors_cover ix lo hi bf ks
+  else ok false
+
+/-- [cedarx_kernel::schema::key_node]:
+    Source: 'kernel/src/schema.rs', lines 872:0-880:1 -/
+def schema.key_node
+  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
+  (i : Std.U32) (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) :
+  Result Bool
+  := do
+  let i1 ← lift (UScalar.cast .Usize i)
+  let i2 := alloc.vec.Vec.len nodes
+  if i1 >= i2
+  then ok false
+  else
+    let i3 ← lift (UScalar.cast .Usize i)
+    let s1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.SNode)
+        nodes i3
+    match s1 with
+    | schema.SNode.BoolAny => ok false
+    | schema.SNode.BoolTrue => ok false
+    | schema.SNode.BoolFalse => ok false
+    | schema.SNode.Long => ok false
+    | schema.SNode.Str => ok false
+    | schema.SNode.Entity tyk eids => schema.key_ok s ko kl bf tyk eids
+    | schema.SNode.Set _ => ok false
+    | schema.SNode.Record _ => ok false
+    | schema.SNode.Decimal => ok false
+    | schema.SNode.Datetime => ok false
+    | schema.SNode.Duration => ok false
+    | schema.SNode.Ip => ok false
+
+/-- [cedarx_kernel::schema::key_any]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 896:4-903:1 -/
+@[rust_loop]
+def schema.key_any_loop
+  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
+  (is : alloc.vec.Vec Std.U32) (s : alloc.vec.Vec Std.U8) (ko : Std.Usize)
+  (kl : Std.Usize) (j : Std.Usize) :
+  Result Bool
+  := do
+  let i := alloc.vec.Vec.len is
+  if j < i
+  then
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) is j
+    let b ← schema.key_node bf nodes i1 s ko kl
+    if b
+    then ok true
+    else let j1 ← j + 1#usize
+         schema.key_any_loop bf nodes is s ko kl j1
+  else ok false
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::key_any]:
+    Source: 'kernel/src/schema.rs', lines 883:0-903:1 -/
+@[reducible]
+def schema.key_any
+  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
+  (is : alloc.vec.Vec Std.U32) (s : alloc.vec.Vec Std.U8) (ko : Std.Usize)
+  (kl : Std.Usize) :
+  Result Bool
+  := do
+  schema.key_any_loop bf nodes is s ko kl 0#usize
+
+/-- [cedarx_kernel::schema::ancestors_ok]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 1249:4-1257:1 -/
+@[rust_loop]
+def schema.ancestors_ok_loop
+  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
+  (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
+  (v2 : alloc.vec.Vec Std.U64) (v3 : alloc.vec.Vec Bool)
+  (v4 : alloc.vec.Vec Std.U32) (v5 : alloc.vec.Vec Std.U32)
+  (v6 : alloc.vec.Vec Std.U32) (v7 : alloc.vec.Vec Std.U32)
+  (is : alloc.vec.Vec Std.U32) (hi : Std.Usize) (j : Std.Usize) :
+  Result Bool
+  := do
+  if j < hi
+  then
+    let i ← index.rd_at v7 j
+    let i1 ← lift (UScalar.cast .Usize i)
+    let (ko, kl) ←
+      index.SortedIndex.key
+        {
+          keys := v,
+          starts := v1,
+          fps := v2,
+          has_data := v3,
+          attrs := v4,
+          tags := v5,
+          anc_start := v6,
+          ancs := v7
+        } i1
+    let b ← schema.key_any bf nodes is v ko kl
+    if b
+    then
+      let j1 ← j + 1#usize
+      schema.ancestors_ok_loop bf nodes v v1 v2 v3 v4 v5 v6 v7 is hi j1
+    else ok false
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::ancestors_ok]:
+    Source: 'kernel/src/schema.rs', lines 1235:0-1257:1 -/
+def schema.ancestors_ok
+  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
+  (ix : index.SortedIndex) (i : Std.Usize) (is : alloc.vec.Vec Std.U32) :
+  Result Bool
+  := do
+  let i1 ← index.rd_at ix.anc_start i
+  let lo ← lift (UScalar.cast .Usize i1)
+  let i2 ← i + 1#usize
+  let i3 ← index.rd_at ix.anc_start i2
+  let hi ← lift (UScalar.cast .Usize i3)
+  schema.ancestors_ok_loop bf nodes ix.keys ix.starts ix.fps ix.has_data
+    ix.attrs ix.tags ix.anc_start ix.ancs is hi lo
+
+/-- [cedarx_kernel::schema::check_entity]:
+    Source: 'kernel/src/schema.rs', lines 1353:0-1391:1
+    Visibility: public -/
+def schema.check_entity
+  (ks : schema.KSchema) (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (ix : index.SortedIndex) (i : Std.Usize) :
+  Result Bool
+  := do
+  let (ko, kl) ← index.SortedIndex.key ix i
+  let «at» ← index.rd_at ix.attrs i
+  let tg ← index.rd_at ix.tags i
+  let v ← mem.seg st rq li wk tg
+  let i1 ← mem.off tg
+  let ntags ← mem.count v i1
+  let o ← schema.find_entry ks.ets ks.bytes ix.keys ko kl
+  match o with
+  | none =>
+    let v1 ← mem.seg st rq li wk «at»
+    let i2 ← mem.off «at»
+    let i3 ← mem.count v1 i2
+    if i3 != 0#u32
+    then ok false
+    else
+      if ntags != 0#u32
+      then ok false
+      else
+        let o1 ← schema.find_action_sorted ks ix.keys ko kl
+        match o1 with
+        | none => ok false
+        | some x =>
+          let s ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+              schema.SAction) ks.acts x
+          schema.ancestors_are ix i ks.bytes s.ancestors
+  | some x =>
+    let en ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.SEntry)
+        ks.ets x
+    let b ← schema.key_ok ix.keys ko kl ks.bytes en.tyk en.eids
+    if b
+    then
+      let b1 ←
+        schema.check_value st rq li wk ks.bytes ks.nodes «at» en.attrs
+      if b1
+      then
+        let b2 ← schema.ancestors_ok ks.bytes ks.nodes ix i en.ancestors
+        if b2
+        then
+          match en.tags with
+          | none => ok (ntags = 0#u32)
+          | some t => schema.tags_ok st rq li wk ks.bytes ks.nodes tg t ntags
+        else ok false
+      else ok false
+    else ok false
+
+/-- [cedarx_kernel::schema::check_entity_closed]:
+    Source: 'kernel/src/schema.rs', lines 1443:0-1448:1
+    Visibility: public -/
+def schema.check_entity_closed
+  (ks : schema.KSchema) (st : alloc.vec.Vec Std.U8) (ix : index.SortedIndex)
+  (i : Std.Usize) :
+  Result Bool
+  := do
+  let b ←
+    schema.check_entity ks st (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new
+      Std.U8) (alloc.vec.Vec.new Std.U8) ix i
+  if b
+  then ok true
+  else
+    schema.action_closed ks st (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new
+      Std.U8) (alloc.vec.Vec.new Std.U8) ix i
+
+/-- [cedarx_kernel::schema::entries_closed_ok]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 1551:4-1558:1 -/
+@[rust_loop]
+def schema.entries_closed_ok_loop
+  (ks : schema.KSchema) (st : alloc.vec.Vec Std.U8) (v : alloc.vec.Vec Std.U8)
+  (v1 : alloc.vec.Vec Std.U32) (v2 : alloc.vec.Vec Std.U64)
+  (v3 : alloc.vec.Vec Bool) (v4 : alloc.vec.Vec Std.U32)
+  (v5 : alloc.vec.Vec Std.U32) (v6 : alloc.vec.Vec Std.U32)
+  (v7 : alloc.vec.Vec Std.U32) (n : Std.Usize) (i : Std.Usize) :
+  Result Bool
+  := do
+  if i < n
+  then
+    let b ← index.flag_at v3 i
+    if b
+    then
+      let b1 ←
+        schema.check_entity_closed ks st
+          {
+            keys := v,
+            starts := v1,
+            fps := v2,
+            has_data := v3,
+            attrs := v4,
+            tags := v5,
+            anc_start := v6,
+            ancs := v7
+          } i
+      if b1
+      then
+        let i1 ← i + 1#usize
+        schema.entries_closed_ok_loop ks st v v1 v2 v3 v4 v5 v6 v7 n i1
+      else ok false
+    else
+      let i1 ← i + 1#usize
+      schema.entries_closed_ok_loop ks st v v1 v2 v3 v4 v5 v6 v7 n i1
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::entries_closed_ok]:
+    Source: 'kernel/src/schema.rs', lines 1544:0-1558:1 -/
+def schema.entries_closed_ok
+  (ks : schema.KSchema) (st : alloc.vec.Vec Std.U8) (ix : index.SortedIndex) :
+  Result Bool
+  := do
+  let n := alloc.vec.Vec.len ix.has_data
+  schema.entries_closed_ok_loop ks st ix.keys ix.starts ix.fps ix.has_data
+    ix.attrs ix.tags ix.anc_start ix.ancs n 0#usize
+
+/-- [cedarx_kernel::schema::check_entities_closed]:
+    Source: 'kernel/src/schema.rs', lines 1568:0-1570:1
+    Visibility: public -/
+def schema.check_entities_closed
+  (ks : schema.KSchema) (st : alloc.vec.Vec Std.U8) (ix : index.SortedIndex) :
+  Result Bool
+  := do
+  schema.entries_closed_ok ks st ix
+
+/-- [cedarx_kernel::mem::push_u32]:
+    Source: 'kernel/src/mem.rs', lines 245:0-250:1
+    Visibility: public -/
+def mem.push_u32
+  (v : alloc.vec.Vec Std.U8) (x : Std.U32) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let i ← lift (x &&& 255#u32)
+  let i1 ← lift (UScalar.cast .U8 i)
+  let v1 ← alloc.vec.Vec.push v i1
+  let i2 ← x >>> 8#i32
+  let i3 ← lift (i2 &&& 255#u32)
+  let i4 ← lift (UScalar.cast .U8 i3)
+  let v2 ← alloc.vec.Vec.push v1 i4
+  let i5 ← x >>> 16#i32
+  let i6 ← lift (i5 &&& 255#u32)
+  let i7 ← lift (UScalar.cast .U8 i6)
+  let v3 ← alloc.vec.Vec.push v2 i7
+  let i8 ← x >>> 24#i32
+  let i9 ← lift (i8 &&& 255#u32)
+  let i10 ← lift (UScalar.cast .U8 i9)
+  alloc.vec.Vec.push v3 i10
+
+/-- [cedarx_kernel::pack::push_lstr]:
+    Source: 'kernel/src/pack.rs', lines 131:0-135:1 -/
+def pack.push_lstr
+  (buf : alloc.vec.Vec Std.U8) (s : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let i := alloc.vec.Vec.len s
+  let i1 ← lift (UScalar.cast .U32 i)
+  let buf1 ← mem.push_u32 buf i1
+  let s1 := alloc.vec.Vec.deref s
+  alloc.vec.Vec.extend_from_slice core.clone.CloneU8 buf1 s1
+
+/-- [cedarx_kernel::pack::next_addr]:
+    Source: 'kernel/src/pack.rs', lines 91:0-93:1 -/
+def pack.next_addr
+  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) : Result Std.U32 := do
+  let i ← seg <<< mem.SEG_SHIFT
+  let i1 := alloc.vec.Vec.len buf
+  let i2 ← lift (UScalar.cast .U32 i1)
+  ok (i ||| i2)
+
+/-- [cedarx_kernel::mem::SEG_MAX]
+    Source: 'kernel/src/mem.rs', lines 94:0-94:35
+    Visibility: public -/
+@[global_simps, irreducible]
+def mem.SEG_MAX : Result Std.Usize := 1#usize <<< 30#i32
+
+/-- [cedarx_kernel::pack::room]:
+    Source: 'kernel/src/pack.rs', lines 85:0-87:1 -/
+def pack.room (buf : alloc.vec.Vec Std.U8) (n : Std.Usize) : Result Bool := do
+  let i := alloc.vec.Vec.len buf
+  let i1 ← mem.SEG_MAX
+  if i <= i1
+  then let i2 := alloc.vec.Vec.len buf
+       let i3 ← i1 - i2
+       ok (n <= i3)
+  else ok false
+
+/-- [cedarx_kernel::pack::pack_uid]:
+    Source: 'kernel/src/pack.rs', lines 209:0-224:1
+    Visibility: public -/
+def pack.pack_uid
+  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (ty : alloc.vec.Vec Std.U8)
+  (eid : alloc.vec.Vec Std.U8) :
+  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec
+    Std.U8))
+  := do
+  let i := alloc.vec.Vec.len ty
+  let i1 ← mem.SEG_MAX
+  if i > i1
+  then ok (core.result.Result.Err pack.PackError.TooLarge, buf)
+  else
+    let i2 := alloc.vec.Vec.len eid
+    if i2 > i1
+    then ok (core.result.Result.Err pack.PackError.TooLarge, buf)
+    else
+      let i3 := alloc.vec.Vec.len ty
+      let i4 ← 9#usize + i3
+      let i5 := alloc.vec.Vec.len eid
+      let i6 ← i4 + i5
+      let b ← pack.room buf i6
+      if b
+      then
+        let a ← pack.next_addr buf seg
+        let buf1 ← alloc.vec.Vec.push buf mem.TAG_UID
+        let buf2 ← pack.push_lstr buf1 ty
+        let buf3 ← pack.push_lstr buf2 eid
+        ok (core.result.Result.Ok a, buf3)
+      else ok (core.result.Result.Err pack.PackError.TooLarge, buf)
+
+/-- [cedarx_kernel::pack::pack_str]:
+    Source: 'kernel/src/pack.rs', lines 194:0-203:1
+    Visibility: public -/
+def pack.pack_str
+  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (s : alloc.vec.Vec Std.U8) :
+  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec
+    Std.U8))
+  := do
+  let i := alloc.vec.Vec.len s
+  let i1 ← mem.SEG_MAX
+  if i > i1
+  then ok (core.result.Result.Err pack.PackError.TooLarge, buf)
+  else
+    let i2 := alloc.vec.Vec.len s
+    let i3 ← 5#usize + i2
+    let b ← pack.room buf i3
+    if b
+    then
+      let a ← pack.next_addr buf seg
+      let buf1 ← alloc.vec.Vec.push buf mem.TAG_STR
+      let buf2 ← pack.push_lstr buf1 s
+      ok (core.result.Result.Ok a, buf2)
+    else ok (core.result.Result.Err pack.PackError.TooLarge, buf)
+
+/-- [cedarx_kernel::mem::push_u64]:
+    Source: 'kernel/src/mem.rs', lines 255:0-258:1
+    Visibility: public -/
+def mem.push_u64
+  (v : alloc.vec.Vec Std.U8) (x : Std.U64) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let i ← lift (x &&& 4294967295#u64)
+  let i1 ← lift (UScalar.cast .U32 i)
+  let v1 ← mem.push_u32 v i1
+  let i2 ← x >>> 32#i32
+  let i3 ← lift (UScalar.cast .U32 i2)
+  mem.push_u32 v1 i3
+
+/-- [cedarx_kernel::pack::pack_num]:
+    Source: 'kernel/src/pack.rs', lines 180:0-188:1 -/
+def pack.pack_num
+  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (t : Std.U8) (i : Std.I64) :
+  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec
+    Std.U8))
+  := do
+  let b ← pack.room buf 9#usize
+  if b
+  then
+    let a ← pack.next_addr buf seg
+    let buf1 ← alloc.vec.Vec.push buf t
+    let i1 ← lift (IScalar.hcast .U64 i)
+    let buf2 ← mem.push_u64 buf1 i1
+    ok (core.result.Result.Ok a, buf2)
+  else ok (core.result.Result.Err pack.PackError.TooLarge, buf)
+
+/-- [cedarx_kernel::pack::key_lt]: loop 0:
+    Source: 'kernel/src/pack.rs', lines 165:4-172:1 -/
+@[rust_loop]
+def pack.key_lt_loop
+  (a : alloc.vec.Vec Std.U8) (b : alloc.vec.Vec Std.U8) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result Bool
+  := do
+  if i < n
+  then
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) a i
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) b i
+    if i1 != i2
+    then ok (i1 < i2)
+    else let i3 ← i + 1#usize
+         pack.key_lt_loop a b n i3
+  else let i1 := alloc.vec.Vec.len a
+       let i2 := alloc.vec.Vec.len b
+       ok (i1 < i2)
+partial_fixpoint
+
+/-- [cedarx_kernel::pack::key_lt]:
+    Source: 'kernel/src/pack.rs', lines 158:0-172:1 -/
+def pack.key_lt
+  (a : alloc.vec.Vec Std.U8) (b : alloc.vec.Vec Std.U8) : Result Bool := do
+  let i := alloc.vec.Vec.len a
+  let i1 := alloc.vec.Vec.len b
+  let n ←
+    if i < i1
+    then ok (alloc.vec.Vec.len a)
+    else ok (alloc.vec.Vec.len b)
+  pack.key_lt_loop a b n 0#usize
+
+/-- [cedarx_kernel::pack::wr_u32]:
+    Source: 'kernel/src/pack.rs', lines 114:0-119:1 -/
+def pack.wr_u32
+  (buf : alloc.vec.Vec Std.U8) (o : Std.Usize) (x : Std.U32) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let i ← lift (x &&& 255#u32)
+  let (_, index_mut_back) ←
+    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) buf
+      o
+  let i1 ← lift (UScalar.cast .U8 i)
+  let i2 ← x >>> 8#i32
+  let i3 ← lift (i2 &&& 255#u32)
+  let buf1 := index_mut_back i1
+  let i4 ← o + 1#usize
+  let (_, index_mut_back1) ←
+    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) buf1
+      i4
+  let i5 ← lift (UScalar.cast .U8 i3)
+  let i6 ← x >>> 16#i32
+  let i7 ← lift (i6 &&& 255#u32)
+  let buf2 := index_mut_back1 i5
+  let i8 ← o + 2#usize
+  let (_, index_mut_back2) ←
+    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) buf2
+      i8
+  let i9 ← lift (UScalar.cast .U8 i7)
+  let i10 ← x >>> 24#i32
+  let i11 ← lift (i10 &&& 255#u32)
+  let buf3 := index_mut_back2 i9
+  let i12 ← o + 3#usize
+  let (_, index_mut_back3) ←
+    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) buf3
+      i12
+  let i13 ← lift (UScalar.cast .U8 i11)
+  ok (index_mut_back3 i13)
+
+/-- [cedarx_kernel::pack::wr_words]: loop 0:
+    Source: 'kernel/src/pack.rs', lines 149:4-152:5 -/
+@[rust_loop]
+def pack.wr_words_loop
+  (buf : alloc.vec.Vec Std.U8) (o : Std.Usize) (ws : alloc.vec.Vec Std.U32)
+  (b : Std.Usize) (n : Std.Usize) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  if i < n
+  then
+    let i1 ← 4#usize * i
+    let i2 ← o + i1
+    let i3 ← b + i
+    let i4 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) ws i3
+    let buf1 ← pack.wr_u32 buf i2 i4
+    let i5 ← i + 1#usize
+    pack.wr_words_loop buf1 o ws b n i5
+  else ok buf
+partial_fixpoint
+
+/-- [cedarx_kernel::pack::wr_words]:
+    Source: 'kernel/src/pack.rs', lines 143:0-153:1 -/
+@[reducible]
+def pack.wr_words
+  (buf : alloc.vec.Vec Std.U8) (o : Std.Usize) (ws : alloc.vec.Vec Std.U32)
+  (b : Std.Usize) (n : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  pack.wr_words_loop buf o ws b n 0#usize
+
+/-- [cedarx_kernel::pack::grow]:
+    Source: 'kernel/src/pack.rs', lines 102:0-106:1 -/
+def pack.grow
+  (buf : alloc.vec.Vec Std.U8) (n : Std.Usize) :
+  Result (Std.Usize × (alloc.vec.Vec Std.U8))
+  := do
+  let o := alloc.vec.Vec.len buf
+  let i ← o + n
+  let buf1 ← alloc.vec.Vec.resize core.clone.CloneU8 buf i 0#u8
+  ok (o, buf1)
+
+/-- [cedarx_kernel::pack::MAX_DEPTH]
+    Source: 'kernel/src/pack.rs', lines 44:0-44:31
+    Visibility: public -/
+@[global_simps, irreducible] def pack.MAX_DEPTH : Std.U32 := 256#u32
+
+/-- [cedarx_kernel::mem::uid_eq]:
+    Source: 'kernel/src/mem.rs', lines 522:0-526:1
+    Visibility: public -/
+def mem.uid_eq
+  (sa : alloc.vec.Vec Std.U8) (oa : Std.Usize) (sb : alloc.vec.Vec Std.U8)
+  (ob : Std.Usize) :
+  Result Bool
+  := do
+  let (pa, na) ← mem.uid_key sa oa
+  let (pb, nb) ← mem.uid_key sb ob
+  if na = nb
+  then mem.bytes_eq sa pa sb pb na
+  else ok false
+
+/-- [cedarx_kernel::mem::bytes_eq_short]: loop 0:
+    Source: 'kernel/src/mem.rs', lines 329:4-336:1
+    Visibility: public -/
+@[rust_loop]
+def mem.bytes_eq_short_loop
+  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
+  (o2 : Std.Usize) (n : Std.Usize) (i : Std.Usize) :
+  Result Bool
+  := do
+  if i < n
+  then
+    let i1 ← o1 + i
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s1 i1
+    let i3 ← o2 + i
+    let i4 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s2 i3
+    if i2 != i4
+    then ok false
+    else let i5 ← i + 1#usize
+         mem.bytes_eq_short_loop s1 o1 s2 o2 n i5
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::mem::bytes_eq_short]:
+    Source: 'kernel/src/mem.rs', lines 316:0-336:1
+    Visibility: public -/
+def mem.bytes_eq_short
+  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
+  (o2 : Std.Usize) (n : Std.Usize) :
+  Result Bool
+  := do
+  let i := alloc.vec.Vec.len s1
+  if n > i
+  then ok false
+  else
+    let i1 := alloc.vec.Vec.len s1
+    let i2 ← i1 - n
+    if o1 > i2
+    then ok false
+    else
+      let i3 := alloc.vec.Vec.len s2
+      if n > i3
+      then ok false
+      else
+        let i4 := alloc.vec.Vec.len s2
+        let i5 ← i4 - n
+        if o2 > i5
+        then ok false
+        else
+          if n >= 16#usize
+          then mem.words_eq s1 o1 s2 o2 n
+          else mem.bytes_eq_short_loop s1 o1 s2 o2 n 0#usize
+
+/-- [cedarx_kernel::mem::key_str_eq]:
+    Source: 'kernel/src/mem.rs', lines 513:0-517:1
+    Visibility: public -/
+def mem.key_str_eq
+  (sa : alloc.vec.Vec Std.U8) (oa : Std.Usize) (sb : alloc.vec.Vec Std.U8)
+  (ob : Std.Usize) :
+  Result Bool
+  := do
+  let (pa, na) ← mem.str_view sa oa
+  let (pb, nb) ← mem.str_view sb ob
+  if na = nb
+  then mem.bytes_eq_short sa pa sb pb na
+  else ok false
+
+/-- [cedarx_kernel::mem::str_eq]:
+    Source: 'kernel/src/mem.rs', lines 504:0-508:1
+    Visibility: public -/
+def mem.str_eq
+  (sa : alloc.vec.Vec Std.U8) (oa : Std.Usize) (sb : alloc.vec.Vec Std.U8)
+  (ob : Std.Usize) :
+  Result Bool
+  := do
+  let (pa, na) ← mem.str_view sa oa
+  let (pb, nb) ← mem.str_view sb ob
+  if na = nb
+  then mem.bytes_eq sa pa sb pb na
+  else ok false
+
+/-- [cedarx_kernel::mem::is_num]:
+    Source: 'kernel/src/mem.rs', lines 86:0-88:1
+    Visibility: public -/
+def mem.is_num (t : Std.U8) : Result Bool := do
+  if t = mem.TAG_INT
+  then ok true
+  else
+    if t = mem.TAG_DEC
+    then ok true
+    else if t = mem.TAG_DT
+         then ok true
+         else ok (t = mem.TAG_DUR)
+
+mutual
+
+/-- [cedarx_kernel::mem::ref_eq]:
+    Source: 'kernel/src/mem.rs', lines 540:0-570:1
+    Visibility: public -/
+def mem.ref_eq
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32)
+  (b : Std.U32) :
+  Result Bool
+  := do
+  if a = b
+  then ok true
+  else
+    let sa ← mem.seg st rq li wk a
+    let sb ← mem.seg st rq li wk b
+    let oa ← mem.off a
+    let ob ← mem.off b
+    let t ← mem.tag_at sa oa
+    let i ← mem.tag_at sb ob
+    if t != i
+    then ok false
+    else
+      if t = mem.TAG_BOOL
+      then
+        let b1 ← mem.read_bool sa oa
+        let b2 ← mem.read_bool sb ob
+        ok (b1 = b2)
+      else
+        let b1 ← mem.is_num t
+        if b1
+        then
+          let i1 ← oa + 1#usize
+          let i2 ← mem.rd_u64 sa i1
+          let i3 ← ob + 1#usize
+          let i4 ← mem.rd_u64 sb i3
+          ok (i2 = i4)
+        else
+          if t = mem.TAG_STR
+          then mem.str_eq sa oa sb ob
+          else
+            if t = mem.TAG_UID
+            then mem.uid_eq sa oa sb ob
+            else
+              if t = mem.TAG_IP
+              then
+                let i1 ← oa + 1#usize
+                let i2 ← ob + 1#usize
+                mem.bytes_eq sa i1 sb i2 18#usize
+              else
+                if t = mem.TAG_SET
+                then
+                  let n ← mem.count sa oa
+                  let i1 ← mem.count sb ob
+                  if n = i1
+                  then mem.set_eq st rq li wk a b n
+                  else ok false
+                else
+                  if t = mem.TAG_REC
+                  then
+                    let n ← mem.count sa oa
+                    let i1 ← mem.count sb ob
+                    if n = i1
+                    then mem.rec_eq st rq li wk a b n
+                    else ok false
+                  else ok false
+partial_fixpoint
+
+/-- [cedarx_kernel::mem::set_eq]: loop 0:
+    Source: 'kernel/src/mem.rs', lines 616:4-624:1
+    Visibility: public -/
+@[rust_loop]
+def mem.set_eq_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32)
+  (b : Std.U32) (n : Std.U32) (sa : alloc.vec.Vec Std.U8) (oa : Std.Usize)
+  (i : Std.U32) :
+  Result Bool
+  := do
+  if i < n
+  then
+    let e ← mem.set_elem sa oa i
+    if e >= a
+    then ok false
+    else
+      let b1 ← mem.set_has st rq li wk e b n
+      if b1
+      then let i1 ← i + 1#u32
+           mem.set_eq_loop st rq li wk a b n sa oa i1
+      else ok false
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::mem::set_eq]:
+    Source: 'kernel/src/mem.rs', lines 600:0-624:1
+    Visibility: public -/
+def mem.set_eq
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32)
+  (b : Std.U32) (n : Std.U32) :
+  Result Bool
+  := do
+  let sa ← mem.seg st rq li wk a
+  let oa ← mem.off a
+  mem.set_eq_loop st rq li wk a b n sa oa 0#u32
+partial_fixpoint
+
+/-- [cedarx_kernel::mem::set_has]: loop 0:
+    Source: 'kernel/src/mem.rs', lines 646:4-653:1
+    Visibility: public -/
+@[rust_loop]
+def mem.set_has_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (e : Std.U32)
+  (n : Std.U32) (sb : alloc.vec.Vec Std.U8) (ob : Std.Usize) (j : Std.U32) :
+  Result Bool
+  := do
+  if j < n
+  then
+    let i ← mem.set_elem sb ob j
+    let b ← mem.ref_eq st rq li wk e i
+    if b
+    then ok true
+    else let j1 ← j + 1#u32
+         mem.set_has_loop st rq li wk e n sb ob j1
+  else ok false
+partial_fixpoint
+
+/-- [cedarx_kernel::mem::set_has]:
+    Source: 'kernel/src/mem.rs', lines 630:0-653:1
+    Visibility: public -/
+def mem.set_has
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (e : Std.U32)
+  (b : Std.U32) (n : Std.U32) :
+  Result Bool
+  := do
+  let sb ← mem.seg st rq li wk b
+  let ob ← mem.off b
+  mem.set_has_loop st rq li wk e n sb ob 0#u32
+partial_fixpoint
+
+/-- [cedarx_kernel::mem::rec_eq]: loop 0:
+    Source: 'kernel/src/mem.rs', lines 677:4-694:1
+    Visibility: public -/
+@[rust_loop]
+def mem.rec_eq_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32)
+  (n : Std.U32) (sa : alloc.vec.Vec Std.U8) (sb : alloc.vec.Vec Std.U8)
+  (oa : Std.Usize) (ob : Std.Usize) (i : Std.U32) :
+  Result Bool
+  := do
+  if i < n
+  then
+    let (ka, va) ← mem.rec_field sa oa i
+    let (kb, vb) ← mem.rec_field sb ob i
+    if va >= a
+    then ok false
+    else
+      let v ← mem.seg st rq li wk ka
+      let i1 ← mem.off ka
+      let v1 ← mem.seg st rq li wk kb
+      let i2 ← mem.off kb
+      let b ← mem.key_str_eq v i1 v1 i2
+      if b
+      then
+        let b1 ← mem.ref_eq st rq li wk va vb
+        if b1
+        then
+          let i3 ← i + 1#u32
+          mem.rec_eq_loop st rq li wk a n sa sb oa ob i3
+        else ok false
+      else ok false
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::mem::rec_eq]:
+    Source: 'kernel/src/mem.rs', lines 659:0-694:1
+    Visibility: public -/
+def mem.rec_eq
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32)
+  (b : Std.U32) (n : Std.U32) :
+  Result Bool
+  := do
+  let sa ← mem.seg st rq li wk a
+  let sb ← mem.seg st rq li wk b
+  let oa ← mem.off a
+  let ob ← mem.off b
+  mem.rec_eq_loop st rq li wk a n sa sb oa ob 0#u32
+partial_fixpoint
+
+end
+
+/-- [cedarx_kernel::mem::seen_sum]: loop 0:
+    Source: 'kernel/src/mem.rs', lines 928:4-935:1 -/
+@[rust_loop]
+def mem.seen_sum_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (refs : alloc.vec.Vec Std.U32) (hs : alloc.vec.Vec Std.U64)
+  (kept : Std.Usize) (r : Std.U32) (h : Std.U64) (k : Std.Usize) :
+  Result Bool
+  := do
+  if k < kept
+  then
+    let i ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) hs k
+    if i = h
+    then
+      let i1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+          refs k
+      let b ← mem.ref_eq st rq li wk i1 r
+      if b
+      then ok true
+      else
+        let k1 ← k + 1#usize
+        mem.seen_sum_loop st rq li wk refs hs kept r h k1
+    else
+      let k1 ← k + 1#usize
+      mem.seen_sum_loop st rq li wk refs hs kept r h k1
+  else ok false
+partial_fixpoint
+
+/-- [cedarx_kernel::mem::seen_sum]:
+    Source: 'kernel/src/mem.rs', lines 912:0-935:1 -/
+@[reducible]
+def mem.seen_sum
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (refs : alloc.vec.Vec Std.U32) (hs : alloc.vec.Vec Std.U64)
+  (kept : Std.Usize) (r : Std.U32) (h : Std.U64) :
+  Result Bool
+  := do
+  mem.seen_sum_loop st rq li wk refs hs kept r h 0#usize
+
+/-- [cedarx_kernel::mem::scalar_sum]:
+    Source: 'kernel/src/mem.rs', lines 882:0-894:1 -/
+def mem.scalar_sum
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.U64 := do
+  let t ← mem.tag_at s o
+  let b ← mem.is_num t
+  if b
+  then let i ← o + 1#usize
+       mem.rd_u64 s i
+  else
+    if t = mem.TAG_UID
+    then let (_, n) ← mem.uid_key s o
+         ok (UScalar.cast .U64 n)
+    else
+      if t = mem.TAG_STR
+      then let i ← mem.count s o
+           ok (UScalar.cast .U64 i)
+      else
+        if t = mem.TAG_SET
+        then let i ← mem.count s o
+             ok (UScalar.cast .U64 i)
+        else
+          if t = mem.TAG_REC
+          then let i ← mem.count s o
+               ok (UScalar.cast .U64 i)
+          else ok 0#u64
+
+/-- [cedarx_kernel::mem::value_sum]:
+    Source: 'kernel/src/mem.rs', lines 898:0-907:1
+    Visibility: public -/
+def mem.value_sum
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32) :
+  Result Std.U64
+  := do
+  let s ← mem.seg st rq li wk a
+  let o ← mem.off a
+  let i ← mem.tag_at s o
+  if i = mem.TAG_REC
+  then
+    let i1 ← mem.count s o
+    if i1 > 0#u32
+    then
+      let (_, v) ← mem.rec_field s o 0#u32
+      let v1 ← mem.seg st rq li wk v
+      let i2 ← mem.off v
+      mem.scalar_sum v1 i2
+    else mem.scalar_sum s o
+  else mem.scalar_sum s o
+
+/-- [cedarx_kernel::mem::dedup_sum_loop]: loop 0:
+    Source: 'kernel/src/mem.rs', lines 957:4-966:5 -/
+@[rust_loop]
+def mem.dedup_sum_loop_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (refs : alloc.vec.Vec Std.U32) (hs : alloc.vec.Vec Std.U64) (n : Std.Usize)
+  (kept : Std.Usize) (i : Std.Usize) :
+  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U64) × Std.Usize)
+  := do
+  if i < n
+  then
+    let r ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) refs
+        i
+    let h ← mem.value_sum st rq li wk r
+    let b ← mem.seen_sum st rq li wk refs hs kept r h
+    let (refs1, hs1, kept1) ←
+      if b
+      then ok (refs, hs, kept)
+      else
+        do
+        let (_, index_mut_back) ←
+          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+            Std.U32) refs kept
+        let hs2 ← alloc.vec.Vec.push hs h
+        let kept2 ← kept + 1#usize
+        let refs2 := index_mut_back r
+        ok (refs2, hs2, kept2)
+    let i1 ← i + 1#usize
+    mem.dedup_sum_loop_loop st rq li wk refs1 hs1 n kept1 i1
+  else ok (refs, hs, kept)
+partial_fixpoint
+
+/-- [cedarx_kernel::mem::dedup_sum_loop]:
+    Source: 'kernel/src/mem.rs', lines 942:0-968:1 -/
+def mem.dedup_sum_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (refs : alloc.vec.Vec Std.U32) (hs : alloc.vec.Vec Std.U64) :
+  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U64))
+  := do
+  let n := alloc.vec.Vec.len refs
+  let (refs1, hs1, kept) ←
+    mem.dedup_sum_loop_loop st rq li wk refs hs n 0#usize 0#usize
+  let refs2 ← alloc.vec.Vec.truncate alloc.alloc.Global refs1 kept
+  ok (refs2, hs1)
+
+/-- [cedarx_kernel::mem::seen]: loop 0:
+    Source: 'kernel/src/mem.rs', lines 846:4-853:1 -/
+@[rust_loop]
+def mem.seen_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (refs : alloc.vec.Vec Std.U32) (kept : Std.Usize) (r : Std.U32)
+  (k : Std.Usize) :
+  Result Bool
+  := do
+  if k < kept
+  then
+    let i ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) refs
+        k
+    let b ← mem.ref_eq st rq li wk i r
+    if b
+    then ok true
+    else let k1 ← k + 1#usize
+         mem.seen_loop st rq li wk refs kept r k1
+  else ok false
+partial_fixpoint
+
+/-- [cedarx_kernel::mem::seen]:
+    Source: 'kernel/src/mem.rs', lines 832:0-853:1 -/
+@[reducible]
+def mem.seen
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (refs : alloc.vec.Vec Std.U32) (kept : Std.Usize) (r : Std.U32) :
+  Result Bool
+  := do
+  mem.seen_loop st rq li wk refs kept r 0#usize
+
+/-- [cedarx_kernel::mem::dedup]: loop 0:
+    Source: 'kernel/src/mem.rs', lines 867:4-874:5
+    Visibility: public -/
+@[rust_loop]
+def mem.dedup_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (refs : alloc.vec.Vec Std.U32) (n : Std.Usize) (kept : Std.Usize)
+  (i : Std.Usize) :
+  Result ((alloc.vec.Vec Std.U32) × Std.Usize)
+  := do
+  if i < n
+  then
+    let r ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) refs
+        i
+    let b ← mem.seen st rq li wk refs kept r
+    let (refs1, kept1) ←
+      if b
+      then ok (refs, kept)
+      else
+        do
+        let (_, index_mut_back) ←
+          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+            Std.U32) refs kept
+        let kept2 ← kept + 1#usize
+        let refs2 := index_mut_back r
+        ok (refs2, kept2)
+    let i1 ← i + 1#usize
+    mem.dedup_loop st rq li wk refs1 n kept1 i1
+  else ok (refs, kept)
+partial_fixpoint
+
+/-- [cedarx_kernel::mem::dedup]:
+    Source: 'kernel/src/mem.rs', lines 859:0-876:1
+    Visibility: public -/
+def mem.dedup
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (refs : alloc.vec.Vec Std.U32) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  let n := alloc.vec.Vec.len refs
+  let (refs1, kept) ← mem.dedup_loop st rq li wk refs n 0#usize 0#usize
+  alloc.vec.Vec.truncate alloc.alloc.Global refs1 kept
+
+/-- [cedarx_kernel::mem::dedup_sum]:
+    Source: 'kernel/src/mem.rs', lines 975:0-982:1
+    Visibility: public -/
+def mem.dedup_sum
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (refs : alloc.vec.Vec Std.U32) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  let i := alloc.vec.Vec.len refs
+  if i <= 8#usize
+  then mem.dedup st rq li wk refs
+  else
+    let i1 := alloc.vec.Vec.len refs
+    let hs := alloc.vec.Vec.with_capacity Std.U64 i1
+    let (refs1, _) ← mem.dedup_sum_loop st rq li wk refs hs
+    ok refs1
+
+mutual
+
+/-- [cedarx_kernel::pack::pack_value_in]:
+    Source: 'kernel/src/pack.rs', lines 257:0-295:1
+    Visibility: public -/
+def pack.pack_value_in
+  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (v : pack.PValue)
+  (depth : Std.U32) (st : alloc.vec.Vec Std.U32) :
+  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec Std.U8)
+    × (alloc.vec.Vec Std.U32))
+  := do
+  match v with
+  | pack.PValue.Bool b =>
+    let b1 ← pack.room buf 2#usize
+    if b1
+    then
+      let a ← pack.next_addr buf seg
+      let buf1 ← alloc.vec.Vec.push buf mem.TAG_BOOL
+      if b
+      then
+        let buf2 ← alloc.vec.Vec.push buf1 1#u8
+        ok (core.result.Result.Ok a, buf2, st)
+      else
+        let buf2 ← alloc.vec.Vec.push buf1 0#u8
+        ok (core.result.Result.Ok a, buf2, st)
+    else ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
+  | pack.PValue.Long i =>
+    let (r, buf1) ← pack.pack_num buf seg mem.TAG_INT i
+    ok (r, buf1, st)
+  | pack.PValue.Decimal i =>
+    let (r, buf1) ← pack.pack_num buf seg mem.TAG_DEC i
+    ok (r, buf1, st)
+  | pack.PValue.Datetime i =>
+    let (r, buf1) ← pack.pack_num buf seg mem.TAG_DT i
+    ok (r, buf1, st)
+  | pack.PValue.Duration i =>
+    let (r, buf1) ← pack.pack_num buf seg mem.TAG_DUR i
+    ok (r, buf1, st)
+  | pack.PValue.Str s =>
+    let (r, buf1) ← pack.pack_str buf seg s
+    ok (r, buf1, st)
+  | pack.PValue.Uid ty eid =>
+    let (r, buf1) ← pack.pack_uid buf seg ty eid
+    ok (r, buf1, st)
+  | pack.PValue.Ip v6 pre hi lo =>
+    let b ← pack.room buf 19#usize
+    if b
+    then
+      let a ← pack.next_addr buf seg
+      let buf1 ← alloc.vec.Vec.push buf mem.TAG_IP
+      if v6
+      then
+        let buf2 ← alloc.vec.Vec.push buf1 1#u8
+        let buf3 ← alloc.vec.Vec.push buf2 pre
+        let buf4 ← mem.push_u64 buf3 hi
+        let buf5 ← mem.push_u64 buf4 lo
+        ok (core.result.Result.Ok a, buf5, st)
+      else
+        let buf2 ← alloc.vec.Vec.push buf1 0#u8
+        let buf3 ← alloc.vec.Vec.push buf2 pre
+        let buf4 ← mem.push_u64 buf3 hi
+        let buf5 ← mem.push_u64 buf4 lo
+        ok (core.result.Result.Ok a, buf5, st)
+    else ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
+  | pack.PValue.Set vs => pack.pack_set_in buf seg vs depth st
+  | pack.PValue.Record fs => pack.pack_record_in buf seg fs depth st
+partial_fixpoint
+
+/-- [cedarx_kernel::pack::pack_set_in]: loop 0:
+    Source: 'kernel/src/pack.rs', lines 322:4-342:1
+    Visibility: public -/
+@[rust_loop]
+def pack.pack_set_in_loop
+  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (vs : alloc.vec.Vec pack.PValue)
+  (depth : Std.U32) (st : alloc.vec.Vec Std.U32) (n : Std.Usize)
+  (refs : alloc.vec.Vec Std.U32) (i : Std.Usize) :
+  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec Std.U8)
+    × (alloc.vec.Vec Std.U32))
+  := do
+  if i < n
+  then
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice pack.PValue)
+        vs i
+    let i1 ← depth + 1#u32
+    let (r, buf1, st1) ← pack.pack_value_in buf seg p i1 st
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let refs1 ← alloc.vec.Vec.push refs val
+      let i2 ← i + 1#usize
+      pack.pack_set_in_loop buf1 seg vs depth st1 n refs1 i2
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r1 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          Std.U32 (core.convert.FromSame pack.PackError) residual
+      ok (r1, buf1, st1)
+  else
+    let refs1 ← mem.dedup_sum buf buf buf buf refs
+    let i1 := alloc.vec.Vec.len refs1
+    let i2 ← mem.SEG_MAX
+    let i3 ← i2 / 4#usize
+    if i1 > i3
+    then ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
+    else
+      let i4 := alloc.vec.Vec.len refs1
+      let i5 ← 4#usize * i4
+      let i6 ← 5#usize + i5
+      let b ← pack.room buf i6
+      if b
+      then
+        let a ← pack.next_addr buf seg
+        let i7 := alloc.vec.Vec.len refs1
+        let i8 ← 4#usize * i7
+        let i9 ← 5#usize + i8
+        let (o, buf1) ← pack.grow buf i9
+        let (_, index_mut_back) ←
+          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+            Std.U8) buf1 o
+        let buf2 := index_mut_back mem.TAG_SET
+        let i10 ← o + 1#usize
+        let i11 := alloc.vec.Vec.len refs1
+        let i12 ← lift (UScalar.cast .U32 i11)
+        let buf3 ← pack.wr_u32 buf2 i10 i12
+        let i13 ← o + 5#usize
+        let i14 := alloc.vec.Vec.len refs1
+        let buf4 ← pack.wr_words buf3 i13 refs1 0#usize i14
+        ok (core.result.Result.Ok a, buf4, st)
+      else ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
+partial_fixpoint
+
+/-- [cedarx_kernel::pack::pack_set_in]:
+    Source: 'kernel/src/pack.rs', lines 304:0-342:1
+    Visibility: public -/
+def pack.pack_set_in
+  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (vs : alloc.vec.Vec pack.PValue)
+  (depth : Std.U32) (st : alloc.vec.Vec Std.U32) :
+  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec Std.U8)
+    × (alloc.vec.Vec Std.U32))
+  := do
+  if depth >= pack.MAX_DEPTH
+  then ok (core.result.Result.Err pack.PackError.TooDeep, buf, st)
+  else
+    let n := alloc.vec.Vec.len vs
+    let refs := alloc.vec.Vec.with_capacity Std.U32 n
+    pack.pack_set_in_loop buf seg vs depth st n refs 0#usize
+partial_fixpoint
+
+/-- [cedarx_kernel::pack::pack_record_in]: loop 0:
+    Source: 'kernel/src/pack.rs', lines 370:4-397:1
+    Visibility: public -/
+@[rust_loop]
+def pack.pack_record_in_loop
+  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32)
+  (fs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × pack.PValue))
+  (depth : Std.U32) (st : alloc.vec.Vec Std.U32) (base : Std.Usize)
+  (n : Std.Usize) (i : Std.Usize) :
+  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec Std.U8)
+    × (alloc.vec.Vec Std.U32))
+  := do
+  if i < n
+  then
+    let (k, p) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        ((alloc.vec.Vec Std.U8) × pack.PValue)) fs i
+    if i > 0#usize
+    then
+      let i1 ← i - 1#usize
+      let (p1, _) ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+          ((alloc.vec.Vec Std.U8) × pack.PValue)) fs i1
+      let b ← pack.key_lt p1 k
+      if b
+      then
+        let (r, buf1) ← pack.pack_str buf seg k
+        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+        match cf with
+        | core.ops.control_flow.ControlFlow.Continue val =>
+          let i2 ← depth + 1#u32
+          let (r1, buf2, st1) ← pack.pack_value_in buf1 seg p i2 st
+          let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+          match cf1 with
+          | core.ops.control_flow.ControlFlow.Continue val1 =>
+            let st2 ← alloc.vec.Vec.push st1 val
+            let st3 ← alloc.vec.Vec.push st2 val1
+            let i3 ← i + 1#usize
+            pack.pack_record_in_loop buf2 seg fs depth st3 base n i3
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            let r2 ←
+              core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                Std.U32 (core.convert.FromSame pack.PackError) residual
+            ok (r2, buf2, st1)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r1 ←
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+              Std.U32 (core.convert.FromSame pack.PackError) residual
+          ok (r1, buf1, st)
+      else ok (core.result.Result.Err pack.PackError.Unsorted, buf, st)
+    else
+      let (r, buf1) ← pack.pack_str buf seg k
+      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue val =>
+        let i1 ← depth + 1#u32
+        let (r1, buf2, st1) ← pack.pack_value_in buf1 seg p i1 st
+        let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+        match cf1 with
+        | core.ops.control_flow.ControlFlow.Continue val1 =>
+          let st2 ← alloc.vec.Vec.push st1 val
+          let st3 ← alloc.vec.Vec.push st2 val1
+          let i2 ← i + 1#usize
+          pack.pack_record_in_loop buf2 seg fs depth st3 base n i2
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r2 ←
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+              Std.U32 (core.convert.FromSame pack.PackError) residual
+          ok (r2, buf2, st1)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        let r1 ←
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            Std.U32 (core.convert.FromSame pack.PackError) residual
+        ok (r1, buf1, st)
+  else
+    let i1 := alloc.vec.Vec.len st
+    let m ← i1 - base
+    let i2 ← mem.SEG_MAX
+    let i3 ← i2 / 4#usize
+    if m > i3
+    then ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
+    else
+      let i4 ← 4#usize * m
+      let i5 ← 5#usize + i4
+      let b ← pack.room buf i5
+      if b
+      then
+        let a ← pack.next_addr buf seg
+        let i6 ← 5#usize + i4
+        let (o, buf1) ← pack.grow buf i6
+        let (_, index_mut_back) ←
+          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+            Std.U8) buf1 o
+        let buf2 := index_mut_back mem.TAG_REC
+        let i7 ← o + 1#usize
+        let i8 ← m / 2#usize
+        let i9 ← lift (UScalar.cast .U32 i8)
+        let buf3 ← pack.wr_u32 buf2 i7 i9
+        let i10 ← o + 5#usize
+        let buf4 ← pack.wr_words buf3 i10 st base m
+        let st1 ← alloc.vec.Vec.truncate alloc.alloc.Global st base
+        ok (core.result.Result.Ok a, buf4, st1)
+      else ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
+partial_fixpoint
+
+/-- [cedarx_kernel::pack::pack_record_in]:
+    Source: 'kernel/src/pack.rs', lines 352:0-397:1
+    Visibility: public -/
+def pack.pack_record_in
+  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32)
+  (fs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × pack.PValue))
+  (depth : Std.U32) (st : alloc.vec.Vec Std.U32) :
+  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec Std.U8)
+    × (alloc.vec.Vec Std.U32))
+  := do
+  if depth >= pack.MAX_DEPTH
+  then ok (core.result.Result.Err pack.PackError.TooDeep, buf, st)
+  else
+    let base := alloc.vec.Vec.len st
+    let n := alloc.vec.Vec.len fs
+    pack.pack_record_in_loop buf seg fs depth st base n 0#usize
+partial_fixpoint
+
+end
+
+/-- [cedarx_kernel::actions::drop_actions]: loop 0:
+    Source: 'kernel/src/actions.rs', lines 287:4-299:5 -/
+@[rust_loop]
+def actions.drop_actions_loop
+  (ks : schema.KSchema) (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
+  (v2 : alloc.vec.Vec Std.U64) (v3 : alloc.vec.Vec Bool)
+  (v4 : alloc.vec.Vec Std.U32) (v5 : alloc.vec.Vec Std.U32)
+  (v6 : alloc.vec.Vec Std.U32) (v7 : alloc.vec.Vec Std.U32) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec Bool)
+  := do
+  if i < n
+  then
+    let b ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Bool) v3 i
+    let v8 ←
+      if b
+      then
+        do
+        let (o, l) ←
+          index.SortedIndex.key
+            {
+              keys := v,
+              starts := v1,
+              fps := v2,
+              has_data := v3,
+              attrs := v4,
+              tags := v5,
+              anc_start := v6,
+              ancs := v7
+            } i
+        let o1 ← schema.find_action_sorted ks v o l
+        let f ← match o1 with
+                  | none => ok false
+                  | some _ => ok true
+        if f
+        then
+          let (_, index_mut_back) ←
+            alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+              Bool) v3 i
+          ok (index_mut_back false)
+        else ok v3
+      else ok v3
+    let i1 ← i + 1#usize
+    actions.drop_actions_loop ks v v1 v2 v8 v4 v5 v6 v7 n i1
+  else ok v3
+partial_fixpoint
+
+/-- [cedarx_kernel::actions::drop_actions]:
+    Source: 'kernel/src/actions.rs', lines 280:0-300:1 -/
+def actions.drop_actions
+  (ks : schema.KSchema) (ix : index.SortedIndex) :
+  Result index.SortedIndex
+  := do
+  let n := alloc.vec.Vec.len ix.has_data
+  let v ←
+    actions.drop_actions_loop ks ix.keys ix.starts ix.fps ix.has_data
+      ix.attrs ix.tags ix.anc_start ix.ancs n 0#usize
+  ok { ix with has_data := v }
+
+/-- [cedarx_kernel::actions::check_store]:
+    Source: 'kernel/src/actions.rs', lines 257:0-273:1
+    Visibility: public -/
+def actions.check_store
+  (ks : schema.KSchema) (bf : alloc.vec.Vec Std.U8) (ix : index.SortedIndex) :
+  Result ((core.result.Result Std.U32 actions.StoreError) × (alloc.vec.Vec
+    Std.U8) × index.SortedIndex)
+  := do
+  let (r, bf1, _) ←
+    pack.pack_record_in bf 0#u32 (alloc.vec.Vec.new ((alloc.vec.Vec Std.U8) ×
+      pack.PValue)) 0#u32 (alloc.vec.Vec.new Std.U32)
+  match r with
+  | core.result.Result.Ok a =>
+    let b ← schema.check_entities_closed ks bf1 ix
+    if b
+    then
+      let ix1 ← actions.drop_actions ks ix
+      ok (core.result.Result.Ok a, bf1, ix1)
+    else ok (core.result.Result.Err actions.StoreError.Entities, bf1, ix)
+  | core.result.Result.Err e =>
+    ok (core.result.Result.Err (actions.StoreError.Pack e), bf1, ix)
+
 /-- [cedarx_kernel::artifact::ARTIFACT_VERSION]
     Source: 'kernel/src/artifact.rs', lines 76:0-76:36
     Visibility: public -/
@@ -293,44 +3821,6 @@ def decode.utf8_ok
   let s1 ← alloc.vec.Vec.as_slice alloc.alloc.Global s
   let i ← o + n
   utf8.utf8_ok s1 i o
-
-/-- [cedarx_kernel::mem::rd_u32]:
-    Source: 'kernel/src/mem.rs', lines 229:0-240:1
-    Visibility: public -/
-def mem.rd_u32
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.U32 := do
-  let i := alloc.vec.Vec.len s
-  if o < i
-  then
-    let i1 := alloc.vec.Vec.len s
-    let i2 ← i1 - o
-    if i2 >= 4#usize
-    then
-      let i3 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s o
-      let i4 ← lift (UScalar.cast .U32 i3)
-      let i5 ← o + 1#usize
-      let i6 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s i5
-      let i7 ← lift (UScalar.cast .U32 i6)
-      let i8 ← i7 <<< 8#i32
-      let i9 ← lift (i4 ||| i8)
-      let i10 ← o + 2#usize
-      let i11 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s
-          i10
-      let i12 ← lift (UScalar.cast .U32 i11)
-      let i13 ← i12 <<< 16#i32
-      let i14 ← lift (i9 ||| i13)
-      let i15 ← o + 3#usize
-      let i16 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s
-          i15
-      let i17 ← lift (UScalar.cast .U32 i16)
-      let i18 ← i17 <<< 24#i32
-      ok (i14 ||| i18)
-    else ok 0#u32
-  else ok 0#u32
 
 /-- [cedarx_kernel::decode::rd_word]:
     Source: 'kernel/src/decode.rs', lines 133:0-138:1 -/
@@ -6803,136 +10293,14 @@ def prog.verify
         core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
           prog.Program (core.convert.FromSame prog.VerifyError) residual
 
-/-- [cedarx_kernel::mem::SEG_MAX]
-    Source: 'kernel/src/mem.rs', lines 94:0-94:35
-    Visibility: public -/
-@[global_simps, irreducible]
-def mem.SEG_MAX : Result Std.Usize := 1#usize <<< 30#i32
-
 /-- [cedarx_kernel::decode::KEYS_ROOM]
     Source: 'kernel/src/decode.rs', lines 893:0-893:28 -/
 @[global_simps, irreducible] def decode.KEYS_ROOM : Std.Usize := 64#usize
-
-/-- [cedarx_kernel::mem::TAG_DUR]
-    Source: 'kernel/src/mem.rs', lines 79:0-79:26
-    Visibility: public -/
-@[global_simps, irreducible] def mem.TAG_DUR : Std.U8 := 9#u8
-
-/-- [cedarx_kernel::mem::TAG_DT]
-    Source: 'kernel/src/mem.rs', lines 77:0-77:25
-    Visibility: public -/
-@[global_simps, irreducible] def mem.TAG_DT : Std.U8 := 8#u8
-
-/-- [cedarx_kernel::mem::TAG_DEC]
-    Source: 'kernel/src/mem.rs', lines 75:0-75:26
-    Visibility: public -/
-@[global_simps, irreducible] def mem.TAG_DEC : Std.U8 := 7#u8
 
 /-- [cedarx_kernel::mem::SEG_LITS]
     Source: 'kernel/src/mem.rs', lines 171:0-171:28
     Visibility: public -/
 @[global_simps, irreducible] def mem.SEG_LITS : Std.U32 := 2#u32
-
-/-- [cedarx_kernel::mem::SEG_SHIFT]
-    Source: 'kernel/src/mem.rs', lines 91:0-91:30
-    Visibility: public -/
-@[global_simps, irreducible] def mem.SEG_SHIFT : Std.U32 := 30#u32
-
-/-- [cedarx_kernel::mem::TAG_UID]
-    Source: 'kernel/src/mem.rs', lines 67:0-67:26
-    Visibility: public -/
-@[global_simps, irreducible] def mem.TAG_UID : Std.U8 := 3#u8
-
-/-- [cedarx_kernel::mem::uid_key]:
-    Source: 'kernel/src/mem.rs', lines 439:0-444:1
-    Visibility: public -/
-def mem.uid_key
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) :
-  Result (Std.Usize × Std.Usize)
-  := do
-  let i ← o + 1#usize
-  let i1 ← mem.rd_u32 s i
-  let tl ← lift (UScalar.cast .Usize i1)
-  let i2 ← o + 5#usize
-  let i3 ← i2 + tl
-  let i4 ← mem.rd_u32 s i3
-  let el ← lift (UScalar.cast .Usize i4)
-  let i5 ← 8#usize + tl
-  let i6 ← i5 + el
-  ok (i, i6)
-
-/-- [cedarx_kernel::mem::rd_u64]:
-    Source: 'kernel/src/mem.rs', lines 264:0-280:1
-    Visibility: public -/
-def mem.rd_u64
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.U64 := do
-  let i := alloc.vec.Vec.len s
-  if o < i
-  then
-    let i1 := alloc.vec.Vec.len s
-    let i2 ← i1 - o
-    if i2 >= 8#usize
-    then
-      let s1 ← alloc.vec.Vec.as_slice alloc.alloc.Global s
-      let i3 ← o + 8#usize
-      let t ←
-        core.slice.index.Slice.index
-          (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) s1
-          { start := o, «end» := i3 }
-      let i4 ← Slice.index_usize t 0#usize
-      let i5 ← lift (UScalar.cast .U64 i4)
-      let i6 ← Slice.index_usize t 1#usize
-      let i7 ← lift (UScalar.cast .U64 i6)
-      let i8 ← i7 <<< 8#i32
-      let i9 ← lift (i5 ||| i8)
-      let i10 ← Slice.index_usize t 2#usize
-      let i11 ← lift (UScalar.cast .U64 i10)
-      let i12 ← i11 <<< 16#i32
-      let i13 ← lift (i9 ||| i12)
-      let i14 ← Slice.index_usize t 3#usize
-      let i15 ← lift (UScalar.cast .U64 i14)
-      let i16 ← i15 <<< 24#i32
-      let i17 ← lift (i13 ||| i16)
-      let i18 ← Slice.index_usize t 4#usize
-      let i19 ← lift (UScalar.cast .U64 i18)
-      let i20 ← i19 <<< 32#i32
-      let i21 ← lift (i17 ||| i20)
-      let i22 ← Slice.index_usize t 5#usize
-      let i23 ← lift (UScalar.cast .U64 i22)
-      let i24 ← i23 <<< 40#i32
-      let i25 ← lift (i21 ||| i24)
-      let i26 ← Slice.index_usize t 6#usize
-      let i27 ← lift (UScalar.cast .U64 i26)
-      let i28 ← i27 <<< 48#i32
-      let i29 ← lift (i25 ||| i28)
-      let i30 ← Slice.index_usize t 7#usize
-      let i31 ← lift (UScalar.cast .U64 i30)
-      let i32 ← i31 <<< 56#i32
-      ok (i29 ||| i32)
-    else ok 0#u64
-  else ok 0#u64
-
-/-- [cedarx_kernel::index::fingerprint]:
-    Source: 'kernel/src/index.rs', lines 269:0-275:1
-    Visibility: public -/
-def index.fingerprint
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize) :
-  Result Std.U64
-  := do
-  if n >= 8#usize
-  then
-    let i := alloc.vec.Vec.len s
-    if o <= i
-    then
-      let i1 := alloc.vec.Vec.len s
-      let i2 ← i1 - o
-      if n <= i2
-      then let i3 ← o + n
-           let i4 ← i3 - 8#usize
-           mem.rd_u64 s i4
-      else ok 0#u64
-    else ok 0#u64
-  else ok 0#u64
 
 /-- [cedarx_kernel::index::uid_fp]:
     Source: 'kernel/src/index.rs', lines 281:0-284:1
@@ -6943,74 +10311,6 @@ def index.uid_fp
   let i ← index.fingerprint s k n
   let i1 ← i >>> 32#i32
   ok (UScalar.cast .U32 i1)
-
-/-- [cedarx_kernel::mem::OFF_MASK]
-    Source: 'kernel/src/mem.rs', lines 96:0-96:38
-    Visibility: public -/
-@[global_simps, irreducible] def mem.OFF_MASK : Std.U32 := 1073741823#u32
-
-/-- [cedarx_kernel::mem::off]:
-    Source: 'kernel/src/mem.rs', lines 180:0-186:1
-    Visibility: public -/
-def mem.off (a : Std.U32) : Result Std.Usize := do
-  let i ← lift (a &&& mem.OFF_MASK)
-  ok (UScalar.cast .Usize i)
-
-/-- [cedarx_kernel::index::words_cmp]: loop 0:
-    Source: 'kernel/src/index.rs', lines 306:4-318:1
-    Visibility: public -/
-@[rust_loop]
-def index.words_cmp_loop
-  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
-  (o2 : Std.Usize) (n : Std.Usize) (i : Std.Usize) :
-  Result Std.U8
-  := do
-  let i1 ← n - i
-  if 8#usize <= i1
-  then
-    let i2 ← o1 + i
-    let x ← mem.rd_u64 s1 i2
-    let i3 ← o2 + i
-    let y ← mem.rd_u64 s2 i3
-    if x < y
-    then ok 0#u8
-    else
-      if x > y
-      then ok 2#u8
-      else let i4 ← i + 8#usize
-           index.words_cmp_loop s1 o1 s2 o2 n i4
-  else ok 1#u8
-partial_fixpoint
-
-/-- [cedarx_kernel::index::words_cmp]:
-    Source: 'kernel/src/index.rs', lines 295:0-318:1
-    Visibility: public -/
-def index.words_cmp
-  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
-  (o2 : Std.Usize) (n : Std.Usize) :
-  Result Std.U8
-  := do
-  if n < 8#usize
-  then ok 3#u8
-  else
-    let i := alloc.vec.Vec.len s1
-    if n > i
-    then ok 3#u8
-    else
-      let i1 := alloc.vec.Vec.len s1
-      let i2 ← i1 - n
-      if o1 > i2
-      then ok 3#u8
-      else
-        let i3 := alloc.vec.Vec.len s2
-        if n > i3
-        then ok 3#u8
-        else
-          let i4 := alloc.vec.Vec.len s2
-          let i5 ← i4 - n
-          if o2 > i5
-          then ok 3#u8
-          else index.words_cmp_loop s1 o1 s2 o2 n 0#usize
 
 /-- [cedarx_kernel::index::key_cmp]:
     Source: 'kernel/src/index.rs', lines 326:0-340:1
@@ -7802,34 +11102,6 @@ def decode.rd_chain
       ((alloc.vec.Vec (alloc.vec.Vec Std.U8)) × Std.Usize)
       (core.convert.FromSame decode.DecodeError) residual
 
-/-- [cedarx_kernel::mem::push_u32]:
-    Source: 'kernel/src/mem.rs', lines 245:0-250:1
-    Visibility: public -/
-def mem.push_u32
-  (v : alloc.vec.Vec Std.U8) (x : Std.U32) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  let i ← lift (x &&& 255#u32)
-  let i1 ← lift (UScalar.cast .U8 i)
-  let v1 ← alloc.vec.Vec.push v i1
-  let i2 ← x >>> 8#i32
-  let i3 ← lift (i2 &&& 255#u32)
-  let i4 ← lift (UScalar.cast .U8 i3)
-  let v2 ← alloc.vec.Vec.push v1 i4
-  let i5 ← x >>> 16#i32
-  let i6 ← lift (i5 &&& 255#u32)
-  let i7 ← lift (UScalar.cast .U8 i6)
-  let v3 ← alloc.vec.Vec.push v2 i7
-  let i8 ← x >>> 24#i32
-  let i9 ← lift (i8 &&& 255#u32)
-  let i10 ← lift (UScalar.cast .U8 i9)
-  alloc.vec.Vec.push v3 i10
-
-/-- [cedarx_kernel::mem::TAG_STR]
-    Source: 'kernel/src/mem.rs', lines 65:0-65:26
-    Visibility: public -/
-@[global_simps, irreducible] def mem.TAG_STR : Std.U8 := 2#u8
-
 /-- [cedarx_kernel::decode::push_keys]: loop 0:
     Source: 'kernel/src/decode.rs', lines 536:4-545:5 -/
 @[rust_loop]
@@ -8554,11 +11826,6 @@ def decode.decode_instrs
   let ops := alloc.vec.Vec.with_capacity prog.Op n1
   decode.decode_instrs_loop b n tags lits ops pos 0#usize
 
-/-- [cedarx_kernel::mem::TAG_IP]
-    Source: 'kernel/src/mem.rs', lines 73:0-73:25
-    Visibility: public -/
-@[global_simps, irreducible] def mem.TAG_IP : Std.U8 := 6#u8
-
 /-- [cedarx_kernel::decode::lit_end]:
     Source: 'kernel/src/decode.rs', lines 226:0-270:1 -/
 def decode.lit_end
@@ -8989,116 +12256,6 @@ def artifact.rd_templates
   := do
   artifact.rd_templates_loop b n (alloc.vec.Vec.new links.KTemplate) pos
     0#usize
-
-/-- [cedarx_kernel::mem::words_eq]: loop 0:
-    Source: 'kernel/src/mem.rs', lines 354:4-361:1
-    Visibility: public -/
-@[rust_loop]
-def mem.words_eq_loop
-  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
-  (o2 : Std.Usize) (n : Std.Usize) (i : Std.Usize) :
-  Result Bool
-  := do
-  let i1 ← n - i
-  if 8#usize < i1
-  then
-    let i2 ← o1 + i
-    let i3 ← mem.rd_u64 s1 i2
-    let i4 ← o2 + i
-    let i5 ← mem.rd_u64 s2 i4
-    if i3 != i5
-    then ok false
-    else let i6 ← i + 8#usize
-         mem.words_eq_loop s1 o1 s2 o2 n i6
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::mem::words_eq]:
-    Source: 'kernel/src/mem.rs', lines 344:0-361:1
-    Visibility: public -/
-def mem.words_eq
-  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
-  (o2 : Std.Usize) (n : Std.Usize) :
-  Result Bool
-  := do
-  let i ← o1 + n
-  let i1 ← i - 8#usize
-  let i2 ← mem.rd_u64 s1 i1
-  let i3 ← o2 + n
-  let i4 ← i3 - 8#usize
-  let i5 ← mem.rd_u64 s2 i4
-  if i2 != i5
-  then ok false
-  else mem.words_eq_loop s1 o1 s2 o2 n 0#usize
-
-/-- [cedarx_kernel::mem::bytes_eq]: loop 0:
-    Source: 'kernel/src/mem.rs', lines 302:4-309:1
-    Visibility: public -/
-@[rust_loop]
-def mem.bytes_eq_loop
-  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
-  (o2 : Std.Usize) (n : Std.Usize) (i : Std.Usize) :
-  Result Bool
-  := do
-  if i < n
-  then
-    let i1 ← o1 + i
-    let i2 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s1 i1
-    let i3 ← o2 + i
-    let i4 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s2 i3
-    if i2 != i4
-    then ok false
-    else let i5 ← i + 1#usize
-         mem.bytes_eq_loop s1 o1 s2 o2 n i5
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::mem::bytes_eq]:
-    Source: 'kernel/src/mem.rs', lines 284:0-309:1
-    Visibility: public -/
-def mem.bytes_eq
-  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
-  (o2 : Std.Usize) (n : Std.Usize) :
-  Result Bool
-  := do
-  let i := alloc.vec.Vec.len s1
-  if n > i
-  then ok false
-  else
-    let i1 := alloc.vec.Vec.len s1
-    let i2 ← i1 - n
-    if o1 > i2
-    then ok false
-    else
-      let i3 := alloc.vec.Vec.len s2
-      if n > i3
-      then ok false
-      else
-        let i4 := alloc.vec.Vec.len s2
-        let i5 ← i4 - n
-        if o2 > i5
-        then ok false
-        else
-          if n >= 16#usize
-          then mem.words_eq s1 o1 s2 o2 n
-          else
-            if n >= 8#usize
-            then
-              let i6 ← mem.rd_u64 s1 o1
-              let i7 ← mem.rd_u64 s2 o2
-              if i6 = i7
-              then
-                let i8 ← o1 + n
-                let i9 ← i8 - 8#usize
-                let i10 ← mem.rd_u64 s1 i9
-                let i11 ← o2 + n
-                let i12 ← i11 - 8#usize
-                let i13 ← mem.rd_u64 s2 i12
-                ok (i10 = i13)
-              else ok false
-            else mem.bytes_eq_loop s1 o1 s2 o2 n 0#usize
 
 /-- [cedarx_kernel::artifact::vec_eq]:
     Source: 'kernel/src/artifact.rs', lines 474:0-476:1 -/
@@ -9623,26 +12780,6 @@ def authz.scan
   let n := alloc.vec.Vec.len effects
   authz.scan_loop effects res permits forbids erroring n 0#usize
 
-/-- [cedarx_kernel::mem::seg]:
-    Source: 'kernel/src/mem.rs', lines 193:0-215:1
-    Visibility: public -/
-def mem.seg
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  let s ← a >>> mem.SEG_SHIFT
-  let i ← lift (s &&& 2#u32)
-  if i = 0#u32
-  then let i1 ← lift (s &&& 1#u32)
-       if i1 = 0#u32
-       then ok st
-       else ok rq
-  else let i1 ← lift (s &&& 1#u32)
-       if i1 = 0#u32
-       then ok li
-       else ok wk
-
 /-- [cedarx_kernel::exec::resolve]:
     Source: 'kernel/src/exec.rs', lines 2152:0-2168:1 -/
 def exec.resolve
@@ -9738,11 +12875,6 @@ def exec.Resolved.Insts.Cedarx_kernelExecEntities {E : Type _} (EntitiesInst :
     EntitiesInst
   large := exec.Resolved.Insts.Cedarx_kernelExecEntities.large EntitiesInst
 }
-
-/-- [cedarx_kernel::mem::TAG_BOOL]
-    Source: 'kernel/src/mem.rs', lines 61:0-61:27
-    Visibility: public -/
-@[global_simps, irreducible] def mem.TAG_BOOL : Std.U8 := 0#u8
 
 /-- [cedarx_kernel::exec::prog_op]:
     Source: 'kernel/src/exec.rs', lines 1904:0-1983:1 -/
@@ -10030,15 +13162,6 @@ def exec.err_status (e : prog.CedarError) : Result Std.U8 := do
   | prog.CedarError.ArithBoundsError => ok 6#u8
   | prog.CedarError.ExtensionError => ok 7#u8
 
-/-- [cedarx_kernel::mem::rd_u8]:
-    Source: 'kernel/src/mem.rs', lines 221:0-223:1
-    Visibility: public -/
-def mem.rd_u8 (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.U8 := do
-  let i := alloc.vec.Vec.len s
-  if o < i
-  then alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s o
-  else ok 0#u8
-
 /-- [cedarx_kernel::mem::ip_fields]:
     Source: 'kernel/src/mem.rs', lines 491:0-499:1
     Visibility: public -/
@@ -10056,13 +13179,6 @@ def mem.ip_fields
   let i7 ← mem.rd_u64 s i6
   ok (i1 != 0#u8, i3, i5, i7)
 
-/-- [cedarx_kernel::mem::count]:
-    Source: 'kernel/src/mem.rs', lines 463:0-466:1
-    Visibility: public -/
-def mem.count (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.U32 := do
-  let i ← o + 1#usize
-  mem.rd_u32 s i
-
 /-- [cedarx_kernel::mem::uid_ty]:
     Source: 'kernel/src/mem.rs', lines 452:0-455:1
     Visibility: public -/
@@ -10075,34 +13191,6 @@ def mem.uid_ty
   let i2 ← mem.rd_u32 s i1
   let i3 ← lift (UScalar.cast .Usize i2)
   ok (i, i3)
-
-/-- [cedarx_kernel::mem::str_view]:
-    Source: 'kernel/src/mem.rs', lines 426:0-429:1
-    Visibility: public -/
-def mem.str_view
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) :
-  Result (Std.Usize × Std.Usize)
-  := do
-  let i ← o + 5#usize
-  let i1 ← o + 1#usize
-  let i2 ← mem.rd_u32 s i1
-  let i3 ← lift (UScalar.cast .Usize i2)
-  ok (i, i3)
-
-/-- [cedarx_kernel::mem::TAG_REC]
-    Source: 'kernel/src/mem.rs', lines 71:0-71:26
-    Visibility: public -/
-@[global_simps, irreducible] def mem.TAG_REC : Std.U8 := 5#u8
-
-/-- [cedarx_kernel::mem::TAG_SET]
-    Source: 'kernel/src/mem.rs', lines 69:0-69:26
-    Visibility: public -/
-@[global_simps, irreducible] def mem.TAG_SET : Std.U8 := 4#u8
-
-/-- [cedarx_kernel::mem::TAG_INT]
-    Source: 'kernel/src/mem.rs', lines 63:0-63:26
-    Visibility: public -/
-@[global_simps, irreducible] def mem.TAG_INT : Std.U8 := 1#u8
 
 /-- [cedarx_kernel::ext::utf8_at]:
     Source: 'kernel/src/ext.rs', lines 115:0-148:1
@@ -10894,33 +13982,6 @@ def exec.op_ip_range
       ok (core.result.Result.Ok b1)
     else exec.fault Bool
 
-/-- [cedarx_kernel::mem::push_u64]:
-    Source: 'kernel/src/mem.rs', lines 255:0-258:1
-    Visibility: public -/
-def mem.push_u64
-  (v : alloc.vec.Vec Std.U8) (x : Std.U64) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  let i ← lift (x &&& 4294967295#u64)
-  let i1 ← lift (UScalar.cast .U32 i)
-  let v1 ← mem.push_u32 v i1
-  let i2 ← x >>> 32#i32
-  let i3 ← lift (UScalar.cast .U32 i2)
-  mem.push_u32 v1 i3
-
-/-- [cedarx_kernel::mem::is_num]:
-    Source: 'kernel/src/mem.rs', lines 86:0-88:1
-    Visibility: public -/
-def mem.is_num (t : Std.U8) : Result Bool := do
-  if t = mem.TAG_INT
-  then ok true
-  else
-    if t = mem.TAG_DEC
-    then ok true
-    else if t = mem.TAG_DT
-         then ok true
-         else ok (t = mem.TAG_DUR)
-
 /-- [cedarx_kernel::mem::SEG_WORK]
     Source: 'kernel/src/mem.rs', lines 173:0-173:28
     Visibility: public -/
@@ -11127,421 +14188,6 @@ def exec.op_mkrec
           prog.Cell (core.convert.FromSame exec.Stop) residual
       ok (r1, wk1, fields2)
 
-/-- [cedarx_kernel::mem::uid_eq]:
-    Source: 'kernel/src/mem.rs', lines 522:0-526:1
-    Visibility: public -/
-def mem.uid_eq
-  (sa : alloc.vec.Vec Std.U8) (oa : Std.Usize) (sb : alloc.vec.Vec Std.U8)
-  (ob : Std.Usize) :
-  Result Bool
-  := do
-  let (pa, na) ← mem.uid_key sa oa
-  let (pb, nb) ← mem.uid_key sb ob
-  if na = nb
-  then mem.bytes_eq sa pa sb pb na
-  else ok false
-
-/-- [cedarx_kernel::mem::bytes_eq_short]: loop 0:
-    Source: 'kernel/src/mem.rs', lines 329:4-336:1
-    Visibility: public -/
-@[rust_loop]
-def mem.bytes_eq_short_loop
-  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
-  (o2 : Std.Usize) (n : Std.Usize) (i : Std.Usize) :
-  Result Bool
-  := do
-  if i < n
-  then
-    let i1 ← o1 + i
-    let i2 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s1 i1
-    let i3 ← o2 + i
-    let i4 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s2 i3
-    if i2 != i4
-    then ok false
-    else let i5 ← i + 1#usize
-         mem.bytes_eq_short_loop s1 o1 s2 o2 n i5
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::mem::bytes_eq_short]:
-    Source: 'kernel/src/mem.rs', lines 316:0-336:1
-    Visibility: public -/
-def mem.bytes_eq_short
-  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
-  (o2 : Std.Usize) (n : Std.Usize) :
-  Result Bool
-  := do
-  let i := alloc.vec.Vec.len s1
-  if n > i
-  then ok false
-  else
-    let i1 := alloc.vec.Vec.len s1
-    let i2 ← i1 - n
-    if o1 > i2
-    then ok false
-    else
-      let i3 := alloc.vec.Vec.len s2
-      if n > i3
-      then ok false
-      else
-        let i4 := alloc.vec.Vec.len s2
-        let i5 ← i4 - n
-        if o2 > i5
-        then ok false
-        else
-          if n >= 16#usize
-          then mem.words_eq s1 o1 s2 o2 n
-          else mem.bytes_eq_short_loop s1 o1 s2 o2 n 0#usize
-
-/-- [cedarx_kernel::mem::key_str_eq]:
-    Source: 'kernel/src/mem.rs', lines 513:0-517:1
-    Visibility: public -/
-def mem.key_str_eq
-  (sa : alloc.vec.Vec Std.U8) (oa : Std.Usize) (sb : alloc.vec.Vec Std.U8)
-  (ob : Std.Usize) :
-  Result Bool
-  := do
-  let (pa, na) ← mem.str_view sa oa
-  let (pb, nb) ← mem.str_view sb ob
-  if na = nb
-  then mem.bytes_eq_short sa pa sb pb na
-  else ok false
-
-/-- [cedarx_kernel::mem::str_eq]:
-    Source: 'kernel/src/mem.rs', lines 504:0-508:1
-    Visibility: public -/
-def mem.str_eq
-  (sa : alloc.vec.Vec Std.U8) (oa : Std.Usize) (sb : alloc.vec.Vec Std.U8)
-  (ob : Std.Usize) :
-  Result Bool
-  := do
-  let (pa, na) ← mem.str_view sa oa
-  let (pb, nb) ← mem.str_view sb ob
-  if na = nb
-  then mem.bytes_eq sa pa sb pb na
-  else ok false
-
-/-- [cedarx_kernel::mem::rec_field]:
-    Source: 'kernel/src/mem.rs', lines 482:0-486:1
-    Visibility: public -/
-def mem.rec_field
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (i : Std.U32) :
-  Result (Std.U32 × Std.U32)
-  := do
-  let i1 ← o + 5#usize
-  let i2 ← lift (UScalar.cast .Usize i)
-  let i3 ← 8#usize * i2
-  let b ← i1 + i3
-  let i4 ← mem.rd_u32 s b
-  let i5 ← b + 4#usize
-  let i6 ← mem.rd_u32 s i5
-  ok (i4, i6)
-
-/-- [cedarx_kernel::mem::set_elem]:
-    Source: 'kernel/src/mem.rs', lines 474:0-477:1
-    Visibility: public -/
-def mem.set_elem
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (i : Std.U32) :
-  Result Std.U32
-  := do
-  let i1 ← o + 5#usize
-  let i2 ← lift (UScalar.cast .Usize i)
-  let i3 ← 4#usize * i2
-  let i4 ← i1 + i3
-  mem.rd_u32 s i4
-
-/-- [cedarx_kernel::mem::read_bool]:
-    Source: 'kernel/src/mem.rs', lines 408:0-411:1
-    Visibility: public -/
-def mem.read_bool
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Bool := do
-  let i ← o + 1#usize
-  let i1 ← mem.rd_u8 s i
-  ok (i1 != 0#u8)
-
-/-- [cedarx_kernel::mem::tag_at]:
-    Source: 'kernel/src/mem.rs', lines 402:0-404:1
-    Visibility: public -/
-def mem.tag_at (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.U8 := do
-  mem.rd_u8 s o
-
-mutual
-
-/-- [cedarx_kernel::mem::ref_eq]:
-    Source: 'kernel/src/mem.rs', lines 540:0-570:1
-    Visibility: public -/
-def mem.ref_eq
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32)
-  (b : Std.U32) :
-  Result Bool
-  := do
-  if a = b
-  then ok true
-  else
-    let sa ← mem.seg st rq li wk a
-    let sb ← mem.seg st rq li wk b
-    let oa ← mem.off a
-    let ob ← mem.off b
-    let t ← mem.tag_at sa oa
-    let i ← mem.tag_at sb ob
-    if t != i
-    then ok false
-    else
-      if t = mem.TAG_BOOL
-      then
-        let b1 ← mem.read_bool sa oa
-        let b2 ← mem.read_bool sb ob
-        ok (b1 = b2)
-      else
-        let b1 ← mem.is_num t
-        if b1
-        then
-          let i1 ← oa + 1#usize
-          let i2 ← mem.rd_u64 sa i1
-          let i3 ← ob + 1#usize
-          let i4 ← mem.rd_u64 sb i3
-          ok (i2 = i4)
-        else
-          if t = mem.TAG_STR
-          then mem.str_eq sa oa sb ob
-          else
-            if t = mem.TAG_UID
-            then mem.uid_eq sa oa sb ob
-            else
-              if t = mem.TAG_IP
-              then
-                let i1 ← oa + 1#usize
-                let i2 ← ob + 1#usize
-                mem.bytes_eq sa i1 sb i2 18#usize
-              else
-                if t = mem.TAG_SET
-                then
-                  let n ← mem.count sa oa
-                  let i1 ← mem.count sb ob
-                  if n = i1
-                  then mem.set_eq st rq li wk a b n
-                  else ok false
-                else
-                  if t = mem.TAG_REC
-                  then
-                    let n ← mem.count sa oa
-                    let i1 ← mem.count sb ob
-                    if n = i1
-                    then mem.rec_eq st rq li wk a b n
-                    else ok false
-                  else ok false
-partial_fixpoint
-
-/-- [cedarx_kernel::mem::set_eq]: loop 0:
-    Source: 'kernel/src/mem.rs', lines 616:4-624:1
-    Visibility: public -/
-@[rust_loop]
-def mem.set_eq_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32)
-  (b : Std.U32) (n : Std.U32) (sa : alloc.vec.Vec Std.U8) (oa : Std.Usize)
-  (i : Std.U32) :
-  Result Bool
-  := do
-  if i < n
-  then
-    let e ← mem.set_elem sa oa i
-    if e >= a
-    then ok false
-    else
-      let b1 ← mem.set_has st rq li wk e b n
-      if b1
-      then let i1 ← i + 1#u32
-           mem.set_eq_loop st rq li wk a b n sa oa i1
-      else ok false
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::mem::set_eq]:
-    Source: 'kernel/src/mem.rs', lines 600:0-624:1
-    Visibility: public -/
-def mem.set_eq
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32)
-  (b : Std.U32) (n : Std.U32) :
-  Result Bool
-  := do
-  let sa ← mem.seg st rq li wk a
-  let oa ← mem.off a
-  mem.set_eq_loop st rq li wk a b n sa oa 0#u32
-partial_fixpoint
-
-/-- [cedarx_kernel::mem::set_has]: loop 0:
-    Source: 'kernel/src/mem.rs', lines 646:4-653:1
-    Visibility: public -/
-@[rust_loop]
-def mem.set_has_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (e : Std.U32)
-  (n : Std.U32) (sb : alloc.vec.Vec Std.U8) (ob : Std.Usize) (j : Std.U32) :
-  Result Bool
-  := do
-  if j < n
-  then
-    let i ← mem.set_elem sb ob j
-    let b ← mem.ref_eq st rq li wk e i
-    if b
-    then ok true
-    else let j1 ← j + 1#u32
-         mem.set_has_loop st rq li wk e n sb ob j1
-  else ok false
-partial_fixpoint
-
-/-- [cedarx_kernel::mem::set_has]:
-    Source: 'kernel/src/mem.rs', lines 630:0-653:1
-    Visibility: public -/
-def mem.set_has
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (e : Std.U32)
-  (b : Std.U32) (n : Std.U32) :
-  Result Bool
-  := do
-  let sb ← mem.seg st rq li wk b
-  let ob ← mem.off b
-  mem.set_has_loop st rq li wk e n sb ob 0#u32
-partial_fixpoint
-
-/-- [cedarx_kernel::mem::rec_eq]: loop 0:
-    Source: 'kernel/src/mem.rs', lines 677:4-694:1
-    Visibility: public -/
-@[rust_loop]
-def mem.rec_eq_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32)
-  (n : Std.U32) (sa : alloc.vec.Vec Std.U8) (sb : alloc.vec.Vec Std.U8)
-  (oa : Std.Usize) (ob : Std.Usize) (i : Std.U32) :
-  Result Bool
-  := do
-  if i < n
-  then
-    let (ka, va) ← mem.rec_field sa oa i
-    let (kb, vb) ← mem.rec_field sb ob i
-    if va >= a
-    then ok false
-    else
-      let v ← mem.seg st rq li wk ka
-      let i1 ← mem.off ka
-      let v1 ← mem.seg st rq li wk kb
-      let i2 ← mem.off kb
-      let b ← mem.key_str_eq v i1 v1 i2
-      if b
-      then
-        let b1 ← mem.ref_eq st rq li wk va vb
-        if b1
-        then
-          let i3 ← i + 1#u32
-          mem.rec_eq_loop st rq li wk a n sa sb oa ob i3
-        else ok false
-      else ok false
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::mem::rec_eq]:
-    Source: 'kernel/src/mem.rs', lines 659:0-694:1
-    Visibility: public -/
-def mem.rec_eq
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32)
-  (b : Std.U32) (n : Std.U32) :
-  Result Bool
-  := do
-  let sa ← mem.seg st rq li wk a
-  let sb ← mem.seg st rq li wk b
-  let oa ← mem.off a
-  let ob ← mem.off b
-  mem.rec_eq_loop st rq li wk a n sa sb oa ob 0#u32
-partial_fixpoint
-
-end
-
-/-- [cedarx_kernel::mem::seen]: loop 0:
-    Source: 'kernel/src/mem.rs', lines 846:4-853:1 -/
-@[rust_loop]
-def mem.seen_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (refs : alloc.vec.Vec Std.U32) (kept : Std.Usize) (r : Std.U32)
-  (k : Std.Usize) :
-  Result Bool
-  := do
-  if k < kept
-  then
-    let i ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) refs
-        k
-    let b ← mem.ref_eq st rq li wk i r
-    if b
-    then ok true
-    else let k1 ← k + 1#usize
-         mem.seen_loop st rq li wk refs kept r k1
-  else ok false
-partial_fixpoint
-
-/-- [cedarx_kernel::mem::seen]:
-    Source: 'kernel/src/mem.rs', lines 832:0-853:1 -/
-@[reducible]
-def mem.seen
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (refs : alloc.vec.Vec Std.U32) (kept : Std.Usize) (r : Std.U32) :
-  Result Bool
-  := do
-  mem.seen_loop st rq li wk refs kept r 0#usize
-
-/-- [cedarx_kernel::mem::dedup]: loop 0:
-    Source: 'kernel/src/mem.rs', lines 867:4-874:5
-    Visibility: public -/
-@[rust_loop]
-def mem.dedup_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (refs : alloc.vec.Vec Std.U32) (n : Std.Usize) (kept : Std.Usize)
-  (i : Std.Usize) :
-  Result ((alloc.vec.Vec Std.U32) × Std.Usize)
-  := do
-  if i < n
-  then
-    let r ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) refs
-        i
-    let b ← mem.seen st rq li wk refs kept r
-    let (refs1, kept1) ←
-      if b
-      then ok (refs, kept)
-      else
-        do
-        let (_, index_mut_back) ←
-          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
-            Std.U32) refs kept
-        let kept2 ← kept + 1#usize
-        let refs2 := index_mut_back r
-        ok (refs2, kept2)
-    let i1 ← i + 1#usize
-    mem.dedup_loop st rq li wk refs1 n kept1 i1
-  else ok (refs, kept)
-partial_fixpoint
-
-/-- [cedarx_kernel::mem::dedup]:
-    Source: 'kernel/src/mem.rs', lines 859:0-876:1
-    Visibility: public -/
-def mem.dedup
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (refs : alloc.vec.Vec Std.U32) :
-  Result (alloc.vec.Vec Std.U32)
-  := do
-  let n := alloc.vec.Vec.len refs
-  let (refs1, kept) ← mem.dedup_loop st rq li wk refs n 0#usize 0#usize
-  alloc.vec.Vec.truncate alloc.alloc.Global refs1 kept
-
 /-- [cedarx_kernel::exec::collect_refs]: loop 0:
     Source: 'kernel/src/exec.rs', lines 781:4-787:1 -/
 @[rust_loop]
@@ -11658,179 +14304,6 @@ def exec.op_mkset
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
         prog.Cell (core.convert.FromSame exec.Stop) residual
     ok (r1, wk1, refs2)
-
-/-- [cedarx_kernel::mem::probe]:
-    Source: 'kernel/src/mem.rs', lines 724:0-730:1 -/
-def mem.probe
-  (lo : Std.U32) (hi : Std.U32) (g : Std.U32) : Result Std.U32 := do
-  if lo <= g
-  then if g < hi
-       then ok g
-       else let i ← hi - lo
-            let i1 ← i / 2#u32
-            lo + i1
-  else let i ← hi - lo
-       let i1 ← i / 2#u32
-       lo + i1
-
-/-- [cedarx_kernel::mem::bytes_cmp]: loop 0:
-    Source: 'kernel/src/mem.rs', lines 378:4-395:1
-    Visibility: public -/
-@[rust_loop]
-def mem.bytes_cmp_loop
-  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (n1 : Std.Usize)
-  (s2 : alloc.vec.Vec Std.U8) (o2 : Std.Usize) (n2 : Std.Usize) (n : Std.Usize)
-  (i : Std.Usize) :
-  Result Std.U8
-  := do
-  if i < n
-  then
-    let i1 ← o1 + i
-    let x ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s1 i1
-    let i2 ← o2 + i
-    let y ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s2 i2
-    if x < y
-    then ok 0#u8
-    else
-      if x > y
-      then ok 2#u8
-      else let i3 ← i + 1#usize
-           mem.bytes_cmp_loop s1 o1 n1 s2 o2 n2 n i3
-  else if n1 < n2
-       then ok 0#u8
-       else if n1 = n2
-            then ok 1#u8
-            else ok 2#u8
-partial_fixpoint
-
-/-- [cedarx_kernel::mem::bytes_cmp]:
-    Source: 'kernel/src/mem.rs', lines 366:0-395:1
-    Visibility: public -/
-def mem.bytes_cmp
-  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (n1 : Std.Usize)
-  (s2 : alloc.vec.Vec Std.U8) (o2 : Std.Usize) (n2 : Std.Usize) :
-  Result Std.U8
-  := do
-  let i := alloc.vec.Vec.len s1
-  if n1 > i
-  then ok 3#u8
-  else
-    let i1 := alloc.vec.Vec.len s1
-    let i2 ← i1 - n1
-    if o1 > i2
-    then ok 3#u8
-    else
-      let i3 := alloc.vec.Vec.len s2
-      if n2 > i3
-      then ok 3#u8
-      else
-        let i4 := alloc.vec.Vec.len s2
-        let i5 ← i4 - n2
-        if o2 > i5
-        then ok 3#u8
-        else
-          let n ← if n1 < n2
-                    then ok n1
-                    else ok n2
-          mem.bytes_cmp_loop s1 o1 n1 s2 o2 n2 n 0#usize
-
-/-- [cedarx_kernel::mem::rec_loop]: loop 0:
-    Source: 'kernel/src/mem.rs', lines 811:4-828:1 -/
-@[rust_loop]
-def mem.rec_loop_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (ks : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) (g : Std.U32)
-  (sr : alloc.vec.Vec Std.U8) (or : Std.Usize) (lo : Std.U32) (hi : Std.U32) :
-  Result (Option Std.U32)
-  := do
-  if lo < hi
-  then
-    let mid ← mem.probe lo hi g
-    let (k, v) ← mem.rec_field sr or mid
-    let sk ← mem.seg st rq li wk k
-    let i ← mem.off k
-    let (p, n) ← mem.str_view sk i
-    let c ← mem.bytes_cmp sk p n ks ko kl
-    if c = 1#u8
-    then ok (some v)
-    else
-      if c = 0#u8
-      then
-        let lo1 ← mid + 1#u32
-        mem.rec_loop_loop st rq li wk ks ko kl g sr or lo1 hi
-      else
-        if c = 2#u8
-        then mem.rec_loop_loop st rq li wk ks ko kl g sr or lo mid
-        else ok none
-  else ok none
-partial_fixpoint
-
-/-- [cedarx_kernel::mem::rec_loop]:
-    Source: 'kernel/src/mem.rs', lines 791:0-828:1 -/
-@[reducible]
-def mem.rec_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (ks : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) (g : Std.U32)
-  (sr : alloc.vec.Vec Std.U8) (or : Std.Usize) (lo : Std.U32) (hi : Std.U32) :
-  Result (Option Std.U32)
-  := do
-  mem.rec_loop_loop st rq li wk ks ko kl g sr or lo hi
-
-/-- [cedarx_kernel::mem::rec_hit]:
-    Source: 'kernel/src/mem.rs', lines 764:0-786:1 -/
-def mem.rec_hit
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (ks : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) (g : Std.U32)
-  (sr : alloc.vec.Vec Std.U8) (or : Std.Usize) (hi : Std.U32) :
-  Result (Option Std.U32)
-  := do
-  if g < hi
-  then
-    let (k, v) ← mem.rec_field sr or g
-    let sk ← mem.seg st rq li wk k
-    let i ← mem.off k
-    let (p, n) ← mem.str_view sk i
-    if n = kl
-    then
-      let b ← mem.bytes_eq sk p ks ko kl
-      if b
-      then ok (some v)
-      else ok none
-    else ok none
-  else ok none
-
-/-- [cedarx_kernel::mem::rec_find_at]:
-    Source: 'kernel/src/mem.rs', lines 740:0-758:1
-    Visibility: public -/
-def mem.rec_find_at
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (r : Std.U32)
-  (ks : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) (g : Std.U32) :
-  Result (Option Std.U32)
-  := do
-  let sr ← mem.seg st rq li wk r
-  let or ← mem.off r
-  let hi ← mem.count sr or
-  let o ← mem.rec_hit st rq li wk ks ko kl g sr or hi
-  match o with
-  | none => mem.rec_loop st rq li wk ks ko kl g sr or 0#u32 hi
-  | some _ => ok o
-
-/-- [cedarx_kernel::mem::rec_find]:
-    Source: 'kernel/src/mem.rs', lines 704:0-715:1
-    Visibility: public -/
-def mem.rec_find
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (r : Std.U32)
-  (ks : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) :
-  Result (Option Std.U32)
-  := do
-  mem.rec_find_at st rq li wk r ks ko kl core.num.U32.MAX
 
 /-- [cedarx_kernel::exec::attr_record]:
     Source: 'kernel/src/exec.rs', lines 649:0-670:1 -/
@@ -14651,16 +17124,6 @@ def authz.decide
 @[global_simps, irreducible]
 def build_index.U32MAX : Std.Usize := 4294967295#usize
 
-/-- [cedarx_kernel::index::rd_at]:
-    Source: 'kernel/src/index.rs', lines 250:0-252:1
-    Visibility: public -/
-def index.rd_at
-  (v : alloc.vec.Vec Std.U32) (i : Std.Usize) : Result Std.U32 := do
-  let i1 := alloc.vec.Vec.len v
-  if i < i1
-  then alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v i
-  else ok 0#u32
-
 /-- [cedarx_kernel::build_index::item_off]:
     Source: 'kernel/src/build_index.rs', lines 80:0-82:1 -/
 def build_index.item_off
@@ -14698,16 +17161,6 @@ def build_index.item_range
   then let i4 ← b - a
        ok (a, i4)
   else ok (a, 0#usize)
-
-/-- [cedarx_kernel::index::rd64_at]:
-    Source: 'kernel/src/index.rs', lines 257:0-259:1
-    Visibility: public -/
-def index.rd64_at
-  (v : alloc.vec.Vec Std.U64) (i : Std.Usize) : Result Std.U64 := do
-  let i1 := alloc.vec.Vec.len v
-  if i < i1
-  then alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
-  else ok 0#u64
 
 /-- [cedarx_kernel::build_index::item_cmp]:
     Source: 'kernel/src/build_index.rs', lines 104:0-122:1
@@ -15665,54 +18118,6 @@ def build_index.key_index
             ancs := (alloc.vec.Vec.new Std.U32)
           })
 
-/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::key]:
-    Source: 'kernel/src/index.rs', lines 401:4-405:5
-    Visibility: public -/
-def index.SortedIndex.key
-  (self : index.SortedIndex) (i : Std.Usize) :
-  Result (Std.Usize × Std.Usize)
-  := do
-  let i1 ← index.rd_at self.starts i
-  let a ← lift (UScalar.cast .Usize i1)
-  let i2 ← i + 1#usize
-  let i3 ← index.rd_at self.starts i2
-  let b ← lift (UScalar.cast .Usize i3)
-  if a <= b
-  then let i4 ← b - a
-       ok (a, i4)
-  else ok (a, 0#usize)
-
-/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::cmp_at]:
-    Source: 'kernel/src/index.rs', lines 416:4-432:5
-    Visibility: public -/
-def index.SortedIndex.cmp_at
-  (self : index.SortedIndex) (i : Std.Usize) (q : Std.U64)
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize) :
-  Result Std.U8
-  := do
-  let f ← index.rd64_at self.fps i
-  if f < q
-  then ok 0#u8
-  else
-    if f > q
-    then ok 2#u8
-    else
-      let (p, m) ← index.SortedIndex.key self i
-      if m < n
-      then ok 0#u8
-      else if m > n
-           then ok 2#u8
-           else index.words_cmp self.keys p s o n
-
-/-- [cedarx_kernel::index::flag_at]:
-    Source: 'kernel/src/index.rs', lines 345:0-347:1
-    Visibility: public -/
-def index.flag_at (v : alloc.vec.Vec Bool) (i : Std.Usize) : Result Bool := do
-  let i1 := alloc.vec.Vec.len v
-  if i < i1
-  then alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Bool) v i
-  else ok false
-
 /-- [cedarx_kernel::build_index::ent_ok]:
     Source: 'kernel/src/build_index.rs', lines 637:0-648:1 -/
 def build_index.ent_ok
@@ -15881,77 +18286,6 @@ def build_index.check_ents
       build_index.check_ents_loop ix.keys ix.starts ix.fps ix.has_data
         ix.attrs ix.tags ix.anc_start ix.ancs ent ks attrs tags n ne true
         0#usize
-
-/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::anc_find]: loop 0:
-    Source: 'kernel/src/index.rs', lines 527:8-541:5
-    Visibility: public -/
-@[rust_loop]
-def index.SortedIndex.anc_find_loop
-  (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
-  (v2 : alloc.vec.Vec Std.U64) (v3 : alloc.vec.Vec Bool)
-  (v4 : alloc.vec.Vec Std.U32) (v5 : alloc.vec.Vec Std.U32)
-  (v6 : alloc.vec.Vec Std.U32) (v7 : alloc.vec.Vec Std.U32)
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize) (q : Std.U64)
-  (lo : Std.Usize) (hi : Std.Usize) :
-  Result Bool
-  := do
-  if lo < hi
-  then
-    let i ← hi - lo
-    let i1 ← i / 2#usize
-    let mid ← lo + i1
-    let i2 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v7
-        mid
-    let i3 ← lift (UScalar.cast .Usize i2)
-    let c ←
-      index.SortedIndex.cmp_at
-        {
-          keys := v,
-          starts := v1,
-          fps := v2,
-          has_data := v3,
-          attrs := v4,
-          tags := v5,
-          anc_start := v6,
-          ancs := v7
-        } i3 q s o n
-    if c = 1#u8
-    then ok true
-    else
-      if c = 0#u8
-      then
-        let lo1 ← mid + 1#usize
-        index.SortedIndex.anc_find_loop v v1 v2 v3 v4 v5 v6 v7 s o n q lo1 hi
-      else
-        if c = 2#u8
-        then
-          index.SortedIndex.anc_find_loop v v1 v2 v3 v4 v5 v6 v7 s o n q lo mid
-        else ok false
-  else ok false
-partial_fixpoint
-
-/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::anc_find]:
-    Source: 'kernel/src/index.rs', lines 510:4-541:5
-    Visibility: public -/
-def index.SortedIndex.anc_find
-  (self : index.SortedIndex) (id : Std.U32) (s : alloc.vec.Vec Std.U8)
-  (o : Std.Usize) (n : Std.Usize) :
-  Result Bool
-  := do
-  let i ← lift (UScalar.cast .Usize id)
-  let i1 ← index.rd_at self.anc_start i
-  let lo0 ← lift (UScalar.cast .Usize i1)
-  let i2 ← i + 1#usize
-  let i3 ← index.rd_at self.anc_start i2
-  let hi0 ← lift (UScalar.cast .Usize i3)
-  let q ← index.fingerprint s o n
-  let i4 := alloc.vec.Vec.len self.ancs
-  let hi ← if hi0 <= i4
-             then ok hi0
-             else ok (alloc.vec.Vec.len self.ancs)
-  index.SortedIndex.anc_find_loop self.keys self.starts self.fps self.has_data
-    self.attrs self.tags self.anc_start self.ancs s o n q lo0 hi
 
 /-- [cedarx_kernel::build_index::par_ok]:
     Source: 'kernel/src/build_index.rs', lines 708:0-719:1 -/
@@ -16425,68 +18759,6 @@ def exec.exec
     Visibility: public -/
 @[global_simps, irreducible] def index.LARGE : Std.Usize := 256#usize
 
-/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::find]: loop 0:
-    Source: 'kernel/src/index.rs', lines 451:8-465:5
-    Visibility: public -/
-@[rust_loop]
-def index.SortedIndex.find_loop
-  (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
-  (v2 : alloc.vec.Vec Std.U64) (v3 : alloc.vec.Vec Bool)
-  (v4 : alloc.vec.Vec Std.U32) (v5 : alloc.vec.Vec Std.U32)
-  (v6 : alloc.vec.Vec Std.U32) (v7 : alloc.vec.Vec Std.U32)
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize) (q : Std.U64)
-  (lo : Std.Usize) (hi : Std.Usize) :
-  Result (Option Std.U32)
-  := do
-  if lo < hi
-  then
-    let i ← hi - lo
-    let i1 ← i / 2#usize
-    let mid ← lo + i1
-    let c ←
-      index.SortedIndex.cmp_at
-        {
-          keys := v,
-          starts := v1,
-          fps := v2,
-          has_data := v3,
-          attrs := v4,
-          tags := v5,
-          anc_start := v6,
-          ancs := v7
-        } mid q s o n
-    if c = 1#u8
-    then let i2 ← lift (UScalar.cast .U32 mid)
-         ok (some i2)
-    else
-      if c = 0#u8
-      then
-        let lo1 ← mid + 1#usize
-        index.SortedIndex.find_loop v v1 v2 v3 v4 v5 v6 v7 s o n q lo1 hi
-      else
-        if c = 2#u8
-        then index.SortedIndex.find_loop v v1 v2 v3 v4 v5 v6 v7 s o n q lo mid
-        else ok none
-  else ok none
-partial_fixpoint
-
-/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::find]:
-    Source: 'kernel/src/index.rs', lines 439:4-465:5
-    Visibility: public -/
-def index.SortedIndex.find
-  (self : index.SortedIndex) (s : alloc.vec.Vec Std.U8) (o : Std.Usize)
-  (n : Std.Usize) :
-  Result (Option Std.U32)
-  := do
-  let len := alloc.vec.Vec.len self.has_data
-  let q ← index.fingerprint s o n
-  let i ← lift (UScalar.cast .Usize core.num.U32.MAX)
-  let hi ← if len <= i
-             then ok len
-             else ok 0#usize
-  index.SortedIndex.find_loop self.keys self.starts self.fps self.has_data
-    self.attrs self.tags self.anc_start self.ancs s o n q 0#usize hi
-
 /-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::find_hint]:
     Source: 'kernel/src/index.rs', lines 474:4-481:5
     Visibility: public -/
@@ -16557,24 +18829,6 @@ def index.SortedIndex.Insts.Cedarx_kernelExecEntities.attrs
   (self : index.SortedIndex) (id : Std.U32) : Result Std.U32 := do
   let i ← lift (UScalar.cast .Usize id)
   index.rd_at self.attrs i
-
-/-- [cedarx_kernel::index::{impl cedarx_kernel::exec::Entities for cedarx_kernel::index::SortedIndex}::entity]:
-    Source: 'kernel/src/index.rs', lines 624:4-634:5
-    Visibility: public -/
-def index.SortedIndex.Insts.Cedarx_kernelExecEntities.entity
-  (self : index.SortedIndex) (_a : Std.U32) (s : alloc.vec.Vec Std.U8)
-  (o : Std.Usize) (n : Std.Usize) :
-  Result (Option Std.U32)
-  := do
-  let o1 ← index.SortedIndex.find self s o n
-  match o1 with
-  | none => ok none
-  | some i =>
-    let i1 ← lift (UScalar.cast .Usize i)
-    let b ← index.flag_at self.has_data i1
-    if b
-    then ok o1
-    else ok none
 
 /-- Trait implementation: [cedarx_kernel::index::{impl cedarx_kernel::exec::Entities for cedarx_kernel::index::SortedIndex}]
     Source: 'kernel/src/index.rs', lines 617:0-659:1 -/
@@ -16865,170 +19119,6 @@ def links.link_index (lk : links.KLinks) : Result links.KLinkIndex := do
     links.link_index_loop1 lk.digest lk.templates lk.links lk.forbids nl bb pb
       rb (alloc.vec.Vec.new Std.Usize) 0#usize
   ok { bb := bb1, pb := pb1, rb := rb1, rest }
-
-/-- [cedarx_kernel::mem::SEG_REQUEST]
-    Source: 'kernel/src/mem.rs', lines 169:0-169:31
-    Visibility: public -/
-@[global_simps, irreducible] def mem.SEG_REQUEST : Std.U32 := 1#u32
-
-/-- [cedarx_kernel::mem::scalar_sum]:
-    Source: 'kernel/src/mem.rs', lines 882:0-894:1 -/
-def mem.scalar_sum
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.U64 := do
-  let t ← mem.tag_at s o
-  let b ← mem.is_num t
-  if b
-  then let i ← o + 1#usize
-       mem.rd_u64 s i
-  else
-    if t = mem.TAG_UID
-    then let (_, n) ← mem.uid_key s o
-         ok (UScalar.cast .U64 n)
-    else
-      if t = mem.TAG_STR
-      then let i ← mem.count s o
-           ok (UScalar.cast .U64 i)
-      else
-        if t = mem.TAG_SET
-        then let i ← mem.count s o
-             ok (UScalar.cast .U64 i)
-        else
-          if t = mem.TAG_REC
-          then let i ← mem.count s o
-               ok (UScalar.cast .U64 i)
-          else ok 0#u64
-
-/-- [cedarx_kernel::mem::value_sum]:
-    Source: 'kernel/src/mem.rs', lines 898:0-907:1
-    Visibility: public -/
-def mem.value_sum
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32) :
-  Result Std.U64
-  := do
-  let s ← mem.seg st rq li wk a
-  let o ← mem.off a
-  let i ← mem.tag_at s o
-  if i = mem.TAG_REC
-  then
-    let i1 ← mem.count s o
-    if i1 > 0#u32
-    then
-      let (_, v) ← mem.rec_field s o 0#u32
-      let v1 ← mem.seg st rq li wk v
-      let i2 ← mem.off v
-      mem.scalar_sum v1 i2
-    else mem.scalar_sum s o
-  else mem.scalar_sum s o
-
-/-- [cedarx_kernel::mem::seen_sum]: loop 0:
-    Source: 'kernel/src/mem.rs', lines 928:4-935:1 -/
-@[rust_loop]
-def mem.seen_sum_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (refs : alloc.vec.Vec Std.U32) (hs : alloc.vec.Vec Std.U64)
-  (kept : Std.Usize) (r : Std.U32) (h : Std.U64) (k : Std.Usize) :
-  Result Bool
-  := do
-  if k < kept
-  then
-    let i ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) hs k
-    if i = h
-    then
-      let i1 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
-          refs k
-      let b ← mem.ref_eq st rq li wk i1 r
-      if b
-      then ok true
-      else
-        let k1 ← k + 1#usize
-        mem.seen_sum_loop st rq li wk refs hs kept r h k1
-    else
-      let k1 ← k + 1#usize
-      mem.seen_sum_loop st rq li wk refs hs kept r h k1
-  else ok false
-partial_fixpoint
-
-/-- [cedarx_kernel::mem::seen_sum]:
-    Source: 'kernel/src/mem.rs', lines 912:0-935:1 -/
-@[reducible]
-def mem.seen_sum
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (refs : alloc.vec.Vec Std.U32) (hs : alloc.vec.Vec Std.U64)
-  (kept : Std.Usize) (r : Std.U32) (h : Std.U64) :
-  Result Bool
-  := do
-  mem.seen_sum_loop st rq li wk refs hs kept r h 0#usize
-
-/-- [cedarx_kernel::mem::dedup_sum_loop]: loop 0:
-    Source: 'kernel/src/mem.rs', lines 957:4-966:5 -/
-@[rust_loop]
-def mem.dedup_sum_loop_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (refs : alloc.vec.Vec Std.U32) (hs : alloc.vec.Vec Std.U64) (n : Std.Usize)
-  (kept : Std.Usize) (i : Std.Usize) :
-  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U64) × Std.Usize)
-  := do
-  if i < n
-  then
-    let r ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) refs
-        i
-    let h ← mem.value_sum st rq li wk r
-    let b ← mem.seen_sum st rq li wk refs hs kept r h
-    let (refs1, hs1, kept1) ←
-      if b
-      then ok (refs, hs, kept)
-      else
-        do
-        let (_, index_mut_back) ←
-          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
-            Std.U32) refs kept
-        let hs2 ← alloc.vec.Vec.push hs h
-        let kept2 ← kept + 1#usize
-        let refs2 := index_mut_back r
-        ok (refs2, hs2, kept2)
-    let i1 ← i + 1#usize
-    mem.dedup_sum_loop_loop st rq li wk refs1 hs1 n kept1 i1
-  else ok (refs, hs, kept)
-partial_fixpoint
-
-/-- [cedarx_kernel::mem::dedup_sum_loop]:
-    Source: 'kernel/src/mem.rs', lines 942:0-968:1 -/
-def mem.dedup_sum_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (refs : alloc.vec.Vec Std.U32) (hs : alloc.vec.Vec Std.U64) :
-  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U64))
-  := do
-  let n := alloc.vec.Vec.len refs
-  let (refs1, hs1, kept) ←
-    mem.dedup_sum_loop_loop st rq li wk refs hs n 0#usize 0#usize
-  let refs2 ← alloc.vec.Vec.truncate alloc.alloc.Global refs1 kept
-  ok (refs2, hs1)
-
-/-- [cedarx_kernel::mem::dedup_sum]:
-    Source: 'kernel/src/mem.rs', lines 975:0-982:1
-    Visibility: public -/
-def mem.dedup_sum
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (refs : alloc.vec.Vec Std.U32) :
-  Result (alloc.vec.Vec Std.U32)
-  := do
-  let i := alloc.vec.Vec.len refs
-  if i <= 8#usize
-  then mem.dedup st rq li wk refs
-  else
-    let i1 := alloc.vec.Vec.len refs
-    let hs := alloc.vec.Vec.with_capacity Std.U64 i1
-    let (refs1, _) ← mem.dedup_sum_loop st rq li wk refs hs
-    ok refs1
 
 /-- [cedarx_kernel::overlay::OVERLAY_MAX]
     Source: 'kernel/src/overlay.rs', lines 47:0-47:34
@@ -18171,763 +20261,6 @@ def overlay.prepare_overlay
     | core.result.Result.Err _ => ok (r, sc, ov)
   else ok (core.result.Result.Err overlay.OverlayError.Malformed, sc, ov)
 
-/-- [cedarx_kernel::schema::check_required]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 922:4-935:1
-    Visibility: public -/
-@[rust_loop]
-def schema.check_required_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (bf : alloc.vec.Vec Std.U8) (a : Std.U32) (fs : alloc.vec.Vec schema.SField)
-  (x : Std.Usize) :
-  Result Bool
-  := do
-  let i := alloc.vec.Vec.len fs
-  if x < i
-  then
-    let s ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.SField)
-        fs x
-    if s.req
-    then
-      let o ← mem.rec_find st rq li wk a bf s.key.o s.key.n
-      match o with
-      | none => ok false
-      | some _ =>
-        let x1 ← x + 1#usize
-        schema.check_required_loop st rq li wk bf a fs x1
-    else
-      let x1 ← x + 1#usize
-      schema.check_required_loop st rq li wk bf a fs x1
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::check_required]:
-    Source: 'kernel/src/schema.rs', lines 908:0-935:1
-    Visibility: public -/
-@[reducible]
-def schema.check_required
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (bf : alloc.vec.Vec Std.U8) (a : Std.U32) (fs : alloc.vec.Vec schema.SField)
-  :
-  Result Bool
-  := do
-  schema.check_required_loop st rq li wk bf a fs 0#usize
-
-/-- [cedarx_kernel::schema::same_slices]:
-    Source: 'kernel/src/schema.rs', lines 625:0-627:1 -/
-def schema.same_slices
-  (a : Slice Std.U8) (b : Slice Std.U8) : Result Bool := do
-  core.slice.cmp.PartialEqSlice.eq core.cmp.PartialEqU8 a b
-
-/-- [cedarx_kernel::schema::same_bytes]:
-    Source: 'kernel/src/schema.rs', lines 617:0-622:1
-    Visibility: public -/
-def schema.same_bytes
-  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (s2 : alloc.vec.Vec Std.U8)
-  (o2 : Std.Usize) (n : Std.Usize) :
-  Result Bool
-  := do
-  let i := alloc.vec.Vec.len s1
-  if n > i
-  then ok false
-  else
-    let i1 := alloc.vec.Vec.len s1
-    let i2 ← i1 - n
-    if o1 > i2
-    then ok false
-    else
-      let i3 := alloc.vec.Vec.len s2
-      if n > i3
-      then ok false
-      else
-        let i4 := alloc.vec.Vec.len s2
-        let i5 ← i4 - n
-        if o2 > i5
-        then ok false
-        else
-          let s ← alloc.vec.Vec.as_slice alloc.alloc.Global s1
-          let i6 ← o1 + n
-          let s3 ←
-            core.slice.index.Slice.index
-              (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) s
-              { start := o1, «end» := i6 }
-          let s4 ← alloc.vec.Vec.as_slice alloc.alloc.Global s2
-          let i7 ← o2 + n
-          let s5 ←
-            core.slice.index.Slice.index
-              (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) s4
-              { start := o2, «end» := i7 }
-          schema.same_slices s3 s5
-
-/-- [cedarx_kernel::schema::key_is]:
-    Source: 'kernel/src/schema.rs', lines 631:0-633:1
-    Visibility: public -/
-def schema.key_is
-  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize)
-  (bf : alloc.vec.Vec Std.U8) (k : schema.Span) :
-  Result Bool
-  := do
-  if kl = k.n
-  then schema.same_bytes s ko bf k.o kl
-  else ok false
-
-/-- [cedarx_kernel::schema::find_field]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 852:4-860:1 -/
-@[rust_loop]
-def schema.find_field_loop
-  (fs : alloc.vec.Vec schema.SField) (bf : alloc.vec.Vec Std.U8)
-  (s : alloc.vec.Vec Std.U8) (p : Std.Usize) (n : Std.Usize) (len : Std.Usize)
-  (x : Std.Usize) (k : Std.Usize) :
-  Result (Option Std.Usize)
-  := do
-  if k < len
-  then
-    let s1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.SField)
-        fs x
-    let b ← schema.key_is s p n bf s1.key
-    if b
-    then ok (some x)
-    else
-      let i ← x + 1#usize
-      let x1 ← if i < len
-                 then ok i
-                 else ok 0#usize
-      let k1 ← k + 1#usize
-      schema.find_field_loop fs bf s p n len x1 k1
-  else ok none
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::find_field]:
-    Source: 'kernel/src/schema.rs', lines 837:0-860:1 -/
-def schema.find_field
-  (fs : alloc.vec.Vec schema.SField) (bf : alloc.vec.Vec Std.U8)
-  (s : alloc.vec.Vec Std.U8) (p : Std.Usize) (n : Std.Usize) (h : Std.Usize) :
-  Result (Option Std.Usize)
-  := do
-  let len := alloc.vec.Vec.len fs
-  let x ← if h < len
-            then ok h
-            else ok 0#usize
-  schema.find_field_loop fs bf s p n len x 0#usize
-
-/-- [cedarx_kernel::schema::key_in]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 651:4-658:1 -/
-@[rust_loop]
-def schema.key_in_loop
-  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize)
-  (bf : alloc.vec.Vec Std.U8) (ks : alloc.vec.Vec schema.Span) (i : Std.Usize)
-  :
-  Result Bool
-  := do
-  let i1 := alloc.vec.Vec.len ks
-  if i < i1
-  then
-    let s1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.Span)
-        ks i
-    let b ← schema.key_is s ko kl bf s1
-    if b
-    then ok true
-    else let i2 ← i + 1#usize
-         schema.key_in_loop s ko kl bf ks i2
-  else ok false
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::key_in]:
-    Source: 'kernel/src/schema.rs', lines 645:0-658:1 -/
-@[reducible]
-def schema.key_in
-  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize)
-  (bf : alloc.vec.Vec Std.U8) (ks : alloc.vec.Vec schema.Span) :
-  Result Bool
-  := do
-  schema.key_in_loop s ko kl bf ks 0#usize
-
-/-- [cedarx_kernel::schema::key_starts]:
-    Source: 'kernel/src/schema.rs', lines 640:0-642:1
-    Visibility: public -/
-def schema.key_starts
-  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize)
-  (bf : alloc.vec.Vec Std.U8) (p : schema.Span) :
-  Result Bool
-  := do
-  if p.n <= kl
-  then schema.same_bytes s ko bf p.o p.n
-  else ok false
-
-/-- [cedarx_kernel::schema::key_ok]:
-    Source: 'kernel/src/schema.rs', lines 694:0-702:1 -/
-def schema.key_ok
-  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize)
-  (bf : alloc.vec.Vec Std.U8) (tyk : schema.Span) (eids : schema.SEids) :
-  Result Bool
-  := do
-  let b ← schema.key_starts s ko kl bf tyk
-  if b
-  then
-    match eids with
-    | schema.SEids.Any => ok true
-    | schema.SEids.OneOf ks =>
-      let i ← core.num.Usize.MAX - tyk.n
-      if ko <= i
-      then
-        let i1 ← ko + tyk.n
-        let i2 ← kl - tyk.n
-        schema.key_in s i1 i2 bf ks
-      else ok false
-  else ok false
-
-mutual
-
-/-- [cedarx_kernel::schema::check_value]:
-    Source: 'kernel/src/schema.rs', lines 749:0-796:1
-    Visibility: public -/
-def schema.check_value
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
-  (a : Std.U32) (i : Std.U32) :
-  Result Bool
-  := do
-  let i1 ← lift (UScalar.cast .Usize i)
-  let i2 := alloc.vec.Vec.len nodes
-  if i1 >= i2
-  then ok false
-  else
-    let s ← mem.seg st rq li wk a
-    let o ← mem.off a
-    let t ← mem.tag_at s o
-    let i3 ← lift (UScalar.cast .Usize i)
-    let s1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.SNode)
-        nodes i3
-    match s1 with
-    | schema.SNode.BoolAny => ok (t = mem.TAG_BOOL)
-    | schema.SNode.BoolTrue =>
-      if t = mem.TAG_BOOL
-      then mem.read_bool s o
-      else ok false
-    | schema.SNode.BoolFalse =>
-      if t = mem.TAG_BOOL
-      then let b ← mem.read_bool s o
-           ok (¬ b)
-      else ok false
-    | schema.SNode.Long => ok (t = mem.TAG_INT)
-    | schema.SNode.Str => ok (t = mem.TAG_STR)
-    | schema.SNode.Entity tyk eids =>
-      if t != mem.TAG_UID
-      then ok false
-      else let (ko, kl) ← mem.uid_key s o
-           schema.key_ok s ko kl bf tyk eids
-    | schema.SNode.Set j =>
-      if t != mem.TAG_SET
-      then ok false
-      else
-        if j >= i
-        then ok false
-        else
-          let i4 ← mem.count s o
-          schema.check_set st rq li wk bf nodes a j i4
-    | schema.SNode.Record fs =>
-      if t != mem.TAG_REC
-      then ok false
-      else
-        let i4 ← mem.count s o
-        let b ← schema.check_fields st rq li wk bf nodes a i fs i4
-        if b
-        then schema.check_required st rq li wk bf a fs
-        else ok false
-    | schema.SNode.Decimal => ok (t = mem.TAG_DEC)
-    | schema.SNode.Datetime => ok (t = mem.TAG_DT)
-    | schema.SNode.Duration => ok (t = mem.TAG_DUR)
-    | schema.SNode.Ip => ok (t = mem.TAG_IP)
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::check_set]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 821:4-828:1
-    Visibility: public -/
-@[rust_loop]
-def schema.check_set_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
-  (j : Std.U32) (n : Std.U32) (s : alloc.vec.Vec Std.U8) (o : Std.Usize)
-  (k : Std.U32) :
-  Result Bool
-  := do
-  if k < n
-  then
-    let i ← mem.set_elem s o k
-    let b ← schema.check_value st rq li wk bf nodes i j
-    if b
-    then
-      let k1 ← k + 1#u32
-      schema.check_set_loop st rq li wk bf nodes j n s o k1
-    else ok false
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::check_set]:
-    Source: 'kernel/src/schema.rs', lines 803:0-828:1
-    Visibility: public -/
-def schema.check_set
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
-  (a : Std.U32) (j : Std.U32) (n : Std.U32) :
-  Result Bool
-  := do
-  let s ← mem.seg st rq li wk a
-  let o ← mem.off a
-  schema.check_set_loop st rq li wk bf nodes j n s o 0#u32
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::check_fields]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 887:4-905:1
-    Visibility: public -/
-@[rust_loop]
-def schema.check_fields_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
-  (i : Std.U32) (fs : alloc.vec.Vec schema.SField) (n : Std.U32)
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (k : Std.U32) (h : Std.Usize) :
-  Result Bool
-  := do
-  if k < n
-  then
-    let (ka, va) ← mem.rec_field s o k
-    let v ← mem.seg st rq li wk ka
-    let i1 ← mem.off ka
-    let (p, len) ← mem.str_view v i1
-    let o1 ← schema.find_field fs bf v p len h
-    match o1 with
-    | none => ok false
-    | some x =>
-      let s1 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          schema.SField) fs x
-      if s1.node >= i
-      then ok false
-      else
-        let b ← schema.check_value st rq li wk bf nodes va s1.node
-        if b
-        then
-          let h1 ← x + 1#usize
-          let k1 ← k + 1#u32
-          schema.check_fields_loop st rq li wk bf nodes i fs n s o k1 h1
-        else ok false
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::check_fields]:
-    Source: 'kernel/src/schema.rs', lines 867:0-905:1
-    Visibility: public -/
-def schema.check_fields
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
-  (a : Std.U32) (i : Std.U32) (fs : alloc.vec.Vec schema.SField) (n : Std.U32)
-  :
-  Result Bool
-  := do
-  let s ← mem.seg st rq li wk a
-  let o ← mem.off a
-  schema.check_fields_loop st rq li wk bf nodes i fs n s o 0#u32 0#usize
-partial_fixpoint
-
-end
-
-/-- [cedarx_kernel::schema::tags_ok]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 1174:4-1182:1 -/
-@[rust_loop]
-def schema.tags_ok_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
-  (t : Std.U32) (n : Std.U32) (s : alloc.vec.Vec Std.U8) (o : Std.Usize)
-  (k : Std.U32) :
-  Result Bool
-  := do
-  if k < n
-  then
-    let (_, va) ← mem.rec_field s o k
-    let b ← schema.check_value st rq li wk bf nodes va t
-    if b
-    then
-      let k1 ← k + 1#u32
-      schema.tags_ok_loop st rq li wk bf nodes t n s o k1
-    else ok false
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::tags_ok]:
-    Source: 'kernel/src/schema.rs', lines 1156:0-1182:1 -/
-def schema.tags_ok
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
-  (a : Std.U32) (t : Std.U32) (n : Std.U32) :
-  Result Bool
-  := do
-  let s ← mem.seg st rq li wk a
-  let o ← mem.off a
-  schema.tags_ok_loop st rq li wk bf nodes t n s o 0#u32
-
-/-- [cedarx_kernel::schema::has_ancestor]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 1144:4-1152:1 -/
-@[rust_loop]
-def schema.has_ancestor_loop
-  (ix : index.SortedIndex) (hi : Std.Usize) (bf : alloc.vec.Vec Std.U8)
-  (k : schema.Span) (j : Std.Usize) :
-  Result Bool
-  := do
-  if j < hi
-  then
-    let i ← index.rd_at ix.ancs j
-    let i1 ← lift (UScalar.cast .Usize i)
-    let (ko, kl) ← index.SortedIndex.key ix i1
-    let b ← schema.key_is ix.keys ko kl bf k
-    if b
-    then ok true
-    else let j1 ← j + 1#usize
-         schema.has_ancestor_loop ix hi bf k j1
-  else ok false
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::has_ancestor]:
-    Source: 'kernel/src/schema.rs', lines 1138:0-1152:1 -/
-@[reducible]
-def schema.has_ancestor
-  (ix : index.SortedIndex) (lo : Std.Usize) (hi : Std.Usize)
-  (bf : alloc.vec.Vec Std.U8) (k : schema.Span) :
-  Result Bool
-  := do
-  schema.has_ancestor_loop ix hi bf k lo
-
-/-- [cedarx_kernel::schema::ancestors_cover]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 1119:4-1126:1 -/
-@[rust_loop]
-def schema.ancestors_cover_loop
-  (ix : index.SortedIndex) (lo : Std.Usize) (hi : Std.Usize)
-  (bf : alloc.vec.Vec Std.U8) (ks : alloc.vec.Vec schema.Span) (x : Std.Usize)
-  :
-  Result Bool
-  := do
-  let i := alloc.vec.Vec.len ks
-  if x < i
-  then
-    let s ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.Span)
-        ks x
-    let b ← schema.has_ancestor ix lo hi bf s
-    if b
-    then let x1 ← x + 1#usize
-         schema.ancestors_cover_loop ix lo hi bf ks x1
-    else ok false
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::ancestors_cover]:
-    Source: 'kernel/src/schema.rs', lines 1113:0-1126:1 -/
-@[reducible]
-def schema.ancestors_cover
-  (ix : index.SortedIndex) (lo : Std.Usize) (hi : Std.Usize)
-  (bf : alloc.vec.Vec Std.U8) (ks : alloc.vec.Vec schema.Span) :
-  Result Bool
-  := do
-  schema.ancestors_cover_loop ix lo hi bf ks 0#usize
-
-/-- [cedarx_kernel::schema::ancestors_in]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 1102:4-1110:1 -/
-@[rust_loop]
-def schema.ancestors_in_loop
-  (ix : index.SortedIndex) (hi : Std.Usize) (bf : alloc.vec.Vec Std.U8)
-  (ks : alloc.vec.Vec schema.Span) (j : Std.Usize) :
-  Result Bool
-  := do
-  if j < hi
-  then
-    let i ← index.rd_at ix.ancs j
-    let i1 ← lift (UScalar.cast .Usize i)
-    let (ko, kl) ← index.SortedIndex.key ix i1
-    let b ← schema.key_in ix.keys ko kl bf ks
-    if b
-    then let j1 ← j + 1#usize
-         schema.ancestors_in_loop ix hi bf ks j1
-    else ok false
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::ancestors_in]:
-    Source: 'kernel/src/schema.rs', lines 1096:0-1110:1 -/
-@[reducible]
-def schema.ancestors_in
-  (ix : index.SortedIndex) (lo : Std.Usize) (hi : Std.Usize)
-  (bf : alloc.vec.Vec Std.U8) (ks : alloc.vec.Vec schema.Span) :
-  Result Bool
-  := do
-  schema.ancestors_in_loop ix hi bf ks lo
-
-/-- [cedarx_kernel::schema::ancestors_are]:
-    Source: 'kernel/src/schema.rs', lines 1131:0-1135:1 -/
-def schema.ancestors_are
-  (ix : index.SortedIndex) (i : Std.Usize) (bf : alloc.vec.Vec Std.U8)
-  (ks : alloc.vec.Vec schema.Span) :
-  Result Bool
-  := do
-  let i1 ← index.rd_at ix.anc_start i
-  let lo ← lift (UScalar.cast .Usize i1)
-  let i2 ← i + 1#usize
-  let i3 ← index.rd_at ix.anc_start i2
-  let hi ← lift (UScalar.cast .Usize i3)
-  let b ← schema.ancestors_in ix lo hi bf ks
-  if b
-  then schema.ancestors_cover ix lo hi bf ks
-  else ok false
-
-/-- [cedarx_kernel::schema::key_node]:
-    Source: 'kernel/src/schema.rs', lines 705:0-713:1 -/
-def schema.key_node
-  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
-  (i : Std.U32) (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) :
-  Result Bool
-  := do
-  let i1 ← lift (UScalar.cast .Usize i)
-  let i2 := alloc.vec.Vec.len nodes
-  if i1 >= i2
-  then ok false
-  else
-    let i3 ← lift (UScalar.cast .Usize i)
-    let s1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.SNode)
-        nodes i3
-    match s1 with
-    | schema.SNode.BoolAny => ok false
-    | schema.SNode.BoolTrue => ok false
-    | schema.SNode.BoolFalse => ok false
-    | schema.SNode.Long => ok false
-    | schema.SNode.Str => ok false
-    | schema.SNode.Entity tyk eids => schema.key_ok s ko kl bf tyk eids
-    | schema.SNode.Set _ => ok false
-    | schema.SNode.Record _ => ok false
-    | schema.SNode.Decimal => ok false
-    | schema.SNode.Datetime => ok false
-    | schema.SNode.Duration => ok false
-    | schema.SNode.Ip => ok false
-
-/-- [cedarx_kernel::schema::key_any]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 729:4-736:1 -/
-@[rust_loop]
-def schema.key_any_loop
-  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
-  (is : alloc.vec.Vec Std.U32) (s : alloc.vec.Vec Std.U8) (ko : Std.Usize)
-  (kl : Std.Usize) (j : Std.Usize) :
-  Result Bool
-  := do
-  let i := alloc.vec.Vec.len is
-  if j < i
-  then
-    let i1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) is j
-    let b ← schema.key_node bf nodes i1 s ko kl
-    if b
-    then ok true
-    else let j1 ← j + 1#usize
-         schema.key_any_loop bf nodes is s ko kl j1
-  else ok false
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::key_any]:
-    Source: 'kernel/src/schema.rs', lines 716:0-736:1 -/
-@[reducible]
-def schema.key_any
-  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
-  (is : alloc.vec.Vec Std.U32) (s : alloc.vec.Vec Std.U8) (ko : Std.Usize)
-  (kl : Std.Usize) :
-  Result Bool
-  := do
-  schema.key_any_loop bf nodes is s ko kl 0#usize
-
-/-- [cedarx_kernel::schema::ancestors_ok]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 1085:4-1093:1 -/
-@[rust_loop]
-def schema.ancestors_ok_loop
-  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
-  (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
-  (v2 : alloc.vec.Vec Std.U64) (v3 : alloc.vec.Vec Bool)
-  (v4 : alloc.vec.Vec Std.U32) (v5 : alloc.vec.Vec Std.U32)
-  (v6 : alloc.vec.Vec Std.U32) (v7 : alloc.vec.Vec Std.U32)
-  (is : alloc.vec.Vec Std.U32) (hi : Std.Usize) (j : Std.Usize) :
-  Result Bool
-  := do
-  if j < hi
-  then
-    let i ← index.rd_at v7 j
-    let i1 ← lift (UScalar.cast .Usize i)
-    let (ko, kl) ←
-      index.SortedIndex.key
-        {
-          keys := v,
-          starts := v1,
-          fps := v2,
-          has_data := v3,
-          attrs := v4,
-          tags := v5,
-          anc_start := v6,
-          ancs := v7
-        } i1
-    let b ← schema.key_any bf nodes is v ko kl
-    if b
-    then
-      let j1 ← j + 1#usize
-      schema.ancestors_ok_loop bf nodes v v1 v2 v3 v4 v5 v6 v7 is hi j1
-    else ok false
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::ancestors_ok]:
-    Source: 'kernel/src/schema.rs', lines 1071:0-1093:1 -/
-def schema.ancestors_ok
-  (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
-  (ix : index.SortedIndex) (i : Std.Usize) (is : alloc.vec.Vec Std.U32) :
-  Result Bool
-  := do
-  let i1 ← index.rd_at ix.anc_start i
-  let lo ← lift (UScalar.cast .Usize i1)
-  let i2 ← i + 1#usize
-  let i3 ← index.rd_at ix.anc_start i2
-  let hi ← lift (UScalar.cast .Usize i3)
-  schema.ancestors_ok_loop bf nodes ix.keys ix.starts ix.fps ix.has_data
-    ix.attrs ix.tags ix.anc_start ix.ancs is hi lo
-
-/-- [cedarx_kernel::schema::find_action]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 1059:4-1066:1 -/
-@[rust_loop]
-def schema.find_action_loop
-  (acts : alloc.vec.Vec schema.SAction) (bf : alloc.vec.Vec Std.U8)
-  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) (x : Std.Usize)
-  :
-  Result (Option Std.Usize)
-  := do
-  let i := alloc.vec.Vec.len acts
-  if x < i
-  then
-    let s1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        schema.SAction) acts x
-    let b ← schema.key_is s ko kl bf s1.key
-    if b
-    then ok (some x)
-    else let x1 ← x + 1#usize
-         schema.find_action_loop acts bf s ko kl x1
-  else ok none
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::find_action]:
-    Source: 'kernel/src/schema.rs', lines 1047:0-1066:1 -/
-@[reducible]
-def schema.find_action
-  (acts : alloc.vec.Vec schema.SAction) (bf : alloc.vec.Vec Std.U8)
-  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) :
-  Result (Option Std.Usize)
-  := do
-  schema.find_action_loop acts bf s ko kl 0#usize
-
-/-- [cedarx_kernel::schema::find_entry]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 1034:4-1041:1
-    Visibility: public -/
-@[rust_loop]
-def schema.find_entry_loop
-  (ets : alloc.vec.Vec schema.SEntry) (bf : alloc.vec.Vec Std.U8)
-  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) (x : Std.Usize)
-  :
-  Result (Option Std.Usize)
-  := do
-  let i := alloc.vec.Vec.len ets
-  if x < i
-  then
-    let s1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.SEntry)
-        ets x
-    let b ← schema.key_starts s ko kl bf s1.tyk
-    if b
-    then ok (some x)
-    else let x1 ← x + 1#usize
-         schema.find_entry_loop ets bf s ko kl x1
-  else ok none
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::find_entry]:
-    Source: 'kernel/src/schema.rs', lines 1022:0-1041:1
-    Visibility: public -/
-@[reducible]
-def schema.find_entry
-  (ets : alloc.vec.Vec schema.SEntry) (bf : alloc.vec.Vec Std.U8)
-  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize) :
-  Result (Option Std.Usize)
-  := do
-  schema.find_entry_loop ets bf s ko kl 0#usize
-
-/-- [cedarx_kernel::schema::check_entity]:
-    Source: 'kernel/src/schema.rs', lines 1189:0-1227:1
-    Visibility: public -/
-def schema.check_entity
-  (ks : schema.KSchema) (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (ix : index.SortedIndex) (i : Std.Usize) :
-  Result Bool
-  := do
-  let (ko, kl) ← index.SortedIndex.key ix i
-  let «at» ← index.rd_at ix.attrs i
-  let tg ← index.rd_at ix.tags i
-  let v ← mem.seg st rq li wk tg
-  let i1 ← mem.off tg
-  let ntags ← mem.count v i1
-  let o ← schema.find_entry ks.ets ks.bytes ix.keys ko kl
-  match o with
-  | none =>
-    let v1 ← mem.seg st rq li wk «at»
-    let i2 ← mem.off «at»
-    let i3 ← mem.count v1 i2
-    if i3 != 0#u32
-    then ok false
-    else
-      if ntags != 0#u32
-      then ok false
-      else
-        let o1 ← schema.find_action ks.acts ks.bytes ix.keys ko kl
-        match o1 with
-        | none => ok false
-        | some x =>
-          let s ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              schema.SAction) ks.acts x
-          schema.ancestors_are ix i ks.bytes s.ancestors
-  | some x =>
-    let en ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.SEntry)
-        ks.ets x
-    let b ← schema.key_ok ix.keys ko kl ks.bytes en.tyk en.eids
-    if b
-    then
-      let b1 ←
-        schema.check_value st rq li wk ks.bytes ks.nodes «at» en.attrs
-      if b1
-      then
-        let b2 ← schema.ancestors_ok ks.bytes ks.nodes ix i en.ancestors
-        if b2
-        then
-          match en.tags with
-          | none => ok (ntags = 0#u32)
-          | some t => schema.tags_ok st rq li wk ks.bytes ks.nodes tg t ntags
-        else ok false
-      else ok false
-    else ok false
-
 /-- [cedarx_kernel::overlay::check_overlay]: loop 0:
     Source: 'kernel/src/overlay.rs', lines 1262:4-1269:1
     Visibility: public -/
@@ -18960,503 +20293,6 @@ def overlay.check_overlay
   let k ← lift (UScalar.cast .Usize ov.k)
   overlay.check_overlay_loop ks st rq ov.ix (alloc.vec.Vec.new Std.U8)
     (alloc.vec.Vec.new Std.U8) k 0#usize
-
-/-- [cedarx_kernel::pack::MAX_DEPTH]
-    Source: 'kernel/src/pack.rs', lines 44:0-44:31
-    Visibility: public -/
-@[global_simps, irreducible] def pack.MAX_DEPTH : Std.U32 := 256#u32
-
-/-- [cedarx_kernel::pack::room]:
-    Source: 'kernel/src/pack.rs', lines 85:0-87:1 -/
-def pack.room (buf : alloc.vec.Vec Std.U8) (n : Std.Usize) : Result Bool := do
-  let i := alloc.vec.Vec.len buf
-  let i1 ← mem.SEG_MAX
-  if i <= i1
-  then let i2 := alloc.vec.Vec.len buf
-       let i3 ← i1 - i2
-       ok (n <= i3)
-  else ok false
-
-/-- [cedarx_kernel::pack::next_addr]:
-    Source: 'kernel/src/pack.rs', lines 91:0-93:1 -/
-def pack.next_addr
-  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) : Result Std.U32 := do
-  let i ← seg <<< mem.SEG_SHIFT
-  let i1 := alloc.vec.Vec.len buf
-  let i2 ← lift (UScalar.cast .U32 i1)
-  ok (i ||| i2)
-
-/-- [cedarx_kernel::pack::grow]:
-    Source: 'kernel/src/pack.rs', lines 102:0-106:1 -/
-def pack.grow
-  (buf : alloc.vec.Vec Std.U8) (n : Std.Usize) :
-  Result (Std.Usize × (alloc.vec.Vec Std.U8))
-  := do
-  let o := alloc.vec.Vec.len buf
-  let i ← o + n
-  let buf1 ← alloc.vec.Vec.resize core.clone.CloneU8 buf i 0#u8
-  ok (o, buf1)
-
-/-- [cedarx_kernel::pack::wr_u32]:
-    Source: 'kernel/src/pack.rs', lines 114:0-119:1 -/
-def pack.wr_u32
-  (buf : alloc.vec.Vec Std.U8) (o : Std.Usize) (x : Std.U32) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  let i ← lift (x &&& 255#u32)
-  let (_, index_mut_back) ←
-    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) buf
-      o
-  let i1 ← lift (UScalar.cast .U8 i)
-  let i2 ← x >>> 8#i32
-  let i3 ← lift (i2 &&& 255#u32)
-  let buf1 := index_mut_back i1
-  let i4 ← o + 1#usize
-  let (_, index_mut_back1) ←
-    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) buf1
-      i4
-  let i5 ← lift (UScalar.cast .U8 i3)
-  let i6 ← x >>> 16#i32
-  let i7 ← lift (i6 &&& 255#u32)
-  let buf2 := index_mut_back1 i5
-  let i8 ← o + 2#usize
-  let (_, index_mut_back2) ←
-    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) buf2
-      i8
-  let i9 ← lift (UScalar.cast .U8 i7)
-  let i10 ← x >>> 24#i32
-  let i11 ← lift (i10 &&& 255#u32)
-  let buf3 := index_mut_back2 i9
-  let i12 ← o + 3#usize
-  let (_, index_mut_back3) ←
-    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) buf3
-      i12
-  let i13 ← lift (UScalar.cast .U8 i11)
-  ok (index_mut_back3 i13)
-
-/-- [cedarx_kernel::pack::push_lstr]:
-    Source: 'kernel/src/pack.rs', lines 131:0-135:1 -/
-def pack.push_lstr
-  (buf : alloc.vec.Vec Std.U8) (s : alloc.vec.Vec Std.U8) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  let i := alloc.vec.Vec.len s
-  let i1 ← lift (UScalar.cast .U32 i)
-  let buf1 ← mem.push_u32 buf i1
-  let s1 := alloc.vec.Vec.deref s
-  alloc.vec.Vec.extend_from_slice core.clone.CloneU8 buf1 s1
-
-/-- [cedarx_kernel::pack::wr_words]: loop 0:
-    Source: 'kernel/src/pack.rs', lines 149:4-152:5 -/
-@[rust_loop]
-def pack.wr_words_loop
-  (buf : alloc.vec.Vec Std.U8) (o : Std.Usize) (ws : alloc.vec.Vec Std.U32)
-  (b : Std.Usize) (n : Std.Usize) (i : Std.Usize) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  if i < n
-  then
-    let i1 ← 4#usize * i
-    let i2 ← o + i1
-    let i3 ← b + i
-    let i4 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) ws i3
-    let buf1 ← pack.wr_u32 buf i2 i4
-    let i5 ← i + 1#usize
-    pack.wr_words_loop buf1 o ws b n i5
-  else ok buf
-partial_fixpoint
-
-/-- [cedarx_kernel::pack::wr_words]:
-    Source: 'kernel/src/pack.rs', lines 143:0-153:1 -/
-@[reducible]
-def pack.wr_words
-  (buf : alloc.vec.Vec Std.U8) (o : Std.Usize) (ws : alloc.vec.Vec Std.U32)
-  (b : Std.Usize) (n : Std.Usize) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  pack.wr_words_loop buf o ws b n 0#usize
-
-/-- [cedarx_kernel::pack::key_lt]: loop 0:
-    Source: 'kernel/src/pack.rs', lines 165:4-172:1 -/
-@[rust_loop]
-def pack.key_lt_loop
-  (a : alloc.vec.Vec Std.U8) (b : alloc.vec.Vec Std.U8) (n : Std.Usize)
-  (i : Std.Usize) :
-  Result Bool
-  := do
-  if i < n
-  then
-    let i1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) a i
-    let i2 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) b i
-    if i1 != i2
-    then ok (i1 < i2)
-    else let i3 ← i + 1#usize
-         pack.key_lt_loop a b n i3
-  else let i1 := alloc.vec.Vec.len a
-       let i2 := alloc.vec.Vec.len b
-       ok (i1 < i2)
-partial_fixpoint
-
-/-- [cedarx_kernel::pack::key_lt]:
-    Source: 'kernel/src/pack.rs', lines 158:0-172:1 -/
-def pack.key_lt
-  (a : alloc.vec.Vec Std.U8) (b : alloc.vec.Vec Std.U8) : Result Bool := do
-  let i := alloc.vec.Vec.len a
-  let i1 := alloc.vec.Vec.len b
-  let n ←
-    if i < i1
-    then ok (alloc.vec.Vec.len a)
-    else ok (alloc.vec.Vec.len b)
-  pack.key_lt_loop a b n 0#usize
-
-/-- [cedarx_kernel::pack::pack_num]:
-    Source: 'kernel/src/pack.rs', lines 180:0-188:1 -/
-def pack.pack_num
-  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (t : Std.U8) (i : Std.I64) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec
-    Std.U8))
-  := do
-  let b ← pack.room buf 9#usize
-  if b
-  then
-    let a ← pack.next_addr buf seg
-    let buf1 ← alloc.vec.Vec.push buf t
-    let i1 ← lift (IScalar.hcast .U64 i)
-    let buf2 ← mem.push_u64 buf1 i1
-    ok (core.result.Result.Ok a, buf2)
-  else ok (core.result.Result.Err pack.PackError.TooLarge, buf)
-
-/-- [cedarx_kernel::pack::pack_str]:
-    Source: 'kernel/src/pack.rs', lines 194:0-203:1
-    Visibility: public -/
-def pack.pack_str
-  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (s : alloc.vec.Vec Std.U8) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec
-    Std.U8))
-  := do
-  let i := alloc.vec.Vec.len s
-  let i1 ← mem.SEG_MAX
-  if i > i1
-  then ok (core.result.Result.Err pack.PackError.TooLarge, buf)
-  else
-    let i2 := alloc.vec.Vec.len s
-    let i3 ← 5#usize + i2
-    let b ← pack.room buf i3
-    if b
-    then
-      let a ← pack.next_addr buf seg
-      let buf1 ← alloc.vec.Vec.push buf mem.TAG_STR
-      let buf2 ← pack.push_lstr buf1 s
-      ok (core.result.Result.Ok a, buf2)
-    else ok (core.result.Result.Err pack.PackError.TooLarge, buf)
-
-/-- [cedarx_kernel::pack::pack_uid]:
-    Source: 'kernel/src/pack.rs', lines 209:0-224:1
-    Visibility: public -/
-def pack.pack_uid
-  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (ty : alloc.vec.Vec Std.U8)
-  (eid : alloc.vec.Vec Std.U8) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec
-    Std.U8))
-  := do
-  let i := alloc.vec.Vec.len ty
-  let i1 ← mem.SEG_MAX
-  if i > i1
-  then ok (core.result.Result.Err pack.PackError.TooLarge, buf)
-  else
-    let i2 := alloc.vec.Vec.len eid
-    if i2 > i1
-    then ok (core.result.Result.Err pack.PackError.TooLarge, buf)
-    else
-      let i3 := alloc.vec.Vec.len ty
-      let i4 ← 9#usize + i3
-      let i5 := alloc.vec.Vec.len eid
-      let i6 ← i4 + i5
-      let b ← pack.room buf i6
-      if b
-      then
-        let a ← pack.next_addr buf seg
-        let buf1 ← alloc.vec.Vec.push buf mem.TAG_UID
-        let buf2 ← pack.push_lstr buf1 ty
-        let buf3 ← pack.push_lstr buf2 eid
-        ok (core.result.Result.Ok a, buf3)
-      else ok (core.result.Result.Err pack.PackError.TooLarge, buf)
-
-mutual
-
-/-- [cedarx_kernel::pack::pack_value_in]:
-    Source: 'kernel/src/pack.rs', lines 257:0-295:1
-    Visibility: public -/
-def pack.pack_value_in
-  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (v : pack.PValue)
-  (depth : Std.U32) (st : alloc.vec.Vec Std.U32) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec Std.U8)
-    × (alloc.vec.Vec Std.U32))
-  := do
-  match v with
-  | pack.PValue.Bool b =>
-    let b1 ← pack.room buf 2#usize
-    if b1
-    then
-      let a ← pack.next_addr buf seg
-      let buf1 ← alloc.vec.Vec.push buf mem.TAG_BOOL
-      if b
-      then
-        let buf2 ← alloc.vec.Vec.push buf1 1#u8
-        ok (core.result.Result.Ok a, buf2, st)
-      else
-        let buf2 ← alloc.vec.Vec.push buf1 0#u8
-        ok (core.result.Result.Ok a, buf2, st)
-    else ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
-  | pack.PValue.Long i =>
-    let (r, buf1) ← pack.pack_num buf seg mem.TAG_INT i
-    ok (r, buf1, st)
-  | pack.PValue.Decimal i =>
-    let (r, buf1) ← pack.pack_num buf seg mem.TAG_DEC i
-    ok (r, buf1, st)
-  | pack.PValue.Datetime i =>
-    let (r, buf1) ← pack.pack_num buf seg mem.TAG_DT i
-    ok (r, buf1, st)
-  | pack.PValue.Duration i =>
-    let (r, buf1) ← pack.pack_num buf seg mem.TAG_DUR i
-    ok (r, buf1, st)
-  | pack.PValue.Str s =>
-    let (r, buf1) ← pack.pack_str buf seg s
-    ok (r, buf1, st)
-  | pack.PValue.Uid ty eid =>
-    let (r, buf1) ← pack.pack_uid buf seg ty eid
-    ok (r, buf1, st)
-  | pack.PValue.Ip v6 pre hi lo =>
-    let b ← pack.room buf 19#usize
-    if b
-    then
-      let a ← pack.next_addr buf seg
-      let buf1 ← alloc.vec.Vec.push buf mem.TAG_IP
-      if v6
-      then
-        let buf2 ← alloc.vec.Vec.push buf1 1#u8
-        let buf3 ← alloc.vec.Vec.push buf2 pre
-        let buf4 ← mem.push_u64 buf3 hi
-        let buf5 ← mem.push_u64 buf4 lo
-        ok (core.result.Result.Ok a, buf5, st)
-      else
-        let buf2 ← alloc.vec.Vec.push buf1 0#u8
-        let buf3 ← alloc.vec.Vec.push buf2 pre
-        let buf4 ← mem.push_u64 buf3 hi
-        let buf5 ← mem.push_u64 buf4 lo
-        ok (core.result.Result.Ok a, buf5, st)
-    else ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
-  | pack.PValue.Set vs => pack.pack_set_in buf seg vs depth st
-  | pack.PValue.Record fs => pack.pack_record_in buf seg fs depth st
-partial_fixpoint
-
-/-- [cedarx_kernel::pack::pack_set_in]: loop 0:
-    Source: 'kernel/src/pack.rs', lines 322:4-342:1
-    Visibility: public -/
-@[rust_loop]
-def pack.pack_set_in_loop
-  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (vs : alloc.vec.Vec pack.PValue)
-  (depth : Std.U32) (st : alloc.vec.Vec Std.U32) (n : Std.Usize)
-  (refs : alloc.vec.Vec Std.U32) (i : Std.Usize) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec Std.U8)
-    × (alloc.vec.Vec Std.U32))
-  := do
-  if i < n
-  then
-    let p ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice pack.PValue)
-        vs i
-    let i1 ← depth + 1#u32
-    let (r, buf1, st1) ← pack.pack_value_in buf seg p i1 st
-    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-    match cf with
-    | core.ops.control_flow.ControlFlow.Continue val =>
-      let refs1 ← alloc.vec.Vec.push refs val
-      let i2 ← i + 1#usize
-      pack.pack_set_in_loop buf1 seg vs depth st1 n refs1 i2
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      let r1 ←
-        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-          Std.U32 (core.convert.FromSame pack.PackError) residual
-      ok (r1, buf1, st1)
-  else
-    let refs1 ← mem.dedup_sum buf buf buf buf refs
-    let i1 := alloc.vec.Vec.len refs1
-    let i2 ← mem.SEG_MAX
-    let i3 ← i2 / 4#usize
-    if i1 > i3
-    then ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
-    else
-      let i4 := alloc.vec.Vec.len refs1
-      let i5 ← 4#usize * i4
-      let i6 ← 5#usize + i5
-      let b ← pack.room buf i6
-      if b
-      then
-        let a ← pack.next_addr buf seg
-        let i7 := alloc.vec.Vec.len refs1
-        let i8 ← 4#usize * i7
-        let i9 ← 5#usize + i8
-        let (o, buf1) ← pack.grow buf i9
-        let (_, index_mut_back) ←
-          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
-            Std.U8) buf1 o
-        let buf2 := index_mut_back mem.TAG_SET
-        let i10 ← o + 1#usize
-        let i11 := alloc.vec.Vec.len refs1
-        let i12 ← lift (UScalar.cast .U32 i11)
-        let buf3 ← pack.wr_u32 buf2 i10 i12
-        let i13 ← o + 5#usize
-        let i14 := alloc.vec.Vec.len refs1
-        let buf4 ← pack.wr_words buf3 i13 refs1 0#usize i14
-        ok (core.result.Result.Ok a, buf4, st)
-      else ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
-partial_fixpoint
-
-/-- [cedarx_kernel::pack::pack_set_in]:
-    Source: 'kernel/src/pack.rs', lines 304:0-342:1
-    Visibility: public -/
-def pack.pack_set_in
-  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (vs : alloc.vec.Vec pack.PValue)
-  (depth : Std.U32) (st : alloc.vec.Vec Std.U32) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec Std.U8)
-    × (alloc.vec.Vec Std.U32))
-  := do
-  if depth >= pack.MAX_DEPTH
-  then ok (core.result.Result.Err pack.PackError.TooDeep, buf, st)
-  else
-    let n := alloc.vec.Vec.len vs
-    let refs := alloc.vec.Vec.with_capacity Std.U32 n
-    pack.pack_set_in_loop buf seg vs depth st n refs 0#usize
-partial_fixpoint
-
-/-- [cedarx_kernel::pack::pack_record_in]: loop 0:
-    Source: 'kernel/src/pack.rs', lines 370:4-397:1
-    Visibility: public -/
-@[rust_loop]
-def pack.pack_record_in_loop
-  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32)
-  (fs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × pack.PValue))
-  (depth : Std.U32) (st : alloc.vec.Vec Std.U32) (base : Std.Usize)
-  (n : Std.Usize) (i : Std.Usize) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec Std.U8)
-    × (alloc.vec.Vec Std.U32))
-  := do
-  if i < n
-  then
-    let (k, p) ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        ((alloc.vec.Vec Std.U8) × pack.PValue)) fs i
-    if i > 0#usize
-    then
-      let i1 ← i - 1#usize
-      let (p1, _) ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          ((alloc.vec.Vec Std.U8) × pack.PValue)) fs i1
-      let b ← pack.key_lt p1 k
-      if b
-      then
-        let (r, buf1) ← pack.pack_str buf seg k
-        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-        match cf with
-        | core.ops.control_flow.ControlFlow.Continue val =>
-          let i2 ← depth + 1#u32
-          let (r1, buf2, st1) ← pack.pack_value_in buf1 seg p i2 st
-          let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-          match cf1 with
-          | core.ops.control_flow.ControlFlow.Continue val1 =>
-            let st2 ← alloc.vec.Vec.push st1 val
-            let st3 ← alloc.vec.Vec.push st2 val1
-            let i3 ← i + 1#usize
-            pack.pack_record_in_loop buf2 seg fs depth st3 base n i3
-          | core.ops.control_flow.ControlFlow.Break residual =>
-            let r2 ←
-              core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                Std.U32 (core.convert.FromSame pack.PackError) residual
-            ok (r2, buf2, st1)
-        | core.ops.control_flow.ControlFlow.Break residual =>
-          let r1 ←
-            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-              Std.U32 (core.convert.FromSame pack.PackError) residual
-          ok (r1, buf1, st)
-      else ok (core.result.Result.Err pack.PackError.Unsorted, buf, st)
-    else
-      let (r, buf1) ← pack.pack_str buf seg k
-      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-      match cf with
-      | core.ops.control_flow.ControlFlow.Continue val =>
-        let i1 ← depth + 1#u32
-        let (r1, buf2, st1) ← pack.pack_value_in buf1 seg p i1 st
-        let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-        match cf1 with
-        | core.ops.control_flow.ControlFlow.Continue val1 =>
-          let st2 ← alloc.vec.Vec.push st1 val
-          let st3 ← alloc.vec.Vec.push st2 val1
-          let i2 ← i + 1#usize
-          pack.pack_record_in_loop buf2 seg fs depth st3 base n i2
-        | core.ops.control_flow.ControlFlow.Break residual =>
-          let r2 ←
-            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-              Std.U32 (core.convert.FromSame pack.PackError) residual
-          ok (r2, buf2, st1)
-      | core.ops.control_flow.ControlFlow.Break residual =>
-        let r1 ←
-          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-            Std.U32 (core.convert.FromSame pack.PackError) residual
-        ok (r1, buf1, st)
-  else
-    let i1 := alloc.vec.Vec.len st
-    let m ← i1 - base
-    let i2 ← mem.SEG_MAX
-    let i3 ← i2 / 4#usize
-    if m > i3
-    then ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
-    else
-      let i4 ← 4#usize * m
-      let i5 ← 5#usize + i4
-      let b ← pack.room buf i5
-      if b
-      then
-        let a ← pack.next_addr buf seg
-        let i6 ← 5#usize + i4
-        let (o, buf1) ← pack.grow buf i6
-        let (_, index_mut_back) ←
-          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
-            Std.U8) buf1 o
-        let buf2 := index_mut_back mem.TAG_REC
-        let i7 ← o + 1#usize
-        let i8 ← m / 2#usize
-        let i9 ← lift (UScalar.cast .U32 i8)
-        let buf3 ← pack.wr_u32 buf2 i7 i9
-        let i10 ← o + 5#usize
-        let buf4 ← pack.wr_words buf3 i10 st base m
-        let st1 ← alloc.vec.Vec.truncate alloc.alloc.Global st base
-        ok (core.result.Result.Ok a, buf4, st1)
-      else ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
-partial_fixpoint
-
-/-- [cedarx_kernel::pack::pack_record_in]:
-    Source: 'kernel/src/pack.rs', lines 352:0-397:1
-    Visibility: public -/
-def pack.pack_record_in
-  (buf : alloc.vec.Vec Std.U8) (seg : Std.U32)
-  (fs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × pack.PValue))
-  (depth : Std.U32) (st : alloc.vec.Vec Std.U32) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec Std.U8)
-    × (alloc.vec.Vec Std.U32))
-  := do
-  if depth >= pack.MAX_DEPTH
-  then ok (core.result.Result.Err pack.PackError.TooDeep, buf, st)
-  else
-    let base := alloc.vec.Vec.len st
-    let n := alloc.vec.Vec.len fs
-    pack.pack_record_in_loop buf seg fs depth st base n 0#usize
-partial_fixpoint
-
-end
 
 /-- [cedarx_kernel::pack::pack_value]:
     Source: 'kernel/src/pack.rs', lines 230:0-233:1
@@ -22229,22 +23065,22 @@ def proto.load_request
       Std.U8) × pack.PValue)) 0#usize
 
 /-- [cedarx_kernel::schema::SCHEMA_VERSION]
-    Source: 'kernel/src/schema.rs', lines 67:0-67:34
+    Source: 'kernel/src/schema.rs', lines 81:0-81:34
     Visibility: public -/
 @[global_simps, irreducible] def schema.SCHEMA_VERSION : Std.U32 := 1#u32
 
 /-- [cedarx_kernel::schema::SCHEMA_MIN_VERSION]
-    Source: 'kernel/src/schema.rs', lines 72:0-72:38
+    Source: 'kernel/src/schema.rs', lines 86:0-86:38
     Visibility: public -/
 @[global_simps, irreducible] def schema.SCHEMA_MIN_VERSION : Std.U32 := 1#u32
 
 /-- [cedarx_kernel::schema::SCHEMA_ID_LEN]
-    Source: 'kernel/src/schema.rs', lines 83:0-83:36
+    Source: 'kernel/src/schema.rs', lines 97:0-97:36
     Visibility: public -/
 @[global_simps, irreducible] def schema.SCHEMA_ID_LEN : Std.Usize := 32#usize
 
 /-- [cedarx_kernel::schema::rd_u8]:
-    Source: 'kernel/src/schema.rs', lines 202:0-207:1 -/
+    Source: 'kernel/src/schema.rs', lines 219:0-224:1 -/
 def schema.rd_u8
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) :
   Result (core.result.Result (Std.U8 × Std.Usize) schema.SchemaError)
@@ -22256,7 +23092,7 @@ def schema.rd_u8
     ok (core.result.Result.Err (schema.SchemaError.Decode e))
 
 /-- [cedarx_kernel::schema::rd_u32w]:
-    Source: 'kernel/src/schema.rs', lines 212:0-217:1 -/
+    Source: 'kernel/src/schema.rs', lines 229:0-234:1 -/
 def schema.rd_u32w
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) :
   Result (core.result.Result (Std.U32 × Std.Usize) schema.SchemaError)
@@ -22268,7 +23104,7 @@ def schema.rd_u32w
     ok (core.result.Result.Err (schema.SchemaError.Decode e))
 
 /-- [cedarx_kernel::schema::rd_n]:
-    Source: 'kernel/src/schema.rs', lines 222:0-227:1 -/
+    Source: 'kernel/src/schema.rs', lines 239:0-244:1 -/
 def schema.rd_n
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) :
   Result (core.result.Result (Std.Usize × Std.Usize) schema.SchemaError)
@@ -22280,7 +23116,7 @@ def schema.rd_n
     ok (core.result.Result.Err (schema.SchemaError.Decode e))
 
 /-- [cedarx_kernel::schema::rd_str]:
-    Source: 'kernel/src/schema.rs', lines 234:0-241:1 -/
+    Source: 'kernel/src/schema.rs', lines 251:0-258:1 -/
 def schema.rd_str
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) :
   Result (core.result.Result (schema.Span × Std.Usize) schema.SchemaError)
@@ -22310,7 +23146,7 @@ def schema.rd_str
       residual
 
 /-- [cedarx_kernel::schema::rd_lstr]:
-    Source: 'kernel/src/schema.rs', lines 247:0-250:1 -/
+    Source: 'kernel/src/schema.rs', lines 264:0-267:1 -/
 def schema.rd_lstr
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) :
   Result (core.result.Result (schema.Span × Std.Usize) schema.SchemaError)
@@ -22328,7 +23164,7 @@ def schema.rd_lstr
       residual
 
 /-- [cedarx_kernel::schema::rd_uid]:
-    Source: 'kernel/src/schema.rs', lines 257:0-267:1 -/
+    Source: 'kernel/src/schema.rs', lines 274:0-284:1 -/
 def schema.rd_uid
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) :
   Result (core.result.Result (schema.Span × Std.Usize) schema.SchemaError)
@@ -22355,7 +23191,7 @@ def schema.rd_uid
       residual
 
 /-- [cedarx_kernel::schema::rd_words]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 282:4-289:1 -/
+    Source: 'kernel/src/schema.rs', lines 299:4-306:1 -/
 @[rust_loop]
 def schema.rd_words_loop
   (b : alloc.vec.Vec Std.U8) (k : Std.Usize) (v : alloc.vec.Vec Std.U32)
@@ -22381,7 +23217,7 @@ def schema.rd_words_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::schema::rd_words]:
-    Source: 'kernel/src/schema.rs', lines 274:0-289:1 -/
+    Source: 'kernel/src/schema.rs', lines 291:0-306:1 -/
 @[reducible]
 def schema.rd_words
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (k : Std.Usize) :
@@ -22391,7 +23227,7 @@ def schema.rd_words
   schema.rd_words_loop b k (alloc.vec.Vec.new Std.U32) pos 0#usize
 
 /-- [cedarx_kernel::schema::rd_word_list]:
-    Source: 'kernel/src/schema.rs', lines 296:0-299:1 -/
+    Source: 'kernel/src/schema.rs', lines 313:0-316:1 -/
 def schema.rd_word_list
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) :
   Result (core.result.Result ((alloc.vec.Vec Std.U32) × Std.Usize)
@@ -22409,7 +23245,7 @@ def schema.rd_word_list
       schema.SchemaError) residual
 
 /-- [cedarx_kernel::schema::rd_eid_keys]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 314:4-321:1 -/
+    Source: 'kernel/src/schema.rs', lines 331:4-338:1 -/
 @[rust_loop]
 def schema.rd_eid_keys_loop
   (b : alloc.vec.Vec Std.U8) (k : Std.Usize) (v : alloc.vec.Vec schema.Span)
@@ -22435,7 +23271,7 @@ def schema.rd_eid_keys_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::schema::rd_eid_keys]:
-    Source: 'kernel/src/schema.rs', lines 306:0-321:1 -/
+    Source: 'kernel/src/schema.rs', lines 323:0-338:1 -/
 @[reducible]
 def schema.rd_eid_keys
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (k : Std.Usize) :
@@ -22444,8 +23280,42 @@ def schema.rd_eid_keys
   := do
   schema.rd_eid_keys_loop b k (alloc.vec.Vec.new schema.Span) pos 0#usize
 
+/-- [cedarx_kernel::schema::eids_sorted]: loop 0:
+    Source: 'kernel/src/schema.rs', lines 348:4-356:1 -/
+@[rust_loop]
+def schema.eids_sorted_loop
+  (b : alloc.vec.Vec Std.U8) (ks : alloc.vec.Vec schema.Span) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len ks
+  if i < i1
+  then
+    let i2 ← i - 1#usize
+    let k ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.Span)
+        ks i2
+    let s ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice schema.Span)
+        ks i
+    let i3 ← schema.eid_cmp b k.o k.n b s
+    if i3 != 0#u8
+    then ok false
+    else let i4 ← i + 1#usize
+         schema.eids_sorted_loop b ks i4
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::schema::eids_sorted]:
+    Source: 'kernel/src/schema.rs', lines 342:0-356:1 -/
+@[reducible]
+def schema.eids_sorted
+  (b : alloc.vec.Vec Std.U8) (ks : alloc.vec.Vec schema.Span) :
+  Result Bool
+  := do
+  schema.eids_sorted_loop b ks 1#usize
+
 /-- [cedarx_kernel::schema::rd_eids]:
-    Source: 'kernel/src/schema.rs', lines 328:0-339:1 -/
+    Source: 'kernel/src/schema.rs', lines 365:0-380:1 -/
 def schema.rd_eids
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) :
   Result (core.result.Result (schema.SEids × Std.Usize) schema.SchemaError)
@@ -22470,7 +23340,10 @@ def schema.rd_eids
           match cf2 with
           | core.ops.control_flow.ControlFlow.Continue val2 =>
             let (ks, q3) := val2
-            ok (core.result.Result.Ok (schema.SEids.OneOf ks, q3))
+            let b1 ← schema.eids_sorted b ks
+            if b1
+            then ok (core.result.Result.Ok (schema.SEids.OneOf ks, q3))
+            else ok (core.result.Result.Err (schema.SchemaError.Unsorted pos))
           | core.ops.control_flow.ControlFlow.Break residual =>
             core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
               (schema.SEids × Std.Usize) (core.convert.FromSame
@@ -22486,7 +23359,7 @@ def schema.rd_eids
       residual
 
 /-- [cedarx_kernel::schema::rd_fields]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 354:4-370:1 -/
+    Source: 'kernel/src/schema.rs', lines 395:4-411:1 -/
 @[rust_loop]
 def schema.rd_fields_loop
   (b : alloc.vec.Vec Std.U8) (k : Std.Usize) (v : alloc.vec.Vec schema.SField)
@@ -22535,7 +23408,7 @@ def schema.rd_fields_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::schema::rd_fields]:
-    Source: 'kernel/src/schema.rs', lines 346:0-370:1 -/
+    Source: 'kernel/src/schema.rs', lines 387:0-411:1 -/
 @[reducible]
 def schema.rd_fields
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (k : Std.Usize) :
@@ -22545,7 +23418,7 @@ def schema.rd_fields
   schema.rd_fields_loop b k (alloc.vec.Vec.new schema.SField) pos 0#usize
 
 /-- [cedarx_kernel::schema::rd_node]:
-    Source: 'kernel/src/schema.rs', lines 377:0-411:1 -/
+    Source: 'kernel/src/schema.rs', lines 418:0-452:1 -/
 def schema.rd_node
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) :
   Result (core.result.Result (schema.SNode × Std.Usize) schema.SchemaError)
@@ -22650,7 +23523,7 @@ def schema.rd_node
       residual
 
 /-- [cedarx_kernel::schema::rd_nodes]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 426:4-433:1 -/
+    Source: 'kernel/src/schema.rs', lines 467:4-474:1 -/
 @[rust_loop]
 def schema.rd_nodes_loop
   (b : alloc.vec.Vec Std.U8) (k : Std.Usize) (v : alloc.vec.Vec schema.SNode)
@@ -22676,7 +23549,7 @@ def schema.rd_nodes_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::schema::rd_nodes]:
-    Source: 'kernel/src/schema.rs', lines 418:0-433:1 -/
+    Source: 'kernel/src/schema.rs', lines 459:0-474:1 -/
 @[reducible]
 def schema.rd_nodes
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (k : Std.Usize) :
@@ -22686,7 +23559,7 @@ def schema.rd_nodes
   schema.rd_nodes_loop b k (alloc.vec.Vec.new schema.SNode) pos 0#usize
 
 /-- [cedarx_kernel::schema::rd_entry]:
-    Source: 'kernel/src/schema.rs', lines 440:0-472:1 -/
+    Source: 'kernel/src/schema.rs', lines 481:0-513:1 -/
 def schema.rd_entry
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) :
   Result (core.result.Result (schema.SEntry × Std.Usize) schema.SchemaError)
@@ -22757,7 +23630,7 @@ def schema.rd_entry
       residual
 
 /-- [cedarx_kernel::schema::rd_entries]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 487:4-494:1 -/
+    Source: 'kernel/src/schema.rs', lines 528:4-535:1 -/
 @[rust_loop]
 def schema.rd_entries_loop
   (b : alloc.vec.Vec Std.U8) (k : Std.Usize) (v : alloc.vec.Vec schema.SEntry)
@@ -22783,7 +23656,7 @@ def schema.rd_entries_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::schema::rd_entries]:
-    Source: 'kernel/src/schema.rs', lines 479:0-494:1 -/
+    Source: 'kernel/src/schema.rs', lines 520:0-535:1 -/
 @[reducible]
 def schema.rd_entries
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (k : Std.Usize) :
@@ -22793,7 +23666,7 @@ def schema.rd_entries
   schema.rd_entries_loop b k (alloc.vec.Vec.new schema.SEntry) pos 0#usize
 
 /-- [cedarx_kernel::schema::rd_uid_keys]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 509:4-516:1 -/
+    Source: 'kernel/src/schema.rs', lines 550:4-557:1 -/
 @[rust_loop]
 def schema.rd_uid_keys_loop
   (b : alloc.vec.Vec Std.U8) (k : Std.Usize) (v : alloc.vec.Vec schema.Span)
@@ -22819,7 +23692,7 @@ def schema.rd_uid_keys_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::schema::rd_uid_keys]:
-    Source: 'kernel/src/schema.rs', lines 501:0-516:1 -/
+    Source: 'kernel/src/schema.rs', lines 542:0-557:1 -/
 @[reducible]
 def schema.rd_uid_keys
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (k : Std.Usize) :
@@ -22829,7 +23702,7 @@ def schema.rd_uid_keys
   schema.rd_uid_keys_loop b k (alloc.vec.Vec.new schema.Span) pos 0#usize
 
 /-- [cedarx_kernel::schema::rd_action]:
-    Source: 'kernel/src/schema.rs', lines 523:0-540:1 -/
+    Source: 'kernel/src/schema.rs', lines 564:0-581:1 -/
 def schema.rd_action
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) :
   Result (core.result.Result (schema.SAction × Std.Usize) schema.SchemaError)
@@ -22892,7 +23765,7 @@ def schema.rd_action
       residual
 
 /-- [cedarx_kernel::schema::rd_actions]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 555:4-562:1 -/
+    Source: 'kernel/src/schema.rs', lines 596:4-603:1 -/
 @[rust_loop]
 def schema.rd_actions_loop
   (b : alloc.vec.Vec Std.U8) (k : Std.Usize) (v : alloc.vec.Vec schema.SAction)
@@ -22918,7 +23791,7 @@ def schema.rd_actions_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::schema::rd_actions]:
-    Source: 'kernel/src/schema.rs', lines 547:0-562:1 -/
+    Source: 'kernel/src/schema.rs', lines 588:0-603:1 -/
 @[reducible]
 def schema.rd_actions
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (k : Std.Usize) :
@@ -22928,7 +23801,7 @@ def schema.rd_actions
   schema.rd_actions_loop b k (alloc.vec.Vec.new schema.SAction) pos 0#usize
 
 /-- [cedarx_kernel::schema::decode_tables]:
-    Source: 'kernel/src/schema.rs', lines 569:0-592:1 -/
+    Source: 'kernel/src/schema.rs', lines 610:0-633:1 -/
 def schema.decode_tables
   (b : alloc.vec.Vec Std.U8) :
   Result (core.result.Result ((alloc.vec.Vec schema.SNode) × (alloc.vec.Vec
@@ -23091,7 +23964,7 @@ def schema.decode_tables
                 (core.convert.FromSame schema.SchemaError) residual
 
 /-- [cedarx_kernel::schema::decode_schema]:
-    Source: 'kernel/src/schema.rs', lines 596:0-605:1
+    Source: 'kernel/src/schema.rs', lines 637:0-646:1
     Visibility: public -/
 def schema.decode_schema
   (b : alloc.vec.Vec Std.U8) :
@@ -23107,73 +23980,8 @@ def schema.decode_schema
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
       schema.KSchema (core.convert.FromSame schema.SchemaError) residual
 
-/-- [cedarx_kernel::schema::key_cmp]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 680:4-690:1 -/
-@[rust_loop]
-def schema.key_cmp_loop
-  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : Result Std.U8 := do
-  let i1 := Slice.len a
-  if i < i1
-  then
-    let i2 ← Slice.index_usize a i
-    let i3 ← Slice.index_usize b i
-    if i2 < i3
-    then ok 0#u8
-    else
-      if i2 > i3
-      then ok 2#u8
-      else let i4 ← i + 1#usize
-           schema.key_cmp_loop a b i4
-  else ok 1#u8
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::key_cmp]:
-    Source: 'kernel/src/schema.rs', lines 663:0-690:1 -/
-def schema.key_cmp
-  (s : alloc.vec.Vec Std.U8) (ko : Std.Usize) (kl : Std.Usize)
-  (bf : alloc.vec.Vec Std.U8) (k : schema.Span) :
-  Result Std.U8
-  := do
-  let i := alloc.vec.Vec.len s
-  if kl > i
-  then ok 3#u8
-  else
-    let i1 := alloc.vec.Vec.len s
-    let i2 ← i1 - kl
-    if ko > i2
-    then ok 3#u8
-    else
-      let i3 := alloc.vec.Vec.len bf
-      if k.n > i3
-      then ok 3#u8
-      else
-        let i4 := alloc.vec.Vec.len bf
-        let i5 ← i4 - k.n
-        if k.o > i5
-        then ok 3#u8
-        else
-          if kl < k.n
-          then ok 0#u8
-          else
-            if kl > k.n
-            then ok 2#u8
-            else
-              let s1 ← alloc.vec.Vec.as_slice alloc.alloc.Global s
-              let i6 ← ko + kl
-              let a ←
-                core.slice.index.Slice.index
-                  (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) s1
-                  { start := ko, «end» := i6 }
-              let s2 ← alloc.vec.Vec.as_slice alloc.alloc.Global bf
-              let i7 ← k.o + k.n
-              let b ←
-                core.slice.index.Slice.index
-                  (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) s2
-                  { start := k.o, «end» := i7 }
-              schema.key_cmp_loop a b 0#usize
-
 /-- [cedarx_kernel::schema::check_any]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 953:4-960:1
+    Source: 'kernel/src/schema.rs', lines 1120:4-1127:1
     Visibility: public -/
 @[rust_loop]
 def schema.check_any_loop
@@ -23198,7 +24006,7 @@ def schema.check_any_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::schema::check_any]:
-    Source: 'kernel/src/schema.rs', lines 938:0-960:1
+    Source: 'kernel/src/schema.rs', lines 1105:0-1127:1
     Visibility: public -/
 @[reducible]
 def schema.check_any
@@ -23210,64 +24018,8 @@ def schema.check_any
   := do
   schema.check_any_loop st rq li wk bf nodes a is 0#usize
 
-/-- [cedarx_kernel::schema::check_request]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 984:4-1014:1
-    Visibility: public -/
-@[rust_loop]
-def schema.check_request_loop
-  (v : alloc.vec.Vec schema.SNode) (v1 : alloc.vec.Vec schema.SAction)
-  (v2 : alloc.vec.Vec Std.U32) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
-  (wk : alloc.vec.Vec Std.U8) (i : Std.U32) (i1 : Std.U32) (i2 : Std.U32)
-  (bf : alloc.vec.Vec Std.U8) (sa : alloc.vec.Vec Std.U8) (ko : Std.Usize)
-  (kl : Std.Usize) (lo : Std.Usize) (hi : Std.Usize) :
-  Result Bool
-  := do
-  if lo < hi
-  then
-    let i3 ← hi - lo
-    let i4 ← i3 / 2#usize
-    let mid ← lo + i4
-    let i5 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v2
-        mid
-    let x ← lift (UScalar.cast .Usize i5)
-    let i6 := alloc.vec.Vec.len v1
-    if x >= i6
-    then ok false
-    else
-      let act ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          schema.SAction) v1 x
-      let b ← schema.key_is sa ko kl bf act.key
-      if b
-      then
-        let b1 ← schema.check_any st rq li wk bf v i act.principals
-        if b1
-        then
-          let b2 ← schema.check_any st rq li wk bf v i1 act.resources
-          if b2
-          then schema.check_value st rq li wk bf v i2 act.context
-          else ok false
-        else ok false
-      else
-        let c ← schema.key_cmp sa ko kl bf act.key
-        if c = 0#u8
-        then
-          schema.check_request_loop v v1 v2 st rq li wk i i1 i2 bf sa ko kl lo
-            mid
-        else
-          if c = 2#u8
-          then
-            let lo1 ← mid + 1#usize
-            schema.check_request_loop v v1 v2 st rq li wk i i1 i2 bf sa ko kl
-              lo1 hi
-          else ok false
-  else ok false
-partial_fixpoint
-
 /-- [cedarx_kernel::schema::check_request]:
-    Source: 'kernel/src/schema.rs', lines 967:0-1014:1
+    Source: 'kernel/src/schema.rs', lines 1134:0-1162:1
     Visibility: public -/
 def schema.check_request
   (ks : schema.KSchema) (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
@@ -23277,12 +24029,30 @@ def schema.check_request
   let sa ← mem.seg st rq li wk vars.action
   let i ← mem.off vars.action
   let (ko, kl) ← mem.uid_key sa i
-  let hi := alloc.vec.Vec.len ks.order
-  schema.check_request_loop ks.nodes ks.acts ks.order st rq li wk
-    vars.principal vars.resource vars.context ks.bytes sa ko kl 0#usize hi
+  let o ← schema.find_action_sorted ks sa ko kl
+  match o with
+  | none => ok false
+  | some x =>
+    let act ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        schema.SAction) ks.acts x
+    let b ←
+      schema.check_any st rq li wk ks.bytes ks.nodes vars.principal
+        act.principals
+    if b
+    then
+      let b1 ←
+        schema.check_any st rq li wk ks.bytes ks.nodes vars.resource
+          act.resources
+      if b1
+      then
+        schema.check_value st rq li wk ks.bytes ks.nodes vars.context
+          act.context
+      else ok false
+    else ok false
 
 /-- [cedarx_kernel::schema::entries_ok]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 1244:4-1251:1 -/
+    Source: 'kernel/src/schema.rs', lines 1408:4-1415:1 -/
 @[rust_loop]
 def schema.entries_ok_loop
   (ks : schema.KSchema) (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
@@ -23323,7 +24093,7 @@ def schema.entries_ok_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::schema::entries_ok]:
-    Source: 'kernel/src/schema.rs', lines 1230:0-1251:1 -/
+    Source: 'kernel/src/schema.rs', lines 1394:0-1415:1 -/
 def schema.entries_ok
   (ks : schema.KSchema) (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
   (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
@@ -23334,56 +24104,15 @@ def schema.entries_ok
   schema.entries_ok_loop ks st rq li wk ix.keys ix.starts ix.fps ix.has_data
     ix.attrs ix.tags ix.anc_start ix.ancs n 0#usize
 
-/-- [cedarx_kernel::schema::actions_present]: loop 0:
-    Source: 'kernel/src/schema.rs', lines 1260:4-1275:1 -/
-@[rust_loop]
-def schema.actions_present_loop
-  (bf : alloc.vec.Vec Std.U8) (acts : alloc.vec.Vec schema.SAction)
-  (ix : index.SortedIndex) (x : Std.Usize) :
-  Result Bool
-  := do
-  let i := alloc.vec.Vec.len acts
-  if x < i
-  then
-    let s ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        schema.SAction) acts x
-    let o ← index.SortedIndex.find ix bf s.key.o s.key.n
-    match o with
-    | none => ok false
-    | some j =>
-      let i1 ← lift (UScalar.cast .Usize j)
-      let b ← index.flag_at ix.has_data i1
-      if b
-      then let x1 ← x + 1#usize
-           schema.actions_present_loop bf acts ix x1
-      else ok false
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::schema::actions_present]:
-    Source: 'kernel/src/schema.rs', lines 1254:0-1275:1 -/
-@[reducible]
-def schema.actions_present
-  (bf : alloc.vec.Vec Std.U8) (acts : alloc.vec.Vec schema.SAction)
-  (ix : index.SortedIndex) :
-  Result Bool
-  := do
-  schema.actions_present_loop bf acts ix 0#usize
-
 /-- [cedarx_kernel::schema::check_entities]:
-    Source: 'kernel/src/schema.rs', lines 1281:0-1286:1
+    Source: 'kernel/src/schema.rs', lines 1423:0-1428:1
     Visibility: public -/
 def schema.check_entities
   (ks : schema.KSchema) (st : alloc.vec.Vec Std.U8) (ix : index.SortedIndex) :
   Result Bool
   := do
-  let b ←
-    schema.entries_ok ks st (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new
-      Std.U8) (alloc.vec.Vec.new Std.U8) ix
-  if b
-  then schema.actions_present ks.bytes ks.acts ix
-  else ok false
+  schema.entries_ok ks st (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new Std.U8)
+    (alloc.vec.Vec.new Std.U8) ix
 
 /-- [cedarx_kernel::slice::fixed_var]:
     Source: 'kernel/src/slice.rs', lines 649:0-656:1 -/
@@ -27011,7 +27740,7 @@ def slice.elided_ok
   | prog.Op.VarEqLit _ _ _ _ => ok false
 
 /-- [cedarx_kernel::slice::emit]: loop 0:
-    Source: 'kernel/src/slice.rs', lines 1530:4-1661:1 -/
+    Source: 'kernel/src/slice.rs', lines 1531:4-1662:1 -/
 @[rust_loop]
 def slice.emit_loop
   (ops : alloc.vec.Vec prog.Op) (heights : alloc.vec.Vec Std.U32)
@@ -27073,7 +27802,7 @@ def slice.emit_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::slice::emit]:
-    Source: 'kernel/src/slice.rs', lines 1490:0-1661:1 -/
+    Source: 'kernel/src/slice.rs', lines 1491:0-1662:1 -/
 def slice.emit
   (ops : alloc.vec.Vec prog.Op) (heights : alloc.vec.Vec Std.U32)
   (reach : alloc.vec.Vec Bool) (kept : alloc.vec.Vec Bool)
@@ -27094,19 +27823,8 @@ def slice.emit
       0#usize
   else ok (core.result.Result.Err (slice.SliceError.Internal 0#usize), ops)
 
-/-- [cedarx_kernel::slice::var_is_uid]:
-    Source: 'kernel/src/slice.rs', lines 1665:0-1667:1 -/
-def slice.var_is_uid
-  (rq : alloc.vec.Vec Std.U8) (a : Std.U32) : Result Bool := do
-  let i ← a >>> mem.SEG_SHIFT
-  if i = mem.SEG_REQUEST
-  then let i1 ← mem.off a
-       let i2 ← mem.tag_at rq i1
-       ok (i2 = mem.TAG_UID)
-  else ok false
-
 /-- [cedarx_kernel::slice::var_matches]:
-    Source: 'kernel/src/slice.rs', lines 1672:0-1674:1 -/
+    Source: 'kernel/src/slice.rs', lines 1673:0-1675:1 -/
 def slice.var_matches
   (rq0 : alloc.vec.Vec Std.U8) (a0 : Std.U32) (rq : alloc.vec.Vec Std.U8)
   (a : Std.U32) :
@@ -27120,7 +27838,7 @@ def slice.var_matches
   else ok false
 
 /-- [cedarx_kernel::slice::check_vars]:
-    Source: 'kernel/src/slice.rs', lines 1677:0-1688:1 -/
+    Source: 'kernel/src/slice.rs', lines 1678:0-1689:1 -/
 def slice.check_vars
   (rq0 : alloc.vec.Vec Std.U8) (vars0 : exec.Vars) (fx : slice.SliceFix) :
   Result (core.result.Result Unit slice.SliceError)
@@ -27176,7 +27894,7 @@ def slice.check_vars
       else ok (core.result.Result.Ok ())
 
 /-- [cedarx_kernel::slice::pin_dup]: loop 0:
-    Source: 'kernel/src/slice.rs', lines 1700:4-1707:1 -/
+    Source: 'kernel/src/slice.rs', lines 1701:4-1708:1 -/
 @[rust_loop]
 def slice.pin_dup_loop
   (rq0 : alloc.vec.Vec Std.U8) (l : alloc.vec.Vec Std.U32) (i : Std.Usize)
@@ -27198,7 +27916,7 @@ def slice.pin_dup_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::slice::pin_dup]:
-    Source: 'kernel/src/slice.rs', lines 1694:0-1707:1 -/
+    Source: 'kernel/src/slice.rs', lines 1695:0-1708:1 -/
 @[reducible]
 def slice.pin_dup
   (rq0 : alloc.vec.Vec Std.U8) (l : alloc.vec.Vec Std.U32) (i : Std.Usize)
@@ -27208,7 +27926,7 @@ def slice.pin_dup
   slice.pin_dup_loop rq0 l i a 0#usize
 
 /-- [cedarx_kernel::slice::check_pin_list]: loop 0:
-    Source: 'kernel/src/slice.rs', lines 1716:4-1724:1 -/
+    Source: 'kernel/src/slice.rs', lines 1717:4-1725:1 -/
 @[rust_loop]
 def slice.check_pin_list_loop
   (rq0 : alloc.vec.Vec Std.U8) (l : alloc.vec.Vec Std.U32) (v : Std.U8)
@@ -27233,7 +27951,7 @@ def slice.check_pin_list_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::slice::check_pin_list]:
-    Source: 'kernel/src/slice.rs', lines 1710:0-1724:1 -/
+    Source: 'kernel/src/slice.rs', lines 1711:0-1725:1 -/
 @[reducible]
 def slice.check_pin_list
   (rq0 : alloc.vec.Vec Std.U8) (l : alloc.vec.Vec Std.U32) (v : Std.U8) :
@@ -27242,7 +27960,7 @@ def slice.check_pin_list
   slice.check_pin_list_loop rq0 l v 0#usize
 
 /-- [cedarx_kernel::slice::check_pin]:
-    Source: 'kernel/src/slice.rs', lines 1727:0-1738:1 -/
+    Source: 'kernel/src/slice.rs', lines 1728:0-1739:1 -/
 def slice.check_pin
   (rq0 : alloc.vec.Vec Std.U8) (pin : slice.Pin) (fx : slice.SliceFix) :
   Result (core.result.Result Unit slice.SliceError)
@@ -27323,7 +28041,7 @@ def slice.check_pin
       else ok (core.result.Result.Ok ())
 
 /-- [cedarx_kernel::slice::slice_program]:
-    Source: 'kernel/src/slice.rs', lines 1762:0-1829:1
+    Source: 'kernel/src/slice.rs', lines 1764:0-1831:1
     Visibility: public -/
 def slice.slice_program
   (p : prog.Program) (effects : alloc.vec.Vec Std.U8)
@@ -27407,7 +28125,7 @@ def slice.slice_program
           slice.Sliced (core.convert.FromSame slice.SliceError) residual
 
 /-- [cedarx_kernel::slice::slice_matches]:
-    Source: 'kernel/src/slice.rs', lines 1835:0-1845:1
+    Source: 'kernel/src/slice.rs', lines 1837:0-1847:1
     Visibility: public -/
 def slice.slice_matches
   (rq0 : alloc.vec.Vec Std.U8) (vars0 : exec.Vars) (rq : alloc.vec.Vec Std.U8)
@@ -27464,81 +28182,8 @@ def slice.slice_matches
         else ok 3#u8
       else ok 0#u8
 
-/-- [cedarx_kernel::slice::ancs_have]: loop 0:
-    Source: 'kernel/src/slice.rs', lines 1920:4-1928:1 -/
-@[rust_loop]
-def slice.ancs_have_loop
-  (ix : index.SortedIndex) (id : Std.U32) (rq0 : alloc.vec.Vec Std.U8)
-  (pinned : alloc.vec.Vec Std.U32) (i : Std.Usize) :
-  Result Bool
-  := do
-  let i1 := alloc.vec.Vec.len pinned
-  if i < i1
-  then
-    let i2 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
-        pinned i
-    let i3 ← mem.off i2
-    let (kk, nn) ← mem.uid_key rq0 i3
-    let b ← index.SortedIndex.anc_find ix id rq0 kk nn
-    if b
-    then let i4 ← i + 1#usize
-         slice.ancs_have_loop ix id rq0 pinned i4
-    else ok false
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::slice::ancs_have]:
-    Source: 'kernel/src/slice.rs', lines 1910:0-1928:1 -/
-@[reducible]
-def slice.ancs_have
-  (ix : index.SortedIndex) (id : Std.U32) (rq0 : alloc.vec.Vec Std.U8)
-  (pinned : alloc.vec.Vec Std.U32) :
-  Result Bool
-  := do
-  slice.ancs_have_loop ix id rq0 pinned 0#usize
-
-/-- [cedarx_kernel::slice::hier_var_matches]:
-    Source: 'kernel/src/slice.rs', lines 1879:0-1901:1 -/
-def slice.hier_var_matches
-  (ix : index.SortedIndex) (rq0 : alloc.vec.Vec Std.U8)
-  (pinned : alloc.vec.Vec Std.U32) (rq : alloc.vec.Vec Std.U8) (a : Std.U32) :
-  Result Bool
-  := do
-  let b ← slice.var_is_uid rq a
-  if b
-  then
-    let i ← mem.off a
-    let (k, n) ← mem.uid_key rq i
-    let o ←
-      index.SortedIndex.Insts.Cedarx_kernelExecEntities.entity ix a rq k n
-    match o with
-    | none => let i1 := alloc.vec.Vec.len pinned
-              ok (i1 = 0#usize)
-    | some id =>
-      let i1 ← lift (UScalar.cast .Usize id)
-      let i2 ← index.rd_at ix.anc_start i1
-      let lo ← lift (UScalar.cast .Usize i2)
-      let i3 ← lift (UScalar.cast .Usize id)
-      let i4 ← i3 + 1#usize
-      let i5 ← index.rd_at ix.anc_start i4
-      let hi ← lift (UScalar.cast .Usize i5)
-      if lo > hi
-      then ok false
-      else
-        let i6 := alloc.vec.Vec.len ix.ancs
-        if hi > i6
-        then ok false
-        else
-          let i7 ← hi - lo
-          let i8 := alloc.vec.Vec.len pinned
-          if i7 != i8
-          then ok false
-          else slice.ancs_have ix id rq0 pinned
-  else ok false
-
 /-- [cedarx_kernel::slice::slice_hier_matches]:
-    Source: 'kernel/src/slice.rs', lines 1942:0-1959:1
+    Source: 'kernel/src/slice.rs', lines 1944:0-1961:1
     Visibility: public -/
 def slice.slice_hier_matches
   (ix : index.SortedIndex) (rq0 : alloc.vec.Vec Std.U8) (pin : slice.Pin)

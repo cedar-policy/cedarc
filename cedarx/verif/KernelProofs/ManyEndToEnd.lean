@@ -84,23 +84,17 @@ inductive PartFrom (schema : Schema) : Part → Policies → Prop
       {lps : Policies} (hlps : inp.linked = .ok lps) :
       PartFrom schema (fp, flk, lx, kps.effects) (inp.statics ++ lps)
 
-/-- A program loaded from an artifact of `schema`, run alone on a request and a store of an
-    environment of `schema`, gives `RunPost` of its policies. -/
-theorem partRun_of_from (hplat : System.Platform.numBits = 64) {schema : Schema} {p : Part}
+/-- `partRun_of_from` for any `Entities` instance that is a store of `es`. -/
+theorem partRun_of_on (hplat : System.Platform.numBits = 64) {schema : Schema} {p : Part}
     {ps : Policies} (hfrom : PartFrom schema p ps)
     {req : Request} {es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env) (hin : Cedarc.Compiler.InputsCanonical req es)
-    (htr : es.Transitive)
-    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : MainCrateRequest req rq vars)
-    {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
-    {ix : index.SortedIndex} (hstore : MainCrateStore es bf fe)
-    (hix : build_index.build_index fe = Result.ok (.Ok ix)) :
-    PartRun Index.EI bf rq vars ix req es p ps ∧ ps.length < 2^32 := by
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hR : Pack.ReqR rq req vars)
+    {bf : alloc.vec.Vec Std.U8} {E : Type} (EI : exec.Entities E) (ix : E)
+    (hlarge : EI.large ix ⦃ _ => True ⦄)
+    (hsto : ∀ li wk, StoreR (Mem.ofVecs bf rq li wk) EI ix es) :
+    PartRun EI bf rq vars ix req es p ps ∧ ps.length < 2^32 := by
   -- the request and the store
-  have hR := request_facts hplat hreq
-  obtain ⟨st, stf, items, addrs, ds, us, hpk, hargs, hrel⟩ := hstore.pack
-  have hsto : ∀ rq li wk, StoreR (Mem.ofVecs bf rq li wk) Index.EI ix es :=
-    IndexBuild.storeR_of_build hplat hpk hargs hix hrel htr
   have hpermit : authz.PERMIT = 0#u8 := by simp [authz.PERMIT]
   cases hfrom with
   | static hc v hv hdec hload lx =>
@@ -115,12 +109,12 @@ theorem partRun_of_from (hplat : System.Platform.numBits = 64) {schema : Schema}
       fun k h => by rw [hpermit]; exact heff0 k h
     have hmax : ps.length < 2^32 := (Artifact.compileArtifact_ok hc).choose_spec.choose_spec.2.1
     obtain ⟨hrun, hn⟩ := LinksEnd.mainFull_prun hpath hmem hwf hin
-    have hFull : Authz.FullProgOK Index.EI fp bf rq vars ix (alloc.vec.Vec.len kps.effects)
+    have hFull : Authz.FullProgOK EI fp bf rq vars ix (alloc.vec.Vec.len kps.effects)
         (ps.map fun q => IR.stat q.toExpr req es).toArray :=
-      LinksEnd.progRun hplat schema.ets hfull hload hR hsto hrun _
+      LinksEnd.progRunG hplat schema.ets hfull hload hR EI ix hlarge hsto hrun _
         (by rw [alloc.vec.Vec.len_val, hn]; exact helen)
     exact ⟨⟨helen, fun wk stack refs fields res tres permits forbids erroring =>
-      Authz.is_authorized_run Index.EI ps kps.links lx hlt hll kps.effects hFull helen hmax heff
+      Authz.is_authorized_run EI ps kps.links lx hlt hll kps.effects hFull helen hmax heff
         wk stack refs fields res tres permits forbids erroring⟩, hmax⟩
   | templates hc v hv hdec hload hlinks hlx hlps =>
     rename_i inp md ld bytes kps fp flk lx lps
@@ -143,9 +137,9 @@ theorem partRun_of_from (hplat : System.Platform.numBits = 64) {schema : Schema}
     refine ⟨⟨helen, fun wk stack refs fields res tres permits forbids erroring => ?_⟩, hmax⟩
     obtain ⟨hrunS, hnS⟩ := LinksEnd.mainFull_prun hpath hmem hwf hin
     have hexec : ∀ n : Std.Usize, n.val = inp.statics.length →
-        Authz.FullProgOK Index.EI fp bf rq vars ix n
+        Authz.FullProgOK EI fp bf rq vars ix n
           (inp.statics.map fun q => IR.stat q.toExpr req es).toArray :=
-      fun n hn => LinksEnd.progRun hplat schema.ets hok hload hR hsto hrunS n (by rw [hn, hnS])
+      fun n hn => LinksEnd.progRunG hplat schema.ets hok hload hR EI ix hlarge hsto hrunS n (by rw [hn, hnS])
     rcases hcase with ⟨hct, hkt, hkl⟩ | ⟨hne, hntl, hLOK⟩
     · -- no template
       have hl0 := noTemplates_t hcps hct hlps'
@@ -154,7 +148,7 @@ theorem partRun_of_from (hplat : System.Platform.numBits = 64) {schema : Schema}
       rw [List.append_nil] at helen hmax heff ⊢
       have hlen : (alloc.vec.Vec.len kps.effects).val = inp.statics.length := by
         simp only [alloc.vec.Vec.len_val]; exact helen
-      exact Authz.is_authorized_run Index.EI inp.statics flk lx hft hfl kps.effects
+      exact Authz.is_authorized_run EI inp.statics flk lx hft hfl kps.effects
         (hexec _ hlen) helen hmax heff wk stack refs fields res tres permits forbids erroring
     · -- with templates
       obtain ⟨-, hl2, hl3⟩ := LinksEnd.links_length hcps hne hLOK hlinks hlps'
@@ -165,15 +159,15 @@ theorem partRun_of_from (hplat : System.Platform.numBits = 64) {schema : Schema}
       have hlinksT : ∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
           (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
           (res tres : alloc.vec.Vec Std.U8), Authz.StatAt inp.statics req es res →
-          links.link_statuses Index.EI flk lx bf rq vars ix wk stack refs fields res tres ⦃ out =>
+          links.link_statuses EI flk lx bf rq vars ix wk stack refs fields res tres ⦃ out =>
             (out.1 = .Ok () ∧ Authz.StatAt (inp.statics ++ lps') req es out.2.2.2.2.2.1) ∨
             out.1 = .Err .OutOfMemory ⦄ := by
         intro wk stack refs fields res tres hres
         have hrl : res.val.length = inp.statics.length := by
           have := congrArg List.length hres; simpa [Authz.StatAt] using this
         have hlm : lps'.length < 2^32 := by simp only [List.length_append] at hmax; omega
-        apply WP.spec_mono (LinksEnd.linkStatuses_gen hplat hcps hne hntl hLOK hlinks hlx hlps' hlm
-          hmem hwf hR hsto (fun x => IR.stat (trueified x.1 x.2).toExpr req es)
+        apply WP.spec_mono (LinksEnd.linkStatuses_on hplat hcps hne hntl hLOK hlinks hlx hlps' hlm
+          hmem hwf hR EI ix hlarge hsto (fun x => IR.stat (trueified x.1 x.2).toExpr req es)
           (fun x cp hbp hlive => LinksEnd.blockFull_prun hbp hlive hwf hin)
           (fun p => IR.stat p.toExpr req es) (fun x l p hlk => Proof.link_stat hlk x.1 req es)
           wk stack refs fields res tres (by simp only [List.length_append] at hmax; omega))
@@ -184,8 +178,25 @@ theorem partRun_of_from (hplat : System.Platform.numBits = 64) {schema : Schema}
           simp only [Authz.StatAt] at hres ⊢
           rw [h2, hres, List.map_append]
         · exact .inr h
-      exact Links.is_authorized_run_t Index.EI inp.statics lps' flk lx hlt hl2 kps.effects hexec
+      exact Links.is_authorized_run_t EI inp.statics lps' flk lx hlt hl2 kps.effects hexec
         hlinksT helen hmax heff wk stack refs fields res tres permits forbids erroring
+
+/-- A program loaded from an artifact of `schema`, run alone on a request and a store of an
+    environment of `schema`, gives `RunPost` of its policies. -/
+theorem partRun_of_from (hplat : System.Platform.numBits = 64) {schema : Schema} {p : Part}
+    {ps : Policies} (hfrom : PartFrom schema p ps)
+    {req : Request} {es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
+    (hwf : InstanceOfWellFormedEnvironment req es env) (hin : Cedarc.Compiler.InputsCanonical req es)
+    (htr : es.Transitive)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : MainCrateRequest req rq vars)
+    {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
+    {ix : index.SortedIndex} (hstore : MainCrateStore es bf fe)
+    (hix : build_index.build_index fe = Result.ok (.Ok ix)) :
+    PartRun Index.EI bf rq vars ix req es p ps ∧ ps.length < 2^32 := by
+  obtain ⟨st, stf, items, addrs, ds, us, hpk, hargs, hrel⟩ := hstore.pack
+  exact partRun_of_on hplat hfrom hmem hwf hin (request_facts hplat hreq) Index.EI ix
+    (WithActions.indexEI_large ix)
+    (fun li wk => IndexBuild.storeR_of_build hplat hpk hargs hix hrel htr rq li wk)
 
 /-- **End to end, several full programs.** The programs `parts` are loaded from artifacts
     `cedarc` compiled for one schema `schema` and the policy lists `pss` (`PartFrom`, for each
@@ -236,6 +247,39 @@ theorem end_to_end_many (hplat : System.Platform.numBits = 64) {schema : Schema}
     hfrom.imp fun p ps h =>
       (partRun_of_from hplat h hmem hwf hin htr hreq hstore hix).1
   apply WP.spec_mono (Many.is_authorized_many_run Index.EI PI s parts pss ⟨n, hcount, hn⟩ hpart
+    hruns htot wk stack refs fields res tres pp pf pe permits forbids erroring)
+  intro out h
+  exact ⟨Many.authzPost_of_many htot out h, Many.orderedPost_of_many htot out h⟩
+
+
+/-- `end_to_end_many` for any `Entities` instance that is a store of `es`. -/
+theorem end_to_end_many_on (hplat : System.Platform.numBits = 64) {schema : Schema}
+    {S : Type} (PI : authz.Parts S) (s : S) (parts : List Part) (pss : List Policies)
+    {n : Std.Usize} (hcount : PI.count s = Result.ok n) (hn : n.val = parts.length)
+    (hpart : ∀ (i : Std.Usize) (h : i.val < parts.length),
+      PI.part s i = Result.ok (some parts[i.val]))
+    (hfrom : List.Forall₂ (PartFrom schema) parts pss)
+    (htot : pss.flatten.length < 2^32)
+    {req : Request} {es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
+    (hwf : InstanceOfWellFormedEnvironment req es env) (hin : Cedarc.Compiler.InputsCanonical req es)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hR : Pack.ReqR rq req vars)
+    {bf : alloc.vec.Vec Std.U8} {E : Type} (EI : exec.Entities E) (ix : E)
+    (hlarge : EI.large ix ⦃ _ => True ⦄)
+    (hsto : ∀ li wk, StoreR (Mem.ofVecs bf rq li wk) EI ix es) :
+    ∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+      (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+      (res tres : alloc.vec.Vec Std.U8) (pp pf : alloc.vec.Vec Std.U32)
+      (pe : alloc.vec.Vec (Std.U32 × prog.CedarError)) (permits forbids : alloc.vec.Vec Std.U32)
+      (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)),
+      authz.is_authorized_many EI PI s bf rq vars ix wk stack refs fields res tres pp pf pe
+        permits forbids erroring ⦃ r =>
+          Authz.AuthzPost pss.flatten req es (toAuthzOut r) ∧
+          Authz.OrderedPost pss.flatten req es (toAuthzOut r) ⦄ := by
+  intro wk stack refs fields res tres pp pf pe permits forbids erroring
+  have hruns : List.Forall₂ (PartRun EI bf rq vars ix req es) parts pss :=
+    hfrom.imp fun p ps h =>
+      (partRun_of_on hplat h hmem hwf hin hR EI ix hlarge hsto).1
+  apply WP.spec_mono (Many.is_authorized_many_run EI PI s parts pss ⟨n, hcount, hn⟩ hpart
     hruns htot wk stack refs fields res tres pp pf pe permits forbids erroring)
   intro out h
   exact ⟨Many.authzPost_of_many htot out h, Many.orderedPost_of_many htot out h⟩
@@ -316,10 +360,13 @@ theorem end_to_end_many_union (hplat : System.Platform.numBits = 64) {schema : S
 /-- **End to end, several full programs, checked.** As `end_to_end_many`, with, in place of
     `env ∈ sch.environments` and `InstanceOfWellFormedEnvironment req es env`, the hypotheses of
     `CheckedEndToEnd.end_to_end_checked`: the compiled schema `sbytes` that
-    `compileSchemaArtifact sid sch` writes, decoded by `decode_schema` into `ks`, and
-    `check_request` and `check_entities` returning `true` on the packed request and the indexed
-    store. The artifacts and the compiled schema are of one schema `sch`; `CheckedMultiPolicySet`
-    checks it by comparing the schema ids of the sets with that of the compiled schema. -/
+    `compileSchemaArtifact sid sch` writes, decoded by `decode_schema` into `ks`,
+    `check_request` returning `true` on the packed request (`hcr`), and `check_store` returning
+    `Ok(empty)` on the packed store and the index `ix0` that `build_index` returns, with the
+    buffer `bf'` and the index `ix` (`hix0`, `hchk`). The responses are Cedar's on
+    `addActions cs es`. The artifacts and the compiled schema are of one schema `sch`;
+    `CheckedMultiPolicySet` checks it by comparing the schema ids of the sets with that of the
+    compiled schema. -/
 theorem end_to_end_many_checked (hplat : System.Platform.numBits = 64) {sch : Schema}
     {S : Type} (PI : authz.Parts S) (s : S) (parts : List Part) (pss : List Policies)
     {n : Std.Usize} (hcount : PI.count s = Result.ok n) (hn : n.val = parts.length)
@@ -330,34 +377,39 @@ theorem end_to_end_many_checked (hplat : System.Platform.numBits = 64) {sch : Sc
     {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
     {req : Request} {es : Entities} (hin : Cedarc.Compiler.InputsCanonical req es)
     (hanc : ∀ u d, es.find? u = some d → d.ancestors.WellFormed) (htr : es.Transitive)
     {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : MainCrateRequest req rq vars)
     {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
-    {ix : index.SortedIndex} (hstore : MainCrateStore es bf fe)
-    (hix : build_index.build_index fe = Result.ok (.Ok ix))
+    {ix0 : index.SortedIndex} (hstore : MainCrateStore es bf fe)
+    (hix0 : build_index.build_index fe = Result.ok (.Ok ix0))
+    {ix : index.SortedIndex} {empty : Std.U32} {bf' : alloc.vec.Vec Std.U8}
+    (hchk : actions.check_store ks bf ix0 = Result.ok (.Ok empty, bf', ix))
     (e1 e2 e3 : alloc.vec.Vec Std.U8)
     (hcr : schema.check_request ks e1 rq e2 e3 vars = Result.ok true)
-    (hce : schema.check_entities ks bf ix = Result.ok true) :
+    {nbase : Std.U32} (hnb : Index.N ix ≤ nbase.val) (hlen : nbase.val + ks.acts.val.length < 2^32) :
     ∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (pp pf : alloc.vec.Vec Std.U32)
       (pe : alloc.vec.Vec (Std.U32 × prog.CedarError)) (permits forbids : alloc.vec.Vec Std.U32)
       (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)),
-      authz.is_authorized_many Index.EI PI s bf rq vars ix wk stack refs fields res tres pp pf pe
+      authz.is_authorized_many (WithActions.WAI Index.EI) PI s bf' rq vars ⟨ix, ks, nbase, empty⟩ wk stack refs fields res tres pp pf pe
         permits forbids erroring ⦃ r =>
-          Authz.AuthzPost pss.flatten req es (toAuthzOut r) ∧
-          Authz.OrderedPost pss.flatten req es (toAuthzOut r) ⦄ := by
-  obtain ⟨env, hmem, hwf⟩ := CheckedEndToEnd.checked_env hplat hsc sv hsv hsdec hin hanc htr hreq
-    hstore hix e1 e2 e3 hcr hce
-  exact end_to_end_many hplat PI s parts pss hcount hn hpart hfrom htot hmem hwf hin htr hreq
-    hstore hix
+          Authz.AuthzPost pss.flatten req (Cedarc.Schema.addActions cs es) (toAuthzOut r) ∧
+          Authz.OrderedPost pss.flatten req (Cedarc.Schema.addActions cs es) (toAuthzOut r) ⦄ := by
+  obtain ⟨hR, hin', ⟨env, hmem, hwf⟩, hsto⟩ := CheckedEndToEnd.checked_facts hplat hsc sv hsv
+    hsdec hcs hin hanc htr hreq hstore hix0 hchk e1 e2 e3 hcr hnb hlen
+  exact end_to_end_many_on hplat PI s parts pss hcount hn hpart hfrom htot hmem hwf hin' hR
+    (WithActions.WAI Index.EI) ⟨ix, ks, nbase, empty⟩
+    (WithActions.waI_large _ _ (WithActions.indexEI_large ix)) hsto
 
-/-- `end_to_end_many_checked` from the packed request and the packed store. The Cedar request
-    `req` and the entities `es` are not hypotheses: they exist (`request_exists`,
-    `store_exists`), with a canonical context, canonical attribute and tag records and
-    well-formed ancestor sets, and the conclusion of `end_to_end_many_checked` holds for them.
-    `htr` says that the entities of every store related to `fe` are transitively closed. -/
+/-- **End to end, several full programs, checked, from the packed request and the packed store.**
+    This is `end_to_end_many_checked` from the packed request and the packed store. The Cedar
+    request `req` and the entities `es` are not hypotheses: they exist (`request_exists`,
+    `store_exists`), with a canonical context, canonical attribute and tag records and well-formed
+    ancestor sets, and the conclusion of `end_to_end_many_checked` holds for them. `htr` states that
+    the entities of every store related to `fe` are transitively closed. -/
 theorem end_to_end_many_checked_packed (hplat : System.Platform.numBits = 64) {sch : Schema}
     {S : Type} (PI : authz.Parts S) (s : S) (parts : List Part) (pss : List Policies)
     {n : Std.Usize} (hcount : PI.count s = Result.ok n) (hn : n.val = parts.length)
@@ -368,15 +420,18 @@ theorem end_to_end_many_checked_packed (hplat : System.Platform.numBits = 64) {s
     {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
     {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreqP : MainCrateRequestP rq vars)
     {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
     (hstoreP : MainCrateStoreP bf fe)
     (htr : ∀ es, MainCrateStore es bf fe → es.Transitive)
-    {ix : index.SortedIndex}
-    (hix : build_index.build_index fe = Result.ok (.Ok ix))
+    {ix0 : index.SortedIndex}
+    (hix0 : build_index.build_index fe = Result.ok (.Ok ix0))
+    {ix : index.SortedIndex} {empty : Std.U32} {bf' : alloc.vec.Vec Std.U8}
+    (hchk : actions.check_store ks bf ix0 = Result.ok (.Ok empty, bf', ix))
     (e1 e2 e3 : alloc.vec.Vec Std.U8)
     (hcr : schema.check_request ks e1 rq e2 e3 vars = Result.ok true)
-    (hce : schema.check_entities ks bf ix = Result.ok true) :
+    {nbase : Std.U32} (hnb : Index.N ix ≤ nbase.val) (hlen : nbase.val + ks.acts.val.length < 2^32) :
     ∃ (req : Request) (es : Entities), Canonical (.record req.context) ∧
     Cedarc.Compiler.EsCanonical es ∧ Cedar.Data.Map.WellFormed es ∧
     MainCrateRequest req rq vars ∧ MainCrateStore es bf fe ∧
@@ -385,22 +440,23 @@ theorem end_to_end_many_checked_packed (hplat : System.Platform.numBits = 64) {s
       (res tres : alloc.vec.Vec Std.U8) (pp pf : alloc.vec.Vec Std.U32)
       (pe : alloc.vec.Vec (Std.U32 × prog.CedarError)) (permits forbids : alloc.vec.Vec Std.U32)
       (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)),
-      authz.is_authorized_many Index.EI PI s bf rq vars ix wk stack refs fields res tres pp pf pe
+      authz.is_authorized_many (WithActions.WAI Index.EI) PI s bf' rq vars ⟨ix, ks, nbase, empty⟩ wk stack refs fields res tres pp pf pe
         permits forbids erroring ⦃ r =>
-          Authz.AuthzPost pss.flatten req es (toAuthzOut r) ∧
-          Authz.OrderedPost pss.flatten req es (toAuthzOut r) ⦄) := by
+          Authz.AuthzPost pss.flatten req (Cedarc.Schema.addActions cs es) (toAuthzOut r) ∧
+          Authz.OrderedPost pss.flatten req (Cedarc.Schema.addActions cs es) (toAuthzOut r) ⦄) := by
   obtain ⟨req, hctx, hreq⟩ := request_exists hreqP
-  obtain ⟨es, hesC, hwf, hanc, hstore⟩ := store_exists hix hstoreP
+  obtain ⟨es, hesC, hwf, hanc, hstore⟩ := store_exists hix0 hstoreP
   exact ⟨req, es, hctx, hesC, hwf, hreq, hstore,
-    end_to_end_many_checked hplat PI s parts pss hcount hn hpart hfrom htot hsc sv hsv hsdec
-      ⟨hctx, hesC, hwf⟩ hanc (htr es hstore) hreq hstore hix e1 e2 e3 hcr hce⟩
+    end_to_end_many_checked hplat PI s parts pss hcount hn hpart hfrom htot hsc sv hsv hsdec hcs
+      ⟨hctx, hesC, hwf⟩ hanc (htr es hstore) hreq hstore hix0 hchk e1 e2 e3 hcr hnb hlen⟩
 
-/-- `end_to_end_many_checked` from the protobuf bytes `br` of the request and the packed store. The
-    Cedar request `req` is the one `Cedarx.Proto.request` decodes from `br`
+/-- **End to end, several full programs, checked, from the protobuf request and the packed store.**
+    This is `end_to_end_many_checked` from the protobuf bytes `br` of the request and the packed
+    store. The Cedar request `req` is the one `Cedarx.Proto.request` decodes from `br`
     (`ProtoRequest.load_request_exists`), and the entities `es` are not a hypothesis: they exist
-    (`store_exists`), with a canonical context, canonical attribute and tag records and
-    well-formed ancestor sets, and the conclusion of `end_to_end_many_checked` holds for them.
-    `htr` says that the entities of every store related to `fe` are transitively closed. -/
+    (`store_exists`), with a canonical context, canonical attribute and tag records and well-formed
+    ancestor sets, and the conclusion of `end_to_end_many_checked` holds for them. `htr` states that
+    the entities of every store related to `fe` are transitively closed. -/
 theorem end_to_end_many_checked_preq (hplat : System.Platform.numBits = 64) {sch : Schema}
     {S : Type} (PI : authz.Parts S) (s : S) (parts : List Part) (pss : List Policies)
     {n : Std.Usize} (hcount : PI.count s = Result.ok n) (hn : n.val = parts.length)
@@ -411,16 +467,19 @@ theorem end_to_end_many_checked_preq (hplat : System.Platform.numBits = 64) {sch
     {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
     {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (br : Slice Std.U8)
     (hrq : proto.load_request br = Result.ok (.Ok (rq, vars)))
     {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
     (hstoreP : MainCrateStoreP bf fe)
     (htr : ∀ es, MainCrateStore es bf fe → es.Transitive)
-    {ix : index.SortedIndex}
-    (hix : build_index.build_index fe = Result.ok (.Ok ix))
+    {ix0 : index.SortedIndex}
+    (hix0 : build_index.build_index fe = Result.ok (.Ok ix0))
+    {ix : index.SortedIndex} {empty : Std.U32} {bf' : alloc.vec.Vec Std.U8}
+    (hchk : actions.check_store ks bf ix0 = Result.ok (.Ok empty, bf', ix))
     (e1 e2 e3 : alloc.vec.Vec Std.U8)
     (hcr : schema.check_request ks e1 rq e2 e3 vars = Result.ok true)
-    (hce : schema.check_entities ks bf ix = Result.ok true) :
+    {nbase : Std.U32} (hnb : Index.N ix ≤ nbase.val) (hlen : nbase.val + ks.acts.val.length < 2^32) :
     ∃ (req : Request) (es : Entities),
     Cedarx.Proto.request (KernelProofs.sBytes br) = .ok req ∧ Canonical (.record req.context) ∧
     Cedarc.Compiler.EsCanonical es ∧ Cedar.Data.Map.WellFormed es ∧
@@ -430,14 +489,14 @@ theorem end_to_end_many_checked_preq (hplat : System.Platform.numBits = 64) {sch
       (res tres : alloc.vec.Vec Std.U8) (pp pf : alloc.vec.Vec Std.U32)
       (pe : alloc.vec.Vec (Std.U32 × prog.CedarError)) (permits forbids : alloc.vec.Vec Std.U32)
       (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)),
-      authz.is_authorized_many Index.EI PI s bf rq vars ix wk stack refs fields res tres pp pf pe
+      authz.is_authorized_many (WithActions.WAI Index.EI) PI s bf' rq vars ⟨ix, ks, nbase, empty⟩ wk stack refs fields res tres pp pf pe
         permits forbids erroring ⦃ r =>
-          Authz.AuthzPost pss.flatten req es (toAuthzOut r) ∧
-          Authz.OrderedPost pss.flatten req es (toAuthzOut r) ⦄) := by
+          Authz.AuthzPost pss.flatten req (Cedarc.Schema.addActions cs es) (toAuthzOut r) ∧
+          Authz.OrderedPost pss.flatten req (Cedarc.Schema.addActions cs es) (toAuthzOut r) ⦄) := by
   obtain ⟨req, hrqd, hctx, hreq⟩ := ProtoRequest.load_request_exists br hrq
-  obtain ⟨es, hesC, hwf, hanc, hstore⟩ := store_exists hix hstoreP
+  obtain ⟨es, hesC, hwf, hanc, hstore⟩ := store_exists hix0 hstoreP
   exact ⟨req, es, hrqd, hctx, hesC, hwf, hreq, hstore,
-    end_to_end_many_checked hplat PI s parts pss hcount hn hpart hfrom htot hsc sv hsv hsdec
-      ⟨hctx, hesC, hwf⟩ hanc (htr es hstore) hreq hstore hix e1 e2 e3 hcr hce⟩
+    end_to_end_many_checked hplat PI s parts pss hcount hn hpart hfrom htot hsc sv hsv hsdec hcs
+      ⟨hctx, hesC, hwf⟩ hanc (htr es hstore) hreq hstore hix0 hchk e1 e2 e3 hcr hnb hlen⟩
 
 end KernelProofs.ManyEndToEnd

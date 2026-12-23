@@ -280,1341 +280,1341 @@
   "from_bytes": {
    "default": {
     "scope_eq": [
-     28.4,
-     35.5
+     28.0,
+     35.7
     ],
     "hierarchy_in": [
-     41.7,
-     48.5
+     41.6,
+     49.1
     ],
     "abac_when": [
      61.4,
-     70.8
+     70.3
     ],
     "acl_scan": [
-     41.2,
-     51.8
+     40.4,
+     51.5
     ],
     "large_context": [
-     58001.3,
-     60161.1
+     55814.4,
+     57690.8
     ],
     "large_hierarchy": [
-     15065.9,
-     15128.2
+     14983.8,
+     15267.6
     ],
     "bank_transfers": [
-     226.0,
-     372.0
+     219.2,
+     362.2
     ],
     "clinical_records": [
-     217.5,
-     341.3
+     216.3,
+     336.3
     ],
     "doc_sharing": [
-     586.0,
-     1312.0
+     577.6,
+     1299.9
     ],
     "guard_flag_false": [
-     468.6,
-     522.4
+     472.9,
+     538.4
     ],
     "guard_flag_true": [
-     275.8,
-     1043.8
+     268.6,
+     1022.8
     ],
     "guard_has_role": [
-     951.8,
-     1042.3
+     957.8,
+     1048.4
     ],
     "guard_ip_range": [
-     486.9,
-     639.1
+     492.0,
+     635.5
     ],
     "guard_middle": [
-     501.3,
-     544.1
+     504.6,
+     546.9
     ],
     "guard_or_reads": [
-     1447.5,
-     1903.6
+     1441.4,
+     1892.6
     ],
     "guard_scope_in": [
-     654.5,
-     755.3
+     633.3,
+     729.4
     ],
     "guard_three": [
-     811.0,
-     873.0
+     790.7,
+     842.8
     ],
     "hotel_chains": [
-     159.1,
-     227.9
+     157.2,
+     228.3
     ],
     "hotel_chains/templated": [
-     361.1,
-     1796.3
+     359.0,
+     1788.4
     ],
     "iot_fleet": [
-     160.2,
-     240.8
+     152.9,
+     233.2
     ],
     "k8s_authz": [
-     372.3,
-     522.7
+     364.3,
+     515.9
     ],
     "ops": [
-     106.0,
-     1689.6
+     105.1,
+     1696.0
     ],
     "saas_tenants": [
-     142.4,
-     476.6
+     140.2,
+     468.9
     ],
     "sales_orgs": [
-     109.9,
-     150.4
+     108.8,
+     147.1
     ],
     "sales_orgs/templated": [
-     251.4,
-     1512.3
+     251.3,
+     1487.2
     ],
     "streaming_service": [
-     124.7,
-     177.8
+     124.3,
+     180.8
     ],
     "tags_n_roles": [
-     218.4,
-     259.3
+     218.2,
+     257.5
     ],
     "tax_preparer": [
-     363.4,
-     473.5
+     364.5,
+     482.0
     ],
     "verified_access": [
-     508.5,
-     901.6
+     498.8,
+     896.3
     ],
     "cbm/tinytodo": [
-     46.8,
-     65.9
+     46.3,
+     64.7
     ],
     "cbm/oopsla/tinytodo": [
-     139.9,
-     165.3
+     140.8,
+     166.4
     ],
     "cbm/oopsla/gdrive": [
-     199.1,
-     247.7
+     197.3,
+     245.4
     ],
     "cbm/oopsla/github": [
-     360.5,
-     459.1
+     356.6,
+     455.5
     ],
     "cbm/generated/access_control": [
-     65.9,
-     218.6
+     64.5,
+     213.0
     ],
     "cbm/generated/api_gateway": [
-     135.1,
-     271.2
+     135.4,
+     282.6
     ],
     "cbm/generated/cdn_edge": [
-     96.1,
-     137.9
+     96.2,
+     133.3
     ],
     "cbm/generated/cicd": [
-     98.6,
-     155.3
-    ],
-    "cbm/generated/cloud_infra": [
-     90.7,
-     110.0
-    ],
-    "cbm/generated/data_platform": [
-     110.0,
-     193.3
-    ],
-    "cbm/generated/database_acl": [
-     132.4,
-     239.5
-    ],
-    "cbm/generated/decimal_simple": [
-     92.9,
-     107.1
-    ],
-    "cbm/generated/deeply_nested": [
-     253.9,
-     311.3
-    ],
-    "cbm/generated/duration_datetime": [
-     91.8,
-     159.2
-    ],
-    "cbm/generated/financial": [
-     103.3,
+     98.8,
      152.3
     ],
+    "cbm/generated/cloud_infra": [
+     90.3,
+     107.9
+    ],
+    "cbm/generated/data_platform": [
+     110.6,
+     190.8
+    ],
+    "cbm/generated/database_acl": [
+     128.6,
+     234.3
+    ],
+    "cbm/generated/decimal_simple": [
+     91.8,
+     105.3
+    ],
+    "cbm/generated/deeply_nested": [
+     250.5,
+     306.9
+    ],
+    "cbm/generated/duration_datetime": [
+     91.2,
+     155.8
+    ],
+    "cbm/generated/financial": [
+     103.5,
+     150.4
+    ],
     "cbm/generated/gaming": [
-     120.7,
-     145.9
+     121.8,
+     144.9
     ],
     "cbm/generated/healthcare": [
-     78.6,
-     222.1
+     77.5,
+     212.1
     ],
     "cbm/generated/iot_platform": [
      67.9,
-     131.6
+     129.3
     ],
     "cbm/generated/ip_complex": [
-     96.4,
-     164.9
+     96.6,
+     162.6
     ],
     "cbm/generated/ip_simple": [
-     83.7,
-     147.8
+     84.3,
+     148.4
     ],
     "cbm/generated/k8s_policies": [
-     126.8,
-     182.5
+     126.2,
+     178.6
     ],
     "cbm/generated/many_policies": [
-     210.2,
-     1957.1
+     216.5,
+     2005.8
     ],
     "cbm/generated/nested_attrs": [
-     189.4,
-     262.8
+     187.4,
+     259.6
     ],
     "cbm/generated/rbac_deep": [
      83.3,
-     176.0
+     170.7
     ],
     "cbm/generated/trading": [
-     166.4,
-     226.2
+     166.7,
+     224.6
     ],
     "cbm/generated/warehouse": [
-     126.1,
-     222.6
+     123.9,
+     216.7
     ]
    },
    "turbo": {
     "scope_eq": [
-     28.4,
-     35.6
+     28.0,
+     35.4
     ],
     "hierarchy_in": [
-     38.2,
-     45.4
+     38.3,
+     44.9
     ],
     "abac_when": [
-     61.2,
-     70.9
+     61.7,
+     70.5
     ],
     "acl_scan": [
-     41.2,
-     51.7
+     40.8,
+     51.4
     ],
     "large_context": [
-     56621.7,
-     58970.2
+     57637.8,
+     60695.5
     ],
     "large_hierarchy": [
-     14482.3,
-     14794.8
+     14314.8,
+     14598.8
     ],
     "bank_transfers": [
-     218.4,
-     359.4
+     216.4,
+     354.0
     ],
     "clinical_records": [
-     202.4,
-     324.3
+     200.1,
+     320.8
     ],
     "doc_sharing": [
-     553.6,
-     1252.8
+     554.0,
+     1244.7
     ],
     "guard_flag_false": [
-     475.7,
-     539.3
+     472.0,
+     535.0
     ],
     "guard_flag_true": [
-     268.2,
-     1028.4
+     264.7,
+     1047.8
     ],
     "guard_has_role": [
-     920.0,
-     1010.5
+     917.3,
+     1008.1
     ],
     "guard_ip_range": [
-     491.6,
-     640.7
+     488.5,
+     640.5
     ],
     "guard_middle": [
-     498.9,
-     546.5
+     497.7,
+     551.8
     ],
     "guard_or_reads": [
-     1381.9,
-     1821.9
+     1390.5,
+     1835.7
     ],
     "guard_scope_in": [
-     619.3,
-     714.8
+     626.1,
+     727.3
     ],
     "guard_three": [
-     792.0,
-     844.9
+     789.0,
+     839.1
     ],
     "hotel_chains": [
-     156.2,
-     224.4
+     150.1,
+     221.8
     ],
     "hotel_chains/templated": [
-     355.6,
-     1772.0
+     352.5,
+     1719.7
     ],
     "iot_fleet": [
-     151.6,
-     234.8
+     153.0,
+     232.0
     ],
     "k8s_authz": [
-     344.3,
-     499.0
+     341.3,
+     497.8
     ],
     "ops": [
-     102.6,
-     1692.5
+     103.4,
+     1679.2
     ],
     "saas_tenants": [
-     131.4,
-     449.2
+     130.4,
+     445.4
     ],
     "sales_orgs": [
-     105.6,
-     144.4
+     105.9,
+     145.7
     ],
     "sales_orgs/templated": [
-     249.4,
-     1519.1
+     250.6,
+     1489.5
     ],
     "streaming_service": [
-     123.1,
-     178.8
+     122.2,
+     176.9
     ],
     "tags_n_roles": [
-     212.5,
-     253.3
+     213.1,
+     252.2
     ],
     "tax_preparer": [
-     347.6,
-     466.7
+     352.0,
+     471.4
     ],
     "verified_access": [
-     501.4,
-     895.9
+     500.9,
+     906.9
     ],
     "cbm/tinytodo": [
-     46.3,
-     65.0
+     46.6,
+     67.9
     ],
     "cbm/oopsla/tinytodo": [
-     134.8,
-     157.8
+     134.5,
+     158.6
     ],
     "cbm/oopsla/gdrive": [
-     193.7,
-     240.7
+     191.3,
+     240.2
     ],
     "cbm/oopsla/github": [
-     339.1,
-     434.1
+     343.2,
+     437.8
     ],
     "cbm/generated/access_control": [
-     63.1,
-     209.7
+     64.0,
+     209.5
     ],
     "cbm/generated/api_gateway": [
      135.8,
-     282.8
+     286.2
     ],
     "cbm/generated/cdn_edge": [
-     95.0,
-     137.2
+     94.9,
+     130.5
     ],
     "cbm/generated/cicd": [
-     95.6,
-     151.1
+     94.5,
+     147.9
     ],
     "cbm/generated/cloud_infra": [
-     90.6,
-     111.8
+     89.5,
+     104.9
     ],
     "cbm/generated/data_platform": [
-     106.1,
-     189.2
+     105.8,
+     184.7
     ],
     "cbm/generated/database_acl": [
-     127.7,
-     233.6
+     124.3,
+     225.1
     ],
     "cbm/generated/decimal_simple": [
-     89.4,
-     102.3
+     89.5,
+     105.8
     ],
     "cbm/generated/deeply_nested": [
-     239.9,
-     295.8
+     242.2,
+     297.9
     ],
     "cbm/generated/duration_datetime": [
-     89.0,
-     155.4
+     90.4,
+     159.2
     ],
     "cbm/generated/financial": [
-     99.8,
-     145.5
+     99.7,
+     143.6
     ],
     "cbm/generated/gaming": [
-     114.2,
-     139.5
+     114.3,
+     138.1
     ],
     "cbm/generated/healthcare": [
-     74.9,
-     209.5
+     74.6,
+     206.8
     ],
     "cbm/generated/iot_platform": [
-     67.2,
-     126.0
+     67.0,
+     124.2
     ],
     "cbm/generated/ip_complex": [
-     95.7,
-     163.3
+     96.1,
+     162.8
     ],
     "cbm/generated/ip_simple": [
-     84.4,
-     148.8
+     83.7,
+     147.3
     ],
     "cbm/generated/k8s_policies": [
-     126.4,
-     176.3
+     125.3,
+     175.7
     ],
     "cbm/generated/many_policies": [
-     207.1,
-     1951.5
+     213.7,
+     1928.0
     ],
     "cbm/generated/nested_attrs": [
-     178.9,
-     255.6
+     181.8,
+     254.5
     ],
     "cbm/generated/rbac_deep": [
-     77.5,
-     163.0
+     78.3,
+     164.8
     ],
     "cbm/generated/trading": [
-     160.0,
-     218.9
+     160.4,
+     219.3
     ],
     "cbm/generated/warehouse": [
-     120.3,
-     208.4
+     118.3,
+     209.7
     ]
    },
    "turbo-memo": {
     "scope_eq": [
-     29.0,
-     35.5
+     28.4,
+     35.6
     ],
     "hierarchy_in": [
      38.9,
      45.7
     ],
     "abac_when": [
-     61.2,
-     69.7
+     60.8,
+     70.7
     ],
     "acl_scan": [
-     41.8,
-     52.1
+     41.4,
+     52.0
     ],
     "large_context": [
-     56616.1,
-     58045.3
+     55822.8,
+     57625.4
     ],
     "large_hierarchy": [
-     14464.9,
-     14723.6
+     14361.1,
+     14553.2
     ],
     "bank_transfers": [
-     221.5,
-     363.4
+     223.0,
+     371.9
     ],
     "clinical_records": [
-     205.8,
-     322.3
+     205.6,
+     331.2
     ],
     "doc_sharing": [
-     537.4,
-     1201.6
+     516.0,
+     1122.5
     ],
     "guard_flag_false": [
-     454.2,
-     513.5
+     457.5,
+     511.2
     ],
     "guard_flag_true": [
-     244.7,
-     927.5
+     245.8,
+     905.5
     ],
     "guard_has_role": [
-     799.2,
-     879.4
+     810.2,
+     886.6
     ],
     "guard_ip_range": [
-     478.4,
-     625.6
+     478.5,
+     625.2
     ],
     "guard_middle": [
-     479.8,
-     523.9
+     481.3,
+     529.8
     ],
     "guard_or_reads": [
-     1274.2,
-     1658.0
+     1266.5,
+     1650.2
     ],
     "guard_scope_in": [
-     550.0,
-     643.1
+     525.6,
+     605.2
     ],
     "guard_three": [
-     767.4,
-     829.3
+     768.2,
+     820.7
     ],
     "hotel_chains": [
-     141.2,
-     193.7
+     140.4,
+     187.7
     ],
     "hotel_chains/templated": [
-     355.3,
-     1727.7
+     353.5,
+     1710.4
     ],
     "iot_fleet": [
-     154.7,
-     238.5
+     155.9,
+     234.7
     ],
     "k8s_authz": [
-     319.8,
-     470.9
+     313.1,
+     454.8
     ],
     "ops": [
-     105.4,
-     1503.8
+     103.4,
+     1431.8
     ],
     "saas_tenants": [
-     133.6,
-     421.9
+     136.8,
+     417.9
     ],
     "sales_orgs": [
-     107.0,
-     137.6
+     105.8,
+     133.7
     ],
     "sales_orgs/templated": [
-     251.3,
-     1498.8
+     250.9,
+     1497.1
     ],
     "streaming_service": [
-     123.0,
-     169.0
+     124.2,
+     161.5
     ],
     "tags_n_roles": [
-     210.4,
-     246.7
+     208.2,
+     245.1
     ],
     "tax_preparer": [
-     346.3,
-     463.1
+     347.0,
+     467.2
     ],
     "verified_access": [
-     472.8,
-     829.3
+     461.7,
+     822.6
     ],
     "cbm/tinytodo": [
-     47.2,
-     68.6
+     46.6,
+     65.8
     ],
     "cbm/oopsla/tinytodo": [
-     135.2,
-     158.8
+     136.6,
+     160.8
     ],
     "cbm/oopsla/gdrive": [
      192.5,
-     244.0
+     241.5
     ],
     "cbm/oopsla/github": [
-     345.6,
-     442.5
+     343.5,
+     439.6
     ],
     "cbm/generated/access_control": [
-     66.9,
-     194.1
+     67.0,
+     184.9
     ],
     "cbm/generated/api_gateway": [
-     136.3,
-     246.7
+     135.1,
+     247.1
     ],
     "cbm/generated/cdn_edge": [
-     95.1,
-     133.4
+     95.8,
+     135.4
     ],
     "cbm/generated/cicd": [
      95.4,
-     149.0
+     150.6
     ],
     "cbm/generated/cloud_infra": [
-     90.6,
-     110.1
+     90.4,
+     105.9
     ],
     "cbm/generated/data_platform": [
-     106.1,
-     188.9
+     106.5,
+     187.2
     ],
     "cbm/generated/database_acl": [
-     127.4,
-     231.0
+     126.5,
+     228.4
     ],
     "cbm/generated/decimal_simple": [
-     90.4,
-     104.9
+     89.7,
+     102.8
     ],
     "cbm/generated/deeply_nested": [
-     241.2,
+     239.7,
      295.1
     ],
     "cbm/generated/duration_datetime": [
-     90.8,
-     151.6
+     90.2,
+     149.0
     ],
     "cbm/generated/financial": [
-     99.6,
-     147.6
+     99.8,
+     146.5
     ],
     "cbm/generated/gaming": [
-     115.5,
-     139.1
+     114.3,
+     140.7
     ],
     "cbm/generated/healthcare": [
-     75.5,
-     216.0
+     76.0,
+     212.2
     ],
     "cbm/generated/iot_platform": [
-     67.2,
-     128.3
+     67.0,
+     126.8
     ],
     "cbm/generated/ip_complex": [
-     95.9,
-     162.5
+     96.3,
+     162.9
     ],
     "cbm/generated/ip_simple": [
-     84.8,
-     147.8
+     84.9,
+     149.2
     ],
     "cbm/generated/k8s_policies": [
-     126.1,
-     179.1
+     126.0,
+     176.6
     ],
     "cbm/generated/many_policies": [
      167.4,
-     1589.5
+     1521.2
     ],
     "cbm/generated/nested_attrs": [
-     176.5,
-     253.0
+     178.3,
+     254.4
     ],
     "cbm/generated/rbac_deep": [
-     77.8,
-     161.8
+     78.9,
+     155.2
     ],
     "cbm/generated/trading": [
-     160.9,
-     216.8
+     160.2,
+     217.3
     ],
     "cbm/generated/warehouse": [
-     119.9,
-     213.9
+     118.7,
+     210.8
     ]
    }
   },
   "from_bytes_with": {
    "default": {
     "scope_eq": [
-     24.6,
-     32.9
+     24.7,
+     32.8
     ],
     "hierarchy_in": [
-     40.5,
-     49.5
+     40.4,
+     49.3
     ],
     "abac_when": [
-     53.5,
+     53.6,
      63.7
     ],
     "acl_scan": [
-     36.8,
-     49.3
+     36.6,
+     48.6
     ],
     "large_context": [
-     49404.2,
-     50006.3
+     49173.7,
+     49641.7
     ],
     "large_hierarchy": [
-     14169.5,
-     14263.6
+     14141.8,
+     14487.6
     ],
     "bank_transfers": [
-     213.0,
-     350.7
+     208.0,
+     344.2
     ],
     "clinical_records": [
-     203.6,
-     322.4
+     203.7,
+     316.8
     ],
     "doc_sharing": [
-     555.4,
-     1218.2
+     548.8,
+     1209.0
     ],
     "guard_flag_false": [
-     411.5,
-     463.7
+     414.5,
+     463.1
     ],
     "guard_flag_true": [
-     235.5,
-     912.6
+     232.5,
+     901.8
     ],
     "guard_has_role": [
-     898.6,
-     986.6
+     902.7,
+     988.1
     ],
     "guard_ip_range": [
-     463.5,
-     599.7
+     458.8,
+     600.2
     ],
     "guard_middle": [
-     431.0,
-     471.1
+     427.1,
+     472.3
     ],
     "guard_or_reads": [
-     1392.8,
-     1828.6
+     1383.6,
+     1814.2
     ],
     "guard_scope_in": [
-     629.0,
-     726.1
+     614.1,
+     712.4
     ],
     "guard_three": [
-     679.9,
-     726.9
+     677.3,
+     724.2
     ],
     "hotel_chains": [
-     149.5,
-     215.9
+     148.5,
+     220.0
     ],
     "hotel_chains/templated": [
-     361.6,
-     941.6
+     361.2,
+     934.8
     ],
     "iot_fleet": [
-     153.0,
-     225.8
+     143.0,
+     217.1
     ],
     "k8s_authz": [
-     351.4,
-     510.5
+     344.2,
+     491.2
     ],
     "ops": [
-     99.2,
-     1583.4
+     98.1,
+     1584.6
     ],
     "saas_tenants": [
-     135.0,
-     446.0
+     132.4,
+     439.3
     ],
     "sales_orgs": [
-     100.9,
-     137.2
+     100.6,
+     139.9
     ],
     "sales_orgs/templated": [
      249.1,
-     438.2
+     439.1
     ],
     "streaming_service": [
-     116.6,
-     167.7
+     117.8,
+     171.4
     ],
     "tags_n_roles": [
-     213.4,
-     252.9
+     216.3,
+     253.3
     ],
     "tax_preparer": [
-     343.4,
-     305.7
+     345.7,
+     307.0
     ],
     "verified_access": [
-     465.0,
-     826.8
+     463.6,
+     818.0
     ],
     "cbm/tinytodo": [
-     43.7,
+     43.2,
      60.3
     ],
     "cbm/oopsla/tinytodo": [
-     137.5,
-     160.8
+     136.9,
+     163.3
     ],
     "cbm/oopsla/gdrive": [
-     193.3,
-     241.0
+     192.3,
+     240.5
     ],
     "cbm/oopsla/github": [
-     349.9,
-     439.1
+     341.7,
+     434.7
     ],
     "cbm/generated/access_control": [
      61.3,
-     196.2
+     191.3
     ],
     "cbm/generated/api_gateway": [
-     118.7,
-     242.0
+     118.5,
+     246.6
     ],
     "cbm/generated/cdn_edge": [
-     89.2,
-     127.9
+     90.1,
+     125.3
     ],
     "cbm/generated/cicd": [
-     91.4,
-     144.0
+     91.9,
+     141.7
     ],
     "cbm/generated/cloud_infra": [
-     84.6,
-     104.3
+     85.0,
+     102.7
     ],
     "cbm/generated/data_platform": [
-     101.7,
-     177.3
+     101.5,
+     177.0
     ],
     "cbm/generated/database_acl": [
-     119.0,
-     212.4
+     118.2,
+     213.1
     ],
     "cbm/generated/decimal_simple": [
-     86.4,
-     100.2
+     86.2,
+     99.9
     ],
     "cbm/generated/deeply_nested": [
-     230.1,
-     288.9
+     228.5,
+     287.4
     ],
     "cbm/generated/duration_datetime": [
-     85.2,
-     149.7
+     85.5,
+     147.1
     ],
     "cbm/generated/financial": [
-     95.4,
-     139.8
+     96.0,
+     139.2
     ],
     "cbm/generated/gaming": [
-     110.6,
-     135.0
+     111.1,
+     134.2
     ],
     "cbm/generated/healthcare": [
-     72.7,
-     201.9
+     72.5,
+     197.1
     ],
     "cbm/generated/iot_platform": [
-     64.2,
-     121.7
+     64.5,
+     121.4
     ],
     "cbm/generated/ip_complex": [
-     92.4,
-     154.5
+     93.1,
+     153.8
     ],
     "cbm/generated/ip_simple": [
-     78.1,
-     140.0
+     77.9,
+     139.7
     ],
     "cbm/generated/k8s_policies": [
-     117.7,
-     168.5
+     116.2,
+     165.9
     ],
     "cbm/generated/many_policies": [
-     195.8,
-     1822.8
+     190.0,
+     1787.3
     ],
     "cbm/generated/nested_attrs": [
-     167.0,
-     242.0
+     167.9,
+     243.7
     ],
     "cbm/generated/rbac_deep": [
-     79.3,
-     159.8
+     78.0,
+     156.2
     ],
     "cbm/generated/trading": [
-     154.2,
-     207.8
+     154.7,
+     207.0
     ],
     "cbm/generated/warehouse": [
-     114.4,
-     201.0
+     114.1,
+     199.3
     ]
    },
    "turbo": {
     "scope_eq": [
-     24.9,
-     33.0
+     24.5,
+     32.8
     ],
     "hierarchy_in": [
-     36.5,
-     45.0
+     36.9,
+     45.5
     ],
     "abac_when": [
-     52.2,
-     62.5
-    ],
-    "acl_scan": [
-     37.1,
-     49.4
-    ],
-    "large_context": [
-     49902.6,
-     50956.8
-    ],
-    "large_hierarchy": [
-     13600.3,
-     13863.4
-    ],
-    "bank_transfers": [
-     210.9,
-     343.9
-    ],
-    "clinical_records": [
-     189.1,
-     299.9
-    ],
-    "doc_sharing": [
-     513.5,
-     1177.1
-    ],
-    "guard_flag_false": [
-     411.4,
-     465.2
-    ],
-    "guard_flag_true": [
-     230.4,
-     892.6
-    ],
-    "guard_has_role": [
-     866.1,
-     948.2
-    ],
-    "guard_ip_range": [
-     459.5,
-     601.5
-    ],
-    "guard_middle": [
-     425.9,
-     473.1
-    ],
-    "guard_or_reads": [
-     1329.8,
-     1743.0
-    ],
-    "guard_scope_in": [
-     592.3,
-     697.6
-    ],
-    "guard_three": [
-     676.0,
-     727.5
-    ],
-    "hotel_chains": [
-     144.8,
-     211.9
-    ],
-    "hotel_chains/templated": [
-     356.3,
-     879.7
-    ],
-    "iot_fleet": [
-     143.0,
-     216.7
-    ],
-    "k8s_authz": [
-     322.1,
-     468.9
-    ],
-    "ops": [
-     96.3,
-     1579.5
-    ],
-    "saas_tenants": [
-     124.6,
-     423.6
-    ],
-    "sales_orgs": [
-     98.3,
-     136.8
-    ],
-    "sales_orgs/templated": [
-     248.1,
-     439.4
-    ],
-    "streaming_service": [
-     115.3,
-     170.4
-    ],
-    "tags_n_roles": [
-     210.7,
-     250.8
-    ],
-    "tax_preparer": [
-     331.1,
-     296.3
-    ],
-    "verified_access": [
-     460.3,
-     813.4
-    ],
-    "cbm/tinytodo": [
-     43.0,
-     59.8
-    ],
-    "cbm/oopsla/tinytodo": [
-     129.2,
-     155.7
-    ],
-    "cbm/oopsla/gdrive": [
-     188.8,
-     237.5
-    ],
-    "cbm/oopsla/github": [
-     328.7,
-     423.2
-    ],
-    "cbm/generated/access_control": [
-     59.3,
-     187.7
-    ],
-    "cbm/generated/api_gateway": [
-     118.9,
-     243.2
-    ],
-    "cbm/generated/cdn_edge": [
-     89.5,
-     129.7
-    ],
-    "cbm/generated/cicd": [
-     88.7,
-     140.8
-    ],
-    "cbm/generated/cloud_infra": [
-     85.8,
-     100.1
-    ],
-    "cbm/generated/data_platform": [
-     99.4,
-     177.4
-    ],
-    "cbm/generated/database_acl": [
-     114.6,
-     207.6
-    ],
-    "cbm/generated/decimal_simple": [
-     83.7,
-     97.7
-    ],
-    "cbm/generated/deeply_nested": [
-     223.8,
-     280.8
-    ],
-    "cbm/generated/duration_datetime": [
-     84.0,
-     147.9
-    ],
-    "cbm/generated/financial": [
-     93.6,
-     136.0
-    ],
-    "cbm/generated/gaming": [
-     104.8,
-     127.6
-    ],
-    "cbm/generated/healthcare": [
-     69.6,
-     196.1
-    ],
-    "cbm/generated/iot_platform": [
-     64.4,
-     122.4
-    ],
-    "cbm/generated/ip_complex": [
-     92.8,
-     155.0
-    ],
-    "cbm/generated/ip_simple": [
-     78.0,
-     140.1
-    ],
-    "cbm/generated/k8s_policies": [
-     116.4,
-     166.0
-    ],
-    "cbm/generated/many_policies": [
-     180.9,
-     1703.3
-    ],
-    "cbm/generated/nested_attrs": [
-     162.3,
-     233.2
-    ],
-    "cbm/generated/rbac_deep": [
-     73.7,
-     151.3
-    ],
-    "cbm/generated/trading": [
-     149.2,
-     206.8
-    ],
-    "cbm/generated/warehouse": [
-     109.0,
-     189.2
-    ]
-   },
-   "turbo-memo": {
-    "scope_eq": [
-     25.3,
-     33.0
-    ],
-    "hierarchy_in": [
-     37.8,
-     45.7
-    ],
-    "abac_when": [
-     53.0,
+     52.0,
      63.0
     ],
     "acl_scan": [
-     37.7,
-     49.5
+     36.7,
+     48.8
     ],
     "large_context": [
-     49480.2,
-     50439.2
+     49850.4,
+     50169.3
     ],
     "large_hierarchy": [
-     13395.5,
-     13663.5
+     13525.1,
+     13884.6
     ],
     "bank_transfers": [
-     206.7,
-     344.9
+     205.2,
+     336.1
     ],
     "clinical_records": [
-     188.2,
-     303.6
+     187.0,
+     297.5
     ],
     "doc_sharing": [
-     496.8,
-     1111.1
+     515.9,
+     1183.6
     ],
     "guard_flag_false": [
-     401.3,
-     452.6
+     407.3,
+     464.3
     ],
     "guard_flag_true": [
-     219.4,
-     826.9
+     232.1,
+     906.2
     ],
     "guard_has_role": [
-     745.0,
-     821.2
+     876.6,
+     961.0
     ],
     "guard_ip_range": [
-     447.8,
-     589.3
+     459.5,
+     604.2
     ],
     "guard_middle": [
-     417.6,
-     459.3
+     425.4,
+     469.5
     ],
     "guard_or_reads": [
-     1225.1,
-     1598.8
+     1338.9,
+     1767.1
     ],
     "guard_scope_in": [
-     515.3,
-     606.4
+     601.2,
+     703.1
     ],
     "guard_three": [
-     651.3,
-     701.7
+     679.7,
+     724.9
     ],
     "hotel_chains": [
-     134.9,
-     185.0
-    ],
-    "hotel_chains/templated": [
-     352.5,
-     897.2
-    ],
-    "iot_fleet": [
-     143.5,
-     220.4
-    ],
-    "k8s_authz": [
-     299.5,
-     440.9
-    ],
-    "ops": [
-     96.7,
-     1429.3
-    ],
-    "saas_tenants": [
-     126.5,
-     405.7
-    ],
-    "sales_orgs": [
-     98.1,
-     129.8
-    ],
-    "sales_orgs/templated": [
-     248.7,
-     442.1
-    ],
-    "streaming_service": [
-     114.5,
-     162.8
-    ],
-    "tags_n_roles": [
-     204.1,
-     241.6
-    ],
-    "tax_preparer": [
-     331.1,
-     295.5
-    ],
-    "verified_access": [
-     433.2,
-     757.5
-    ],
-    "cbm/tinytodo": [
-     44.0,
-     62.7
-    ],
-    "cbm/oopsla/tinytodo": [
-     131.7,
-     156.9
-    ],
-    "cbm/oopsla/gdrive": [
-     187.0,
-     238.1
-    ],
-    "cbm/oopsla/github": [
-     332.3,
-     421.4
-    ],
-    "cbm/generated/access_control": [
-     63.7,
-     180.1
-    ],
-    "cbm/generated/api_gateway": [
-     119.0,
-     226.8
-    ],
-    "cbm/generated/cdn_edge": [
-     89.6,
-     126.5
-    ],
-    "cbm/generated/cicd": [
-     89.0,
-     138.1
-    ],
-    "cbm/generated/cloud_infra": [
-     85.2,
-     104.2
-    ],
-    "cbm/generated/data_platform": [
-     98.3,
-     171.3
-    ],
-    "cbm/generated/database_acl": [
-     114.1,
+     142.6,
      205.6
     ],
+    "hotel_chains/templated": [
+     350.9,
+     890.0
+    ],
+    "iot_fleet": [
+     142.9,
+     217.9
+    ],
+    "k8s_authz": [
+     320.2,
+     472.6
+    ],
+    "ops": [
+     96.4,
+     1568.8
+    ],
+    "saas_tenants": [
+     122.6,
+     418.3
+    ],
+    "sales_orgs": [
+     99.2,
+     136.8
+    ],
+    "sales_orgs/templated": [
+     247.9,
+     440.5
+    ],
+    "streaming_service": [
+     115.0,
+     167.3
+    ],
+    "tags_n_roles": [
+     209.7,
+     247.5
+    ],
+    "tax_preparer": [
+     331.9,
+     299.3
+    ],
+    "verified_access": [
+     455.7,
+     815.6
+    ],
+    "cbm/tinytodo": [
+     43.0,
+     60.2
+    ],
+    "cbm/oopsla/tinytodo": [
+     130.7,
+     155.0
+    ],
+    "cbm/oopsla/gdrive": [
+     186.3,
+     235.2
+    ],
+    "cbm/oopsla/github": [
+     330.0,
+     423.2
+    ],
+    "cbm/generated/access_control": [
+     59.5,
+     197.2
+    ],
+    "cbm/generated/api_gateway": [
+     118.6,
+     244.9
+    ],
+    "cbm/generated/cdn_edge": [
+     88.9,
+     124.4
+    ],
+    "cbm/generated/cicd": [
+     88.4,
+     136.8
+    ],
+    "cbm/generated/cloud_infra": [
+     84.6,
+     99.5
+    ],
+    "cbm/generated/data_platform": [
+     97.7,
+     168.8
+    ],
+    "cbm/generated/database_acl": [
+     112.1,
+     203.9
+    ],
     "cbm/generated/decimal_simple": [
-     84.7,
-     97.7
+     84.0,
+     98.2
     ],
     "cbm/generated/deeply_nested": [
-     225.6,
-     279.2
+     222.8,
+     280.7
     ],
     "cbm/generated/duration_datetime": [
-     85.4,
-     145.1
+     84.6,
+     147.1
     ],
     "cbm/generated/financial": [
-     93.5,
-     137.4
+     92.9,
+     134.6
     ],
     "cbm/generated/gaming": [
      104.0,
-     127.7
+     127.5
     ],
     "cbm/generated/healthcare": [
-     69.3,
-     191.5
+     68.5,
+     191.6
     ],
     "cbm/generated/iot_platform": [
-     64.4,
-     118.4
+     63.7,
+     117.8
     ],
     "cbm/generated/ip_complex": [
      92.5,
      153.8
     ],
     "cbm/generated/ip_simple": [
-     78.9,
-     140.4
+     77.9,
+     139.6
+    ],
+    "cbm/generated/k8s_policies": [
+     114.9,
+     163.9
+    ],
+    "cbm/generated/many_policies": [
+     185.5,
+     1803.7
+    ],
+    "cbm/generated/nested_attrs": [
+     160.9,
+     234.3
+    ],
+    "cbm/generated/rbac_deep": [
+     72.4,
+     151.3
+    ],
+    "cbm/generated/trading": [
+     148.5,
+     204.4
+    ],
+    "cbm/generated/warehouse": [
+     107.4,
+     188.5
+    ]
+   },
+   "turbo-memo": {
+    "scope_eq": [
+     25.4,
+     33.2
+    ],
+    "hierarchy_in": [
+     37.5,
+     45.9
+    ],
+    "abac_when": [
+     53.5,
+     62.6
+    ],
+    "acl_scan": [
+     37.0,
+     49.4
+    ],
+    "large_context": [
+     49435.0,
+     49663.6
+    ],
+    "large_hierarchy": [
+     13467.6,
+     13677.1
+    ],
+    "bank_transfers": [
+     211.3,
+     354.9
+    ],
+    "clinical_records": [
+     191.6,
+     308.1
+    ],
+    "doc_sharing": [
+     482.7,
+     1042.3
+    ],
+    "guard_flag_false": [
+     395.9,
+     446.8
+    ],
+    "guard_flag_true": [
+     219.6,
+     821.3
+    ],
+    "guard_has_role": [
+     746.9,
+     820.5
+    ],
+    "guard_ip_range": [
+     448.7,
+     585.7
+    ],
+    "guard_middle": [
+     415.8,
+     456.7
+    ],
+    "guard_or_reads": [
+     1218.1,
+     1586.8
+    ],
+    "guard_scope_in": [
+     511.9,
+     591.4
+    ],
+    "guard_three": [
+     653.9,
+     698.5
+    ],
+    "hotel_chains": [
+     134.3,
+     179.8
+    ],
+    "hotel_chains/templated": [
+     353.7,
+     891.6
+    ],
+    "iot_fleet": [
+     146.5,
+     223.2
+    ],
+    "k8s_authz": [
+     293.5,
+     425.1
+    ],
+    "ops": [
+     96.6,
+     1341.8
+    ],
+    "saas_tenants": [
+     129.6,
+     397.8
+    ],
+    "sales_orgs": [
+     98.4,
+     125.9
+    ],
+    "sales_orgs/templated": [
+     248.8,
+     435.4
+    ],
+    "streaming_service": [
+     116.4,
+     154.1
+    ],
+    "tags_n_roles": [
+     201.6,
+     238.5
+    ],
+    "tax_preparer": [
+     332.9,
+     295.1
+    ],
+    "verified_access": [
+     423.4,
+     734.0
+    ],
+    "cbm/tinytodo": [
+     43.5,
+     62.2
+    ],
+    "cbm/oopsla/tinytodo": [
+     133.2,
+     157.8
+    ],
+    "cbm/oopsla/gdrive": [
+     188.7,
+     238.1
+    ],
+    "cbm/oopsla/github": [
+     335.2,
+     423.1
+    ],
+    "cbm/generated/access_control": [
+     63.0,
+     171.6
+    ],
+    "cbm/generated/api_gateway": [
+     118.4,
+     222.7
+    ],
+    "cbm/generated/cdn_edge": [
+     89.1,
+     126.3
+    ],
+    "cbm/generated/cicd": [
+     88.6,
+     139.6
+    ],
+    "cbm/generated/cloud_infra": [
+     85.0,
+     104.5
+    ],
+    "cbm/generated/data_platform": [
+     98.4,
+     172.9
+    ],
+    "cbm/generated/database_acl": [
+     113.3,
+     206.9
+    ],
+    "cbm/generated/decimal_simple": [
+     84.3,
+     97.6
+    ],
+    "cbm/generated/deeply_nested": [
+     223.4,
+     279.5
+    ],
+    "cbm/generated/duration_datetime": [
+     84.8,
+     140.0
+    ],
+    "cbm/generated/financial": [
+     92.7,
+     135.7
+    ],
+    "cbm/generated/gaming": [
+     103.9,
+     127.8
+    ],
+    "cbm/generated/healthcare": [
+     69.0,
+     193.4
+    ],
+    "cbm/generated/iot_platform": [
+     64.2,
+     119.5
+    ],
+    "cbm/generated/ip_complex": [
+     92.8,
+     154.0
+    ],
+    "cbm/generated/ip_simple": [
+     78.7,
+     140.1
     ],
     "cbm/generated/k8s_policies": [
      115.9,
-     165.6
+     165.2
     ],
     "cbm/generated/many_policies": [
-     152.5,
-     1355.9
+     148.8,
+     1355.2
     ],
     "cbm/generated/nested_attrs": [
-     161.3,
-     229.0
+     160.7,
+     232.7
     ],
     "cbm/generated/rbac_deep": [
-     74.6,
-     145.9
+     73.6,
+     151.3
     ],
     "cbm/generated/trading": [
-     149.8,
-     205.6
+     149.1,
+     205.0
     ],
     "cbm/generated/warehouse": [
-     108.6,
-     189.0
+     108.7,
+     189.3
     ]
    }
   }
  },
- "date": "2026-12-12",
+ "date": "2026-12-23",
  "cpu": "AMD EPYC 9R14",
  "invocations": 4,
  "rounds": 10,

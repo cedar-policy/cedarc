@@ -26,7 +26,20 @@ loaded by cedarx (the Rust runtime) with the compiled schema of `s`. By [RUST-CE
 written by the Rust `cedarc` are such bytes, whenever its kernel returns. Under the assumptions of §2, on
 every request and every store that pass the checks of the compiled schema, the cedarx kernel
 returns Cedar's response, or the decision, or fails with `OutOfMemory`, for both load paths [E2E],
-[E2E-CHECKED]. The theorems
+[E2E-CHECKED]. On the checked path the store does not have to hold the schema's action entities,
+and an action entity that it holds does not have to list all of its schema ancestors. The store
+loaders call the kernel's `check_store`, which runs the *closed check* on every entity of the
+store: an entity of a type of the schema passes `check_entity`, the per-entity check of
+`check_entities`, and an entity that
+is a schema action has no attributes and no tags, its parents are schema ancestors of the action,
+and each schema ancestor of the action is a parent or a schema ancestor of a parent. When the check
+passes, `check_store` removes the data of the action entities from the index, and the kernel reads
+every schema action from the action table of the compiled schema. Let `es` be the entities of the
+store and `cs` the compiled schema. The theorems state Cedar's response on `addActions cs es`: the
+entities `es` with the ancestors of each action entity closed over the schema's action hierarchy,
+and with every schema action that `es` lacks added. These are the entities of the Lean model's
+`checked_store_authorization_correct` [E2E-CHECKED], [ACTIONS]. On two stores that pass the checks
+and differ only in the action entities they hold, the response is the same [ACTIONS]. The theorems
 of the checked path do not assume that the inputs are canonical: they prove that a canonical Cedar
 request and a canonical Cedar store are related to the packed ones, and the response is Cedar's on
 them [E2E-PACKED]. When the request or the entities are given as protobuf bytes, the kernel decodes
@@ -60,9 +73,12 @@ number.
 **A1, conformance.** The request and the entities conform to the schema for which the policies
 were compiled, that is, they are an instance of one request environment of the schema
 ([`docs/DESIGN.md` Definition 9](docs/DESIGN.md#def-conform)). On the checked path (`PolicySet`,
-`Store`, `Session`) the kernel's `check_request` and `check_entities` on the decoded compiled
-schema replace this hypothesis. On canonical inputs these functions accept exactly the inputs that
-Cedar's `validateRequest` and `entitiesMatchEnvironment` accept [CHECK-IFF]. The unchecked types
+`Store`, `Session`) the kernel's `check_request` and the closed check of `check_store` on the
+decoded compiled schema replace this hypothesis. On canonical inputs `check_request` accepts
+exactly the requests that Cedar's `validateRequest` accepts [CHECK-IFF]. The closed check accepts
+the store of `es` exactly when `checkEntities cs (addActions cs es)` holds
+(`check_entities_closed_iff` [ACTIONS], `check_entities_iff` [CHECK-IFF]), and `checkEntities` accepts exactly the entities that
+Cedar's `entitiesMatchEnvironment` accepts [CHECK-IFF]. The unchecked types
 behind the `internals` feature take A1 as a hypothesis.
 
 **A2, canonical inputs.** The sets and maps of the context, of the attributes, of the tags and of
@@ -115,7 +131,15 @@ wasm32 crates `cedarx/wasm` and `cedarc/wasm`. No theorem covers those builds.
 **A5, main-crate code.** The theorems take the work of the main crates around the kernel calls as
 hypotheses: `MainCrateRequest`, `MainCrateStore`, `LoadProg`, `LoadLinks`, `LoadIndex`,
 `MainCrateOverlay`, `MainCrateSliceRequest` and `LoadSliceProg`. The code behind them
-(`cedarx/src`) is tested and not translated. Three entry points remove some of these hypotheses:
+(`cedarx/src`) is tested and not translated. The record with no fields, which the kernel reads as
+the attributes and the tags of a schema action, is packed by the kernel's `check_store`, and
+`check_store_sound` proves that the bytes it writes hold that record; no hypothesis of the checked
+theorems concerns it. `MainCrateStore` states that `Store::new` converted the
+main crate's `Entity` and `Value` (`cedarx/src/value.rs`, built on `String`, `Vec` and
+`BTreeMap`) into the inputs of the kernel packers. Those types are the public API of the main
+crate, not kernel types, and moving the conversion into the kernel means moving them there.
+`Store::from_protobuf` and `Store::from_cedar` have no `MainCrateStore` [E2E-PROTO]. Three entry
+points remove some of these hypotheses:
 1. For a request given as protobuf bytes, `MainCrateRequest` is proved of the request that
    `proto::load_request` packs [LOAD-REQ]. What the main crate does around that call
    (`PackedRequest::from_protobuf`, which moves the segment and the four addresses of
@@ -219,7 +243,17 @@ possible only on the unchecked path; on the checked path the theorems allow `Out
 point of the table calls. The checks of a store and of a request return a boolean [CHECK-IFF]. When one rejects, cedarx runs
 the kernel's checks again on the parts of the input to name, in the `SchemaError`, the action, the
 principal, the resource, the context or the entity that fails. This naming is tested, not proved;
-the rejection itself is the kernel's.
+the rejection itself is the kernel's. The store loaders call the kernel's `check_store`, which
+packs the record with no fields, runs the closed check on every entry of the index, and clears the
+data of each entry whose key is a schema action. The theorems of the checked path start from the
+store the main crate packed and conclude Cedar's response on `addActions cs es` [ACTIONS]. On a request with added entities, the main crate chooses the error of an overlay on a
+checked store (`checked_error`, `cedarx/src/overlay.rs`). It only replaces an error of
+`prepare_overlay` by another, or rejects an overlay that the kernel accepted (an added entity that
+is a schema action), so no theorem's conclusion depends on it. Proving that it names the error
+`prepare_overlay` gives on the store with every schema action needs a specification of the errors
+of `prepare_overlay` on two base stores, and the kernel proofs specify `prepare_overlay` on
+accepted inputs only (`OverlaySpec.prepare_overlay_spec`). It is tested, not proved, as the
+naming of the `SchemaError` and `EntitiesError` values is.
 In the experimental APIs, the sliced decision kind with `Memoized`, `MultiSession`, `reload` and
 `evaluate` are not covered.
 
@@ -358,8 +392,8 @@ on the generated requests.
 | G2 | Charon and Aeneas (revision `2e3d4488`) and the Aeneas library models | M | `docs/DESIGN.md` §3.5 |
 | G3 | Hand-written library models: 3 in cedarx (`FunsExternal.lean`), 3 in cedarz, 5 in cedarc (`TypesExternal.lean`, `FunsExternal.lean`; `Rc T := T`) | S | `docs/DESIGN.md` §3.5, `docs/CEDARC_RUST.md` §3 |
 | G4 | Verus, Z3 4.16.0, the vstd specifications, the `proof!` erasure macros | M | `docs/DESIGN.md` §3.5 |
-| G5 | Five `cfg(not(verus_keep_ghost))` items exist only in the cargo build and are not checked by Verus: `Display` for `VmFailure` and `CedarError`, `Error` for `CedarError`, `Program::ops` and `Program::max_stack` (`cedarx/kernel/src/prog.rs`, `exec.rs`), and `Default` for `Memo` (`turbo/memo.rs`) | S | none |
-| G9 | The main crate `cedarx/src` (9315 lines) is not translated. The theorems take its work as hypotheses (A5) | L | `docs/DESIGN.md` §3.5 |
+| G5 | Twelve `cfg(not(verus_keep_ghost))` items exist only in the cargo build and are not checked by Verus. Seven are the empty `proof!` and `proof_decl!` macros of the four kernels (G4). The other five are `Display` for `VmFailure` and `CedarError`, `Error` for `CedarError`, the `impl Program` block with `Program::ops` and `Program::max_stack` (`cedarx/kernel/src/prog.rs`, `exec.rs`), and `Default` for `Memo` (`turbo/memo.rs`). In addition, 45 `cfg_attr(not(verus_keep_ghost), derive(...))` attributes derive `Debug`, `PartialEq`, `Eq`, `Clone`, `Default` or `Hash` on kernel types in the cargo build only (eight in `schema.rs`), one `cfg_attr` adds `non_exhaustive` to `VmFailure`, and four add `allow(unused_variables)` in `turbo/memo.rs`. `guarantees/trusted.lock` counts the lines with `not(verus_keep_ghost)` per file (62 lines) | S | none |
+| G9 | The main crate `cedarx/src` (10287 lines) is not translated. The theorems take its work as hypotheses (A5) | L | `docs/DESIGN.md` §3.5 |
 | G10 | Plain slice indexing (`d[o]`) in non-test code of `cedarx/src`, `cedarc/src` and `cedarz/src` panics out of range. It occurs mostly in `store.rs`, `load.rs` and `authz.rs`. The layout checks of the decoders and of the packer make an out-of-range index unreachable; this argument is not mechanized. These crates contain no `unwrap`, `expect`, `panic!` or `unreachable!` in non-test code. `tests/malformed_entities.rs` runs 2000 seeded mutations and every truncation of three valid files through `UncheckedStore::from_json` and `from_protobuf`, and neither panics | S | none |
 | G15 | SHA-256: `Cli/Sha256.lean` (tested on the FIPS vectors) and the `sha2` crate. With a collision of schema ids, the loaders would accept an artifact and a `.cesc` of different schemas | S | `docs/DESIGN.md` §3.5 |
 | G20 | The `turbo` and `turbo-memo` features (off by default) are verified by Verus and not in Lean | M when on | `docs/BYTECODE_DESIGN.md` §7.6, `cedarx/README.md` |
@@ -371,7 +405,7 @@ on the generated requests.
 
 | # | gap | size | detail |
 |---|---|---|---|
-| G7 | Aeneas `partial_fixpoint`: 8 + 189 + 62 + 541 = 800 definitions in the four `Funs.lean` files (see the text below the table) | S for safety, M for availability | `docs/CEDARC_RUST.md` §5 |
+| G7 | Aeneas `partial_fixpoint`: 8 + 196 + 62 + 576 = 842 definitions in the `Funs.lean` files of cedar-common, cedarx, cedarz and cedarc (see the text below the table) | S for safety, M for availability | `docs/CEDARC_RUST.md` §5 |
 | G8 | Every theorem allows `OutOfMemory` | S, fail-closed | `docs/DESIGN.md` §3.1 |
 | G12 | Completeness of the decoders and loaders holds for part of the valid inputs, or under hypotheses, so a failure can reject a valid input (see the text below the table) | S | `docs/DESIGN.md` §3.5, §4 |
 
@@ -382,7 +416,8 @@ return `ok`: the four extension parsers [EXT]; `prog::verify` on the output of t
 [HEIGHTS]; `decode_policy_set` on the bytes of `compileArtifact` [DECODE-COMPLETE]; the functions
 of `build_index` [INDEX-COMPLETE]; the value, entity and request layers of the protobuf loader
 within the size bounds of §3 [PROTO-COMPLETE]; `compile_relink_1` and `compile_relink_2`, `tables_of`
-and `compile_schema_artifact` [RUST-TOTAL]; the byte reader `read.rs` of the cedarc kernel and the
+and `compile_schema_artifact` [RUST-TOTAL]; `check_store` on the store that `Store::new` packed
+for transitively closed canonical entities (`check_store_total` [ACTIONS]); the byte reader `read.rs` of the cedarc kernel and the
 functions of `compileArtifactH` named in [TOTAL-PARTS]; and `type_policies`, the typing pass of
 `compileArtifactH`, within the bound `typingMeas ps s ≤ Usize.max` [TYPING-TOTAL].
 
@@ -515,35 +550,93 @@ kernel, to `cedarz/verif/CedarzProofs/` for the cedarz kernel, and to
 - [FUSE] `Fuse.loadProg_correct` (`Fuse.lean`) and the hypothesis `LoadProg`.
 - [E2E-CHECKED] `end_to_end_checked` (`CheckedEndToEnd.lean`), `end_to_end_proto_checked`
   (`ProtoLoad.lean`), and their decision and template variants: conformance replaced by the checks
-  of the compiled schema.
+  of the compiled schema. The hypothesis about the store is one call of the kernel's `check_store`
+  on the index that `build_index` returns. The run is on the kernel's `WithActions` over the index
+  that `check_store` returns, and the response is Cedar's on `addActions cs es`.
 - [E2E-PACKED] `end_to_end_checked_packed`, `end_to_end_checked_decision_packed` and their `_t`
   variants (`CheckedEndToEnd.lean`), `end_to_end_proto_checked_packed` and its variants
   (`ProtoLoad.lean`): there exist a canonical Cedar request and a canonical Cedar store related to
-  the packed ones, and the response is Cedar's on them.
+  the packed ones, and the response is Cedar's on them, with the schema's actions as in
+  [E2E-CHECKED].
 - [E2E-PROTO] `end_to_end_checked_preq`, `end_to_end_checked_decision_preq` and their `_t`
   variants (`CheckedEndToEnd.lean`), `end_to_end_proto_checked_preq`,
   `end_to_end_proto_checked_decision_preq` and their `_t` variants (`ProtoLoad.lean`): the same,
   from the protobuf bytes of the request; `end_to_end_proto_checked_ctx` for the entities that the
   decoder builds.
 - [MANY] `end_to_end_many`, `end_to_end_many_union`, `end_to_end_many_checked`,
-  `end_to_end_many_checked_packed`, `end_to_end_many_checked_preq` (`ManyEndToEnd.lean`).
+  `end_to_end_many_checked_packed`, `end_to_end_many_checked_preq` (`ManyEndToEnd.lean`); the
+  three checked ones state the responses on `addActions cs es`.
 - [OVERLAY] `end_to_end_overlay_checked` and its `_decision` and `_proto` variants
-  (`OverlayChecked.lean`), `overlay_agrees_with_rebuild` (`OverlayAgree.lean`).
-- [SLICE] `end_to_end_sliced` and its `_checked` and `_t` variants, `slice_matches_sound`,
-  `slice_matches_complete`, `slice_hier_matches_sound` (`SliceEnd.lean`),
-  `end_to_end_sliced_decision` (`SliceDecision.lean`).
+  (`OverlayChecked.lean`, `OverlayAgree.lean`), `overlay_agrees_with_rebuild` (`OverlayAgree.lean`).
+  The checked theorems run `prepare_overlay` on the base index that `check_store` returns
+  (`OverlayRunChecked`), and state Cedar's response on `addActions cs es`, where `es` is the
+  base entities combined with the added ones.
+- [SLICE] `end_to_end_sliced` and its `_t` variants, `end_to_end_sliced_checked`,
+  `slice_matches_sound`, `slice_matches_complete`, `slice_hier_matches_sound`,
+  `slice_hier_matches_complete` (`SliceEnd.lean`), `end_to_end_sliced_decision`
+  (`SliceDecision.lean`). `end_to_end_sliced_checked` is the checked sliced theorem on the index
+  that `check_store` returns, with the response on `addActions cs es`. `slice_hier_matches_complete`
+  is the converse of `slice_hier_matches_sound`: on the index that `build_index` returns for closed
+  entities `es`, if the entity of each fixed variable of the request has in `es` exactly the
+  pinned ancestors (`HierAgrees`), the per-request check of a sliced set returns 0.
 - [SCHEMA-DEC] `decode_schema_correct` (`CheckedEndToEnd.lean`).
 - [SCHEMA-COMPLETE] `decode_schema_complete` (`CheckedEndToEnd.lean`), `decode_schema_enc_complete`
   (`SchemaDecode.lean`): `decode_schema` returns `Ok`, with tables related to the compiled schema,
-  on the bytes of `compileSchemaArtifact` and of `encodeSchema` for any schema id.
-- [CHECK-IFF] `check_request_iff`, `check_entities_iff` (`SchemaComplete.lean`), with
-  `checkRequest_iff`, `checkEntities_iff` (`CedarcSpec/Thm/SchemaCheck.lean`).
+  on the bytes of `compileSchemaArtifact` for a schema with a request environment, and on the
+  bytes of `encodeSchema` for any schema id and a compiled schema whose eid lists (those of the
+  entity nodes and of the entity type entries) are strictly increasing. `decode_schema` rejects a
+  `.cesc` with an eid list that is not strictly increasing (`SchemaError::Unsorted`);
+  `compileSchema_eids_sorted` (`CedarcSpec/Thm/SchemaSorted.lean`) states that `compileSchema`
+  writes none for a schema with a request environment, which is how `decode_schema_complete`
+  follows from `decode_schema_enc_complete`.
+- [CHECK-IFF] `check_request_iff` (`SchemaComplete.lean`), `check_entities_iff` (`StoreCheck.lean`),
+  with `checkRequest_iff`, `checkEntities_iff` (`CedarcSpec/Thm/SchemaCheck.lean`).
+  `check_entities_iff` is stated of the kernel's `check_entities_closed`, the check that
+  `CompiledSchema::check_entities` and the store loaders run, and of `addActions cs es`, and takes
+  a request environment of the schema.
+- [ACTIONS] `withActions_storeR` (`WithActions.lean`): the kernel's `WithActions` over a store of
+  `es` is a store of `insertActions cs es`. `insertActions_find?`, `insertActions_eq_cedar`
+  (`CedarcSpec/Thm/InsertActions.lean`): `insertActions cs es` returns the entity of `es` for a UID that `es` holds, and
+  otherwise the schema's action, which is the entity that Cedar builds for the action from the
+  schema (`actionSchemaEntryToEntityData`). `insertActions_insensitive`,
+  `checked_response_insensitive`, `checked_store_insensitive`,
+  `checked_store_decision_insensitive` (`CedarcSpec/Thm/Insensitive.lean`): two sets of entities
+  that agree on every UID that is not a schema action, and both pass `checkEntities` with the
+  actions added, give the same entities after `insertActions`, and so the same response.
+  `find_action_sorted_ok` (`SchemaCheck.lean`), `find_action_sorted_true` (`SchemaComplete.lean`):
+  the bisection over the action order of the compiled schema finds the action whose key is
+  searched, and only it. `compileSchema_eids_sorted` (`CedarcSpec/Thm/SchemaSorted.lean`): for a
+  schema with a request environment, every list of entity ids of `compileSchema` is strictly
+  increasing; `decode_schema_complete` ([SCHEMA-COMPLETE]) uses it to show that `decode_schema`
+  accepts the bytes of `compileSchemaArtifact`, and the kernel's entity checks
+  (`check_entities` and `check_entities_closed`, through `key_ok`) search each list by bisection.
+  `checked_hier_matches_sound` (`SliceEnd.lean`): the per-request check of a sliced set on a
+  checked store compares the ancestors of a fixed UID that is a schema action with those of the
+  schema. `checked_hier_matches_sound_sem` states it of any index that holds the entities
+  (`IndexSem`), and `checked_hier_matches_complete` states the converse: when the ancestors agree
+  and every ancestor run of the index holds UID keys (`RunKeys`), the check returns 0.
+  `checked_hier_matches_complete_store` states the converse on the index that `check_store`
+  returns, without the hypothesis `RunKeys`, with the ancestors of `addActions cs es`.
+  `check_entities_closed_iff` (`StoreCheck.lean`): on canonical entities `es` with well-formed
+  ancestor sets, held by an index whose keys are UIDs, the kernel's `check_entities_closed`
+  returns true exactly when `checkEntities cs (addActions cs es)` holds. `check_store_sound`: if
+  `check_store` returns `Ok` on the store that `Store::new` packed for transitively closed
+  entities `es`, then `checkEntities cs (addActions cs es)` holds, the index it returns holds the
+  entities `dropActions cs es` (those of `es` that are not schema actions), and the bytes it
+  returns hold the record with no fields. `insertActions_dropActions`: on such entities,
+  `insertActions cs (dropActions cs es)` is `addActions cs es`, so `withActions_storeR` gives
+  Cedar's entities `addActions cs es` for the run. `check_store_complete`: under the same
+  hypotheses, if `checkEntities cs (addActions cs es)` holds, `check_store` returns `Ok` or the
+  `TooLarge` error of the packer. `check_store_total`: on the store that `Store::new` packed for
+  transitively closed canonical entities, `check_store` returns `Ok`, the `TooLarge` error of the
+  packer, or the `Entities` error with the index unchanged, with no panic.
 - [DECODE] `decode_policy_set_correct` (`Artifact.lean`).
 - [ROUNDTRIP] `artifact_roundtrip` (`ArtifactComplete.lean`): on the bytes of `compileArtifact`,
   under the hypotheses of `decode_policy_set_complete`, `decode_policy_set` returns `Ok` with the
   set that [DECODE] describes (`DecodedArtifact`). `decodeSchema_encodeSchema`
   (`CedarcSpec/Thm/SchemaDecode.lean`) and `decode_schema_enc_complete` state the same of the
-  compiled schema, and `decodeLinkTypes_encode` (`CedarcSpec/Thm/Relink/LinkTypes.lean`) of the
+  compiled schema (`decode_schema_enc_complete` for a compiled schema whose eid lists are strictly
+  increasing), and `decodeLinkTypes_encode` (`CedarcSpec/Thm/Relink/LinkTypes.lean`) of the
   link-types section.
 - [HEIGHTS] `verify_complete` (`HeightsComplete.lean`), `verify_accepts` (`HeightsVerify.lean`),
   `decisionCode_assembled`, `fullCode_assembled`, `decisionCodeOf_assembled`,

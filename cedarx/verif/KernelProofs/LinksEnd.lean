@@ -409,11 +409,8 @@ theorem anyHolds_exists {H : Nat → Bool} {tp : Nat → Nat} {n t : Nat}
   obtain ⟨k, hk, h1, h2⟩ := h
   exact ⟨k, hk, h1, h2⟩
 
-/-- The facts about the links of a set with templates that `link_statuses` and `any_link_sat`
-    need: whether each link holds (`H`, `link_holds_at`), its template (`tp`), what the block
-    of each template computes when some link of it holds (`B`, from `hblock`), and the status
-    `W` of each linked policy in terms of them (`hW`). -/
-theorem linkFacts_gen (hplat : System.Platform.numBits = 64)
+/-- `linkFacts_gen` for any `Entities` instance that is a store of `es`. -/
+theorem linkFacts_on (hplat : System.Platform.numBits = 64)
     (hcps : compileSetT inp schema kind = .ok cps) (hne : cps.templates ≠ [])
     (hntl : cps.templates.length < 2^32)
     (hLOK : LinksOK schema.ets cps klk) (hLL : LoadLinks klk flk)
@@ -421,8 +418,9 @@ theorem linkFacts_gen (hplat : System.Platform.numBits = 64)
     {req : Request} {es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env)
     {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
-    (hR : Pack.ReqR rq req vars) {bf : alloc.vec.Vec Std.U8} {ix : index.SortedIndex}
-    (hsto : ∀ rq li wk, StoreR (Mem.ofVecs bf rq li wk) Index.EI ix es)
+    (hR : Pack.ReqR rq req vars) {bf : alloc.vec.Vec Std.U8} {E : Type} (EI : exec.Entities E) (ix : E)
+    (hlarge : EI.large ix ⦃ _ => True ⦄)
+    (hsto : ∀ li wk, StoreR (Mem.ofVecs bf rq li wk) EI ix es)
     (V : TemplateID × Template → UInt8)
     (hblock : ∀ x cp, BlockCode schema kind x cp → env ∈ envsLive x.2 schema →
       ProgSem.prun cp.instrs.size cp req es = .done #[V x] ∧ cp.nres = 1)
@@ -434,9 +432,9 @@ theorem linkFacts_gen (hplat : System.Platform.numBits = 64)
       (∀ k (hk : k < flk.links.val.length),
         (flk.links.val[k]).tpl.val = tp k ∧ tp k < flk.templates.val.length) ∧
       (∀ vk, LinksIndex.VarKeysR bf rq vars vk → ∀ k : Std.Usize, k.val < flk.links.val.length →
-        links.link_holds_at Index.EI bf rq vars ix vk flk k ⦃ b => b = H k.val ⦄) ∧
+        links.link_holds_at EI bf rq vars ix vk flk k ⦃ b => b = H k.val ⦄) ∧
       (∀ t (ht : t < flk.templates.val.length), anyHolds H tp flk.links.val.length t = true →
-        Authz.FullProgOK Index.EI (flk.templates.val[t]).prog bf rq vars ix 1#usize #[toU8 (B t)]) ∧
+        Authz.FullProgOK EI (flk.templates.val[t]).prog bf rq vars ix 1#usize #[toU8 (B t)]) ∧
       (∀ k (hk : k < lps.length), W lps[k] = toU8 (if H k then B (tp k) else 0#u8)) := by
   obtain ⟨hl1, hl2, hl3⟩ := links_length hcps hne hLOK hLL hlps
   let H := holdsAt cps es req
@@ -467,7 +465,7 @@ theorem linkFacts_gen (hplat : System.Platform.numBits = 64)
     exact ⟨rfl, (List.getElem?_eq_some_iff.1 hct).1⟩
   have hH : ∀ vk, LinksIndex.VarKeysR bf rq vars vk → ∀ k : Std.Usize,
       k.val < flk.links.val.length →
-      links.link_holds_at Index.EI bf rq vars ix vk flk k ⦃ b => b = H k.val ⦄ := by
+      links.link_holds_at EI bf rq vars ix vk flk k ⦃ b => b = H k.val ⦄ := by
     intro vk hvk k hk
     obtain ⟨l, row, kl, lp, x, ct, -, hrow, hkl, -, -, hct, -, -, -, htpl, hKL, -⟩ := hlinkK k.val hk
     have hkl' : flk.links.val[k.val] = kl := (List.getElem?_eq_some_iff.1 hkl).2
@@ -484,13 +482,13 @@ theorem linkFacts_gen (hplat : System.Platform.numBits = 64)
     have hkt : KTestR (flk.templates.val[(flk.links.val[k.val]).tpl.val]) ct := by
       rw [hft']; exact ⟨by rw [hfp]; exact hTR.2.1.1, by rw [hfr]; exact hTR.2.1.2⟩
     have hkl2 : KLinkR (flk.links.val[k.val]) ct row := by rw [hkl']; exact hKL
-    apply WP.spec_mono (link_holds_at_spec hplat Index.EI ix es bf rq vars req
-      (fun li wk => hsto rq li wk) (fun li wk => hR.principal bf li wk)
+    apply WP.spec_mono (link_holds_at_spec hplat EI ix es bf rq vars req
+      hsto (fun li wk => hR.principal bf li wk)
       (fun li wk => hR.resource bf li wk) vk hvk flk k hk ht hkt hkl2)
     intro b hb
     rw [hb, hHk hrow hct]
   have hB : ∀ t (ht : t < flk.templates.val.length), anyHolds H tp flk.links.val.length t = true →
-      Authz.FullProgOK Index.EI (flk.templates.val[t]).prog bf rq vars ix 1#usize #[toU8 (B t)] := by
+      Authz.FullProgOK EI (flk.templates.val[t]).prog bf rq vars ix 1#usize #[toU8 (B t)] := by
     intro t ht hany
     obtain ⟨k, hk, htk, hHk'⟩ := anyHolds_exists hany
     obtain ⟨l, row, kl, lp, x, ct, -, hrow, -, -, hxi, hct, -, hvalid, -, -, -, hlh⟩ := hlinkK k hk
@@ -507,7 +505,7 @@ theorem linkFacts_gen (hplat : System.Platform.numBits = 64)
     obtain ⟨hrun, hnres⟩ := hblock x cp hbp hlive
     have hBt : toU8 (B row.tpl) = V x := by simp only [B, hxi, toU8_u8]
     rw [hBt]
-    exact progRun hplat schema.ets hok hld hR hsto hrun 1#usize (by rw [hnres]; rfl)
+    exact progRunG hplat schema.ets hok hld hR EI ix hlarge hsto hrun 1#usize (by rw [hnres]; rfl)
   refine ⟨H, tp, B, by omega, htp, hH, hB, ?_⟩
   intro k hk1
   obtain ⟨l, row, kl, lp, x, ct, -, hrow, -, hlp, hxi, hct, -, -, hlk, -, -, hlh⟩ :=
@@ -517,6 +515,90 @@ theorem linkFacts_gen (hplat : System.Platform.numBits = 64)
   split
   · simp only [B, hxi, toU8_u8]
   · rfl
+
+/-- `linkStatuses_gen` for any `Entities` instance that is a store of `es`. -/
+theorem linkStatuses_on (hplat : System.Platform.numBits = 64)
+    (hcps : compileSetT inp schema kind = .ok cps) (hne : cps.templates ≠ [])
+    (hntl : cps.templates.length < 2^32)
+    (hLOK : LinksOK schema.ets cps klk) (hLL : LoadLinks klk flk)
+    {lx : links.KLinkIndex} (hlx : LoadIndex flk lx)
+    {lps : Policies} (hlps : inp.linked = .ok lps) (hlpl : lps.length < 2^32)
+    {req : Request} {es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
+    (hwf : InstanceOfWellFormedEnvironment req es env)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
+    (hR : Pack.ReqR rq req vars) {bf : alloc.vec.Vec Std.U8} {E : Type} (EI : exec.Entities E) (ix : E)
+    (hlarge : EI.large ix ⦃ _ => True ⦄)
+    (hsto : ∀ li wk, StoreR (Mem.ofVecs bf rq li wk) EI ix es)
+    (V : TemplateID × Template → UInt8)
+    (hblock : ∀ x cp, BlockCode schema kind x cp → env ∈ envsLive x.2 schema →
+      ProgSem.prun cp.instrs.size cp req es = .done #[V x] ∧ cp.nres = 1)
+    (W : Policy → UInt8)
+    (hW : ∀ (x : TemplateID × Template) (l : TemplateLinkedPolicy) (p : Policy),
+      x.2.link? l.id l.slotEnv = .ok p → W p = if linkTests x.2 l.slotEnv req es then V x else 0)
+    (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell) (refs : alloc.vec.Vec Std.U32)
+    (fields : alloc.vec.Vec (Std.U32 × Std.U32)) (res tres : alloc.vec.Vec Std.U8)
+    (hres : res.val.length < 2^32) :
+    links.link_statuses EI flk lx bf rq vars ix wk stack refs fields res tres ⦃ out =>
+      (out.1 = .Ok () ∧ out.2.2.2.2.2.1.val.map toU8 = res.val.map toU8 ++ lps.map W) ∨
+      out.1 = .Err .OutOfMemory ⦄ := by
+  obtain ⟨H, tp, B, hl2, htp, hH, hB, hWk⟩ := linkFacts_on hplat hcps hne hntl hLOK hLL hlps
+    hlpl hmem hwf hR EI ix hlarge hsto V hblock W hW
+  have hl3 : flk.templates.val.length = cps.templates.length := by
+    obtain ⟨-, -, h⟩ := links_length hcps hne hLOK hLL hlps
+    exact h
+  have hsz : res.val.length + flk.links.val.length + flk.templates.val.length ≤ Usize.max := by
+    rw [usize_max_of hplat, hl2, hl3]; omega
+  have hlxOK : lx.bb.val ≠ [] → LinksIndex.IndexOK flk lx := by
+    intro hne
+    rcases hlx with h | h
+    · exact absurd h hne
+    · exact ok_of_spec (LinksIndex.link_index_spec hplat flk
+        fun k hk => (htp k hk).1 ▸ (htp k hk).2) h
+  apply WP.spec_mono (link_statuses_spec EI bf rq vars ix hplat flk lx hlxOK H tp B htp hH hB wk stack refs
+    fields res tres hsz)
+  intro out hout
+  rcases hout with ⟨h1, h2⟩ | h
+  · refine .inl ⟨h1, ?_⟩
+    rw [h2, List.map_append]
+    congr 1
+    apply List.ext_getElem (by simp [hl2])
+    intro k hk1 hk2
+    simp only [List.length_map, List.length_range] at hk1
+    simp only [List.getElem_map, List.getElem_range]
+    exact (hWk k (by omega)).symm
+  · exact .inr h
+
+/-- The facts about the links of a set with templates that `link_statuses` and `any_link_sat`
+    need: whether each link holds (`H`, `link_holds_at`), its template (`tp`), what the block
+    of each template computes when some link of it holds (`B`, from `hblock`), and the status
+    `W` of each linked policy in terms of them (`hW`). -/
+theorem linkFacts_gen (hplat : System.Platform.numBits = 64)
+    (hcps : compileSetT inp schema kind = .ok cps) (hne : cps.templates ≠ [])
+    (hntl : cps.templates.length < 2^32)
+    (hLOK : LinksOK schema.ets cps klk) (hLL : LoadLinks klk flk)
+    {lps : Policies} (hlps : inp.linked = .ok lps) (hlpl : lps.length < 2^32)
+    {req : Request} {es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
+    (hwf : InstanceOfWellFormedEnvironment req es env)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
+    (hR : Pack.ReqR rq req vars) {bf : alloc.vec.Vec Std.U8} {ix : index.SortedIndex}
+    (hsto : ∀ rq li wk, StoreR (Mem.ofVecs bf rq li wk) Index.EI ix es)
+    (V : TemplateID × Template → UInt8)
+    (hblock : ∀ x cp, BlockCode schema kind x cp → env ∈ envsLive x.2 schema →
+      ProgSem.prun cp.instrs.size cp req es = .done #[V x] ∧ cp.nres = 1)
+    (W : Policy → UInt8)
+    (hW : ∀ (x : TemplateID × Template) (l : TemplateLinkedPolicy) (p : Policy),
+      x.2.link? l.id l.slotEnv = .ok p → W p = if linkTests x.2 l.slotEnv req es then V x else 0) :
+    ∃ (H : Nat → Bool) (tp : Nat → Nat) (B : Nat → Std.U8),
+      flk.links.val.length = lps.length ∧
+      (∀ k (hk : k < flk.links.val.length),
+        (flk.links.val[k]).tpl.val = tp k ∧ tp k < flk.templates.val.length) ∧
+      (∀ vk, LinksIndex.VarKeysR bf rq vars vk → ∀ k : Std.Usize, k.val < flk.links.val.length →
+        links.link_holds_at Index.EI bf rq vars ix vk flk k ⦃ b => b = H k.val ⦄) ∧
+      (∀ t (ht : t < flk.templates.val.length), anyHolds H tp flk.links.val.length t = true →
+        Authz.FullProgOK Index.EI (flk.templates.val[t]).prog bf rq vars ix 1#usize #[toU8 (B t)]) ∧
+      (∀ k (hk : k < lps.length), W lps[k] = toU8 (if H k then B (tp k) else 0#u8)) :=
+  linkFacts_on hplat hcps hne hntl hLOK hLL hlps hlpl hmem hwf hR Index.EI ix
+    (by simp [index.SortedIndex.Insts.Cedarx_kernelExecEntities.large]) (fun li wk => hsto rq li wk) V hblock W hW
 
 /-- `link_statuses` on a set with templates, from the statuses of the static policies: it
     appends a status per link, the status of a template's block (`V`) if the link holds and `0`
@@ -544,33 +626,10 @@ theorem linkStatuses_gen (hplat : System.Platform.numBits = 64)
     (hres : res.val.length < 2^32) :
     links.link_statuses Index.EI flk lx bf rq vars ix wk stack refs fields res tres ⦃ out =>
       (out.1 = .Ok () ∧ out.2.2.2.2.2.1.val.map toU8 = res.val.map toU8 ++ lps.map W) ∨
-      out.1 = .Err .OutOfMemory ⦄ := by
-  obtain ⟨H, tp, B, hl2, htp, hH, hB, hWk⟩ := linkFacts_gen hplat hcps hne hntl hLOK hLL hlps
-    hlpl hmem hwf hR hsto V hblock W hW
-  have hl3 : flk.templates.val.length = cps.templates.length := by
-    obtain ⟨-, -, h⟩ := links_length hcps hne hLOK hLL hlps
-    exact h
-  have hsz : res.val.length + flk.links.val.length + flk.templates.val.length ≤ Usize.max := by
-    rw [usize_max_of hplat, hl2, hl3]; omega
-  have hlxOK : lx.bb.val ≠ [] → LinksIndex.IndexOK flk lx := by
-    intro hne
-    rcases hlx with h | h
-    · exact absurd h hne
-    · exact ok_of_spec (LinksIndex.link_index_spec hplat flk
-        fun k hk => (htp k hk).1 ▸ (htp k hk).2) h
-  apply WP.spec_mono (link_statuses_spec Index.EI bf rq vars ix hplat flk lx hlxOK H tp B htp hH hB wk stack refs
-    fields res tres hsz)
-  intro out hout
-  rcases hout with ⟨h1, h2⟩ | h
-  · refine .inl ⟨h1, ?_⟩
-    rw [h2, List.map_append]
-    congr 1
-    apply List.ext_getElem (by simp [hl2])
-    intro k hk1 hk2
-    simp only [List.length_map, List.length_range] at hk1
-    simp only [List.getElem_map, List.getElem_range]
-    exact (hWk k (by omega)).symm
-  · exact .inr h
+      out.1 = .Err .OutOfMemory ⦄ :=
+  linkStatuses_on hplat hcps hne hntl hLOK hLL hlx hlps hlpl hmem hwf hR Index.EI ix
+    (by simp [index.SortedIndex.Insts.Cedarx_kernelExecEntities.large]) (fun li wk => hsto rq li wk) V hblock W hW
+    wk stack refs fields res tres hres
 
 end Statuses
 

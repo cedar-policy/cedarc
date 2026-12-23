@@ -33,7 +33,7 @@ use crate::request::PackedRequest;
 use crate::schema::{CompiledSchema, SchemaError};
 #[cfg(feature = "turbo-memo")]
 use crate::store::Memoized;
-use crate::store::{Hinted, UncheckedStore};
+use crate::store::{Acts, Hinted, UncheckedStore, with_actions};
 use crate::value::Request;
 use crate::vm::{Vm, VmFailure, vars};
 use crate::wire::LoadError;
@@ -241,6 +241,19 @@ impl<'a> UncheckedMultiPolicySet<'a> {
         req: &PackedRequest,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
+        self.is_authorized_into_acts(vm, store, req, None, out)
+    }
+
+    /// `UncheckedMultiPolicySet::is_authorized_into`, with `Some(acts)` on the store with the
+    /// schema's actions (`cedarx_kernel::WithActions`): the run of a checked [`Store`].
+    pub(crate) fn is_authorized_into_acts(
+        &self,
+        vm: &mut Vm,
+        store: &UncheckedStore,
+        req: &PackedRequest,
+        acts: Option<Acts<'_>>,
+        out: &mut Response,
+    ) -> Result<(), AuthzError> {
         // As in `UncheckedPolicySet::is_authorized_into`: the one of the permits and the
         // forbids that is not the determining set stays in `vm.spare`.
         let mut permits = std::mem::take(&mut out.determining);
@@ -251,30 +264,33 @@ impl<'a> UncheckedMultiPolicySet<'a> {
                 vm,
                 store,
                 req,
+                acts,
                 &mut permits,
                 &mut forbids,
                 &mut out.erroring,
             )
         } else {
-            cedarx_kernel::is_authorized_many(
-                self,
-                &store.arena.data,
-                &req.arena.data,
-                &vars(req),
-                store,
-                &mut vm.work,
-                &mut vm.stack,
-                &mut vm.refs,
-                &mut vm.fields,
-                &mut vm.res,
-                &mut vm.tres,
-                &mut vm.mpermits,
-                &mut vm.mforbids,
-                &mut vm.merroring,
-                &mut permits,
-                &mut forbids,
-                &mut out.erroring,
-            )
+            with_actions!(acts, store.entries() as u32, store, |e| {
+                cedarx_kernel::is_authorized_many(
+                    self,
+                    &store.arena.data,
+                    &req.arena.data,
+                    &vars(req),
+                    e,
+                    &mut vm.work,
+                    &mut vm.stack,
+                    &mut vm.refs,
+                    &mut vm.fields,
+                    &mut vm.res,
+                    &mut vm.tres,
+                    &mut vm.mpermits,
+                    &mut vm.mforbids,
+                    &mut vm.merroring,
+                    &mut permits,
+                    &mut forbids,
+                    &mut out.erroring,
+                )
+            })
         };
         let allow = match allow {
             Ok(allow) => allow,
@@ -300,11 +316,13 @@ impl<'a> UncheckedMultiPolicySet<'a> {
 /// `cedarx_kernel::is_authorized_many` on `store` with the hints of `vm`, out
 /// of line, as `is_authorized_hinted` in `authz.rs`.
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 fn is_authorized_many_hinted(
     m: &UncheckedMultiPolicySet<'_>,
     vm: &mut Vm,
     store: &UncheckedStore,
     req: &PackedRequest,
+    acts: Option<Acts<'_>>,
     permits: &mut Vec<u32>,
     forbids: &mut Vec<u32>,
     erroring: &mut Vec<(u32, CedarError)>,
@@ -313,16 +331,52 @@ fn is_authorized_many_hinted(
     if m.memoized(store) {
         let v = vars(req);
         vm.memo.begin(v.principal, v.resource);
-        let r = cedarx_kernel::is_authorized_many(
-            m,
-            &store.arena.data,
-            &req.arena.data,
-            &v,
+        let r = with_actions!(
+            acts,
+            store.entries() as u32,
             &Memoized {
                 store,
                 rq: &req.arena.data,
                 memo: std::cell::Cell::new(Some(&mut vm.memo)),
             },
+            |e| cedarx_kernel::is_authorized_many(
+                m,
+                &store.arena.data,
+                &req.arena.data,
+                &v,
+                e,
+                &mut vm.work,
+                &mut vm.stack,
+                &mut vm.refs,
+                &mut vm.fields,
+                &mut vm.res,
+                &mut vm.tres,
+                &mut vm.mpermits,
+                &mut vm.mforbids,
+                &mut vm.merroring,
+                permits,
+                forbids,
+                erroring,
+            )
+        );
+        if store.entries() >= HINTED_MIN {
+            m.memo_probe.record(vm.memo.hits());
+        }
+        return r;
+    }
+    with_actions!(
+        acts,
+        store.entries() as u32,
+        &Hinted {
+            store,
+            hints: &vm.hints,
+        },
+        |e| cedarx_kernel::is_authorized_many(
+            m,
+            &store.arena.data,
+            &req.arena.data,
+            &vars(req),
+            e,
             &mut vm.work,
             &mut vm.stack,
             &mut vm.refs,
@@ -335,33 +389,7 @@ fn is_authorized_many_hinted(
             permits,
             forbids,
             erroring,
-        );
-        if store.entries() >= HINTED_MIN {
-            m.memo_probe.record(vm.memo.hits());
-        }
-        return r;
-    }
-    cedarx_kernel::is_authorized_many(
-        m,
-        &store.arena.data,
-        &req.arena.data,
-        &vars(req),
-        &Hinted {
-            store,
-            hints: &vm.hints,
-        },
-        &mut vm.work,
-        &mut vm.stack,
-        &mut vm.refs,
-        &mut vm.fields,
-        &mut vm.res,
-        &mut vm.tres,
-        &mut vm.mpermits,
-        &mut vm.mforbids,
-        &mut vm.merroring,
-        permits,
-        forbids,
-        erroring,
+        )
     )
 }
 
@@ -542,7 +570,15 @@ impl<'a> MultiPolicySet<'a> {
         req: &PackedRequest,
     ) -> Result<Response, AuthzError> {
         self.check(store, req)?;
-        self.multi.is_authorized(vm, &store.store, req)
+        let mut out = Response::default();
+        self.multi.is_authorized_into_acts(
+            vm,
+            &store.store,
+            req,
+            Some(store.actions()),
+            &mut out,
+        )?;
+        Ok(out)
     }
 
     pub(crate) fn run_checked_into(
@@ -553,7 +589,8 @@ impl<'a> MultiPolicySet<'a> {
         out: &mut Response,
     ) -> Result<(), AuthzError> {
         self.check(store, req)?;
-        self.multi.is_authorized_into(vm, &store.store, req, out)
+        self.multi
+            .is_authorized_into_acts(vm, &store.store, req, Some(store.actions()), out)
     }
 
     /// Authorizes `req` on `store` and returns Cedar's response, with global indices. This creates a

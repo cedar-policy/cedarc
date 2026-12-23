@@ -34,6 +34,7 @@ use cedarx_kernel::{KEntities, PValue};
 
 use crate::arena::{ArenaBuf, PackError, pack_pfields};
 use crate::authz::AuthzError;
+use crate::schema::SchemaError;
 use crate::store::{UncheckedStore, push_key};
 use crate::value::{Entity, EntityUid, fill_record};
 
@@ -130,6 +131,8 @@ pub(crate) struct OvState {
     sc: KEntities,
     pub(crate) ov: Overlay,
     pk: PackBufs,
+    /// The key of one UID, for `CompiledSchema::overlay_actions`.
+    pub(crate) key: Vec<u8>,
 }
 
 impl OvState {
@@ -154,6 +157,7 @@ impl Default for OvState {
             sc: empty(),
             ov: Overlay::default(),
             pk: PackBufs::default(),
+            key: Vec::new(),
         }
     }
 }
@@ -218,9 +222,68 @@ fn entities_error(e: OverlayError, added: &[Entity]) -> EntitiesError {
     }
 }
 
+/// The schema actions the entities of an overlay on a checked store name
+/// (`CompiledSchema::overlay_actions`).
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct SchemaActions {
+    /// The first added entity whose UID is a schema action.
+    pub(crate) first: Option<u32>,
+    /// The first added entity that has a schema action as a parent.
+    pub(crate) parent: Option<u32>,
+}
+
+/// Returns the error of `prepare_overlay` on a checked store, given `sa`, as it is on the store
+/// with every schema action, which is the store that a checked run reads. The checked store need not hold
+/// the schema's actions, so `r`, the result on the store, is corrected without reading it:
+///
+/// - An added schema action is `InBase` (rule 5 of `docs/ENTITY_OVERLAY_DESIGN.md` §4.5) on the
+///   store with every action. It takes the place of `r` unless `r` is an error of an earlier
+///   position, or of the same position by an earlier rule (2 to 4).
+/// - Otherwise, an added entity whose parent is a schema action is not an action entity, and the
+///   schema check (`check_overlay`) rejects it. The closure (rules 7 and 8) is the only step after
+///   the positional rules whose result depends on the action entities of the store, so its errors
+///   are replaced by the schema error, which names the first added entity with a schema action as a
+///   parent; positional errors are kept.
+fn checked_error(r: Result<(), OverlayError>, sa: SchemaActions) -> Result<(), CheckedError> {
+    use OverlayError as E;
+    let positional = |e: &OverlayError| match *e {
+        E::ShortKey(j) | E::DuplicateAdded(j) | E::TooManyParents(j) => Some((j, 0)),
+        E::InBase(j) | E::NamedByBase(j) | E::ParentIsAdded(j) => Some((j, 1)),
+        E::TooMany => Some((0, 0)),
+        E::Malformed | E::TooManyAncestors(_) | E::TooLarge => None,
+    };
+    if let Some(a) = sa.first {
+        return match r {
+            Err(e) if positional(&e).is_some_and(|(j, rule)| j < a || (j == a && rule == 0)) => {
+                Err(CheckedError::Overlay(e))
+            }
+            _ => Err(CheckedError::Overlay(E::InBase(a))),
+        };
+    }
+    match r {
+        Err(e)
+            if positional(&e).is_none()
+                && let Some(p) = sa.parent =>
+        {
+            Err(CheckedError::Schema(p))
+        }
+        Err(e) => Err(CheckedError::Overlay(e)),
+        Ok(()) => Ok(()),
+    }
+}
+
+/// An error of `checked_error`.
+enum CheckedError {
+    Overlay(OverlayError),
+    /// The schema error, named by the first added entity with a schema action as a parent.
+    Schema(u32),
+}
+
 /// Pack the attributes and tags of `added` at the end of `arena` (the request segment), write
 /// them as `st.fe` as `Store::new` writes its `KEntities`, except that the parents are the direct
 /// parents and the record addresses are in the request segment, and build `st.ov` over `base`.
+/// With `Some(sa)` (an overlay on a checked store), the error of `prepare_overlay` is the one it
+/// has on the store with every schema action (`checked_error`).
 ///
 /// On an error the arena may hold a tail; the caller's `TailGuard` cuts it.
 pub(crate) fn pack_added(
@@ -228,11 +291,12 @@ pub(crate) fn pack_added(
     arena: &mut ArenaBuf,
     added: &[Entity],
     st: &mut OvState,
+    sa: Option<SchemaActions>,
 ) -> Result<(), AuthzError> {
     if added.len() > OVERLAY_MAX {
         return Err(AuthzError::Entities(EntitiesError::TooMany));
     }
-    let OvState { fe, sc, ov, pk } = st;
+    let OvState { fe, sc, ov, pk, .. } = st;
     fe.buf.clear();
     fe.off.clear();
     fe.off.push(0);
@@ -279,8 +343,16 @@ pub(crate) fn pack_added(
     if fe.buf.len() > u32::MAX as usize {
         return Err(AuthzError::Entities(EntitiesError::TooLarge));
     }
-    prepare_overlay(base.index(), fe, sc, ov)
-        .map_err(|e| AuthzError::Entities(entities_error(e, added)))
+    let r = prepare_overlay(base.index(), fe, sc, ov);
+    match sa {
+        None => r.map_err(|e| AuthzError::Entities(entities_error(e, added))),
+        Some(sa) => checked_error(r, sa).map_err(|e| match e {
+            CheckedError::Overlay(e) => AuthzError::Entities(entities_error(e, added)),
+            CheckedError::Schema(p) => {
+                AuthzError::Invalid(SchemaError::Entity(added[p as usize].uid.clone()))
+            }
+        }),
+    }
 }
 
 /// A panic injected while packing, to test the guard.
@@ -325,7 +397,7 @@ mod tests {
         hook::PANIC_AT.with(|p| p.set(Some(1)));
         let r = catch_unwind(AssertUnwindSafe(|| {
             let mut g = TailGuard::new(&mut arena);
-            let _ = pack_added(&base, &mut g, &added, &mut st);
+            let _ = pack_added(&base, &mut g, &added, &mut st, None);
         }));
         hook::PANIC_AT.with(|p| p.set(None));
         assert!(r.is_err());
@@ -333,7 +405,7 @@ mod tests {
 
         {
             let mut g = TailGuard::new(&mut arena);
-            pack_added(&base, &mut g, &added, &mut st).unwrap();
+            pack_added(&base, &mut g, &added, &mut st, None).unwrap();
             assert!(g.data.len() > len0);
         }
         assert_eq!(arena.data.len(), len0);
@@ -341,7 +413,7 @@ mod tests {
         {
             let mut g = TailGuard::new(&mut arena);
             let dup = [ent("x"), ent("x")];
-            let e = pack_added(&base, &mut g, &dup, &mut st).unwrap_err();
+            let e = pack_added(&base, &mut g, &dup, &mut st, None).unwrap_err();
             assert_eq!(
                 e,
                 AuthzError::Entities(EntitiesError::DuplicateAdded("User::\"x\"".into()))

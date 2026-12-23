@@ -2,11 +2,11 @@
 
 [SYM-RUST] CedarzProofs.run_sym_decision_sound
   axioms: Classical.choice Quot.sound propext
-  closure: f1693dbb4840127c79d11d57ff3d93e3f61b3cba283a023d788a8c31d9e92f30 (701 repository constants, 110 implementation, 257 external)
+  closure: fc4d8fff783e73c732d5d996beddccde05d5b9a00517c4a50c4d4d56f493a173 (701 repository constants, 110 implementation, 258 external)
 
 [SYM-RUST] CedarzProofs.run_sym_full_sound
   axioms: Classical.choice Quot.sound propext
-  closure: 2bed79e304d82ae5f5b01447c23941cd0380d271998540e0ae44d4946aa5b9ee (708 repository constants, 112 implementation, 261 external)
+  closure: 32c8ab1598a1232654af65a5ac3733b914f99cce4b513348de268415db871cec (708 repository constants, 112 implementation, 262 external)
 
 ## repository constants reached (kind, name, hash, guarantees)
 def Cedarc.Compiler.EsCanonical da43e3f36d6aec8e SYM-RUST
@@ -353,7 +353,7 @@ def KernelProofs.OFields.match_1 4eae81651dbc04d2 SYM-RUST
 def KernelProofs.OInVals._f 1b651fb30fa3050b SYM-RUST
 def KernelProofs.OInVals.match_1 54479ded1b8330df SYM-RUST
 def KernelProofs.SchemaCheck.ActR f01306085bd7c834 SYM-RUST
-def KernelProofs.SchemaCheck.EidsR 5e6912d9b897b779 SYM-RUST
+def KernelProofs.SchemaCheck.EidsR 35f26089b444e654 SYM-RUST
 def KernelProofs.SchemaCheck.EidsR._sparseCasesOn_1 55962c1503a2f63c SYM-RUST
 def KernelProofs.SchemaCheck.EidsR._sparseCasesOn_2 58ae4dec70a9efde SYM-RUST
 def KernelProofs.SchemaCheck.EidsR.match_1 e9c2a5129bbc9afe SYM-RUST
@@ -719,4 +719,4 @@ inductive cedarz_kernel.vm.Stats f017fdecc812fd3f SYM-RUST
 ctor cedarz_kernel.vm.Stats.mk da90bdbf22d1439e SYM-RUST
 impl cedarz_kernel.vm.run_sym 4e2126f8021f072c SYM-RUST
 
-## external constants: 267, sha256 38d1ec46a16b69bd85b02ce4ad4c688130cfa68b3c5159af414a1d3eb2f90ffe
+## external constants: 268, sha256 5b467eb4c6bfdeeccfa46724d01ec88f984d37c36fbb2a7013143cdc9ce0b8d3

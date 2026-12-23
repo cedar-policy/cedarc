@@ -20,6 +20,7 @@ import KernelProofs.SchemaWrite
 import KernelProofs.SchemaDecompile
 import CedarcSpec.Thm.Compilation
 import CedarcSpec.Thm.Authorization
+import CedarcSpec.Thm.SchemaSorted
 
 /-!
 # Soundness of the Rust `cedarc` with respect to the Lean `cedarc`
@@ -38,6 +39,10 @@ stage returned, and both stages return `ok`, the Rust bytes are those the Lean f
   `FromCompileSchema`, which the Rust tool assumes and does not check.
 * `rust_cedarc_schema`: `--schema`, `tablesOf s >>= fun t => compileSchemaArtifact (H t) s`
   (`Cli/Cedarc.lean`).
+* `rust_cedarc_schema_sorted`: when the schema has an environment, the eid lists of the tables
+  the Rust `--schema` writes are strictly increasing (`compileSchema_eids_sorted`); the cedarx
+  decoder rejects a list that is not, and `decode_schema_complete` (`cedarx/verif`) applies to
+  these bytes.
 * `rust_cedarc_relink`: `cedarc relink`, `compileRelink` (`Relink.lean:316`).
 
 With `H` the SHA-256 of `Cli.Sha256.hash` and the same inputs, these are the bytes the Lean
@@ -159,6 +164,37 @@ theorem rust_cedarc_schema {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : 
     (h2 : cedarc_kernel.schema_check.compile_schema_artifact d s = ok (.Ok r)) :
     ∃ b, (tablesOf s' >>= fun t => compileSchemaArtifact (H t) s') = .ok b ∧ RBytes r b :=
   schema_artifact_h_rel hs H h1 hd h2
+
+/-- **Sorted eid lists in the output of the Rust `cedarc --schema`.** Under the hypotheses of
+    `rust_cedarc_schema`, if the Lean schema `s'` has an environment `env` (`henv`), then the bytes
+    `r` hold the bytes `b` of `encodeSchema id cs`, for a schema id `id` and the compiled schema
+    `cs` returned by `compileSchema s'`, and every eid list of the entity nodes and of the entity
+    type entries of `cs` is strictly increasing. These are the lists that the cedarx decoder
+    `decode_schema` requires to be strictly increasing.
+    In the Lean spec, this is `compileSchema_eids_sorted` (`spec/CedarcSpec/Thm/SchemaSorted.lean`)
+    applied to the output of `rust_cedarc_schema`. -/
+theorem rust_cedarc_schema_sorted {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
+    (H : ByteArray → ByteArray) {t d r : alloc.vec.Vec Std.U8}
+    (h1 : cedarc_kernel.schema_check.tables_of s = ok (.Ok t))
+    (hd : ∀ y, RBytes t y → RBytes d (H y))
+    (h2 : cedarc_kernel.schema_check.compile_schema_artifact d s = ok (.Ok r))
+    {env : TypeEnv} (henv : env ∈ s'.environments) :
+    ∃ id cs b, compileSchema s' = .ok cs ∧ encodeSchema id cs = .ok b ∧ RBytes r b ∧
+      (∀ (i : Nat) (ty : EntityType) (e : Eids), cs.nodes[i]? = some (.entity ty e) →
+        Cedarc.Schema.Thm.EidsSorted e) ∧
+      (∀ x ∈ cs.ets, Cedarc.Schema.Thm.EidsSorted x.eids) := by
+  obtain ⟨b, hb, hr⟩ := rust_cedarc_schema hs H h1 hd h2
+  cases ht : tablesOf s' with
+  | error e => rw [ht] at hb; cases hb
+  | ok tb =>
+    rw [ht] at hb
+    simp only [Bind.bind, Except.bind, compileSchemaArtifact] at hb
+    cases hc : compileSchema s' with
+    | error e => rw [hc] at hb; cases hb
+    | ok cs =>
+      rw [hc] at hb
+      obtain ⟨hN, hE⟩ := Cedarc.Schema.Thm.compileSchema_eids_sorted hc henv
+      exact ⟨H tb, cs, b, rfl, hb, hr, hN, hE⟩
 
 /-- **Soundness of the Rust `cedarc relink`.** Let the Rust vectors `art` and `cesc` hold the
     bytes of the artifact `art'` and of the compiled schema `cesc'` (`hart`, `hc`), the links to

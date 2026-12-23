@@ -16,6 +16,7 @@
 
 import KernelProofs.SchemaCheck
 import KernelProofs.DecodeInstr
+import CedarcSpec.Thm.SchemaSorted
 
 /-!
 # The schema decoder
@@ -438,10 +439,107 @@ theorem rd_eid_keys_loop_enc (v : alloc.vec.Vec Std.U8) :
     rintro r ⟨ws, q', rfl, ⟨ys, e1, e2⟩, e3⟩
     exact ⟨ws, q', rfl, ⟨_ :: ys, by rw [e1, hacc1, List.append_assoc]; rfl, .cons hx e2⟩, e3⟩
 
+/-- A list of strings is strictly increasing if each one is below the next. -/
+theorem pairwise_iff_succ {es : List String} :
+    es.Pairwise (· < ·) ↔ ∀ (m : Nat) (hm : m + 1 < es.length), es[m] < es[m + 1] := by
+  rw [List.pairwise_iff_getElem]
+  constructor
+  · intro h m hm; exact h m (m + 1) (by omega) hm (by omega)
+  · intro h i j hi hj hij
+    induction j, hij using Nat.le_induction with
+    | base => exact h i hj
+    | succ k hk ih =>
+      exact Cedarc.Schema.Thm.str_lt_trans (ih (by omega)) (h k hj)
+
+/-- `eids_sorted_loop` from `i`: whether each eid from `ks[i - 1]` is below the next. -/
+theorem eids_sorted_loop_spec {v : alloc.vec.Vec Std.U8} {ks : alloc.vec.Vec schema.Span}
+    {es : List String} (hF : List.Forall₂ (fun k e => SpR v k (eidKey e)) ks.val es)
+    (i : Std.Usize) (hi : 1 ≤ i.val) :
+    schema.eids_sorted_loop v ks i ⦃ r => (r = true ↔
+      ∀ (m : Nat) (hm : m + 1 < es.length), i.val ≤ m + 1 → es[m] < es[m + 1]) ⦄ := by
+  have hl := hF.length_eq
+  have hsp : ∀ (x : Nat) (hx : x < ks.length), SpR v (ks.val[x]'(by scalar_tac))
+      (eidKey (es[x]'(by scalar_tac))) := fun x hx =>
+    (List.forall₂_iff_get.mp hF).2 x (by scalar_tac) (by scalar_tac)
+  unfold schema.eids_sorted_loop
+  dsimp only
+  split
+  swap
+  · simp only [WP.spec_ok, true_iff]
+    intro m hm him; exfalso; scalar_tac
+  rename_i hil
+  step as ⟨i2, hi2⟩
+  step as ⟨k, hk⟩
+  step as ⟨k1, hk1⟩
+  have hi2l : i2.val < ks.length := by scalar_tac
+  have hil' : i.val < ks.length := by scalar_tac
+  have hke : k = ks.val[i2.val]'(by scalar_tac) := by rw [hk]
+  have hk1e : k1 = ks.val[i.val]'(by scalar_tac) := by rw [hk1]
+  obtain ⟨h4a, hba⟩ := eid_bytes (hsp i2.val hi2l)
+  obtain ⟨h4b, hbb⟩ := eid_bytes (hsp i.val hil')
+  have hra := (hsp i2.val hi2l).1
+  have hrb := (hsp i.val hil').1
+  step with eid_cmp_spec as ⟨c, hc⟩
+  have hc' : c.val = cmpBytes (utf8 (es[i2.val]'(by scalar_tac))) (utf8 (es[i.val]'(by scalar_tac))) := by
+    subst hke hk1e
+    rw [hc h4a h4b hra hrb, hba, hbb]
+  have hi2v : i2.val = i.val - 1 := by scalar_tac
+  have hlt_iff : es[i2.val]'(by scalar_tac) < es[i.val]'(by scalar_tac) ↔ c.val = 0 := by
+    rw [hc', cmpBytes_eq_zero, ← utf8_lt_iff]
+  split
+  · rename_i hne
+    simp only [WP.spec_ok, Bool.false_eq_true, false_iff]
+    intro hall
+    have := hall i2.val (by scalar_tac) (by omega)
+    have e : es[i2.val + 1]'(by scalar_tac) = es[i.val]'(by scalar_tac) := by
+      congr 1; omega
+    rw [e, hlt_iff] at this
+    apply (bne_iff_ne).mp hne
+    exact UScalar.eq_of_val_eq (by rw [this]; rfl)
+  · rename_i heq
+    have hc0 : c.val = 0 := by simpa using heq
+    step as ⟨i4, hi4⟩
+    apply WP.spec_mono (eids_sorted_loop_spec hF i4 (by omega))
+    intro r hr
+    rw [hr]
+    constructor
+    · intro h m hm him
+      rcases Nat.lt_or_ge (m + 1) i4.val with h1 | h1
+      · have em : m = i2.val := by omega
+        subst em
+        have e : es[i2.val + 1]'(by scalar_tac) = es[i.val]'(by scalar_tac) := by
+          congr 1; omega
+        rw [e, hlt_iff]; exact hc0
+      · exact h m hm h1
+    · intro h m hm him; exact h m hm (by omega)
+termination_by ks.length - i.val
+decreasing_by scalar_tac
+
+/-- A reader result `Ok (x, q)` satisfies both halves of the form of the reader lemmas below. -/
+theorem ok_both {α : Type} {r : core.result.Result (α × Std.Usize) schema.SchemaError} {x : α}
+    {q : Std.Usize} {P : α → Std.Usize → Prop} {S : Prop} (hr : r = .Ok (x, q)) (hp : P x q) :
+    (∀ x' q', r = .Ok (x', q') → P x' q') ∧ (S → ∃ x' q', r = .Ok (x', q')) := by
+  subst hr
+  exact ⟨fun _ _ h => (by cases h; exact hp), fun _ => ⟨_, _, rfl⟩⟩
+
+/-- A reader result `Err e` satisfies both halves of the form of the reader lemmas below when
+    the premise `S` of the completeness half is false. -/
+theorem err_both {α : Type} {e : schema.SchemaError} {P : α → Std.Usize → Prop} {S : Prop}
+    (hS : S → False) :
+    (∀ x' q', (.Err e : core.result.Result (α × Std.Usize) schema.SchemaError) = .Ok (x', q') →
+      P x' q') ∧
+    (S → ∃ x' q', (.Err e : core.result.Result (α × Std.Usize) schema.SchemaError) =
+      .Ok (x', q')) :=
+  ⟨fun _ _ h => (by cases h), fun h => (hS h).elim⟩
+
+/-- `rd_eids` on the encoding of `e`: if it returns `Ok`, the decoded list is related to `e`
+    (soundness), and if the eids of `e` are strictly increasing, it returns `Ok` (completeness). -/
 theorem rd_eids_enc {b b' : ByteArray} {e : Eids}
     (henc : weids b e = .ok b') {v : alloc.vec.Vec Std.U8} (h : Pre b' v) (pos : Std.Usize)
     (hp : pos.val = b.size) (ety : EntityType) :
-    schema.rd_eids v pos ⦃ r => ∃ ke q, r = .Ok (ke, q) ∧ EidsR v ety ke e ∧ q.val = b'.size ⦄ := by
+    schema.rd_eids v pos ⦃ r =>
+      (∀ ke q, r = .Ok (ke, q) → EidsR v ety ke e ∧ q.val = b'.size) ∧
+      (Cedarc.Schema.Thm.EidsSorted e → ∃ ke q, r = .Ok (ke, q)) ⦄ := by
   unfold schema.rd_eids
   cases e with
   | any =>
@@ -453,7 +551,8 @@ theorem rd_eids_enc {b b' : ByteArray} {e : Eids}
       apply UScalar.eq_of_val_eq; rw [← toU8_toNat, hy]; rfl
     subst hy0
     simp only [↓reduceIte, WP.spec_ok]
-    exact ⟨_, _, rfl, trivial, by rw [hq, size_pushU8]⟩
+    exact ⟨fun ke q' hk => (by cases hk; exact ⟨trivial, by rw [hq, size_pushU8]⟩),
+      fun _ => ⟨_, _, rfl⟩⟩
   | oneOf es =>
     simp only [weids] at henc
     obtain ⟨b1, hb1, hr⟩ := except_bind_ok henc
@@ -477,9 +576,20 @@ theorem rd_eids_enc {b b' : ByteArray} {e : Eids}
       (by simp [alloc.vec.Vec.length]))
     rintro r ⟨ks, q3, rfl, ⟨ys, e1, e2⟩, hq3⟩
     rsimp
-    refine ⟨_, _, rfl, ?_, hq3⟩
-    simp only [EidsR]
-    rw [e1]; simpa using e2
+    have hF : List.Forall₂ (fun k e => SpR v k (eidKey e)) ks.val es := by
+      rw [e1]; simpa using e2
+    apply WP.spec_bind (eids_sorted_loop_spec hF 1#usize (by simp))
+    rintro c hc
+    split
+    · rename_i hct
+      simp only [WP.spec_ok]
+      refine ⟨fun ke q' hk => ?_, fun _ => ⟨_, _, rfl⟩⟩
+      cases hk
+      exact ⟨⟨hF, pairwise_iff_succ.mpr (fun m hm => hc.mp hct m hm (by simp))⟩, hq3⟩
+    · rename_i hcf
+      simp only [WP.spec_ok]
+      refine ⟨fun ke q' hk => (by cases hk), fun hs => ?_⟩
+      exact absurd (hc.mpr (fun m hm _ => pairwise_iff_succ.mp hs m hm)) hcf
 
 theorem rd_fields_loop_enc (v : alloc.vec.Vec Std.U8) : ∀ (fs : List (Attr × Bool × Nat))
     (b b' : ByteArray) (acc : alloc.vec.Vec schema.SField) (pp i k : Std.Usize),
@@ -541,7 +651,9 @@ macro "codes" : tactic => `(tactic| simp (config := { decide := true }) only [�
 theorem rd_node_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray} {n : Node}
     (henc : wnode b n = .ok b') {v : alloc.vec.Vec Std.U8} (h : Pre b' v) (pos : Std.Usize)
     (hp : pos.val = b.size) :
-    schema.rd_node v pos ⦃ r => ∃ x q, r = .Ok (x, q) ∧ NodeR v x n ∧ q.val = b'.size ⦄ := by
+    schema.rd_node v pos ⦃ r =>
+      (∀ x q, r = .Ok (x, q) → NodeR v x n ∧ q.val = b'.size) ∧
+      ((∀ t e, n = .entity t e → Cedarc.Schema.Thm.EidsSorted e) → ∃ x q, r = .Ok (x, q)) ⦄ := by
   have hm := usize_max_of hplat
   unfold schema.rd_node
   cases n with
@@ -559,9 +671,13 @@ theorem rd_node_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray} {n
     rintro r ⟨tyk, q1, rfl, hty, -, hq1⟩
     rsimp
     apply WP.spec_bind (rd_eids_enc hr h q1 hq1 t)
-    rintro r ⟨ke, q2, rfl, hke, hq2⟩
-    rsimp
-    exact ⟨_, _, rfl, ⟨utf8_length_lt hb1, hty, hke⟩, hq2⟩
+    rintro r ⟨hs, hc⟩
+    rcases r with ⟨ke, q2⟩ | er
+    · obtain ⟨hke, hq2⟩ := hs _ _ rfl
+      rsimp
+      exact ok_both rfl ⟨⟨utf8_length_lt hb1, hty, hke⟩, hq2⟩
+    · rsimp
+      exact err_both (fun hS => by obtain ⟨_, _, hk⟩ := hc (hS t e rfl); cases hk)
   | set i =>
     simp only [wnode] at henc
     obtain ⟨hlt, rfl⟩ := wu32_ok henc
@@ -573,7 +689,7 @@ theorem rd_node_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray} {n
     apply WP.spec_bind (rd_u32w_enc h q (by rw [hq, size_pushU8]))
     rintro r ⟨j, q1, rfl, hj, hq1⟩
     rsimp
-    refine ⟨_, _, rfl, ?_, by rw [hq1, size_pushU32, size_pushU8]⟩
+    refine ok_both rfl ⟨?_, by rw [hq1, size_pushU32, size_pushU8]⟩
     show j.val = i
     rw [← toU32_toNat, hj]; simp; omega
   | record fs =>
@@ -596,7 +712,7 @@ theorem rd_node_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray} {n
       (by rw [hq1, size_pushU32]) (by simp only [hk]; simp; omega) (by simp [alloc.vec.Vec.length]))
     rintro r ⟨ws, q2, rfl, ⟨ys, e1, e2⟩, hq2⟩
     rsimp
-    refine ⟨_, _, rfl, ?_, hq2⟩
+    refine ok_both rfl ⟨?_, hq2⟩
     show List.Forall₂ (FieldR v) ws.val fs
     rw [e1]; simpa using e2
   | boolAny =>
@@ -607,7 +723,7 @@ theorem rd_node_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray} {n
     rsimp
     obtain rfl : y = 0#u8 := UScalar.eq_of_val_eq (by rw [← toU8_toNat, hy]; rfl)
     codes
-    exact ⟨_, _, rfl, trivial, by rw [hq, size_pushU8]⟩
+    exact ok_both rfl ⟨trivial, by rw [hq, size_pushU8]⟩
   | boolTrue =>
     simp only [wnode] at henc
     cases henc
@@ -616,7 +732,7 @@ theorem rd_node_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray} {n
     rsimp
     obtain rfl : y = 1#u8 := UScalar.eq_of_val_eq (by rw [← toU8_toNat, hy]; rfl)
     codes
-    exact ⟨_, _, rfl, trivial, by rw [hq, size_pushU8]⟩
+    exact ok_both rfl ⟨trivial, by rw [hq, size_pushU8]⟩
   | boolFalse =>
     simp only [wnode] at henc
     cases henc
@@ -625,7 +741,7 @@ theorem rd_node_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray} {n
     rsimp
     obtain rfl : y = 2#u8 := UScalar.eq_of_val_eq (by rw [← toU8_toNat, hy]; rfl)
     codes
-    exact ⟨_, _, rfl, trivial, by rw [hq, size_pushU8]⟩
+    exact ok_both rfl ⟨trivial, by rw [hq, size_pushU8]⟩
   | long =>
     simp only [wnode] at henc
     cases henc
@@ -634,7 +750,7 @@ theorem rd_node_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray} {n
     rsimp
     obtain rfl : y = 3#u8 := UScalar.eq_of_val_eq (by rw [← toU8_toNat, hy]; rfl)
     codes
-    exact ⟨_, _, rfl, trivial, by rw [hq, size_pushU8]⟩
+    exact ok_both rfl ⟨trivial, by rw [hq, size_pushU8]⟩
   | string =>
     simp only [wnode] at henc
     cases henc
@@ -643,7 +759,7 @@ theorem rd_node_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray} {n
     rsimp
     obtain rfl : y = 4#u8 := UScalar.eq_of_val_eq (by rw [← toU8_toNat, hy]; rfl)
     codes
-    exact ⟨_, _, rfl, trivial, by rw [hq, size_pushU8]⟩
+    exact ok_both rfl ⟨trivial, by rw [hq, size_pushU8]⟩
   | decimal =>
     simp only [wnode] at henc
     cases henc
@@ -652,7 +768,7 @@ theorem rd_node_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray} {n
     rsimp
     obtain rfl : y = 8#u8 := UScalar.eq_of_val_eq (by rw [← toU8_toNat, hy]; rfl)
     codes
-    exact ⟨_, _, rfl, trivial, by rw [hq, size_pushU8]⟩
+    exact ok_both rfl ⟨trivial, by rw [hq, size_pushU8]⟩
   | datetime =>
     simp only [wnode] at henc
     cases henc
@@ -661,7 +777,7 @@ theorem rd_node_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray} {n
     rsimp
     obtain rfl : y = 9#u8 := UScalar.eq_of_val_eq (by rw [← toU8_toNat, hy]; rfl)
     codes
-    exact ⟨_, _, rfl, trivial, by rw [hq, size_pushU8]⟩
+    exact ok_both rfl ⟨trivial, by rw [hq, size_pushU8]⟩
   | duration =>
     simp only [wnode] at henc
     cases henc
@@ -670,7 +786,7 @@ theorem rd_node_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray} {n
     rsimp
     obtain rfl : y = 10#u8 := UScalar.eq_of_val_eq (by rw [← toU8_toNat, hy]; rfl)
     codes
-    exact ⟨_, _, rfl, trivial, by rw [hq, size_pushU8]⟩
+    exact ok_both rfl ⟨trivial, by rw [hq, size_pushU8]⟩
   | ipaddr =>
     simp only [wnode] at henc
     cases henc
@@ -679,20 +795,23 @@ theorem rd_node_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray} {n
     rsimp
     obtain rfl : y = 11#u8 := UScalar.eq_of_val_eq (by rw [← toU8_toNat, hy]; rfl)
     codes
-    exact ⟨_, _, rfl, trivial, by rw [hq, size_pushU8]⟩
+    exact ok_both rfl ⟨trivial, by rw [hq, size_pushU8]⟩
 
 theorem rd_nodes_loop_enc (hplat : System.Platform.numBits = 64) (v : alloc.vec.Vec Std.U8) :
     ∀ (ns : List Node) (b b' : ByteArray) (acc : alloc.vec.Vec schema.SNode) (pp i k : Std.Usize),
     witems wnode b ns = .ok b' →
     Pre b' v → pp.val = b.size → k.val = i.val + ns.length → acc.length = i.val →
-    schema.rd_nodes_loop v k acc pp i ⦃ r => ∃ ws q, r = .Ok (ws, q) ∧
-      (∃ ys, ws.val = acc.val ++ ys ∧ List.Forall₂ (NodeR v) ys ns) ∧ q.val = b'.size ⦄
+    schema.rd_nodes_loop v k acc pp i ⦃ r =>
+      (∀ ws q, r = .Ok (ws, q) →
+        (∃ ys, ws.val = acc.val ++ ys ∧ List.Forall₂ (NodeR v) ys ns) ∧ q.val = b'.size) ∧
+      ((∀ n ∈ ns, ∀ t e, n = .entity t e → Cedarc.Schema.Thm.EidsSorted e) →
+        ∃ ws q, r = .Ok (ws, q)) ⦄
   | [], b, b', acc, pp, i, k, henc, h, hp, hk, hacc => by
     cases henc
     unfold schema.rd_nodes_loop
     ite_else
     simp only [WP.spec_ok]
-    exact ⟨_, _, rfl, ⟨[], by simp, .nil⟩, hp⟩
+    exact ok_both rfl ⟨⟨[], by simp, .nil⟩, hp⟩
   | n :: ns, b, b', acc, pp, i, k, henc, h, hp, hk, hacc => by
     obtain ⟨b1, hb1, hr⟩ := except_bind_ok henc
     have h1 : Pre b1 v := h.of_ext (witems_ext (fun _ _ _ h => wnode_ext h) hr)
@@ -700,7 +819,12 @@ theorem rd_nodes_loop_enc (hplat : System.Platform.numBits = 64) (v : alloc.vec.
     unfold schema.rd_nodes_loop
     ite_then
     apply WP.spec_bind (rd_node_enc hplat hb1 h1 pp hp)
-    rintro r ⟨x, q, rfl, hx, hq⟩
+    rintro r ⟨hs, hc⟩
+    rcases r with ⟨x, q⟩ | er
+    swap
+    · rsimp
+      exact err_both (fun hS => by obtain ⟨_, _, hk⟩ := hc (hS n (by simp)); cases hk)
+    obtain ⟨hx, hq⟩ := hs _ _ rfl
     rsimp
     have hl : acc.length < Usize.max := by scalar_tac
     step with alloc.vec.Vec.push_spec acc _ hl as ⟨acc1, hacc1⟩
@@ -708,13 +832,17 @@ theorem rd_nodes_loop_enc (hplat : System.Platform.numBits = 64) (v : alloc.vec.
     apply WP.spec_mono (rd_nodes_loop_enc hplat v ns _ b' acc1 q i1 k hr h hq (by scalar_tac)
       (by have : acc1.length = acc.length + 1 := by simp [alloc.vec.Vec.length, hacc1]
           scalar_tac))
-    rintro r ⟨ws, q', rfl, ⟨ys, e1, e2⟩, e3⟩
-    exact ⟨ws, q', rfl, ⟨_ :: ys, by rw [e1, hacc1, List.append_assoc]; rfl, .cons hx e2⟩, e3⟩
+    rintro r ⟨hs2, hc2⟩
+    refine ⟨fun ws q' hw => ?_, fun hS => hc2 (fun m hm => hS m (by simp [hm]))⟩
+    obtain ⟨⟨ys, e1, e2⟩, e3⟩ := hs2 ws q' hw
+    exact ⟨⟨_ :: ys, by rw [e1, hacc1, List.append_assoc]; rfl, .cons hx e2⟩, e3⟩
 
 theorem rd_entry_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray}
     {e : Cedarc.Schema.EntityEntry} (henc : wentry b e = .ok b') {v : alloc.vec.Vec Std.U8}
     (h : Pre b' v) (pos : Std.Usize) (hp : pos.val = b.size) :
-    schema.rd_entry v pos ⦃ r => ∃ x q, r = .Ok (x, q) ∧ EntryR v x e ∧ q.val = b'.size ⦄ := by
+    schema.rd_entry v pos ⦃ r =>
+      (∀ x q, r = .Ok (x, q) → EntryR v x e ∧ q.val = b'.size) ∧
+      (Cedarc.Schema.Thm.EidsSorted e.eids → ∃ x q, r = .Ok (x, q)) ⦄ := by
   unfold wentry at henc
   obtain ⟨b1, hb1, h2⟩ := except_bind_ok henc
   obtain ⟨b2, hb2, h3⟩ := except_bind_ok h2
@@ -735,7 +863,12 @@ theorem rd_entry_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray}
   rintro r ⟨tyk, q1, rfl, hty, -, hq1⟩
   rsimp
   apply WP.spec_bind (rd_eids_enc hb2 hP2 q1 hq1 e.ety)
-  rintro r ⟨ke, q2, rfl, hke, hq2⟩
+  rintro r ⟨hs, hc⟩
+  rcases r with ⟨ke, q2⟩ | er
+  swap
+  · rsimp
+    exact err_both (fun hS => by obtain ⟨_, _, hk⟩ := hc hS; cases hk)
+  obtain ⟨hke, hq2⟩ := hs _ _ rfl
   rsimp
   apply WP.spec_bind (rd_u32w_enc hP3 q2 hq2)
   rintro r ⟨at', q3, rfl, hat, hq3⟩
@@ -752,7 +885,7 @@ theorem rd_entry_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray}
     rsimp
     obtain rfl : f = 0#u8 := UScalar.eq_of_val_eq (by rw [← toU8_toNat, hf]; rfl)
     simp only [↓reduceIte, WP.spec_ok]
-    exact ⟨_, _, rfl, ⟨utf8_length_lt hb1, hty, hke, hatv, hanc, by rw [ht]; rfl⟩,
+    exact ok_both rfl ⟨⟨utf8_length_lt hb1, hty, hke, hatv, hanc, by rw [ht]; rfl⟩,
       by rw [hq5, size_pushU8]⟩
   | some t =>
     rw [ht] at h5
@@ -766,21 +899,23 @@ theorem rd_entry_enc (hplat : System.Platform.numBits = 64) {b b' : ByteArray}
     rintro r ⟨tt, q6, rfl, htt, hq6⟩
     rsimp
     have httv : tt.val = t := by rw [← toU32_toNat, htt]; simp; omega
-    exact ⟨_, _, rfl, ⟨utf8_length_lt hb1, hty, hke, hatv, hanc, by rw [ht]; simp [httv]⟩,
+    exact ok_both rfl ⟨⟨utf8_length_lt hb1, hty, hke, hatv, hanc, by rw [ht]; simp [httv]⟩,
       by rw [hq6, size_pushU32, size_pushU8]⟩
 
 theorem rd_entries_loop_enc (hplat : System.Platform.numBits = 64) (v : alloc.vec.Vec Std.U8) :
     ∀ (es : List Cedarc.Schema.EntityEntry) (b b' : ByteArray) (acc : alloc.vec.Vec schema.SEntry)
     (pp i k : Std.Usize), witems wentry b es = .ok b' →
     Pre b' v → pp.val = b.size → k.val = i.val + es.length → acc.length = i.val →
-    schema.rd_entries_loop v k acc pp i ⦃ r => ∃ ws q, r = .Ok (ws, q) ∧
-      (∃ ys, ws.val = acc.val ++ ys ∧ List.Forall₂ (EntryR v) ys es) ∧ q.val = b'.size ⦄
+    schema.rd_entries_loop v k acc pp i ⦃ r =>
+      (∀ ws q, r = .Ok (ws, q) →
+        (∃ ys, ws.val = acc.val ++ ys ∧ List.Forall₂ (EntryR v) ys es) ∧ q.val = b'.size) ∧
+      ((∀ x ∈ es, Cedarc.Schema.Thm.EidsSorted x.eids) → ∃ ws q, r = .Ok (ws, q)) ⦄
   | [], b, b', acc, pp, i, k, henc, h, hp, hk, hacc => by
     cases henc
     unfold schema.rd_entries_loop
     ite_else
     simp only [WP.spec_ok]
-    exact ⟨_, _, rfl, ⟨[], by simp, .nil⟩, hp⟩
+    exact ok_both rfl ⟨⟨[], by simp, .nil⟩, hp⟩
   | e :: es, b, b', acc, pp, i, k, henc, h, hp, hk, hacc => by
     obtain ⟨b1, hb1, hr⟩ := except_bind_ok henc
     have h1 : Pre b1 v := h.of_ext (witems_ext (fun _ _ _ h => wentry_ext h) hr)
@@ -788,7 +923,12 @@ theorem rd_entries_loop_enc (hplat : System.Platform.numBits = 64) (v : alloc.ve
     unfold schema.rd_entries_loop
     ite_then
     apply WP.spec_bind (rd_entry_enc hplat hb1 h1 pp hp)
-    rintro r ⟨x, q, rfl, hx, hq⟩
+    rintro r ⟨hs, hc⟩
+    rcases r with ⟨x, q⟩ | er
+    swap
+    · rsimp
+      exact err_both (fun hS => by obtain ⟨_, _, hk⟩ := hc (hS e (by simp)); cases hk)
+    obtain ⟨hx, hq⟩ := hs _ _ rfl
     rsimp
     have hl : acc.length < Usize.max := by scalar_tac
     step with alloc.vec.Vec.push_spec acc _ hl as ⟨acc1, hacc1⟩
@@ -796,8 +936,10 @@ theorem rd_entries_loop_enc (hplat : System.Platform.numBits = 64) (v : alloc.ve
     apply WP.spec_mono (rd_entries_loop_enc hplat v es _ b' acc1 q i1 k hr h hq (by scalar_tac)
       (by have : acc1.length = acc.length + 1 := by simp [alloc.vec.Vec.length, hacc1]
           scalar_tac))
-    rintro r ⟨ws, q', rfl, ⟨ys, e1, e2⟩, e3⟩
-    exact ⟨ws, q', rfl, ⟨_ :: ys, by rw [e1, hacc1, List.append_assoc]; rfl, .cons hx e2⟩, e3⟩
+    rintro r ⟨hs2, hc2⟩
+    refine ⟨fun ws q' hw => ?_, fun hS => hc2 (fun m hm => hS m (by simp [hm]))⟩
+    obtain ⟨⟨ys, e1, e2⟩, e3⟩ := hs2 ws q' hw
+    exact ⟨⟨_ :: ys, by rw [e1, hacc1, List.append_assoc]; rfl, .cons hx e2⟩, e3⟩
 
 theorem rd_uid_keys_loop_enc (v : alloc.vec.Vec Std.U8) :
     ∀ (us : List EntityUID) (b b' : ByteArray) (acc : alloc.vec.Vec schema.Span)
@@ -916,16 +1058,21 @@ theorem wlist_parts {α} {f : ByteArray → α → Except String ByteArray} {b b
   exact ⟨hlt, hr⟩
 
 /-- The tables `decode_tables` reads, with the bytes, are related to `cs` (first conjunct), and
-    on the exact bytes it returns them (second conjunct: the trailing check needs
-    `v.length = bytes.size`). -/
+    on the exact bytes it returns them if every eid list of the entity nodes and of the entity
+    type entries of `cs` is strictly increasing (second conjunct: the trailing check needs
+    `v.length = bytes.size`, and `rd_eids` rejects a list that is not strictly increasing). -/
 theorem decode_tables_enc_both (hplat : System.Platform.numBits = 64) {sid : ByteArray}
     {cs : CompiledSchema}
     {bytes : ByteArray} (henc : encodeSchema sid cs = .ok bytes) {v : alloc.vec.Vec Std.U8}
     (h : Pre bytes v) :
     schema.decode_tables v ⦃ r =>
       (∀ ns ets acts order, r = .Ok (ns, ets, acts, order) →
-        KSR { bytes := v, nodes := ns, ets, acts, order } cs) ∧
-      (v.length = bytes.size → ∃ ns ets acts order, r = .Ok (ns, ets, acts, order) ∧
+        KSR { bytes := v, nodes := ns, ets, acts, order } cs ∧
+        order.val.map (·.val) = actionOrder cs.acts) ∧
+      (v.length = bytes.size →
+        ((∀ (i : Nat) (t : EntityType) (e : Eids), cs.nodes[i]? = some (.entity t e) →
+          Cedarc.Schema.Thm.EidsSorted e) ∧ (∀ x ∈ cs.ets, Cedarc.Schema.Thm.EidsSorted x.eids)) →
+        ∃ ns ets acts order, r = .Ok (ns, ets, acts, order) ∧
         KSR { bytes := v, nodes := ns, ets, acts, order } cs) ⦄ := by
   have hm := usize_max_of hplat
   unfold encodeSchema at henc
@@ -1022,7 +1169,20 @@ theorem decode_tables_enc_both (hplat : System.Platform.numBits = 64) {sid : Byt
   unfold schema.rd_nodes
   apply WP.spec_bind (rd_nodes_loop_enc hplat v cs.nodes.toList _ b1 _ q1 0#usize nn hi1 hP1
     (by rw [hq1, size_pushU32]) (by simp only [hnn]; simp; omega) (by simp [alloc.vec.Vec.length]))
-  rintro r ⟨nodes, q2, rfl, ⟨ys, e1, e2⟩, hq2⟩
+  rintro r ⟨hs, hc⟩
+  rcases r with ⟨nodes, q2⟩ | er
+  swap
+  · rsimp
+    refine ⟨fun _ _ _ _ h => (by cases h), fun _ => ?_⟩
+    have key : (∀ (i : Nat) (t : EntityType) (e : Eids), cs.nodes[i]? = some (.entity t e) →
+        Cedarc.Schema.Thm.EidsSorted e) → False := fun hN => by
+      obtain ⟨_, _, hk⟩ := hc (fun n hn t e hne => by
+        subst hne
+        obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hn
+        exact hN i t e (by simpa using hi))
+      cases hk
+    exact fun hN _ => (key hN).elim
+  obtain ⟨⟨ys, e1, e2⟩, hq2⟩ := hs _ _ rfl
   rsimp
   apply WP.spec_bind (rd_n_enc (hP2.of_ext (witems_ext (fun _ _ _ h => wentry_ext h) hi2)) q2 hq2
     (count_le (fun _ _ _ h => wentry_size h) hi2 hP2 (by simp; omega)))
@@ -1032,7 +1192,16 @@ theorem decode_tables_enc_both (hplat : System.Platform.numBits = 64) {sid : Byt
   apply WP.spec_bind (rd_entries_loop_enc hplat v cs.ets _ b2 _ q3 0#usize ne hi2 hP2
     (by rw [hq3, size_pushU32]) (by simp only [hne]; simp; omega)
     (by simp [alloc.vec.Vec.length]))
-  rintro r ⟨ets, q4, rfl, ⟨ys2, f1, f2⟩, hq4⟩
+  rintro r ⟨hs, hc⟩
+  rcases r with ⟨ets, q4⟩ | er
+  swap
+  · rsimp
+    refine ⟨fun _ _ _ _ h => (by cases h), fun _ => ?_⟩
+    have key : (∀ x ∈ cs.ets, Cedarc.Schema.Thm.EidsSorted x.eids) → False := fun hE => by
+      obtain ⟨_, _, hk⟩ := hc hE
+      cases hk
+    exact fun _ hE => (key hE).elim
+  obtain ⟨⟨ys2, f1, f2⟩, hq4⟩ := hs _ _ rfl
   rsimp
   apply WP.spec_bind (rd_n_enc (hP3.of_ext (witems_ext (fun _ _ _ h => waction_ext h) hi3))
     q4 hq4 (count_le (fun _ _ _ h => waction_size h) hi3 hP3 (by simp; omega)))
@@ -1045,7 +1214,7 @@ theorem decode_tables_enc_both (hplat : System.Platform.numBits = 64) {sid : Byt
   rintro r ⟨acts, q6, rfl, ⟨ys3, g1, g2⟩, hq6⟩
   rsimp
   apply WP.spec_bind (rd_word_list_enc h4 h q6 hq6)
-  rintro r ⟨order, q7, rfl, -, hq7⟩
+  rintro r ⟨order, q7, rfl, hord, hq7⟩
   rsimp
   have hK : KSR { bytes := v, nodes := nodes, ets := ets, acts := acts, order := order } cs := by
     refine ⟨?_, ?_, ?_⟩
@@ -1058,7 +1227,8 @@ theorem decode_tables_enc_both (hplat : System.Platform.numBits = 64) {sid : Byt
     exfalso; rename_i hne
     have e : q7 = alloc.vec.Vec.len v := UScalar.eq_of_val_eq (by rw [hq7, ← hl]; rfl)
     exact absurd hne (by rw [e]; simp)
-  · refine (WP.spec_ok _).mpr ⟨fun _ _ _ _ hk => (by cases hk; exact hK), fun _ => ⟨_, _, _, _, rfl, hK⟩⟩
+  · refine (WP.spec_ok _).mpr ⟨fun _ _ _ _ hk => (by cases hk; exact ⟨hK, hord⟩),
+      fun _ _ _ => ⟨_, _, _, _, rfl, hK⟩⟩
 
 /-- The tables `decode_tables` reads, with the bytes, are related to `cs`. -/
 theorem decode_tables_enc (hplat : System.Platform.numBits = 64) {sid : ByteArray}
@@ -1067,12 +1237,16 @@ theorem decode_tables_enc (hplat : System.Platform.numBits = 64) {sid : ByteArra
     (h : Pre bytes v) :
     schema.decode_tables v ⦃ r => ∀ ns ets acts order, r = .Ok (ns, ets, acts, order) →
       KSR { bytes := v, nodes := ns, ets, acts, order } cs ⦄ :=
-  WP.spec_mono (decode_tables_enc_both hplat henc h) (fun _ hr => hr.1)
+  WP.spec_mono (decode_tables_enc_both hplat henc h)
+    (fun _ hr ns ets acts order he => (hr.1 ns ets acts order he).1)
 
-/-- On the exact bytes of `encodeSchema sid cs`, `decode_tables` returns `Ok`, with tables related
-    to `cs`. -/
+/-- On the exact bytes of `encodeSchema sid cs`, for a `cs` whose eid lists (of the entity nodes
+    and of the entity type entries) are strictly increasing, `decode_tables` returns `Ok`, with
+    tables related to `cs`. -/
 theorem decode_tables_enc_complete (hplat : System.Platform.numBits = 64) {sid : ByteArray}
     {cs : CompiledSchema}
+    (hs : (∀ (i : Nat) (t : EntityType) (e : Eids), cs.nodes[i]? = some (.entity t e) →
+        Cedarc.Schema.Thm.EidsSorted e) ∧ (∀ x ∈ cs.ets, Cedarc.Schema.Thm.EidsSorted x.eids))
     {bytes : ByteArray} (henc : encodeSchema sid cs = .ok bytes) {v : alloc.vec.Vec Std.U8}
     (hv : v.val.map toU8 = bytes.data.toList) :
     schema.decode_tables v ⦃ r => ∃ ns ets acts order, r = .Ok (ns, ets, acts, order) ∧
@@ -1083,7 +1257,7 @@ theorem decode_tables_enc_complete (hplat : System.Platform.numBits = 64) {sid :
   have hlen : v.length = bytes.size := by
     have := congrArg List.length hv
     simpa [alloc.vec.Vec.length, toList_length] using this
-  exact WP.spec_mono (decode_tables_enc_both hplat henc hP) (fun _ hr => hr.2 hlen)
+  exact WP.spec_mono (decode_tables_enc_both hplat henc hP) (fun _ hr => hr.2 hlen hs)
 
 /-- **The decoder.** On the bytes `encodeSchema sid cs` returns, for any schema id `sid`, `decode_schema` returns, if `Ok
     ks`, tables related to `cs`, which keep the bytes. -/
@@ -1101,18 +1275,77 @@ theorem decode_schema_enc (hplat : System.Platform.numBits = 64) {sid : ByteArra
     exact ⟨hr _ _ _ _ rfl, rfl⟩
   · rsimp; intro ks h; cases h
 
-/-- **Completeness of the decoder.** On the exact bytes `encodeSchema sid cs` returns, for any
-    schema id `sid`, `decode_schema` returns `Ok ks`, with tables related to `cs`, which keep the
-    bytes. -/
+/-- **Completeness of the decoder.** For every compiled schema `cs` whose eid lists (those of
+    its entity nodes and of its entity type entries) are strictly increasing (`hs`), every schema
+    id `sid` and the exact bytes `encodeSchema sid cs` returns, `decode_schema` returns `Ok ks`,
+    with tables related to `cs`, which keep the bytes. `compileSchema` writes such a `cs` for a
+    schema with a request environment (`Cedarc.Schema.Thm.compileSchema_eids_sorted`). -/
 theorem decode_schema_enc_complete (hplat : System.Platform.numBits = 64) {sid : ByteArray}
     {cs : CompiledSchema}
+    (hs : (∀ (i : Nat) (t : EntityType) (e : Eids), cs.nodes[i]? = some (.entity t e) →
+        Cedarc.Schema.Thm.EidsSorted e) ∧ (∀ x ∈ cs.ets, Cedarc.Schema.Thm.EidsSorted x.eids))
     {bytes : ByteArray} (henc : encodeSchema sid cs = .ok bytes) {v : alloc.vec.Vec Std.U8}
     (hv : v.val.map toU8 = bytes.data.toList) :
     schema.decode_schema v ⦃ r => ∃ ks, r = .Ok ks ∧ KSR ks cs ∧ ks.bytes = v ⦄ := by
   unfold schema.decode_schema
-  apply WP.spec_bind (decode_tables_enc_complete hplat henc hv)
+  apply WP.spec_bind (decode_tables_enc_complete hplat hs henc hv)
   rintro r ⟨ns, ets, acts, order, rfl, hK⟩
   rsimp
   exact ⟨_, rfl, hK, rfl⟩
+
+/-- `decode_schema_enc` with the order of the actions: on the bytes `encodeSchema sid cs`
+    returns, the decoded `ks.order` is `actionOrder cs.acts`, the order `cedarc` writes. -/
+theorem decode_schema_enc_order (hplat : System.Platform.numBits = 64) {sid : ByteArray}
+    {cs : CompiledSchema}
+    {bytes : ByteArray} (henc : encodeSchema sid cs = .ok bytes) {v : alloc.vec.Vec Std.U8}
+    (h : Pre bytes v) :
+    schema.decode_schema v ⦃ r => ∀ ks, r = .Ok ks →
+      KSR ks cs ∧ ks.order.val.map (·.val) = actionOrder cs.acts ⦄ := by
+  unfold schema.decode_schema
+  apply WP.spec_bind (WP.spec_mono (decode_tables_enc_both hplat henc h) (fun _ hr => hr.1))
+  rintro r hr
+  rcases r with ⟨ns, ets, acts, order⟩ | e
+  · rsimp
+    intro ks hk; cases hk
+    exact hr _ _ _ _ rfl
+  · rsimp; intro ks h; cases h
+
+theorem witems_mem {α} {f : ByteArray → α → Except String ByteArray} :
+    ∀ {b b' : ByteArray} {xs : List α}, witems f b xs = .ok b' →
+      ∀ x ∈ xs, ∃ b1 b2, f b1 x = .ok b2
+  | _, _, [], _, _, hx => absurd hx List.not_mem_nil
+  | b, b', y :: ys, h, x, hx => by
+    obtain ⟨b1, hb1, hr⟩ := except_bind_ok h
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact ⟨b, b1, hb1⟩
+    · exact witems_mem hr x hx
+
+theorem wlist_mem {α} {f : ByteArray → α → Except String ByteArray} {b b' : ByteArray}
+    {xs : List α} (h : wlist b xs f = .ok b') : ∀ x ∈ xs, ∃ b1 b2, f b1 x = .ok b2 :=
+  witems_mem (wlist_parts h).2
+
+/-- The ids of the ancestors of the actions that `encodeSchema` writes have fewer than `2^32`
+    bytes: `wstr` writes their length as a `u32`. -/
+theorem encodeSchema_anc_eid {sid : ByteArray} {cs : CompiledSchema} {bytes : ByteArray}
+    (henc : encodeSchema sid cs = .ok bytes) :
+    ∀ a ∈ cs.acts, ∀ w ∈ a.ancestors, (utf8 w.eid).length < 2^32 := by
+  intro a ha w hw
+  unfold encodeSchema at henc
+  split at henc
+  swap
+  · cases henc
+  obtain ⟨b0, -, h1⟩ := except_bind_ok henc
+  unfold encodeTables at h1
+  obtain ⟨b1, -, h2⟩ := except_bind_ok h1
+  obtain ⟨b2, -, h3⟩ := except_bind_ok h2
+  obtain ⟨b3, hb3, -⟩ := except_bind_ok h3
+  obtain ⟨c1, c2, hc⟩ := wlist_mem hb3 a ha
+  unfold waction at hc
+  obtain ⟨d1, -, hd⟩ := except_bind_ok hc
+  obtain ⟨d2, hd2, -⟩ := except_bind_ok hd
+  obtain ⟨e1, e2, he⟩ := wlist_mem hd2 w hw
+  unfold wuid at he
+  obtain ⟨f1, -, hf⟩ := except_bind_ok he
+  exact utf8_length_lt hf
 
 end KernelProofs.SchemaDecode
