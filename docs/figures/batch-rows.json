@@ -5,35 +5,35 @@
    "policies": 1,
    "entities": 1,
    "requests": 1,
-   "c_pol_text": 25175.1,
-   "c_pol_proto": 2580.0,
-   "c_ents": 523.2,
-   "v_art": 306.8,
-   "v_ents": 548.5,
-   "c_load": 3103.2,
-   "v_load": 855.3,
+   "c_pol_text": 24881.6,
+   "c_pol_proto": 2462.7,
+   "c_ents": 548.9,
+   "v_art": 303.5,
+   "v_ents": 584.0,
+   "c_load": 3011.6,
+   "v_load": 887.5,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 12527.9,
-     "cedar_min": 12090.0,
-     "vm": 974.7,
+     "cedar": 12330.2,
+     "cedar_min": 11890.0,
+     "vm": 980.1,
      "vm_min": 960.0
     },
     {
      "n": 100,
-     "cedar": 124177.3,
-     "cedar_min": 122121.0,
-     "vm": 9549.0,
-     "vm_min": 9450.0
+     "cedar": 122991.7,
+     "cedar_min": 120181.0,
+     "vm": 9646.1,
+     "vm_min": 9481.0
     },
     {
      "n": 1000,
-     "cedar": 1244068.5,
-     "cedar_min": 1229347.0,
-     "vm": 95226.1,
-     "vm_min": 93900.0
+     "cedar": 1228054.0,
+     "cedar_min": 1205167.0,
+     "vm": 96270.3,
+     "vm_min": 95110.0
     }
    ]
   },
@@ -42,35 +42,35 @@
    "policies": 1,
    "entities": 7,
    "requests": 1,
-   "c_pol_text": 26545.9,
-   "c_pol_proto": 2562.5,
-   "c_ents": 4829.3,
-   "v_art": 293.3,
-   "v_ents": 2167.9,
-   "c_load": 7391.7,
-   "v_load": 2461.2,
+   "c_pol_text": 26141.8,
+   "c_pol_proto": 2480.8,
+   "c_ents": 4918.4,
+   "v_art": 297.2,
+   "v_ents": 2220.9,
+   "c_load": 7399.2,
+   "v_load": 2518.1,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 13284.3,
-     "cedar_min": 12790.0,
-     "vm": 1143.5,
-     "vm_min": 1120.0
+     "cedar": 13131.7,
+     "cedar_min": 12690.0,
+     "vm": 1163.9,
+     "vm_min": 1130.0
     },
     {
      "n": 100,
-     "cedar": 131985.5,
-     "cedar_min": 129790.0,
-     "vm": 11207.9,
-     "vm_min": 11030.0
+     "cedar": 130529.7,
+     "cedar_min": 128021.0,
+     "vm": 11449.7,
+     "vm_min": 11221.0
     },
     {
      "n": 1000,
-     "cedar": 1319726.7,
-     "cedar_min": 1306667.0,
-     "vm": 111981.1,
-     "vm_min": 110551.0
+     "cedar": 1304480.3,
+     "cedar_min": 1286438.0,
+     "vm": 113879.5,
+     "vm_min": 112310.0
     }
    ]
   },
@@ -79,35 +79,35 @@
    "policies": 1,
    "entities": 2,
    "requests": 1,
-   "c_pol_text": 34976.6,
-   "c_pol_proto": 3252.0,
-   "c_ents": 1267.0,
-   "v_art": 518.6,
-   "v_ents": 892.3,
-   "c_load": 4519.0,
-   "v_load": 1410.9,
+   "c_pol_text": 34217.1,
+   "c_pol_proto": 3194.1,
+   "c_ents": 1263.3,
+   "v_art": 515.9,
+   "v_ents": 940.9,
+   "c_load": 4457.4,
+   "v_load": 1456.8,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 14961.9,
-     "cedar_min": 14510.0,
-     "vm": 1661.8,
-     "vm_min": 1610.0
+     "cedar": 14635.1,
+     "cedar_min": 14141.0,
+     "vm": 1539.9,
+     "vm_min": 1500.0
     },
     {
      "n": 100,
-     "cedar": 149076.9,
-     "cedar_min": 146081.0,
-     "vm": 16286.9,
-     "vm_min": 15920.0
+     "cedar": 145604.2,
+     "cedar_min": 142761.0,
+     "vm": 15137.8,
+     "vm_min": 14880.0
     },
     {
      "n": 1000,
-     "cedar": 1488290.3,
-     "cedar_min": 1474199.0,
-     "vm": 162253.7,
-     "vm_min": 159011.0
+     "cedar": 1456296.2,
+     "cedar_min": 1433829.0,
+     "vm": 150779.3,
+     "vm_min": 148741.0
     }
    ]
   },
@@ -116,35 +116,35 @@
    "policies": 20,
    "entities": 1,
    "requests": 1,
-   "c_pol_text": 112207.7,
-   "c_pol_proto": 41819.8,
-   "c_ents": 540.2,
-   "v_art": 2722.6,
-   "v_ents": 539.4,
-   "c_load": 42360.0,
-   "v_load": 3262.0,
+   "c_pol_text": 111590.5,
+   "c_pol_proto": 40581.1,
+   "c_ents": 554.7,
+   "v_art": 2711.1,
+   "v_ents": 583.9,
+   "c_load": 41135.8,
+   "v_load": 3295.0,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 74754.8,
-     "cedar_min": 73270.0,
-     "vm": 1197.8,
-     "vm_min": 1120.0
+     "cedar": 74614.3,
+     "cedar_min": 73390.0,
+     "vm": 1162.7,
+     "vm_min": 1130.0
     },
     {
      "n": 100,
-     "cedar": 746164.9,
-     "cedar_min": 738124.0,
-     "vm": 11809.0,
-     "vm_min": 11200.0
+     "cedar": 746228.6,
+     "cedar_min": 738554.0,
+     "vm": 11482.8,
+     "vm_min": 11250.0
     },
     {
      "n": 1000,
-     "cedar": 7477847.7,
-     "cedar_min": 7429925.0,
-     "vm": 117731.8,
-     "vm_min": 113771.0
+     "cedar": 7455021.5,
+     "cedar_min": 7425243.0,
+     "vm": 114593.6,
+     "vm_min": 112841.0
     }
    ]
   },
@@ -153,35 +153,35 @@
    "policies": 100,
    "entities": 1,
    "requests": 1,
-   "c_pol_text": 14635884.3,
-   "c_pol_proto": 4063693.8,
-   "c_ents": 521.6,
-   "v_art": 362105.3,
-   "v_ents": 552.9,
-   "c_load": 4064215.4,
-   "v_load": 362658.2,
+   "c_pol_text": 14471215.3,
+   "c_pol_proto": 4015560.9,
+   "c_ents": 560.6,
+   "v_art": 356584.6,
+   "v_ents": 584.0,
+   "c_load": 4016121.5,
+   "v_load": 357168.6,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 11756257.4,
-     "cedar_min": 11697900.0,
-     "vm": 534119.3,
-     "vm_min": 527953.0
+     "cedar": 11815174.2,
+     "cedar_min": 11777248.0,
+     "vm": 523099.8,
+     "vm_min": 518723.0
     },
     {
      "n": 100,
-     "cedar": 117548734.3,
-     "cedar_min": 117514720.0,
-     "vm": 5343328.7,
-     "vm_min": 5299392.0
+     "cedar": 118360693.3,
+     "cedar_min": 118154439.0,
+     "vm": 5232005.0,
+     "vm_min": 5211291.0
     },
     {
      "n": 1000,
-     "cedar": 1175305308.3,
-     "cedar_min": 1174813510.0,
-     "vm": 53024158.3,
-     "vm_min": 52895746.0
+     "cedar": 1182258353.7,
+     "cedar_min": 1182078554.0,
+     "vm": 52312043.2,
+     "vm_min": 52280924.0
     }
    ]
   },
@@ -190,35 +190,35 @@
    "policies": 100,
    "entities": 6223,
    "requests": 1,
-   "c_pol_text": 2050981.1,
-   "c_pol_proto": 686373.7,
-   "c_ents": 29140258.5,
-   "v_art": 67047.8,
-   "v_ents": 7429130.2,
-   "c_load": 29826632.1,
-   "v_load": 7496178.1,
+   "c_pol_text": 2026340.6,
+   "c_pol_proto": 662293.6,
+   "c_ents": 26731004.9,
+   "v_art": 66595.5,
+   "v_ents": 7391298.5,
+   "c_load": 27393298.5,
+   "v_load": 7457893.9,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 2028691.2,
-     "cedar_min": 2008802.0,
-     "vm": 154725.9,
-     "vm_min": 152501.0
+     "cedar": 1965470.3,
+     "cedar_min": 1951852.0,
+     "vm": 145556.8,
+     "vm_min": 143681.0
     },
     {
      "n": 100,
-     "cedar": 20255083.7,
-     "cedar_min": 20234220.0,
-     "vm": 1551682.7,
-     "vm_min": 1536279.0
+     "cedar": 19662830.9,
+     "cedar_min": 19637965.0,
+     "vm": 1461686.4,
+     "vm_min": 1448569.0
     },
     {
      "n": 1000,
-     "cedar": 202460009.7,
-     "cedar_min": 202239442.0,
-     "vm": 15533786.2,
-     "vm_min": 15454083.0
+     "cedar": 196604509.7,
+     "cedar_min": 196577026.0,
+     "vm": 14670267.9,
+     "vm_min": 14606665.0
     }
    ]
   },
@@ -227,35 +227,35 @@
    "policies": 19,
    "entities": 52,
    "requests": 1000,
-   "c_pol_text": 426059.8,
-   "c_pol_proto": 110512.5,
-   "c_ents": 190377.4,
-   "v_art": 11345.7,
-   "v_ents": 49325.2,
-   "c_load": 300889.9,
-   "v_load": 60670.9,
+   "c_pol_text": 419039.7,
+   "c_pol_proto": 107272.6,
+   "c_ents": 182681.6,
+   "v_art": 11291.4,
+   "v_ents": 49556.0,
+   "c_load": 289954.1,
+   "v_load": 60847.4,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 152525.0,
-     "cedar_min": 150441.0,
-     "vm": 3624.6,
-     "vm_min": 3490.0
+     "cedar": 148536.5,
+     "cedar_min": 146661.0,
+     "vm": 3401.5,
+     "vm_min": 3300.0
     },
     {
      "n": 100,
-     "cedar": 1556205.3,
-     "cedar_min": 1546299.0,
-     "vm": 35664.7,
-     "vm_min": 34960.0
+     "cedar": 1500227.1,
+     "cedar_min": 1490599.0,
+     "vm": 33557.0,
+     "vm_min": 32900.0
     },
     {
      "n": 1000,
-     "cedar": 15585675.5,
-     "cedar_min": 15537313.0,
-     "vm": 405893.5,
-     "vm_min": 386222.0
+     "cedar": 15036809.2,
+     "cedar_min": 14996428.0,
+     "vm": 401049.3,
+     "vm_min": 381522.0
     }
    ]
   },
@@ -264,35 +264,35 @@
    "policies": 14,
    "entities": 49,
    "requests": 1000,
-   "c_pol_text": 280833.2,
-   "c_pol_proto": 71296.2,
-   "c_ents": 206288.4,
-   "v_art": 6973.9,
-   "v_ents": 48051.7,
-   "c_load": 277584.7,
-   "v_load": 55025.6,
+   "c_pol_text": 279909.3,
+   "c_pol_proto": 69240.5,
+   "c_ents": 199261.8,
+   "v_art": 6981.7,
+   "v_ents": 48629.9,
+   "c_load": 268502.3,
+   "v_load": 55611.6,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 109890.4,
-     "cedar_min": 108200.0,
-     "vm": 3388.7,
-     "vm_min": 3300.0
+     "cedar": 106943.1,
+     "cedar_min": 105310.0,
+     "vm": 3323.0,
+     "vm_min": 3210.0
     },
     {
      "n": 100,
-     "cedar": 1072360.0,
-     "cedar_min": 1063466.0,
-     "vm": 33368.4,
-     "vm_min": 32751.0
+     "cedar": 1048461.1,
+     "cedar_min": 1041276.0,
+     "vm": 32673.0,
+     "vm_min": 32010.0
     },
     {
      "n": 1000,
-     "cedar": 11588565.0,
-     "cedar_min": 11567089.0,
-     "vm": 570741.2,
-     "vm_min": 560773.0
+     "cedar": 11316936.0,
+     "cedar_min": 11300036.0,
+     "vm": 555441.8,
+     "vm_min": 545533.0
     }
    ]
   },
@@ -301,35 +301,35 @@
    "policies": 406,
    "entities": 101,
    "requests": 1000,
-   "c_pol_text": 4546003.5,
-   "c_pol_proto": 1676014.3,
-   "c_ents": 318360.1,
-   "v_art": 124570.6,
-   "v_ents": 77794.1,
-   "c_load": 1994374.4,
-   "v_load": 202364.7,
+   "c_pol_text": 4570872.9,
+   "c_pol_proto": 1609722.4,
+   "c_ents": 311641.6,
+   "v_art": 124820.7,
+   "v_ents": 78421.0,
+   "c_load": 1921364.0,
+   "v_load": 203241.7,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 2753382.5,
-     "cedar_min": 2736087.0,
-     "vm": 14958.0,
-     "vm_min": 14630.0
+     "cedar": 2654085.8,
+     "cedar_min": 2637236.0,
+     "vm": 14836.5,
+     "vm_min": 14550.0
     },
     {
      "n": 100,
-     "cedar": 27733824.8,
-     "cedar_min": 27713496.0,
-     "vm": 165433.4,
-     "vm_min": 157121.0
+     "cedar": 26541358.2,
+     "cedar_min": 26515084.0,
+     "vm": 171739.1,
+     "vm_min": 163421.0
     },
     {
      "n": 1000,
-     "cedar": 280753581.3,
-     "cedar_min": 280696687.0,
-     "vm": 1859223.0,
-     "vm_min": 1823271.0
+     "cedar": 268487879.0,
+     "cedar_min": 268426344.0,
+     "vm": 1858823.7,
+     "vm_min": 1834371.0
     }
    ]
   },
@@ -338,35 +338,35 @@
    "policies": 20,
    "entities": 19,
    "requests": 378,
-   "c_pol_text": 257178.4,
-   "c_pol_proto": 78604.9,
-   "c_ents": 35439.5,
-   "v_art": 7112.3,
-   "v_ents": 10924.0,
-   "c_load": 114044.4,
-   "v_load": 18036.3,
+   "c_pol_text": 251674.5,
+   "c_pol_proto": 75044.6,
+   "c_ents": 34846.9,
+   "v_art": 7061.8,
+   "v_ents": 11061.2,
+   "c_load": 109891.5,
+   "v_load": 18123.1,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 173174.0,
-     "cedar_min": 170621.0,
-     "vm": 6711.4,
-     "vm_min": 6530.0
+     "cedar": 164771.4,
+     "cedar_min": 163081.0,
+     "vm": 6414.3,
+     "vm_min": 6290.0
     },
     {
      "n": 100,
-     "cedar": 1714912.3,
-     "cedar_min": 1701830.0,
-     "vm": 66782.1,
-     "vm_min": 65661.0
+     "cedar": 1635482.2,
+     "cedar_min": 1626049.0,
+     "vm": 63609.9,
+     "vm_min": 61960.0
     },
     {
      "n": 1000,
-     "cedar": 17159321.9,
-     "cedar_min": 17112183.0,
-     "vm": 681595.6,
-     "vm_min": 667524.0
+     "cedar": 16347750.1,
+     "cedar_min": 16324915.0,
+     "vm": 641407.5,
+     "vm_min": 629234.0
     }
    ]
   },
@@ -375,35 +375,35 @@
    "policies": 20,
    "entities": 19,
    "requests": 378,
-   "c_pol_text": 304606.4,
-   "c_pol_proto": 95611.8,
-   "c_ents": 35823.8,
-   "v_art": 10796.3,
-   "v_ents": 11165.0,
-   "c_load": 131435.6,
-   "v_load": 21961.3,
+   "c_pol_text": 302656.5,
+   "c_pol_proto": 92959.8,
+   "c_ents": 35228.4,
+   "v_art": 10598.1,
+   "v_ents": 11121.2,
+   "c_load": 128188.2,
+   "v_load": 21719.3,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 241948.6,
-     "cedar_min": 238841.0,
-     "vm": 15593.9,
-     "vm_min": 15330.0
+     "cedar": 231580.2,
+     "cedar_min": 229031.0,
+     "vm": 15382.0,
+     "vm_min": 15170.0
     },
     {
      "n": 100,
-     "cedar": 2110326.4,
-     "cedar_min": 2096452.0,
-     "vm": 116355.8,
-     "vm_min": 114541.0
+     "cedar": 2015474.9,
+     "cedar_min": 2004751.0,
+     "vm": 112831.6,
+     "vm_min": 111400.0
     },
     {
      "n": 1000,
-     "cedar": 20964102.6,
-     "cedar_min": 20943485.0,
-     "vm": 1146631.6,
-     "vm_min": 1133756.0
+     "cedar": 20029407.4,
+     "cedar_min": 19994967.0,
+     "vm": 1104752.8,
+     "vm_min": 1094826.0
     }
    ]
   },
@@ -412,35 +412,35 @@
    "policies": 20,
    "entities": 19,
    "requests": 378,
-   "c_pol_text": 293023.2,
-   "c_pol_proto": 88216.9,
-   "c_ents": 35586.2,
-   "v_art": 9064.3,
-   "v_ents": 10988.7,
-   "c_load": 123803.1,
-   "v_load": 20053.0,
+   "c_pol_text": 290641.9,
+   "c_pol_proto": 85707.2,
+   "c_ents": 34709.3,
+   "v_art": 8956.5,
+   "v_ents": 11118.9,
+   "c_load": 120416.5,
+   "v_load": 20075.4,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 217368.5,
-     "cedar_min": 215121.0,
-     "vm": 13595.7,
+     "cedar": 204650.7,
+     "cedar_min": 202321.0,
+     "vm": 13580.5,
      "vm_min": 13360.0
     },
     {
      "n": 100,
-     "cedar": 2166912.4,
-     "cedar_min": 2155773.0,
-     "vm": 137165.4,
-     "vm_min": 135431.0
+     "cedar": 2035950.6,
+     "cedar_min": 2024651.0,
+     "vm": 137326.0,
+     "vm_min": 135871.0
     },
     {
      "n": 1000,
-     "cedar": 20655852.7,
-     "cedar_min": 20635642.0,
-     "vm": 1231748.2,
-     "vm_min": 1219258.0
+     "cedar": 19368551.6,
+     "cedar_min": 19350493.0,
+     "vm": 1232571.7,
+     "vm_min": 1220957.0
     }
    ]
   },
@@ -449,35 +449,35 @@
    "policies": 20,
    "entities": 19,
    "requests": 378,
-   "c_pol_text": 345760.1,
-   "c_pol_proto": 102531.1,
-   "c_ents": 35511.7,
-   "v_art": 9392.9,
-   "v_ents": 10986.6,
-   "c_load": 138042.8,
-   "v_load": 20379.5,
+   "c_pol_text": 342934.9,
+   "c_pol_proto": 99120.3,
+   "c_ents": 35166.7,
+   "v_art": 9839.3,
+   "v_ents": 11173.3,
+   "c_load": 134287.0,
+   "v_load": 21012.6,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 243605.4,
-     "cedar_min": 240661.0,
-     "vm": 8141.9,
-     "vm_min": 7980.0
+     "cedar": 235604.2,
+     "cedar_min": 232982.0,
+     "vm": 7722.4,
+     "vm_min": 7580.0
     },
     {
      "n": 100,
-     "cedar": 2438811.9,
-     "cedar_min": 2426144.0,
-     "vm": 81692.6,
-     "vm_min": 80430.0
+     "cedar": 2350605.8,
+     "cedar_min": 2338273.0,
+     "vm": 77254.9,
+     "vm_min": 75580.0
     },
     {
      "n": 1000,
-     "cedar": 24410819.7,
-     "cedar_min": 24390424.0,
-     "vm": 828628.2,
-     "vm_min": 819255.0
+     "cedar": 23525257.2,
+     "cedar_min": 23500247.0,
+     "vm": 784683.8,
+     "vm_min": 773904.0
     }
    ]
   },
@@ -486,35 +486,35 @@
    "policies": 20,
    "entities": 19,
    "requests": 378,
-   "c_pol_text": 334779.0,
-   "c_pol_proto": 102730.8,
-   "c_ents": 35723.4,
-   "v_art": 11483.5,
-   "v_ents": 10995.1,
-   "c_load": 138454.1,
-   "v_load": 22478.6,
+   "c_pol_text": 325382.0,
+   "c_pol_proto": 99999.9,
+   "c_ents": 35240.4,
+   "v_art": 11289.9,
+   "v_ents": 11059.7,
+   "c_load": 135240.3,
+   "v_load": 22349.5,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 183616.4,
-     "cedar_min": 181302.0,
-     "vm": 6998.7,
-     "vm_min": 6790.0
+     "cedar": 173248.3,
+     "cedar_min": 171011.0,
+     "vm": 6457.6,
+     "vm_min": 6300.0
     },
     {
      "n": 100,
-     "cedar": 1820163.1,
-     "cedar_min": 1804150.0,
-     "vm": 68685.5,
-     "vm_min": 66860.0
+     "cedar": 1715682.4,
+     "cedar_min": 1703020.0,
+     "vm": 63535.5,
+     "vm_min": 61870.0
     },
     {
      "n": 1000,
-     "cedar": 18171070.4,
-     "cedar_min": 18149716.0,
-     "vm": 693963.2,
-     "vm_min": 682694.0
+     "cedar": 17141604.4,
+     "cedar_min": 17114479.0,
+     "vm": 642647.6,
+     "vm_min": 635524.0
     }
    ]
   },
@@ -523,35 +523,35 @@
    "policies": 20,
    "entities": 19,
    "requests": 378,
-   "c_pol_text": 290365.9,
-   "c_pol_proto": 82248.1,
-   "c_ents": 35685.5,
-   "v_art": 8527.6,
-   "v_ents": 10895.4,
-   "c_load": 117933.6,
-   "v_load": 19423.0,
+   "c_pol_text": 287948.4,
+   "c_pol_proto": 80174.2,
+   "c_ents": 34808.3,
+   "v_art": 8535.9,
+   "v_ents": 11252.4,
+   "c_load": 114982.4,
+   "v_load": 19788.3,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 282721.1,
-     "cedar_min": 280332.0,
-     "vm": 24452.5,
-     "vm_min": 24130.0
+     "cedar": 276099.3,
+     "cedar_min": 273651.0,
+     "vm": 24294.8,
+     "vm_min": 23980.0
     },
     {
      "n": 100,
-     "cedar": 2590039.9,
-     "cedar_min": 2577505.0,
-     "vm": 213288.3,
-     "vm_min": 210602.0
+     "cedar": 2539182.0,
+     "cedar_min": 2524634.0,
+     "vm": 211792.6,
+     "vm_min": 209212.0
     },
     {
      "n": 1000,
-     "cedar": 25631612.4,
-     "cedar_min": 25614999.0,
-     "vm": 2096411.1,
-     "vm_min": 2078462.0
+     "cedar": 25141480.0,
+     "cedar_min": 25129906.0,
+     "vm": 2078239.6,
+     "vm_min": 2056852.0
     }
    ]
   },
@@ -560,35 +560,35 @@
    "policies": 20,
    "entities": 19,
    "requests": 378,
-   "c_pol_text": 326759.9,
-   "c_pol_proto": 102169.8,
-   "c_ents": 35565.5,
-   "v_art": 9830.1,
-   "v_ents": 10882.8,
-   "c_load": 137735.3,
-   "v_load": 20713.0,
+   "c_pol_text": 324067.3,
+   "c_pol_proto": 99199.7,
+   "c_ents": 35116.0,
+   "v_art": 9869.6,
+   "v_ents": 11196.6,
+   "c_load": 134315.7,
+   "v_load": 21066.2,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 169308.1,
-     "cedar_min": 166821.0,
-     "vm": 10661.2,
-     "vm_min": 10410.0
+     "cedar": 169076.6,
+     "cedar_min": 166801.0,
+     "vm": 10287.1,
+     "vm_min": 10110.0
     },
     {
      "n": 100,
-     "cedar": 1616605.1,
-     "cedar_min": 1604969.0,
-     "vm": 97077.6,
-     "vm_min": 95151.0
+     "cedar": 1590857.5,
+     "cedar_min": 1580709.0,
+     "vm": 93481.7,
+     "vm_min": 92060.0
     },
     {
      "n": 1000,
-     "cedar": 15833156.4,
-     "cedar_min": 15805802.0,
-     "vm": 952828.8,
-     "vm_min": 932436.0
+     "cedar": 15575106.3,
+     "cedar_min": 15556650.0,
+     "vm": 922819.8,
+     "vm_min": 907755.0
     }
    ]
   },
@@ -597,35 +597,35 @@
    "policies": 20,
    "entities": 19,
    "requests": 378,
-   "c_pol_text": 356477.6,
-   "c_pol_proto": 103564.2,
-   "c_ents": 35288.6,
-   "v_art": 12125.7,
-   "v_ents": 11004.1,
-   "c_load": 138852.8,
-   "v_load": 23129.9,
+   "c_pol_text": 346641.3,
+   "c_pol_proto": 100994.5,
+   "c_ents": 35486.6,
+   "v_art": 12087.0,
+   "v_ents": 11391.1,
+   "c_load": 136481.1,
+   "v_load": 23478.1,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 211892.2,
-     "cedar_min": 209411.0,
-     "vm": 9898.4,
-     "vm_min": 9650.0
+     "cedar": 204580.3,
+     "cedar_min": 202151.0,
+     "vm": 9760.7,
+     "vm_min": 9530.0
     },
     {
      "n": 100,
-     "cedar": 2063600.0,
-     "cedar_min": 2050522.0,
-     "vm": 93440.6,
-     "vm_min": 92151.0
+     "cedar": 1993195.0,
+     "cedar_min": 1981802.0,
+     "vm": 92548.1,
+     "vm_min": 91251.0
     },
     {
      "n": 1000,
-     "cedar": 20597280.5,
-     "cedar_min": 20582872.0,
-     "vm": 936862.5,
-     "vm_min": 922386.0
+     "cedar": 19869267.7,
+     "cedar_min": 19852856.0,
+     "vm": 921277.8,
+     "vm_min": 907905.0
     }
    ]
   },
@@ -634,35 +634,35 @@
    "policies": 6,
    "entities": 22,
    "requests": 201,
-   "c_pol_text": 164572.9,
-   "c_pol_proto": 33568.4,
-   "c_ents": 25984.1,
-   "v_art": 6121.8,
-   "v_ents": 8058.6,
-   "c_load": 59552.5,
-   "v_load": 14180.4,
+   "c_pol_text": 162503.9,
+   "c_pol_proto": 32236.9,
+   "c_ents": 26014.3,
+   "v_art": 6135.1,
+   "v_ents": 8409.4,
+   "c_load": 58251.2,
+   "v_load": 14544.5,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 108494.6,
-     "cedar_min": 106400.0,
-     "vm": 2115.5,
-     "vm_min": 2060.0
+     "cedar": 105004.1,
+     "cedar_min": 103200.0,
+     "vm": 2159.0,
+     "vm_min": 2110.0
     },
     {
      "n": 100,
-     "cedar": 1105415.9,
-     "cedar_min": 1093826.0,
-     "vm": 23807.0,
-     "vm_min": 23150.0
+     "cedar": 1072483.6,
+     "cedar_min": 1064116.0,
+     "vm": 24255.9,
+     "vm_min": 23840.0
     },
     {
      "n": 1000,
-     "cedar": 11369043.6,
-     "cedar_min": 11350558.0,
-     "vm": 277965.5,
-     "vm_min": 271582.0
+     "cedar": 11080977.2,
+     "cedar_min": 11057434.0,
+     "vm": 295787.1,
+     "vm_min": 277951.0
     }
    ]
   },
@@ -671,35 +671,35 @@
    "policies": 384,
    "entities": 22,
    "requests": 201,
-   "c_pol_text": 6677368.9,
-   "c_pol_proto": 691265.0,
-   "c_ents": 14518.6,
-   "v_art": 150785.4,
-   "v_ents": 5074.5,
-   "c_load": 705783.6,
-   "v_load": 155859.9,
+   "c_pol_text": 6578766.7,
+   "c_pol_proto": 679491.2,
+   "c_ents": 14655.5,
+   "v_art": 154904.9,
+   "v_ents": 5189.5,
+   "c_load": 694146.6,
+   "v_load": 160094.3,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 2762137.8,
-     "cedar_min": 2738026.0,
-     "vm": 9669.5,
-     "vm_min": 9481.0
+     "cedar": 2756078.9,
+     "cedar_min": 2736296.0,
+     "vm": 9492.4,
+     "vm_min": 9350.0
     },
     {
      "n": 100,
-     "cedar": 27963672.1,
-     "cedar_min": 27933737.0,
-     "vm": 102313.0,
-     "vm_min": 99501.0
+     "cedar": 27300663.9,
+     "cedar_min": 27264989.0,
+     "vm": 101264.8,
+     "vm_min": 97990.0
     },
     {
      "n": 1000,
-     "cedar": 279464847.0,
-     "cedar_min": 279311586.0,
-     "vm": 1079147.1,
-     "vm_min": 1051036.0
+     "cedar": 272188253.0,
+     "cedar_min": 272137459.0,
+     "vm": 1070660.4,
+     "vm_min": 1055316.0
     }
    ]
   },
@@ -708,35 +708,35 @@
    "policies": 23,
    "entities": 53,
    "requests": 1000,
-   "c_pol_text": 447315.5,
-   "c_pol_proto": 123763.9,
-   "c_ents": 152497.2,
-   "v_art": 14655.2,
-   "v_ents": 42439.0,
-   "c_load": 276261.1,
-   "v_load": 57094.2,
+   "c_pol_text": 444031.4,
+   "c_pol_proto": 121285.7,
+   "c_ents": 150871.5,
+   "v_art": 14440.1,
+   "v_ents": 45495.9,
+   "c_load": 272157.2,
+   "v_load": 59936.0,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 153357.8,
-     "cedar_min": 151050.0,
-     "vm": 3815.4,
-     "vm_min": 3640.0
+     "cedar": 148994.9,
+     "cedar_min": 146971.0,
+     "vm": 3820.3,
+     "vm_min": 3720.0
     },
     {
      "n": 100,
-     "cedar": 1489099.5,
-     "cedar_min": 1478099.0,
-     "vm": 35853.5,
-     "vm_min": 34780.0
+     "cedar": 1436690.6,
+     "cedar_min": 1428009.0,
+     "vm": 36052.3,
+     "vm_min": 35440.0
     },
     {
      "n": 1000,
-     "cedar": 14540083.4,
-     "cedar_min": 14508807.0,
-     "vm": 349639.8,
-     "vm_min": 331272.0
+     "cedar": 14069030.8,
+     "cedar_min": 14026912.0,
+     "vm": 347103.2,
+     "vm_min": 329762.0
     }
    ]
   },
@@ -745,35 +745,35 @@
    "policies": 24,
    "entities": 62,
    "requests": 1000,
-   "c_pol_text": 619604.5,
-   "c_pol_proto": 176620.1,
-   "c_ents": 116978.5,
-   "v_art": 19107.1,
-   "v_ents": 31341.0,
-   "c_load": 293598.7,
-   "v_load": 50448.1,
+   "c_pol_text": 614816.9,
+   "c_pol_proto": 172402.7,
+   "c_ents": 114112.0,
+   "v_art": 19106.2,
+   "v_ents": 30729.5,
+   "c_load": 286514.7,
+   "v_load": 49835.7,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 205178.4,
-     "cedar_min": 202911.0,
-     "vm": 5839.3,
-     "vm_min": 5680.0
+     "cedar": 199689.2,
+     "cedar_min": 197451.0,
+     "vm": 5924.3,
+     "vm_min": 5760.0
     },
     {
      "n": 100,
-     "cedar": 1993007.7,
-     "cedar_min": 1979022.0,
-     "vm": 55929.8,
-     "vm_min": 54870.0
+     "cedar": 1954651.9,
+     "cedar_min": 1944411.0,
+     "vm": 55858.5,
+     "vm_min": 54820.0
     },
     {
      "n": 1000,
-     "cedar": 19455581.6,
-     "cedar_min": 19430026.0,
-     "vm": 620797.9,
-     "vm_min": 607864.0
+     "cedar": 19113946.6,
+     "cedar_min": 19090543.0,
+     "vm": 624205.1,
+     "vm_min": 614634.0
     }
    ]
   },
@@ -782,35 +782,35 @@
    "policies": 37,
    "entities": 15,
    "requests": 200,
-   "c_pol_text": 804334.7,
-   "c_pol_proto": 211925.7,
-   "c_ents": 95994.1,
-   "v_art": 27173.4,
-   "v_ents": 20586.4,
-   "c_load": 307919.8,
-   "v_load": 47759.8,
+   "c_pol_text": 787728.4,
+   "c_pol_proto": 205828.2,
+   "c_ents": 93998.2,
+   "v_art": 27393.4,
+   "v_ents": 20864.6,
+   "c_load": 299826.4,
+   "v_load": 48258.0,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 365973.4,
-     "cedar_min": 358212.0,
-     "vm": 1603.4,
-     "vm_min": 1550.0
+     "cedar": 354426.9,
+     "cedar_min": 349962.0,
+     "vm": 1624.8,
+     "vm_min": 1570.0
     },
     {
      "n": 100,
-     "cedar": 4113624.5,
-     "cedar_min": 4064845.0,
-     "vm": 57784.8,
-     "vm_min": 56261.0
+     "cedar": 3972954.1,
+     "cedar_min": 3945563.0,
+     "vm": 58442.4,
+     "vm_min": 56900.0
     },
     {
      "n": 1000,
-     "cedar": 53725391.8,
-     "cedar_min": 53601068.0,
-     "vm": 2095711.9,
-     "vm_min": 2067412.0
+     "cedar": 52056060.7,
+     "cedar_min": 51975534.0,
+     "vm": 2135727.8,
+     "vm_min": 2113543.0
     }
    ]
   },
@@ -819,35 +819,35 @@
    "policies": 20,
    "entities": 67,
    "requests": 1000,
-   "c_pol_text": 300853.7,
-   "c_pol_proto": 85873.3,
-   "c_ents": 228561.2,
-   "v_art": 7177.0,
-   "v_ents": 59164.9,
-   "c_load": 314434.5,
-   "v_load": 66341.9,
+   "c_pol_text": 299338.1,
+   "c_pol_proto": 82810.3,
+   "c_ents": 221714.6,
+   "v_art": 7094.4,
+   "v_ents": 59671.8,
+   "c_load": 304524.9,
+   "v_load": 66766.2,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 168291.4,
-     "cedar_min": 165641.0,
-     "vm": 6252.5,
-     "vm_min": 6030.0
+     "cedar": 160687.3,
+     "cedar_min": 158661.0,
+     "vm": 6046.4,
+     "vm_min": 5850.0
     },
     {
      "n": 100,
-     "cedar": 1759414.9,
-     "cedar_min": 1748201.0,
-     "vm": 67325.1,
-     "vm_min": 62700.0
+     "cedar": 1683334.7,
+     "cedar_min": 1672800.0,
+     "vm": 62787.2,
+     "vm_min": 59941.0
     },
     {
      "n": 1000,
-     "cedar": 17728316.5,
-     "cedar_min": 17680786.0,
-     "vm": 730963.4,
-     "vm_min": 719394.0
+     "cedar": 16989591.9,
+     "cedar_min": 16968629.0,
+     "vm": 718398.6,
+     "vm_min": 699564.0
     }
    ]
   },
@@ -856,35 +856,35 @@
    "policies": 10,
    "entities": 24,
    "requests": 84,
-   "c_pol_text": 198251.5,
-   "c_pol_proto": 49092.0,
-   "c_ents": 27319.2,
-   "v_art": 8873.4,
-   "v_ents": 9991.7,
-   "c_load": 76411.2,
-   "v_load": 18865.1,
+   "c_pol_text": 198158.1,
+   "c_pol_proto": 48900.6,
+   "c_ents": 27276.5,
+   "v_art": 8861.8,
+   "v_ents": 10101.4,
+   "c_load": 76177.0,
+   "v_load": 18963.2,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 93091.8,
-     "cedar_min": 91341.0,
-     "vm": 2088.5,
-     "vm_min": 2020.0
+     "cedar": 90236.5,
+     "cedar_min": 88671.0,
+     "vm": 2047.8,
+     "vm_min": 1990.0
     },
     {
      "n": 100,
-     "cedar": 939547.4,
-     "cedar_min": 931026.0,
-     "vm": 20742.4,
+     "cedar": 899800.9,
+     "cedar_min": 891855.0,
+     "vm": 20814.5,
      "vm_min": 20390.0
     },
     {
      "n": 1000,
-     "cedar": 9427383.2,
-     "cedar_min": 9398596.0,
-     "vm": 212586.9,
-     "vm_min": 210761.0
+     "cedar": 9025772.4,
+     "cedar_min": 9006202.0,
+     "vm": 211649.6,
+     "vm_min": 209312.0
     }
    ]
   },
@@ -893,35 +893,35 @@
    "policies": 390,
    "entities": 24,
    "requests": 84,
-   "c_pol_text": 5844146.3,
-   "c_pol_proto": 737992.8,
-   "c_ents": 25362.3,
-   "v_art": 163888.6,
-   "v_ents": 9492.0,
-   "c_load": 763355.0,
-   "v_load": 173380.7,
+   "c_pol_text": 5727746.5,
+   "c_pol_proto": 731850.8,
+   "c_ents": 25373.8,
+   "v_art": 159199.0,
+   "v_ents": 9272.4,
+   "c_load": 757224.6,
+   "v_load": 168471.4,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 2626244.2,
-     "cedar_min": 2608766.0,
-     "vm": 5364.4,
-     "vm_min": 5240.0
+     "cedar": 2637374.2,
+     "cedar_min": 2619135.0,
+     "vm": 5303.5,
+     "vm_min": 5190.0
     },
     {
      "n": 100,
-     "cedar": 26131287.0,
-     "cedar_min": 26101294.0,
-     "vm": 54970.7,
-     "vm_min": 53000.0
+     "cedar": 26204639.6,
+     "cedar_min": 26150142.0,
+     "vm": 52870.8,
+     "vm_min": 51660.0
     },
     {
      "n": 1000,
-     "cedar": 261133172.0,
-     "cedar_min": 260950879.0,
-     "vm": 547640.6,
-     "vm_min": 526703.0
+     "cedar": 261816267.3,
+     "cedar_min": 261756158.0,
+     "vm": 539232.0,
+     "vm_min": 527523.0
     }
    ]
   },
@@ -930,35 +930,35 @@
    "policies": 6,
    "entities": 12,
    "requests": 318,
-   "c_pol_text": 167207.7,
-   "c_pol_proto": 35062.3,
-   "c_ents": 18241.2,
-   "v_art": 4835.9,
-   "v_ents": 5724.7,
-   "c_load": 53303.5,
-   "v_load": 10560.6,
+   "c_pol_text": 165739.4,
+   "c_pol_proto": 34120.9,
+   "c_ents": 17970.8,
+   "v_art": 4847.2,
+   "v_ents": 5811.7,
+   "c_load": 52091.8,
+   "v_load": 10658.8,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 40157.8,
-     "cedar_min": 39200.0,
-     "vm": 1694.2,
-     "vm_min": 1640.0
+     "cedar": 39989.5,
+     "cedar_min": 39050.0,
+     "vm": 1639.4,
+     "vm_min": 1590.0
     },
     {
      "n": 100,
-     "cedar": 410866.3,
-     "cedar_min": 405092.0,
-     "vm": 22995.5,
-     "vm_min": 22530.0
+     "cedar": 412262.1,
+     "cedar_min": 407562.0,
+     "vm": 21906.8,
+     "vm_min": 21560.0
     },
     {
      "n": 1000,
-     "cedar": 5708029.4,
-     "cedar_min": 5681614.0,
-     "vm": 317711.7,
-     "vm_min": 311032.0
+     "cedar": 5689727.0,
+     "cedar_min": 5669364.0,
+     "vm": 313090.2,
+     "vm_min": 306762.0
     }
    ]
   },
@@ -967,35 +967,35 @@
    "policies": 2,
    "entities": 10,
    "requests": 36,
-   "c_pol_text": 266337.5,
-   "c_pol_proto": 44688.0,
-   "c_ents": 21202.5,
-   "v_art": 7628.6,
-   "v_ents": 6636.7,
-   "c_load": 65890.5,
-   "v_load": 14265.3,
+   "c_pol_text": 261259.0,
+   "c_pol_proto": 43831.6,
+   "c_ents": 20730.4,
+   "v_art": 7619.0,
+   "v_ents": 6707.8,
+   "c_load": 64562.0,
+   "v_load": 14326.7,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 42576.2,
-     "cedar_min": 41650.0,
-     "vm": 3655.7,
-     "vm_min": 3540.0
+     "cedar": 43060.7,
+     "cedar_min": 41890.0,
+     "vm": 3541.0,
+     "vm_min": 3420.0
     },
     {
      "n": 100,
-     "cedar": 393782.0,
-     "cedar_min": 390172.0,
-     "vm": 33377.4,
-     "vm_min": 32820.0
+     "cedar": 398935.3,
+     "cedar_min": 394602.0,
+     "vm": 32832.4,
+     "vm_min": 32210.0
     },
     {
      "n": 1000,
-     "cedar": 3925634.8,
-     "cedar_min": 3905004.0,
-     "vm": 334289.0,
-     "vm_min": 327422.0
+     "cedar": 3968960.7,
+     "cedar_min": 3946393.0,
+     "vm": 323233.9,
+     "vm_min": 319952.0
     }
    ]
   },
@@ -1004,35 +1004,35 @@
    "policies": 66,
    "entities": 6,
    "requests": 45,
-   "c_pol_text": 771631.6,
-   "c_pol_proto": 145307.9,
-   "c_ents": 12306.3,
-   "v_art": 29789.2,
-   "v_ents": 4501.0,
-   "c_load": 157614.2,
-   "v_load": 34290.2,
+   "c_pol_text": 771781.5,
+   "c_pol_proto": 142579.1,
+   "c_ents": 12205.5,
+   "v_art": 29724.5,
+   "v_ents": 4457.3,
+   "c_load": 154784.6,
+   "v_load": 34181.8,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 461185.8,
-     "cedar_min": 455283.0,
-     "vm": 6838.4,
-     "vm_min": 6580.0
+     "cedar": 444885.3,
+     "cedar_min": 439182.0,
+     "vm": 6662.3,
+     "vm_min": 6420.0
     },
     {
      "n": 100,
-     "cedar": 4563413.8,
-     "cedar_min": 4548797.0,
-     "vm": 56791.0,
-     "vm_min": 55520.0
+     "cedar": 4504384.9,
+     "cedar_min": 4478496.0,
+     "vm": 54586.6,
+     "vm_min": 53420.0
     },
     {
      "n": 1000,
-     "cedar": 45549308.0,
-     "cedar_min": 45491541.0,
-     "vm": 555124.5,
-     "vm_min": 548003.0
+     "cedar": 45037092.7,
+     "cedar_min": 45020102.0,
+     "vm": 537530.3,
+     "vm_min": 530433.0
     }
    ]
   },
@@ -1041,35 +1041,35 @@
    "policies": 17,
    "entities": 13,
    "requests": 540,
-   "c_pol_text": 422076.9,
-   "c_pol_proto": 122868.4,
-   "c_ents": 11801.0,
-   "v_art": 12154.8,
-   "v_ents": 3676.8,
-   "c_load": 134669.4,
-   "v_load": 15831.6,
+   "c_pol_text": 420368.7,
+   "c_pol_proto": 125461.9,
+   "c_ents": 11473.2,
+   "v_art": 12381.8,
+   "v_ents": 3737.2,
+   "c_load": 136935.1,
+   "v_load": 16119.0,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 186250.6,
-     "cedar_min": 183991.0,
-     "vm": 17879.3,
-     "vm_min": 17400.0
+     "cedar": 182544.6,
+     "cedar_min": 180242.0,
+     "vm": 17126.4,
+     "vm_min": 16680.0
     },
     {
      "n": 100,
-     "cedar": 1873623.2,
-     "cedar_min": 1862222.0,
-     "vm": 190983.9,
-     "vm_min": 181421.0
+     "cedar": 1851528.1,
+     "cedar_min": 1840001.0,
+     "vm": 185916.4,
+     "vm_min": 176361.0
     },
     {
      "n": 1000,
-     "cedar": 17522720.8,
-     "cedar_min": 17500304.0,
-     "vm": 1868895.8,
-     "vm_min": 1846301.0
+     "cedar": 17321560.6,
+     "cedar_min": 17300671.0,
+     "vm": 1809915.4,
+     "vm_min": 1782960.0
     }
    ]
   },
@@ -1078,35 +1078,35 @@
    "policies": 4,
    "entities": 9,
    "requests": 9,
-   "c_pol_text": 79757.1,
-   "c_pol_proto": 14002.7,
-   "c_ents": 4640.5,
-   "v_art": 1233.0,
-   "v_ents": 1867.9,
-   "c_load": 18643.2,
-   "v_load": 3101.0,
+   "c_pol_text": 78377.5,
+   "c_pol_proto": 13325.3,
+   "c_ents": 4806.5,
+   "v_art": 1217.9,
+   "v_ents": 1924.6,
+   "c_load": 18131.7,
+   "v_load": 3142.5,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 43859.4,
-     "cedar_min": 42610.0,
-     "vm": 1299.4,
-     "vm_min": 1270.0
+     "cedar": 42729.0,
+     "cedar_min": 41680.0,
+     "vm": 1318.0,
+     "vm_min": 1280.0
     },
     {
      "n": 100,
-     "cedar": 439611.5,
-     "cedar_min": 434283.0,
-     "vm": 12774.4,
-     "vm_min": 12510.0
+     "cedar": 427947.2,
+     "cedar_min": 423232.0,
+     "vm": 12943.9,
+     "vm_min": 12710.0
     },
     {
      "n": 1000,
-     "cedar": 4393893.4,
-     "cedar_min": 4374005.0,
-     "vm": 128894.0,
-     "vm_min": 127210.0
+     "cedar": 4280690.9,
+     "cedar_min": 4265684.0,
+     "vm": 129342.5,
+     "vm_min": 127311.0
     }
    ]
   },
@@ -1115,35 +1115,35 @@
    "policies": 4,
    "entities": 160,
    "requests": 1000,
-   "c_pol_text": 79878.5,
-   "c_pol_proto": 13765.5,
-   "c_ents": 2747728.5,
-   "v_art": 1230.4,
-   "v_ents": 854808.3,
-   "c_load": 2761494.1,
-   "v_load": 856038.7,
+   "c_pol_text": 78185.8,
+   "c_pol_proto": 13119.1,
+   "c_ents": 2788118.3,
+   "v_art": 1206.1,
+   "v_ents": 854367.2,
+   "c_load": 2801237.4,
+   "v_load": 855573.4,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 45828.0,
-     "cedar_min": 44580.0,
-     "vm": 1414.1,
-     "vm_min": 1360.0
+     "cedar": 43091.5,
+     "cedar_min": 41940.0,
+     "vm": 1402.3,
+     "vm_min": 1350.0
     },
     {
      "n": 100,
-     "cedar": 458334.8,
-     "cedar_min": 453133.0,
-     "vm": 14023.3,
-     "vm_min": 13740.0
+     "cedar": 430094.6,
+     "cedar_min": 425512.0,
+     "vm": 13750.6,
+     "vm_min": 13480.0
     },
     {
      "n": 1000,
-     "cedar": 4985638.1,
-     "cedar_min": 4965410.0,
-     "vm": 249598.3,
-     "vm_min": 232652.0
+     "cedar": 4731709.5,
+     "cedar_min": 4711168.0,
+     "vm": 253819.3,
+     "vm_min": 225912.0
     }
    ]
   },
@@ -1152,35 +1152,35 @@
    "policies": 5,
    "entities": 305,
    "requests": 1000,
-   "c_pol_text": 84960.4,
-   "c_pol_proto": 15783.1,
-   "c_ents": 1936879.1,
-   "v_art": 1721.4,
-   "v_ents": 723958.9,
-   "c_load": 1952662.2,
-   "v_load": 725680.3,
+   "c_pol_text": 83068.6,
+   "c_pol_proto": 14795.6,
+   "c_ents": 1914630.4,
+   "v_art": 1710.0,
+   "v_ents": 705642.2,
+   "c_load": 1929426.0,
+   "v_load": 707352.2,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 42578.4,
-     "cedar_min": 41170.0,
-     "vm": 1652.5,
-     "vm_min": 1600.0
+     "cedar": 39559.0,
+     "cedar_min": 38540.0,
+     "vm": 1768.0,
+     "vm_min": 1710.0
     },
     {
      "n": 100,
-     "cedar": 426578.5,
-     "cedar_min": 420843.0,
-     "vm": 17141.2,
-     "vm_min": 16850.0
+     "cedar": 396479.8,
+     "cedar_min": 391062.0,
+     "vm": 18340.5,
+     "vm_min": 18060.0
     },
     {
      "n": 1000,
-     "cedar": 4269962.6,
-     "cedar_min": 4245675.0,
-     "vm": 203002.3,
-     "vm_min": 182391.0
+     "cedar": 3974260.1,
+     "cedar_min": 3951963.0,
+     "vm": 209979.9,
+     "vm_min": 185141.0
     }
    ]
   },
@@ -1189,35 +1189,35 @@
    "policies": 8,
    "entities": 605,
    "requests": 1000,
-   "c_pol_text": 101298.9,
-   "c_pol_proto": 25056.4,
-   "c_ents": 1822213.3,
-   "v_art": 5414.6,
-   "v_ents": 707544.4,
-   "c_load": 1847269.7,
-   "v_load": 712959.0,
+   "c_pol_text": 99630.7,
+   "c_pol_proto": 25030.2,
+   "c_ents": 1803410.9,
+   "v_art": 5331.6,
+   "v_ents": 702469.2,
+   "c_load": 1828441.1,
+   "v_load": 707800.8,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 76129.3,
-     "cedar_min": 74691.0,
-     "vm": 2374.5,
-     "vm_min": 2280.0
+     "cedar": 74438.4,
+     "cedar_min": 72891.0,
+     "vm": 2376.2,
+     "vm_min": 2320.0
     },
     {
      "n": 100,
-     "cedar": 766122.7,
-     "cedar_min": 758334.0,
-     "vm": 24028.5,
-     "vm_min": 23480.0
+     "cedar": 748849.0,
+     "cedar_min": 740744.0,
+     "vm": 24442.4,
+     "vm_min": 24030.0
     },
     {
      "n": 1000,
-     "cedar": 7707785.8,
-     "cedar_min": 7678906.0,
-     "vm": 307027.1,
-     "vm_min": 293192.0
+     "cedar": 7524878.6,
+     "cedar_min": 7505063.0,
+     "vm": 313388.0,
+     "vm_min": 296031.0
     }
    ]
   },
@@ -1226,35 +1226,35 @@
    "policies": 7,
    "entities": 47,
    "requests": 1000,
-   "c_pol_text": 105942.0,
-   "c_pol_proto": 23946.6,
-   "c_ents": 122573.2,
-   "v_art": 1839.8,
-   "v_ents": 27284.6,
-   "c_load": 146519.8,
-   "v_load": 29124.4,
+   "c_pol_text": 106343.8,
+   "c_pol_proto": 23261.8,
+   "c_ents": 119240.4,
+   "v_art": 1847.2,
+   "v_ents": 28069.0,
+   "c_load": 142502.3,
+   "v_load": 29916.2,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 74269.1,
-     "cedar_min": 73190.0,
-     "vm": 4019.7,
-     "vm_min": 3920.0
+     "cedar": 71093.0,
+     "cedar_min": 69891.0,
+     "vm": 3883.8,
+     "vm_min": 3800.0
     },
     {
      "n": 100,
-     "cedar": 739982.4,
-     "cedar_min": 734695.0,
-     "vm": 41185.5,
-     "vm_min": 40060.0
+     "cedar": 708917.6,
+     "cedar_min": 702524.0,
+     "vm": 40324.8,
+     "vm_min": 38830.0
     },
     {
      "n": 1000,
-     "cedar": 7189685.5,
-     "cedar_min": 7163862.0,
-     "vm": 352096.7,
-     "vm_min": 328262.0
+     "cedar": 6881055.1,
+     "cedar_min": 6857009.0,
+     "vm": 340606.1,
+     "vm_min": 313812.0
     }
    ]
   },
@@ -1263,35 +1263,35 @@
    "policies": 7,
    "entities": 46,
    "requests": 512,
-   "c_pol_text": 110625.8,
-   "c_pol_proto": 25580.8,
-   "c_ents": 122812.2,
-   "v_art": 1860.9,
-   "v_ents": 28238.2,
-   "c_load": 148393.0,
-   "v_load": 30099.1,
+   "c_pol_text": 111185.0,
+   "c_pol_proto": 25177.5,
+   "c_ents": 120341.9,
+   "v_art": 1851.3,
+   "v_ents": 28477.6,
+   "c_load": 145519.4,
+   "v_load": 30328.9,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 74652.8,
-     "cedar_min": 73581.0,
-     "vm": 5882.6,
-     "vm_min": 5710.0
+     "cedar": 71975.3,
+     "cedar_min": 70620.0,
+     "vm": 5506.1,
+     "vm_min": 5370.0
     },
     {
      "n": 100,
-     "cedar": 746084.0,
-     "cedar_min": 739755.0,
-     "vm": 59271.8,
-     "vm_min": 58150.0
+     "cedar": 720253.9,
+     "cedar_min": 713425.0,
+     "vm": 54905.2,
+     "vm_min": 53940.0
     },
     {
      "n": 1000,
-     "cedar": 7469498.3,
-     "cedar_min": 7443515.0,
-     "vm": 630957.8,
-     "vm_min": 620863.0
+     "cedar": 7212112.2,
+     "cedar_min": 7189702.0,
+     "vm": 587994.5,
+     "vm_min": 579514.0
     }
    ]
   },
@@ -1300,35 +1300,35 @@
    "policies": 6,
    "entities": 62,
    "requests": 1000,
-   "c_pol_text": 103452.1,
-   "c_pol_proto": 22191.9,
-   "c_ents": 259779.7,
-   "v_art": 1382.1,
-   "v_ents": 49278.7,
-   "c_load": 281971.6,
-   "v_load": 50660.8,
+   "c_pol_text": 101825.3,
+   "c_pol_proto": 21427.7,
+   "c_ents": 253875.2,
+   "v_art": 1362.8,
+   "v_ents": 47869.4,
+   "c_load": 275302.9,
+   "v_load": 49232.2,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 72801.3,
-     "cedar_min": 71430.0,
-     "vm": 3454.8,
-     "vm_min": 3370.0
+     "cedar": 70205.8,
+     "cedar_min": 68870.0,
+     "vm": 3300.6,
+     "vm_min": 3210.0
     },
     {
      "n": 100,
-     "cedar": 722921.9,
-     "cedar_min": 716204.0,
-     "vm": 34421.8,
-     "vm_min": 33761.0
+     "cedar": 698606.7,
+     "cedar_min": 693034.0,
+     "vm": 33316.5,
+     "vm_min": 32660.0
     },
     {
      "n": 1000,
-     "cedar": 6308330.0,
-     "cedar_min": 6285337.0,
-     "vm": 293903.6,
-     "vm_min": 289321.0
+     "cedar": 6085810.4,
+     "cedar_min": 6064955.0,
+     "vm": 286116.6,
+     "vm_min": 282652.0
     }
    ]
   },
@@ -1337,35 +1337,35 @@
    "policies": 8,
    "entities": 63,
    "requests": 1000,
-   "c_pol_text": 135690.3,
-   "c_pol_proto": 32098.2,
-   "c_ents": 296054.9,
-   "v_art": 2231.2,
-   "v_ents": 58942.2,
-   "c_load": 328153.1,
-   "v_load": 61173.4,
+   "c_pol_text": 134032.1,
+   "c_pol_proto": 31463.1,
+   "c_ents": 291836.3,
+   "v_art": 2214.6,
+   "v_ents": 58998.8,
+   "c_load": 323299.3,
+   "v_load": 61213.4,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 65648.2,
-     "cedar_min": 64431.0,
-     "vm": 2675.1,
-     "vm_min": 2580.0
+     "cedar": 64022.2,
+     "cedar_min": 62721.0,
+     "vm": 2630.2,
+     "vm_min": 2560.0
     },
     {
      "n": 100,
-     "cedar": 656151.6,
-     "cedar_min": 649494.0,
-     "vm": 26523.9,
-     "vm_min": 26050.0
+     "cedar": 638110.7,
+     "cedar_min": 632124.0,
+     "vm": 25858.3,
+     "vm_min": 25400.0
     },
     {
      "n": 1000,
-     "cedar": 7166993.3,
-     "cedar_min": 7144602.0,
-     "vm": 321632.1,
-     "vm_min": 315282.0
+     "cedar": 6949870.1,
+     "cedar_min": 6929520.0,
+     "vm": 310555.4,
+     "vm_min": 303841.0
     }
    ]
   },
@@ -1374,35 +1374,35 @@
    "policies": 7,
    "entities": 108,
    "requests": 1000,
-   "c_pol_text": 124866.1,
-   "c_pol_proto": 27964.3,
-   "c_ents": 333630.7,
-   "v_art": 1661.0,
-   "v_ents": 78294.7,
-   "c_load": 361595.0,
-   "v_load": 79955.7,
+   "c_pol_text": 122775.8,
+   "c_pol_proto": 27349.3,
+   "c_ents": 328247.8,
+   "v_art": 1618.3,
+   "v_ents": 77210.5,
+   "c_load": 355597.2,
+   "v_load": 78828.7,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 66572.6,
-     "cedar_min": 65381.0,
-     "vm": 2885.0,
-     "vm_min": 2800.0
+     "cedar": 64333.9,
+     "cedar_min": 63120.0,
+     "vm": 2837.6,
+     "vm_min": 2770.0
     },
     {
      "n": 100,
-     "cedar": 649135.7,
-     "cedar_min": 644143.0,
-     "vm": 27977.6,
-     "vm_min": 26701.0
+     "cedar": 627000.0,
+     "cedar_min": 622003.0,
+     "vm": 27902.3,
+     "vm_min": 27280.0
     },
     {
      "n": 1000,
-     "cedar": 5934218.4,
-     "cedar_min": 5907004.0,
-     "vm": 251530.1,
-     "vm_min": 247172.0
+     "cedar": 5745606.2,
+     "cedar_min": 5723243.0,
+     "vm": 260428.8,
+     "vm_min": 254681.0
     }
    ]
   },
@@ -1411,35 +1411,35 @@
    "policies": 10,
    "entities": 63,
    "requests": 1000,
-   "c_pol_text": 148789.2,
-   "c_pol_proto": 37060.7,
-   "c_ents": 381765.6,
-   "v_art": 2791.8,
-   "v_ents": 83028.0,
-   "c_load": 418826.3,
-   "v_load": 85819.8,
+   "c_pol_text": 147495.5,
+   "c_pol_proto": 36656.2,
+   "c_ents": 376559.5,
+   "v_art": 2712.0,
+   "v_ents": 80993.0,
+   "c_load": 413215.7,
+   "v_load": 83705.0,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 79014.6,
-     "cedar_min": 77701.0,
-     "vm": 3320.6,
-     "vm_min": 3190.0
+     "cedar": 74200.2,
+     "cedar_min": 72931.0,
+     "vm": 3340.6,
+     "vm_min": 3230.0
     },
     {
      "n": 100,
-     "cedar": 788779.6,
-     "cedar_min": 782405.0,
-     "vm": 33363.8,
-     "vm_min": 32521.0
+     "cedar": 742082.6,
+     "cedar_min": 735594.0,
+     "vm": 33639.5,
+     "vm_min": 32890.0
     },
     {
      "n": 1000,
-     "cedar": 8003991.5,
-     "cedar_min": 7979165.0,
-     "vm": 349282.6,
-     "vm_min": 342212.0
+     "cedar": 7523092.2,
+     "cedar_min": 7498264.0,
+     "vm": 343613.1,
+     "vm_min": 338502.0
     }
    ]
   },
@@ -1448,35 +1448,35 @@
    "policies": 10,
    "entities": 64,
    "requests": 1000,
-   "c_pol_text": 143992.6,
-   "c_pol_proto": 36177.4,
-   "c_ents": 287898.0,
-   "v_art": 3028.1,
-   "v_ents": 61657.6,
-   "c_load": 324075.4,
-   "v_load": 64685.7,
+   "c_pol_text": 144907.4,
+   "c_pol_proto": 35103.0,
+   "c_ents": 282200.7,
+   "v_art": 2980.1,
+   "v_ents": 60253.9,
+   "c_load": 317303.7,
+   "v_load": 63233.9,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 74207.7,
-     "cedar_min": 72820.0,
-     "vm": 3093.3,
-     "vm_min": 3010.0
+     "cedar": 71110.9,
+     "cedar_min": 69940.0,
+     "vm": 3139.0,
+     "vm_min": 3040.0
     },
     {
      "n": 100,
-     "cedar": 743566.7,
-     "cedar_min": 736084.0,
-     "vm": 31043.1,
-     "vm_min": 30530.0
+     "cedar": 713522.2,
+     "cedar_min": 707094.0,
+     "vm": 31754.4,
+     "vm_min": 31150.0
     },
     {
      "n": 1000,
-     "cedar": 7455247.0,
-     "cedar_min": 7426284.0,
-     "vm": 334605.4,
-     "vm_min": 328402.0
+     "cedar": 7160359.4,
+     "cedar_min": 7136312.0,
+     "vm": 327494.8,
+     "vm_min": 322272.0
     }
    ]
   },
@@ -1485,35 +1485,35 @@
    "policies": 5,
    "entities": 47,
    "requests": 1000,
-   "c_pol_text": 87358.0,
-   "c_pol_proto": 17630.5,
-   "c_ents": 59778.5,
-   "v_art": 1213.0,
-   "v_ents": 16264.2,
-   "c_load": 77409.1,
-   "v_load": 17477.2,
+   "c_pol_text": 86294.7,
+   "c_pol_proto": 17533.0,
+   "c_ents": 59039.9,
+   "v_art": 1187.5,
+   "v_ents": 16505.5,
+   "c_load": 76572.9,
+   "v_load": 17693.0,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 50875.9,
-     "cedar_min": 49631.0,
-     "vm": 2670.2,
-     "vm_min": 2610.0
+     "cedar": 49169.2,
+     "cedar_min": 48030.0,
+     "vm": 2337.2,
+     "vm_min": 2300.0
     },
     {
      "n": 100,
-     "cedar": 504817.6,
-     "cedar_min": 499033.0,
-     "vm": 26402.2,
-     "vm_min": 25990.0
+     "cedar": 485956.4,
+     "cedar_min": 480973.0,
+     "vm": 23072.4,
+     "vm_min": 22790.0
     },
     {
      "n": 1000,
-     "cedar": 4897404.5,
-     "cedar_min": 4865349.0,
-     "vm": 223057.2,
-     "vm_min": 219851.0
+     "cedar": 4724107.0,
+     "cedar_min": 4702007.0,
+     "vm": 201105.9,
+     "vm_min": 197912.0
     }
    ]
   },
@@ -1522,35 +1522,35 @@
    "policies": 8,
    "entities": 60,
    "requests": 1000,
-   "c_pol_text": 142914.1,
-   "c_pol_proto": 34554.9,
-   "c_ents": 584347.4,
-   "v_art": 2728.7,
-   "v_ents": 115319.1,
-   "c_load": 618902.3,
-   "v_load": 118047.8,
+   "c_pol_text": 142658.2,
+   "c_pol_proto": 34219.1,
+   "c_ents": 570493.9,
+   "v_art": 2807.2,
+   "v_ents": 116122.9,
+   "c_load": 604713.0,
+   "v_load": 118930.0,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 75892.0,
-     "cedar_min": 74651.0,
-     "vm": 5092.9,
-     "vm_min": 4950.0
+     "cedar": 73111.2,
+     "cedar_min": 71641.0,
+     "vm": 5020.7,
+     "vm_min": 4890.0
     },
     {
      "n": 100,
-     "cedar": 748630.1,
-     "cedar_min": 742454.0,
-     "vm": 50089.5,
-     "vm_min": 48930.0
+     "cedar": 721228.2,
+     "cedar_min": 714404.0,
+     "vm": 49374.8,
+     "vm_min": 48470.0
     },
     {
      "n": 1000,
-     "cedar": 7523762.2,
-     "cedar_min": 7506774.0,
-     "vm": 533043.0,
-     "vm_min": 518953.0
+     "cedar": 7264921.7,
+     "cedar_min": 7225753.0,
+     "vm": 524170.7,
+     "vm_min": 513013.0
     }
    ]
   },
@@ -1559,35 +1559,35 @@
    "policies": 6,
    "entities": 47,
    "requests": 1000,
-   "c_pol_text": 96116.7,
-   "c_pol_proto": 20842.3,
-   "c_ents": 119589.4,
-   "v_art": 1731.1,
-   "v_ents": 23319.2,
-   "c_load": 140431.7,
-   "v_load": 25050.3,
+   "c_pol_text": 96169.9,
+   "c_pol_proto": 19993.9,
+   "c_ents": 117867.2,
+   "v_art": 1686.5,
+   "v_ents": 23488.9,
+   "c_load": 137861.0,
+   "v_load": 25175.4,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 54235.4,
-     "cedar_min": 53250.0,
-     "vm": 3296.7,
-     "vm_min": 3230.0
+     "cedar": 53232.7,
+     "cedar_min": 52350.0,
+     "vm": 3117.2,
+     "vm_min": 3040.0
     },
     {
      "n": 100,
-     "cedar": 564577.7,
-     "cedar_min": 559183.0,
-     "vm": 35374.8,
-     "vm_min": 34331.0
+     "cedar": 555161.1,
+     "cedar_min": 550123.0,
+     "vm": 32913.1,
+     "vm_min": 31790.0
     },
     {
      "n": 1000,
-     "cedar": 6048082.6,
-     "cedar_min": 6022875.0,
-     "vm": 306360.7,
-     "vm_min": 300002.0
+     "cedar": 6046636.3,
+     "cedar_min": 6027185.0,
+     "vm": 284582.7,
+     "vm_min": 274661.0
     }
    ]
   },
@@ -1596,35 +1596,35 @@
    "policies": 9,
    "entities": 63,
    "requests": 1000,
-   "c_pol_text": 134361.6,
-   "c_pol_proto": 33037.2,
-   "c_ents": 196241.9,
-   "v_art": 2140.5,
-   "v_ents": 44780.8,
-   "c_load": 229279.1,
-   "v_load": 46921.2,
+   "c_pol_text": 134245.4,
+   "c_pol_proto": 32200.8,
+   "c_ents": 194638.9,
+   "v_art": 2121.7,
+   "v_ents": 45578.1,
+   "c_load": 226839.6,
+   "v_load": 47699.8,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 69852.1,
-     "cedar_min": 68531.0,
-     "vm": 2265.1,
-     "vm_min": 2190.0
+     "cedar": 70640.8,
+     "cedar_min": 69160.0,
+     "vm": 2263.0,
+     "vm_min": 2210.0
     },
     {
      "n": 100,
-     "cedar": 698661.0,
-     "cedar_min": 692554.0,
-     "vm": 22399.2,
-     "vm_min": 21980.0
+     "cedar": 705709.2,
+     "cedar_min": 698635.0,
+     "vm": 22266.9,
+     "vm_min": 21970.0
     },
     {
      "n": 1000,
-     "cedar": 6844650.0,
-     "cedar_min": 6816251.0,
-     "vm": 250123.7,
-     "vm_min": 245911.0
+     "cedar": 6886404.3,
+     "cedar_min": 6859170.0,
+     "vm": 250155.6,
+     "vm_min": 246601.0
     }
    ]
   },
@@ -1633,35 +1633,35 @@
    "policies": 8,
    "entities": 63,
    "requests": 1000,
-   "c_pol_text": 125590.7,
-   "c_pol_proto": 31162.1,
-   "c_ents": 223589.5,
-   "v_art": 2420.0,
-   "v_ents": 47316.1,
-   "c_load": 254751.6,
-   "v_load": 49736.1,
+   "c_pol_text": 125230.0,
+   "c_pol_proto": 30490.8,
+   "c_ents": 220542.9,
+   "v_art": 2418.3,
+   "v_ents": 47822.2,
+   "c_load": 251033.7,
+   "v_load": 50240.5,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 63212.6,
-     "cedar_min": 62070.0,
-     "vm": 2260.7,
+     "cedar": 61885.0,
+     "cedar_min": 60910.0,
+     "vm": 2213.7,
      "vm_min": 2160.0
     },
     {
      "n": 100,
-     "cedar": 632371.1,
-     "cedar_min": 625034.0,
-     "vm": 22407.1,
-     "vm_min": 21910.0
+     "cedar": 623207.4,
+     "cedar_min": 616083.0,
+     "vm": 21715.5,
+     "vm_min": 21330.0
     },
     {
      "n": 1000,
-     "cedar": 6856312.6,
-     "cedar_min": 6828941.0,
-     "vm": 297548.5,
-     "vm_min": 287392.0
+     "cedar": 6770807.8,
+     "cedar_min": 6748730.0,
+     "vm": 289093.5,
+     "vm_min": 281742.0
     }
    ]
   },
@@ -1670,35 +1670,35 @@
    "policies": 9,
    "entities": 83,
    "requests": 1000,
-   "c_pol_text": 130046.2,
-   "c_pol_proto": 30451.2,
-   "c_ents": 475668.7,
-   "v_art": 2449.8,
-   "v_ents": 119735.3,
-   "c_load": 506119.9,
-   "v_load": 122185.1,
+   "c_pol_text": 129453.7,
+   "c_pol_proto": 29616.3,
+   "c_ents": 469342.3,
+   "v_art": 2390.5,
+   "v_ents": 121806.6,
+   "c_load": 498958.6,
+   "v_load": 124197.1,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 77606.9,
-     "cedar_min": 76470.0,
-     "vm": 3525.7,
-     "vm_min": 3390.0
+     "cedar": 74714.9,
+     "cedar_min": 73440.0,
+     "vm": 3399.8,
+     "vm_min": 3310.0
     },
     {
      "n": 100,
-     "cedar": 774397.5,
-     "cedar_min": 767495.0,
-     "vm": 35009.8,
-     "vm_min": 34120.0
+     "cedar": 745638.3,
+     "cedar_min": 739145.0,
+     "vm": 33805.0,
+     "vm_min": 33091.0
     },
     {
      "n": 1000,
-     "cedar": 7824798.8,
-     "cedar_min": 7804235.0,
-     "vm": 355652.5,
-     "vm_min": 341752.0
+     "cedar": 7535325.5,
+     "cedar_min": 7512444.0,
+     "vm": 345165.8,
+     "vm_min": 332192.0
     }
    ]
   },
@@ -1707,35 +1707,35 @@
    "policies": 8,
    "entities": 63,
    "requests": 1000,
-   "c_pol_text": 123836.3,
-   "c_pol_proto": 29650.1,
-   "c_ents": 271507.4,
-   "v_art": 1827.4,
-   "v_ents": 63380.7,
-   "c_load": 301157.5,
-   "v_load": 65208.1,
+   "c_pol_text": 123470.6,
+   "c_pol_proto": 28752.2,
+   "c_ents": 268121.9,
+   "v_art": 1795.8,
+   "v_ents": 63767.8,
+   "c_load": 296874.1,
+   "v_load": 65563.5,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 61278.3,
-     "cedar_min": 59910.0,
-     "vm": 2440.8,
-     "vm_min": 2380.0
+     "cedar": 61868.8,
+     "cedar_min": 60671.0,
+     "vm": 2433.2,
+     "vm_min": 2370.0
     },
     {
      "n": 100,
-     "cedar": 612937.4,
-     "cedar_min": 607134.0,
-     "vm": 24309.7,
-     "vm_min": 23760.0
+     "cedar": 619713.0,
+     "cedar_min": 614514.0,
+     "vm": 24175.3,
+     "vm_min": 23750.0
     },
     {
      "n": 1000,
-     "cedar": 7040185.8,
-     "cedar_min": 7009242.0,
-     "vm": 298111.6,
-     "vm_min": 294752.0
+     "cedar": 7105181.0,
+     "cedar_min": 7084241.0,
+     "vm": 291876.5,
+     "vm_min": 288612.0
     }
    ]
   },
@@ -1744,35 +1744,35 @@
    "policies": 8,
    "entities": 62,
    "requests": 1000,
-   "c_pol_text": 136328.4,
-   "c_pol_proto": 33132.4,
-   "c_ents": 160792.7,
-   "v_art": 2002.7,
-   "v_ents": 39252.2,
-   "c_load": 193925.2,
-   "v_load": 41254.9,
+   "c_pol_text": 135232.3,
+   "c_pol_proto": 32768.0,
+   "c_ents": 158785.0,
+   "v_art": 2004.6,
+   "v_ents": 39310.1,
+   "c_load": 191553.0,
+   "v_load": 41314.7,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 91126.9,
-     "cedar_min": 89731.0,
-     "vm": 4014.4,
-     "vm_min": 3880.0
+     "cedar": 90918.7,
+     "cedar_min": 89460.0,
+     "vm": 3967.3,
+     "vm_min": 3870.0
     },
     {
      "n": 100,
-     "cedar": 911301.9,
-     "cedar_min": 904455.0,
-     "vm": 39929.9,
-     "vm_min": 39330.0
+     "cedar": 908155.9,
+     "cedar_min": 901685.0,
+     "vm": 39506.0,
+     "vm_min": 38700.0
     },
     {
      "n": 1000,
-     "cedar": 7573576.0,
-     "cedar_min": 7555474.0,
-     "vm": 292671.0,
-     "vm_min": 287921.0
+     "cedar": 7565899.7,
+     "cedar_min": 7543924.0,
+     "vm": 290984.8,
+     "vm_min": 287291.0
     }
    ]
   },
@@ -1781,35 +1781,35 @@
    "policies": 5,
    "entities": 46,
    "requests": 512,
-   "c_pol_text": 90759.3,
-   "c_pol_proto": 18654.8,
-   "c_ents": 52765.3,
-   "v_art": 1139.4,
-   "v_ents": 15060.5,
-   "c_load": 71420.1,
-   "v_load": 16199.9,
+   "c_pol_text": 90686.7,
+   "c_pol_proto": 18422.3,
+   "c_ents": 51986.4,
+   "v_art": 1146.9,
+   "v_ents": 14464.8,
+   "c_load": 70408.8,
+   "v_load": 15611.6,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 61234.1,
-     "cedar_min": 60180.0,
-     "vm": 2404.6,
-     "vm_min": 2350.0
+     "cedar": 59591.6,
+     "cedar_min": 58310.0,
+     "vm": 2455.8,
+     "vm_min": 2390.0
     },
     {
      "n": 100,
-     "cedar": 611420.4,
-     "cedar_min": 606603.0,
-     "vm": 24022.3,
-     "vm_min": 23660.0
+     "cedar": 595764.8,
+     "cedar_min": 590554.0,
+     "vm": 24535.0,
+     "vm_min": 24150.0
     },
     {
      "n": 1000,
-     "cedar": 6123254.8,
-     "cedar_min": 6086646.0,
-     "vm": 241346.5,
-     "vm_min": 238442.0
+     "cedar": 5954695.4,
+     "cedar_min": 5932815.0,
+     "vm": 245278.6,
+     "vm_min": 242621.0
     }
    ]
   },
@@ -1818,35 +1818,35 @@
    "policies": 10,
    "entities": 80,
    "requests": 1000,
-   "c_pol_text": 165069.1,
-   "c_pol_proto": 42094.4,
-   "c_ents": 448299.1,
-   "v_art": 2743.6,
-   "v_ents": 91702.3,
-   "c_load": 490393.5,
-   "v_load": 94445.9,
+   "c_pol_text": 159837.3,
+   "c_pol_proto": 41091.4,
+   "c_ents": 442623.8,
+   "v_art": 2731.2,
+   "v_ents": 94359.9,
+   "c_load": 483715.2,
+   "v_load": 97091.1,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 85410.0,
-     "cedar_min": 83881.0,
-     "vm": 5008.1,
-     "vm_min": 4820.0
+     "cedar": 81651.7,
+     "cedar_min": 80070.0,
+     "vm": 4823.7,
+     "vm_min": 4700.0
     },
     {
      "n": 100,
-     "cedar": 853688.8,
-     "cedar_min": 846145.0,
-     "vm": 50278.3,
-     "vm_min": 49231.0
+     "cedar": 816466.3,
+     "cedar_min": 808385.0,
+     "vm": 48208.4,
+     "vm_min": 47380.0
     },
     {
      "n": 1000,
-     "cedar": 8405265.0,
-     "cedar_min": 8379091.0,
-     "vm": 490260.5,
-     "vm_min": 484033.0
+     "cedar": 8027753.7,
+     "cedar_min": 7993297.0,
+     "vm": 473254.5,
+     "vm_min": 467222.0
     }
    ]
   },
@@ -1855,35 +1855,35 @@
    "policies": 50,
    "entities": 46,
    "requests": 256,
-   "c_pol_text": 475996.0,
-   "c_pol_proto": 165429.7,
-   "c_ents": 41992.9,
-   "v_art": 12491.3,
-   "v_ents": 12657.2,
-   "c_load": 207422.6,
-   "v_load": 25148.5,
+   "c_pol_text": 474971.6,
+   "c_pol_proto": 160414.3,
+   "c_ents": 41096.0,
+   "v_art": 12314.2,
+   "v_ents": 12766.0,
+   "c_load": 201510.3,
+   "v_load": 25080.1,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 452780.9,
-     "cedar_min": 447863.0,
-     "vm": 20362.7,
-     "vm_min": 19920.0
+     "cedar": 432275.8,
+     "cedar_min": 426973.0,
+     "vm": 20441.8,
+     "vm_min": 20000.0
     },
     {
      "n": 100,
-     "cedar": 4508658.3,
-     "cedar_min": 4492627.0,
-     "vm": 196519.1,
-     "vm_min": 194141.0
+     "cedar": 4339681.3,
+     "cedar_min": 4319726.0,
+     "vm": 197946.2,
+     "vm_min": 195441.0
     },
     {
      "n": 1000,
-     "cedar": 45097869.7,
-     "cedar_min": 45040267.0,
-     "vm": 1949660.7,
-     "vm_min": 1935081.0
+     "cedar": 43385341.9,
+     "cedar_min": 43370292.0,
+     "vm": 1972844.1,
+     "vm_min": 1957861.0
     }
    ]
   },
@@ -1892,35 +1892,35 @@
    "policies": 6,
    "entities": 62,
    "requests": 1000,
-   "c_pol_text": 108335.2,
-   "c_pol_proto": 24071.3,
-   "c_ents": 314919.0,
-   "v_art": 2509.4,
-   "v_ents": 70564.3,
-   "c_load": 338990.3,
-   "v_load": 73073.7,
+   "c_pol_text": 107614.5,
+   "c_pol_proto": 23482.1,
+   "c_ents": 309797.1,
+   "v_art": 2405.4,
+   "v_ents": 69630.7,
+   "c_load": 333279.2,
+   "v_load": 72036.1,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 43619.7,
-     "cedar_min": 42631.0,
-     "vm": 3159.2,
-     "vm_min": 3030.0
+     "cedar": 41567.9,
+     "cedar_min": 40630.0,
+     "vm": 3075.5,
+     "vm_min": 2990.0
     },
     {
      "n": 100,
-     "cedar": 433268.2,
-     "cedar_min": 428913.0,
-     "vm": 32044.0,
-     "vm_min": 31090.0
+     "cedar": 414815.7,
+     "cedar_min": 409982.0,
+     "vm": 30711.5,
+     "vm_min": 29940.0
     },
     {
      "n": 1000,
-     "cedar": 5569276.3,
-     "cedar_min": 5541983.0,
-     "vm": 503958.7,
-     "vm_min": 491363.0
+     "cedar": 5381475.0,
+     "cedar_min": 5357572.0,
+     "vm": 486065.6,
+     "vm_min": 478503.0
     }
    ]
   },
@@ -1929,35 +1929,35 @@
    "policies": 8,
    "entities": 64,
    "requests": 1000,
-   "c_pol_text": 102059.1,
-   "c_pol_proto": 25247.2,
-   "c_ents": 110468.9,
-   "v_art": 2240.7,
-   "v_ents": 31862.0,
-   "c_load": 135716.1,
-   "v_load": 34102.7,
+   "c_pol_text": 101658.1,
+   "c_pol_proto": 24364.2,
+   "c_ents": 109259.4,
+   "v_art": 2217.0,
+   "v_ents": 31796.3,
+   "c_load": 133623.6,
+   "v_load": 34013.3,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 55480.6,
-     "cedar_min": 54551.0,
-     "vm": 2000.3,
+     "cedar": 53212.9,
+     "cedar_min": 52310.0,
+     "vm": 1994.9,
      "vm_min": 1930.0
     },
     {
      "n": 100,
-     "cedar": 571684.5,
-     "cedar_min": 566294.0,
-     "vm": 20969.0,
-     "vm_min": 20571.0
+     "cedar": 549021.0,
+     "cedar_min": 544064.0,
+     "vm": 20735.8,
+     "vm_min": 20280.0
     },
     {
      "n": 1000,
-     "cedar": 5928456.5,
-     "cedar_min": 5893434.0,
-     "vm": 262912.2,
-     "vm_min": 246502.0
+     "cedar": 5673230.5,
+     "cedar_min": 5649423.0,
+     "vm": 256313.8,
+     "vm_min": 242371.0
     }
    ]
   },
@@ -1966,35 +1966,35 @@
    "policies": 8,
    "entities": 80,
    "requests": 1000,
-   "c_pol_text": 134995.5,
-   "c_pol_proto": 32102.6,
-   "c_ents": 345521.0,
-   "v_art": 2254.2,
-   "v_ents": 70092.0,
-   "c_load": 377623.7,
-   "v_load": 72346.2,
+   "c_pol_text": 134085.3,
+   "c_pol_proto": 31531.7,
+   "c_ents": 337992.7,
+   "v_art": 2257.3,
+   "v_ents": 70461.1,
+   "c_load": 369524.3,
+   "v_load": 72718.4,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 59610.4,
-     "cedar_min": 58460.0,
-     "vm": 2342.6,
-     "vm_min": 2280.0
+     "cedar": 59162.9,
+     "cedar_min": 57970.0,
+     "vm": 2364.6,
+     "vm_min": 2290.0
     },
     {
      "n": 100,
-     "cedar": 595046.3,
-     "cedar_min": 588424.0,
-     "vm": 23450.4,
-     "vm_min": 23100.0
+     "cedar": 591379.4,
+     "cedar_min": 585903.0,
+     "vm": 23557.0,
+     "vm_min": 23010.0
     },
     {
      "n": 1000,
-     "cedar": 6023586.7,
-     "cedar_min": 5992175.0,
-     "vm": 256867.1,
-     "vm_min": 252651.0
+     "cedar": 5992900.9,
+     "cedar_min": 5969204.0,
+     "vm": 255289.3,
+     "vm_min": 251302.0
     }
    ]
   },
@@ -2003,41 +2003,41 @@
    "policies": 10,
    "entities": 63,
    "requests": 1000,
-   "c_pol_text": 154664.5,
-   "c_pol_proto": 38065.6,
-   "c_ents": 339865.3,
-   "v_art": 3663.2,
-   "v_ents": 70624.5,
-   "c_load": 377930.9,
-   "v_load": 74287.7,
+   "c_pol_text": 152902.3,
+   "c_pol_proto": 36676.4,
+   "c_ents": 334377.3,
+   "v_art": 3542.3,
+   "v_ents": 69535.9,
+   "c_load": 371053.7,
+   "v_load": 73078.2,
    "c_pol_from_proto": true,
    "batches": [
     {
      "n": 10,
-     "cedar": 67513.5,
-     "cedar_min": 66240.0,
-     "vm": 2249.6,
-     "vm_min": 2190.0
+     "cedar": 64809.0,
+     "cedar_min": 63640.0,
+     "vm": 2164.7,
+     "vm_min": 2120.0
     },
     {
      "n": 100,
-     "cedar": 674400.0,
-     "cedar_min": 668324.0,
-     "vm": 22106.3,
-     "vm_min": 21820.0
+     "cedar": 647761.7,
+     "cedar_min": 641493.0,
+     "vm": 21616.8,
+     "vm_min": 21260.0
     },
     {
      "n": 1000,
-     "cedar": 8468637.9,
-     "cedar_min": 8453130.0,
-     "vm": 364276.7,
-     "vm_min": 352232.0
+     "cedar": 8117436.3,
+     "cedar_min": 8087557.0,
+     "vm": 352616.1,
+     "vm_min": 342132.0
     }
    ]
   }
  ],
  "skipped": [],
- "date": "2026-12-12",
+ "date": "2026-12-22",
  "cpu": "AMD EPYC 9R14",
  "secs": "0.3"
 }

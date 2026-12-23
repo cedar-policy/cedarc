@@ -1500,6 +1500,9 @@ import KernelProofs.TotalTyping
 /-- info: 'KernelProofs.rust_cedarc_schema' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.rust_cedarc_schema
 
+/-- info: 'KernelProofs.rust_cedarc_schema_sorted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms KernelProofs.rust_cedarc_schema_sorted
+
 /-- info: 'KernelProofs.rust_cedarc_relink' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KernelProofs.rust_cedarc_relink
 

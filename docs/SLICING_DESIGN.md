@@ -664,6 +664,9 @@ In `slice.rs`, in the style of `fuse` and `fuse_var_eq` (`prog.rs`):
   entity of the request has in the index exactly the pinned ancestors: an entity absent from the index has an empty
   pin, and otherwise the number of its ancestors equals the number of pinned UIDs and each pinned UID is among them
   (`anc_find`).
+- `checked_hier_matches` (`actions.rs`, the check on a checked store): `r == 0` implies `checked_var_ok` for
+  each fixed variable: `hier_var_ok`, or the UID is the key of an action of the schema with as many ancestors as
+  pinned UIDs, each pinned UID among them (`key_in`).
 - `exec_prog_f`, `is_authorized_f`: the specs of `exec_prog` and `is_authorized` with `fuel` free.
 
 The verified counts are in [`DESIGN.md`](DESIGN.md) §3.6.
@@ -672,11 +675,12 @@ The verified counts are in [`DESIGN.md`](DESIGN.md) §3.6.
 
 Files: `SliceAbs.lean` (the abstract simulation), `SliceRust.lean` (what the Rust passes return), `SliceLink.lean`
 (the sliced program simulates the original), `SliceEnd.lean` (end to end, unchecked and checked, template sets,
-the per-request checks) and `SliceDecision.lean` (the decision program, §14.2). `Axioms.lean` guards twelve
+the per-request checks) and `SliceDecision.lean` (the decision program, §14.2). `Axioms.lean` guards these
 theorems: `rewrite_sim`, `compact_sim`, `slice_program_facts`, `slice_run`, `isAuthorized_drop`,
 `end_to_end_sliced`, `end_to_end_sliced_checked`, `end_to_end_sliced_t`, `slice_matches_sound`,
-`slice_matches_complete`, `slice_hier_matches_sound` and `end_to_end_sliced_decision`. Each depends on `propext`,
-`Classical.choice` and `Quot.sound` only.
+`slice_matches_complete`, `slice_hier_matches_sound` and `end_to_end_sliced_decision`, and
+`checked_hier_matches_sound` with its lemmas. Each depends on `propext`, `Classical.choice` and `Quot.sound`
+only.
 
 **Abstract simulation** (`SliceAbs.lean`, on `InstrSem.Env` and `ProgSem.pexec`, no Aeneas terms). `pexec n E s` is
 `ProgSem.pexec` (`ProgSem.lean:128`) on an environment `E` (program, literals, request, entities) and a state `s`;
@@ -854,18 +858,24 @@ proved.
 (`CheckedEndToEnd.lean:99`: `hc`, `hv`, `hdec`, `hsc`, `hsv`, `hsdec`, `hin`, `hanc`, `htr`, `hreq`, `hstore`, `hix`,
 `e1 e2 e3`, `hcr`, `hce`) and those of `end_to_end_sliced` that are about the slice (`hreq0`, `hsp`, `hload`,
 `hfuel`), with `hmatch : slice.slice_matches rq0 vars0 rq vars fx = Result.ok 0#u8` and
-`hmatchH : pin.hier = true → slice.slice_hier_matches ix rq0 pin rq vars fx = Result.ok 0#u8` in place of `hmem`,
-`hwf`, `hagree` and `hhier`:
+`hmatchH : pin.hier = true → actions.checked_hier_matches ks ix rq0 pin rq vars fx = Result.ok 0#u8` in place of
+`hmem`, `hwf`, `hagree` and `hhier`:
 
-    theorem end_to_end_sliced_checked … (hmatch …) (hmatchH …) :
+    theorem end_to_end_sliced_checked … (hmatch …) (hmatchH …) … :
         kps.kind = artifact.KIND_FULL ∧
         (∀ lx wk stack refs fields res tres permits forbids erroring,
-          authz.is_authorized_f Index.EI fp fuel kps.links lx sp.effects bf rq vars ix
-              wk stack refs fields res tres permits forbids erroring ⦃ r =>
-            SlicedAuthzPost ps sp.keep req es r ∧ SlicedOrdered ps sp.keep req es r ⦄)
+          authz.is_authorized_f (WithActions.WAI Index.EI) fp fuel kps.links lx sp.effects bf' rq vars
+              ⟨ix, ks, nbase, empty⟩ wk stack refs fields res tres permits forbids erroring ⦃ r =>
+            SlicedAuthzPost ps sp.keep req (insertActions cs es) r ∧
+            SlicedOrdered ps sp.keep req (insertActions cs es) r ⦄)
 
+The run is on the checked store (`WithActions` over the index) and the response is Cedar's on the entities with
+the schema's actions they lack (`insertActions cs es`), as in `end_to_end_checked`. `checked_hier_matches`
+compares the pins of a UID that is an action of the schema with the action's ancestors in the schema, and those
+of any other UID with its ancestors in the index; `checked_hier_matches_sound` gives `HierAgrees` on
+`insertActions cs es` (an action entity of the store has the schema's ancestors, by `check_entities_sound`).
 It is built from `end_to_end_sliced`, with `Agrees` from `slice_matches_sound` and `HierAgrees` from
-`slice_hier_matches_sound`, and from the schema-check theorems (`check_request_sound`, `check_entities_sound`)
+`checked_hier_matches_sound`, and from the schema-check theorems (`check_request_sound`, `check_entities_sound`)
 the way `end_to_end_checked` is built from `end_to_end`: the checks give `InstanceOfWellFormedEnvironment` and
 `hin`, which `end_to_end_sliced` needs in place of `hmem` and `hwf`. The theorem does not say in which order the
 main crate runs the checks (the schema check first, then `slice_matches`, §5.4): the kernel does not sequence
@@ -891,7 +901,7 @@ decision kind has its own theorem (§14.2).
 
 **Not covered by a theorem**: filtering of templates (§4.5), `MultiPolicySet` and `reload` (not offered), the
 overlay on a sliced set (not offered), the protobuf loader variant (`end_to_end_proto`), completeness of
-`slice_hier_matches`, and the order of the two request checks in the checked path (main crate, tested).
+`slice_hier_matches` and `checked_hier_matches`, and the order of the two request checks in the checked path (main crate, tested).
 
 ### 7.4 What is trusted
 
@@ -912,14 +922,15 @@ so each item is a fact about it that the theorems take as an argument (a main-cr
    templates, by item 3. It is a trusted fact next to the existing one that `kps.links` is passed on
    unchanged.
 5. `SliceFix` flags: the main crate derives `fx` from the `SliceWith`, and passes the same `fx`, `pin` and the same
-   packed fixed request `rq0`, `vars0` to `slice_program`, `slice_matches` and `slice_hier_matches`. The theorems
+   packed fixed request `rq0`, `vars0` to `slice_program`, `slice_matches` and `slice_hier_matches` (or
+   `checked_hier_matches` on a checked store). The theorems
    use one `fx` and one `pin` for all of them (`hsp`, `hmatch`, `hmatchH`); nothing checks that the calls got the
    same ones.
 6. The main crate packs the fixed UIDs and the pinned ancestors; `MainCrateSliceRequest req0 rq0 vars0 pin Pv` is
    the hypothesis for them, of the same kind as `MainCrateRequest`. It removes duplicates from the pinned
    ancestors before packing (§13.3).
 7. The main crate calls `slice_matches` on every request path of a sliced set (the two entry points of §5.3), and
-   `slice_hier_matches` too for a set with a pinned hierarchy. It returns `AuthzError::InvalidForSlice` or
+   `slice_hier_matches` (`checked_hier_matches` on a checked store) too for a set with a pinned hierarchy. It returns `AuthzError::InvalidForSlice` or
    `InvalidHierarchyForSlice` on a nonzero result (the call is in the main crate; the functions are proved), and
    does it after the schema check on the checked path.
 8. The conversion of the kernel's lists into `Response` is tested, not proved.

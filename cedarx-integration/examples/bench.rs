@@ -736,6 +736,9 @@ struct Valid {
     /// (the decision program).
     authz_v: f64,
     authz_v_dec: f64,
+    /// The full program alone on the packed request, without the request check
+    /// (`PolicySet::is_authorized_packed_unchecked`).
+    authz_v_run: f64,
     /// The cold starts above, timed end to end.
     cold_c: Pct,
     cold_v: Pct,
@@ -744,7 +747,7 @@ struct Valid {
 impl Valid {
     fn json(&self) -> String {
         format!(
-            "\"val_c_schema\":{:.1},\"val_c_schema_proto\":{:.1},\"val_c_entities\":{:.1},\"val_v_compiled_schema\":{:.1},\"val_v_check_store\":{:.1},\"val_v_check_request\":{:.1},\"val_authz_c\":{:.1},\"val_authz_c_none\":{:.1},\"val_authz_v\":{:.1},\"val_authz_v_dec\":{:.1}",
+            "\"val_c_schema\":{:.1},\"val_c_schema_proto\":{:.1},\"val_c_entities\":{:.1},\"val_v_compiled_schema\":{:.1},\"val_v_check_store\":{:.1},\"val_v_check_request\":{:.1},\"val_authz_c\":{:.1},\"val_authz_c_none\":{:.1},\"val_authz_v\":{:.1},\"val_authz_v_dec\":{:.1},\"val_authz_v_run\":{:.1}",
             self.c_schema,
             self.c_schema_proto,
             self.c_entities,
@@ -754,7 +757,8 @@ impl Valid {
             self.authz_c,
             self.authz_c_none,
             self.authz_v,
-            self.authz_v_dec
+            self.authz_v_dec,
+            self.authz_v_run
         )
     }
 }
@@ -808,9 +812,8 @@ fn validated(
         &cschema,
     )
     .unwrap();
-    let cstore = checked
-        .check_store(UncheckedStore::from_protobuf(&ebytes).unwrap())
-        .unwrap();
+    let ustore = UncheckedStore::from_protobuf(&ebytes).unwrap();
+    let cstore = checked.check_store(ustore.clone()).unwrap();
     for (i, (p, a, r, x)) in parts.iter().enumerate() {
         let q =
             cedar_policy::Request::new(p.clone(), a.clone(), r.clone(), x.clone(), Some(&schema))
@@ -855,7 +858,7 @@ fn validated(
     let v_check_store = fixture::time(budget, 1, |_| {
         checked
             .compiled_schema()
-            .check_store(black_box(cstore.store()))
+            .check_store(black_box(&ustore))
             .unwrap();
     });
     let packed: Vec<PackedRequest> = reqs
@@ -893,6 +896,13 @@ fn validated(
     let authz_v_dec = fixture::time(budget, n, |i| {
         buf.repack(black_box(&reqs[i])).unwrap();
         black_box(dchecked.decide_packed(&mut vm, &cstore, &buf).unwrap());
+    });
+    let authz_v_run = fixture::time(budget, n, |i| {
+        black_box(
+            checked
+                .is_authorized_packed_unchecked(&mut vm, &cstore, black_box(&packed[i]))
+                .unwrap(),
+        );
     });
     // The schema the faster way: protobuf is slower on large schemas.
     let proto_schema = c_schema_proto <= c_schema;
@@ -934,6 +944,7 @@ fn validated(
         authz_c_none,
         authz_v,
         authz_v_dec,
+        authz_v_run,
         cold_c,
         cold_v,
     }

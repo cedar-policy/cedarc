@@ -36,7 +36,7 @@ use crate::request::PackedRequest;
 use crate::schema::{CompiledSchema, SchemaError};
 #[cfg(feature = "turbo-memo")]
 use crate::store::Memoized;
-use crate::store::{Hinted, UncheckedStore};
+use crate::store::{Acts, Hinted, UncheckedStore, index_uid, with_actions};
 use crate::value::{Entity, EntityTypeName, EntityUid, Request};
 use crate::vm::{PolicyResult, Vm, VmFailure, vars};
 use crate::wire::{LoadError, artifact_error};
@@ -413,11 +413,13 @@ impl std::error::Error for AuthzError {}
 /// `cedarx_kernel::is_authorized` on `store` with the hints of `vm`. Out of line, so that the
 /// code of the lookups without hints is not changed by it.
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 fn is_authorized_hinted<K: Kind>(
     set: &UncheckedPolicySet<K>,
     vm: &mut Vm,
     store: &UncheckedStore,
     req: &PackedRequest,
+    acts: Option<Acts<'_>>,
     permits: &mut Vec<u32>,
     forbids: &mut Vec<u32>,
     erroring: &mut Vec<(u32, CedarError)>,
@@ -426,19 +428,55 @@ fn is_authorized_hinted<K: Kind>(
     if set.memoized(store) {
         let v = vars(req);
         vm.memo.begin(v.principal, v.resource);
-        let r = cedarx_kernel::is_authorized(
+        let r = with_actions!(
+            acts,
+            store.entries() as u32,
+            &Memoized {
+                store,
+                rq: &req.arena.data,
+                memo: std::cell::Cell::new(Some(&mut vm.memo)),
+            },
+            |e| cedarx_kernel::is_authorized(
+                &set.prog,
+                set.klinks(),
+                set.kindex(),
+                &set.effects,
+                &store.arena.data,
+                &req.arena.data,
+                &v,
+                e,
+                &mut vm.work,
+                &mut vm.stack,
+                &mut vm.refs,
+                &mut vm.fields,
+                &mut vm.res,
+                &mut vm.tres,
+                permits,
+                forbids,
+                erroring,
+            )
+        );
+        if store.entries() >= HINTED_MIN {
+            set.memo_probe.record(vm.memo.hits());
+        }
+        return r;
+    }
+    with_actions!(
+        acts,
+        store.entries() as u32,
+        &Hinted {
+            store,
+            hints: &vm.hints,
+        },
+        |e| cedarx_kernel::is_authorized(
             &set.prog,
             set.klinks(),
             set.kindex(),
             &set.effects,
             &store.arena.data,
             &req.arena.data,
-            &v,
-            &Memoized {
-                store,
-                rq: &req.arena.data,
-                memo: std::cell::Cell::new(Some(&mut vm.memo)),
-            },
+            &vars(req),
+            e,
             &mut vm.work,
             &mut vm.stack,
             &mut vm.refs,
@@ -448,33 +486,7 @@ fn is_authorized_hinted<K: Kind>(
             permits,
             forbids,
             erroring,
-        );
-        if store.entries() >= HINTED_MIN {
-            set.memo_probe.record(vm.memo.hits());
-        }
-        return r;
-    }
-    cedarx_kernel::is_authorized(
-        &set.prog,
-        set.klinks(),
-        set.kindex(),
-        &set.effects,
-        &store.arena.data,
-        &req.arena.data,
-        &vars(req),
-        &Hinted {
-            store,
-            hints: &vm.hints,
-        },
-        &mut vm.work,
-        &mut vm.stack,
-        &mut vm.refs,
-        &mut vm.fields,
-        &mut vm.res,
-        &mut vm.tres,
-        permits,
-        forbids,
-        erroring,
+        )
     )
 }
 
@@ -485,52 +497,63 @@ fn decide_hinted<K: Kind>(
     vm: &mut Vm,
     store: &UncheckedStore,
     req: &PackedRequest,
+    acts: Option<Acts<'_>>,
 ) -> Result<bool, VmFailure> {
     #[cfg(feature = "turbo-memo")]
     if set.memoized(store) {
         let v = vars(req);
         vm.memo.begin(v.principal, v.resource);
-        let r = cedarx_kernel::decide(
-            &set.prog,
-            set.klinks(),
-            set.kindex(),
-            &store.arena.data,
-            &req.arena.data,
-            &v,
+        let r = with_actions!(
+            acts,
+            store.entries() as u32,
             &Memoized {
                 store,
                 rq: &req.arena.data,
                 memo: std::cell::Cell::new(Some(&mut vm.memo)),
             },
-            &mut vm.work,
-            &mut vm.stack,
-            &mut vm.refs,
-            &mut vm.fields,
-            &mut vm.res,
-            &mut vm.tres,
+            |e| cedarx_kernel::decide(
+                &set.prog,
+                set.klinks(),
+                set.kindex(),
+                &store.arena.data,
+                &req.arena.data,
+                &v,
+                e,
+                &mut vm.work,
+                &mut vm.stack,
+                &mut vm.refs,
+                &mut vm.fields,
+                &mut vm.res,
+                &mut vm.tres,
+            )
         );
         if store.entries() >= HINTED_MIN {
             set.memo_probe.record(vm.memo.hits());
         }
         return r;
     }
-    cedarx_kernel::decide(
-        &set.prog,
-        set.klinks(),
-        set.kindex(),
-        &store.arena.data,
-        &req.arena.data,
-        &vars(req),
+    with_actions!(
+        acts,
+        store.entries() as u32,
         &Hinted {
             store,
             hints: &vm.hints,
         },
-        &mut vm.work,
-        &mut vm.stack,
-        &mut vm.refs,
-        &mut vm.fields,
-        &mut vm.res,
-        &mut vm.tres,
+        |e| cedarx_kernel::decide(
+            &set.prog,
+            set.klinks(),
+            set.kindex(),
+            &store.arena.data,
+            &req.arena.data,
+            &vars(req),
+            e,
+            &mut vm.work,
+            &mut vm.stack,
+            &mut vm.refs,
+            &mut vm.fields,
+            &mut vm.res,
+            &mut vm.tres,
+        )
     )
 }
 
@@ -1047,6 +1070,19 @@ impl UncheckedPolicySet<kind::FullProgram> {
         req: &PackedRequest,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
+        self.is_authorized_into_acts(vm, store, req, None, out)
+    }
+
+    /// `UncheckedPolicySet::is_authorized_into`, with `Some(acts)` on the store with the
+    /// schema's actions (`cedarx_kernel::WithActions`): the run of a checked [`Store`].
+    pub(crate) fn is_authorized_into_acts(
+        &self,
+        vm: &mut Vm,
+        store: &UncheckedStore,
+        req: &PackedRequest,
+        acts: Option<Acts<'_>>,
+        out: &mut Response,
+    ) -> Result<(), AuthzError> {
         // The kernel fills the permits and the forbids; the one that is not
         // the determining set stays in `vm.spare` for the next request.
         let mut permits = std::mem::take(&mut out.determining);
@@ -1057,30 +1093,33 @@ impl UncheckedPolicySet<kind::FullProgram> {
                 vm,
                 store,
                 req,
+                acts,
                 &mut permits,
                 &mut forbids,
                 &mut out.erroring,
             )
         } else {
-            cedarx_kernel::is_authorized(
-                &self.prog,
-                self.klinks(),
-                self.kindex(),
-                &self.effects,
-                &store.arena.data,
-                &req.arena.data,
-                &vars(req),
-                store,
-                &mut vm.work,
-                &mut vm.stack,
-                &mut vm.refs,
-                &mut vm.fields,
-                &mut vm.res,
-                &mut vm.tres,
-                &mut permits,
-                &mut forbids,
-                &mut out.erroring,
-            )
+            with_actions!(acts, store.entries() as u32, store, |e| {
+                cedarx_kernel::is_authorized(
+                    &self.prog,
+                    self.klinks(),
+                    self.kindex(),
+                    &self.effects,
+                    &store.arena.data,
+                    &req.arena.data,
+                    &vars(req),
+                    e,
+                    &mut vm.work,
+                    &mut vm.stack,
+                    &mut vm.refs,
+                    &mut vm.fields,
+                    &mut vm.res,
+                    &mut vm.tres,
+                    &mut permits,
+                    &mut forbids,
+                    &mut out.erroring,
+                )
+            })
         };
         let allow = match allow {
             Ok(allow) => allow,
@@ -1122,24 +1161,38 @@ impl UncheckedPolicySet<kind::DecisionProgram> {
         store: &UncheckedStore,
         req: &PackedRequest,
     ) -> Result<Decision, AuthzError> {
+        self.decide_acts(vm, store, req, None)
+    }
+
+    /// `UncheckedPolicySet::decide`, with `Some(acts)` on the store with the schema's actions:
+    /// the run of a checked [`Store`].
+    pub(crate) fn decide_acts(
+        &self,
+        vm: &mut Vm,
+        store: &UncheckedStore,
+        req: &PackedRequest,
+        acts: Option<Acts<'_>>,
+    ) -> Result<Decision, AuthzError> {
         let allow = if self.hinted(store) {
-            decide_hinted(self, vm, store, req)
+            decide_hinted(self, vm, store, req, acts)
         } else {
-            cedarx_kernel::decide(
-                &self.prog,
-                self.klinks(),
-                self.kindex(),
-                &store.arena.data,
-                &req.arena.data,
-                &vars(req),
-                store,
-                &mut vm.work,
-                &mut vm.stack,
-                &mut vm.refs,
-                &mut vm.fields,
-                &mut vm.res,
-                &mut vm.tres,
-            )
+            with_actions!(acts, store.entries() as u32, store, |e| {
+                cedarx_kernel::decide(
+                    &self.prog,
+                    self.klinks(),
+                    self.kindex(),
+                    &store.arena.data,
+                    &req.arena.data,
+                    &vars(req),
+                    e,
+                    &mut vm.work,
+                    &mut vm.stack,
+                    &mut vm.refs,
+                    &mut vm.fields,
+                    &mut vm.res,
+                    &mut vm.tres,
+                )
+            })
         }
         .map_err(AuthzError::Vm)?;
         Ok(if allow {
@@ -1246,7 +1299,10 @@ impl<K: Kind> UncheckedPolicySet<K> {
             return Err(AuthzError::Entities(EntitiesError::Templates));
         }
         let mut g = TailGuard::new(arena);
-        pack_added(store, &mut g, added, ov)?;
+        // On a checked store, the errors are those on the store with every schema action, which
+        // the store need not hold: an added schema action is `InStore`.
+        let sa = schema.map(|cs| cs.overlay_actions(added, &mut ov.key));
+        pack_added(store, &mut g, added, ov, sa)?;
         if let Some(cs) = schema {
             cs.check_overlay(&store.arena.data, &g.data, &ov.ov)
                 .map_err(AuthzError::Invalid)?;
@@ -1329,11 +1385,13 @@ impl UncheckedPolicySet<kind::FullProgram> {
         added: &[Entity],
         out: &mut Response,
     ) -> Result<(), AuthzError> {
-        self.overlay_into(vm, store, req, added, None, out)
+        self.overlay_into(vm, store, req, added, None, None, out)
     }
 
     /// The overlay run; with `schema`, the added entities are checked against it (`PolicySet`).
     #[cfg(feature = "overlay")]
+    /// With `Some(acts)`, on the store with the schema's actions (a checked [`Store`]).
+    #[allow(clippy::too_many_arguments)]
     fn overlay_into(
         &self,
         vm: &mut Vm,
@@ -1341,10 +1399,11 @@ impl UncheckedPolicySet<kind::FullProgram> {
         req: &mut PackedRequest,
         added: &[Entity],
         schema: Option<&CompiledSchema>,
+        acts: Option<Acts<'_>>,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
         if added.is_empty() {
-            return self.is_authorized_into(vm, store, req, out);
+            return self.is_authorized_into_acts(vm, store, req, acts, out);
         }
         let v = vars(req);
         let g = self.open_overlay(&mut vm.ov, store, &mut req.arena, added, schema)?;
@@ -1377,33 +1436,33 @@ impl UncheckedPolicySet<kind::FullProgram> {
                 inner: &base,
                 ov: &ov.ov,
             };
-            is_authorized_over(
+            with_actions!(acts, ov.ov.nbase + ov.ov.k, &ents, |e| is_authorized_over(
                 self,
                 st,
                 rq,
                 &v,
-                &ents,
+                e,
                 sc,
                 &mut permits,
                 &mut forbids,
                 &mut out.erroring,
-            )
+            ))
         } else {
             let ents = Overlaid {
                 inner: store,
                 ov: &ov.ov,
             };
-            is_authorized_over(
+            with_actions!(acts, ov.ov.nbase + ov.ov.k, &ents, |e| is_authorized_over(
                 self,
                 st,
                 rq,
                 &v,
-                &ents,
+                e,
                 sc,
                 &mut permits,
                 &mut forbids,
                 &mut out.erroring,
-            )
+            ))
         };
         drop(g);
         let allow = match allow {
@@ -1442,11 +1501,12 @@ impl UncheckedPolicySet<kind::DecisionProgram> {
         req: &mut PackedRequest,
         added: &[Entity],
     ) -> Result<Decision, AuthzError> {
-        self.overlay_decide(vm, store, req, added, None)
+        self.overlay_decide(vm, store, req, added, None, None)
     }
 
     /// The overlay run; with `schema`, the added entities are checked against it (`PolicySet`).
     #[cfg(feature = "overlay")]
+    /// With `Some(acts)`, on the store with the schema's actions (a checked [`Store`]).
     fn overlay_decide(
         &self,
         vm: &mut Vm,
@@ -1454,9 +1514,10 @@ impl UncheckedPolicySet<kind::DecisionProgram> {
         req: &mut PackedRequest,
         added: &[Entity],
         schema: Option<&CompiledSchema>,
+        acts: Option<Acts<'_>>,
     ) -> Result<Decision, AuthzError> {
         if added.is_empty() {
-            return self.decide(vm, store, req);
+            return self.decide_acts(vm, store, req, acts);
         }
         let v = vars(req);
         let g = self.open_overlay(&mut vm.ov, store, &mut req.arena, added, schema)?;
@@ -1486,13 +1547,17 @@ impl UncheckedPolicySet<kind::DecisionProgram> {
                 inner: &base,
                 ov: &ov.ov,
             };
-            decide_over(self, st, rq, &v, &ents, sc)
+            with_actions!(acts, ov.ov.nbase + ov.ov.k, &ents, |e| decide_over(
+                self, st, rq, &v, e, sc
+            ))
         } else {
             let ents = Overlaid {
                 inner: store,
                 ov: &ov.ov,
             };
-            decide_over(self, st, rq, &v, &ents, sc)
+            with_actions!(acts, ov.ov.nbase + ov.ov.k, &ents, |e| decide_over(
+                self, st, rq, &v, e, sc
+            ))
         };
         drop(g);
         let allow = allow.map_err(AuthzError::Vm)?;
@@ -1648,17 +1713,40 @@ impl UncheckedSession<'_, kind::DecisionProgram> {
 /// A store of entities checked against a compiled schema, built and checked in one step by
 /// [`Store::from_json`], [`Store::from_protobuf`] or [`Store::new`]. It can be used with any
 /// [`PolicySet`] of the same compiled schema.
+///
+/// The store does not hold the schema's action entities. It holds the given entities and the
+/// schema actions that they name as parents and that are not among them. A run looks up any other
+/// schema action in the action table of the compiled schema, and reads it as an entity with no
+/// attributes, no tags and the ancestors given by the schema. The responses are those on the store
+/// with every schema action added.
 #[derive(Clone, Debug)]
 pub struct Store {
     pub(crate) store: UncheckedStore,
     pub(crate) compiled_schema: u64,
+    acts: SchemaActions,
+    /// The address of a record with no fields in the store segment.
+    empty: u32,
+}
+
+/// The compiled schema's tables, for the actions of a [`Store`]. Its `Debug` shows only the
+/// number of actions.
+#[derive(Clone)]
+struct SchemaActions(Arc<cedarx_kernel::KSchema>);
+
+impl fmt::Debug for SchemaActions {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "SchemaActions({} actions)", self.0.acts.len())
+    }
 }
 
 impl Store {
     /// Loads entities from cedar-policy's JSON entities format and checks them against `schema`.
-    /// The action entities of the schema that are missing from `json` are added first. The returned
-    /// store can be used with any [`PolicySet`] of `schema`. Entities that do not conform give
-    /// [`SchemaError::Entity`] or [`SchemaError::MissingAction`].
+    /// The schema actions that the entities name as parents and that are missing from `json` are
+    /// added first, with their ancestors in the schema (`cedarx_kernel::add_parent_actions`); the
+    /// other schema actions are not added. The returned store can be used with any [`PolicySet`]
+    /// of `schema`. Entities that do not conform give [`SchemaError::Entity`]. A store that leaves
+    /// no room in its arena for the record with no fields, which is packed before the check, gives
+    /// `SchemaError::Pack(PackError::TooLarge)`, whether it conforms or not.
     pub fn from_json(schema: &CompiledSchema, json: &str) -> Result<Store, SchemaError> {
         let store = UncheckedStore::from_json(json).map_err(SchemaError::Load)?;
         Self::check(schema, store)
@@ -1696,53 +1784,82 @@ impl Store {
         Self::check(schema, store)
     }
 
-    /// Add the schema's action entities that the store lacks
-    /// (`CompiledSchema::add_actions`), then check the store against the
-    /// schema (`CompiledSchema::check_store`). The [`Store`] holds the store
-    /// with the added actions, which passes the kernel's `check_entities`.
-    /// `end_to_end_checked` assumes the layout `UncheckedStore::new` packs;
-    /// this store has a different layout and is equal to `UncheckedStore::new`'s
-    /// only under `canonical()`, which is tested, not proved. An action entity
-    /// of the store is checked as before: its closed ancestors must be the
-    /// schema's.
+    /// Packs the empty record that the runs give the schema actions, adds the schema actions that
+    /// the store names as parents and lacks, with their ancestors in the schema
+    /// (`cedarx_kernel::add_parent_actions`), then checks the store against the schema
+    /// (`CompiledSchema::check_store`). The kernel's `check_entities` does not require every
+    /// action in the store; the checked runs read the actions that the store lacks from the
+    /// compiled schema (`cedarx_kernel::WithActions`). The transitive closure of the parents of an
+    /// action entity of the store must be its ancestors in the schema.
+    /// `end_to_end_checked` is stated for the run on `WithActions` over this store
+    /// (`GUARANTEES.md` [ACTIONS]).
     fn check(schema: &CompiledSchema, store: UncheckedStore) -> Result<Store, SchemaError> {
-        let store = schema.add_actions_impl(store)?;
+        let (store, empty) = store
+            .add_parent_actions(&schema.ks)
+            .map_err(SchemaError::Pack)?;
         schema.check_store_impl(&store)?;
+        // The checked runs give a schema action the id `nbase + x` and need it below `2^32`
+        // (`hlen`); an overlay run starts the table at `entries + k` with `k <= OVERLAY_MAX`.
+        if store.entries() + schema.ks.acts.len() + cedarx_kernel::overlay::OVERLAY_MAX
+            >= u32::MAX as usize
+        {
+            return Err(SchemaError::Pack(PackError::TooLarge));
+        }
         Ok(Store {
             store,
             compiled_schema: schema.id,
+            acts: SchemaActions(Arc::clone(&schema.ks)),
+            empty,
         })
     }
 
-    /// Returns the ancestors of `uid` in the store: the transitive closure of its parents. Empty for
-    /// a UID the store does not hold.
+    /// Returns the schema's actions for the checked runs on this store.
+    pub(crate) fn actions(&self) -> Acts<'_> {
+        Acts {
+            ks: &self.acts.0,
+            empty: self.empty,
+        }
+    }
+
+    /// Returns the ancestors of `uid`. For a UID the store holds, they are the transitive closure
+    /// of its parents in the store. For a schema action the store does not hold, they are its
+    /// ancestors in the schema. Empty for any other UID.
     pub fn ancestors(&self, uid: &EntityUid) -> std::collections::BTreeSet<EntityUid> {
+        let key = crate::arena::uid_key_bytes(uid.ty.encoded().as_bytes(), uid.eid.as_bytes());
+        let ks = &*self.acts.0;
+        if !self.store.holds_key(&key)
+            && let Some(x) = cedarx_kernel::find_action_sorted(ks, &key, 0, key.len())
+        {
+            return ks.acts[x]
+                .ancestors
+                .iter()
+                .map(|s| index_uid(&ks.bytes[s.o..s.o + s.n]))
+                .collect();
+        }
         // `UncheckedStore::ancestors` fails only on an index key that is not a UID key, and the
         // store loaders write UID keys (`index_uid`).
         self.store.ancestors(uid).unwrap_or_default()
     }
 
-    /// Returns the number of entities in the store.
+    /// Returns the number of entities in the store, counting the schema's actions that the store
+    /// does not hold.
     pub fn len(&self) -> usize {
-        self.store.len()
+        let ks = &*self.acts.0;
+        let ix = self.store.index();
+        let held = (0..ix.has_data.len())
+            .filter(|&i| {
+                ix.has_data[i] && {
+                    let (o, n) = ix.key(i);
+                    cedarx_kernel::find_action_sorted(ks, &ix.keys, o, n).is_some()
+                }
+            })
+            .count();
+        self.store.len() + ks.acts.len() - held
     }
 
-    /// Returns `true` if the store has no entities.
+    /// Returns `true` if the store has no entities: no entity of its own and no schema action.
     pub fn is_empty(&self) -> bool {
-        self.store.is_empty()
-    }
-}
-
-#[cfg(feature = "internals")]
-impl Store {
-    /// The inner store, without the mark that it was checked.
-    pub fn store(&self) -> &UncheckedStore {
-        &self.store
-    }
-
-    /// The inner store, without the mark that it was checked.
-    pub fn into_store(self) -> UncheckedStore {
-        self.store
+        self.store.is_empty() && self.acts.0.acts.is_empty()
     }
 }
 
@@ -1922,10 +2039,15 @@ impl<K: Kind> PolicySet<K> {
         self.set.links()
     }
 
-    fn check(&self, store: &Store, req: &PackedRequest) -> Result<(), AuthzError> {
+    fn same_store(&self, store: &Store) -> Result<(), AuthzError> {
         if store.compiled_schema != self.compiled_schema.id {
             return Err(AuthzError::Invalid(SchemaError::OtherCompiledSchema));
         }
+        Ok(())
+    }
+
+    fn check(&self, store: &Store, req: &PackedRequest) -> Result<(), AuthzError> {
+        self.same_store(store)?;
         self.compiled_schema
             .check_packed_impl(req)
             .map_err(AuthzError::Invalid)
@@ -1962,12 +2084,9 @@ impl<K: Kind> PolicySet<K> {
         Self::build(set, compiled_schema)
     }
 
-    /// Add the schema's action entities that the store lacks
-    /// (`CompiledSchema::add_actions`), then check the store against the
-    /// schema (`CompiledSchema::check_store`), once per store, returning a
-    /// checked [`Store`]. The checked [`Store`] loaders ([`Store::from_json`]
-    /// and the others) do this in one step; this is the raw form on an
-    /// `UncheckedStore`.
+    /// Checks an `UncheckedStore` against the compiled schema of the set, as [`Store::new`] does,
+    /// and returns the checked [`Store`]. The checked [`Store`] loaders ([`Store::from_json`] and
+    /// the others) load and check in one step; this function only checks.
     pub fn check_store(&self, store: UncheckedStore) -> Result<Store, SchemaError> {
         Store::check(&self.compiled_schema, store)
     }
@@ -1991,7 +2110,10 @@ impl PolicySet<kind::FullProgram> {
         req: &PackedRequest,
     ) -> Result<Response, AuthzError> {
         self.check(store, req)?;
-        self.set.is_authorized(vm, &store.store, req)
+        let mut out = Response::default();
+        self.set
+            .is_authorized_into_acts(vm, &store.store, req, Some(store.actions()), &mut out)?;
+        Ok(out)
     }
 
     /// Check the request, then `UncheckedPolicySet::is_authorized_into`.
@@ -2003,7 +2125,8 @@ impl PolicySet<kind::FullProgram> {
         out: &mut Response,
     ) -> Result<(), AuthzError> {
         self.check(store, req)?;
-        self.set.is_authorized_into(vm, &store.store, req, out)
+        self.set
+            .is_authorized_into_acts(vm, &store.store, req, Some(store.actions()), out)
     }
 
     /// Experimental: the overlay API (`*_with_entities`) may change.
@@ -2048,6 +2171,7 @@ impl PolicySet<kind::FullProgram> {
             req,
             added,
             Some(&self.compiled_schema),
+            Some(store.actions()),
             out,
         )
     }
@@ -2070,7 +2194,8 @@ impl PolicySet<kind::DecisionProgram> {
         req: &PackedRequest,
     ) -> Result<Decision, AuthzError> {
         self.check(store, req)?;
-        self.set.decide(vm, &store.store, req)
+        self.set
+            .decide_acts(vm, &store.store, req, Some(store.actions()))
     }
 
     /// Experimental: the overlay API (`*_with_entities`) may change.
@@ -2086,8 +2211,14 @@ impl PolicySet<kind::DecisionProgram> {
         added: &[Entity],
     ) -> Result<Decision, AuthzError> {
         self.check(store, req)?;
-        self.set
-            .overlay_decide(vm, &store.store, req, added, Some(&self.compiled_schema))
+        self.set.overlay_decide(
+            vm,
+            &store.store,
+            req,
+            added,
+            Some(&self.compiled_schema),
+            Some(store.actions()),
+        )
     }
 }
 
@@ -2116,6 +2247,23 @@ impl PolicySet<kind::FullProgram> {
         out: &mut Response,
     ) -> Result<(), AuthzError> {
         self.checked_is_authorized_into(vm, store, req, out)
+    }
+
+    /// Authorizes a packed request as `is_authorized_packed` does, without the request check
+    /// (`CompiledSchema::check_packed`), for benchmarks. It rejects a store of another compiled
+    /// schema and runs on the store with the schema's actions. On a request that the compiled
+    /// schema rejects, no theorem gives the response.
+    pub fn is_authorized_packed_unchecked(
+        &self,
+        vm: &mut Vm,
+        store: &Store,
+        req: &PackedRequest,
+    ) -> Result<Response, AuthzError> {
+        self.same_store(store)?;
+        let mut out = Response::default();
+        self.set
+            .is_authorized_into_acts(vm, &store.store, req, Some(store.actions()), &mut out)?;
+        Ok(out)
     }
 
     /// Experimental: the overlay API (`*_with_entities`) may change. The checked form of
@@ -2157,6 +2305,19 @@ impl PolicySet<kind::DecisionProgram> {
         req: &PackedRequest,
     ) -> Result<Decision, AuthzError> {
         self.checked_decide(vm, store, req)
+    }
+
+    /// Decides a packed request as `decide_packed` does, without the request check, for
+    /// benchmarks (as `PolicySet::is_authorized_packed_unchecked`).
+    pub fn decide_packed_unchecked(
+        &self,
+        vm: &mut Vm,
+        store: &Store,
+        req: &PackedRequest,
+    ) -> Result<Decision, AuthzError> {
+        self.same_store(store)?;
+        self.set
+            .decide_acts(vm, &store.store, req, Some(store.actions()))
     }
 
     /// Experimental: the checked form of `UncheckedPolicySet::decide_with_entities`.

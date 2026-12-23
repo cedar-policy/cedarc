@@ -112,13 +112,14 @@
 //! parsers of the extension strings are proved equal to Cedar's (`ext_agree`).
 //! The unchecked path does not check conformance; the
 //! default [`PolicySet`] and [`Store`] check it with the compiled schema
-//! (`CheckedEndToEnd.end_to_end_checked`), after adding the schema's action
-//! entities that the store lacks (`CompiledSchema::add_actions`); the theorem
-//! is about the store with them. This crate is not translated: its packing of
-//! requests and entities and the choice of program are stated as hypotheses
+//! (`CheckedEndToEnd.end_to_end_checked`). A checked [`Store`] does not hold the
+//! schema's action entities, and its runs read them from the action table of the compiled
+//! schema (`cedarx_kernel::WithActions`); the theorem is about that run, and gives Cedar's
+//! response on the store with the schema's action entities added. This crate is not translated:
+//! its packing of requests and entities and the choice of program are stated as hypotheses
 //! (`docs/DESIGN.md` §3.1 lists them, §3.5 what is trusted), and building
-//! [`Response`] from the kernel's lists, the JSON loader,
-//! `CompiledSchema::add_actions` and the `cedar` conversions are tested, not proved.
+//! [`Response`] from the kernel's lists, the JSON loader, the schema actions that a
+//! checked store adds as parents, and the `cedar` conversions are tested, not proved.
 
 #![forbid(unsafe_code)]
 #![deny(rustdoc::broken_intra_doc_links, rustdoc::private_intra_doc_links)]

@@ -80,8 +80,9 @@ attributes of a base entity; adding entities to a `MultiSession` and to `evaluat
 
 Facts about the code that the design relies on:
 
-- `UncheckedStore::add_entities` (`cedarx/src/store.rs`) copies the index into a `KEntities` and
-  calls `build_index` again. Rebuilding the store per request is what the overlay avoids: on the store
+- The kernel's `actions::add_parent_actions` (`cedarx/kernel/src/actions.rs`), which adds the
+  schema actions a checked store names as parents, copies the index into a `KEntities` and calls
+  `build_index` again. Rebuilding the store per request is what the overlay avoids: on the store
   of §11.1, `Store::new(base ++ added)` takes 57 to 104 µs per request and allocates 1256 to 1537
   times; `cedarx/examples/overlay_rebuild.rs` times `UncheckedStore::new` alone on k = 1, 2 and 100
   entities. `build_index` allocates hash tables and sort buffers on every call, which §3.3 argues from
@@ -96,7 +97,9 @@ Facts about the code that the design relies on:
   `m` and requires `OCorr m v a`, which is segment-agnostic. This is what makes decision 1 cheap.
 - The schema check is pointwise. `checkEntities cs es = es.all checkEntity ∧ cs.acts.all
   (es.contains ·.uid)` (`spec/CedarxSpec/Exec/SchemaTables.lean:144`). Kernel `check_entities`
-  is `entries_ok` over every entry with data plus `actions_present` (`kernel/src/schema.rs`).
+  is `entries_ok` over every entry with data (`kernel/src/schema.rs`); it does not require the
+  schema actions in the store, and `check_entities_sound` concludes `checkEntities` of the store
+  with the schema's actions added (`insertActions cs es`).
   `check_entity` takes all four segments and an index and reads attribute records with `seg(...)`,
   so it already works on records outside the store segment.
 - `cedarx` has no C API or CLI (`cedarz` is a separate crate). The only inputs are Rust calls.
@@ -418,7 +421,7 @@ which cannot happen for the main-crate code that §8 describes.
 | 2 | key of fewer than 8 bytes | `ShortKey(i)` | a UID key has two `u32` lengths, so a key the main crate wrote is at least 8 bytes; `fingerprint` reads the last 8 bytes and the proofs require it |
 | 3 | key equal to an earlier added key | `DuplicateAdded(i)` | one map key with two values; `Store::new` rejects it too (`PackError::DuplicateEntity`) |
 | 4 | more than 16 entries in the parent range of `i`, duplicates counted | `TooManyParents(i)` | bounds the cost of phase B. The main crate writes one range entry per element of `Entity::parents`, so the count is the length of that list; `KDirect.par_len` (§7.1) says so |
-| 5 | `base.entity(key)` is `Some` | `InBase(i)` | the overlay must not change a base entity's data; the combined store has one entry per UID. On the checked path every schema action is in the base (`add_actions`), so adding a schema action is `InBase` |
+| 5 | `base.entity(key)` is `Some` | `InBase(i)` | the overlay must not change a base entity's data; the combined store has one entry per UID. On the checked path the base need not hold the schema's actions; adding a schema action is `InBase` all the same, as over the base with every action (`CompiledSchema::overlay_actions`, `docs/DESIGN.md` §4.1) |
 | 6 | the base names the key only as a parent (`has_data` false) and `i` has a direct parent | `NamedByBase(i)` | base entities list that UID among their closed ancestors. If it gained ancestors, every base entity below it would need them too (`Transitive`). With no parents nothing changes for base entities, so it is accepted: the UID goes from named to an entity with data |
 | 7 | closed ancestors of `i` exceed 64 distinct keys | `TooManyAncestors(i)` | bounds `is_ancestor`, the check and phase B |
 | 8 | `nbase + k ≥ u32::MAX`, or the byte counter `tot` of §4.3 reaches `u32::MAX` | `TooLarge` | ids and offsets are `u32`. The entry total is at most 1040 and needs no check |
@@ -431,8 +434,8 @@ Not rejected, and why.
 - Parents that are base entities, base-named UIDs, or unknown UIDs. A parent that is not an entity
   contributes its own key and nothing else, as in `build_index`.
 - An added entity of action type. On the unchecked path it is an entity like any other. On the
-  checked path a schema action is rule 5, and any other `Action` UID fails `check_entity` (no
-  action entry in the schema, `find_action` returns `None`).
+  checked path a schema action is rule 5, whether or not the base holds it, and any other `Action`
+  UID fails `check_entity` (no action entry in the schema, `find_action_sorted` returns `None`).
 
 Which inputs the equivalence covers. The theorems of §7 are about accepted inputs. For the inputs
 a rule rejects, the overlay is defined to differ from `Store::new(base ++ added)`:
@@ -443,9 +446,10 @@ a rule rejects, the overlay is defined to differ from `Store::new(base ++ added)
   distinct parents. The user's remedy is to build a new base store with these entities, or to remove the
   duplicates.
 - Rule 3 and rule 5 reject what `Store::new` rejects (`DuplicateEntity`), except one class. A schema
-  action added to a checked base: `Store::new(base_list ++ added)` accepts it (it builds the entity and
-  `add_actions` skips that action), and the overlay returns `InBase`, because an added action entity
-  would replace a base entity.
+  action added to a checked base: `Store::new(base_list ++ added)` accepts it (the store holds the
+  action entity, which the schema check holds to the schema's ancestors), and the overlay returns
+  `InBase`, because on the store with every schema action an added action entity would replace a base
+  entity.
 - Rule 6 with a parent: `Store::new` accepts it. The overlay rejects it. The remedy is a new base
   store.
 - Rule 9: `Store::new` accepts an added entity whose parent is another added entity, a cycle among
@@ -668,7 +672,7 @@ The theorem needs no disjointness hypothesis. `hcomb` carries `Map.WellFormed` o
 (`find_comb`).
 
 Kernel side. `check_overlay(ks, st, rq, ov)` = for `j < k`: `check_entity(ks, st, rq, &Vec::new(),
-&Vec::new(), &ov.ix, j)`. No `actions_present`. `check_entity` is `pub(crate)`. It reads the attribute
+&Vec::new(), &ov.ix, j)`. `check_entity` is `pub(crate)`. It reads the attribute
 record at `ix.attrs[j]` through `seg`, so the overlay's request-segment addresses work when `rq` is the
 real request buffer (the base `check_entities` passes empty `rq`, `li`, `wk`). Its ancestor checks
 (`ancestors_ok`, `ancestors_are`) read `ix.anc_start`, `ix.ancs`, `ix.key`, which the overlay layout
@@ -685,14 +689,17 @@ Alternatives for the incremental check, with costs. "Per request" counts entries
 
 | Alternative | Proof | Per request | Main crate | Verdict |
 |---|---|---|---|---|
-| (a) Rebuild the combined index and run `check_entities` on it | none new: `check_entities_sound` and `build_index_sem` apply as they are | the whole-store rebuild (57 µs per request on the store of §11.1) plus `entries_ok` over every entry of about 100; the base `KEntities` is not kept by `UncheckedStore`, so it is also rebuilt from the index, as `add_entities` does | none | Rejected: it is the cost the overlay exists to avoid |
+| (a) Rebuild the combined index and run `check_entities` on it | none new: `check_entities_sound` and `build_index_sem` apply as they are | the whole-store rebuild (57 µs per request on the store of §11.1) plus `entries_ok` over every entry of about 100; the base `KEntities` is not kept by `UncheckedStore`, so it is also rebuilt from the index, as `add_parent_actions` does | none | Rejected: it is the cost the overlay exists to avoid |
 | (b) `check_entity` on each added entity of the overlay (`check_overlay`) | per-entity lemmas stated for `IxOK0` and any segment (`check_entity_sound_at`), plus `check_overlay_sound` and `checkEntities_union` | `k` entries visited, no allocation, each linear in the entity's record and ancestor list | none beyond the call | **Chosen** |
-| (c) Run the whole-store function over a one-off `SortedIndex` built from the added entities alone (`build_index`) | none new for the check itself, but the closed ancestor lists of the added entities would have to be the parent lists, and the index would lack the base ancestors it names | `build_index` per request with its allocations, plus `check_entities` calls that also run `actions_present` on a store that has no actions | extra code to build the index | Rejected: more time than (b), the same segment generalization is needed (the records are in the request segment, and `check_entities` passes an empty `rq`), and the result is not the check of the combined store |
+| (c) Run the whole-store function over a one-off `SortedIndex` built from the added entities alone (`build_index`) | none new for the check itself, but the closed ancestor lists of the added entities would have to be the parent lists, and the index would lack the base ancestors it names | `build_index` per request with its allocations, plus the `check_entities` calls | extra code to build the index | Rejected: more time than (b), the same segment generalization is needed (the records are in the request segment, and `check_entities` passes an empty `rq`), and the result is not the check of the combined store |
 
-What is not re-run, and why that is sound. `check_overlay` does not run `actions_present`, which asks that
-every schema action is an entity of the store. On the checked path the base is checked by `check_entities`
-(which contains `actions_present`) after `add_actions`, so every schema action is a base entity, and `es` has
-every key `es_b` has, so `acts.all (es.contains ·.uid)` follows from the base's result. Nothing the added
+What is not re-run, and why that is sound. `check_overlay` does not check that every schema action is an
+entity of the store; the kernel's `check_entities` does not either, and a checked run reads the actions that the
+store lacks from the compiled schema (`WithActions`). The Lean `checkEntities` that the proofs use requires it
+(`acts.all (es.contains ·.uid)`) of the store with every action added, `insertActions cs es`, which
+`withActions_storeR` relates to the run on `WithActions` over the overlay. On that store every schema action
+is an entity, and `es` has
+every key `es_b` has, so the condition follows from the base's result. Nothing the added
 entities do can make it false: rule 5 forbids an added entity with a base key, and the added entities only
 add keys. `checkEntities_union` proves it.
 
@@ -730,10 +737,10 @@ The completeness direction would have to treat action entities. The kernel's `ch
 `ancestors_are` as a set, while `checkEntity` compares `d.ancestors.toList == a.ancestors` as ordered
 lists, so the two differ on an action entity whose ancestor list has another order or a repeat. The
 overlay never meets this case on an accepted input. A schema action is a base entity on the checked path
-(`checkEntities cs es_b` includes `actions_present`), and an added UID is not a base entity (rule 5), so
+(on the store with every action added, which `checkEntities cs es_b` is stated for), and an added UID is not a base entity (rule 5), so
 an added schema action is rejected with `InBase` before `check_overlay` runs. An added entity with an
 `Action` type that is not a schema action has no entry in `cs.ets` and none in `cs.acts`, so `checkEntity`
-returns `false` through its last branch, and the kernel's `find_action` returns `None`, so `check_entity`
+returns `false` through its last branch, and the kernel's `find_action_sorted` returns `None`, so `check_entity`
 returns `false`. A proof of the completeness direction would walk the `check_value_complete` chain of
 `SchemaComplete.lean` over the packed record at segment 1.
 
@@ -1351,8 +1358,8 @@ Proof of the checked pair: `check_request_sound` on `rq0`. `canonical_split` and
 `overlay_transitive` gives `es.Transitive`) for the base, then `check_entities_sound` on `hce`, as in
 `end_to_end_checked`, gives `checkEntities cs es_b = true`. `check_overlay_sound` (§6) on `hco` gives
 `checkEntity` for each added entity. `checkEntities_union` gives `checkEntities cs es = true`. `Cedarc.Schema.Thm.checked_instance` gives `env` and `hwf` for `es`.
-Then `end_to_end_overlay` (or the decision form). The `add_actions` bridge that `end_to_end_checked`
-carries is inherited unchanged (§8).
+Then `end_to_end_overlay` (or the decision form). The bridge to the store with every action added that
+`end_to_end_checked` carries is inherited unchanged (§8).
 
 ### 7.6 Agreement with a rebuilt store
 
@@ -1440,9 +1447,9 @@ Inherited from `end_to_end`: the artifact decoder, the protobuf entity decoder, 
 `Memoized` is not used), `build_index` and its proofs, `MainCrateRequest` and `MainCrateStore` for the
 request and the base, `htr_b` (A3 for the base only; that of the combined map is proved by
 `overlay_transitive`), `InputsCanonical`, `System.Platform.numBits = 64`, and, on the checked path, the
-`add_actions` bridge that `end_to_end_checked` already carries (the checked base is `UncheckedStore::new`
-plus `add_actions`; `DESIGN.md` §4.1 says the layouts agree only under `canonical()`, which is tested, not
-proved).
+run on `WithActions` that `end_to_end_checked` also has (the checked base is `UncheckedStore::new` plus the
+schema actions it names as parents, the run is on `WithActions` over the overlay, and the response is Cedar's
+on `insertActions cs es`, proved by `withActions_storeR`).
 
 Restriction that the overlay inherits and does not add: for the base, `MainCrateStore.par_anc` says the lists
 handed to `build_index` are the closed ancestor sets of `es_b` (not the direct parents), and `htr_b` says

@@ -377,6 +377,18 @@ theorem ofEntitiesList_corr : ∀ (a : Arena) (index : Array EntityEntry)
 
 end Build
 
+theorem ofEntitiesList_acts : ∀ (a : Arena) (index : Array EntityEntry)
+    (es : List (EntityUID × EntityData)) {s : Store},
+    Store.ofEntitiesList a index es = some s → s.acts = #[]
+  | a, index, [], s, h => by
+    unfold Store.ofEntitiesList at h
+    cases h; rfl
+  | a, index, (uid, d) :: es, s, h => by
+    unfold Store.ofEntitiesList at h
+    simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Prod.exists] at h
+    obtain ⟨_, _, _, _, _, _, hrec⟩ := h
+    exact ofEntitiesList_acts _ _ es hrec
+
 theorem entryCorr_of_rel {a : Arena} {e : EntityEntry} {ud : EntityUID × EntityData}
     (h : EntryRel a e ud) : EntryCorr a e ud.2 := by
   obtain ⟨_, _, hanc, hA, hT⟩ := h
@@ -394,10 +406,18 @@ theorem entryCorr_of_rel {a : Arena} {e : EntityEntry} {ud : EntityUID × Entity
   · have := kvCorr_of_forall2 hA; simpa using this
   · have := kvCorr_of_forall2 hT; simpa using this
 
-theorem storeCorr_of_rel {s : Store} {es : Entities}
+/-- With an empty action table, `find?` is the lookup in the index. -/
+theorem find?_of_acts_empty {s : Store} (h : s.acts = #[]) (ty eid : String) :
+    s.find? ty eid = s.index.find? (fun e => e.ty == ty && e.eid == eid) := by
+  unfold Store.find?
+  rw [h]
+  cases s.index.find? (fun e => e.ty == ty && e.eid == eid) <;> simp
+
+theorem storeCorr_of_rel {s : Store} {es : Entities} (hacts : s.acts = #[])
     (h : ListRel (EntryRel s.arena) s.index.toList es.toList) : StoreCorr s es := by
   intro u
-  unfold Store.find? Map.find?
+  rw [find?_of_acts_empty hacts]
+  unfold Map.find?
   rw [← Array.find?_toList]
   rcases ListRel.find? (p := fun e => e.ty == encName u.ty && e.eid == u.eid)
       (q := fun p => match p with | (k', _) => k' == u)
@@ -424,7 +444,7 @@ public theorem ofEntities_corr (B : Arena → Prop) (P : Value → Prop)
       (∀ kv ∈ ud.2.attrs.toList, P kv.2) ∧ (∀ kv ∈ ud.2.tags.toList, P kv.2))
     (h : Store.ofEntities es = some s) (hs : B s.arena) : StoreCorr s es := by
   replace h := (Store.ofEntities_some h).1
-  apply storeCorr_of_rel
+  apply storeCorr_of_rel (ofEntitiesList_acts {} #[] es.toList h)
   have := ofEntitiesList_corr B P hB herase hext {} #[] [] es.toList h trivial hP hs
   simpa using this
 
@@ -442,5 +462,54 @@ public theorem ofEntities_storeCorr {es : Entities} {s : Store}
     (fun _ _ he hb => Nat.lt_of_le_of_lt he.size_le hb)
     (fun _ _ _ _ hp hb he => eraseP_corr hp he hb)
     (fun _ _ v r he hv => VCorr.extend he v r hv) hn h (Store.ofEntities_some h).2
+
+/-- `ofEntities` builds a store with an empty action table. -/
+public theorem ofEntities_acts {es : Entities} {s : Store} (h : Store.ofEntities es = some s) :
+    s.acts = #[] :=
+  ofEntitiesList_acts {} #[] es.toList (Store.ofEntities_some h).1
+
+/-- A store that holds `es` and has an empty action table, given the action table of the
+    `(uid, ancestors)` pairs `l`, holds the entities `es'` that answer a UID as `es` does, and
+    a UID `es` lacks as the first pair of `l` for it does: the entity with these ancestors and
+    no attributes or tags. -/
+public theorem storeCorr_withActs {s : Store} {es es' : Entities}
+    (l : List (EntityUID × Set EntityUID)) (hs : StoreCorr s es) (hs0 : s.acts = #[])
+    (hf : ∀ u, es'.find? u = (es.find? u).or
+      ((l.find? (·.1 == u)).map fun p => ⟨Map.empty, p.2, Map.empty⟩)) :
+    StoreCorr { s with acts := (l.map fun p => Store.actEntry p.1 p.2).toArray } es' := by
+  intro u
+  have hu := hs u
+  rw [find?_of_acts_empty hs0] at hu
+  rw [hf u]
+  unfold Store.find?
+  simp only
+  revert hu
+  cases s.index.find? (fun e => e.ty == encName u.ty && e.eid == u.eid) <;>
+    cases es.find? u <;> simp only [Option.some_or, Option.none_or, imp_self, false_implies]
+  rw [← Array.find?_toList, List.find?_map]
+  have hp : ((fun e : EntityEntry => e.ty == encName u.ty && e.eid == u.eid) ∘
+      fun p : EntityUID × Set EntityUID => Store.actEntry p.1 p.2) = (·.1 == u) := by
+    funext p
+    simp only [Function.comp, Store.actEntry]
+    exact uid_beq_enc p.1 u
+  rw [hp]
+  intro _
+  cases l.find? (·.1 == u) with
+  | none => trivial
+  | some p =>
+    simp only [Option.map_some]
+    refine ⟨?_, ?_, ?_⟩
+    · intro v
+      simp only [Store.actEntry, List.mem_toArray, List.mem_map]
+      show _ ↔ v ∈ p.2.elts
+      unfold Set.toList
+      constructor
+      · rintro ⟨w, hw, heq⟩
+        simp only [Prod.mk.injEq, encName_eq_iff] at heq
+        have : w = v := by cases w; cases v; simp_all
+        exact this ▸ hw
+      · intro hv; exact ⟨v, hv, rfl⟩
+    · intro k; simp [Store.actEntry, kvFind, Map.empty, Map.find?]
+    · intro k; simp [Store.actEntry, kvFind, Map.empty, Map.find?]
 
 end Cedarx.Packed

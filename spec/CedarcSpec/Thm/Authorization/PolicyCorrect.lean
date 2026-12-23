@@ -328,6 +328,14 @@ theorem items_false {ps : Policies} {schema : Schema} {ms : List Merged.MTypedEx
   simp [stat, hx]
 
 /-- The related environments of the program machine and the VM, from typing. -/
+theorem envRel_prog_corr {cp : CompiledProg} {req : Request} {es : Entities} {store : Store}
+    {env : TypeEnv} (henv : InstanceOfWellFormedEnvironment req es env)
+    (hin : InputsCanonical req es) (hsc : StoreCorr store es) :
+    EnvRel (ProgSem.Env.ofProg cp req es) (envPP cp req store) := by
+  obtain ⟨h1, h2, h3, h4⟩ := envRel_of_corr (c := ⟨#[], #[]⟩) henv hin hsc
+  exact ⟨h1, h2, h3, h4⟩
+
+/-- `envRel_prog_corr` on the store `Store.ofEntities` builds. -/
 theorem envRel_prog {cp : CompiledProg} {req : Request} {es : Entities} {store : Store} {env : TypeEnv}
     (henv : InstanceOfWellFormedEnvironment req es env) (hin : InputsCanonical req es)
     (hs : Store.ofEntities es = some store) :
@@ -361,11 +369,12 @@ theorem prun_resolveHints (ets : EntitySchema) (cp : CompiledProg) (n : Nat) (re
   pexec_resolveHints ets cp req es n _
 
 /-- A code that halts with `r`, compiled by `compileProg`, makes `runProg`
-    return `r` or run out of memory. -/
-theorem runProg_of_code {c : Code} {nres : Nat} {p : PProg} {req : Request} {es : Entities}
+    return `r` or run out of memory.
+    The store is any packed store that holds `es` (`StoreCorr`). -/
+theorem runProg_of_code_corr {c : Code} {nres : Nat} {p : PProg} {req : Request} {es : Entities}
     {store : Store} {env : TypeEnv} {ets : EntitySchema} (hc : compileProg ets nres c = .ok p)
     (henv : InstanceOfWellFormedEnvironment req es env) (hin : InputsCanonical req es)
-    (hs : Store.ofEntities es = some store)
+    (hsc : StoreCorr store es)
     (hl : ∀ cp : CompiledProg, LeavesOK (ProgSem.Env.ofProg cp req es) c) {r : Array UInt8}
     (hr : c.exec req es false (Frame.init nres) = .error (.halt r)) :
     runProg p req store = .ok r ∨ runProg p req store = .error .outOfMemory := by
@@ -373,7 +382,7 @@ theorem runProg_of_code {c : Code} {nres : Nat} {p : PProg} {req : Request} {es 
   have hrun := OptPasses.assembleProg_correct hasm req es hl hr
   rw [← prun_resolveHints ets,
     show cp.instrs.size = (resolveHints ets cp).instrs.size by simp [resolveHints]] at hrun
-  have hsim := prog_sim (resolveHints ets cp) req es store (envRel_prog henv hin hs) _ hrun
+  have hsim := prog_sim (resolveHints ets cp) req es store (envRel_prog_corr henv hin hsc) _ hrun
     (by simp)
   rw [show (resolveHints ets cp).nres = nres from hnres] at hsim
   unfold runProg
@@ -382,6 +391,17 @@ theorem runProg_of_code {c : Code} {nres : Nat} {p : PProg} {req : Request} {es 
   cases (runProgFull (toPackedProg (resolveHints ets cp)).1 nres req store
     (toPackedProg (resolveHints ets cp)).2).1 <;>
     simp [POutRel]
+
+/-- A code that halts with `r`, compiled by `compileProg`, makes `runProg`
+    return `r` or run out of memory. -/
+theorem runProg_of_code {c : Code} {nres : Nat} {p : PProg} {req : Request} {es : Entities}
+    {store : Store} {env : TypeEnv} {ets : EntitySchema} (hc : compileProg ets nres c = .ok p)
+    (henv : InstanceOfWellFormedEnvironment req es env) (hin : InputsCanonical req es)
+    (hs : Store.ofEntities es = some store)
+    (hl : ∀ cp : CompiledProg, LeavesOK (ProgSem.Env.ofProg cp req es) c) {r : Array UInt8}
+    (hr : c.exec req es false (Frame.init nres) = .error (.halt r)) :
+    runProg p req store = .ok r ∨ runProg p req store = .error .outOfMemory :=
+  runProg_of_code_corr hc henv hin (storeCorr_of_instance henv hin hs) hl hr
 
 theorem leaves_handledRes {E : Env} (k : Nat) {m : Merged.MTypedExpr} (h : LeafOK E m.untyped m) :
     LeavesOK E (handledRes k m) := by
@@ -408,12 +428,13 @@ theorem leaves_classBlock {E : Env} {envs : List TypeEnv} {us : List EntityUID}
   · exact leaves_fullBlock hin h₁
 
 /-- The VM's authorization on a compiled policy set returns Cedar's response,
-    unless the VM runs out of memory. -/
-theorem isAuthorizedP_correct {ps : Policies} {schema : Schema} {mode : Mode}
+    unless the VM runs out of memory.
+    The store is any packed store that holds `es` (`StoreCorr`). -/
+theorem isAuthorizedP_correct_corr {ps : Policies} {schema : Schema} {mode : Mode}
     {cps : PCompiledPolicySet} {env : TypeEnv} {req : Request} {es : Entities} {store : Store}
     (hcps : compilePolicySet ps schema .full mode = .ok cps) (hmem : env ∈ schema.environments)
     (henv : InstanceOfWellFormedEnvironment req es env) (hin : InputsCanonical req es)
-    (hs : Store.ofEntities es = some store) :
+    (hsc : StoreCorr store es) :
     isAuthorizedP cps req store = .ok (isAuthorized req es ps) ∨
     isAuthorizedP cps req store = .error .outOfMemory := by
   obtain ⟨hkind, hpol, qs, ms, hN, hF, hfull⟩ := compilePolicySet_full_inv hcps
@@ -427,7 +448,7 @@ theorem isAuthorizedP_correct {ps : Policies} {schema : Schema} {mode : Mode}
   have hexec := codeOf_exec mode (ps := qs.zip ms) hmem henv
     (fun it h => (hok default it h).2.1) (items_safe hF hmem henv) (items_false hF hmem henv)
   rw [List.length_zip, ← hlen, Nat.min_self] at hexec
-  have hrun := runProg_of_code hfull henv hin hs (fun cp =>
+  have hrun := runProg_of_code_corr hfull henv hin hsc (fun cp =>
     ⟨leaves_arrange _ mode _ _ _ hmem henv hact
       (fun it h => leaves_fullBlock hin (hok cp it (List.mem_filter.1 h).1).1)
       (fun us hu it h => leaves_classBlock hin (hok cp it (List.mem_filter.1 h).1).1
@@ -448,19 +469,31 @@ theorem isAuthorizedP_correct {ps : Policies} {schema : Schema} {mode : Mode}
     exact isAuthorized_sim hN henv hmem
   · right; rw [h]; rfl
 
+/-- The VM's authorization on a compiled policy set returns Cedar's response,
+    unless the VM runs out of memory. -/
+theorem isAuthorizedP_correct {ps : Policies} {schema : Schema} {mode : Mode}
+    {cps : PCompiledPolicySet} {env : TypeEnv} {req : Request} {es : Entities} {store : Store}
+    (hcps : compilePolicySet ps schema .full mode = .ok cps) (hmem : env ∈ schema.environments)
+    (henv : InstanceOfWellFormedEnvironment req es env) (hin : InputsCanonical req es)
+    (hs : Store.ofEntities es = some store) :
+    isAuthorizedP cps req store = .ok (isAuthorized req es ps) ∨
+    isAuthorizedP cps req store = .error .outOfMemory :=
+  isAuthorizedP_correct_corr hcps hmem henv hin (storeCorr_of_instance henv hin hs)
+
 /-- The VM's decision on the decision program is Cedar's, unless the VM runs
-    out of memory. -/
-theorem decideProg_correct {ps : Policies} {ms : List Merged.MTypedExpr} {schema : Schema}
+    out of memory.
+    The store is any packed store that holds `es` (`StoreCorr`). -/
+theorem decideProg_correct_corr {ps : Policies} {ms : List Merged.MTypedExpr} {schema : Schema}
     {p : PProg} {env : TypeEnv}
     {req : Request} {es : Entities} {store : Store}
     (hty : typePolicies ps schema = .ok ms) (hp : decisionProg ps ms schema = .ok p)
     (hmem : env ∈ schema.environments)
     (henv : InstanceOfWellFormedEnvironment req es env) (hin : InputsCanonical req es)
-    (hs : Store.ofEntities es = some store) :
+    (hsc : StoreCorr store es) :
     decideProg p req store = .ok (isAuthorized req es ps).decision ∨
     decideProg p req store = .error .outOfMemory := by
   have hexec := (OptPasses.decisionCode_ok (typePolicies_inv hty).2.2).1 henv hmem
-  have hrun := runProg_of_code (decisionProg_det hp) henv hin hs
+  have hrun := runProg_of_code_corr (decisionProg_det hp) henv hin hsc
     (fun cp => (OptPasses.decisionCode_ok (typePolicies_inv hty).2.2).2.1
       (E := ProgSem.Env.ofProg cp req es) henv hin hmem) hexec
   unfold decideProg
@@ -471,6 +504,19 @@ theorem decideProg_correct {ps : Policies} {ms : List Merged.MTypedExpr} {schema
     congr 1
     cases hd : (isAuthorized req es ps).decision <;> simp
   · right; rw [h]; rfl
+
+/-- The VM's decision on the decision program is Cedar's, unless the VM runs
+    out of memory. -/
+theorem decideProg_correct {ps : Policies} {ms : List Merged.MTypedExpr} {schema : Schema}
+    {p : PProg} {env : TypeEnv}
+    {req : Request} {es : Entities} {store : Store}
+    (hty : typePolicies ps schema = .ok ms) (hp : decisionProg ps ms schema = .ok p)
+    (hmem : env ∈ schema.environments)
+    (henv : InstanceOfWellFormedEnvironment req es env) (hin : InputsCanonical req es)
+    (hs : Store.ofEntities es = some store) :
+    decideProg p req store = .ok (isAuthorized req es ps).decision ∨
+    decideProg p req store = .error .outOfMemory :=
+  decideProg_correct_corr hty hp hmem henv hin (storeCorr_of_instance henv hin hs)
 
 /-- The VM's decision on the program `compileDecision` returns is Cedar's, unless the VM runs
     out of memory. -/
@@ -485,6 +531,20 @@ theorem compileDecision_correct {ps : Policies} {schema : Schema} {p : PProg} {e
   exact decideProg_correct hty hdec hmem henv hin hs
 
 /-- The VM's decision on a compiled policy set is Cedar's, unless the VM runs
+    out of memory.
+    The store is any packed store that holds `es` (`StoreCorr`). -/
+theorem decideP_correct_corr {ps : Policies} {schema : Schema} {mode : Mode}
+    {cps : PCompiledPolicySet} {env : TypeEnv} {req : Request} {es : Entities} {store : Store}
+    (hcps : compilePolicySet ps schema .decision mode = .ok cps) (hmem : env ∈ schema.environments)
+    (henv : InstanceOfWellFormedEnvironment req es env) (hin : InputsCanonical req es)
+    (hsc : StoreCorr store es) :
+    decideP cps req store = .ok (isAuthorized req es ps).decision ∨
+    decideP cps req store = .error .outOfMemory := by
+  obtain ⟨hkind, -, ms, hty, hdec⟩ := compilePolicySet_decision_inv hcps
+  rw [decideP_noTemplates (compilePolicySet_templates hcps), hkind]
+  exact decideProg_correct_corr hty hdec hmem henv hin hsc
+
+/-- The VM's decision on a compiled policy set is Cedar's, unless the VM runs
     out of memory. -/
 theorem decideP_correct {ps : Policies} {schema : Schema} {mode : Mode}
     {cps : PCompiledPolicySet} {env : TypeEnv} {req : Request} {es : Entities} {store : Store}
@@ -492,9 +552,7 @@ theorem decideP_correct {ps : Policies} {schema : Schema} {mode : Mode}
     (henv : InstanceOfWellFormedEnvironment req es env) (hin : InputsCanonical req es)
     (hs : Store.ofEntities es = some store) :
     decideP cps req store = .ok (isAuthorized req es ps).decision ∨
-    decideP cps req store = .error .outOfMemory := by
-  obtain ⟨hkind, -, ms, hty, hdec⟩ := compilePolicySet_decision_inv hcps
-  rw [decideP_noTemplates (compilePolicySet_templates hcps), hkind]
-  exact decideProg_correct hty hdec hmem henv hin hs
+    decideP cps req store = .error .outOfMemory :=
+  decideP_correct_corr hcps hmem henv hin (storeCorr_of_instance henv hin hs)
 
 end Cedarc.Proof

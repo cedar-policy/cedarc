@@ -233,6 +233,39 @@ public def compileSchema (s : Schema) : Except String CompiledSchema := do
   s.validateWellFormed.mapError (s!"schema is not well formed: {·}")
   compileTables s
 
+/-! ### The schema's action entities
+
+The store a checked run reads need not hold the schema's action entities: the runtime answers a
+lookup of an action the store lacks from the action table. `insertActions cs es` is the
+entities that run sees: `es`, with the action entity of each action of `cs` that `es` lacks. -/
+
+/-- The action entity of the schema's action `a`: the schema's ancestors, no attributes, no
+    tags (cedar-spec's `actionSchemaEntryToEntityData`, `insertActions_eq_cedar`). -/
+public def actionData (a : ActionEntry) : EntityData :=
+  ⟨Map.empty, Set.make a.ancestors, Map.empty⟩
+
+/-- Insert into `es` the action entity (`actionData`) of each action of `cs` that `es` does not
+    contain, at its place in the key order of a well-formed `es` (`List.insertCanonical`). -/
+public def insertActions (cs : CompiledSchema) (es : Entities) : Entities :=
+  cs.acts.foldl (fun es a =>
+    if es.contains a.uid then es
+    else Map.mk (es.toList.insertCanonical Prod.fst (a.uid, actionData a)))
+    es
+
+/-- Add to the parents of each entity of `es` that is an action of `cs` the schema's ancestors
+    of each of them; the attributes, the tags and the other entities are kept. -/
+public def closeActions (cs : CompiledSchema) (es : Entities) : Entities :=
+  let anc (u : EntityUID) : List EntityUID :=
+    match cs.acts.find? (·.uid == u) with
+    | some a => a.ancestors
+    | none => []
+  let close (u : EntityUID) (d : EntityData) : EntityData :=
+    if cs.acts.any (·.uid == u) then
+      let ps := d.ancestors.toList
+      { d with ancestors := Set.make (ps ++ ps.flatMap anc) }
+    else d
+  Map.mk (es.toList.map fun (u, d) => (u, close u d))
+
 /-! ### Encoding
 
 The writers are those of the artifact (`CedarxSpec/Exec/Wire.lean`): a length or an index

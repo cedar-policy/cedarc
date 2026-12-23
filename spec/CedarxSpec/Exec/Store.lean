@@ -46,10 +46,12 @@ public structure EntityEntry where
   tags      : Array (String × Ref)           -- tag name → packed value ref
 deriving Inhabited
 
-/-- The packed store: the value heap plus the entity index. -/
+/-- The packed store: the value heap, the entity index, and the action table. `acts` holds
+    action entities with no attributes or tags; a UID the index lacks is looked up there. -/
 public structure Store where
   arena   : Arena
   index   : Array EntityEntry
+  acts    : Array EntityEntry := #[]
 deriving Inhabited
 
 namespace Store
@@ -85,8 +87,8 @@ public def ofEntitiesList (a : Arena) (index : Array EntityEntry) :
       ofEntitiesList a (index.push entry) es
 
 /-- Build the packed store from a spec entity map, erasing every attr/tag value
-    into the arena up front. Ancestors are stored as split (type, eid) strings.
-    Returns `none` if any value fails to erase (`eraseP` currently erases every
+    into the arena up front. Ancestors are stored as split (type, eid) strings. The
+    action table is empty. Returns `none` if any value fails to erase (`eraseP` currently erases every
     value, so this does not happen) or if the arena does not fit `UInt32`
     offsets (`Arena.fits`): the store is then too large to load. -/
 public def ofEntities (es : Entities) : Option Store :=
@@ -94,10 +96,19 @@ public def ofEntities (es : Entities) : Option Store :=
   | some s => if s.arena.fits then some s else none
   | none => none
 
-/-- Find an entity's entry by split type/eid. Linear scan (entity counts are
-    small). -/
+/-- The entry of an action entity with no attributes or tags, in the form `ofEntities` builds
+    for an entity with these ancestors. -/
+public def actEntry (uid : EntityUID) (ancestors : Set EntityUID) : EntityEntry :=
+  { ty := encName uid.ty, eid := uid.eid,
+    ancestors := (ancestors.toList.map (fun a => (encName a.ty, a.eid))).toArray,
+    attrs := #[], tags := #[] }
+
+/-- Find an entity's entry by split type/eid in the index, else in the action table. Linear
+    scan (entity counts are small). -/
 @[inline] public def find? (s : Store) (ty eid : String) : Option EntityEntry :=
-  s.index.find? (fun e => e.ty == ty && e.eid == eid)
+  match s.index.find? (fun e => e.ty == ty && e.eid == eid) with
+  | some e => some e
+  | none => s.acts.find? (fun e => e.ty == ty && e.eid == eid)
 
 /-- `in` membership (reflexive-or-ancestor), matching `Cedar.Spec.inₑ`:
     `(ty,eid)` is in `(aty,aeid)` iff equal, or `aty/aeid` is in its ancestors.

@@ -25,11 +25,12 @@
       decideChecked cps cs req store : Except CheckError Decision
 
   `cs` is the compiled schema (`compileSchema`, the second artifact of `cedarc`),
-  `cps` the compiled policy set. `addActions` adds the schema's action entities
-  that `es` lacks and closes the ancestors of the action entities it has, as
-  `CompiledSchema::add_actions` does. `checkStore` runs `checkEntities` on
-  `addActions cs es` and builds its store, as the store loaders of `PolicySet`
-  do; the other two run `checkRequest`, then `isAuthorizedP` or `decideP`.
+  `cps` the compiled policy set. `addActions` closes the ancestors of the action
+  entities `es` has (`closeActions`), then adds the schema's action entities that
+  `es` lacks (`insertActions`): the entities the checked runtime sees, whose store
+  holds the given entities and answers the other schema actions from the action
+  table. `checkStore` runs `checkEntities` on `addActions cs es` and builds the
+  store of `closeActions cs es` with the action table; the other two run `checkRequest`, then `isAuthorizedP` or `decideP`.
   Their theorems are `checked_store_authorization_correct` and
   `checked_store_decision_correct` (`Thm/CheckedAuthorization.lean`).
 -/
@@ -54,44 +55,31 @@ public inductive CheckError where
   | vm (f : VmFailure)
 deriving Repr, DecidableEq
 
-/-- Add to `es` the action entities of the schema it lacks, and close the ancestors of
-    the action entities it has over the schema's action hierarchy, as
-    `CompiledSchema::add_actions` does (`cedarx/src/schema.rs`).
+/-- Close the ancestors of the action entities of `es` over the schema's action hierarchy
+    (`closeActions`), then add the action entities of the schema it lacks (`insertActions`).
 
-    For each action of the schema that is not an entity of `es`, the action entity with
-    the schema's ancestors as parents and no attributes or tags is inserted (with
-    `List.insertCanonical`, at its place in the key order of a well-formed `es`). An
-    entity of `es` that is an action of the schema gets, besides its parents, the
+    An entity of `es` that is an action of the schema gets, besides its parents, the
     schema's ancestors of each of them; its attributes and tags are kept, and the other
-    entities are kept as they are. The schema's action hierarchy is transitive, so this
-    is the closure that `add_actions` rebuilds over the store, on every store
-    `checkEntities` then accepts. A store with every action, each with the schema's
-    ancestors, is returned as it is. -/
+    entities are kept as they are. For each action of the schema that is not an entity of
+    `es`, the action entity with the schema's ancestors as parents and no attributes or
+    tags is inserted. The schema's action hierarchy is transitive, so this is the closure
+    of the store, on every store `checkEntities` then accepts. A store with every action,
+    each with the schema's ancestors, is returned as it is. -/
 public def addActions (cs : CompiledSchema) (es : Entities) : Entities :=
-  let anc (u : EntityUID) : List EntityUID :=
-    match cs.acts.find? (·.uid == u) with
-    | some a => a.ancestors
-    | none => []
-  let close (u : EntityUID) (d : EntityData) : EntityData :=
-    if cs.acts.any (·.uid == u) then
-      let ps := d.ancestors.toList
-      { d with ancestors := Cedar.Data.Set.make (ps ++ ps.flatMap anc) }
-    else d
-  let es : Entities := Cedar.Data.Map.mk (es.toList.map fun (u, d) => (u, close u d))
-  cs.acts.foldl (fun es a =>
-    if es.contains a.uid then es
-    else
-      let d : EntityData := ⟨Cedar.Data.Map.empty, Cedar.Data.Set.make a.ancestors, Cedar.Data.Map.empty⟩
-      Cedar.Data.Map.mk (es.toList.insertCanonical Prod.fst (a.uid, d)))
-    es
+  insertActions cs (closeActions cs es)
 
-/-- Add the schema's action entities that `es` lacks (`addActions`), check the result
-    against the schema, then build its store. -/
+/-- The action table of the schema: one entry per action, with the schema's ancestors and no
+    attributes or tags (the entity `actionData` gives). -/
+public def actionTable (cs : CompiledSchema) : Array Cedarx.Packed.EntityEntry :=
+  (cs.acts.map fun a => Store.actEntry a.uid (Cedar.Data.Set.make a.ancestors)).toArray
+
+/-- Check `addActions cs es` against the schema, then build the store of `closeActions cs es`
+    with the schema's action table (`actionTable`): the store answers the actions `es` lacks
+    from the table. -/
 public def checkStore (cs : CompiledSchema) (es : Entities) : Except CheckError Store :=
-  let es := addActions cs es
-  if checkEntities cs es then
-    match Store.ofEntities es with
-    | some store => .ok store
+  if checkEntities cs (addActions cs es) then
+    match Store.ofEntities (closeActions cs es) with
+    | some store => .ok { store with acts := actionTable cs }
     | none => .error .store
   else .error .entities
 

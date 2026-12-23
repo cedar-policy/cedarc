@@ -74,6 +74,7 @@ macro_rules! proof_decl {
     ($($t:tt)*) => {};
 }
 
+pub mod actions;
 pub mod authz;
 pub mod decode;
 pub mod exec;
@@ -89,6 +90,7 @@ pub mod slice;
 pub mod turbo;
 pub mod utf8;
 
+pub use actions::{AddError, WithActions, add_parent_actions, checked_hier_matches};
 pub use authz::{
     FORBID, PERMIT, Parts, decide, is_authorized, is_authorized_f, is_authorized_many, status_error,
 };
@@ -128,4 +130,6 @@ pub mod proto;
 pub use proto::{MAX_NEST, ProtoError, load_entities, load_request};
 
 pub mod schema;
-pub use schema::{KSchema, SchemaError, check_entities, check_request, decode_schema};
+pub use schema::{
+    KSchema, SchemaError, check_entities, check_request, decode_schema, find_action_sorted,
+};

@@ -27,6 +27,9 @@ import KernelProofs.ProtoLoad
   `isAuthorized req es ps_` for the same `es`.
 * `end_to_end_overlay_proto` and its three siblings: the base loaded by `load_entities`
   (`Store::from_protobuf`); they reduce to the main theorems with `load_entities_correct`.
+* `end_to_end_overlay_checked_proto_loaded`, `end_to_end_overlay_checked_decision_proto_loaded`:
+  the same on the base store `add_parent_actions` returns (`OverlayRunProtoLoaded`); they reduce
+  to `end_to_end_overlay_checked_loaded` and `end_to_end_overlay_checked_decision_loaded`.
 
 `RebuildRun` needs the lists handed to `build_index` to be the ancestor sets of `es`
 (`MainCrateStore`), as `end_to_end` does.
@@ -226,6 +229,7 @@ theorem end_to_end_overlay_checked_proto (hplat : System.Platform.numBits = 64)
     {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
     {req : Request} {es_b es_a es : Entities}
     (hin : Cedarc.Compiler.InputsCanonical req es)
     (hanc_wf : ∀ u d, es.find? u = some d → d.ancestors.WellFormed) (htr_b : es_b.Transitive)
@@ -235,23 +239,27 @@ theorem end_to_end_overlay_checked_proto (hplat : System.Platform.numBits = 64)
     (e1 e2 e3 : alloc.vec.Vec Std.U8)
     (hcr : schema.check_request ks e1 rq0 e2 e3 vars = Result.ok true)
     (hce : schema.check_entities ks bf ix = Result.ok true)
-    (hco : overlay.check_overlay ks bf rq ov = Result.ok true) :
+    {bf' : alloc.vec.Vec Std.U8} {empty : Std.U32} (hemp : WithActions.MainCrateEmpty bf bf' empty)
+    (hco : overlay.check_overlay ks bf' rq ov = Result.ok true)
+    {nbase : Std.U32} (hnb : ov.nbase.val + ov.k.val ≤ nbase.val)
+    (hlen : nbase.val + ks.acts.val.length < 2^32) :
     kps.kind = artifact.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
       (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)),
-      authz.is_authorized (OvI Index.EI) fp kps.links lx kps.effects bf rq vars ⟨ix, ov⟩ wk stack
-        refs fields res tres permits forbids erroring ⦃ r => Authz.AuthzPost ps_ req es r ∧
+      authz.is_authorized (WithActions.WAI (OvI Index.EI)) fp kps.links lx kps.effects bf' rq vars
+        ⟨⟨ix, ov⟩, ks, nbase, empty⟩ wk stack
+        refs fields res tres permits forbids erroring ⦃ r => Authz.AuthzPost ps_ req (Cedarc.Schema.insertActions cs es) r ∧
           ∀ allow, r.1 = .Ok allow →
             r.2.2.2.2.2.2.2.1.val.map (fun k => ps_[k.val]!.id) =
-              ps_.filterMap (satisfiedWithEffect .permit · req es) ∧
+              ps_.filterMap (satisfiedWithEffect .permit · req (Cedarc.Schema.insertActions cs es)) ∧
             r.2.2.2.2.2.2.2.2.1.val.map (fun k => ps_[k.val]!.id) =
-              ps_.filterMap (satisfiedWithEffect .forbid · req es) ∧
+              ps_.filterMap (satisfiedWithEffect .forbid · req (Cedarc.Schema.insertActions cs es)) ∧
             r.2.2.2.2.2.2.2.2.2.val.map (fun x => ps_[x.1.val]!.id) =
-              ps_.filterMap (errored · req es) ⦄) :=
-  end_to_end_overlay_checked hplat hc v hv hdec hload hsc sv hsv hsdec hin hanc_wf htr_b hrun.run
-    e1 e2 e3 hcr hce hco
+              ps_.filterMap (errored · req (Cedarc.Schema.insertActions cs es)) ⦄) :=
+  end_to_end_overlay_checked hplat hc v hv hdec hload hsc sv hsv hsdec hcs hin hanc_wf htr_b hrun.run
+    e1 e2 e3 hcr hce hemp hco hnb hlen
 
 /-- `end_to_end_overlay_checked_decision` with the base from protobuf. -/
 theorem end_to_end_overlay_checked_decision_proto (hplat : System.Platform.numBits = 64)
@@ -263,6 +271,7 @@ theorem end_to_end_overlay_checked_decision_proto (hplat : System.Platform.numBi
     {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
     {req : Request} {es_b es_a es : Entities}
     (hin : Cedarc.Compiler.InputsCanonical req es)
     (hanc_wf : ∀ u d, es.find? u = some d → d.ancestors.WellFormed) (htr_b : es_b.Transitive)
@@ -272,17 +281,139 @@ theorem end_to_end_overlay_checked_decision_proto (hplat : System.Platform.numBi
     (e1 e2 e3 : alloc.vec.Vec Std.U8)
     (hcr : schema.check_request ks e1 rq0 e2 e3 vars = Result.ok true)
     (hce : schema.check_entities ks bf ix = Result.ok true)
-    (hco : overlay.check_overlay ks bf rq ov = Result.ok true) :
+    {bf' : alloc.vec.Vec Std.U8} {empty : Std.U32} (hemp : WithActions.MainCrateEmpty bf bf' empty)
+    (hco : overlay.check_overlay ks bf' rq ov = Result.ok true)
+    {nbase : Std.U32} (hnb : ov.nbase.val + ov.k.val ≤ nbase.val)
+    (hlen : nbase.val + ks.acts.val.length < 2^32) :
     kps.kind = artifact.KIND_DECISION ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
         (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
         (res tres : alloc.vec.Vec Std.U8),
-      authz.decide (OvI Index.EI) fp kps.links lx bf rq vars ⟨ix, ov⟩ wk stack refs fields res tres ⦃ r =>
+      authz.decide (WithActions.WAI (OvI Index.EI)) fp kps.links lx bf' rq vars
+        ⟨⟨ix, ov⟩, ks, nbase, empty⟩ wk stack refs fields res tres ⦃ r =>
         (∀ f, r.1 = .Err f → f = .OutOfMemory) ∧
         (∀ allow, r.1 = .Ok allow →
-          (allow = true ↔ (isAuthorized req es ps_).decision = .allow)) ⦄) :=
-  end_to_end_overlay_checked_decision hplat hc v hv hdec hload hsc sv hsv hsdec hin hanc_wf htr_b
-    hrun.run e1 e2 e3 hcr hce hco
+          (allow = true ↔ (isAuthorized req (Cedarc.Schema.insertActions cs es) ps_).decision = .allow)) ⦄) :=
+  end_to_end_overlay_checked_decision hplat hc v hv hdec hload hsc sv hsv hsdec hcs hin hanc_wf htr_b
+    hrun.run e1 e2 e3 hcr hce hemp hco hnb hlen
+
+
+/-! ### Protobuf bases, from the loaded base store -/
+
+/-- The run of `OverlayRunProto` on the loaded base store: `load_entities` loaded `bf` from `b`,
+    `build_index` indexed it into `ix0`, `add_parent_actions ks bf ix0` returned `ix`, `empty` and
+    `bf'`, and `prepare_overlay` ran on `ix`. The added entities and the combined map are as in
+    `OverlayRunProto`. -/
+structure OverlayRunProtoLoaded (req : Request) (es_b es_a es : Entities) (ks : schema.KSchema)
+    (b : Slice Std.U8) (bf bf' rq0 rq : alloc.vec.Vec Std.U8) (vars : exec.Vars)
+    (ix : index.SortedIndex) (empty : Std.U32) (ov : overlay.Overlay) : Prop where
+  request : MainCrateRequest req rq0 vars
+  base : ∃ fe ix0, proto.load_entities b = Result.ok (.Ok (bf, fe)) ∧
+    build_index.build_index fe = Result.ok (.Ok ix0) ∧
+    actions.add_parent_actions ks bf ix0 = Result.ok (.Ok (ix, empty), bf') ∧
+    Cedarx.Proto.entities (sBytes b) = .ok es_b
+  added : ∃ (fe0 : build_index.KEntities) (ds : List EntityData) (addrs : List (Std.U32 × Std.U32))
+      (us : List EntityUID) (pps : List (List EntityUID)) (sc0 sc : build_index.KEntities)
+      (ov0 : overlay.Overlay),
+    MainCrateOverlay es_a rq0 rq fe0 ds addrs us pps ∧
+    (∀ j (hj : j < us.length) w, w ∈ (ds[j]!).ancestors ↔ OvAnc es_b us pps j w) ∧
+    overlay.prepare_overlay ix fe0 sc0 ov0 = Result.ok (.Ok (), sc, ov)
+  comb : Overlays es_b es_a es
+
+/-- A run of `OverlayRunProtoLoaded` is a run of `OverlayRunLoaded`: the store `load_entities`
+    loads is a store of the entities `Cedarx.Proto.entities` decodes (`load_entities_correct`). -/
+theorem OverlayRunProtoLoaded.run {req : Request} {es_b es_a es : Entities} {ks : schema.KSchema}
+    {b : Slice Std.U8} {bf bf' rq0 rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
+    {ix : index.SortedIndex} {empty : Std.U32} {ov : overlay.Overlay}
+    (h : OverlayRunProtoLoaded req es_b es_a es ks b bf bf' rq0 rq vars ix empty ov) :
+    OverlayRunLoaded req es_b es_a es ks bf bf' rq0 rq vars ix empty ov := by
+  obtain ⟨fe, ix0, hload, hix0, hadd, hes⟩ := h.base
+  obtain ⟨es', hes', hstore⟩ := ProtoLoad.load_entities_correct b hload hix0
+  rw [hes] at hes'
+  cases hes'
+  exact ⟨h.request, ⟨fe, ix0, hstore, hix0, hadd⟩, h.added, h.comb⟩
+
+/-- `end_to_end_overlay_checked_loaded` with the base from protobuf. The ancestor sets of the base
+    are well formed by `load_entities_canonical`, so the hypothesis `hanc_b` of
+    `end_to_end_overlay_checked_loaded` is not needed. -/
+theorem end_to_end_overlay_checked_proto_loaded (hplat : System.Platform.numBits = 64)
+    {sch : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
+    (hc : Cedarc.compileArtifact ps_ sch .full md = .ok bytes)
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
+    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {fp : prog.Program} (hload : LoadProg kps.prog fp)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
+    {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
+    {req : Request} {es_b es_a es : Entities}
+    (hin : Cedarc.Compiler.InputsCanonical req es)
+    (hanc_wf : ∀ u d, es.find? u = some d → d.ancestors.WellFormed) (htr_b : es_b.Transitive)
+    {b : Slice Std.U8} {bf bf' rq0 rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
+    {ix : index.SortedIndex} {empty : Std.U32} {ov : overlay.Overlay}
+    (hrun : OverlayRunProtoLoaded req es_b es_a es ks b bf bf' rq0 rq vars ix empty ov)
+    (e1 e2 e3 : alloc.vec.Vec Std.U8)
+    (hcr : schema.check_request ks e1 rq0 e2 e3 vars = Result.ok true)
+    (hce : schema.check_entities ks bf' ix = Result.ok true)
+    (hco : overlay.check_overlay ks bf' rq ov = Result.ok true)
+    {nbase : Std.U32} (hnb : ov.nbase.val + ov.k.val ≤ nbase.val)
+    (hlen : nbase.val + ks.acts.val.length < 2^32) :
+    kps.kind = artifact.KIND_FULL ∧
+    (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+      (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+      (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
+      (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)),
+      authz.is_authorized (WithActions.WAI (OvI Index.EI)) fp kps.links lx kps.effects bf' rq vars
+        ⟨⟨ix, ov⟩, ks, nbase, empty⟩ wk stack
+        refs fields res tres permits forbids erroring ⦃ r => Authz.AuthzPost ps_ req (Cedarc.Schema.addActions cs es) r ∧
+          ∀ allow, r.1 = .Ok allow →
+            r.2.2.2.2.2.2.2.1.val.map (fun k => ps_[k.val]!.id) =
+              ps_.filterMap (satisfiedWithEffect .permit · req (Cedarc.Schema.addActions cs es)) ∧
+            r.2.2.2.2.2.2.2.2.1.val.map (fun k => ps_[k.val]!.id) =
+              ps_.filterMap (satisfiedWithEffect .forbid · req (Cedarc.Schema.addActions cs es)) ∧
+            r.2.2.2.2.2.2.2.2.2.val.map (fun x => ps_[x.1.val]!.id) =
+              ps_.filterMap (errored · req (Cedarc.Schema.addActions cs es)) ⦄) := by
+  obtain ⟨fe, ix0, hle, -, -, hes⟩ := hrun.base
+  exact end_to_end_overlay_checked_loaded hplat hc v hv hdec hload hsc sv hsv hsdec hcs hin hanc_wf
+    (ProtoLoad.load_entities_canonical b hle hes).2.2 htr_b hrun.run e1 e2 e3 hcr hce hco hnb hlen
+
+/-- `end_to_end_overlay_checked_decision_loaded` with the base from protobuf, as
+    `end_to_end_overlay_checked_proto_loaded`. -/
+theorem end_to_end_overlay_checked_decision_proto_loaded (hplat : System.Platform.numBits = 64)
+    {sch : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
+    (hc : Cedarc.compileArtifact ps_ sch .decision md = .ok bytes)
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
+    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {fp : prog.Program} (hload : LoadProg kps.prog fp)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
+    {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
+    {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
+    {req : Request} {es_b es_a es : Entities}
+    (hin : Cedarc.Compiler.InputsCanonical req es)
+    (hanc_wf : ∀ u d, es.find? u = some d → d.ancestors.WellFormed) (htr_b : es_b.Transitive)
+    {b : Slice Std.U8} {bf bf' rq0 rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
+    {ix : index.SortedIndex} {empty : Std.U32} {ov : overlay.Overlay}
+    (hrun : OverlayRunProtoLoaded req es_b es_a es ks b bf bf' rq0 rq vars ix empty ov)
+    (e1 e2 e3 : alloc.vec.Vec Std.U8)
+    (hcr : schema.check_request ks e1 rq0 e2 e3 vars = Result.ok true)
+    (hce : schema.check_entities ks bf' ix = Result.ok true)
+    (hco : overlay.check_overlay ks bf' rq ov = Result.ok true)
+    {nbase : Std.U32} (hnb : ov.nbase.val + ov.k.val ≤ nbase.val)
+    (hlen : nbase.val + ks.acts.val.length < 2^32) :
+    kps.kind = artifact.KIND_DECISION ∧
+    (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
+        (stack : alloc.vec.Vec prog.Cell)
+        (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+        (res tres : alloc.vec.Vec Std.U8),
+      authz.decide (WithActions.WAI (OvI Index.EI)) fp kps.links lx bf' rq vars
+        ⟨⟨ix, ov⟩, ks, nbase, empty⟩ wk stack refs fields res tres ⦃ r =>
+        (∀ f, r.1 = .Err f → f = .OutOfMemory) ∧
+        (∀ allow, r.1 = .Ok allow →
+          (allow = true ↔ (isAuthorized req (Cedarc.Schema.addActions cs es) ps_).decision = .allow)) ⦄) := by
+  obtain ⟨fe, ix0, hle, -, -, hes⟩ := hrun.base
+  exact end_to_end_overlay_checked_decision_loaded hplat hc v hv hdec hload hsc sv hsv hsdec hcs hin hanc_wf
+    (ProtoLoad.load_entities_canonical b hle hes).2.2 htr_b hrun.run e1 e2 e3 hcr hce hco hnb hlen
 
 end KernelProofs.Overlay

@@ -28,15 +28,15 @@ the decoded tables (`KSR ks cs`) and under the hypotheses of the soundness theor
 * `check_value_complete`: if `v` is held at an address and is an instance of the type a node
   denotes, `check_value` returns `true`. Every call of the translation returns, so the
   statements are of `⦃ r => r = true ⦄`: no function fails or diverges on the way.
-* `check_request_complete`: `checkRequest cs req = true` gives `check_request ... = ok true`. The
-  kernel finds the action of the request by bisection over `ks.order`, which `KSR` does not
-  relate to `cs`: the proof takes `OrderR ks cs`, that `ks.order` is `actionOrder cs.acts`. It
-  finds the action it looks for only if the keys of `cs.acts` are distinct, which holds when a
-  request is accepted (`acts_distinct`: some environment exists, in which `validateWellFormed`
-  holds).
-* `check_entities_complete`: `checkEntities cs es = true` gives `check_entities ... = ok true`.
-  The kernel checks every entry of the index with data, and the Lean checker the entities of
-  `es`. `IndexSem` does not say that the keys of such an entry, and of the entries of its
+* `find_action_sorted_true`: the kernel finds an action by bisection over `ks.order`
+  (`find_action_sorted`), which `KSR` does not relate to `cs`: the proof takes `OrderR ks cs`,
+  that `ks.order` is `actionOrder cs.acts`. It finds the action it looks for only if the keys of
+  `cs.acts` are distinct (`ActsDistinct`), which holds when the schema has an environment
+  (`acts_distinct_env`), in particular when a request is accepted (`acts_distinct`).
+* `check_request_complete`: `checkRequest cs req = true` gives `check_request ... = ok true`.
+* `check_entities_complete`: `checkEntities cs (insertActions cs es) = true` gives
+  `check_entities ... = ok true`. The kernel checks every entry of the index with data, and the
+  Lean checker the entities of `es` and the schema's actions `es` lacks. `IndexSem` does not say that the keys of such an entry, and of the entries of its
   ancestor run, are keys of UIDs; the proof takes that as `KeysUid ix`
   (`build_index_keys`: `build_index` returns such an index).
 * `check_request_iff`, `check_entities_iff`: the two directions together.
@@ -112,6 +112,124 @@ theorem key_in_loop_total {s : alloc.vec.Vec Std.U8} {ko kl : Std.Usize}
 termination_by ks.length - i.val
 decreasing_by scalar_tac
 
+theorem eid_in_sorted_loop_total {s : alloc.vec.Vec Std.U8} {ko kl : Std.Usize}
+    {bf : alloc.vec.Vec Std.U8} {ks : alloc.vec.Vec schema.Span} (lo hi : Std.Usize)
+    (hh : hi.val ≤ ks.length) :
+    schema.eid_in_sorted_loop s ko kl bf ks lo hi ⦃ _ => True ⦄ := by
+  unfold schema.eid_in_sorted_loop
+  split
+  swap
+  · simp
+  step as ⟨i3, hi3⟩
+  step as ⟨i4, hi4⟩
+  step as ⟨mid, hmid⟩
+  have hm1 : mid.val < hi.val := by scalar_tac
+  step as ⟨v, hv⟩
+  step with eid_cmp_spec as ⟨c, _hc⟩
+  split
+  · step with key_is_spec' as ⟨b, _hb⟩
+  split
+  · exact eid_in_sorted_loop_total lo mid (by omega)
+  split
+  · step as ⟨lo1, hlo1⟩
+    exact eid_in_sorted_loop_total lo1 hi hh
+  · simp
+termination_by hi.val - lo.val
+decreasing_by all_goals scalar_tac
+
+/-- The bisection of `eid_in_sorted` finds the span that is the range, when the eids are
+    strictly increasing and it is in `ks[lo..hi]`. -/
+theorem eid_in_sorted_loop_true {s : alloc.vec.Vec Std.U8} {ko kl : Std.Usize}
+    {bf : alloc.vec.Vec Std.U8} {ks : alloc.vec.Vec schema.Span} {es : List String}
+    (hF : List.Forall₂ (fun k e => SpR bf k (eidKey e)) ks.val es) (hP : es.Pairwise (· < ·))
+    (j : Nat) (hj : j < ks.length) (hk : KeyIs s ko kl bf (ks.val[j]'(by scalar_tac)))
+    (lo hi : Std.Usize) (hlo : lo.val ≤ j) (hhi : j < hi.val) (hh : hi.val ≤ ks.length) :
+    schema.eid_in_sorted_loop s ko kl bf ks lo hi ⦃ r => r = true ⦄ := by
+  have hl := hF.length_eq
+  have hsp : ∀ (x : Nat) (hx : x < ks.length), SpR bf (ks.val[x]'(by scalar_tac))
+      (eidKey (es[x]'(by scalar_tac))) := fun x hx =>
+    (List.forall₂_iff_get.mp hF).2 x (by scalar_tac) (by scalar_tac)
+  have hlt : ∀ (x y : Nat) (hx : x < es.length) (hy : y < es.length), x < y → es[x] < es[y] :=
+    fun x y hx hy hxy => List.pairwise_iff_getElem.mp hP x y hx hy hxy
+  -- the eid of the range is that of `es[j]`
+  obtain ⟨hj4, hjb⟩ := eid_bytes (hsp j hj)
+  have hT : vbytes s (ko.val + 4) (kl.val - 4) = utf8 (es[j]'(by scalar_tac)) := by
+    rw [← drop_vbytes, hk.2.2.2]
+    show (vbytes bf _ _).drop 4 = _
+    rw [drop_vbytes, hjb]
+  unfold schema.eid_in_sorted_loop
+  split
+  swap
+  · exfalso; scalar_tac
+  step as ⟨i3, hi3⟩
+  step as ⟨i4, hi4⟩
+  step as ⟨mid, hmid⟩
+  have hm1 : mid.val < hi.val := by scalar_tac
+  have hm0 : lo.val ≤ mid.val := by scalar_tac
+  have hmk : mid.val < ks.length := by omega
+  step as ⟨v, hv⟩
+  have hve : v = ks.val[mid.val]'(by scalar_tac) := by rw [hv]
+  obtain ⟨hm4, hmb⟩ := eid_bytes (hsp mid.val hmk)
+  have hkm := (hsp mid.val hmk).1
+  step with eid_cmp_spec as ⟨c, hc⟩
+  have hc' : c.val = cmpBytes (utf8 (es[j]'(by scalar_tac))) (utf8 (es[mid.val]'(by scalar_tac))) := by
+    subst hve
+    rw [hc (by rw [hk.1]; exact hj4) hm4 hk.2.1 hkm, hT, hmb]
+  have hjm_ne : mid.val ≠ j → es[j]'(by scalar_tac) ≠ es[mid.val]'(by scalar_tac) := by
+    intro hne he
+    rcases Nat.lt_or_gt_of_ne hne with h | h
+    · have := hlt _ _ (by scalar_tac) (by scalar_tac) h; rw [he] at this
+      exact str_lt_irrefl _ this
+    · have := hlt _ _ (by scalar_tac) (by scalar_tac) h; rw [he] at this
+      exact str_lt_irrefl _ this
+  split
+  · rename_i hc1
+    have hc1' : c.val = 1 := by rw [hc1]; rfl
+    rw [hc1', eq_comm, cmpBytes_eq_one] at hc'
+    have hmj : mid.val = j := by
+      by_contra hne; exact hjm_ne hne (utf8_inj hc')
+    step with key_is_spec' as ⟨b, hb⟩
+    apply hb.mpr
+    subst hve
+    have : (ks.val[mid.val]'(by scalar_tac)) = ks.val[j]'(by scalar_tac) := by simp [hmj]
+    rw [this]; exact hk
+  rename_i hc1
+  split
+  · rename_i hc0
+    have hc0' : c.val = 0 := by rw [hc0]; rfl
+    rw [hc0', eq_comm, cmpBytes_eq_zero, ← utf8_lt_iff] at hc'
+    have hjm : j < mid.val := by
+      by_contra hge
+      rcases Nat.eq_or_lt_of_le (not_lt.mp hge) with e | e
+      · have he : es[j]'(by scalar_tac) = es[mid.val]'(by scalar_tac) := by simp [e]
+        rw [he] at hc'; exact absurd hc' (str_lt_irrefl _)
+      · exact StrictLT.asymmetric _ _ hc' (hlt _ _ (by scalar_tac) (by scalar_tac) e)
+    exact eid_in_sorted_loop_true hF hP j hj hk lo mid hlo hjm (by omega)
+  rename_i hc0
+  split
+  · rename_i hc2
+    have hc2' : c.val = 2 := by rw [hc2]; rfl
+    rw [hc2', eq_comm, cmpBytes_eq_two, ← utf8_lt_iff] at hc'
+    have hjm : mid.val < j := by
+      by_contra hge
+      rcases Nat.eq_or_lt_of_le (not_lt.mp hge) with e | e
+      · have he : es[j]'(by scalar_tac) = es[mid.val]'(by scalar_tac) := by simp [e]
+        rw [he] at hc'; exact absurd hc' (str_lt_irrefl _)
+      · exact StrictLT.asymmetric _ _ hc' (hlt _ _ (by scalar_tac) (by scalar_tac) e)
+    step as ⟨lo1, hlo1⟩
+    exact eid_in_sorted_loop_true hF hP j hj hk lo1 hi (by scalar_tac) hhi hh
+  · rename_i hc2
+    exfalso
+    have := cmpBytes_lt (utf8 (es[j]'(by scalar_tac))) (utf8 (es[mid.val]'(by scalar_tac)))
+    rw [← hc'] at this
+    apply hc2; apply UScalar.eq_of_val_eq
+    have h0 : c.val ≠ 0 := fun h => hc0 (UScalar.eq_of_val_eq h)
+    have h1 : c.val ≠ 1 := fun h => hc1 (UScalar.eq_of_val_eq h)
+    have e2 : (2#u8 : Std.U8).val = 2 := rfl
+    rw [e2]; omega
+termination_by hi.val - lo.val
+decreasing_by all_goals scalar_tac
+
 theorem key_ok_total (s : alloc.vec.Vec Std.U8) (ko kl : Std.Usize) (bf : alloc.vec.Vec Std.U8)
     (tyk : schema.Span) (ke : schema.SEids) :
     schema.key_ok s ko kl bf tyk ke ⦃ _ => True ⦄ := by
@@ -122,6 +240,15 @@ theorem key_ok_total (s : alloc.vec.Vec Std.U8) (ko kl : Std.Usize) (bf : alloc.
     cases ke with
     | Any => simp
     | OneOf ks =>
+      have hle := hb hbt
+      step as ⟨i, hi⟩
+      split
+      · step as ⟨i1, hi1⟩
+        step as ⟨i2, hi2⟩
+        unfold schema.eid_in_sorted
+        exact eid_in_sorted_loop_total 0#usize _ (by simp [alloc.vec.Vec.len])
+      · simp
+    | Unsorted ks =>
       have hle := hb hbt
       step as ⟨i, hi⟩
       split
@@ -222,10 +349,12 @@ theorem key_ok_true {s : alloc.vec.Vec Std.U8} {ko kl : Std.Usize} {bf : alloc.v
   simp only [Std.bind_ok, hbt, ↓reduceIte]
   cases ke with
   | Any => simp
-  | OneOf ks =>
+  | OneOf ks | Unsorted ks =>
     cases eids with
     | any => exact hE.elim
     | oneOf es =>
+      have hP := hE.2
+      replace hE := hE.1
       simp only [eidOk, List.contains_iff_mem] at hok
       obtain ⟨j, hj, hje⟩ := List.mem_iff_getElem.mp hok
       have hl := hE.length_eq
@@ -250,7 +379,11 @@ theorem key_ok_true {s : alloc.vec.Vec Std.U8} {ko kl : Std.Usize} {bf : alloc.v
         · rw [hi2, hfj.len]; omega
         · rw [hi1, hi2]; have := hK.1; omega
         · rw [hi1, hi2]; rw [hfj.2]; exact h2.symm
-      exact key_in_loop_true (ks := ks) 0#usize j (by simp) hjk hKI
+      first
+        | exact key_in_loop_true (ks := ks) 0#usize j (by simp) hjk hKI
+        | (unfold schema.eid_in_sorted
+           exact eid_in_sorted_loop_true hE hP j hjk hKI 0#usize _ (by simp)
+             (by simp [alloc.vec.Vec.len]; omega) (by simp [alloc.vec.Vec.len]))
 
 theorem NodesR.get' {bf : alloc.vec.Vec Std.U8} {ns : alloc.vec.Vec schema.SNode} {ns' : Array Node}
     (h : NodesR bf ns ns') {i : Nat} {y : Node} (hy : ns'[i]? = some y) :
@@ -986,10 +1119,10 @@ theorem actionOrder_pairwise (acts : List ActionEntry) :
   rw [key i hi, key j hj] at h
   exact h
 
-/-- The bisection of `check_request_loop` finds the action whose key is the request's, when it
-    is in `order[lo..hi]`, and that action passes the checks. -/
-theorem check_request_loop_true {acts : alloc.vec.Vec schema.SAction}
-    {order : alloc.vec.Vec Std.U32} {pa ra ca : Std.U32} {sa : alloc.vec.Vec Std.U8}
+/-- The bisection of `find_action_sorted` finds the position whose key is the searched one, when
+    it is in `order[lo..hi]`. -/
+theorem find_action_sorted_loop_true {acts : alloc.vec.Vec schema.SAction}
+    {order : alloc.vec.Vec Std.U32} {sa : alloc.vec.Vec Std.U8}
     {ko kl : Std.Usize} (K : Nat → List UInt8) (hin : ko.val + kl.val ≤ sa.length)
     (hK : ∀ (x : Nat) (hx : x < acts.length), SpR bf (acts.val[x]'hx).key (K x))
     (hord : ∀ (q : Nat) (hq : q < order.length), (order.val[q]'hq).val < acts.length)
@@ -999,16 +1132,12 @@ theorem check_request_loop_true {acts : alloc.vec.Vec schema.SAction}
       K (order.val[q1]'h1).val = K (order.val[q2]'h2).val → q1 = q2)
     (qs : Nat) (hqs : qs < order.length)
     (hqR : K (order.val[qs]'hqs).val = vbytes sa ko.val kl.val)
-    (hgood : ∀ act : schema.SAction, acts.val[(order.val[qs]'hqs).val]? = some act →
-      schema.check_any st rq li wk bf nodes pa act.principals ⦃ r => r = true ⦄ ∧
-      schema.check_any st rq li wk bf nodes ra act.resources ⦃ r => r = true ⦄ ∧
-      schema.check_value st rq li wk bf nodes ca act.context ⦃ r => r = true ⦄)
     (lo hi : Std.Usize) (hlo : lo.val ≤ qs) (hhi : qs < hi.val) (hh : hi.val ≤ order.length) :
-    schema.check_request_loop nodes acts order st rq li wk pa ra ca bf sa ko kl lo hi ⦃
-      r => r = true ⦄ := by
+    schema.find_action_sorted_loop acts order sa ko kl bf lo hi ⦃
+      r => ∃ y : Std.Usize, r = some y ∧ y.val = (order.val[qs]'hqs).val ⦄ := by
   have hofl := order.property
   have hafl := acts.property
-  unfold schema.check_request_loop
+  unfold schema.find_action_sorted_loop
   dsimp only
   split
   swap
@@ -1046,17 +1175,9 @@ theorem check_request_loop_true {acts : alloc.vec.Vec schema.SAction}
     have hmq : mid.val = qs := by
       apply hinj mid.val qs hmo hqs
       rw [hqR]; exact hKx.2.symm.trans hki.2.2.2.symm
-    have hact2 : acts.val[(order.val[qs]'hqs).val]? = some act := by
-      have : (order.val[mid.val]'hmo) = order.val[qs]'hqs := by simp [hmq]
-      rw [← this, ← hxv]; exact hact'
-    obtain ⟨g1, g2, g3⟩ := hgood act hact2
-    step with g1 as ⟨b1, hb1⟩
-    split
-    · step with g2 as ⟨b2, hb2⟩
-      split
-      · exact g3
-      · rename_i hbf2; exact absurd hb2 hbf2
-    · rename_i hbf1; exact absurd hb1 hbf1
+    have : (order.val[mid.val]'hmo) = order.val[qs]'hqs := by simp [hmq]
+    simp only [WP.spec_ok]
+    exact ⟨x, rfl, by rw [hxv, this]⟩
   · rename_i hbf
     have hb2 : act.key.o.val + act.key.n.val ≤ bf.length := hKx.1
     step with key_cmp_spec sa ko kl bf act.key hin hb2 as ⟨c, hc⟩
@@ -1084,7 +1205,7 @@ theorem check_request_loop_true {acts : alloc.vec.Vec schema.SAction}
         · have := hsorted mid.val qs hmo hqs e
           apply hRne
           exact keyLe_antisymm hc0' (by rw [← hqR]; exact this)
-      exact check_request_loop_true K hin hK hord hsorted hinj qs hqs hqR hgood lo mid hlo
+      exact find_action_sorted_loop_true K hin hK hord hsorted hinj qs hqs hqR lo mid hlo
         hlt (by omega)
     · rename_i hc0
       split
@@ -1102,7 +1223,7 @@ theorem check_request_loop_true {acts : alloc.vec.Vec schema.SAction}
             apply hRne
             exact (keyLe_antisymm hc2' (by rw [← hqR]; exact this)).symm
         step as ⟨lo1, hlo1⟩
-        exact check_request_loop_true K hin hK hord hsorted hinj qs hqs hqR hgood lo1 hi
+        exact find_action_sorted_loop_true K hin hK hord hsorted hinj qs hqs hqR lo1 hi
           (by scalar_tac) hhi hh
       · rename_i hc2
         exfalso
@@ -1115,46 +1236,14 @@ decreasing_by all_goals scalar_tac
 
 /-! ### The actions of a request that validates are distinct -/
 
-theorem sortedBy_pairwise {α β} [LT α] [DecidableLT α] [StrictLT α] :
-    ∀ {l : List (α × β)}, l.SortedBy Prod.fst → l.Pairwise (fun a b => a.1 < b.1)
-  | [], _ => List.Pairwise.nil
-  | _ :: _, h =>
-    List.Pairwise.cons (fun y hy => List.sortedBy_implies_head_lt_tail h y hy)
-      (sortedBy_pairwise (List.tail_sortedBy h))
-
 /-- When `checkRequest` accepts a request, the actions of `cs` have distinct UIDs: the request
     validates, so some environment of `s` exists, and `validateWellFormed` holds in it. -/
 theorem acts_distinct {s : Schema} {cs : CompiledSchema} (hcs : compileSchema s = .ok cs)
     {req : Request} (hc : Canonical (.record req.context)) (h : checkRequest cs req = true) :
     ∀ (i j : Nat) (hi : i < cs.acts.length) (hj : j < cs.acts.length),
       (cs.acts[i]).uid = (cs.acts[j]).uid → i = j := by
-  obtain ⟨hwfS, -, hA⟩ := compileSchema_ok hcs
-  have hv := (checkRequest_iff hcs hc).mp h
-  have hany : s.environments.any (requestMatchesEnvironment · req) = true := by
-    unfold validateRequest at hv
-    split at hv
-    · assumption
-    · cases hv
-  obtain ⟨env, henv, -⟩ := List.any_eq_true.mp hany
-  unfold Schema.validateWellFormed at hwfS
-  have hok := (forM_ok_iff _ _).mp hwfS env henv
-  have hwfE := Cedar.Thm.env_validate_well_formed_is_sound hok
-  have hwf : Map.WellFormed s.acts := by
-    have := hwfE.2.1.1
-    rwa [(Cedar.Thm.mem_environments henv).2.1] at this
-  have hsrt := sortedBy_pairwise (Map.wf_iff_sorted.mp hwf)
-  have hl := hA.length_eq
-  rw [List.pairwise_iff_getElem] at hsrt
-  have hu : ∀ (i : Nat) (hi : i < cs.acts.length),
-      (cs.acts[i]).uid = (s.acts.toList[i]'(by omega)).1 := by
-    intro i hi
-    exact ((List.forall₂_iff_get.mp hA).2 i hi (by omega)).1
-  intro i j hi hj e
-  rw [hu i hi, hu j hj] at e
-  rcases Nat.lt_trichotomy i j with hij | rfl | hij
-  · exact absurd e (by have := hsrt i j (by omega) (by omega) hij; intro e'; rw [e'] at this; exact StrictLT.irreflexive _ this)
-  · rfl
-  · exact absurd e.symm (by have := hsrt j i (by omega) (by omega) hij; intro e'; rw [e'] at this; exact StrictLT.irreflexive _ this)
+  obtain ⟨env, henv⟩ := env_of_checkRequest hcs hc h
+  exact acts_distinct_env hcs henv
 
 /-- `check_any` accepts a UID that is an instance of one of the entity nodes of the list. -/
 theorem check_any_true (hplat : System.Platform.numBits = 64) {s : Schema} {cs : CompiledSchema}
@@ -1211,36 +1300,16 @@ theorem check_any_true (hplat : System.Platform.numBits = 64) {s : Schema} {cs :
 def OrderR (ks : schema.KSchema) (cs : CompiledSchema) : Prop :=
   ks.order.val.map (·.val) = actionOrder cs.acts
 
-/-- **The request check is complete.** If the Lean checker accepts the request, `check_request`
-    accepts the packed request. -/
-theorem check_request_complete (hplat : System.Platform.numBits = 64) {s : Schema}
-    {cs : CompiledSchema} (hcs : compileSchema s = .ok cs) {ks : schema.KSchema} (hK : KSR ks cs)
-    (hO : OrderR ks cs)
-    {req : Request} {vars : exec.Vars} (hR : Pack.ReqR rq req vars)
-    (hc : Canonical (.record req.context))
-    (h : checkRequest cs req = true) :
-    schema.check_request ks st rq li wk vars = Result.ok true := by
-  suffices H : schema.check_request ks st rq li wk vars ⦃ r => r = true ⦄ by
-    obtain ⟨r, hr, hrt⟩ := of_spec H; rw [hr, hrt]
-  obtain ⟨-, -, hA⟩ := compileSchema_ok hcs
-  have hdist := acts_distinct hcs hc h
-  -- the action that accepts
-  unfold checkRequest at h
-  obtain ⟨a, hamem, hacc⟩ := List.any_eq_true.mp h
-  simp only [Bool.and_eq_true, beq_iff_eq] at hacc
-  obtain ⟨⟨⟨hua, hpr⟩, hrs⟩, hctx⟩ := hacc
-  obtain ⟨p, hp, hpa⟩ := List.mem_iff_getElem.mp hamem
-  have hlA := hA.length_eq
+/-- **`find_action_sorted` is complete.** With the order `cedarc` writes (`OrderR`) and distinct
+    action UIDs, the bisection finds the position `p` of the action whose key is searched. -/
+theorem find_action_sorted_true {cs : CompiledSchema} {ks : schema.KSchema} (hK : KSR ks cs)
+    (hO : OrderR ks cs) (hdist : ActsDistinct cs) {s : alloc.vec.Vec Std.U8} {ko kl : Std.Usize}
+    (hin : ko.val + kl.val ≤ s.length) {p : Nat} (hp : p < cs.acts.length)
+    (hkey : ukb (cs.acts[p]).uid = vbytes s ko.val kl.val) :
+    schema.find_action_sorted ks s ko kl ⦃ r => ∃ y : Std.Usize, r = some y ∧ y.val = p ⦄ := by
   have hlK := hK.2.2.length_eq
   have hlal : ks.acts.length = ks.acts.val.length := rfl
   have hlol : ks.order.length = ks.order.val.length := rfl
-  -- the key of the request's action
-  unfold schema.check_request
-  step as ⟨sa, hsa⟩
-  step as ⟨o, ho⟩
-  subst hsa
-  have hRa := (hR.action st li wk).mcorr
-  step with uid_key_at st rq li wk hplat vars.action o req.action ho hRa as ⟨ko, kl, hKA⟩
   have hgetD : ∀ (x : Nat) (hx : x < cs.acts.length), cs.acts.getD x default = cs.acts[x] := by
     intro x hx; simp [List.getElem?_eq_getElem hx]
   -- the key of the action x
@@ -1300,39 +1369,73 @@ theorem check_request_complete (hplat : System.Platform.numBits = 64) {s : Schem
     rw [hOq q1 h1, hOq q2 h2] at hxx
     have := (hnodup.getElem_inj_iff).mp hxx
     exact this
-  -- the action that accepts, in the order
+  -- the searched action, in the order
   have hpr' : p ∈ actionOrder cs.acts := (hmemO p).mpr hp
   obtain ⟨qs, hqs', hqse⟩ := List.mem_iff_getElem.mp hpr'
   have hqs : qs < ks.order.length := by omega
   have hqsp : (ks.order.val[qs]'hqs).val = p := by rw [hOq qs hqs]; exact hqse
-  have hqR : K (ks.order.val[qs]'hqs).val = vbytes (segOf st rq li wk vars.action) ko.val kl.val := by
+  have hqR : K (ks.order.val[qs]'hqs).val = vbytes s ko.val kl.val := by
     rw [hqsp]
     simp only [K]
-    rw [hgetD p hp, hpa, hua]
-    exact hKA.2.symm
-  have hgood : ∀ act : schema.SAction, ks.acts.val[(ks.order.val[qs]'hqs).val]? = some act →
-      schema.check_any st rq li wk ks.bytes ks.nodes vars.principal act.principals ⦃
-        r => r = true ⦄ ∧
-      schema.check_any st rq li wk ks.bytes ks.nodes vars.resource act.resources ⦃
-        r => r = true ⦄ ∧
-      schema.check_value st rq li wk ks.bytes ks.nodes vars.context act.context ⦃
-        r => r = true ⦄ := by
-    intro act hact
-    rw [hqsp] at hact
-    have hpk : p < ks.acts.val.length := by omega
-    have hr := (List.forall₂_iff_get.mp hK.2.2).2 p hpk hp
-    simp only [List.get_eq_getElem] at hr
-    have hacte : ks.acts.val[p] = act := (List.getElem?_eq_some_iff.mp hact).2
-    rw [hacte, hpa] at hr
-    obtain ⟨-, -, -, hprE, hrsE, hcxE⟩ := hr
-    have hrel := (List.forall₂_iff_get.mp hA).2 p hp (by omega)
-    simp only [List.get_eq_getElem, hpa] at hrel
-    obtain ⟨-, -, hpN, hrN, hcD, -⟩ := hrel
-    refine ⟨?_, ?_, ?_⟩
-    · exact check_any_true st rq li wk ks.bytes ks.nodes hplat hK.1 hpN hprE
-        (hR.principal st li wk) hpr
-    · exact check_any_true st rq li wk ks.bytes ks.nodes hplat hK.1 hrN hrsE
-        (hR.resource st li wk) hrs
+    rw [hgetD p hp]
+    exact hkey
+  unfold schema.find_action_sorted
+  have H := find_action_sorted_loop_true (bf := ks.bytes) K hin hKa hord hsorted hinj qs hqs hqR
+    0#usize (alloc.vec.Vec.len ks.order) (by simp) (by simp [alloc.vec.Vec.len]; omega)
+    (by simp [alloc.vec.Vec.len])
+  rw [hqsp] at H
+  exact H
+
+/-- **The request check is complete.** If the Lean checker accepts the request, `check_request`
+    accepts the packed request. -/
+theorem check_request_complete (hplat : System.Platform.numBits = 64) {s : Schema}
+    {cs : CompiledSchema} (hcs : compileSchema s = .ok cs) {ks : schema.KSchema} (hK : KSR ks cs)
+    (hO : OrderR ks cs)
+    {req : Request} {vars : exec.Vars} (hR : Pack.ReqR rq req vars)
+    (hc : Canonical (.record req.context))
+    (h : checkRequest cs req = true) :
+    schema.check_request ks st rq li wk vars = Result.ok true := by
+  suffices H : schema.check_request ks st rq li wk vars ⦃ r => r = true ⦄ by
+    obtain ⟨r, hr, hrt⟩ := of_spec H; rw [hr, hrt]
+  obtain ⟨-, -, hA⟩ := compileSchema_ok hcs
+  have hdist := acts_distinct hcs hc h
+  -- the action that accepts
+  unfold checkRequest at h
+  obtain ⟨a, hamem, hacc⟩ := List.any_eq_true.mp h
+  simp only [Bool.and_eq_true, beq_iff_eq] at hacc
+  obtain ⟨⟨⟨hua, hpr⟩, hrs⟩, hctx⟩ := hacc
+  obtain ⟨p, hp, hpa⟩ := List.mem_iff_getElem.mp hamem
+  have hlA := hA.length_eq
+  have hlK := hK.2.2.length_eq
+  have hlal : ks.acts.length = ks.acts.val.length := rfl
+  -- the key of the request's action
+  unfold schema.check_request
+  step as ⟨sa, hsa⟩
+  step as ⟨o, ho⟩
+  subst hsa
+  have hRa := (hR.action st li wk).mcorr
+  step with uid_key_at st rq li wk hplat vars.action o req.action ho hRa as ⟨ko, kl, hKA⟩
+  have hkey : ukb (cs.acts[p]).uid = vbytes (segOf st rq li wk vars.action) ko.val kl.val := by
+    rw [hpa, hua]; exact hKA.2.symm
+  step with find_action_sorted_true hK hO hdist hKA.1 hp hkey as ⟨o1, y, ho1, hyv⟩
+  subst ho1
+  dsimp only
+  have hpk : p < ks.acts.val.length := by omega
+  step as ⟨act, hact⟩
+  have hacte : ks.acts.val[p] = act := by rw [hact]; simp only [hyv]
+  have hr := (List.forall₂_iff_get.mp hK.2.2).2 p hpk hp
+  simp only [List.get_eq_getElem] at hr
+  rw [hacte, hpa] at hr
+  obtain ⟨-, -, -, hprE, hrsE, hcxE⟩ := hr
+  have hrel := (List.forall₂_iff_get.mp hA).2 p hp (by omega)
+  simp only [List.get_eq_getElem, hpa] at hrel
+  obtain ⟨-, -, hpN, hrN, hcD, -⟩ := hrel
+  step with check_any_true st rq li wk ks.bytes ks.nodes hplat hK.1 hpN hprE
+    (hR.principal st li wk) hpr as ⟨b1, hb1⟩
+  split
+  · step with check_any_true st rq li wk ks.bytes ks.nodes hplat hK.1 hrN hrsE
+      (hR.resource st li wk) hrs as ⟨b2, hb2⟩
+    split
     · have hcO := hR.context st li wk
       rw [erase_of_canonical _ hc] at hcO
       have hI : instanceOfType (.record req.context) (.record (s.acts.toList[p]'(by omega)).2.context) s =
@@ -1340,9 +1443,8 @@ theorem check_request_complete (hplat : System.Platform.numBits = 64) {s : Schem
         rw [← chk_correct hcD hc]; exact hctx
       exact check_value_complete st rq li wk ks.bytes ks.nodes hplat hK.1 (act.context.val + 1)
         act.context (by omega) vars.context _ _ (hcxE ▸ hcD) hcO hc hI
-  exact check_request_loop_true st rq li wk ks.bytes ks.nodes K hKA.1 hKa hord hsorted hinj qs hqs
-    hqR hgood 0#usize (alloc.vec.Vec.len ks.order) (by simp) (by simp [alloc.vec.Vec.len]; omega)
-    (by simp [alloc.vec.Vec.len])
+    · rename_i hbf2; exact absurd hb2 hbf2
+  · rename_i hbf1; exact absurd hb1 hbf1
 
 /-! ### The loops of `check_entities` -/
 
@@ -1426,38 +1528,6 @@ theorem find_entry_loop_none {ets : alloc.vec.Vec schema.SEntry} {bf s : alloc.v
     exact find_entry_loop_none x1 (fun z e' h1 h2 => hall z e' (by scalar_tac) h2)
   · simp
 termination_by ets.length - x.val
-decreasing_by scalar_tac
-
-theorem find_action_loop_some {acts : alloc.vec.Vec schema.SAction} {bf s : alloc.vec.Vec Std.U8}
-    {ko kl : Std.Usize} (x : Std.Usize) (y : Nat) (hxy : x.val ≤ y) (e : schema.SAction)
-    (hy : acts.val[y]? = some e) (hye : schema.key_is s ko kl bf e.key = Result.ok true)
-    (hbef : ∀ z e', x.val ≤ z → z < y → acts.val[z]? = some e' →
-      schema.key_is s ko kl bf e'.key = Result.ok false) :
-    schema.find_action_loop acts bf s ko kl x ⦃ r => ∃ y' : Std.Usize, r = some y' ∧ y'.val = y ⦄ := by
-  have hyl : y < acts.length := (List.getElem?_eq_some_iff.mp hy).1
-  have hfl := acts.property
-  unfold schema.find_action_loop
-  dsimp only
-  split
-  swap
-  · exfalso; scalar_tac
-  · step as ⟨s1, hs1⟩
-    have hs1' : acts.val[x.val]? = some s1 := by
-      rw [hs1]; exact List.getElem?_eq_getElem (by scalar_tac)
-    by_cases hxy' : x.val = y
-    · rw [hxy'] at hs1'
-      rw [hy] at hs1'
-      cases hs1'
-      rw [hye]
-      simp only [Std.bind_ok, ↓reduceIte, WP.spec_ok]
-      exact ⟨x, rfl, hxy'⟩
-    · have := hbef x.val s1 (le_refl _) (by omega) hs1'
-      rw [this]
-      simp only [Std.bind_ok, Bool.false_eq_true, ↓reduceIte]
-      step as ⟨x1, hx1⟩
-      exact find_action_loop_some x1 y (by scalar_tac) e hy hye
-        (fun z e' h1 h2 h3 => hbef z e' (by scalar_tac) h2 h3)
-termination_by acts.length - x.val
 decreasing_by scalar_tac
 
 theorem key_node_total (bf : alloc.vec.Vec Std.U8) (nodes : alloc.vec.Vec schema.SNode)
@@ -1865,6 +1935,7 @@ theorem check_entity_complete (hplat : System.Platform.numBits = 64) {s : Schema
     (hkeys : KeysUid ix)
     {i : Std.Usize} (hi : i.val < N ix) (hd : hasData ix i.val = true) {u : EntityUID}
     {d : EntityData} (hku : kb ix i.val = ukb u) (hf : es.find? u = some d)
+    (hO : OrderR ks cs) (hdist : ActsDistinct cs)
     (h : checkEntity cs u d = true) :
     schema.check_entity ks st rq li wk ix i ⦃ r => r = true ⦄ := by
   obtain ⟨-, hER, hAR⟩ := compileSchema_ok hcs
@@ -2037,16 +2108,10 @@ theorem check_entity_complete (hplat : System.Platform.numBits = 64) {s : Schema
       obtain ⟨x, hx, hPx, hbefx, hx', hxe, hRx⟩ :=
         find?_first (P := fun ka : schema.SAction =>
           schema.key_is ix.keys ko kl ks.bytes ka.key = Result.ok true) hK.2.2 hpqa hfa
-      have hfalse : ∀ z (e' : schema.SAction), z < x → ks.acts.val[z]? = some e' →
-          schema.key_is ix.keys ko kl ks.bytes e'.key = Result.ok false := by
-        intro z e' hz he'
-        have hze : ks.acts.val[z]'(by omega) = e' := (List.getElem?_eq_some_iff.mp he').2
-        rcases key_is_cases ix.keys ko kl ks.bytes e'.key with h1 | h1
-        · exfalso; apply hbefx z hz; rw [hze]; exact h1
-        · exact h1
-      step with find_action_loop_some (bf := ks.bytes) 0#usize x (by simp) (ks.acts.val[x]'hx)
-        (List.getElem?_eq_getElem hx) hPx (fun z e' _ hz he' => hfalse z e' hz he')
-        as ⟨o1, x', ho1, hx'v⟩
+      have hau : a.uid = u := by simpa using List.find?_some hfa
+      have hkx : ukb (cs.acts[x]'hx').uid = vbytes ix.keys ko.val kl.val := by
+        rw [hxe, hau]; exact hKA.2.symm
+      step with find_action_sorted_true hK hO hdist hKA.1 hx' hkx as ⟨o1, x', ho1, hx'v⟩
       subst ho1
       dsimp only
       have hxl : x'.val < ks.acts.length := by rw [hx'v]; exact hx
@@ -2112,97 +2177,40 @@ theorem entries_ok_loop_true {ks : schema.KSchema} {ix : index.SortedIndex} {n :
 termination_by n.val - i.val
 decreasing_by all_goals (clear hf; scalar_tac)
 
-theorem actions_present_loop_true {bf : alloc.vec.Vec Std.U8} {acts : alloc.vec.Vec schema.SAction}
-    {ix : index.SortedIndex} (x : Std.Usize)
-    (hE : ∀ (x' : Nat) (a : schema.SAction), x.val ≤ x' → acts.val[x']? = some a →
-      ∃ j : Std.U32, index.SortedIndex.find ix bf a.key.o a.key.n = Result.ok (some j) ∧
-        ix.has_data.val.getD j.val false = true) :
-    schema.actions_present_loop bf acts ix x ⦃ r => r = true ⦄ := by
-  have hfl := acts.property
-  unfold schema.actions_present_loop
-  dsimp only
-  split
-  · rename_i hlt
-    step as ⟨a, ha⟩
-    have ha' : acts.val[x.val]? = some a := by
-      rw [ha]; exact List.getElem?_eq_getElem (by scalar_tac)
-    obtain ⟨j, hj, hjd⟩ := hE x.val a (le_refl _) ha'
-    rw [hj]
-    simp only [Std.bind_ok]
-    step as ⟨i1, hi1⟩
-    step with Index.flag_at_spec ix.has_data i1 as ⟨f, hf⟩
-    have hjv : i1.val = j.val := by rw [hi1, U32.cast_Usize_val_eq]
-    split
-    · step as ⟨x1, hx1⟩
-      exact actions_present_loop_true x1 (fun x' a' h1 h2 => hE x' a' (by scalar_tac) h2)
-    · rename_i hfl'
-      exfalso; apply hfl'; rw [hf, hjv]; exact hjd
-  · simp
-termination_by acts.length - x.val
-decreasing_by scalar_tac
-
 end Value
 
 /-- **The entity check is complete.** If the Lean checker accepts the entities the store
-    holds, `check_entities` accepts the indexed store. `hkeys` (`KeysUid`): the key of every entry with
-    data, and of every entry in its ancestor run, is the key of a UID. -/
+    holds with the schema's actions it lacks (`insertActions`), `check_entities` accepts the
+    indexed store. `hkeys` (`KeysUid`): the key of every entry with data, and of every entry in
+    its ancestor run, is the key of a UID. `hO` (`OrderR`) and `henv` (the schema has an
+    environment, so the action UIDs are distinct) are what the bisection of the action table
+    needs. -/
 theorem check_entities_complete (hplat : System.Platform.numBits = 64) {s : Schema}
     {cs : CompiledSchema} (hcs : compileSchema s = .ok cs) {ks : schema.KSchema} (hK : KSR ks cs)
+    (hO : OrderR ks cs) {env : TypeEnv} (henv : env ∈ s.environments)
     {ix : index.SortedIndex} (hix : IxOK ix) {es : Entities} {ds : List EntityData}
     {addrs : List (Std.U32 × Std.U32)} (hS : IndexSem ix es ds addrs)
     {st : alloc.vec.Vec Std.U8} (hE : List.Forall₂ (Pack.EntAt 0 (toBytes st)) addrs ds)
     (hcan : Cedarc.Compiler.EsCanonical es) (hwf : Map.WellFormed es)
     (hkeys : KeysUid ix)
-    (h : Cedarc.Schema.checkEntities cs es = true) :
+    (h : Cedarc.Schema.checkEntities cs (Cedarc.Schema.insertActions cs es) = true) :
     schema.check_entities ks st ix = Result.ok true := by
   suffices H : schema.check_entities ks st ix ⦃ r => r = true ⦄ by
     obtain ⟨r, hr, hrt⟩ := of_spec H; rw [hr, hrt]
-  simp only [Cedarc.Schema.checkEntities, Bool.and_eq_true, List.all_eq_true] at h
-  obtain ⟨hall, hacts⟩ := h
+  have hall := checkEntity_of_insertActions hwf h
+  have hdist := acts_distinct_env hcs henv
   have hsmall := hix.small
-  have hent : schema.entries_ok ks st (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new Std.U8)
-      (alloc.vec.Vec.new Std.U8) ix ⦃ r => r = true ⦄ := by
-    unfold schema.entries_ok
-    refine entries_ok_loop_true st (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new Std.U8)
-      (alloc.vec.Vec.new Std.U8) ?_ 0#usize
-    intro i' hi' hd
-    have hiN : i'.val < N ix := by simpa [N, alloc.vec.Vec.len] using hi'
-    obtain ⟨u, hku⟩ := (hkeys i'.val hiN hd).1
-    obtain ⟨k, hk, hk', hfk, -⟩ := hS.sound i'.val hiN hd u hku
-    exact check_entity_complete st (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new Std.U8)
-      (alloc.vec.Vec.new Std.U8) hplat hcs hK hix hS hE hcan hkeys hiN hd hku hfk
-      (hall (u, ds[k]) ((Map.in_list_iff_find?_some hwf).mpr hfk))
-  have hact : schema.actions_present ks.bytes ks.acts ix ⦃ r => r = true ⦄ := by
-    unfold schema.actions_present
-    refine actions_present_loop_true 0#usize ?_
-    intro x' a _ ha
-    obtain ⟨y, hy, hr⟩ := forall₂_get hK.2.2 ha
-    have hcont := hacts y (List.mem_of_getElem? hy)
-    obtain ⟨d, hfd⟩ := Map.contains_iff_some_find?.mp hcont
-    obtain ⟨i, hiN, hki, hdi⟩ := hS.complete y.uid d hfd
-    have hkey := hr.2.1
-    have h8 : 8 ≤ a.key.n.val := by
-      rw [hkey.len]
-      have h2 := Index.ukb_length y.uid
-      omega
-    obtain ⟨r, hrf, hP⟩ := of_spec (Index.find_spec ix hix ks.bytes a.key.o a.key.n hkey.1 h8)
-    cases r with
-    | none =>
-      exfalso
-      apply hP i hiN
-      rw [hki]; exact hkey.2.symm
-    | some j =>
-      obtain ⟨hjN, hkj⟩ := hP
-      have hkj' : kb ix j.val = kb ix i := by rw [hkj, hki]; exact hkey.2
-      have hji : j.val = i := IndexBuild.kb_inj hix hjN hiN hkj'
-      refine ⟨j, hrf, ?_⟩
-      rw [hji]; exact hdi
   unfold schema.check_entities
-  step with hent as ⟨b, hb⟩
-  split
-  · exact hact
-  · rename_i hbf; exact absurd hb hbf
-
+  unfold schema.entries_ok
+  refine entries_ok_loop_true st (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new Std.U8)
+    (alloc.vec.Vec.new Std.U8) ?_ 0#usize
+  intro i' hi' hd
+  have hiN : i'.val < N ix := by simpa [N, alloc.vec.Vec.len] using hi'
+  obtain ⟨u, hku⟩ := (hkeys i'.val hiN hd).1
+  obtain ⟨k, hk, hk', hfk, -⟩ := hS.sound i'.val hiN hd u hku
+  exact check_entity_complete st (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new Std.U8)
+    (alloc.vec.Vec.new Std.U8) hplat hcs hK hix hS hE hcan hkeys hiN hd hku hfk hO hdist
+    (hall (u, ds[k]) ((Map.in_list_iff_find?_some hwf).mpr hfk))
 
 open KernelProofs.IndexBuild in
 /-- The index `build_index` returns on a `KEntities` that holds the transitively closed entities
@@ -2272,21 +2280,25 @@ theorem check_request_iff_validate (st rq li wk : alloc.vec.Vec Std.U8)
   (check_request_iff st rq li wk hplat hcs hK hO hR hc).trans (checkRequest_iff hcs hc)
 
 /-- **The entity check is exact.** `check_entities` accepts the indexed store if and only if the
-    Lean checker accepts the entities it holds (`check_entities_sound`,
-    `check_entities_complete`). -/
+    Lean checker accepts the entities it holds with the schema's actions it lacks
+    (`insertActions`; `check_entities_sound`, `check_entities_complete`), when the schema has
+    an environment. -/
 theorem check_entities_iff (hplat : System.Platform.numBits = 64) {s : Schema}
     {cs : CompiledSchema} (hcs : compileSchema s = .ok cs) {ks : schema.KSchema} (hK : KSR ks cs)
     {ix : index.SortedIndex} (hix : IxOK ix) {es : Entities} {ds : List EntityData}
     {addrs : List (Std.U32 × Std.U32)} (hS : IndexSem ix es ds addrs)
     {st : alloc.vec.Vec Std.U8} (hE : List.Forall₂ (Pack.EntAt 0 (toBytes st)) addrs ds)
     (hcan : Cedarc.Compiler.EsCanonical es) (hwf : Map.WellFormed es)
-    (hanc : ∀ u d, es.find? u = some d → d.ancestors.WellFormed) (hkeys : KeysUid ix) :
-    schema.check_entities ks st ix = Result.ok true ↔ Cedarc.Schema.checkEntities cs es = true :=
-  ⟨check_entities_sound hplat hcs hK hix hS hE hcan hwf hanc,
-    check_entities_complete hplat hcs hK hix hS hE hcan hwf hkeys⟩
+    (hanc : ∀ u d, es.find? u = some d → d.ancestors.WellFormed) (hkeys : KeysUid ix)
+    (hO : OrderR ks cs) {env : TypeEnv} (henv : env ∈ s.environments) :
+    schema.check_entities ks st ix = Result.ok true ↔
+      Cedarc.Schema.checkEntities cs (Cedarc.Schema.insertActions cs es) = true :=
+  ⟨check_entities_sound hplat hcs hK hix hS hE hcan hwf hanc henv,
+    check_entities_complete hplat hcs hK hO henv hix hS hE hcan hwf hkeys⟩
 
 /-- `check_entities` accepts the indexed store if and only if Cedar's `entitiesMatchEnvironment`
-    holds of the entities, in any environment of the schema. -/
+    holds of the entities with the schema's actions the store lacks (`insertActions`), in any
+    environment of the schema. -/
 theorem check_entities_iff_env (hplat : System.Platform.numBits = 64) {s : Schema}
     {cs : CompiledSchema} (hcs : compileSchema s = .ok cs) {ks : schema.KSchema} (hK : KSR ks cs)
     {ix : index.SortedIndex} (hix : IxOK ix) {es : Entities} {ds : List EntityData}
@@ -2294,10 +2306,11 @@ theorem check_entities_iff_env (hplat : System.Platform.numBits = 64) {s : Schem
     {st : alloc.vec.Vec Std.U8} (hE : List.Forall₂ (Pack.EntAt 0 (toBytes st)) addrs ds)
     (hcan : Cedarc.Compiler.EsCanonical es) (hwf : Map.WellFormed es)
     (hanc : ∀ u d, es.find? u = some d → d.ancestors.WellFormed) (hkeys : KeysUid ix)
-    {env : TypeEnv} (henv : env ∈ s.environments) :
+    (hO : OrderR ks cs) {env : TypeEnv} (henv : env ∈ s.environments) :
     schema.check_entities ks st ix = Result.ok true ↔
-      entitiesMatchEnvironment env es = .ok () :=
-  (check_entities_iff hplat hcs hK hix hS hE hcan hwf hanc hkeys).trans
-    (checkEntities_iff hcs henv (entities_canonical hcan hwf))
+      entitiesMatchEnvironment env (Cedarc.Schema.insertActions cs es) = .ok () :=
+  (check_entities_iff hplat hcs hK hix hS hE hcan hwf hanc hkeys hO henv).trans
+    (checkEntities_iff hcs henv (entities_canonical (insertActions_esCanonical cs hcan)
+      (insertActions_wf cs hwf)))
 
 end KernelProofs.SchemaComplete

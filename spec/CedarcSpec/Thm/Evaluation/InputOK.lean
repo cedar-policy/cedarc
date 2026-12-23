@@ -181,19 +181,36 @@ private theorem entity_inputOK {es : Entities} {env : TypeEnv} {uid : EntityUID}
   · rw [ha, ht]
     simp only [Map.empty, Map.toList, List.not_mem_nil, false_implies, implies_true, and_self]
 
+/-- The values of the entities of a well-typed, canonical store satisfy `InputOK`. -/
+theorem entities_inputOK {req : Request} {es : Entities} {env : TypeEnv}
+    (henv : InstanceOfWellFormedEnvironment req es env) (hin : InputsCanonical req es) :
+    ∀ ud ∈ es.toList,
+      (∀ kv ∈ ud.2.attrs.toList, InputOK kv.2) ∧ (∀ kv ∈ ud.2.tags.toList, InputOK kv.2) := by
+  intro ⟨uid, d⟩ hud
+  exact entity_inputOK henv.2.2 hin.2.1 ((Map.in_list_iff_find?_some hin.2.2).mp hud)
+
+/-- A well-typed, canonical request and store, with a packed store that holds the
+    entities, give related environments. -/
+theorem envRel_of_corr {c : Compiled} {req : Request} {es : Entities} {store : Store}
+    {env : TypeEnv} (henv : InstanceOfWellFormedEnvironment req es env)
+    (hin : InputsCanonical req es) (hsc : StoreCorr store es) :
+    EnvRel (Env.of c req es) (envP c req store) :=
+  ⟨rfl, hsc, inputOK_of_instance henv.2.1.2.2.2 hin.1, entities_inputOK henv hin⟩
+
+/-- The packed store `Store.ofEntities` builds from a well-typed, canonical store holds it. -/
+theorem storeCorr_of_instance {req : Request} {es : Entities} {store : Store} {env : TypeEnv}
+    (henv : InstanceOfWellFormedEnvironment req es env) (hin : InputsCanonical req es)
+    (hs : Store.ofEntities es = some store) : StoreCorr store es :=
+  ofEntities_storeCorr
+    (fun ud hud => ⟨fun kv hkv => ((entities_inputOK henv hin ud hud).1 kv hkv).1,
+      fun kv hkv => ((entities_inputOK henv hin ud hud).2 kv hkv).1⟩) hs
+
 /-- A well-typed, canonical request and store, with the packed store built by
     `Store.ofEntities`, give related environments. -/
 theorem envRel_of_instance {c : Compiled} {req : Request} {es : Entities} {store : Store}
     {env : TypeEnv} (henv : InstanceOfWellFormedEnvironment req es env)
     (hin : InputsCanonical req es) (hs : Store.ofEntities es = some store) :
-    EnvRel (Env.of c req es) (envP c req store) := by
-  have hents : ∀ ud ∈ es.toList,
-      (∀ kv ∈ ud.2.attrs.toList, InputOK kv.2) ∧ (∀ kv ∈ ud.2.tags.toList, InputOK kv.2) := by
-    intro ⟨uid, d⟩ hud
-    exact entity_inputOK henv.2.2 hin.2.1 ((Map.in_list_iff_find?_some hin.2.2).mp hud)
-  refine ⟨rfl, ?_, inputOK_of_instance henv.2.1.2.2.2 hin.1, hents⟩
-  exact ofEntities_storeCorr
-    (fun ud hud => ⟨fun kv hkv => ((hents ud hud).1 kv hkv).1,
-      fun kv hkv => ((hents ud hud).2 kv hkv).1⟩) hs
+    EnvRel (Env.of c req es) (envP c req store) :=
+  envRel_of_corr henv hin (storeCorr_of_instance henv hin hs)
 
 end Cedarc.Proof

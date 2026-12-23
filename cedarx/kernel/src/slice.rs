@@ -1487,6 +1487,7 @@ fn elided_ok(op: &Op, pc: usize, reach: &Vec<bool>, newpc: &Vec<u32>, m: usize) 
                 #[trigger] compact_ok(old(ops)@, heights@, reach@, kept@, newpc@, rank@, o@, h@, k)
         },
 ))]
+#[cfg_attr(verus_keep_ghost, verifier::spinoff_prover)]
 fn emit(
     ops: &mut Vec<Op>,
     heights: &Vec<u32>,
@@ -1759,6 +1760,7 @@ fn check_pin(rq0: &Vec<u8>, pin: &Pin, fx: &SliceFix) -> Result<(), SliceError> 
             s.keep[j] < effects.len() && s.effects[j] == effects[s.keep[j] as int],
         r matches Ok(s) ==> forall|i: int, j: int| 0 <= i < j < s.keep.len() ==> s.keep[i] < s.keep[j],
 ))]
+#[cfg_attr(verus_keep_ghost, verifier::spinoff_prover)]
 pub fn slice_program(
     p: Program,
     effects: &Vec<u8>,
@@ -1876,7 +1878,7 @@ pub open spec fn hier_var_ok(ix: &SortedIndex, rq0: Seq<u8>, pinned: Seq<u32>, r
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     ensures r ==> hier_var_ok(ix, rq0@, pinned@, rq@, a),
 ))]
-fn hier_var_matches(
+pub(crate) fn hier_var_matches(
     ix: &SortedIndex,
     rq0: &Vec<u8>,
     pinned: &Vec<u32>,

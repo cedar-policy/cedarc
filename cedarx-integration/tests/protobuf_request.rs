@@ -27,7 +27,7 @@ use cedar_policy::proto::traits::Protobuf;
 use cedar_policy::{Context, EntityUid, PolicySet as CedarPolicySet, Request, Schema};
 use cedarx::{
     AuthzError, CompiledSchema, Entity, MultiPolicySet, MultiSession, PolicySet, Response, Session,
-    Store, UncheckedSession, Value, cedar, kind,
+    Store, UncheckedSession, UncheckedStore, Value, cedar, kind,
 };
 use serde_json::json;
 
@@ -102,6 +102,8 @@ struct Env {
     full: PolicySet<kind::FullProgram>,
     dec: PolicySet<kind::DecisionProgram>,
     store: Store,
+    /// The entities of `store` with the schema's action, for the unchecked runs.
+    ustore: UncheckedStore,
 }
 
 fn env() -> Env {
@@ -120,23 +122,28 @@ fn env() -> Env {
         &compile_bytes::<kind::DecisionProgram>(&schema, &ps).unwrap(),
     )
     .unwrap();
-    let store = Store::new(
-        &cs,
-        [
-            Entity::new(cedarx::EntityUid::parse_type("User", "u1")).attr("level", Value::Long(1)),
-            Entity::new(cedarx::EntityUid::parse_type("User", "é")).attr("level", Value::Long(2)),
-            Entity::new(cedarx::EntityUid::parse_type("Doc", "d1")).attr(
-                "owner",
-                Value::EntityUid(cedarx::EntityUid::parse_type("User", "u1")),
-            ),
-            Entity::new(cedarx::EntityUid::parse_type("Doc", "d2")).attr(
-                "owner",
-                Value::EntityUid(cedarx::EntityUid::parse_type("User", "é")),
-            ),
-        ],
-    )
-    .unwrap();
-    Env { full, dec, store }
+    let ents = vec![
+        Entity::new(cedarx::EntityUid::parse_type("User", "u1")).attr("level", Value::Long(1)),
+        Entity::new(cedarx::EntityUid::parse_type("User", "é")).attr("level", Value::Long(2)),
+        Entity::new(cedarx::EntityUid::parse_type("Doc", "d1")).attr(
+            "owner",
+            Value::EntityUid(cedarx::EntityUid::parse_type("User", "u1")),
+        ),
+        Entity::new(cedarx::EntityUid::parse_type("Doc", "d2")).attr(
+            "owner",
+            Value::EntityUid(cedarx::EntityUid::parse_type("User", "é")),
+        ),
+    ];
+    let store = Store::new(&cs, ents.clone()).unwrap();
+    let mut all = ents;
+    all.push(Entity::new(cedarx::EntityUid::parse_type("Action", "read")));
+    let ustore = UncheckedStore::new(all).unwrap();
+    Env {
+        full,
+        dec,
+        store,
+        ustore,
+    }
 }
 
 #[test]
@@ -175,7 +182,7 @@ fn protobuf_requests_in_multi_and_unchecked_sessions() {
     let e = env();
     let multi = MultiPolicySet::new(&[&e.full]).unwrap();
     let mut m = MultiSession::new(&multi, &e.store);
-    let mut u = UncheckedSession::new(e.full.inner(), e.store.store());
+    let mut u = UncheckedSession::new(e.full.inner(), &e.ustore);
     for req in requests() {
         let bytes = req.encode().unwrap();
         let q = cedar::request(&req).unwrap();

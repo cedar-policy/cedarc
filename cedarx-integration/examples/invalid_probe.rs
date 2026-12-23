@@ -367,13 +367,11 @@ fn main() {
         )
         .unwrap();
         let es: Vec<cedarx::Entity> = ents.iter().map(|e| cedar::entity(e).unwrap()).collect();
-        // As `PolicySet::check_store`: add the missing actions, then check.
+        // The request check, then the store check of the `Store` loaders.
         let verdict = match compiled_schema
             .check_request(&cedar::request(&req).unwrap())
-            .and_then(|()| {
-                let store = cedarx::UncheckedStore::new(es).map_err(cedarx::SchemaError::Pack)?;
-                compiled_schema.check_store(&compiled_schema.add_actions(store)?)
-            }) {
+            .and_then(|()| cedarx::Store::new(&compiled_schema, es).map(|_| ()))
+        {
             Ok(()) => "accepts".to_string(),
             Err(e) => short(&e.to_string()),
         };

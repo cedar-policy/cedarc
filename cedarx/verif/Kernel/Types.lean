@@ -21,6 +21,201 @@ set_option maxRecDepth 2048
 
 namespace cedarx_kernel
 
+/-- [cedarx_kernel::schema::Span]
+    Source: 'kernel/src/schema.rs', lines 103:0-106:1
+    Visibility: public -/
+structure schema.Span where
+  o : Std.Usize
+  n : Std.Usize
+
+/-- [cedarx_kernel::schema::SAction]
+    Source: 'kernel/src/schema.rs', lines 168:0-178:1
+    Visibility: public -/
+structure schema.SAction where
+  key : schema.Span
+  ancestors : alloc.vec.Vec schema.Span
+  principals : alloc.vec.Vec Std.U32
+  resources : alloc.vec.Vec Std.U32
+  context : Std.U32
+
+/-- [cedarx_kernel::schema::SEids]
+    Source: 'kernel/src/schema.rs', lines 111:0-119:1
+    Visibility: public -/
+@[discriminant isize]
+inductive schema.SEids where
+| Any : schema.SEids
+| OneOf : alloc.vec.Vec schema.Span → schema.SEids
+| Unsorted : alloc.vec.Vec schema.Span → schema.SEids
+
+/-- [cedarx_kernel::schema::SEntry]
+    Source: 'kernel/src/schema.rs', lines 154:0-163:1
+    Visibility: public -/
+structure schema.SEntry where
+  tyk : schema.Span
+  eids : schema.SEids
+  attrs : Std.U32
+  ancestors : alloc.vec.Vec Std.U32
+  tags : Option Std.U32
+
+/-- [cedarx_kernel::schema::SField]
+    Source: 'kernel/src/schema.rs', lines 124:0-129:1
+    Visibility: public -/
+structure schema.SField where
+  key : schema.Span
+  req : Bool
+  node : Std.U32
+
+/-- [cedarx_kernel::schema::SNode]
+    Source: 'kernel/src/schema.rs', lines 134:0-149:1
+    Visibility: public -/
+@[discriminant isize]
+inductive schema.SNode where
+| BoolAny : schema.SNode
+| BoolTrue : schema.SNode
+| BoolFalse : schema.SNode
+| Long : schema.SNode
+| Str : schema.SNode
+| Entity : schema.Span → schema.SEids → schema.SNode
+| Set : Std.U32 → schema.SNode
+| Record : alloc.vec.Vec schema.SField → schema.SNode
+| Decimal : schema.SNode
+| Datetime : schema.SNode
+| Duration : schema.SNode
+| Ip : schema.SNode
+
+/-- [cedarx_kernel::schema::KSchema]
+    Source: 'kernel/src/schema.rs', lines 183:0-194:1
+    Visibility: public -/
+structure schema.KSchema where
+  bytes : alloc.vec.Vec Std.U8
+  nodes : alloc.vec.Vec schema.SNode
+  ets : alloc.vec.Vec schema.SEntry
+  acts : alloc.vec.Vec schema.SAction
+  order : alloc.vec.Vec Std.U32
+
+/-- [cedarx_kernel::actions::WithActions]
+    Source: 'kernel/src/actions.rs', lines 49:0-54:1
+    Visibility: public -/
+structure actions.WithActions (E : Type _) where
+  inner : E
+  ks : schema.KSchema
+  nbase : Std.U32
+  empty : Std.U32
+
+/-- Trait declaration: [cedarx_kernel::exec::Entities]
+    Source: 'kernel/src/exec.rs', lines 48:0-66:1
+    Visibility: public -/
+structure exec.Entities (Self : Type _) where
+  entity : Self → Std.U32 → alloc.vec.Vec Std.U8 → Std.Usize →
+    Std.Usize → Result (Option Std.U32)
+  attrs : Self → Std.U32 → Result Std.U32
+  tags : Self → Std.U32 → Result Std.U32
+  is_ancestor : Self → Std.U32 → alloc.vec.Vec Std.U8 → Std.Usize →
+    Std.Usize → Result Bool
+  large : Self → Result Bool
+
+/-- [cedarx_kernel::slice::Pin]
+    Source: 'kernel/src/slice.rs', lines 87:0-92:1
+    Visibility: public -/
+structure slice.Pin where
+  hier : Bool
+  principal : alloc.vec.Vec Std.U32
+  action : alloc.vec.Vec Std.U32
+  resource : alloc.vec.Vec Std.U32
+
+/-- [cedarx_kernel::slice::SliceFix]
+    Source: 'kernel/src/slice.rs', lines 74:0-78:1
+    Visibility: public -/
+structure slice.SliceFix where
+  principal : Bool
+  action : Bool
+  resource : Bool
+
+/-- [cedarx_kernel::index::SortedIndex]
+    Source: 'kernel/src/index.rs', lines 48:0-65:1
+    Visibility: public -/
+structure index.SortedIndex where
+  keys : alloc.vec.Vec Std.U8
+  starts : alloc.vec.Vec Std.U32
+  fps : alloc.vec.Vec Std.U64
+  has_data : alloc.vec.Vec Bool
+  attrs : alloc.vec.Vec Std.U32
+  tags : alloc.vec.Vec Std.U32
+  anc_start : alloc.vec.Vec Std.U32
+  ancs : alloc.vec.Vec Std.U32
+
+/-- [cedarx_kernel::exec::Vars]
+    Source: 'kernel/src/exec.rs', lines 71:0-76:1
+    Visibility: public -/
+structure exec.Vars where
+  principal : Std.U32
+  action : Std.U32
+  resource : Std.U32
+  context : Std.U32
+
+/-- [cedarx_kernel::pack::PackError]
+    Source: 'kernel/src/pack.rs', lines 71:0-78:1
+    Visibility: public -/
+@[discriminant isize]
+inductive pack.PackError where
+| TooLarge : pack.PackError
+| TooDeep : pack.PackError
+| Unsorted : pack.PackError
+
+/-- [cedarx_kernel::build_index::IndexError]
+    Source: 'kernel/src/build_index.rs', lines 48:0-60:1
+    Visibility: public -/
+@[discriminant isize]
+inductive build_index.IndexError where
+| DuplicateEntity : Std.U32 → build_index.IndexError
+| TooLarge : build_index.IndexError
+| ShortKey : build_index.IndexError
+| Invalid : build_index.IndexError
+
+/-- [cedarx_kernel::actions::AddError]
+    Source: 'kernel/src/actions.rs', lines 237:0-242:1
+    Visibility: public -/
+@[discriminant isize]
+inductive actions.AddError where
+| Pack : pack.PackError → actions.AddError
+| Index : build_index.IndexError → actions.AddError
+
+/-- [cedarx_kernel::pack::PValue]
+    Source: 'kernel/src/pack.rs', lines 55:0-66:1
+    Visibility: public -/
+@[discriminant isize]
+inductive pack.PValue where
+| Bool : Bool → pack.PValue
+| Long : Std.I64 → pack.PValue
+| Decimal : Std.I64 → pack.PValue
+| Datetime : Std.I64 → pack.PValue
+| Duration : Std.I64 → pack.PValue
+| Str : alloc.vec.Vec Std.U8 → pack.PValue
+| Uid : alloc.vec.Vec Std.U8 → alloc.vec.Vec Std.U8 → pack.PValue
+| Ip : Bool → Std.U8 → Std.U64 → Std.U64 → pack.PValue
+| Set : alloc.vec.Vec pack.PValue → pack.PValue
+| Record :
+  alloc.vec.Vec ((alloc.vec.Vec Std.U8) × pack.PValue) →
+  pack.PValue
+
+/-- [cedarx_kernel::build_index::Keys]
+    Source: 'kernel/src/build_index.rs', lines 72:0-76:1
+    Visibility: public -/
+structure build_index.Keys where
+  buf : alloc.vec.Vec Std.U8
+  off : alloc.vec.Vec Std.U32
+  fp : alloc.vec.Vec Std.U64
+
+/-- [cedarx_kernel::build_index::KEntities]
+    Source: 'kernel/src/build_index.rs', lines 505:0-511:1
+    Visibility: public -/
+structure build_index.KEntities where
+  buf : alloc.vec.Vec Std.U8
+  off : alloc.vec.Vec Std.U32
+  pst : alloc.vec.Vec Std.U32
+  attrs : alloc.vec.Vec Std.U32
+  tags : alloc.vec.Vec Std.U32
+
 /-- [cedarx_kernel::prog::VerifyError]
     Source: 'kernel/src/prog.rs', lines 499:0-523:1
     Visibility: public -/
@@ -290,18 +485,6 @@ structure links.KLinkIndex where
   rb : alloc.vec.Vec (alloc.vec.Vec Std.Usize)
   rest : alloc.vec.Vec Std.Usize
 
-/-- Trait declaration: [cedarx_kernel::exec::Entities]
-    Source: 'kernel/src/exec.rs', lines 48:0-66:1
-    Visibility: public -/
-structure exec.Entities (Self : Type _) where
-  entity : Self → Std.U32 → alloc.vec.Vec Std.U8 → Std.Usize →
-    Std.Usize → Result (Option Std.U32)
-  attrs : Self → Std.U32 → Result Std.U32
-  tags : Self → Std.U32 → Result Std.U32
-  is_ancestor : Self → Std.U32 → alloc.vec.Vec Std.U8 → Std.Usize →
-    Std.Usize → Result Bool
-  large : Self → Result Bool
-
 /-- [cedarx_kernel::exec::Resolved]
     Source: 'kernel/src/exec.rs', lines 2104:0-2110:1
     Visibility: public -/
@@ -349,15 +532,6 @@ structure ext.Wild where
   st : Std.Usize
   res : Std.U8
 
-/-- [cedarx_kernel::exec::Vars]
-    Source: 'kernel/src/exec.rs', lines 71:0-76:1
-    Visibility: public -/
-structure exec.Vars where
-  principal : Std.U32
-  action : Std.U32
-  resource : Std.U32
-  context : Std.U32
-
 /-- [cedarx_kernel::exec::Stop]
     Source: 'kernel/src/exec.rs', lines 118:0-121:1
     Visibility: public -/
@@ -392,47 +566,6 @@ structure authz.Parts (Self : Type _) where
   part : Self → Std.Usize → Result (Option (prog.Program × links.KLinks ×
     links.KLinkIndex × (alloc.vec.Vec Std.U8)))
 
-/-- [cedarx_kernel::build_index::IndexError]
-    Source: 'kernel/src/build_index.rs', lines 48:0-60:1
-    Visibility: public -/
-@[discriminant isize]
-inductive build_index.IndexError where
-| DuplicateEntity : Std.U32 → build_index.IndexError
-| TooLarge : build_index.IndexError
-| ShortKey : build_index.IndexError
-| Invalid : build_index.IndexError
-
-/-- [cedarx_kernel::build_index::Keys]
-    Source: 'kernel/src/build_index.rs', lines 72:0-76:1
-    Visibility: public -/
-structure build_index.Keys where
-  buf : alloc.vec.Vec Std.U8
-  off : alloc.vec.Vec Std.U32
-  fp : alloc.vec.Vec Std.U64
-
-/-- [cedarx_kernel::build_index::KEntities]
-    Source: 'kernel/src/build_index.rs', lines 505:0-511:1
-    Visibility: public -/
-structure build_index.KEntities where
-  buf : alloc.vec.Vec Std.U8
-  off : alloc.vec.Vec Std.U32
-  pst : alloc.vec.Vec Std.U32
-  attrs : alloc.vec.Vec Std.U32
-  tags : alloc.vec.Vec Std.U32
-
-/-- [cedarx_kernel::index::SortedIndex]
-    Source: 'kernel/src/index.rs', lines 48:0-65:1
-    Visibility: public -/
-structure index.SortedIndex where
-  keys : alloc.vec.Vec Std.U8
-  starts : alloc.vec.Vec Std.U32
-  fps : alloc.vec.Vec Std.U64
-  has_data : alloc.vec.Vec Bool
-  attrs : alloc.vec.Vec Std.U32
-  tags : alloc.vec.Vec Std.U32
-  anc_start : alloc.vec.Vec Std.U32
-  ancs : alloc.vec.Vec Std.U32
-
 /-- [cedarx_kernel::overlay::Overlay]
     Source: 'kernel/src/overlay.rs', lines 64:0-71:1
     Visibility: public -/
@@ -463,104 +596,6 @@ inductive overlay.OverlayError where
 structure overlay.Overlaid (E : Type _) where
   inner : E
   ov : overlay.Overlay
-
-/-- [cedarx_kernel::schema::Span]
-    Source: 'kernel/src/schema.rs', lines 88:0-91:1
-    Visibility: public -/
-structure schema.Span where
-  o : Std.Usize
-  n : Std.Usize
-
-/-- [cedarx_kernel::schema::SField]
-    Source: 'kernel/src/schema.rs', lines 106:0-111:1
-    Visibility: public -/
-structure schema.SField where
-  key : schema.Span
-  req : Bool
-  node : Std.U32
-
-/-- [cedarx_kernel::schema::SEids]
-    Source: 'kernel/src/schema.rs', lines 96:0-101:1
-    Visibility: public -/
-@[discriminant isize]
-inductive schema.SEids where
-| Any : schema.SEids
-| OneOf : alloc.vec.Vec schema.Span → schema.SEids
-
-/-- [cedarx_kernel::schema::SNode]
-    Source: 'kernel/src/schema.rs', lines 116:0-131:1
-    Visibility: public -/
-@[discriminant isize]
-inductive schema.SNode where
-| BoolAny : schema.SNode
-| BoolTrue : schema.SNode
-| BoolFalse : schema.SNode
-| Long : schema.SNode
-| Str : schema.SNode
-| Entity : schema.Span → schema.SEids → schema.SNode
-| Set : Std.U32 → schema.SNode
-| Record : alloc.vec.Vec schema.SField → schema.SNode
-| Decimal : schema.SNode
-| Datetime : schema.SNode
-| Duration : schema.SNode
-| Ip : schema.SNode
-
-/-- [cedarx_kernel::schema::SAction]
-    Source: 'kernel/src/schema.rs', lines 150:0-160:1
-    Visibility: public -/
-structure schema.SAction where
-  key : schema.Span
-  ancestors : alloc.vec.Vec schema.Span
-  principals : alloc.vec.Vec Std.U32
-  resources : alloc.vec.Vec Std.U32
-  context : Std.U32
-
-/-- [cedarx_kernel::schema::SEntry]
-    Source: 'kernel/src/schema.rs', lines 136:0-145:1
-    Visibility: public -/
-structure schema.SEntry where
-  tyk : schema.Span
-  eids : schema.SEids
-  attrs : Std.U32
-  ancestors : alloc.vec.Vec Std.U32
-  tags : Option Std.U32
-
-/-- [cedarx_kernel::schema::KSchema]
-    Source: 'kernel/src/schema.rs', lines 165:0-176:1
-    Visibility: public -/
-structure schema.KSchema where
-  bytes : alloc.vec.Vec Std.U8
-  nodes : alloc.vec.Vec schema.SNode
-  ets : alloc.vec.Vec schema.SEntry
-  acts : alloc.vec.Vec schema.SAction
-  order : alloc.vec.Vec Std.U32
-
-/-- [cedarx_kernel::pack::PValue]
-    Source: 'kernel/src/pack.rs', lines 55:0-66:1
-    Visibility: public -/
-@[discriminant isize]
-inductive pack.PValue where
-| Bool : Bool → pack.PValue
-| Long : Std.I64 → pack.PValue
-| Decimal : Std.I64 → pack.PValue
-| Datetime : Std.I64 → pack.PValue
-| Duration : Std.I64 → pack.PValue
-| Str : alloc.vec.Vec Std.U8 → pack.PValue
-| Uid : alloc.vec.Vec Std.U8 → alloc.vec.Vec Std.U8 → pack.PValue
-| Ip : Bool → Std.U8 → Std.U64 → Std.U64 → pack.PValue
-| Set : alloc.vec.Vec pack.PValue → pack.PValue
-| Record :
-  alloc.vec.Vec ((alloc.vec.Vec Std.U8) × pack.PValue) →
-  pack.PValue
-
-/-- [cedarx_kernel::pack::PackError]
-    Source: 'kernel/src/pack.rs', lines 71:0-78:1
-    Visibility: public -/
-@[discriminant isize]
-inductive pack.PackError where
-| TooLarge : pack.PackError
-| TooDeep : pack.PackError
-| Unsorted : pack.PackError
 
 /-- [cedarx_kernel::proto::ProtoError]
     Source: 'kernel/src/proto.rs', lines 62:0-96:1
@@ -614,7 +649,7 @@ structure proto.Builder where
   tmp : alloc.vec.Vec Std.U8
 
 /-- [cedarx_kernel::schema::SchemaError]
-    Source: 'kernel/src/schema.rs', lines 182:0-195:1
+    Source: 'kernel/src/schema.rs', lines 200:0-213:1
     Visibility: public -/
 @[discriminant isize]
 inductive schema.SchemaError where
@@ -624,23 +659,6 @@ inductive schema.SchemaError where
 | Node : Std.Usize → Std.U8 → schema.SchemaError
 | Flag : Std.Usize → Std.U8 → schema.SchemaError
 | Trailing : Std.Usize → schema.SchemaError
-
-/-- [cedarx_kernel::slice::SliceFix]
-    Source: 'kernel/src/slice.rs', lines 74:0-78:1
-    Visibility: public -/
-structure slice.SliceFix where
-  principal : Bool
-  action : Bool
-  resource : Bool
-
-/-- [cedarx_kernel::slice::Pin]
-    Source: 'kernel/src/slice.rs', lines 87:0-92:1
-    Visibility: public -/
-structure slice.Pin where
-  hier : Bool
-  principal : alloc.vec.Vec Std.U32
-  action : alloc.vec.Vec Std.U32
-  resource : alloc.vec.Vec Std.U32
 
 /-- [cedarx_kernel::slice::SliceError]
     Source: 'kernel/src/slice.rs', lines 97:0-114:1

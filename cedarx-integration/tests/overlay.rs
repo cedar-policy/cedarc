@@ -533,6 +533,8 @@ fn expected_error(b: &Base, checked: bool, added: &[Entity]) -> Option<EntitiesE
     if added.len() > 16 {
         return Some(EntitiesError::TooMany);
     }
+    // The checked path answers as the store with every schema action, whether or not the store
+    // holds them.
     let mut ents: HashSet<EntityUid> = b.ents.iter().map(|e| e.uid.clone()).collect();
     if checked {
         ents.insert(uid("Action", "read"));
@@ -1008,8 +1010,9 @@ fn schema_check_agrees_with_check_store() {
     );
 }
 
-/// An added schema action is `InStore` on the checked path, where the store has every action.
-/// Without the actions in the store (unchecked), it is an entity like another.
+/// An added schema action is `InStore` on the checked path, as on the store with every action,
+/// whether or not the checked store holds the action entity. Without the schema (unchecked), it
+/// is an entity like another.
 #[test]
 fn added_action() {
     let e = env(false);
@@ -1023,14 +1026,24 @@ fn added_action() {
     let added = [Entity::new(uid("Action", "read"))];
     let mut vm = Vm::new();
     let mut p = PackedRequest::new(&q).unwrap();
+    let in_store = AuthzError::Entities(EntitiesError::InStore(r#"Action::"read""#.into()));
     assert_eq!(
         with_entities(&e, true, true, &b, &mut vm, &mut p, &added),
-        Err(AuthzError::Entities(EntitiesError::InStore(
-            r#"Action::"read""#.into()
-        )))
+        Err(in_store.clone())
     );
     let got = with_entities(&e, false, true, &b, &mut vm, &mut p, &added);
     assert_eq!(got, rebuilt(&e, false, true, &b, &mut vm, &p, &added));
+    // The same on a checked store that holds `Action::"read"`.
+    let mut ents = b.ents.clone();
+    ents.push(Entity::new(uid("Action", "read")));
+    let with_read = Store::new(&e.cs, ents).unwrap();
+    let mut p = PackedRequest::new(&q).unwrap();
+    assert_eq!(
+        e.full
+            .is_authorized_with_entities(&mut vm, &with_read, &mut p, &added)
+            .map(|_| ()),
+        Err(in_store)
+    );
 }
 
 /// A set with templates refuses added entities, and still answers without them.
@@ -1200,5 +1213,167 @@ fn memoized_set() {
         let got = set.is_authorized_with_entities(&mut vm, &b.ustore, &mut p, &added);
         let want = set.is_authorized(&mut vm, &whole, &p);
         assert_eq!(got, want, "{added:?}");
+    }
+}
+
+/// On the checked path the overlay answers the same whether or not the store holds the schema's
+/// action entities, in the hierarchy `edit` in `view` in `read`, and as cedar-policy on the
+/// entities read with the schema (which adds every action) when no entity is added:
+///
+/// - an added schema action is `InStore`, after an error of an earlier position;
+/// - an added `User` with a schema action as a parent is refused by the schema check, also when
+///   the action has 64 ancestors, where the closure over the store with every action would exceed
+///   the limit of rule 7 (`TooManyAncestors`) and the closure over a store without them does not.
+#[test]
+fn added_actions_do_not_depend_on_the_store() {
+    let mut src = String::from(
+        "entity User; entity Doc;
+         action read appliesTo { principal: User, resource: Doc };
+         action view in [read] appliesTo { principal: User, resource: Doc };
+         action edit in [view] appliesTo { principal: User, resource: Doc };
+         action c0 appliesTo { principal: User, resource: Doc };\n",
+    );
+    for i in 1..=64 {
+        src.push_str(&format!(
+            "action c{i} in [c{}] appliesTo {{ principal: User, resource: Doc }};\n",
+            i - 1
+        ));
+    }
+    let (schema, _) = Schema::from_cedarschema_str(&src).unwrap();
+    let cp = cedar_policy::PolicySet::from_str(
+        r#"@id("p0") permit(principal, action in Action::"view", resource);
+           @id("p1") permit(principal, action, resource) when { Action::"edit" in Action::"read" };
+           @id("p2") forbid(principal, action == Action::"edit", resource) unless { principal == User::"alice" };"#,
+    )
+    .unwrap();
+    let art = compile_bytes::<kind::FullProgram>(&schema, &cp).unwrap();
+    let dart = compile_bytes::<kind::DecisionProgram>(&schema, &cp).unwrap();
+    let cs = CompiledSchema::from_bytes(&compile_schema_bytes(&schema).unwrap())
+        .unwrap()
+        .into_shared();
+    let full = PolicySet::from_bytes(&cs, &art).unwrap();
+    let dec = PolicySet::<kind::DecisionProgram>::from_bytes(&cs, &dart).unwrap();
+    let users = vec![
+        Entity::new(uid("User", "alice")),
+        Entity::new(uid("User", "bob")),
+        Entity::new(uid("Doc", "d")),
+    ];
+    let bare = Store::new(&cs, users.clone()).unwrap();
+    assert_eq!(bare.len(), 3 + 3 + 65);
+    // The same entities with every schema action, as cedar-policy's `Entities` holds them.
+    let es = cedar_policy::Entities::from_json_str(
+        r#"[{"uid":{"type":"User","id":"alice"},"attrs":{},"parents":[]},
+            {"uid":{"type":"User","id":"bob"},"attrs":{},"parents":[]},
+            {"uid":{"type":"Doc","id":"d"},"attrs":{},"parents":[]}]"#,
+        Some(&schema),
+    )
+    .unwrap();
+    let all = Store::from_cedar(&cs, &es).unwrap();
+    assert_eq!(all.len(), 3 + 3 + 65);
+    let authorizer = cedar_policy::Authorizer::new();
+    let mut vm = Vm::new();
+    let req = |p: &str, a: &str| Request {
+        principal: uid("User", p),
+        action: uid("Action", a),
+        resource: uid("Doc", "d"),
+        context: BTreeMap::new(),
+    };
+    for p in ["alice", "bob"] {
+        for a in ["read", "view", "edit"] {
+            let mut pr = PackedRequest::new(&req(p, a)).unwrap();
+            let creq = cedar_policy::Request::new(
+                cedar_policy::EntityUid::from_str(&format!(r#"User::"{p}""#)).unwrap(),
+                cedar_policy::EntityUid::from_str(&format!(r#"Action::"{a}""#)).unwrap(),
+                cedar_policy::EntityUid::from_str(r#"Doc::"d""#).unwrap(),
+                cedar_policy::Context::empty(),
+                Some(&schema),
+            )
+            .unwrap();
+            let want = authorizer.is_authorized(&creq, &cp, &es);
+            let want_dec = match want.decision() {
+                cedar_policy::Decision::Allow => Decision::Allow,
+                cedar_policy::Decision::Deny => Decision::Deny,
+            };
+            let mut wdet: Vec<String> =
+                want.diagnostics().reason().map(|x| x.to_string()).collect();
+            wdet.sort();
+            for store in [&bare, &all] {
+                let got = full
+                    .is_authorized_with_entities(&mut vm, store, &mut pr, &[])
+                    .unwrap();
+                assert_eq!(got.decision, want_dec, "{p} {a}");
+                let mut det: Vec<String> = got
+                    .determining
+                    .iter()
+                    .map(|&i| full.get(i).unwrap().id.clone())
+                    .collect();
+                det.sort();
+                assert_eq!(det, wdet, "{p} {a}");
+                assert_eq!(
+                    dec.decide_with_entities(&mut vm, store, &mut pr, &[]),
+                    Ok(want_dec),
+                    "{p} {a}"
+                );
+            }
+        }
+    }
+    let shown = |a: &str| format!(r#"Action::"{a}""#);
+    let cases: Vec<(Vec<Entity>, AuthzError)> = vec![
+        (
+            vec![Entity::new(uid("Action", "edit")).parent(uid("Action", "view"))],
+            AuthzError::Entities(EntitiesError::InStore(shown("edit"))),
+        ),
+        (
+            vec![Entity::new(uid("Action", "view"))],
+            AuthzError::Entities(EntitiesError::InStore(shown("view"))),
+        ),
+        (
+            vec![
+                Entity::new(uid("User", "carol")),
+                Entity::new(uid("Action", "read")),
+                Entity::new(uid("Action", "edit")),
+            ],
+            AuthzError::Entities(EntitiesError::InStore(shown("read"))),
+        ),
+        // an error of an earlier position comes first
+        (
+            vec![
+                Entity::new(uid("User", "alice")),
+                Entity::new(uid("Action", "read")),
+            ],
+            AuthzError::Entities(EntitiesError::InStore(r#"User::"alice""#.into())),
+        ),
+        // rule 4 for the same position comes before rule 5
+        (
+            vec![Entity {
+                parents: vec![uid("Action", "view"); 17],
+                ..Entity::new(uid("Action", "read"))
+            }],
+            AuthzError::Entities(EntitiesError::TooManyParents(shown("read"))),
+        ),
+        (
+            vec![Entity::new(uid("User", "carol")).parent(uid("Action", "view"))],
+            AuthzError::Invalid(SchemaError::Entity(uid("User", "carol"))),
+        ),
+        (
+            vec![Entity::new(uid("User", "carol")).parent(uid("Action", "c64"))],
+            AuthzError::Invalid(SchemaError::Entity(uid("User", "carol"))),
+        ),
+    ];
+    for (added, want) in &cases {
+        for store in [&bare, &all] {
+            let mut pr = PackedRequest::new(&req("alice", "read")).unwrap();
+            assert_eq!(
+                full.is_authorized_with_entities(&mut vm, store, &mut pr, added)
+                    .map(|_| ()),
+                Err(want.clone()),
+                "{added:?}"
+            );
+            assert_eq!(
+                dec.decide_with_entities(&mut vm, store, &mut pr, added),
+                Err(want.clone()),
+                "{added:?}"
+            );
+        }
     }
 }

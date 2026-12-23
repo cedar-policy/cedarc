@@ -511,11 +511,14 @@ fn checked_policy_set() {
         let mut vm = Vm::new();
         let mut session = Session::new(&set, &store);
         let mut dsession = Session::new(&dset, &store);
+        // the unchecked runs are on the store of cedar-policy's entities, read with the schema,
+        // which hold every schema action
+        let ustore = cedar::store(&f.entities).unwrap();
         let mut out = cedarx::Response::default();
         for r in &f.requests {
             let req = cedar::request(r).unwrap();
             let p = PackedRequest::new(&req).unwrap();
-            let want = set.inner().is_authorized(&mut vm, store.store(), &p);
+            let want = set.inner().is_authorized(&mut vm, &ustore, &p);
             assert_eq!(
                 set.is_authorized_packed(&mut vm, &store, &p),
                 want,
@@ -537,7 +540,7 @@ fn checked_policy_set() {
                 "is_authorized_into, {}",
                 f.name
             );
-            let want = dset.inner().decide(&mut vm, store.store(), &p);
+            let want = dset.inner().decide(&mut vm, &ustore, &p);
             assert_eq!(dset.decide_packed(&mut vm, &store, &p), want, "{}", f.name);
             assert_eq!(
                 odset.decide_packed(&mut vm, &odstore, &p),
@@ -557,7 +560,7 @@ fn checked_policy_set() {
             r.resource().unwrap(),
         );
         if let Some((req, Err(_), Err(_))) =
-            check_req(&f.schema, set.compiled_schema(), (p, a, res), ctx)
+            check_req(&f.schema, set.compiled_schema().as_ref(), (p, a, res), ctx)
         {
             let req = cedar::request(&req).unwrap();
             let pr = PackedRequest::new(&req).unwrap();
@@ -703,14 +706,13 @@ fn too_deep_value() {
     }
 }
 
-/// `cedarx::PolicySet::check_store` adds the schema's action entities that the
-/// store lacks: on a small hierarchy (`edit` in `view` in `read`), a store with
-/// none, some or all of them, or with `edit` in `view` only, checks, and gives
-/// the store of cedar-policy's `Entities` read with the schema, and its
-/// answers. The Lean `checkStore` accepts the `edit` in `view` store too
-/// (`hierTests`, `spec/Tests/SchemaCheck.lean`). An action entity of the
-/// store whose ancestors or attributes are not the schema's is rejected, as
-/// before.
+/// `cedarx::PolicySet::check_store` keeps the entities of the store and adds only the schema
+/// actions that they name as parents and lack; the checked runs answer the other actions from the
+/// compiled schema. On a small hierarchy (`edit` in `view` in `read`), a store with none, some or
+/// all of the actions, or with `edit` in `view` only, checks, and gives cedar-policy's answers
+/// on its `Entities` read with the schema. The Lean `checkStore` accepts the `edit` in `view`
+/// store too (`hierTests`, `spec/Tests/SchemaCheck.lean`). An action entity of the store whose
+/// ancestors or attributes are not the schema's is rejected, as before.
 #[test]
 fn check_store_adds_actions() {
     use cedarx::{Decision, PackedRequest, SchemaError, UncheckedStore, Vm, kind};
@@ -742,7 +744,7 @@ fn check_store_adds_actions() {
             ent(r#"Doc::"d""#, &[]),
         ]
     };
-    let want = cedar::store(
+    let full = cedar::store(
         &Entities::from_json_str(
             r#"[{"uid":{"type":"User","id":"alice"},"attrs":{},"parents":[]},
                 {"uid":{"type":"User","id":"bob"},"attrs":{},"parents":[]},
@@ -752,6 +754,7 @@ fn check_store_adds_actions() {
         .unwrap(),
     )
     .unwrap();
+    assert_eq!(full.len(), 6, "cedar-policy adds the three actions");
     let read = ent(r#"Action::"read""#, &[]);
     let view = ent(r#"Action::"view""#, &[r#"Action::"read""#]);
     let edit = ent(
@@ -777,8 +780,32 @@ fn check_store_adds_actions() {
     ] {
         let mut es = users();
         es.extend(acts.iter().cloned());
+        // the store holds the given entities, and the actions they name as parents and lack,
+        // with their schema ancestors
+        let mut want = es.clone();
+        for p in acts.iter().flat_map(|a| a.parents.iter()) {
+            if !want.iter().any(|e| &e.uid == p) {
+                want.push(all.iter().find(|a| &a.uid == p).unwrap().clone());
+            }
+        }
         let store = set.check_store(UncheckedStore::new(es).unwrap()).unwrap();
-        assert_eq!(store.store().canonical(), want.canonical(), "{acts:?}");
+        let held = UncheckedStore::new(want.clone()).unwrap();
+        for u in want.iter().map(|e| &e.uid) {
+            assert_eq!(
+                store.ancestors(u),
+                held.ancestors(u).unwrap(),
+                "{acts:?} {u:?}"
+            );
+        }
+        // `Store::len` and `Store::ancestors` count and answer the schema's actions
+        assert_eq!(store.len(), full.len(), "{acts:?}");
+        for a in &all {
+            assert_eq!(
+                store.ancestors(&a.uid),
+                full.ancestors(&a.uid).unwrap(),
+                "{acts:?} {a:?}"
+            );
+        }
         for (p, a, allow) in [
             ("alice", "read", false),
             ("alice", "view", true),
@@ -800,11 +827,11 @@ fn check_store_adds_actions() {
             assert_eq!(d == Decision::Allow, allow, "{acts:?} {p} {a}");
         }
     }
-    // with every action, the store is returned as it is
+    // with every action
     let mut es = users();
     es.extend(all.iter().cloned());
     let s = UncheckedStore::new(es).unwrap();
-    assert!(set.compiled_schema().add_actions(s.clone()).unwrap() == s);
+    assert_eq!(set.check_store(s).unwrap().len(), full.len());
     // an action entity whose ancestors or attributes are not the schema's
     for bad in [
         vec![ent(r#"Action::"view""#, &[])],
@@ -896,15 +923,15 @@ fn check_store_without_actions_agrees_with_cedar_policy() {
                 .cloned()
                 .collect();
             let store = set
-                .check_store(UncheckedStore::new(es).unwrap())
+                .check_store(UncheckedStore::new(es.clone()).unwrap())
                 .unwrap_or_else(|e| panic!("{}: {e}", f.name));
-            assert_eq!(
-                store.store().canonical(),
-                full.store().canonical(),
-                "{}",
-                f.name
-            );
-            let dstore = dset.check_store(store.clone().into_store()).unwrap();
+            // the store does not hold the actions it was not given, and counts and answers them
+            // from the schema
+            assert_eq!(store.len(), full.len(), "{}", f.name);
+            for a in &acts {
+                assert_eq!(store.ancestors(a), full.ancestors(a), "{} {a:?}", f.name);
+            }
+            let dstore = dset.check_store(UncheckedStore::new(es).unwrap()).unwrap();
             stores += 1;
             let mut vm = Vm::new();
             for r in &f.requests {
@@ -929,6 +956,201 @@ fn check_store_without_actions_agrees_with_cedar_policy() {
     }
     println!("{stores} stores without action entities, {cases} requests");
     assert!(cases > 0);
+}
+
+/// The schema of the action-typed probes: action-typed attributes, a set of actions, action
+/// tags, and an action-typed context attribute.
+const ACT_SCHEMA: &str = r#"
+entity User { a: Action, s: Set<Action> } tags Action;
+action g;
+action read in [g] appliesTo { principal: User, resource: User, context: { act: Action } };
+"#;
+
+/// Conditions on action UIDs: `in` on literals, on `action`, on the context and on attributes
+/// and tags of an action type; `contains` of an action; `has`, `hasTag`, `is`, `==`; and the
+/// same on an undeclared action, which `cedarc` rejects.
+const ACT_PROBES: &[&str] = &[
+    r#"Action::"read" in Action::"g""#,
+    r#"Action::"g" in Action::"read""#,
+    r#"Action::"read" in [Action::"g", Action::"read"]"#,
+    r#"action in Action::"g""#,
+    r#"context.act in Action::"g""#,
+    r#"context.act in [Action::"read"]"#,
+    r#"principal.a in Action::"g""#,
+    r#"principal.s.contains(Action::"read")"#,
+    r#"principal.getTag("t") in Action::"g""#,
+    r#"principal.hasTag("t") && principal.getTag("t") in Action::"g""#,
+    r#"context.act has foo"#,
+    r#"principal.a has foo"#,
+    r#"context.act.hasTag("x")"#,
+    r#"context.act is Action"#,
+    r#"context.act == Action::"read""#,
+    r#"principal.a == context.act"#,
+    r#"Action::"nope" in Action::"g""#,
+    r#"Action::"nope" in Action::"nope""#,
+    r#"Action::"nope" has foo"#,
+    r#"Action::"nope".foo == 1"#,
+    r#"Action::"nope".getTag("x") == 1"#,
+];
+
+/// The Cedar error of a cedar-policy evaluation error, by its message.
+fn cedar_error_kind(e: &cedar_policy::AuthorizationError) -> cedarx::CedarError {
+    let m = e.to_string();
+    if m.contains("does not have the attribute") {
+        cedarx::CedarError::AttrDoesNotExist
+    } else if m.contains("does not have the tag") {
+        cedarx::CedarError::TagDoesNotExist
+    } else if m.contains("does not exist") {
+        cedarx::CedarError::EntityDoesNotExist
+    } else {
+        panic!("unexpected error: {m}")
+    }
+}
+
+/// Every probe that `cedarc` accepts, each as its own policy, on stores with no action entity,
+/// with both, and with `read` alone (`g` is then added as its parent): the checked responses
+/// (decision, determining and erroring policies, error kinds) and decisions are cedar-policy's
+/// `Authorizer` on the `Entities` read with the schema. The store without action entities holds
+/// only the user, and `Store::len` and `Store::ancestors` count and answer the two actions.
+#[test]
+fn actions_from_schema_agree_with_cedar_policy() {
+    use cedarx::{Decision, Session, Store, kind};
+    use std::collections::BTreeSet;
+    let (schema, _) = Schema::from_cedarschema_str(ACT_SCHEMA).unwrap();
+    let mut policies = PolicySet::new();
+    let mut rejected = Vec::new();
+    for (i, p) in ACT_PROBES.iter().enumerate() {
+        let id = cedar_policy::PolicyId::new(format!("p{i}"));
+        let text = format!("permit(principal, action, resource) when {{ {p} }};");
+        let pol = cedar_policy::Policy::parse(Some(id), &text).unwrap();
+        let one = PolicySet::from_policies([pol.clone()]).unwrap();
+        if compile_bytes::<kind::FullProgram>(&schema, &one).is_err() {
+            rejected.push(*p);
+            continue;
+        }
+        policies.add(pol).unwrap();
+    }
+    // cedarc rejects the undeclared action (`checkNames`) and the unguarded `getTag`, as
+    // cedar-policy's strict validator does
+    println!("cedarc rejects {rejected:?}");
+    assert!(
+        rejected
+            .iter()
+            .all(|p| p.contains("nope") || *p == r#"principal.getTag("t") in Action::"g""#),
+        "{rejected:?}"
+    );
+    assert_eq!(policies.policies().count(), ACT_PROBES.len() - 6);
+    let cesc = compile_schema_bytes(&schema).unwrap();
+    let cs = fixture::shared(&cesc);
+    let art = compile_bytes::<kind::FullProgram>(&schema, &policies).unwrap();
+    let dart = compile_bytes::<kind::DecisionProgram>(&schema, &policies).unwrap();
+    let set: cedarx::PolicySet = cedarx::PolicySet::from_bytes(&cs, &art).unwrap();
+    let dset = cedarx::PolicySet::<kind::DecisionProgram>::from_bytes(&cs, &dart).unwrap();
+    let user = r#"{"uid":{"type":"User","id":"u"},
+        "attrs":{"a":{"__entity":{"type":"Action","id":"read"}},
+                 "s":[{"__entity":{"type":"Action","id":"read"}}]},
+        "parents":[],"tags":{"t":{"__entity":{"type":"Action","id":"read"}}}}"#;
+    let user2 = r#"{"uid":{"type":"User","id":"v"},
+        "attrs":{"a":{"__entity":{"type":"Action","id":"g"}},"s":[]},
+        "parents":[],"tags":{}}"#;
+    let es = Entities::from_json_str(&format!("[{user},{user2}]"), Some(&schema)).unwrap();
+    let all: Vec<cedarx::Entity> = es.iter().map(|e| cedar::entity(e).unwrap()).collect();
+    assert_eq!(all.len(), 4);
+    let is_act = |e: &cedarx::Entity| e.uid.ty.encoded() == "Action";
+    let read = cedarx::EntityUid::parse_type("Action", "read");
+    let g = cedarx::EntityUid::parse_type("Action", "g");
+    let stores = [
+        all.iter()
+            .filter(|e| !is_act(e))
+            .cloned()
+            .collect::<Vec<_>>(),
+        all.clone(),
+        all.iter()
+            .filter(|e| !is_act(e) || e.uid == read)
+            .cloned()
+            .collect(),
+    ];
+    let authorizer = cedar_policy::Authorizer::new();
+    let mut compared = 0;
+    for (k, ents) in stores.iter().enumerate() {
+        let store = Store::new(&cs, ents.clone()).unwrap();
+        assert_eq!(store.len(), 4, "store {k}");
+        assert_eq!(store.ancestors(&read), BTreeSet::from([g.clone()]));
+        assert_eq!(store.ancestors(&g), BTreeSet::new());
+        let mut s = Session::new(&set, &store);
+        let mut d = Session::new(&dset, &store);
+        for (p, act) in [("u", "read"), ("u", "g"), ("v", "read"), ("v", "g")] {
+            let pu = EntityUid::from_str(&format!(r#"User::"{p}""#)).unwrap();
+            let au = EntityUid::from_str(r#"Action::"read""#).unwrap();
+            let ctx = Context::from_json_str(
+                &format!(r#"{{"act":{{"__entity":{{"type":"Action","id":"{act}"}}}}}}"#),
+                Some((&schema, &au)),
+            )
+            .unwrap();
+            let req = Request::new(pu.clone(), au, pu, ctx, Some(&schema)).unwrap();
+            let want = authorizer.is_authorized(&req, &policies, &es);
+            let creq = cedar::request(&req).unwrap();
+            let got = s.is_authorized(&creq).unwrap();
+            let ctx = format!("store {k}, {p} {act}");
+            let want_dec = match want.decision() {
+                cedar_policy::Decision::Allow => Decision::Allow,
+                cedar_policy::Decision::Deny => Decision::Deny,
+            };
+            assert_eq!(got.decision, want_dec, "{ctx}");
+            assert_eq!(d.decide(&creq).unwrap(), want_dec, "{ctx}");
+            let want_det: BTreeSet<String> =
+                want.diagnostics().reason().map(|p| p.to_string()).collect();
+            let got_det: BTreeSet<String> = got
+                .determining
+                .iter()
+                .map(|&i| set.get(i).unwrap().id.clone())
+                .collect();
+            assert_eq!(got_det, want_det, "{ctx}");
+            let want_err: BTreeSet<(String, String)> = want
+                .diagnostics()
+                .errors()
+                .map(|e| match e {
+                    cedar_policy::AuthorizationError::PolicyEvaluationError(x) => (
+                        x.policy_id().to_string(),
+                        format!("{:?}", cedar_error_kind(e)),
+                    ),
+                })
+                .collect();
+            let got_err: BTreeSet<(String, String)> = got
+                .erroring
+                .iter()
+                .map(|(i, x)| (set.get(*i).unwrap().id.clone(), format!("{x:?}")))
+                .collect();
+            assert_eq!(got_err, want_err, "{ctx}");
+            compared += 1;
+        }
+    }
+    assert_eq!(compared, 12);
+}
+
+/// `cedarc` rejects an attribute or a tag read on an action UID: cedar-policy's strict validator
+/// and the Lean typechecker that `cedarc` runs both reject them, so no compiled program reads the
+/// attributes or tags of an action entity on a typed path.
+#[test]
+fn cedarc_rejects_attribute_of_action() {
+    use cedarx::kind;
+    let (schema, _) = Schema::from_cedarschema_str(ACT_SCHEMA).unwrap();
+    for cond in [
+        r#"context.act.foo == 1"#,
+        r#"context.act.getTag("x") == 1"#,
+        r#"principal.a.foo == 1"#,
+        r#"action.foo == 1"#,
+        r#"Action::"read".getTag("x") == 1"#,
+    ] {
+        let p = PolicySet::from_str(&format!(
+            "permit(principal, action, resource) when {{ {cond} }};"
+        ))
+        .unwrap();
+        assert!(
+            compile_bytes::<kind::FullProgram>(&schema, &p).is_err(),
+            "{cond}"
+        );
+    }
 }
 
 /// One `Arc<CompiledSchema>`, loaded once, is shared by many threads: each
@@ -1040,12 +1262,19 @@ fn store_from_cedar_equals_from_json() {
                    {"uid":{"type":"Doc","id":"d"},"attrs":{},"parents":[]}]"#;
     let entities = Entities::from_json_str(json, Some(&schema)).unwrap();
     let from_cedar = Store::from_cedar(&compiled, &entities).unwrap();
-    let from_json = Store::from_json(&compiled, json).unwrap();
+    // the same entities: cedar-policy's `Entities` hold the action `view`, which it added
+    let mut written = Vec::new();
+    entities.write_to_json(&mut written).unwrap();
+    let from_json = Store::from_json(&compiled, std::str::from_utf8(&written).unwrap()).unwrap();
     assert_eq!(
-        from_cedar.store().canonical(),
-        from_json.store().canonical()
+        from_cedar.len(),
+        Store::from_json(&compiled, json).unwrap().len()
     );
     assert_eq!(from_cedar.len(), from_json.len());
+    for u in [r#"User::"alice""#, r#"Doc::"d""#, r#"Action::"view""#] {
+        let u = cedar::uid(&EntityUid::from_str(u).unwrap());
+        assert_eq!(from_cedar.ancestors(&u), from_json.ancestors(&u));
+    }
 
     let bad = Entities::from_json_str(
         r#"[{"uid":{"type":"User","id":"alice"},"attrs":{"name":"Alice"},"parents":[]},
@@ -1099,4 +1328,142 @@ fn response_ids_and_get() {
     assert_eq!(r.erroring_ids(&set).count(), 0);
     assert_eq!(set.get(0).unwrap().id, "policy0");
     assert!(set.get(set.len() as u32).is_none());
+}
+
+/// The eid lists of every fixture's compiled schema, and of two probe schemas, are strictly
+/// increasing by their bytes, a proper prefix first, so `decode_schema` marks them `OneOf` and
+/// the kernel searches them by bisection (`schema::eid_in_sorted`); a list in another order is
+/// `Unsorted` and searched one eid after the other.
+#[test]
+fn one_of_eids_are_sorted() {
+    use cedarx_kernel::schema::{SEids, SNode, decode_schema};
+    // eids with common prefixes, upper case and non-ASCII characters
+    const EIDS: &[&str] = &[
+        "a",
+        "ab",
+        "abc",
+        "b",
+        "B",
+        "\u{e9}",
+        "z",
+        "\u{1F600}",
+        "a b",
+    ];
+    let quoted = |v: &[&str]| {
+        v.iter()
+            .map(|e| format!("{e:?}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let enum_schema = format!(
+        "entity Color enum [{}]; entity User {{ c: Color, a: Action }};
+         action {} appliesTo {{ principal: User, resource: User, context: {{ c: Color, a: Action }} }};",
+        quoted(EIDS),
+        quoted(EIDS)
+    );
+    let (enum_schema, _) = Schema::from_cedarschema_str(&enum_schema).unwrap();
+    // a store whose attributes take each eid passes, and one with an eid not listed does not
+    let cs = compile_schema(&enum_schema).unwrap();
+    let user = |c: &str, a: &str| {
+        cedarx::Entity::new(cedarx::EntityUid::parse_type("User", "u"))
+            .attr(
+                "c",
+                cedarx::Value::EntityUid(cedarx::EntityUid::parse_type("Color", c)),
+            )
+            .attr(
+                "a",
+                cedarx::Value::EntityUid(cedarx::EntityUid::parse_type("Action", a)),
+            )
+    };
+    for c in EIDS {
+        for a in EIDS {
+            assert_eq!(cs.check_entities(&[user(c, a)]), Ok(()), "{c} {a}");
+        }
+    }
+    for bad in ["", "aa", "A", "c", "\u{e8}", "b "] {
+        assert!(cs.check_entities(&[user(bad, "a")]).is_err(), "{bad}");
+        assert!(cs.check_entities(&[user("a", bad)]).is_err(), "{bad}");
+    }
+    let mut schemas = vec![
+        (
+            "probe".to_string(),
+            Schema::from_cedarschema_str(ACT_SCHEMA).unwrap().0,
+        ),
+        ("enum".to_string(), enum_schema),
+    ];
+    for f in fixture::cases(1).into_iter().flatten() {
+        schemas.push((f.name.clone(), f.schema.clone()));
+    }
+    let (mut lists, mut eids) = (0, 0);
+    for (name, schema) in &schemas {
+        let cesc = compile_schema_bytes(schema).unwrap();
+        let ks = decode_schema(cesc).unwrap();
+        let bf = &ks.bytes;
+        let mut check = |e: &SEids| match e {
+            SEids::Any => {}
+            SEids::OneOf(v) => {
+                let e: Vec<&[u8]> = v.iter().map(|s| &bf[s.o + 4..s.o + s.n]).collect();
+                assert!(e.windows(2).all(|w| w[0] < w[1]), "{name}: {e:?}");
+                lists += 1;
+                eids += e.len();
+            }
+            SEids::Unsorted(_) => panic!("{name}: an eid list is not sorted"),
+        };
+        for n in &ks.nodes {
+            if let SNode::Entity(_, e) = n {
+                check(e);
+            }
+        }
+        for en in &ks.ets {
+            check(&en.eids);
+        }
+    }
+    println!("{} schemas, {lists} eid lists, {eids} eids", schemas.len());
+    assert!(lists > 0);
+
+    // the same enum with its two eids swapped in the bytes: the lists are `Unsorted`, and the
+    // check accepts the same eids
+    let (sw, _) = Schema::from_cedarschema_str(
+        r#"entity Color enum ["ab", "zz"]; entity User { c: Color };
+           action "a" appliesTo { principal: User, resource: User };"#,
+    )
+    .unwrap();
+    let mut cesc = compile_schema_bytes(&sw).unwrap();
+    let (from, to) = (b"\x02\0\0\0ab\x02\0\0\0zz", b"\x02\0\0\0zz\x02\0\0\0ab");
+    let mut swapped = 0;
+    let mut i = 0;
+    while i + from.len() <= cesc.len() {
+        if &cesc[i..i + from.len()] == from {
+            cesc[i..i + from.len()].copy_from_slice(to);
+            swapped += 1;
+            i += from.len();
+        } else {
+            i += 1;
+        }
+    }
+    assert!(swapped > 0);
+    let ks = decode_schema(cesc.clone()).unwrap();
+    let unsorted = ks
+        .nodes
+        .iter()
+        .filter(|n| matches!(n, SNode::Entity(_, SEids::Unsorted(_))))
+        .count()
+        + ks.ets
+            .iter()
+            .filter(|e| matches!(e.eids, SEids::Unsorted(_)))
+            .count();
+    assert_eq!(unsorted, swapped);
+    let cs = CompiledSchema::from_bytes(&cesc).unwrap();
+    let user = |c: &str| {
+        cedarx::Entity::new(cedarx::EntityUid::parse_type("User", "u")).attr(
+            "c",
+            cedarx::Value::EntityUid(cedarx::EntityUid::parse_type("Color", c)),
+        )
+    };
+    for c in ["ab", "zz"] {
+        assert_eq!(cs.check_entities(&[user(c)]), Ok(()), "{c}");
+    }
+    for bad in ["aa", "a", "zzz"] {
+        assert!(cs.check_entities(&[user(bad)]).is_err(), "{bad}");
+    }
 }

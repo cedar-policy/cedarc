@@ -28,6 +28,7 @@
 -/
 import CedarcSpec.Thm.Authorization
 import CedarcSpec.Thm.SchemaCheck
+import CedarcSpec.Thm.InsertActions
 import CedarcSpec.Exec.Checked
 
 namespace Cedarc.Thm
@@ -93,19 +94,39 @@ theorem checked_decision_correct_t {inp : TInput} {schema : Schema} {mode : Full
   obtain ⟨_, hmem, henv⟩ := Schema.Thm.checked_instance hcs hreq hent hin
   exact decision_correct_t hcps hmem henv hin hs
 
-/-- `checkStore` returns the store of the entities it checked: `es` with the schema's
-    action entities it lacks (`addActions`). -/
+/-- `checkStore` checks `addActions cs es` and returns the store of `closeActions cs es` with
+    the schema's action table. -/
 theorem checkStore_ok {cs : CompiledSchema} {es : Entities} {store : Store}
     (h : checkStore cs es = .ok store) :
-    checkEntities cs (addActions cs es) = true ∧ Store.ofEntities (addActions cs es) = some store := by
+    checkEntities cs (addActions cs es) = true ∧
+    ∃ s, Store.ofEntities (closeActions cs es) = some s ∧ store = { s with acts := actionTable cs } := by
   unfold checkStore at h
-  simp only at h
   split at h
   · rename_i he
     split at h
-    · rename_i s hs; cases h; exact ⟨he, hs⟩
+    · rename_i s hs; cases h; exact ⟨he, s, hs, rfl⟩
     · cases h
   · cases h
+
+/-- The store `checkStore` returns holds the entities it checked, `addActions cs es`: the
+    store of `closeActions cs es` answers its entities, the action table the actions
+    `insertActions` adds. -/
+theorem checkStore_storeCorr {cs : CompiledSchema} {es : Entities} {store : Store}
+    {req : Request} {env : TypeEnv} (h : checkStore cs es = .ok store)
+    (henv : Cedar.Thm.InstanceOfWellFormedEnvironment req (addActions cs es) env)
+    (hin : InputsCanonical req (addActions cs es)) : StoreCorr store (addActions cs es) := by
+  obtain ⟨-, s, hs, rfl⟩ := checkStore_ok h
+  have hents := Proof.entities_inputOK henv hin
+  have hsc : StoreCorr s (closeActions cs es) := ofEntities_storeCorr
+    (fun ud hud =>
+      have h := hents ud (Schema.Thm.insertActions_mem cs hud)
+      ⟨fun kv hkv => (h.1 kv hkv).1, fun kv hkv => (h.2 kv hkv).1⟩) hs
+  have := storeCorr_withActs (cs.acts.map fun a => (a.uid, Cedar.Data.Set.make a.ancestors)) hsc
+    (ofEntities_acts hs) (es' := addActions cs es) (fun u => by
+      rw [addActions, Schema.Thm.insertActions_find?, List.find?_map, Option.map_map]
+      rfl)
+  rw [List.map_map] at this
+  exact this
 
 /-- **The checked entry point.** On a store `checkStore` returned for `es`, with canonical
     inputs, `isAuthorizedChecked` returns Cedar's response on `es` with the schema's action
@@ -119,12 +140,14 @@ theorem checked_store_authorization_correct {ps : Policies} {schema : Schema}
     isAuthorizedChecked cps cs req store = .ok (isAuthorized req (addActions cs es) ps) ∨
     isAuthorizedChecked cps cs req store = .error (.vm .outOfMemory) ∨
     (isAuthorizedChecked cps cs req store = .error .request ∧ checkRequest cs req = false) := by
-  obtain ⟨hent, hs⟩ := checkStore_ok hst
+  have hent := (checkStore_ok hst).1
   unfold isAuthorizedChecked
   cases hreq : checkRequest cs req
   · exact Or.inr (Or.inr ⟨rfl, rfl⟩)
   · simp only [↓reduceIte]
-    rcases checked_authorization_correct hcps hcs hreq hent hin hs with h | h <;> rw [h]
+    obtain ⟨_, hmem, henv⟩ := Schema.Thm.checked_instance hcs hreq hent hin
+    rcases Proof.isAuthorizedP_correct_corr hcps hmem henv hin
+      (checkStore_storeCorr hst henv hin) with h | h <;> rw [h]
     · exact Or.inl rfl
     · exact Or.inr (Or.inl rfl)
 
@@ -138,12 +161,14 @@ theorem checked_store_decision_correct {ps : Policies} {schema : Schema}
     decideChecked cps cs req store = .ok (isAuthorized req (addActions cs es) ps).decision ∨
     decideChecked cps cs req store = .error (.vm .outOfMemory) ∨
     (decideChecked cps cs req store = .error .request ∧ checkRequest cs req = false) := by
-  obtain ⟨hent, hs⟩ := checkStore_ok hst
+  have hent := (checkStore_ok hst).1
   unfold decideChecked
   cases hreq : checkRequest cs req
   · exact Or.inr (Or.inr ⟨rfl, rfl⟩)
   · simp only [↓reduceIte]
-    rcases checked_decision_correct hcps hcs hreq hent hin hs with h | h <;> rw [h]
+    obtain ⟨_, hmem, henv⟩ := Schema.Thm.checked_instance hcs hreq hent hin
+    rcases Proof.decideP_correct_corr hcps hmem henv hin
+      (checkStore_storeCorr hst henv hin) with h | h <;> rw [h]
     · exact Or.inl rfl
     · exact Or.inr (Or.inl rfl)
 

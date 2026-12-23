@@ -1089,6 +1089,103 @@ fn set(us: &[EntityUid]) -> BTreeSet<EntityUid> {
     us.iter().cloned().collect()
 }
 
+/// A checked sliced set fixed on an action with ancestors, with a hierarchy, on a store that holds
+/// no action entity: the action's pins are compared with the schema's ancestors (the checked
+/// store answers the actions from the compiled schema). `check_store` is `Ok`, the answers are
+/// those of the unsliced set on the same store and on the store with the actions, and a wrong pin
+/// on the action is `InvalidHierarchyForSlice(Action)`, after the principal and before the
+/// resource.
+#[test]
+fn hierarchy_on_store_without_action_entities() {
+    let a = arts();
+    let cs = CompiledSchema::from_bytes(&a.cesc).unwrap().into_shared();
+    let all = entities();
+    let ents: Vec<Entity> = all
+        .iter()
+        .filter(|e| e.uid.ty.encoded() != "Action")
+        .cloned()
+        .collect();
+    let store = Store::new(&cs, ents.clone()).unwrap();
+    let full = Store::new(&cs, all.clone()).unwrap();
+    assert_eq!(store.len(), full.len());
+    let unsliced = PolicySet::from_bytes(&cs, &a.hier).unwrap();
+    let g = |n: &str| uid("Group", n);
+    for (p, act, r) in hier_tuples() {
+        let hw = SliceWithHierarchy::new()
+            .principal_from_store(&store, p.clone())
+            .action_from_store(&store, act.clone())
+            .resource_from_store(&store, r.clone());
+        assert_eq!(
+            hw,
+            SliceWithHierarchy::new()
+                .principal(p.clone(), closure(&all, &p))
+                .action(act.clone(), closure(&all, &act))
+                .resource(r.clone(), closure(&all, &r))
+        );
+        for optims in [false, true] {
+            let s = load_hier(&cs, &a.hier, &hw, optims);
+            assert_eq!(s.check_store(&store), Ok(()));
+            assert_eq!(s.check_store(&full), Ok(()));
+            let req = request(&p, &act, &r);
+            let got = SlicedSession::new(&s, &store).is_authorized(&req).unwrap();
+            let want = cedarx::Session::new(&unsliced, &store)
+                .is_authorized(&req)
+                .unwrap();
+            let on_full = cedarx::Session::new(&unsliced, &full)
+                .is_authorized(&req)
+                .unwrap();
+            assert_eq!(want, on_full, "{p:?} {act:?} {r:?}");
+            assert_eq!(
+                mapped(&got, |i| s.original_index(i)),
+                want,
+                "{p:?} {act:?} {r:?}"
+            );
+        }
+    }
+    let (u0, read, d0) = (uid("User", "u0"), uid("Action", "read"), uid("Doc", "d0"));
+    let req = request(&u0, &read, &d0);
+    let v = |var| Err(AuthzError::InvalidHierarchyForSlice(var));
+    for (hw, want) in [
+        (
+            SliceWithHierarchy::new().action(read.clone(), []),
+            v(SliceVar::Action),
+        ),
+        (
+            SliceWithHierarchy::new()
+                .action(read.clone(), [uid("Action", "all"), uid("Action", "write")]),
+            v(SliceVar::Action),
+        ),
+        (
+            SliceWithHierarchy::new()
+                .principal(u0.clone(), [])
+                .action(read.clone(), []),
+            v(SliceVar::Principal),
+        ),
+        (
+            SliceWithHierarchy::new()
+                .action(read.clone(), [])
+                .resource(d0.clone(), []),
+            v(SliceVar::Action),
+        ),
+        (
+            SliceWithHierarchy::new()
+                .principal(u0.clone(), [g("admins"), g("staff")])
+                .action(read.clone(), [uid("Action", "all")])
+                .resource(d0.clone(), []),
+            v(SliceVar::Resource),
+        ),
+    ] {
+        for optims in [false, true] {
+            let s = load_hier(&cs, &a.hier, &hw, optims);
+            let got = SlicedSession::new(&s, &store)
+                .is_authorized(&req)
+                .map(|_| ());
+            assert_eq!(got, want, "{hw:?}");
+            assert_eq!(s.check_store(&store), want, "{hw:?}");
+        }
+    }
+}
+
 /// A claim of ancestors that is not the store's: `InvalidHierarchyForSlice` naming the variable,
 /// for an extra ancestor, a missing one, and the direct parents only (not the closure).
 #[test]

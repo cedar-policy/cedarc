@@ -73,6 +73,10 @@ trap 'rm -rf "$work"' EXIT
    --start-from cedarx_kernel::slice::slice_hier_matches \
    --start-from cedarx_kernel::exec::exec_prog_f \
    --start-from cedarx_kernel::authz::is_authorized_f \
+   --start-from cedarx_kernel::schema::find_action_sorted \
+   --start-from cedarx_kernel::actions::checked_hier_matches \
+   --start-from cedarx_kernel::actions::add_parent_actions \
+   --start-from '{impl cedarx_kernel::exec::Entities for cedarx_kernel::actions::WithActions<_>}' \
    --dest-file "$work/kernel.llbc")
 aeneas -backend lean "$work/kernel.llbc" -split-files -loops-to-rec -dest "$work/out" 2>&1 \
   | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' | tr '\r' '\n' | tee "$work/log" | grep -E "Error|Warn|Generated" || true
