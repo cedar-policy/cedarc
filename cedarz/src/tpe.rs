@@ -15,7 +15,7 @@
  */
 
 //! From the inputs of Cedar's type-aware partial evaluation (TPE,
-//! `cedar_policy::PolicySet::tpe`, cedar-policy 4.15) to a partial input.
+//! `cedar_policy::PolicySet::tpe`, cedar-policy 4.16) to a partial input.
 //! `docs/symbolic-vm-design.md` §15 compares the two; the reading of each part
 //! of a TPE input is in §15.1 there.
 //!

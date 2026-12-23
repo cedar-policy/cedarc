@@ -32,7 +32,7 @@ env:
   CARGO_TERM_COLOR: always
   # The cedar-spec revision that spec/lake-manifest.json pins; its cedar-benchmarking corpus
   # holds the `cbm/` cases of the differential tests.
-  CEDAR_SPEC_REV: b182068fb59ab06789b565e177156b7abceeafce
+  CEDAR_SPEC_REV: 68abdbe136886c14b50596dc57917adf69e08283
   # The cedar-examples revision whose use cases are fixtures of the differential tests.
   CEDAR_EXAMPLES_REV: 99280344d5500be00940102033053cfdaee29a86
 

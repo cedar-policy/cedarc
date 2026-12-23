@@ -202,9 +202,9 @@ accepts" concerns cedar-spec's `validate` and the Lean compiler's `compilePolicy
 We do not prove that writing the artifact succeeds: `compileArtifact` fails, for example, on a
 count, a length or an operand of `2^32` or more, which the `u32` fields of the format cannot hold,
 and the `cedarc` executables reject an artifact over the limits of `docs/BYTECODE_DESIGN.md` §4.5,
-which also lists every case of the first kind. For templates and links, cedar-policy 4.15 and
+which also lists every case of the first kind. For templates and links, cedar-policy 4.16 and
 `validatePolicy` disagree in both directions. On the 260 links of
-`cedarx-integration/tests/templates.rs`, `validatePolicy` accepts 121; 4 links that it rejects are
+`cedarx-integration/tests/templates.rs`, `validatePolicy` accepts 121; 2 links that it rejects are
 accepted by cedar-policy, and 107 links that it accepts belong to templates that cedar-policy
 rejects. `cedarc` follows `validatePolicy`, that is, the definition for static policies applied to
 the linked policy.
@@ -334,14 +334,14 @@ is tested; and size **L** if it can change a decision and the component is large
 
 ### cedar-policy and cedar-spec
 
-We trust cedar-policy 4.15 and the pinned cedar-spec where the theorems start after them or
+We trust cedar-policy 4.16 and the pinned cedar-spec where the theorems start after them or
 restate them. Two further gaps concern them: G19 (cedar-policy and cedar-spec's `validatePolicy`
 disagree on links, and `cedarc` follows `validatePolicy`) and G23 (the Lean `cedarc` reads its
 input with cedar-spec's `CedarProto`).
 
 | # | gap | size | detail |
 |---|---|---|---|
-| G1 | The Cedar specification is pinned at commit `b182068fb59ab06789b565e177156b7abceeafce` of cedar-spec's `main` (`spec/lakefile.lean`), which is ahead of `release/4.15.x`, the branch that matches cedar-policy 4.15. The pin is temporary: the specification will be pinned to a release branch of cedar-spec and the Rust crates to the matching cedar-policy release. Between `release/4.15.x` and the pin, the definitions that this repository uses differ in `Error`, which gains `cstError` (never raised by `evaluate` [AST-ERROR]), and in the protobuf schema decoder (`CedarProto/Schema.lean`, `CedarProto/Type.lean`), with which the Lean `cedarc` reads its input. That cedar-policy `=4.15.0` agrees with the pinned specification rests on tests | S | `docs/DESIGN.md` §2 |
+| G1 | The Cedar specification is pinned at commit `68abdbe136886c14b50596dc57917adf69e08283` of cedar-spec (`spec/lakefile.lean`), the commit with the tag v4.16.0 on `release/4.16.x`, the branch that matches cedar-policy 4.16. The Rust crates depend on cedar-policy `=4.16.0`. cedar-spec's `Error` includes `cstError`, which `evaluate` never raises [AST-ERROR]. That cedar-policy `=4.16.0` agrees with the pinned specification rests on tests | S | `docs/DESIGN.md` §2 |
 | G16 | The `cedarc` main crate: protobuf decoding, conversion (`convert.rs`, `input.rs`), metadata, limits check. Differential tests on 55 cases (`EXPECTED_BENCH_CASES`) | M | `docs/DESIGN.md` §3.5 |
 | G17 | `CedarxProto` restates cedar-spec's `CedarProto` decoders of entities and requests (see the text below the table) | M | `docs/DESIGN.md` §3.5 |
 | G25 | cedar-policy's protobuf encoder (`Protobuf::encode` of `Entities` and `Request`, with `prost`), whose output `Store::from_cedar` and `cedar::request_protobuf` pass to the kernel loaders (see the text below the table) | M | `docs/DESIGN.md` §3.5 |

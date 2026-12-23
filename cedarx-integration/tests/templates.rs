@@ -25,13 +25,14 @@
 //! not typecheck.
 //!
 //! `cedar_policy_templates`: templates T1–T8 on a small schema, checked by Lean and
-//! by cedar-policy 4.15 (`Validator::validate`, strict) as templates and per link.
+//! by cedar-policy 4.16 (`Validator::validate`, strict) as templates and per link.
 //! cedar-policy is not the reference: the two are expected to differ in both
 //! directions (`docs/DESIGN.md` §9.3). The test asserts that the Lean
 //! check agrees with `validatePolicy` on every link, and the two known differences:
-//! cedar-policy accepts the links of T4 and T5 to `Color::"green"` and
-//! `Action::"nope"`, which Lean rejects for their uids; cedar-policy rejects T1, whose
-//! link to `Admin::"a"` Lean accepts. It prints the comparison table.
+//! cedar-policy accepts the links of T4 and T5 to `Action::"nope"`, which Lean
+//! rejects for their uid; cedar-policy rejects T1, whose link to `Admin::"a"` Lean
+//! accepts. It also asserts that both reject the links of T4 and T5 to
+//! `Color::"green"`, a non-member of an enumeration. It prints the comparison table.
 
 use cedarx_integration::{compile_bytes, compile_schema_bytes, fixture};
 
@@ -308,14 +309,18 @@ fn cedar_policy_templates() {
     }
     assert_eq!(links.len(), 6 * 10 + 2 * 100, "links printed");
 
-    // E2: the two differences with cedar-policy 4.15.
+    // E2: the two differences with cedar-policy 4.16, and the link to a
+    // non-member of an enumeration, which both reject.
     for t in ["T4", "T5"] {
         let slot = if t == "T4" { "?principal" } else { "?resource" };
-        for u in [r#"Color::"green""#, r#"Action::"nope""#] {
-            let (cp, lean, uids) = cp_link[&(t.to_string(), format!("{slot}={u}"))];
-            assert!(cp, "cedar-policy accepts {t} linked to {u}");
-            assert!(!lean && !uids, "Lean rejects {t} linked to {u} for its uid");
-        }
+        let u = r#"Action::"nope""#;
+        let (cp, lean, uids) = cp_link[&(t.to_string(), format!("{slot}={u}"))];
+        assert!(cp, "cedar-policy accepts {t} linked to {u}");
+        assert!(!lean && !uids, "Lean rejects {t} linked to {u} for its uid");
+        let u = r#"Color::"green""#;
+        let (cp, lean, uids) = cp_link[&(t.to_string(), format!("{slot}={u}"))];
+        assert!(!cp, "cedar-policy rejects {t} linked to {u}");
+        assert!(!lean && !uids, "Lean rejects {t} linked to {u} for its uid");
     }
     assert!(!rows["T1"].3, "cedar-policy rejects T1");
     let (_, lean, _) = cp_link[&("T1".to_string(), r#"?principal=Admin::"a""#.to_string())];
@@ -335,7 +340,7 @@ fn cedarc_error<K: cedarx::kind::Kind>(schema: &Schema, ps: &PolicySet) -> Strin
 
 /// `cedarc` rejects, on both kinds, a template with no valid link (T6, even
 /// unlinked) and a link that is not valid (T4 linked to `Color::"green"`,
-/// which cedar-policy 4.15 accepts).
+/// a non-member of the enumeration `Color`).
 #[test]
 fn cedarc_rejects() {
     use cedarx::kind::{DecisionProgram as Decision, FullProgram as Full};

@@ -24,9 +24,10 @@
     the trueified template failing (`failEnvs_spec`, run);
   * `linkValid` agrees with `validatePolicy` on the linked policy
     (`linkValid_iff`, run);
-  * the two differences with cedar-policy 4.15 of `docs/DESIGN.md` §9.3,
-    from the Lean side: T1 linked to `Admin::"a"` is valid; T4 and T5 linked to
-    `Color::"green"` or `Action::"nope"` are not;
+  * the cases of the comparison with cedar-policy 4.16 of `docs/DESIGN.md`
+    §9.3, from the Lean side: T1 linked to `Admin::"a"` is valid; T4 and T5
+    linked to `Color::"green"` or `Action::"nope"` are not (cedar-policy
+    accepts the links to `Action::"nope"` and rejects T1);
   * T6 has no valid link: its trueified form fails `checkEntities`;
   * `linkTypeCheck` of the table `linkTypes` agrees with `linkValid`
     (`linkTypes_iff`, run), and the table of T6 is empty.
@@ -158,7 +159,7 @@ def tests : List (TestSuite IO) := [
       let valid := (ses.filter fun se => Cedarc.linkValid t se schema).length
       IO.println s!"  {n.takeWhile (· != ' ')}: {valid} valid links of {ses.length}"
       checkEq (bad.map showEnv, valid) ([], k)⟩),
-  suite "templates: the differences with cedar-policy 4.15" [
+  suite "templates: the cases compared with cedar-policy 4.16" [
     test "T1 linked to Admin::\"a\" is valid" ⟨fun _ =>
       checkEq (accepted (find "T1") [("?principal", uid "Admin" "a")]) true⟩,
     test "T1's failEnvs are the User/read environments" ⟨fun _ =>

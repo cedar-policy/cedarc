@@ -238,7 +238,7 @@ version from 1 to its own (`../docs/BYTECODE_DESIGN.md` §4.3).
   the `Entities` or the `Request` with cedar-policy's `Protobuf::encode`, and the kernel's protobuf loaders
   read the bytes (`Store::from_protobuf`, `Session::is_authorized_protobuf`), so the theorems of those
   loaders apply and the encoder is trusted. `cedar::request`, `cedar::value` and `cedar::entity` convert to
-  `cedarx` values with no protobuf and no theorem. The cedar-policy version is pinned (`=4.15.0`); a dependency on another 4.x
+  `cedarx` values with no protobuf and no theorem. The cedar-policy version is pinned (`=4.16.0`); a dependency on another 4.x
   release gets a second copy, and its values do not pass to `cedarx::cedar::*`.
 - `slicing`, `overlay`: the experimental APIs below. `experimental` enables both.
 - `internals`, `turbo`, `turbo-memo`: for the tests and benchmarks of cedarx itself; see "Benchmarks and

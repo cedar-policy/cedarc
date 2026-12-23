@@ -2,12 +2,12 @@
 
 [spec]
 lean-toolchain leanprover/lean4:v4.36.0
-package Cedar b182068fb59ab06789b565e177156b7abceeafce https://github.com/cedar-policy/cedar-spec
+package Cedar 68abdbe136886c14b50596dc57917adf69e08283 https://github.com/cedar-policy/cedar-spec
 package batteries b4b25a3886a16daacaf6615c2eea7170a6e8f458 https://github.com/leanprover-community/batteries
 
 [cedar-common/verif]
 lean-toolchain leanprover/lean4:v4.36.0
-package Cedar b182068fb59ab06789b565e177156b7abceeafce https://github.com/cedar-policy/cedar-spec
+package Cedar 68abdbe136886c14b50596dc57917adf69e08283 https://github.com/cedar-policy/cedar-spec
 package Cli 50810f72af7618bee62fe9800dc26e806c188703 https://github.com/leanprover/lean4-cli
 package LeanSearchClient 4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9 https://github.com/leanprover-community/LeanSearchClient
 package Qq ff055a2fcc835935e0ae607339b455a5f5896b4b https://github.com/leanprover-community/quote4
@@ -21,7 +21,7 @@ package proofwidgets 2f0f3520daeac2d9310ff25b7a877a0e5cdaa203 https://github.com
 
 [cedarx/verif]
 lean-toolchain leanprover/lean4:v4.36.0
-package Cedar b182068fb59ab06789b565e177156b7abceeafce https://github.com/cedar-policy/cedar-spec
+package Cedar 68abdbe136886c14b50596dc57917adf69e08283 https://github.com/cedar-policy/cedar-spec
 package Cli 50810f72af7618bee62fe9800dc26e806c188703 https://github.com/leanprover/lean4-cli
 package LeanSearchClient 4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9 https://github.com/leanprover-community/LeanSearchClient
 package Qq ff055a2fcc835935e0ae607339b455a5f5896b4b https://github.com/leanprover-community/quote4
@@ -35,7 +35,7 @@ package proofwidgets 2f0f3520daeac2d9310ff25b7a877a0e5cdaa203 https://github.com
 
 [cedarz/verif]
 lean-toolchain leanprover/lean4:v4.36.0
-package Cedar b182068fb59ab06789b565e177156b7abceeafce https://github.com/cedar-policy/cedar-spec
+package Cedar 68abdbe136886c14b50596dc57917adf69e08283 https://github.com/cedar-policy/cedar-spec
 package Cli 50810f72af7618bee62fe9800dc26e806c188703 https://github.com/leanprover/lean4-cli
 package LeanSearchClient 4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9 https://github.com/leanprover-community/LeanSearchClient
 package Qq ff055a2fcc835935e0ae607339b455a5f5896b4b https://github.com/leanprover-community/quote4
@@ -49,7 +49,7 @@ package proofwidgets 2f0f3520daeac2d9310ff25b7a877a0e5cdaa203 https://github.com
 
 [cedarc/verif]
 lean-toolchain leanprover/lean4:v4.36.0
-package Cedar b182068fb59ab06789b565e177156b7abceeafce https://github.com/cedar-policy/cedar-spec
+package Cedar 68abdbe136886c14b50596dc57917adf69e08283 https://github.com/cedar-policy/cedar-spec
 package Cli 50810f72af7618bee62fe9800dc26e806c188703 https://github.com/leanprover/lean4-cli
 package LeanSearchClient 4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9 https://github.com/leanprover-community/LeanSearchClient
 package Qq ff055a2fcc835935e0ae607339b455a5f5896b4b https://github.com/leanprover-community/quote4

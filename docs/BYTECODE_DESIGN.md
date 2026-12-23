@@ -1803,7 +1803,7 @@ holds a set of two or more elements, whose order cedar-policy chooses.
 
 The loaders reject the inputs on which `CedarProto`, cedar-policy (`prost`) and our loaders differ,
 so the theorems say nothing of what these inputs decode to. We checked each difference by
-reading cedar-policy 4.15 (`src/proto/ast.rs`, `entities.rs`), `prost` 0.14 (`encoding.rs`) and
+reading cedar-policy 4.16 (`src/proto/ast.rs`, `entities.rs`), `prost` 0.14 (`encoding.rs`) and
 `CedarProto`, and the first four by a case of `proto_spec.rs`:
 a missing principal, action, resource or entity UID (cedar-policy returns an error,
 `CedarProto` the default UID, the loaders `Missing`); a singular field that appears twice

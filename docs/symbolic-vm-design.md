@@ -899,7 +899,7 @@ for an entity whose UID is unknown.
    set would be exact in linear size, but it changes the record reads of the
    VM, not only the input.
 
-`from_tpe` reads cedar-policy 4.15, which does not include #2581, so its `PartialEntities` has no
+`from_tpe` reads cedar-policy 4.16, which does not include #2581, so its `PartialEntities` has no
 `knowledge` key; only the catalog reader takes #2581's format.
 
 Entities that do not exist: TPE cannot say it; cedarz has `EX_NO`, and both readers take an explicit
@@ -908,7 +908,7 @@ list (`absent_entities` in the catalog, the `absent` argument of `from_tpe`).
 ## 15. Comparison with TPE
 
 Cedar's type-aware partial evaluation (TPE, `PolicySet::tpe` in cedar-policy
-4.15, code in `cedar-policy-core/src/tpe/`) and cedarz both take a request and
+4.16, code in `cedar-policy-core/src/tpe/`) and cedarz both take a request and
 a store some of whose parts are unknown, and both end with something to
 finish once the unknowns are known. This section compares what each can leave
 unknown, what each returns, and how often each decides without the concrete
@@ -968,7 +968,7 @@ inside a known one, whether a listed entity exists (`EX_UNKNOWN`) or that it
 does not (`EX_NO`), that the unlisted entities do not exist (a closed store),
 and some ancestors with others known.
 
-The knowledge extension of cedar-policy/cedar#2581 (not in 4.15) adds a
+The knowledge extension of cedar-policy/cedar#2581 (not in 4.16) adds a
 `knowledge` key to TPE's JSON: per field of the context or of an entity's
 attributes or tags, `present`, `absent`, or a refining object.
 `cedarz/catalog/README.md` gives the format and `tests/catalog.rs` reads it.
