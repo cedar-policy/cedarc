@@ -102,7 +102,7 @@
 //! and entities that conform to the schema the policies were compiled for, the
 //! kernel's `is_authorized` returns Cedar's decision and policy lists and its
 //! `decide` Cedar's decision, or the VM fails with `VmFailure::OutOfMemory`, for
-//! both load paths and with templates (`KernelProofs.EndToEnd.end_to_end`,
+//! both load paths and with templates (`CedarxProofs.EndToEnd.end_to_end`,
 //! `end_to_end_decision`, their `_t` variants; all in `cedarx/verif`). The
 //! theorems also assume that the inputs are *canonical*: as Cedar values, their
 //! sets and maps are sorted and duplicate-free (as Cedar's `Set.make` and

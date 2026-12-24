@@ -1748,7 +1748,7 @@ fn check_pin(rq0: &Vec<u8>, pin: &Pin, fx: &SliceFix) -> Result<(), SliceError> 
 /// `keep[j]` of the input, with the effect `effects[keep[j]]`. A run on a request whose fixed
 /// variables equal those of `rq0` (with `pin.hier`, also `HierAgrees`) writes slot `j` as the run
 /// of `p` writes slot `keep[j]`, and the other slots of `p` stay 0 (`docs/SLICING_DESIGN.md` §7;
-/// the Lean statement is in `KernelProofs`). `p` must be what `decode_policy_set` returns (not fused).
+/// the Lean statement is in `CedarxProofs`). `p` must be what `decode_policy_set` returns (not fused).
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     requires wf(&p),
     ensures

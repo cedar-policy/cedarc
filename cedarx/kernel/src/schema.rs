@@ -19,7 +19,7 @@
 //! [`decode_schema`], and the checks of a packed request ([`check_request`])
 //! and of an indexed store ([`check_entities`]) against them. They are Cedar's
 //! `validateRequest` and `entitiesMatchEnvironment` (`cedarx/verif`,
-//! `KernelProofs/SchemaCheck.lean`).
+//! `CedarxProofs/SchemaCheck.lean`).
 //!
 //! ```text
 //! cesc   := "CESC" [u32 version = 1] [32 bytes schema id]
@@ -1165,9 +1165,9 @@ pub fn check_request(
 /// `ks.order` (the actions sorted by key, `keyLe`). `None` if the bisection does not find it,
 /// or if `ks.order` names a position out of `ks.acts`. Two Lean theorems on the Aeneas
 /// translation state that a returned position is in `ks.acts` with the searched key
-/// (`KernelProofs.SchemaCheck.find_action_sorted_ok`), and that on a schema with the action
+/// (`CedarxProofs.SchemaCheck.find_action_sorted_ok`), and that on a schema with the action
 /// order `cedarc` writes (`OrderR`) and distinct action UIDs the search returns the position of
-/// the action whose key is searched (`KernelProofs.SchemaComplete.find_action_sorted_true`).
+/// the action whose key is searched (`CedarxProofs.SchemaComplete.find_action_sorted_true`).
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     ensures r matches Some(x) ==> x < ks.acts.len()
         && spec_key_is(s@, ko as int, kl as int, ks.bytes@, ks.acts@[x as int].key)
@@ -1437,8 +1437,8 @@ pub fn check_entities(ks: &KSchema, st: &Vec<u8>, ix: &SortedIndex) -> bool {
 ///
 /// In the Lean spec, this is `checkEntity` on the entity that `closeActions` computes for the
 /// entry. Soundness and completeness are proved on the Aeneas translation by
-/// `KernelProofs.StoreCheck.check_entity_closed_sound` and
-/// `KernelProofs.StoreCheck.check_entity_closed_complete`.
+/// `CedarxProofs.StoreCheck.check_entity_closed_sound` and
+/// `CedarxProofs.StoreCheck.check_entity_closed_complete`.
 #[cfg_attr(verus_keep_ghost, verus_spec(requires i < usize::MAX))]
 pub fn check_entity_closed(ks: &KSchema, st: &Vec<u8>, ix: &SortedIndex, i: usize) -> bool {
     let rq: Vec<u8> = Vec::new();
@@ -1564,7 +1564,7 @@ fn entries_closed_ok(ks: &KSchema, st: &Vec<u8>, ix: &SortedIndex) -> bool {
 ///
 /// In the Lean spec, this is `checkEntities cs (addActions cs es)`, where `es` is the store and
 /// `cs` the compiled schema. The equivalence is proved on the Aeneas translation by
-/// `KernelProofs.StoreCheck.check_entities_closed_iff`.
+/// `CedarxProofs.StoreCheck.check_entities_closed_iff`.
 pub fn check_entities_closed(ks: &KSchema, st: &Vec<u8>, ix: &SortedIndex) -> bool {
     entries_closed_ok(ks, st, ix)
 }

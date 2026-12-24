@@ -2,7 +2,7 @@
 -- [cedarz_kernel]: type definitions
 module
 public import Aeneas
-public import Kernel.Types
+public import CedarxKernel.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false

@@ -45,7 +45,7 @@
   `InputsCanonical`; `compileSchema` checks the record types' keys are
   (`keysSorted`). Correctness: `Thm/SchemaCheck.lean` (`checkRequest_iff`,
   `checkEntities_iff`). The kernel's checker (`cedarx/kernel/src/schema.rs`)
-  is proved sound against this one (`cedarx/verif`, `KernelProofs/SchemaCheck.lean`)
+  is proved sound against this one (`cedarx/verif`, `CedarxProofs/SchemaCheck.lean`)
   and tested against cedar-policy (`cedarx/tests/schema.rs`).
 
   `encodeSchema` writes the tables in the format the kernel's `decode_schema`

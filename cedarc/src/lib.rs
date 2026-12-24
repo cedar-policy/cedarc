@@ -319,7 +319,7 @@ pub fn input_hash(policies: &[u8], links: Option<&[u8]>) -> Vec<u8> {
 /// In the Lean spec, it is `compileArtifactH input.tinput input.schema kind md H` with `H`
 /// SHA-256 (`spec/CedarcSpec/Exec/Authorizer.lean:291`), which the Lean
 /// `cedarc --policies` writes (`spec/Cli/Cedarc.lean`). `rust_cedarc_artifact`
-/// (`cedarc/verif/KernelProofs/EndToEnd.lean`) proves that, if this function returns bytes, they
+/// (`cedarc/verif/CedarcProofs/EndToEnd.lean`) proves that, if this function returns bytes, they
 /// are the bytes of `compileArtifactH`.
 pub fn compile_artifact(input: &Input, kind: Kind, md: &Metadata) -> Result<Vec<u8>, CompileError> {
     let md = Metadata {
@@ -338,7 +338,7 @@ pub fn compile_artifact(input: &Input, kind: Kind, md: &Metadata) -> Result<Vec<
 ///
 /// The bytes are what the Lean `cedarc --schema` writes (`spec/Cli/Cedarc.lean`):
 /// `tablesOf schema >>= fun t => compileSchemaArtifact (H t) schema`, with `H` SHA-256.
-/// `rust_cedarc_schema` (`cedarc/verif/KernelProofs/EndToEnd.lean`) proves that, if this function
+/// `rust_cedarc_schema` (`cedarc/verif/CedarcProofs/EndToEnd.lean`) proves that, if this function
 /// returns bytes, they are those bytes.
 pub fn compile_schema(schema: &Schema) -> Result<Vec<u8>, CompileError> {
     let bad = |e| CompileError::Schema(error::schema(&e));
@@ -510,7 +510,7 @@ pub fn relink(
 /// template does not accept. The result is not checked with [`check_limits`].
 ///
 /// In the Lean spec, it is `compileRelink` with `H` SHA-256 (`spec/CedarcSpec/Exec/Relink.lean`).
-/// `rust_cedarc_relink` (`cedarc/verif/KernelProofs/EndToEnd.lean`) proves that, if this function
+/// `rust_cedarc_relink` (`cedarc/verif/CedarcProofs/EndToEnd.lean`) proves that, if this function
 /// returns bytes, they are the bytes of `compileRelink`. `compileRelink_eq`
 /// (`spec/CedarcSpec/Thm/Relink.lean`) relates the relink to a compile: if `art` was compiled
 /// from an input with templates, with metadata `md` without sections, and `cesc` from the same

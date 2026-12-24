@@ -45,7 +45,7 @@ jobs:
       - name: License headers
         run: |
           missing=$(git ls-files '*.rs' '*.lean' '*.sh' '*.py' \
-            | grep -v -E '/(Kernel|CedarzKernel|CommonKernel)/(Types|Funs)\.lean$' \
+            | grep -v -E '/(CedarcKernel|CedarxKernel|CedarzKernel|CommonKernel)/(Types|Funs)\.lean$' \
             | xargs grep -L 'Copyright Cedar Contributors' || true)
           if [ -n "$missing" ]; then echo "missing license header:"; echo "$missing"; exit 1; fi
       - name: No machine paths

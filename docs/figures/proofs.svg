@@ -59,7 +59,7 @@
 
   <!-- kernel -> abstract bytecode -->
   <path class="proof" d="M 690 254 L 560 348"/>
-  <text class="label" x="650" y="300">Lean proof (KernelProofs):</text>
+  <text class="label" x="650" y="300">Lean proof (CedarxProofs):</text>
   <text class="label" x="650" y="316">simulation</text>
 
   <!-- cedarc -> abstract bytecode -->

@@ -797,7 +797,7 @@ impl UncheckedStore {
     /// kernel's `load_entities`, whose specification is cedar-spec's decoder
     /// (`spec/CedarxProto/Entities.lean`), then `build_index`. Its result holds
     /// the entities that decoder returns on the same bytes
-    /// (`KernelProofs.ProtoLoad.load_entities_correct`).
+    /// (`CedarxProofs.ProtoLoad.load_entities_correct`).
     pub fn from_protobuf(bytes: &[u8]) -> Result<UncheckedStore, EntityLoadError> {
         let (seg, fe) = cedarx_kernel::load_entities(bytes).map_err(|e| {
             let (offset, msg) = proto_error(e, bytes.len(), "entity attributes or tags");

@@ -658,20 +658,20 @@ impl<K: Kind> UncheckedPolicySet<K> {
         Self::load_vec(&bytes, options.optimize)
     }
 
-    /// The program kept is `fp` of `KernelProofs.Fuse.LoadProg kps.prog fp`
+    /// The program kept is `fp` of `CedarxProofs.Fuse.LoadProg kps.prog fp`
     /// (`cedarx/verif`): `kps.prog` without `optims`, the program `fuse_program`
     /// returns with it. The links kept are `flk` of
-    /// `KernelProofs.LinksEnd.LoadLinks kps.links flk`: the decoded links, with each
+    /// `CedarxProofs.LinksEnd.LoadLinks kps.links flk`: the decoded links, with each
     /// template block and the forbids program fused the same way. The index of the
     /// links is `lx` of `links::link_index flk = ok lx`, the hypothesis `hlx` of
-    /// `KernelProofs.EndToEnd.end_to_end_decision_t`; on the full kind it is that
+    /// `CedarxProofs.EndToEnd.end_to_end_decision_t`; on the full kind it is that
     /// index under `optimize` and an index without buckets otherwise
-    /// (`KernelProofs.LinksEnd.LoadIndex flk lx`, the hypothesis `hlx` of
+    /// (`CedarxProofs.LinksEnd.LoadIndex flk lx`, the hypothesis `hlx` of
     /// `end_to_end_t`). `decode_policy_set`
-    /// is the subject of `KernelProofs.Artifact.decode_policy_set_correct` and
-    /// `KernelProofs.LinksDecode.decode_policy_set_correct_t`. This link, the kind
+    /// is the subject of `CedarxProofs.Artifact.decode_policy_set_correct` and
+    /// `CedarxProofs.LinksDecode.decode_policy_set_correct_t`. This link, the kind
     /// check and the moves of `prog`, `effects` and `links` into the set are stated by
-    /// this comment and the docstrings of `KernelProofs.EndToEnd.end_to_end` and
+    /// this comment and the docstrings of `CedarxProofs.EndToEnd.end_to_end` and
     /// `end_to_end_t`, not proved: this crate is not translated.
     fn load(bytes: &[u8], optims: bool) -> Result<UncheckedPolicySet<K>, LoadError> {
         let table = cedarx_kernel::decode_policy_set(&bytes.to_vec()).map_err(artifact_error)?;
@@ -1044,7 +1044,7 @@ impl UncheckedPolicySet<kind::FullProgram> {
     /// the full program runs and the response is read from its result slots.
     /// If the request and the store conform to the schema the set was compiled
     /// for, the decision and the policy lists are Cedar's and the only VM failure
-    /// is `OutOfMemory` (`KernelProofs.EndToEnd.end_to_end`; with templates
+    /// is `OutOfMemory` (`CedarxProofs.EndToEnd.end_to_end`; with templates
     /// `end_to_end_t`); the conversion of the kernel's lists into a `Response` is
     /// tested, not proved.
     /// A VM failure is an error, not a deny (`docs/BYTECODE_DESIGN.md` §6.6).
@@ -1878,7 +1878,7 @@ impl Store {
 ///
 /// With templates, the policies of the set are the static policies, then the links.
 ///
-/// The guarantee is stated by `KernelProofs.CheckedEndToEnd.end_to_end_checked` and
+/// The guarantee is stated by `CedarxProofs.CheckedEndToEnd.end_to_end_checked` and
 /// `end_to_end_checked_decision` (`cedarx/verif`): on a request and a store that pass the
 /// checks, the response is Cedar's. These theorems have the checks in place of the hypothesis
 /// that the inputs conform to the schema.

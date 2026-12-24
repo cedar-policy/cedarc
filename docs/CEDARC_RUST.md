@@ -16,19 +16,19 @@ The structure follows the Rust VM ([`BYTECODE_DESIGN.md`](BYTECODE_DESIGN.md) §
 **Definition 1 (Relation).** A *relation* ties a Rust value, as Aeneas translates it, to the Lean value
 it stands for. There is one for each type that crosses a function boundary: `RTInput`, `RSchema`,
 `RMetadata`, `RLink`, `RCompiledSchema`, `RBytes` (bytes to a `ByteArray`), `RStr` (bytes to a `String`,
-`RStr v s : v = s.toUTF8`), and so on, in `cedarc/verif/KernelProofs/Rel.lean` and the files named for
+`RStr v s : v = s.toUTF8`), and so on, in `cedarc/verif/CedarcProofs/Rel.lean` and the files named for
 each pass.
 
 - The **kernel** (`cedarc/kernel`, crate `cedarc-kernel`, a [kernel](DESIGN.md#def-kernel)) is the
   compiler's functional code, written in the subset of Rust that Charon and Aeneas accept. Aeneas
   translates it to Lean functions over Aeneas's types (`alloc.vec.Vec`, `Std.U8`, `Result`) in
-  `cedarc/verif/Kernel/{Types,Funs}.lean`.
+  `cedarc/verif/CedarcKernel/{Types,Funs}.lean`.
 - A [**refinement theorem**](DESIGN.md#def-refinement) for each ported function states: if the translated
   function returns `ok y` on inputs related to the Lean inputs, then `y` is related to what the Lean
   function returns. It is an ordinary Lean proof about the translated code.
 - Composing the refinement theorems of the passes gives `rust_cedarc_artifact`,
   `rust_cedarc_artifact_c`, `rust_cedarc_schema` and `rust_cedarc_relink`
-  (`cedarc/verif/KernelProofs/EndToEnd.lean`; `rust_cedarc_decompile` is in `SchemaDecompile.lean`). Each
+  (`cedarc/verif/CedarcProofs/EndToEnd.lean`; `rust_cedarc_decompile` is in `SchemaDecompile.lean`). Each
   holds for any hash `H`: if the inputs are related, the digest the main crate passes to the second kernel
   stage is `H` of the bytes the first stage returned (`hd`), and both stages return `ok`, then the bytes
   returned are the bytes of the Lean function of that mode: `compileArtifactH` (`--policies` with
@@ -49,7 +49,7 @@ each pass.
   they do, a response or decision equal to Cedar's, or `OutOfMemory`. `rust_cedarc_accepted_compiles`
   says that `compileSetT` succeeds on an accepted set and that any bytes the Rust stages return are those
   of `compileArtifactH`; it does not say that the Rust stages return.
-- Each top-level theorem has a `#print axioms` check in `cedarc/verif/KernelProofs/Axioms.lean`.
+- Each top-level theorem has a `#print axioms` check in `cedarc/verif/CedarcProofs/Axioms.lean`.
 
 The refinement theorems are partial: they say nothing when the Rust returns an error (Aeneas's
 `Vec.push` can fail). That Rust does not fail where Lean succeeds is proved for `--schema` (§3) and
@@ -102,8 +102,8 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
 - **The metadata.** The main crate builds it (`RMetadata`), with the schema id `SHA-256(Schema.tablesOf
   schema)`.
 - **The limits check.** Before writing, the main crate runs `cedarc::check_limits`, which decodes the artifact with the kernel's decoder (`cedarx_kernel::decode_policy_set`) and makes the UTF-8 and kind checks of cedarx's loader.
-- **Library models.** `cedarc/verif/Kernel/TypesExternal.lean` defines `Rc T` as `T`, and
-  `Kernel/FunsExternal.lean` defines `Rc::new`, `Rc::clone` and the `Deref` of `Rc` as `ok` of their
+- **Library models.** `cedarc/verif/CedarcKernel/TypesExternal.lean` defines `Rc T` as `T`, and
+  `CedarcKernel/FunsExternal.lean` defines `Rc::new`, `Rc::clone` and the `Deref` of `Rc` as `ok` of their
   argument, and `Vec::append v other` as `ok (v ++ other, [])`, a failure when the length would pass
   `Usize.max` (Rust panics on a capacity overflow). The kernel shares through `Rc` the environments'
   `ets` and `acts`, the `Slim` of a typed annotation, record types, the context of each action, each
@@ -113,7 +113,7 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
   These models are trusted like Aeneas's own models of `Vec` and the integers (`GUARANTEES.md` G3).
 - **Tools.** Charon, Aeneas, Verus and Z3.
 
-**Totality.** The files `Total*.lean` of `cedarc/verif/KernelProofs` prove the converse of
+**Totality.** The files `Total*.lean` of `cedarc/verif/CedarcProofs` prove the converse of
 `rust_cedarc_schema` (`Totality.lean`, with the byte reader of `read.rs` in `TotalRead.lean`) and of
 `rust_cedarc_relink` (`TotalRelink*.lean`), and the totality of single functions below
 `compileArtifactH`.
@@ -183,13 +183,13 @@ covers: `encode_metadata`, `encode_set_body`, `encode_policy_set`, `with_section
 `candidate_envs`) and the typing pass they call (`check_entities`, `type_in`, `root_types`); the
 expression compiler (`compile_expr_acc`); the assembler recursion (`asm_*`); `steps.rs`;
 `tree.rs`; `normalize`, `restrict`, `simplify`, `structure`, `walk`, `comb*` and `type_policies`; and
-the remaining `partial_fixpoint` definitions of `Kernel/Funs.lean`.
+the remaining `partial_fixpoint` definitions of `CedarcKernel/Funs.lean`.
 
 Not proved, besides: the relation between a kernel error code and the Lean message.
 `spec/CedarcSpec/Exec/Checked.lean` (`addActions`, `checkStore`, `isAuthorizedChecked`) is not ported: no path from
 `compileArtifactH`, `compileRelink` or `compileSchemaArtifact` reaches it. It is the semantics of the
 checked runtime, whose Rust is `cedarx/kernel/src/schema.rs`, proved in
-`cedarx/verif/KernelProofs/CheckedEndToEnd.lean`.
+`cedarx/verif/CedarxProofs/CheckedEndToEnd.lean`.
 
 ## 4. How the Lean code maps to Rust
 
@@ -208,7 +208,7 @@ The proofs follow the Lean definitions, and the kernel's shape follows what Aene
 | the extension parsers of `typeOfConstructor` | `cedar-common-kernel`, each parser proved equal to Cedar's |
 | `leftPath m` and `cands` (subtypes `{ s // s ∈ leftPath m }`) | Aeneas stops with "Internal error" on a loop over a `Vec<&MTypedExpr>`, so the kernel has `left_path_len m` and `left_at m k`, and `cands` returns indices in `leftPath m` |
 | a hash passed as a function `H` | the kernel returns the digest input and the main crate hashes it (§3) |
-| the fixed sequences of optimization passes (`Exec/Steps.lean`, `OptPasses.lean`) | plain functions in `steps.rs`, one call per step in the order of the Lean list, each of type `(envs, x) -> Result<x, CompileErr>` (the level 4 step `drop_nop_jumps_step` takes the entity schema in place of `envs`, since the level has no context); no `Vec<StepId>`, enum or `dyn`. A Lean `seen` list is a `Vec` that is only queried by membership (`SeenRel`). The refinement of a sequence is `Refines.seq` over the theorems of its steps (`KernelProofs/Steps.lean`); [`COMPILER_PASSES.md`](COMPILER_PASSES.md) §5.3 describes the parts of a step |
+| the fixed sequences of optimization passes (`Exec/Steps.lean`, `OptPasses.lean`) | plain functions in `steps.rs`, one call per step in the order of the Lean list, each of type `(envs, x) -> Result<x, CompileErr>` (the level 4 step `drop_nop_jumps_step` takes the entity schema in place of `envs`, since the level has no context); no `Vec<StepId>`, enum or `dyn`. A Lean `seen` list is a `Vec` that is only queried by membership (`SeenRel`). The refinement of a sequence is `Refines.seq` over the theorems of its steps (`CedarcProofs/Steps.lean`); [`COMPILER_PASSES.md`](COMPILER_PASSES.md) §5.3 describes the parts of a step |
 | `IR.asm` returning an error in `blockCost` | `block_cost` returns the `Err`, and `sort_by_cost` pairs each item with its cost once, sorts the pairs and drops the costs |
 
 Other consequences of the Aeneas subset on the code:
@@ -246,12 +246,12 @@ no `exec_allows_no_decreases_clause`, `external_body`, `assume` or `admit`. The 
 The Verus annotations are `cfg_attr(verus_keep_ghost, …)` attributes, `proof!` blocks and
 `#[cfg(verus_keep_ghost)]` items, which Charon does not see.
 
-In Lean the translations of the recursive functions and loops of `Kernel/Funs.lean` are
+In Lean the translations of the recursive functions and loops of `CedarcKernel/Funs.lean` are
 `partial_fixpoint`s, so a refinement theorem starts from a Rust `ok`. That the translations do not
 diverge follows from the Verus proof only through Charon and Aeneas, which are trusted. Proving it in
-Lean takes a lemma per `partial_fixpoint` (576 in `Kernel/Funs.lean`) that the function does not
+Lean takes a lemma per `partial_fixpoint` (576 in `CedarcKernel/Funs.lean`) that the function does not
 diverge, by induction on the measure above and bottom-up, since each needs the lemmas of its callees.
-`clone_expr_ok_n` (`KernelProofs/Clone.lean`) has that shape for one group of three functions, and the
+`clone_expr_ok_n` (`CedarcProofs/Clone.lean`) has that shape for one group of three functions, and the
 `Total*.lean` files have it for the functions that `tables_of`, `compile_schema_artifact` and
 `compile_relink_1`, `compile_relink_2` call, and for the functions at the bottom of the call graph
 of `compileArtifactH` (§3). The typing pass (`type_policies`, `typing.rs` and the functions it calls in

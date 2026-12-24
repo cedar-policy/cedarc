@@ -253,7 +253,7 @@ pub enum StoreError {
 ///
 /// In the Lean spec, the store that `WithActions` then represents is `addActions cs es`, where
 /// `es` is the store before the check and `cs` the compiled schema. This is proved on the Aeneas
-/// translation by `KernelProofs.StoreCheck.check_store_sound`.
+/// translation by `CedarxProofs.StoreCheck.check_store_sound`.
 pub fn check_store(
     ks: &KSchema,
     bf: &mut Vec<u8>,

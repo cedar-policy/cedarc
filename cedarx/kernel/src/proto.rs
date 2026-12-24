@@ -22,7 +22,7 @@
 //! The specification is cedar-spec's decoder (`CedarProto`), restated by total
 //! functions in `spec/CedarxProto/Entities.lean` (`Cedarx.Proto.entities`). The
 //! loader accepts a subset of what that decoder accepts and returns the same
-//! entities on it: `load_entities_correct` (`verif/KernelProofs/ProtoLoad.lean`)
+//! entities on it: `load_entities_correct` (`verif/CedarxProofs/ProtoLoad.lean`)
 //! proves it when `load_entities` and then `build_index` return `Ok`; the parsers
 //! of the extension strings are proved equal to Cedar's (`ext_agree`).
 //! It rejects what cedar-policy's encoder does not write and where the

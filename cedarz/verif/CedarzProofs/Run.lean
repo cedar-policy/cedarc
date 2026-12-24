@@ -30,7 +30,7 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data
 open Cedarz (Term)
 open Cedarx Cedarx.Packed
-open KernelProofs
+open CedarxProofs
 
 namespace CedarzProofs
 
@@ -294,12 +294,12 @@ theorem vec_insert_ok {α : Type} {v : alloc.vec.Vec α} {i : Std.Usize} {x : α
   · simp at h
 
 /-- A Rust group and a Lean group. -/
-def GR (M : KernelProofs.Mem) (nodes : List term.Node) (g : Std.Usize × alloc.vec.Vec vm.SState)
+def GR (M : CedarxProofs.Mem) (nodes : List term.Node) (g : Std.Usize × alloc.vec.Vec vm.SState)
     (G : Nat × List Cedarz.SState) : Prop :=
   g.1.val = G.1 ∧ List.Forall₂ (SR M nodes) g.2.val G.2
 
 /-- The Rust worklist and the Lean groups. -/
-def WR (M : KernelProofs.Mem) (nodes : List term.Node)
+def WR (M : CedarxProofs.Mem) (nodes : List term.Node)
     (wl : List (Std.Usize × alloc.vec.Vec vm.SState)) (gs : List (Nat × List Cedarz.SState)) : Prop :=
   List.Forall₂ (GR M nodes) wl.reverse gs
 
@@ -348,7 +348,7 @@ theorem insert_by_pc_loop_ok (wl : alloc.vec.Vec (Std.Usize × alloc.vec.Vec vm.
       have : j.val - 1 = i.val := by omega
       simp only [this]; exact hlt
 
-theorem insert_by_pc_ok {M : KernelProofs.Mem} {nodes : List term.Node}
+theorem insert_by_pc_ok {M : CedarxProofs.Mem} {nodes : List term.Node}
     {wl : alloc.vec.Vec (Std.Usize × alloc.vec.Vec vm.SState)} {gs : List (Nat × List Cedarz.SState)}
     (hw : WR M nodes wl.val gs) {s : vm.SState} {S : Cedarz.SState} (hs : SR M nodes s S)
     {wl'} (h : vm.insert_by_pc wl s = ok wl') : WR M nodes wl'.val (insertG S gs) := by
@@ -498,20 +498,20 @@ theorem insert_by_pc_ok {M : KernelProofs.Mem} {nodes : List term.Node}
 /-! ### A round -/
 
 /-- The worklist and the leaves of the Rust run, and a Lean worklist and leaves (newest first). -/
-def RunSt (M : KernelProofs.Mem) (nodes : List term.Node)
+def RunSt (M : CedarxProofs.Mem) (nodes : List term.Node)
     (wl : alloc.vec.Vec (Std.Usize × alloc.vec.Vec vm.SState)) (leaves : alloc.vec.Vec vm.Leaf)
     (p : List Cedarz.SState × List Cedarz.Leaf) : Prop :=
   ∃ gs, flat gs = p.1 ∧ WR M nodes wl.val gs ∧ GroupsOK gs ∧
     List.Forall₂ (LeafR M nodes) leaves.val p.2.reverse
 
-theorem RunSt.mono {M M' : KernelProofs.Mem} {nodes nodes' : List term.Node}
+theorem RunSt.mono {M M' : CedarxProofs.Mem} {nodes nodes' : List term.Node}
     (hT : ∀ i u, TR M nodes i u → TR M' nodes' i u) {wl leaves p}
     (h : RunSt M nodes wl leaves p) : RunSt M' nodes' wl leaves p := by
   obtain ⟨gs, h1, h2, h3, h4⟩ := h
   exact ⟨gs, h1, h2.imp (fun _ _ hg => ⟨hg.1, hg.2.imp fun _ _ hs => hs.mono hT⟩), h3,
     h4.imp fun _ _ hl => hl.mono hT⟩
 
-theorem round_inner_ok {M : KernelProofs.Mem} {nodes : List term.Node} :
+theorem round_inner_ok {M : CedarxProofs.Mem} {nodes : List term.Node} :
     ∀ (k : Nat) (wl : alloc.vec.Vec (Std.Usize × alloc.vec.Vec vm.SState))
       (leaves : alloc.vec.Vec vm.Leaf) (st : vm.Stats) (rs : alloc.vec.Vec vm.Succ)
       (p : List Cedarz.SState × List Cedarz.Leaf) (L : List Cedarz.Succ) {wl' leaves' st'},

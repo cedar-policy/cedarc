@@ -50,8 +50,8 @@ policies, types or the schema.
 | instruction semantics | `CedarxSpec/Semantics/InstrSem.lean` | `Instr`, Cedar values | (the specification) |
 | program machine | `CedarxSpec/Semantics/ProgSem.lean` | `Instr`, slots, one handler | (the specification) |
 | Lean VM | `CedarxSpec/Exec/VM.lean` (`go`, `runProgFull`) | `PInstr`, packed cells | `ProgSem` (`CedarxSpec/Thm/VM/`) |
-| Rust VM | `cedarx/kernel` (`exec_prog`) | `Op`, segmented memory | `ProgSem` (`cedarx/verif/KernelProofs/ProgRun.lean`) |
-| response | `CedarxSpec/Exec/Authorizer.lean`, `cedarx/kernel/src/authz.rs` | result slots | `isAuthorized` (`CedarcSpec/Thm/Authorization/ResponseP.lean`, `KernelProofs/Authz.lean`) |
+| Rust VM | `cedarx/kernel` (`exec_prog`) | `Op`, segmented memory | `ProgSem` (`cedarx/verif/CedarxProofs/ProgRun.lean`) |
+| response | `CedarxSpec/Exec/Authorizer.lean`, `cedarx/kernel/src/authz.rs` | result slots | `isAuthorized` (`CedarcSpec/Thm/Authorization/ResponseP.lean`, `CedarxProofs/Authz.lean`) |
 
 A change to a VM loop (a cache, instruction fusion) changes that VM's
 simulation proof only. A change of the compiler that keeps to the semantics of
@@ -829,7 +829,7 @@ its segment in its top two bits (`kernel/src/mem.rs`). A segment holds at most
   (`ext.rs`, `wildcard`, `utf8_at`). It equals Cedar's `wildcardMatch` on
   `List Char` because UTF-8 is self-synchronizing: the encoding of a literal
   character cannot match from inside the encoding of another character
-  (`KernelProofs/Like.lean`).
+  (`CedarxProofs/Like.lean`).
 - *Resolved variables.* On a store of more than 256 entities (`index::LARGE`),
   `exec_prog` looks up the entities of the principal and the resource once,
   before the run, when the program reads entity data and loads them
@@ -955,7 +955,7 @@ parent items of each entity, and the attribute and tag addresses. The kernel
 does not rely on any of it being well formed: `build_index` finds the distinct
 keys with a hash table (`first_items`), sorts only those, computes the
 ancestor closure, and then checks the index against its input (`check_ents`,
-`check_ids`, `check_parents`). `KernelProofs/IndexBuild.lean` proves what the
+`check_ids`, `check_parents`). `CedarxProofs/IndexBuild.lean` proves what the
 checks give, so the hash table and the sorts need no proof.
 
 The packers remove the duplicates of a set with `mem::dedup_sum`. Up to 8
@@ -1083,7 +1083,7 @@ rejected), and derives other than `Clone`/`Copy` only outside Verus. Aeneas
 runs with `-loops-to-rec`, because its `loop` combinator is not accepted
 inside the mutually recursive `ref_eq`/`set_eq`/`set_has`/`rec_eq`. The models
 of `Vec::truncate`, `Vec::clear` and `Vec::as_slice` are written by hand
-(`verif/Kernel/FunsExternal.lean`) and trusted. Some of the code's shape is
+(`verif/CedarxKernel/FunsExternal.lean`) and trusted. Some of the code's shape is
 there for the tools or for LLVM:
 
 - `prog_step` and `prog_op` are separate from `exec_step`: Aeneas finds no
@@ -1125,7 +1125,7 @@ Three fast paths exist for the benchmarks' biggest cases, each with the
 function it replaces as its specification:
 
 - `bytes_eq` calls `words_eq` for 16 bytes and more: the last 8-byte word of
-  the range first, then the words from the start (`KernelProofs/Readers.lean`,
+  the range first, then the words from the start (`CedarxProofs/Readers.lean`,
   `words_eq_spec`; the 8 bytes of a word are equal iff the two `u64`s are,
   `readU64_eq_iff`). A UID key is 8 bytes plus its type and id, and two UIDs of
   one type differ in their last word. From 8 to 15 bytes, `bytes_eq` compares
@@ -1336,7 +1336,7 @@ the program reads the principal's or the resource's entity (`find_principal` or
 `HINTED_MIN` = 48 entries, a threshold chosen by measurement. Other cases use the
 `Store`. The loop is the same generic code instantiated for another `E`.
 
-`KernelProofs/Index.lean` proves `find_hint_spec` and `entity_hint_spec` (the
+`CedarxProofs/Index.lean` proves `find_hint_spec` and `entity_hint_spec` (the
 specifications of `find` and `entity`, for any hint), and `entity_hint_eq`: for any
 `hint`, `entity_hint` returns what the `Entities` instance's `entity` returns. So the table
 is not trusted. What is trusted is that `Hinted::entity` returns what `entity_hint`
@@ -1416,7 +1416,7 @@ The peak during the load is above the unsliced load's, since the whole program i
 ## 7. Correctness
 
 All theorems use only the axioms `propext`, `Classical.choice` and
-`Quot.sound`; `CedarcSpec/Axioms.lean` and `cedarx/verif/KernelProofs/Axioms.lean`
+`Quot.sound`; `CedarcSpec/Axioms.lean` and `cedarx/verif/CedarxProofs/Axioms.lean`
 check this on every build. The theorems that compose these results with the
 compiler are in [`DESIGN.md`](DESIGN.md) §3.
 
@@ -1817,7 +1817,7 @@ and the loaders keep them as given (A3). `CedarProto/Data.lean` says that `mapOf
 `setOfArray` are variants of `Map.make` and `Set.make` that are not proved equal to them; we use them as
 `CedarProto` does, and prove the facts we need of them (`Thm/Sort.lean`).
 
-`KernelProofs.ProtoLoad.load_entities_correct`: if `load_entities` returns the
+`CedarxProofs.ProtoLoad.load_entities_correct`: if `load_entities` returns the
 store segment `bf` and the `KEntities` `fe`, and `build_index fe` returns `Ok`,
 then `Cedarx.Proto.entities` decodes the same bytes to entities `es`, and `bf`
 and `fe` hold `es` in the sense of `MainCrateStore`, the store hypothesis of
@@ -1890,7 +1890,7 @@ The gaps are listed once, with their size and where the detail is, in
   at least `HINTED_MIN` = 48 entries, it is `store::Hinted`, whose `entity`
   returns what `SortedIndex::entity_hint` returns and whose other methods
   forward. `entity_hint` returns, for every hint, what `Index.EI`'s `entity`
-  returns (`KernelProofs.Index.entity_hint_eq`), so the table of hints is not
+  returns (`CedarxProofs.Index.entity_hint_eq`), so the table of hints is not
   trusted; trusted is that `Hinted::entity` returns what `entity_hint`
   returned. These are linked to the theorems by the docstrings of
   `end_to_end`, `LoadProg`, `PolicySet::load` and `Hinted`, not by a proof,
@@ -2117,7 +2117,7 @@ references) is not used by any top-level theorem.
                              -- UncheckedPolicySet and UncheckedSession, behind `internals`), program.rs, vm.rs, request.rs, store.rs,
                              -- load.rs (JSON, §6.4), value.rs, arena.rs, schema.rs (§6.5), wire.rs,
                              -- cedar.rs (feature cedar)
-      verif/                 -- the Aeneas translation (Kernel/) and its proofs (KernelProofs/, §7.4);
+      verif/                 -- the Aeneas translation (CedarxKernel/) and its proofs (CedarxProofs/, §7.4);
                              -- scripts/extract.sh regenerates the translation
       tests/, examples/, scripts/   -- DESIGN.md §5, §6
 
@@ -2137,7 +2137,7 @@ dispatch (`let op = &p.ops[pc]` and the jump).
 | Threaded code, replicated dispatch (Ertl and Gregg, [indirect branch prediction](https://www.eecg.utoronto.ca/~steffan/carg/readings/optimizing-indirect-branch-prediction.pdf)) | one indirect jump at the end of each handler, so that the branch predictor sees the history of each instruction | Not used. Rust has no computed `goto`. With tail calls (`become`) each handler saves and restores callee-saved registers. A single `match` in `exec_prog` is predicted well by the CPUs the benchmarks ran on. |
 | Superinstructions (Ertl and Gregg, [Gregg and Ertl on superinstructions](http://www.euroforth.org/ef02/gregg02.pdf)) | one instruction for a frequent sequence | Used, at load time (§6.8). The gain comes from the handler knowing the operand of the first instruction, with the helpers inlined, more than from the dispatches removed. |
 | Register VM (Shi, Gregg, Beatty and Ertl, [stack versus registers](https://www.usenix.org/legacy/publications/library/proceedings/vee05/full_papers/p153-yunhe.pdf)) | operands name slots, so loads and moves disappear | Not used. It needs a new instruction set and a new compiler back end. The stack is short, so the cells that move are `ldvar_`, `pshint` and `pshref`, which a register operand would fold into their user. The gain is bounded by what the superinstructions already remove. |
-| Stack caching (Ertl; the [2024 comparison with a JIT](https://www.complang.tuwien.ac.at/papers/ertl24-interpreter-speed.pdf)) | keep the top cells of the stack in registers | Not used. The cells are in a `Vec<Cell>` that every handler reads and writes, and the loop is verified in that form (`KernelProofs/Run.lean`). |
+| Stack caching (Ertl; the [2024 comparison with a JIT](https://www.complang.tuwien.ac.at/papers/ertl24-interpreter-speed.pdf)) | keep the top cells of the stack in registers | Not used. The cells are in a `Vec<Cell>` that every handler reads and writes, and the loop is verified in that form (`CedarxProofs/Run.lean`). |
 | Quickening and inline caches (Brunthaler, [inline caching meets quickening](https://publications.sba-research.org/publications/ecoop10.pdf), [staged interpreter optimization](https://arxiv.org/pdf/1310.2300)) | rewrite an instruction after its first run to a specialized one, and cache the lookup it did | The `getatr` guess is a quickening done by the compiler, from the types. The table of hints of §6.9 is an inline cache of entity lookups, kept outside the dispatch loop. The kernel cannot rewrite `p.ops`, which is `&Program`. |
 | Smaller instructions | `Op` is 40 bytes (a `Vec<u8>` per attribute name) | Kept. The time per instruction of `large_context` does not grow with the program size, so execution is not limited by the instruction fetch; the size matters for cold starts only. The two ways of taking the names out of `Op` are in §9.2. |
 

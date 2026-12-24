@@ -28,7 +28,7 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data
 open Cedarz (Term)
 open Cedarx Cedarx.Packed
-open KernelProofs
+open CedarxProofs
 
 namespace CedarzProofs
 
@@ -217,12 +217,12 @@ end Steps
 section Jumps
 variable {m : term.Mem}
 
-theorem SR.with_pc {M : KernelProofs.Mem} {nodes : List term.Node} {s : vm.SState}
+theorem SR.with_pc {M : CedarxProofs.Mem} {nodes : List term.Node} {s : vm.SState}
     {S : Cedarz.SState} (hs : SR M nodes s S) {p : Std.Usize} {P : Nat} (hp : p.val = P) :
     SR M nodes { s with pc := p } { S with pc := P } :=
   ⟨hp, hs.facts, hs.rest, hs.stack, hs.res, hs.hnd, hs.err⟩
 
-theorem SR.pop {M : KernelProofs.Mem} {nodes : List term.Node} {s : vm.SState}
+theorem SR.pop {M : CedarxProofs.Mem} {nodes : List term.Node} {s : vm.SState}
     {S : Cedarz.SState} (hs : SR M nodes s S) {c : Term} {rest : List Term}
     (hS : S.stack = c :: rest) {i : Std.Usize} (hi : i.val = s.stack.val.length - 1)
     {v : alloc.vec.Vec Std.U32} (hv : v.val = s.stack.val.take i.val) :
@@ -254,7 +254,7 @@ theorem SBuilt.next {x : vm.Mach I} (hA : ArenaOK inst view m x.wk x.t) {s : vm.
     SBuilt inst view m x x (.Next s) (.next S) :=
   SBuilt.of_succ hA h
 
-theorem stack_cases {M : KernelProofs.Mem} {nodes : List term.Node} {s : vm.SState}
+theorem stack_cases {M : CedarxProofs.Mem} {nodes : List term.Node} {s : vm.SState}
     {S : Cedarz.SState} (hs : SR M nodes s S) :
     (alloc.vec.Vec.len s.stack = 0#usize ∧ S.stack = []) ∨
     (¬ alloc.vec.Vec.len s.stack = 0#usize ∧ ∃ c rest, S.stack = c :: rest) := by
@@ -1188,7 +1188,7 @@ variable {m : term.Mem} (hplat : System.Platform.numBits = 64) (hS : IndexSpec i
 include hplat hS
 
 omit hplat hS in
-theorem nip_stack {M : KernelProofs.Mem} {nodes : List term.Node} {st : List Std.U32}
+theorem nip_stack {M : CedarxProofs.Mem} {nodes : List term.Node} {st : List Std.U32}
     {v w : Term} {rest : List Term} (h : IdsR (TR M nodes) st (v :: w :: rest).reverse)
     (hl : 2 ≤ st.length) :
     IdsR (TR M nodes) ((st.take (st.length - 1)).set (st.length - 2) (st[st.length - 1]'(by omega)))

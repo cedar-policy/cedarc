@@ -44,10 +44,10 @@ require aeneas from git
 
 /-- The Aeneas translation of `cedarx-kernel`. -/
 @[default_target]
-lean_lib «Kernel» where
-  roots := #[`Kernel]
+lean_lib «CedarxKernel» where
+  roots := #[`CedarxKernel]
 
 /-- The proofs about the translation. -/
 @[default_target]
-lean_lib «KernelProofs» where
-  roots := #[`KernelProofs]
+lean_lib «CedarxProofs» where
+  roots := #[`CedarxProofs]

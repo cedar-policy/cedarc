@@ -30,7 +30,7 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data
 open Cedarz (Term)
 open Cedarx Cedarx.Packed
-open KernelProofs
+open CedarxProofs
 
 namespace CedarzProofs
 
@@ -39,7 +39,7 @@ variable {I : Type}
 /-! ### Searching the facts -/
 
 section Facts
-variable {M : KernelProofs.Mem} {nodes : List term.Node}
+variable {M : CedarxProofs.Mem} {nodes : List term.Node}
 
 theorem FactsR.get {facts : List (Std.U32 × Bool)} {lf : List (Term × Bool)}
     (h : FactsR M nodes facts lf) {j : Nat} (hj : j < facts.length) :
@@ -101,7 +101,7 @@ theorem find_fact_ok (hC : Canon (TR M nodes)) {facts : alloc.vec.Vec (Std.U32 �
     List.take_length]
 
 /-- An optional id and an optional term: both absent, or the id decodes to the term. -/
-def OptTR (M : KernelProofs.Mem) (nodes : List term.Node) : Option Std.U32 → Option Term → Prop
+def OptTR (M : CedarxProofs.Mem) (nodes : List term.Node) : Option Std.U32 → Option Term → Prop
   | some a, some ta => TR M nodes a.val ta
   | none, none => True
   | _, _ => False

@@ -38,7 +38,7 @@
     out of memory, in every mode. On a set of the other kind each
     entry point fails with `wrongKind` (`authorization_wrongKind`,
     `decision_wrongKind`). The Rust VM runs the same programs; its proofs are
-    in `cedarx/verif` (`KernelProofs.EndToEnd.end_to_end`,
+    in `cedarx/verif` (`CedarxProofs.EndToEnd.end_to_end`,
     `end_to_end_decision`, and `end_to_end_t`, `end_to_end_decision_t` with
     templates).
   * `Thm/CheckedAuthorization.lean`: the same with the conformance hypothesis

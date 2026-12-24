@@ -29,7 +29,7 @@ forbid(unsafe_code)	cedarc/kernel/src/lib.rs	1
 forbid(unsafe_code)	cedarx/kernel/src/lib.rs	1
 forbid(unsafe_code)	cedarz/kernel/src/lib.rs	1
 # Hand-written models of Rust library functions and types that the proofs trust (sha256).
-model	cedarc/verif/Kernel/FunsExternal.lean	de85eccf43d511f8a9ef6bf85b8a7d661594bcf6eedf5e789c6d6735081157cc
-model	cedarc/verif/Kernel/TypesExternal.lean	b2c10fcd6f35e9fc9cd9d954bf5f3cfde70811472d8534cc29b8f4a7eefd96cf
-model	cedarx/verif/Kernel/FunsExternal.lean	76c37d74e71be361b7123807d2152201f020e928211f7e4e5ea745b4c62fa854
-model	cedarz/verif/CedarzKernel/FunsExternal.lean	49f35c2e4ed06987bfbe2b33d237e8f32bc62ba533f736ac2e937cf9a8959f1f
+model	cedarc/verif/CedarcKernel/FunsExternal.lean	fb0309f2dda83d36e706422d3d6833055d613827e5ff6fd3d6e13fcd4dd4a544
+model	cedarc/verif/CedarcKernel/TypesExternal.lean	b2c10fcd6f35e9fc9cd9d954bf5f3cfde70811472d8534cc29b8f4a7eefd96cf
+model	cedarx/verif/CedarxKernel/FunsExternal.lean	653cd711533830eb0c6ee04c9af0ed44abd07dbd0e9dd4cb11001b1d16f3e8ad
+model	cedarz/verif/CedarzKernel/FunsExternal.lean	7280d7a94c3b26367160a6c33ae1d14d0cf9bd205d9109224aa15b8eee1b37b0

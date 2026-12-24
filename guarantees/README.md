@@ -57,9 +57,9 @@ of `guarantees/` with the change.
 
 Then add `<package key> <full name>` under the `[TAG]` line of `manifest.txt`. The package keys are
 `spec` (`CedarcSpec`, `CedarxSpec`, `CedarzSpec`, `CedarxProto`), `common` (`CommonProofs`), `cedarx`,
-`cedarz` and `cedarc` (the `KernelProofs` and `CedarzProofs` of each `verif` directory). Name the
-theorem in the bullet of `GUARANTEES.md` §7 too. The tool refuses a name that is not a theorem of that
-package.
+`cedarz` and `cedarc` (the `CedarxProofs`, `CedarzProofs` and `CedarcProofs` of each `verif`
+directory). Name the theorem in the bullet of `GUARANTEES.md` §7 too. The tool refuses a name that is
+not a theorem of that package.
 
 **Add a tag.** Add the bullet `- [NEW-TAG] ...` to §7 of `GUARANTEES.md`, and a `[NEW-TAG]` section to
 the manifest. Give it the theorems that a reader needs to see to know what is guaranteed, not the
@@ -102,7 +102,7 @@ A pull request merges without a human review when both of these hold:
 1. Every changed file is covered by the proofs: it matches a `+` line of `review-paths.txt` and no
    later `-` line. These are the Lean files of the specification (`spec/CedarcSpec`, `CedarxSpec`,
    `CedarzSpec`, `CedarxProto`), the Rust files of the kernels (`*/kernel/src/*.rs`) and the Lean files
-   of the proofs and translations of the kernels (`*/verif/Kernel*`, `*/verif/*Proofs`). A data file or
+   of the proofs and translations of the kernels (`*/verif/*Kernel`, `*/verif/*Proofs`). A data file or
    a script in those directories is not covered, and neither is `std_models.rs`, where the trusted
    models of standard-library functions go.
 2. The required CI checks pass. For these files that includes the proofs workflow: Verus, the

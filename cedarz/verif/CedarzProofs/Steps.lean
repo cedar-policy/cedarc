@@ -30,7 +30,7 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data
 open Cedarz (Term)
 open Cedarx Cedarx.Packed
-open KernelProofs
+open CedarxProofs
 
 namespace CedarzProofs
 
@@ -193,7 +193,7 @@ theorem push_spec {x : vm.Mach I} (hA : ArenaOK inst view m x.wk x.t) {s : vm.SS
   rw [← take_reverse_drop S.stack hk]
   exact hs.stack.take keep.val
 
-theorem set_slot_spec {M : KernelProofs.Mem} {nodes : List term.Node} {s : vm.SState}
+theorem set_slot_spec {M : CedarxProofs.Mem} {nodes : List term.Node} {s : vm.SState}
     {S : Cedarz.SState} (hs : SR M nodes s S) (hpc : s.pc.val < Usize.max)
     {keep : Std.Usize} {n : Nat} (hk : keep.val + n = S.stack.length) {k : Std.Usize}
     {y : Std.U32} {u : Term} (hy : TR M nodes y.val u) {r : vm.Succ}
@@ -229,7 +229,7 @@ theorem set_slot_spec {M : KernelProofs.Mem} {nodes : List term.Node} {s : vm.SS
     simp only [ok.injEq] at h; subst h; trivial
 
 /-- What `branch` gives on a condition that decodes to `c`, in a state that decodes to `S`. -/
-def ForkR (M : KernelProofs.Mem) (nodes : List term.Node) (S : Cedarz.SState) (c : Term) :
+def ForkR (M : CedarxProofs.Mem) (nodes : List term.Node) (S : Cedarz.SState) (c : Term) :
     vm.Fork → Prop
   | .Drop => ∃ v, Cedarz.norm S.facts c = .lit v ∧ ∀ b, v ≠ .prim (.bool b)
   | .One s b => Cedarz.norm S.facts c = Term.bool b ∧ SR M nodes s S
@@ -255,7 +255,7 @@ theorem clone_sstate_ok {s s' : vm.SState} (h : vm.SState.Insts.CoreCloneClone.c
   subst e1 e2 e3 e4 h
   rfl
 
-theorem SR.add_fact {M : KernelProofs.Mem} {nodes : List term.Node} {s : vm.SState}
+theorem SR.add_fact {M : CedarxProofs.Mem} {nodes : List term.Node} {s : vm.SState}
     {S : Cedarz.SState} (hs : SR M nodes s S) {cn : Std.U32} {b : Bool}
     {v : alloc.vec.Vec (Std.U32 × Bool)} (hv : alloc.vec.Vec.push s.facts (cn, b) = ok v)
     {c : Term} (hc : TR M nodes cn.val c) :
@@ -429,7 +429,7 @@ theorem raise_spec {c : vm.Ctx I} (hc : c.m = m) {x : vm.Mach I}
 /-! ### Finishing an operator -/
 
 /-- The result of an operator. -/
-def OpResR (M : KernelProofs.Mem) (nodes : List term.Node) : vm.OpRes → Cedarz.OpRes → Prop
+def OpResR (M : CedarxProofs.Mem) (nodes : List term.Node) : vm.OpRes → Cedarz.OpRes → Prop
   | .Val t, .val u => TR M nodes t.val u
   | .Split t errs, .split u lerrs => TR M nodes t.val u ∧
       List.Forall₂ (fun ce le => TR M nodes ce.1.val le.1 ∧ toCedarError ce.2 = le.2) errs.val lerrs
@@ -438,7 +438,7 @@ def OpResR (M : KernelProofs.Mem) (nodes : List term.Node) : vm.OpRes → Cedarz
   | _, _ => False
 
 omit hplat hS in
-theorem OpResR.mono {M M' : KernelProofs.Mem} {nodes nodes' : List term.Node}
+theorem OpResR.mono {M M' : CedarxProofs.Mem} {nodes nodes' : List term.Node}
     (hT : ∀ i u, TR M nodes i u → TR M' nodes' i u) {r : vm.OpRes} {R : Cedarz.OpRes}
     (h : OpResR M nodes r R) : OpResR M' nodes' r R := by
   cases r <;> cases R <;> simp only [OpResR] at h ⊢

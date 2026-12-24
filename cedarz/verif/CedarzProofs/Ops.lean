@@ -31,7 +31,7 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data
 open Cedarz (Term)
 open Cedarx Cedarx.Packed
-open KernelProofs
+open CedarxProofs
 
 namespace CedarzProofs
 
@@ -40,7 +40,7 @@ variable {I : Type} {inst : index.Index I} {view : I → Std.U64 → List Std.U3
 /-- The context of a run: the memory `m`, the partial store and the request, in the memory `M`
     and the arena `nodes`. -/
 structure CtxR (view : I → Std.U64 → List Std.U32) (m : term.Mem) (c : vm.Ctx I)
-    (C : Cedarz.Ctx) (M : KernelProofs.Mem) (nodes : List term.Node) : Prop where
+    (C : Cedarz.Ctx) (M : CedarxProofs.Mem) (nodes : List term.Node) : Prop where
   mem : c.m = m
   store : PStoreR view M nodes c.store C.store
   principal : TR M nodes c.req.principal.val C.req.principal
@@ -48,7 +48,7 @@ structure CtxR (view : I → Std.U64 → List Std.U32) (m : term.Mem) (c : vm.Ct
   resource : TR M nodes c.req.resource.val C.req.resource
   context : TR M nodes c.req.context.val C.req.context
 
-theorem CtxR.mono {m : term.Mem} {c : vm.Ctx I} {C : Cedarz.Ctx} {M M' : KernelProofs.Mem}
+theorem CtxR.mono {m : term.Mem} {c : vm.Ctx I} {C : Cedarz.Ctx} {M M' : CedarxProofs.Mem}
     {nodes nodes' : List term.Node} (hT : ∀ i u, TR M nodes i u → TR M' nodes' i u)
     (h : CtxR view m c C M nodes) : CtxR view m c C M' nodes' :=
   ⟨h.mem, h.store.mono hT, hT _ _ h.principal, hT _ _ h.action, hT _ _ h.resource,
@@ -107,7 +107,7 @@ theorem lits?_none_iff : ∀ {l : List Term},
   | t :: l => by
     cases t <;> simp [Cedarz.Term.lits?, Term.isLit, lits?_none_iff (l := l)]
 
-theorem lits_loop_ok {M : KernelProofs.Mem} {t : term.Terms I} (ts : alloc.vec.Vec Std.U32)
+theorem lits_loop_ok {M : CedarxProofs.Mem} {t : term.Terms I} (ts : alloc.vec.Vec Std.U32)
     {lts : List Term} (hts : IdsR (TR M t.nodes.val) ts.val lts) :
     ∀ (k : Nat) (cs : alloc.vec.Vec prog.Cell) (i : Std.Usize) {r}, ts.val.length - i.val = k →
       i.val ≤ ts.val.length → (∃ vs, List.Forall₂ (fun t v => t = .lit v) (lts.take i.val) vs ∧
@@ -163,7 +163,7 @@ theorem lits_loop_ok {M : KernelProofs.Mem} {t : term.Terms I} (ts : alloc.vec.V
       simp only [ok.injEq] at h; subst h
       exact lits?_none_iff.mpr ⟨_, hmem, rfl⟩
 
-theorem lits_ok {M : KernelProofs.Mem} {t : term.Terms I} {ts : alloc.vec.Vec Std.U32}
+theorem lits_ok {M : CedarxProofs.Mem} {t : term.Terms I} {ts : alloc.vec.Vec Std.U32}
     {lts : List Term} (hts : IdsR (TR M t.nodes.val) ts.val lts) {r}
     (h : vm.lits t ts = ok r) :
     match (generalizing := false) r with
@@ -488,7 +488,7 @@ theorem rec_node_eq {t : term.Terms I} {x : Std.U32} (hl : x.val < t.nodes.val.l
   all_goals simp only [recNodeOf, clone_builtin, bind_ok]
 
 /-- An optional list of fields. -/
-def FOptR (M : KernelProofs.Mem) (nodes : List term.Node) :
+def FOptR (M : CedarxProofs.Mem) (nodes : List term.Node) :
     Option (alloc.vec.Vec (alloc.vec.Vec Std.U8 × Std.U32) × Bool) →
     Option (List (String × Term) × Bool) → Prop
   | some (fs, b), some (lfs, b') => FieldsR (TR M nodes) fs.val lfs ∧ b = b'
@@ -611,7 +611,7 @@ theorem uidh_ty_ok {t : term.Terms I} {x : Std.U32} (hl : x.val < t.nodes.val.le
   rw [clone_u8_ok hv] at h
   simp only [ok.injEq] at h; subst h; rfl
 
-theorem uidh_ty_spec {M : KernelProofs.Mem} {t : term.Terms I} {x : Std.U32} {u : Term}
+theorem uidh_ty_spec {M : CedarxProofs.Mem} {t : term.Terms I} {x : Std.U32} {u : Term}
     (hx : TR M t.nodes.val x.val u) {r} (h : term.uidh_ty t x = ok r) :
     match (generalizing := false) r with
     | some ty => ∃ n T, u = .uidh n T ∧ BytesR ty (encName T)
@@ -1522,7 +1522,7 @@ end Syms
 
 /-! ### Reading literals and records -/
 
-theorem as_lit_spec {M : KernelProofs.Mem} {t : term.Terms I} {x : Std.U32} {u : Term}
+theorem as_lit_spec {M : CedarxProofs.Mem} {t : term.Terms I} {x : Std.U32} {u : Term}
     (hx : TR M t.nodes.val x.val u) {r : Option prog.Cell} (h : term.as_lit t x = ok r) :
     match (generalizing := false) r with
     | some c => ∃ v, u = .lit v ∧ CellO M v c ∧ Canonical v
@@ -1535,7 +1535,7 @@ theorem as_lit_spec {M : KernelProofs.Mem} {t : term.Terms I} {x : Std.U32} {u :
   case lit c v h1 h2 => exact ⟨v, rfl, h1, h2⟩
   all_goals (intro v e; cases e)
 
-theorem rec_node_spec {M : KernelProofs.Mem} {t : term.Terms I} {x : Std.U32} {u : Term}
+theorem rec_node_spec {M : CedarxProofs.Mem} {t : term.Terms I} {x : Std.U32} {u : Term}
     (hx : TR M t.nodes.val x.val u) (hnl : ∀ v, u ≠ .lit v) {r}
     (h : term.rec_node t x = ok r) : FOptR M t.nodes.val r (Cedarz.fieldsOf? u) := by
   rw [rec_node_eq hx.lt, ok.injEq] at h
@@ -2203,12 +2203,12 @@ theorem symEq_many {lts : List Term} (hne : ∀ a b, lts ≠ [a, b]) :
   · rename_i a b; exact absurd rfl (hne a b)
   · rfl
 
-theorem tag_uid_iff {M : KernelProofs.Mem} {v : Value} {c : prog.Cell} (h : CellO M v c) :
+theorem tag_uid_iff {M : CedarxProofs.Mem} {v : Value} {c : prog.Cell} (h : CellO M v c) :
     c.tag = mem.TAG_UID ↔ valTag v = TAG_UID :=
-  KernelProofs.tag_uid_iff h.tag
+  CedarxProofs.tag_uid_iff h.tag
 
 /-- The memory form of a UID held in a cell. -/
-theorem uid_cell_mcorr {M : KernelProofs.Mem} {w : EntityUID} {c : prog.Cell}
+theorem uid_cell_mcorr {M : CedarxProofs.Mem} {w : EntityUID} {c : prog.Cell}
     (h : CellO M (.prim (.entityUID w)) c) {a : Std.U32}
     (ha : lift (UScalar.cast .U32 c.pay) = ok a) : MCorr M (.prim (.entityUID w)) (toU32 a) := by
   obtain ⟨hp1, hv1⟩ := h.ref (by simp only [valTag]; decide) (by simp only [valTag]; decide)

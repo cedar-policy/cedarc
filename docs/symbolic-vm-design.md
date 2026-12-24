@@ -596,7 +596,7 @@ the facts list in `norm`.
   `index.Index I` of two functions, and every function of the VM takes the
   instance as a parameter. The translation calls the cedarx kernel by name;
   the script drops the cedarx types Aeneas re-emits (they come from
-  `Kernel.Types` of `cedarx/verif`), binds the cedarx constants as values, and
+  `CedarxKernel.Types` of `cedarx/verif`), binds the cedarx constants as values, and
   checks that every external function is defined by `cedarx/verif` or by
   `CedarzKernel/FunsExternal.lean` (`Vec::pop`, `Option::clone`,
   `PatElem::clone`). Lean typechecks the whole translation against the cedarx

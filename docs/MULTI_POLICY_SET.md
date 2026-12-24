@@ -60,9 +60,9 @@ satisfied forbid and some part has a satisfied permit).
   into one buffer directly, and in exchange the proof of each part is the existing result for
   `is_authorized`. Verus checks the absence of panics and overflows and the termination of the loops
   (`decreases`). A total of `2^32` policies or more is a `Fault`.
-- `cedarx/verif/KernelProofs/Many.lean`: `is_authorized_many_run`, from the per-program `Authz.RunPost`
+- `cedarx/verif/CedarxProofs/Many.lean`: `is_authorized_many_run`, from the per-program `Authz.RunPost`
   of each part to `RunPost` of the concatenation.
-- `cedarx/verif/KernelProofs/ManyEndToEnd.lean`: `end_to_end_many` (from the bytes `cedarc` wrote for
+- `cedarx/verif/CedarxProofs/ManyEndToEnd.lean`: `end_to_end_many` (from the bytes `cedarc` wrote for
   each part, by either load path, with or without templates, to Cedar's `isAuthorized req es
   pss.flatten`, in order, or `OutOfMemory`), `end_to_end_many_union` (the same stated through
   `isAuthorized_flatten`, as the union of the parts' responses) and `end_to_end_many_checked` (with the
@@ -72,7 +72,7 @@ satisfied forbid and some part has a satisfied permit).
   they take one `schema` for every part (`PartFrom schema`) and fewer than `2^32` policies in all
   (`htot`). They have no hypothesis that the ids are distinct: Cedar's
   `isAuthorized` on a list of policies does not read the ids. The translation adds no trusted Aeneas
-  model, and the axiom guards of `spec/CedarcSpec/Axioms.lean` and `cedarx/verif/KernelProofs/Axioms.lean`
+  model, and the axiom guards of `spec/CedarcSpec/Axioms.lean` and `cedarx/verif/CedarxProofs/Axioms.lean`
   cover the theorems.
 
 ## 3. The API (`cedarx/src/multi.rs`)

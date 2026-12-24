@@ -8,7 +8,7 @@ Statements of the guarantees of package `cedarz`, as Lean prints them. Generated
             {bytes : ByteArray},
             Cedarc.compileArtifact ps schema Cedarx.Packed.Kind.decision md = Except.ok bytes →
               ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-                List.map KernelProofs.toU8 ↑v = bytes.data.toList →
+                List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
                   ∀ {kps : cedarx_kernel.artifact.KPolicySet},
                     cedarx_kernel.artifact.decode_policy_set v =
                         Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
@@ -53,7 +53,7 @@ Statements of the guarantees of package `cedarz`, as Lean prints them. Generated
             {bytes : ByteArray},
             Cedarc.compileArtifact ps schema Cedarx.Packed.Kind.full md = Except.ok bytes →
               ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-                List.map KernelProofs.toU8 ↑v = bytes.data.toList →
+                List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
                   ∀ {kps : cedarx_kernel.artifact.KPolicySet},
                     cedarx_kernel.artifact.decode_policy_set v =
                         Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →

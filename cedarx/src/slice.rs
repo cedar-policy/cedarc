@@ -573,7 +573,7 @@ fn load_core<K: Kind>(
 /// Without the schema check: the sliced set under the `internals` feature, and the part of
 /// [`SlicedPolicySet`] that runs requests.
 ///
-/// The program kept is `sp.prog` of `KernelProofs.SliceEnd.end_to_end_sliced` (`cedarx/verif`),
+/// The program kept is `sp.prog` of `CedarxProofs.SliceEnd.end_to_end_sliced` (`cedarx/verif`),
 /// fused if `optims`, with `fuel` the instruction count of the artifact's program; the
 /// effects, the ids and `keep` are those `slice_program` returned. This link and the
 /// check of the request before each run are stated here, not proved: this crate is not
@@ -876,7 +876,7 @@ fn sliced_hinted(
 /// It rejects any other request with `AuthzError::InvalidForSlice`. See
 /// `docs/SLICING_DESIGN.md`.
 ///
-/// The guarantee is `KernelProofs.SliceEnd.end_to_end_sliced` (`cedarx/verif`), about the sliced
+/// The guarantee is `CedarxProofs.SliceEnd.end_to_end_sliced` (`cedarx/verif`), about the sliced
 /// program. That this type runs the program of the theorem, and the check of the request before
 /// each run, are not proved.
 #[derive(Clone, Debug)]
@@ -1107,7 +1107,7 @@ impl<'a> SlicedSession<'a> {
 /// Without the schema check: a decision program sliced to fixed request variables, the part of
 /// [`SlicedDecisionSet`] that runs requests.
 ///
-/// The program kept is `sp.prog` of `KernelProofs.SliceDecision.end_to_end_sliced_decision`
+/// The program kept is `sp.prog` of `CedarxProofs.SliceDecision.end_to_end_sliced_decision`
 /// (`cedarx/verif`), fused if `optims`. `slice_program` ran with a one-byte effects vector, and
 /// the ids and effects of the policy table are those of the artifact: `policies()` lists every
 /// policy of the artifact, not the ones that survive. The fuel of a run is the instruction count
@@ -1346,7 +1346,7 @@ fn sliced_decision_hinted(
 /// `AuthzError::InvalidForSlice`. [`SlicedDecisionSet::policies`] lists every policy of the
 /// artifact.
 ///
-/// The guarantee is `KernelProofs.SliceDecision.end_to_end_sliced_decision` (`cedarx/verif`),
+/// The guarantee is `CedarxProofs.SliceDecision.end_to_end_sliced_decision` (`cedarx/verif`),
 /// about the sliced program. That this type runs the program of the theorem, and the check of the
 /// request before each run, are not proved.
 #[derive(Clone, Debug)]

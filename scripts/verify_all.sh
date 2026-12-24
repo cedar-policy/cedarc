@@ -41,9 +41,9 @@
 #                   translation) gives the Lean files that are checked in
 #   6  common-verif `lake build` in cedar-common/verif/ (with CommonProofs/Axioms.lean): the
 #                   extension parsers that cedarc, cedarx and cedarz use
-#   7  cedarx-verif `lake build` in cedarx/verif/ (with KernelProofs/Axioms.lean)
+#   7  cedarx-verif `lake build` in cedarx/verif/ (with CedarxProofs/Axioms.lean)
 #   8  cedarz-verif `lake build` in cedarz/verif/ (with CedarzProofs/Axioms.lean)
-#   9  cedarc-verif `lake build` in cedarc/verif/ (with KernelProofs/Axioms.lean)
+#   9  cedarc-verif `lake build` in cedarc/verif/ (with CedarcProofs/Axioms.lean)
 #  10  no-sorry     no sorry, admit, native_decide or axiom in the sources of the Lean packages
 #  11  guarantees   scripts/check_guarantees.sh: every backticked name of GUARANTEES.md occurs in the
 #                   sources, the theorems it names are Lean theorems or Verus proof fns, and the
@@ -176,24 +176,24 @@ fi
 # 5 extract
 if [ "$skip_extract" = 0 ]; then
   snap="$(mktemp -d)"; trap 'rm -rf "$snap"' EXIT
-  cp -r "$repo/cedarx/verif/Kernel" "$snap/Kernel"; cp -r "$repo/cedarz/verif/CedarzKernel" "$snap/CedarzKernel"
-  cp -r "$repo/cedarc/verif/Kernel" "$snap/CedarcKernel"
+  cp -r "$repo/cedarx/verif/CedarxKernel" "$snap/CedarxKernel"; cp -r "$repo/cedarz/verif/CedarzKernel" "$snap/CedarzKernel"
+  cp -r "$repo/cedarc/verif/CedarcKernel" "$snap/CedarcKernel"
   cp -r "$repo/cedar-common/verif/CommonKernel" "$snap/CommonKernel"
   run extract extract-common "$repo/cedar-common/verif/scripts/extract.sh"
   run extract extract-cedarx "$repo/cedarx/verif/scripts/extract.sh"
   run extract extract-cedarz "$repo/cedarz/verif/scripts/extract.sh"
   run extract extract-cedarc "$repo/cedarc/verif/scripts/extract.sh"
-  if ! diff -r "$snap/Kernel" "$repo/cedarx/verif/Kernel" > "$logs/extract-diff.log" 2>&1 ||
+  if ! diff -r "$snap/CedarxKernel" "$repo/cedarx/verif/CedarxKernel" > "$logs/extract-diff.log" 2>&1 ||
      ! diff -r "$snap/CedarzKernel" "$repo/cedarz/verif/CedarzKernel" >> "$logs/extract-diff.log" 2>&1 ||
-     ! diff -r "$snap/CedarcKernel" "$repo/cedarc/verif/Kernel" >> "$logs/extract-diff.log" 2>&1 ||
+     ! diff -r "$snap/CedarcKernel" "$repo/cedarc/verif/CedarcKernel" >> "$logs/extract-diff.log" 2>&1 ||
      ! diff -r "$snap/CommonKernel" "$repo/cedar-common/verif/CommonKernel" >> "$logs/extract-diff.log" 2>&1; then
     echo "FAIL extract        Aeneas gives different files than the ones checked in; they are now in"
-    echo "                    cedar-common/verif/CommonKernel, cedarx/verif/Kernel,"
-    echo "                    cedarz/verif/CedarzKernel and cedarc/verif/Kernel"
+    echo "                    cedar-common/verif/CommonKernel, cedarx/verif/CedarxKernel,"
+    echo "                    cedarz/verif/CedarzKernel and cedarc/verif/CedarcKernel"
     echo "                    (diff: $logs/extract-diff.log)"
     exit 1
   fi
-  ok extract "CommonKernel, cedarx/verif/Kernel, cedarz/verif/CedarzKernel and cedarc/verif/Kernel are what Aeneas gives"
+  ok extract "CommonKernel, cedarx/verif/CedarxKernel, cedarz/verif/CedarzKernel and cedarc/verif/CedarcKernel are what Aeneas gives"
 fi
 
 # 6 common-verif, 7 cedarx-verif, 8 cedarz-verif, 9 cedarc-verif

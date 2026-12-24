@@ -3,7 +3,7 @@
 Status: experimental, as defined in [`GUARANTEES.md`](../GUARANTEES.md) §3. It is behind the cargo feature
 `slicing`, which `experimental` also enables. It is implemented in the kernel (`cedarx/kernel/src/slice.rs`) and
 the main crate (`cedarx/src/slice.rs`), with differential tests, Verus contracts and Lean proofs
-(`cedarx/verif/KernelProofs/Slice*.lean`). The checks of [`DESIGN.md`](DESIGN.md) §3.6 cover it. The numbers of
+(`cedarx/verif/CedarxProofs/Slice*.lean`). The checks of [`DESIGN.md`](DESIGN.md) §3.6 cover it. The numbers of
 §11 are those of `cedarx-integration/examples/slice_bench.rs`, which generates a synthetic set.
 
 What the feature does. A host that always serves the same principal (and, optionally, the same action or
@@ -19,7 +19,7 @@ policy ids (§7). The theorems (§7.3) hold under the hypotheses of the end-to-e
 checks it), they are canonical, and the entities are closed (`es.Transitive`); and under the main-crate
 hypotheses of §7.4. A set with templates is loaded unfiltered and keeps the same contract (§4.5).
 
-The decision program is sliced too (`SlicedDecisionSet`, §14.2, `KernelProofs.SliceDecision.end_to_end_sliced_decision`).
+The decision program is sliced too (`SlicedDecisionSet`, §14.2, `CedarxProofs.SliceDecision.end_to_end_sliced_decision`).
 §14.1 lists the main-crate additions that serve a long-running host (`from_vec`, `SliceReport`, `check_store`,
 `*_from_store`, `policy_original`).
 
@@ -74,7 +74,7 @@ Terms defined elsewhere and used below: the decoded program
 `ops`, `lits`, `heights`, `cap`, `find_principal`, `find_resource`, `cedarx/kernel/src/prog.rs:222`), `wf`
 (`prog.rs:458`), the result slots (`nres` of them, one per static policy on the full kind), `successors`
 (`prog.rs:567`), `fuse_program` (`prog.rs:1003`) and the `Compiled`/`ProgSim` pairing of the Lean proofs
-(`KernelProofs/ProgRun.lean`, `Fuse.lean`).
+(`CedarxProofs/ProgRun.lean`, `Fuse.lean`).
 
 ## 2. What compiled programs look like
 
@@ -170,7 +170,7 @@ What this says.
 The algorithm and the per-request check are Rust in the kernel (`cedarx/kernel`, `no_std`, the subset that Verus and
 Aeneas accept). The API and the selection of the policy ids are Rust in the main crate (`cedarx/src`, not
 translated). Verus proves the kernel's safety and the well-formedness of the output; Lean 4 in
-`cedarx/verif/KernelProofs` proves the semantics and the end-to-end theorems.
+`cedarx/verif/CedarxProofs` proves the semantics and the end-to-end theorems.
 
 ### 4.1 The algorithm
 
@@ -671,7 +671,7 @@ In `slice.rs`, in the style of `fuse` and `fuse_var_eq` (`prog.rs`):
 
 The verified counts are in [`DESIGN.md`](DESIGN.md) §3.6.
 
-### 7.3 Lean (`KernelProofs`)
+### 7.3 Lean (`CedarxProofs`)
 
 Files: `SliceAbs.lean` (the abstract simulation), `SliceRust.lean` (what the Rust passes return), `SliceLink.lean`
 (the sliced program simulates the original), `SliceEnd.lean` (end to end, unchecked and checked, template sets,
@@ -1225,7 +1225,7 @@ so the check runs for a pinned action too.
 - Loops in `in_window_at`, `check_pin_list` and `hier_var_matches` are in `ref_run`, `pin_dup` and
   `ancs_have`, because Aeneas rejects early returns and breaks out of nested loops.
 - The Lean statements: `end_to_end_sliced` takes `MainCrateSliceRequest` and `hhier`; the checked version takes
-  `hmatchH`. `slice_hier_matches_sound` is proved; completeness is not. `KernelProofs/Axioms.lean` has one
+  `hmatchH`. `slice_hier_matches_sound` is proved; completeness is not. `CedarxProofs/Axioms.lean` has one
   `#print axioms` guard for it and no axiom.
 - The compiler names policies `policyN` by index, so a test can tell that a policy was dropped only by `len()`.
   In the test set a policy is dropped only when the `in` is followed by another test; a scope-only `in` is a
@@ -1292,7 +1292,7 @@ kind parameter, so no existing call needs one):
   the 24 pinned policies for a principal that no policy names has no `SetRes` or `SetResLit`. The set then returns `Deny`
   without running the VM, since `slice_run` runs the sliced code with `PState.init 0` while the main crate has one slot.
 
-Theorem `KernelProofs.SliceDecision.end_to_end_sliced_decision` (`cedarx/verif/KernelProofs/SliceDecision.lean`, composed from
+Theorem `CedarxProofs.SliceDecision.end_to_end_sliced_decision` (`cedarx/verif/CedarxProofs/SliceDecision.lean`, composed from
 `slice_run`, `progRun_sliced` and the decision path of `end_to_end_decision`). It takes the
 hypotheses of `end_to_end_sliced`, with `compileArtifact ps schema .decision md` and an effects vector `effs` of
 length 1 in place of `kps.effects`.
@@ -1368,7 +1368,7 @@ If `elide_jumps` is wrong (it is not trusted: its postcondition is only `r.len()
 - Verus: `lemma_rewrite_wf_at` has the case of the pair (`wf_at` of `PushBool` and of the jump give `hs[t] == hs[pc]` and
   `hs[pc + 2] == hs[pc]`); `compact_ok` and `lemma_elided_hs` cover the elision; `lemma_compact_wf_at` and `lemma_slice_wf` take `kept`.
 - Aeneas: `elide_jumps`, `elided_ok`, `fold_at` and `skip_pair` are in `Funs.lean`.
-- Lean (`KernelProofs`): `SliceAbs` has `foldTo`, a fifth case of `AbsRewrite` and of `rewrite_sim`, and `CompactHyp` has the
+- Lean (`CedarxProofs`): `SliceAbs` has `foldTo`, a fifth case of `AbsRewrite` and of `rewrite_sim`, and `CompactHyp` has the
   set `Z` of marked instructions that are not copied (`zjmp`); `compact_step` takes `¬ Z s.pc` and `compact_sim` is
   not lock-step: at an instruction of `Z`, `E1` takes its `jmp` and `E'` stays, and `pexec_mono'` gives the missing
   fuel (`ORel.ne_fuel`). `SliceRust` has `skip_pair_ps`, `fold_at_ps`, `FoldOK`, `ElideOK`, `elided_ok_ps`, and `emit_loop_ps`

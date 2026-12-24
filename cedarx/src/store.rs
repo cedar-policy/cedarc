@@ -170,7 +170,7 @@ impl UncheckedStore {
     /// The attributes and tags are packed in the order of `entities`, then the
     /// kernel's `build_index` builds the index (hashing, sorting,
     /// deduplication, the ancestor closure) and checks it
-    /// (`KernelProofs/IndexBuild.lean`).
+    /// (`CedarxProofs/IndexBuild.lean`).
     pub fn new(entities: impl IntoIterator<Item = Entity>) -> Result<UncheckedStore, PackError> {
         let mut b = StoreBuilder::new();
         // The kernel values of the attributes or tags of an entity are reused.
@@ -516,7 +516,7 @@ impl Default for HintTable {
 ///
 /// The kernel's `SortedIndex::entity_hint` takes the hint as a position to try first and
 /// returns what `entity` returns without one (the keys are strictly increasing, so an entry
-/// with the key bytes is the one `find` returns; `KernelProofs/Index.lean`,
+/// with the key bytes is the one `find` returns; `CedarxProofs/Index.lean`,
 /// `entity_hint_spec`). So the table is not trusted: it can hold any numbers, and `Hinted`
 /// only has to return what `entity_hint` returned, as `impl Entities for UncheckedStore` has to. It uses interior mutability, so it is `!Sync`; a
 /// `Hinted` lives for one call.

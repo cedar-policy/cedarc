@@ -214,7 +214,7 @@ impl<'a> UncheckedMultiPolicySet<'a> {
     /// global indices. If the request and the store conform to the schema the
     /// sets were compiled for, the decision and the policy lists are Cedar's on
     /// the concatenation of the sets' policies and the only VM failure is
-    /// `OutOfMemory` (`KernelProofs.ManyEndToEnd.end_to_end_many`, for both
+    /// `OutOfMemory` (`CedarxProofs.ManyEndToEnd.end_to_end_many`, for both
     /// load paths and with templates). That the schema ids stand for one schema
     /// is not proved (they are hashes, as for [`crate::PolicySet`]), and
     /// the conversion of the kernel's lists into a `Response` is tested, not
@@ -396,7 +396,7 @@ fn is_authorized_many_hinted(
 /// The programs the kernel runs: set `i`'s program, links, index of the links
 /// and effects, as `UncheckedPolicySet::is_authorized_into` passes them to
 /// `cedarx_kernel::is_authorized`. This, and that the programs are those of the
-/// load paths (`PartFrom` in `KernelProofs.ManyEndToEnd`), are stated in the
+/// load paths (`PartFrom` in `CedarxProofs.ManyEndToEnd`), are stated in the
 /// docstring of `end_to_end_many`, not proved: this crate is not translated.
 impl cedarx_kernel::Parts for UncheckedMultiPolicySet<'_> {
     fn count(&self) -> usize {
@@ -486,7 +486,7 @@ impl<'a> UncheckedMultiSession<'a> {
 /// and its index in the set. A `MultiPolicySet` borrows the sets, so building one for each
 /// combination of sets (for example, the sets fetched for a request) costs two small vectors.
 ///
-/// The guarantee is `KernelProofs.ManyEndToEnd.end_to_end_many_checked` (`cedarx/verif`): on a
+/// The guarantee is `CedarxProofs.ManyEndToEnd.end_to_end_many_checked` (`cedarx/verif`): on a
 /// request and a store that pass the checks, the response is Cedar's on the concatenation of the
 /// policies of the sets. That equal schema ids stand for one schema is not proved: the ids are
 /// hashes, as for [`crate::PolicySet`].

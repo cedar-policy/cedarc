@@ -31,7 +31,7 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data
 open Cedarz (Term)
 open Cedarx Cedarx.Packed
-open KernelProofs
+open CedarxProofs
 
 namespace CedarzProofs
 
@@ -179,7 +179,7 @@ noncomputable def Hf : List (Attr × Value) → Std.U64 → Std.U64
 end
 
 /-- The hash of a number, from the cell that holds it. -/
-theorem H_cellR_num {M : KernelProofs.Mem} {v : Value} {c : prog.Cell} {i : Int64}
+theorem H_cellR_num {M : CedarxProofs.Mem} {v : Value} {c : prog.Cell} {i : Int64}
     (hi : numOf v = some i) (h : CellR M v c) : H v = mixL (UScalar.cast .U64 c.tag) c.pay := by
   rcases v with ⟨q⟩ | _ | _ | ⟨x⟩
   all_goals (try cases q) <;> (try cases x)

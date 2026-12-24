@@ -28,9 +28,9 @@
   The cedarx decoder `schema::decode_schema` rejects a compiled schema with an eid list that is not
   strictly increasing, and the kernel searches each list by bisection (`schema::eid_in_sorted`).
   The conclusion of `compileSchema_eids_sorted` is the hypothesis `hs` of
-  `decode_schema_enc_complete` (`cedarx/verif`, `KernelProofs/SchemaDecode.lean`), under which the
+  `decode_schema_enc_complete` (`cedarx/verif`, `CedarxProofs/SchemaDecode.lean`), under which the
   decoder accepts the bytes of `compileSchemaArtifact`; `decode_schema_complete`
-  (`KernelProofs/CheckedEndToEnd.lean`) obtains it from a request environment of the schema.
+  (`CedarxProofs/CheckedEndToEnd.lean`) obtains it from a request environment of the schema.
 -/
 import CedarcSpec.Exec.SchemaCheck
 import CedarcSpec.Thm.SchemaCheck

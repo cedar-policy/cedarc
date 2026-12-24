@@ -39,7 +39,7 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data
 open Cedarz (Term)
 open Cedarx Cedarx.Packed
-open KernelProofs
+open CedarxProofs
 
 namespace CedarzProofs
 
@@ -99,7 +99,7 @@ theorem Built.refl {m : term.Mem} {wk : alloc.vec.Vec Std.U8} {t : term.Terms I}
   ⟨Grows.refl hA, u, h, fun _ => rfl⟩
 
 /-- An id of `t` keeps its term in an arena that extends `t`. -/
-theorem TR.ext {M : KernelProofs.Mem} {nodes nodes' : List term.Node} {i : Nat} {u : Term}
+theorem TR.ext {M : CedarxProofs.Mem} {nodes nodes' : List term.Node} {i : Nat} {u : Term}
     (h : TR M nodes i u) (he : ∃ more, nodes' = nodes ++ more) : TR M nodes' i u := by
   obtain ⟨more, rfl⟩ := he; exact h.append
 
@@ -121,7 +121,7 @@ theorem ArenaOK.intern (hplat : System.Platform.numBits = 64) (hS : IndexSpec in
 
 /-! ### Reading a node -/
 
-theorem as_lit_some {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem as_lit_some {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u) :
     term.as_lit t x = ok (match t.nodes.val[x.val]'hx.lt with
       | .Lit c => some c
@@ -184,7 +184,7 @@ theorem clone_sop_ok {o o' : term.SOp} (h : term.SOp.Insts.CoreCloneClone.clone 
 
 /-! ### Reading a node -/
 
-theorem is_lit_eq {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem is_lit_eq {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u) : term.is_lit t x = ok u.isLit := by
   unfold term.is_lit
   rw [as_lit_some hx, bind_ok]
@@ -235,7 +235,7 @@ theorem not_arg_eq {t : term.Terms I} {x : Std.U32} (hl : x.val < t.nodes.val.le
     ⟨o, ts, er⟩ | ⟨a, b, c⟩ | a | ⟨a, b⟩ | ⟨a, b⟩ <;> rfl
 
 /-- `eq_args`: the two operands of an `==` term. -/
-theorem eq_args_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem eq_args_spec {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u) {r : Option (Std.U32 × Std.U32)}
     (h : term.eq_args t x = ok r) :
     match (generalizing := false) r with
@@ -260,7 +260,7 @@ theorem eq_args_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u 
   all_goals (intro ty tz e; cases e)
 
 /-- `not_arg`: the operand of a `!` term. -/
-theorem not_arg_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem not_arg_spec {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u) {r : Option Std.U32} (h : term.not_arg t x = ok r) :
     match (generalizing := false) r with
     | some c => ∃ tc, u = .not tc ∧ TR M t.nodes.val c.val tc
@@ -275,7 +275,7 @@ theorem not_arg_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u 
 
 /-! ### The nodes the reducer reads -/
 
-theorem and_args_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem and_args_spec {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u) {r : Option (Std.U32 × Std.U32)}
     (h : reduce.and_args t x = ok r) :
     match (generalizing := false) r with
@@ -292,7 +292,7 @@ theorem and_args_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u
   case and a b ta tb ha hb => exact ⟨ta, tb, rfl, ha, hb⟩
   all_goals (intro ty tz e; cases e)
 
-theorem or_args_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem or_args_spec {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u) {r : Option (Std.U32 × Std.U32)}
     (h : reduce.or_args t x = ok r) :
     match (generalizing := false) r with
@@ -309,7 +309,7 @@ theorem or_args_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u 
   case or a b ta tb ha hb => exact ⟨ta, tb, rfl, ha, hb⟩
   all_goals (intro ty tz e; cases e)
 
-theorem ite_args_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem ite_args_spec {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u) {r : Option (Std.U32 × Std.U32 × Std.U32)}
     (h : reduce.ite_args t x = ok r) :
     match (generalizing := false) r with
@@ -326,7 +326,7 @@ theorem ite_args_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u
   case ite a b c ta tb tc ha hb hc => exact ⟨ta, tb, tc, rfl, ha, hb, hc⟩
   all_goals (intro tc ty tz e; cases e)
 
-theorem app_not_arg_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem app_not_arg_spec {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u) {r : Option Std.U32} (h : reduce.app_not_arg t x = ok r) :
     match (generalizing := false) r with
     | some y => ∃ ty, u = .app .notbol [ty] ∧ TR M t.nodes.val y.val ty
@@ -364,7 +364,7 @@ theorem app_not_arg_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem}
     all_goals (simp only [ok.injEq] at h; subst h; intro ty e; cases e)
   all_goals (simp only [ok.injEq] at h; subst h; intro ty e; cases e)
 
-theorem fails_of_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem fails_of_spec {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u)
     {r : Option (term.SOp × alloc.vec.Vec Std.U32 × prog.CedarError)}
     (h : reduce.fails_of t x = ok r) :
@@ -1961,12 +1961,12 @@ theorem fact_term_spec {m : term.Mem} {wk : alloc.vec.Vec Std.U8} {t : term.Term
     exact Built.refl hA hx
 
 /-- The Rust facts `facts` decode to `lf`, in the same (oldest-first) order. -/
-def FactsR (M : KernelProofs.Mem) (nodes : List term.Node)
+def FactsR (M : CedarxProofs.Mem) (nodes : List term.Node)
     (facts : List (Std.U32 × Bool)) (lf : List (Term × Bool)) : Prop :=
   List.Forall₂ (fun f g => TR M nodes f.1.val g.1 ∧ f.2 = g.2) facts lf
 
 omit hplat hS in
-theorem FactsR.ext {M : KernelProofs.Mem} {nodes nodes' : List term.Node}
+theorem FactsR.ext {M : CedarxProofs.Mem} {nodes nodes' : List term.Node}
     {facts : List (Std.U32 × Bool)} {lf : List (Term × Bool)} (h : FactsR M nodes facts lf)
     (he : ∃ more, nodes' = nodes ++ more) : FactsR M nodes' facts lf :=
   h.imp fun _ _ hf => ⟨hf.1.ext he, hf.2⟩

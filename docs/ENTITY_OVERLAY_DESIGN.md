@@ -3,7 +3,7 @@
 The overlay is experimental. It is behind the cargo feature `overlay`, which `experimental` also
 enables. It is implemented in the kernel (`cedarx/kernel/src/overlay.rs`) and the main crate
 ([Definition 4](DESIGN.md#def-main-crate): `cedarx/src/overlay.rs`, `authz.rs`), with tests, Verus
-contracts and Lean proofs (`cedarx/verif/KernelProofs/Overlay*.lean`, §10). The checks of `DESIGN.md`
+contracts and Lean proofs (`cedarx/verif/CedarxProofs/Overlay*.lean`, §10). The checks of `DESIGN.md`
 §3.6 cover it. The measurements are in §11.1.
 
 **Statements of the theorems.** For every input that the rules of §4.5 accept, running the kernel on the
@@ -95,7 +95,7 @@ Facts about the code that the design relies on:
   segment for an added entity (the doc comments of `Entities::attrs` and `tags` say so), and the VM does
   not depend on which. `op_get_attr`/`op_tag` pass the returned address to `rec_find`/`cell_from`,
   which resolve it with `seg(st, rq, li, wk, addr)` (`mem.rs:193`). The Lean relation
-  `StoreR m EI ents es` (`verif/KernelProofs/Store.lean:87`) is stated over an arbitrary memory
+  `StoreR m EI ents es` (`verif/CedarxProofs/Store.lean:87`) is stated over an arbitrary memory
   `m` and requires `OCorr m v a`, which is segment-agnostic. This is what makes decision 1 cheap.
 - The schema check is pointwise. `checkEntities cs es = es.all checkEntity ∧ cs.acts.all
   (es.contains ·.uid)` (`spec/CedarxSpec/Exec/SchemaTables.lean:144`). Kernel `check_entities`
@@ -754,7 +754,7 @@ that an invalid one is accepted. The differential test (§11) checks completenes
 
 ## 7. Theorems
 
-Status of the proofs. `cedarx/verif/KernelProofs/Overlay*.lean` has 3973 lines and no `sorry`; each
+Status of the proofs. `cedarx/verif/CedarxProofs/Overlay*.lean` has 3973 lines and no `sorry`; each
 headline theorem has an `Axioms.lean` guard. The statements below are copied from the Lean files, which
 are the reference; index proofs of the form `ds[j]'(by omega)` are written `ds[j]`. Proved:
 `LinksEnd.progRunG`; `OvSem`, `ov_find_spec`, `ov_is_ancestor_spec`, `indexEI_entity_lt` (`Overlay.lean`);
@@ -910,7 +910,7 @@ hypotheses (§8).
 
 V4's closure is not stated in Verus; it is `prepare_overlay_spec` in Lean (§7.3).
 
-### 7.3 Lean lemmas (`verif/KernelProofs/Overlay*.lean`)
+### 7.3 Lean lemmas (`verif/CedarxProofs/Overlay*.lean`)
 
 The overlay as the kernel holds it:
 
@@ -1563,7 +1563,7 @@ as `index_entity` does for `SortedIndex`), `overlay::prepare_overlay` and `overl
 Main crate: `cedarx/src/overlay.rs` (`EntitiesError`, `OvState`, `pack_added`, the drop guard and its
 unit test) and the `*_with_entities` methods in `cedarx/src/authz.rs` (§5).
 
-Lean, `cedarx/verif/KernelProofs/`:
+Lean, `cedarx/verif/CedarxProofs/`:
 
 | File | Theorems |
 |---|---|

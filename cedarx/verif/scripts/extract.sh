@@ -14,7 +14,7 @@
 # limitations under the License.
 
 # Translate the kernel crate (../kernel) to Lean with Charon and Aeneas, into
-# Kernel/{Types,Funs}.lean. Kernel/FunsExternal.lean (the models of the
+# CedarxKernel/{Types,Funs}.lean. CedarxKernel/FunsExternal.lean (the models of the
 # standard-library functions Aeneas has no model for) is hand-written; the
 # script checks that it defines every function Aeneas lists as external.
 #
@@ -22,7 +22,7 @@
 # types of that crate it uses and lists its functions as external; the script drops the
 # types from Types.lean (they come from `CommonKernel.Types` of ../../cedar-common/verif) and
 # checks that every external function is defined, either by ../../cedar-common/verif
-# (`CommonKernel.Funs`) or by Kernel/FunsExternal.lean.
+# (`CommonKernel.Funs`) or by CedarxKernel/FunsExternal.lean.
 #
 # Needs `charon` and `aeneas` on PATH, or AENEAS_DIR pointing at a build of
 # https://github.com/AeneasVerif/aeneas at the revision pinned in lakefile.lean
@@ -78,11 +78,11 @@ trap 'rm -rf "$work"' EXIT
    --start-from cedarx_kernel::actions::check_store \
    --start-from cedarx_kernel::schema::check_entity_closed \
    --start-from '{impl cedarx_kernel::exec::Entities for cedarx_kernel::actions::WithActions<_>}' \
-   --dest-file "$work/kernel.llbc")
-aeneas -backend lean "$work/kernel.llbc" -split-files -loops-to-rec -dest "$work/out" 2>&1 \
+   --dest-file "$work/cedarxKernel.llbc")
+aeneas -backend lean "$work/cedarxKernel.llbc" -split-files -loops-to-rec -dest "$work/out" 2>&1 \
   | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' | tr '\r' '\n' | tee "$work/log" | grep -E "Error|Warn|Generated" || true
 if grep -q "Error" "$work/log"; then
-  echo "aeneas reported errors; Kernel/ not updated" >&2
+  echo "aeneas reported errors; CedarxKernel/ not updated" >&2
   exit 1
 fi
 # Drop the re-emitted cedar-common-kernel types; import them from ../../cedar-common/verif.
@@ -98,25 +98,25 @@ s = head.replace('public import Aeneas\n', 'public import Aeneas\npublic import 
     + sep + '\n'.join(kept)
 open(p, 'w').write(s)
 EOF
-mkdir -p "$here/Kernel"
+mkdir -p "$here/CedarxKernel"
 # The source paths of crates outside the kernel are absolute; write them from the repository root.
 repo="$(cd "$here/../.." && pwd)"
 repo_phys="$(cd "$here/../.." && pwd -P)"
 sed -i -e "s|Source: '$repo/|Source: '|" -e "s|Source: '$repo_phys/|Source: '|" "$work/out/Types.lean" "$work/out/Funs.lean"
-cp "$work/out/Types.lean" "$work/out/Funs.lean" "$here/Kernel/"
+cp "$work/out/Types.lean" "$work/out/Funs.lean" "$here/CedarxKernel/"
 # Aeneas leaves a space at the end of some wrapped lines.
-sed -i 's/[[:space:]]*$//' "$here/Kernel/Types.lean" "$here/Kernel/Funs.lean"
+sed -i 's/[[:space:]]*$//' "$here/CedarxKernel/Types.lean" "$here/CedarxKernel/Funs.lean"
 # The loop of `prog::heights` repeats its body once per constructor of `Op`
 # (one copy per `if let`), which takes more than the default 1000000
 # heartbeats to elaborate.
 sed -i 's|^/-- \[cedarx_kernel::prog::heights\]: loop 0:|set_option maxHeartbeats 4000000 in\n&|' \
-  "$here/Kernel/Funs.lean"
-grep -q '^set_option maxHeartbeats 4000000 in$' "$here/Kernel/Funs.lean" || {
-  echo "Kernel/Funs.lean: the loop of prog::heights was not found" >&2; exit 1; }
+  "$here/CedarxKernel/Funs.lean"
+grep -q '^set_option maxHeartbeats 4000000 in$' "$here/CedarxKernel/Funs.lean" || {
+  echo "CedarxKernel/Funs.lean: the loop of prog::heights was not found" >&2; exit 1; }
 for name in $(grep -A1 '^axiom' "$work/out/FunsExternal_Template.lean" | grep '^axiom' | awk '{print $2}'); do
   short="${name#cedar_common_kernel.}"
-  grep -q "def $name\b" "$here/Kernel/FunsExternal.lean" && continue
+  grep -q "def $name\b" "$here/CedarxKernel/FunsExternal.lean" && continue
   [ "$short" != "$name" ] && grep -qE "def $short\b" "$common/CommonKernel/Funs.lean" && continue
-  echo "Kernel/FunsExternal.lean has no definition of $name" >&2; exit 1
+  echo "CedarxKernel/FunsExternal.lean has no definition of $name" >&2; exit 1
 done
-echo "Kernel/ updated"
+echo "CedarxKernel/ updated"

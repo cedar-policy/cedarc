@@ -21,11 +21,11 @@
 //! program. Level 1 (the items of the decision program): `decision_items`. Level 3 (the code): `decision_code3` and `full_code3`. Level 4 (the
 //! assembled program, both paths): `prog_code`. Each step has
 //! the type `(envs, x) -> Result<x, CompileErr>`, so that a step that can fail fits in its
-//! place. `KernelProofs/Steps.lean` proves each function against the list of `Step`s of
+//! place. `CedarcProofs/Steps.lean` proves each function against the list of `Step`s of
 //! `CedarcSpec/OptPasses.lean` (`fullPolicySteps`, `decisionPolicySteps`, `decisionItemSteps`).
 //!
 //! To add a step: add its function to `rewrite.rs` (or reuse one), call it here in its place
-//! in the sequence, and prove it refines its Lean `Step` (`KernelProofs/Rewrite.lean`).
+//! in the sequence, and prove it refines its Lean `Step` (`CedarcProofs/Rewrite.lean`).
 
 use crate::bytecode::CompiledProg;
 use crate::clone::*;

@@ -16,7 +16,7 @@
 
 import CedarzKernel
 import CedarzSpec
-import KernelProofs
+import CedarxProofs
 import CedarzProofs.IndexSpec
 
 /-!
@@ -43,13 +43,13 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data
 open Cedarz (Term)
 open Cedarx Cedarx.Packed
-open KernelProofs
+open CedarxProofs
 
 namespace CedarzProofs
 
 /-- The memory of a run: the segments of `m` and the working arena `wk`. -/
-abbrev memOf (m : term.Mem) (wk : alloc.vec.Vec Std.U8) : KernelProofs.Mem :=
-  KernelProofs.Mem.ofVecs m.st m.rq m.li wk
+abbrev memOf (m : term.Mem) (wk : alloc.vec.Vec Std.U8) : CedarxProofs.Mem :=
+  CedarxProofs.Mem.ofVecs m.st m.rq m.li wk
 
 /-- The bytes of a name. -/
 def BytesR (bs : alloc.vec.Vec Std.U8) (s : String) : Prop := bs.val.map toU8 = utf8 s
@@ -124,7 +124,7 @@ def IdsR (C : Nat → Term → Prop) (ts : List Std.U32) (lts : List Term) : Pro
   List.Forall₂ (fun j t => C j.val t) ts lts
 
 /-- A node and a term, its children related by `C`. -/
-inductive NodeR (M : KernelProofs.Mem) (C : Nat → Term → Prop) : term.Node → Term → Prop
+inductive NodeR (M : CedarxProofs.Mem) (C : Nat → Term → Prop) : term.Node → Term → Prop
   | lit (c : prog.Cell) (v : Value) : CellO M v c → Canonical v → NodeR M C (.Lit c) (.lit v)
   | hole (n : Std.U32) : NodeR M C (.Hole n) (.hole n.val)
   | uidh (n : Std.U32) (ty : alloc.vec.Vec Std.U8) (T : EntityType) :
@@ -155,7 +155,7 @@ theorem IdsR.mono {C C' : Nat → Term → Prop} (hC : ∀ j t, C j t → C' j t
   List.Forall₂.imp (fun _ _ hf => hC _ _ hf) h
 
 /-- `NodeR` is monotone in the memory (through `CellO.mono`) and in the child relation. -/
-theorem NodeR.mono {M M' : KernelProofs.Mem} {C C' : Nat → Term → Prop}
+theorem NodeR.mono {M M' : CedarxProofs.Mem} {C C' : Nat → Term → Prop}
     (hM : ∀ v c, CellO M v c → CellO M' v c) (hC : ∀ j t, C j t → C' j t) {n t}
     (h : NodeR M C n t) : NodeR M' C' n t := by
   cases h with
@@ -174,12 +174,12 @@ theorem NodeR.mono {M M' : KernelProofs.Mem} {C C' : Nat → Term → Prop}
 
 /-- Id `i` of `nodes` is the term `t`: its node is related to `t`, its children being smaller
     ids of `nodes`. -/
-def TR (M : KernelProofs.Mem) (nodes : List term.Node) (i : Nat) (t : Term) : Prop :=
+def TR (M : CedarxProofs.Mem) (nodes : List term.Node) (i : Nat) (t : Term) : Prop :=
   ∃ h : i < nodes.length, NodeR M (fun j u => if j < i then TR M nodes j u else False) nodes[i] t
 termination_by i
 decreasing_by assumption
 
-theorem TR_iff {M : KernelProofs.Mem} {nodes : List term.Node} {i : Nat} {t : Term} :
+theorem TR_iff {M : CedarxProofs.Mem} {nodes : List term.Node} {i : Nat} {t : Term} :
     TR M nodes i t ↔
       ∃ h : i < nodes.length, NodeR M (fun j u => j < i ∧ TR M nodes j u) nodes[i] t := by
   rw [TR]
@@ -195,7 +195,7 @@ theorem TR_iff {M : KernelProofs.Mem} {nodes : List term.Node} {i : Nat} {t : Te
 
 /-! ### Uniqueness -/
 
-theorem CellO.unique' {M : KernelProofs.Mem} {v w : Value} {c : prog.Cell} (hcv : Canonical v)
+theorem CellO.unique' {M : CedarxProofs.Mem} {v w : Value} {c : prog.Cell} (hcv : Canonical v)
     (hcw : Canonical w) (hv : CellO M v c) (hw : CellO M w c) : v = w := by
   have ht : valTag v = valTag w := hv.tag.symm.trans hw.tag
   by_cases hb : valTag v = TAG_BOOL
@@ -221,7 +221,7 @@ theorem IdsR.det {C : Nat → Term → Prop} (hC : ∀ j t u, C j t → C j u �
   | _ :: _, _ :: _, _ :: _, .cons h1 t1, .cons h2 t2 => by
     rw [IdsR.det hC t1 t2, hC _ _ _ h1 h2]
 
-theorem NodeR.det {M : KernelProofs.Mem} {C : Nat → Term → Prop}
+theorem NodeR.det {M : CedarxProofs.Mem} {C : Nat → Term → Prop}
     (hC : ∀ j t u, C j t → C j u → t = u) {n t u} (ht : NodeR M C n t) (hu : NodeR M C n u) :
     t = u := by
   cases ht with
@@ -245,7 +245,7 @@ theorem NodeR.det {M : KernelProofs.Mem} {C : Nat → Term → Prop}
     cases hu with | or _ _ ta' tb' h3 h4 => rw [hC _ _ _ h1 h3, hC _ _ _ h2 h4]
 
 /-- An id is at most one term. -/
-theorem TR.det {M : KernelProofs.Mem} {nodes : List term.Node} :
+theorem TR.det {M : CedarxProofs.Mem} {nodes : List term.Node} :
     ∀ (i : Nat) {t u : Term}, TR M nodes i t → TR M nodes i u → t = u := by
   intro i
   induction i using Nat.strong_induction_on with

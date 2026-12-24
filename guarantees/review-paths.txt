@@ -21,12 +21,12 @@
 + spec/CedarxProto.lean
 + cedar-common/verif/CommonKernel/*.lean
 + cedar-common/verif/CommonProofs/*.lean
-+ cedarx/verif/Kernel/*.lean
-+ cedarx/verif/KernelProofs/*.lean
++ cedarx/verif/CedarxKernel/*.lean
++ cedarx/verif/CedarxProofs/*.lean
 + cedarz/verif/CedarzKernel/*.lean
 + cedarz/verif/CedarzProofs/*.lean
-+ cedarc/verif/Kernel/*.lean
-+ cedarc/verif/KernelProofs/*.lean
++ cedarc/verif/CedarcKernel/*.lean
++ cedarc/verif/CedarcProofs/*.lean
 + cedar-common/kernel/src/*.rs
 + cedarx/kernel/src/*.rs
 + cedarz/kernel/src/*.rs

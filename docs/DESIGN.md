@@ -319,30 +319,30 @@ The checked `_packed` and `_ctx` theorems of cedarx do not take `InputsCanonical
 | `decodeSchema_encodeSchema`, `uidValidIn_iff`, `cesc_uidValid` | `CedarcSpec/Thm/SchemaDecode.lean` | the compiled schema (`.cesc`) | it decodes to the schema id and tables it was written from; the uid check on the tables is the compiler's (`slotUIDValid`) |
 | `decompileSchema_compileSchema`, `typePoliciesC_eq`, `compileArtifactHC_eq`, `idIsTablesHash_tablesOf` | `CedarcSpec/Thm/SchemaDecompile.lean` | typing from a compiled schema (`.cesc`) | with `compileSchema schema = .ok cs`, the schema read back from `cs` is `schema`, so typing the policies from `cs` and compiling the artifact from `cs` are `typePolicies` and `compileArtifactH` on `schema`; `FromCompileSchema cs` is the only assumption of the first three, and `IdIsTablesHash` is also taken by the fourth (`CedarcSpec/Exec/Provenance.lean`) |
 | `compileRelink_eq`, `relinked_ok_iff`, `compileRelink_compiles`, `compileRelink_unknown`, `compileRelink_collision`, `compileRelink_schemaId`, `compileRelink_noLinkTypes` | `CedarcSpec/Thm/Relink.lean` | `cedarc relink` | on an artifact that `cedarc` wrote for an input with templates and metadata with no section, with removed ids that are links and fresh added ids, relinking returns the bytes a compile of the relinked input writes, for any hash of the links digest; it fails on an unknown removed id, a reused id, another schema, or no section 2 |
-| `end_to_end`, `end_to_end_decision` and their `_t` variants | `cedarx/verif/KernelProofs/EndToEnd.lean` | Rust kernel, from the artifact bytes | Cedar's response (or decision), or `OutOfMemory`, for both load paths |
-| `end_to_end_checked`, `end_to_end_checked_decision` and their `_t` variants | `cedarx/verif/KernelProofs/CheckedEndToEnd.lean` | Rust kernel with the compiled schema, on the store `Store::check` builds (§4.1) | the same, with the kernel's `check_request` and `check_store` in place of conformance, for the run on `WithActions` over the index `check_store` returns, on `addActions cs es`: the entities of the store with the ancestors of each action entity closed over the schema's action hierarchy and the schema's actions added where it lacks them (the entities of `checked_store_authorization_correct`) |
-| `check_entities_closed_iff`, `check_store_sound`, `check_store_complete`, `check_store_total`, `insertActions_dropActions` | `cedarx/verif/KernelProofs/StoreCheck.lean` | the store check of `Store::check` (§4.1) | the closed check of the kernel accepts the store of `es` iff `checkEntities cs (addActions cs es)` holds; when `check_store` returns `Ok`, its index holds `dropActions cs es`, the entities of `es` that are not schema actions, its bytes hold the record with no fields, and `insertActions cs (dropActions cs es) = addActions cs es`; on the store `Store::new` packed, `check_store` returns `Ok`, the packer's `TooLarge` or `Entities` with the index unchanged, and not `Entities` when `checkEntities cs (addActions cs es)` holds |
-| `withActions_storeR`, `insertActions_find?`, `insertActions_eq_cedar`, `insertActions_insensitive`, `checked_response_insensitive`, `checked_store_insensitive`, `checked_store_decision_insensitive` | `cedarx/verif/KernelProofs/WithActions.lean`, `CedarcSpec/Thm/InsertActions.lean`, `CedarcSpec/Thm/Insensitive.lean` | the action table of the compiled schema (§4.1) | the kernel's `WithActions` over a store of the entities `es` is related to `insertActions cs es`, which returns the entity of `es` for a UID that `es` holds and otherwise the schema's action, the entity Cedar builds from the schema; two sets of entities that differ only in the action entities they hold and both pass the checks give the same response |
-| `end_to_end_checked_packed`, `end_to_end_checked_decision_packed` and their `_t` and `_decision_t` variants | `cedarx/verif/KernelProofs/CheckedEndToEnd.lean` | the same, stated from the packed request and store | a canonical request and a canonical store related to the packed ones exist, and the conclusion of `end_to_end_checked` holds for them; the hypotheses are `MainCrateRequestP`, `MainCrateStoreP` and `htr` (§3.4) |
-| `end_to_end_proto`, `end_to_end_proto_decision` and their `_t` variants | `cedarx/verif/KernelProofs/ProtoLoad.lean` | Rust kernel with the protobuf store loader | the same, for the entities the protobuf bytes decode to |
-| `end_to_end_proto_checked`, `end_to_end_proto_checked_decision` and their `_t` variants | `cedarx/verif/KernelProofs/ProtoLoad.lean` | Rust kernel with the compiled schema and the protobuf store loader | the same as `end_to_end_checked`, for the entities the protobuf bytes decode to |
-| `end_to_end_proto_ctx`, `end_to_end_proto_checked_ctx` and their `_decision`, `_t` and `_decision_t` variants | `cedarx/verif/KernelProofs/ProtoLoad.lean` | the same, with the canonicity of the entities proved (`load_entities_canonical`) | the same, with `hctx : Canonical (.record req.context)` as the only canonicity hypothesis |
-| `end_to_end_proto_checked_packed` and its `_decision`, `_t` and `_decision_t` variants | `cedarx/verif/KernelProofs/ProtoLoad.lean` | the same, stated from the packed request | a canonical request related to the packed one exists, and the conclusion of `end_to_end_proto_checked` holds for it |
-| `end_to_end_proto_checked_preq` and its `_decision`, `_t` and `_decision_t` variants | `cedarx/verif/KernelProofs/ProtoLoad.lean` | the same, with the request from the protobuf loader `load_request` | the request that `Cedarx.Proto.request` decodes from the bytes `load_request` loaded exists, its context is canonical, and the conclusion of `end_to_end_proto_checked` holds for it; neither `MainCrateRequest` nor `MainCrateRequestP` is a hypothesis |
-| `end_to_end_checked_preq` and its `_decision`, `_t` and `_decision_t` variants | `cedarx/verif/KernelProofs/CheckedEndToEnd.lean` | the same, with a packed store | as `end_to_end_checked_packed`, with the request that `Cedarx.Proto.request` decodes from the bytes `load_request` loaded in place of `MainCrateRequestP` |
-| `end_to_end_overlay`, `end_to_end_overlay_decision` | `cedarx/verif/KernelProofs/OverlayEndToEnd.lean` | Rust kernel with entities added to the store for one request | Cedar's response (or decision), or `OutOfMemory`, for the store of the base plus the added entities with their closed ancestors, when `prepare_overlay` accepts them ([`ENTITY_OVERLAY_DESIGN.md`](ENTITY_OVERLAY_DESIGN.md)) |
-| `end_to_end_overlay_checked`, `end_to_end_overlay_checked_decision` | `cedarx/verif/KernelProofs/OverlayChecked.lean` | the same with the compiled schema | the same, with the kernel's request check and `check_overlay` on the added entities in place of conformance |
-| `overlay_agrees_with_rebuild`, `overlay_agrees_with_rebuild_decision`, and four `end_to_end_overlay_*proto*` variants | `cedarx/verif/KernelProofs/OverlayAgree.lean` | the overlay against `build_index` of the combined list | the same result as the existing theorems on the store built from the base and the added entities, for combined lists whose parent lists are closed; the `_proto` variants take the base from the protobuf loader |
-| `end_to_end_many`, `end_to_end_many_union`, `end_to_end_many_checked`, `end_to_end_many_checked_packed`, `end_to_end_many_checked_preq` | `cedarx/verif/KernelProofs/ManyEndToEnd.lean` | Rust kernel on several full programs compiled for one schema | Cedar's response on the concatenated policy lists (`end_to_end_many`), or the union of the parts' results (`end_to_end_many_union`); with fewer than `2^32` policies in all ([`MULTI_POLICY_SET.md`](MULTI_POLICY_SET.md)) |
-| `end_to_end_sliced`, `end_to_end_sliced_checked`, `end_to_end_sliced_t` (experimental) | `cedarx/verif/KernelProofs/SliceEnd.lean` | Rust kernel on a full program sliced to fixed principal, action or resource | for a request that agrees with the fixed UIDs, Cedar's response on all the policies, read through the kept indices ([`SLICING_DESIGN.md`](SLICING_DESIGN.md)) |
-| `end_to_end_sliced_decision` (experimental) | `cedarx/verif/KernelProofs/SliceDecision.lean` | Rust kernel on a decision program sliced to fixed principal, action or resource, at `exec_prog_f` with the original fuel and one result slot | for a request that agrees with the fixed UIDs, either the sliced program writes no result slot (`keep` empty) and Cedar's decision is `deny`, or `exec_prog_f` leaves 1 in slot 0 exactly when Cedar allows (or fails with `OutOfMemory`). It ends at `exec_prog_f` and a read of slot 0, not at a kernel `decide` |
-| `slice_matches_sound`, `slice_matches_complete` (experimental) | `cedarx/verif/KernelProofs/SliceEnd.lean` | the per-request check of a sliced set | it returns 0 exactly for the requests that agree with the fixed UIDs |
-| `rust_cedarc_decompile`, `rust_cedarc_artifact_c` | `cedarc/verif/KernelProofs/SchemaDecompile.lean`, `EndToEnd.lean` | Rust compiler, `--trusted-cesc` | if `decompile_schema` of the tables returns a schema, it is related to the `decompileSchema` of the Lean tables, and the two kernel stages on it write the bytes of `compileArtifactHC`; neither theorem uses `FromCompileSchema` |
+| `end_to_end`, `end_to_end_decision` and their `_t` variants | `cedarx/verif/CedarxProofs/EndToEnd.lean` | Rust kernel, from the artifact bytes | Cedar's response (or decision), or `OutOfMemory`, for both load paths |
+| `end_to_end_checked`, `end_to_end_checked_decision` and their `_t` variants | `cedarx/verif/CedarxProofs/CheckedEndToEnd.lean` | Rust kernel with the compiled schema, on the store `Store::check` builds (§4.1) | the same, with the kernel's `check_request` and `check_store` in place of conformance, for the run on `WithActions` over the index `check_store` returns, on `addActions cs es`: the entities of the store with the ancestors of each action entity closed over the schema's action hierarchy and the schema's actions added where it lacks them (the entities of `checked_store_authorization_correct`) |
+| `check_entities_closed_iff`, `check_store_sound`, `check_store_complete`, `check_store_total`, `insertActions_dropActions` | `cedarx/verif/CedarxProofs/StoreCheck.lean` | the store check of `Store::check` (§4.1) | the closed check of the kernel accepts the store of `es` iff `checkEntities cs (addActions cs es)` holds; when `check_store` returns `Ok`, its index holds `dropActions cs es`, the entities of `es` that are not schema actions, its bytes hold the record with no fields, and `insertActions cs (dropActions cs es) = addActions cs es`; on the store `Store::new` packed, `check_store` returns `Ok`, the packer's `TooLarge` or `Entities` with the index unchanged, and not `Entities` when `checkEntities cs (addActions cs es)` holds |
+| `withActions_storeR`, `insertActions_find?`, `insertActions_eq_cedar`, `insertActions_insensitive`, `checked_response_insensitive`, `checked_store_insensitive`, `checked_store_decision_insensitive` | `cedarx/verif/CedarxProofs/WithActions.lean`, `CedarcSpec/Thm/InsertActions.lean`, `CedarcSpec/Thm/Insensitive.lean` | the action table of the compiled schema (§4.1) | the kernel's `WithActions` over a store of the entities `es` is related to `insertActions cs es`, which returns the entity of `es` for a UID that `es` holds and otherwise the schema's action, the entity Cedar builds from the schema; two sets of entities that differ only in the action entities they hold and both pass the checks give the same response |
+| `end_to_end_checked_packed`, `end_to_end_checked_decision_packed` and their `_t` and `_decision_t` variants | `cedarx/verif/CedarxProofs/CheckedEndToEnd.lean` | the same, stated from the packed request and store | a canonical request and a canonical store related to the packed ones exist, and the conclusion of `end_to_end_checked` holds for them; the hypotheses are `MainCrateRequestP`, `MainCrateStoreP` and `htr` (§3.4) |
+| `end_to_end_proto`, `end_to_end_proto_decision` and their `_t` variants | `cedarx/verif/CedarxProofs/ProtoLoad.lean` | Rust kernel with the protobuf store loader | the same, for the entities the protobuf bytes decode to |
+| `end_to_end_proto_checked`, `end_to_end_proto_checked_decision` and their `_t` variants | `cedarx/verif/CedarxProofs/ProtoLoad.lean` | Rust kernel with the compiled schema and the protobuf store loader | the same as `end_to_end_checked`, for the entities the protobuf bytes decode to |
+| `end_to_end_proto_ctx`, `end_to_end_proto_checked_ctx` and their `_decision`, `_t` and `_decision_t` variants | `cedarx/verif/CedarxProofs/ProtoLoad.lean` | the same, with the canonicity of the entities proved (`load_entities_canonical`) | the same, with `hctx : Canonical (.record req.context)` as the only canonicity hypothesis |
+| `end_to_end_proto_checked_packed` and its `_decision`, `_t` and `_decision_t` variants | `cedarx/verif/CedarxProofs/ProtoLoad.lean` | the same, stated from the packed request | a canonical request related to the packed one exists, and the conclusion of `end_to_end_proto_checked` holds for it |
+| `end_to_end_proto_checked_preq` and its `_decision`, `_t` and `_decision_t` variants | `cedarx/verif/CedarxProofs/ProtoLoad.lean` | the same, with the request from the protobuf loader `load_request` | the request that `Cedarx.Proto.request` decodes from the bytes `load_request` loaded exists, its context is canonical, and the conclusion of `end_to_end_proto_checked` holds for it; neither `MainCrateRequest` nor `MainCrateRequestP` is a hypothesis |
+| `end_to_end_checked_preq` and its `_decision`, `_t` and `_decision_t` variants | `cedarx/verif/CedarxProofs/CheckedEndToEnd.lean` | the same, with a packed store | as `end_to_end_checked_packed`, with the request that `Cedarx.Proto.request` decodes from the bytes `load_request` loaded in place of `MainCrateRequestP` |
+| `end_to_end_overlay`, `end_to_end_overlay_decision` | `cedarx/verif/CedarxProofs/OverlayEndToEnd.lean` | Rust kernel with entities added to the store for one request | Cedar's response (or decision), or `OutOfMemory`, for the store of the base plus the added entities with their closed ancestors, when `prepare_overlay` accepts them ([`ENTITY_OVERLAY_DESIGN.md`](ENTITY_OVERLAY_DESIGN.md)) |
+| `end_to_end_overlay_checked`, `end_to_end_overlay_checked_decision` | `cedarx/verif/CedarxProofs/OverlayChecked.lean` | the same with the compiled schema | the same, with the kernel's request check and `check_overlay` on the added entities in place of conformance |
+| `overlay_agrees_with_rebuild`, `overlay_agrees_with_rebuild_decision`, and four `end_to_end_overlay_*proto*` variants | `cedarx/verif/CedarxProofs/OverlayAgree.lean` | the overlay against `build_index` of the combined list | the same result as the existing theorems on the store built from the base and the added entities, for combined lists whose parent lists are closed; the `_proto` variants take the base from the protobuf loader |
+| `end_to_end_many`, `end_to_end_many_union`, `end_to_end_many_checked`, `end_to_end_many_checked_packed`, `end_to_end_many_checked_preq` | `cedarx/verif/CedarxProofs/ManyEndToEnd.lean` | Rust kernel on several full programs compiled for one schema | Cedar's response on the concatenated policy lists (`end_to_end_many`), or the union of the parts' results (`end_to_end_many_union`); with fewer than `2^32` policies in all ([`MULTI_POLICY_SET.md`](MULTI_POLICY_SET.md)) |
+| `end_to_end_sliced`, `end_to_end_sliced_checked`, `end_to_end_sliced_t` (experimental) | `cedarx/verif/CedarxProofs/SliceEnd.lean` | Rust kernel on a full program sliced to fixed principal, action or resource | for a request that agrees with the fixed UIDs, Cedar's response on all the policies, read through the kept indices ([`SLICING_DESIGN.md`](SLICING_DESIGN.md)) |
+| `end_to_end_sliced_decision` (experimental) | `cedarx/verif/CedarxProofs/SliceDecision.lean` | Rust kernel on a decision program sliced to fixed principal, action or resource, at `exec_prog_f` with the original fuel and one result slot | for a request that agrees with the fixed UIDs, either the sliced program writes no result slot (`keep` empty) and Cedar's decision is `deny`, or `exec_prog_f` leaves 1 in slot 0 exactly when Cedar allows (or fails with `OutOfMemory`). It ends at `exec_prog_f` and a read of slot 0, not at a kernel `decide` |
+| `slice_matches_sound`, `slice_matches_complete` (experimental) | `cedarx/verif/CedarxProofs/SliceEnd.lean` | the per-request check of a sliced set | it returns 0 exactly for the requests that agree with the fixed UIDs |
+| `rust_cedarc_decompile`, `rust_cedarc_artifact_c` | `cedarc/verif/CedarcProofs/SchemaDecompile.lean`, `EndToEnd.lean` | Rust compiler, `--trusted-cesc` | if `decompile_schema` of the tables returns a schema, it is related to the `decompileSchema` of the Lean tables, and the two kernel stages on it write the bytes of `compileArtifactHC`; neither theorem uses `FromCompileSchema` |
 | `fullPolicySteps_run`, `decisionPolicySteps_run`, `decisionItemSteps_run`, `fullPolicySteps_sim`, `decisionPolicySteps_sim`, `decisionItemSteps_sim`, `policiesAll_inv`, `decisionCode_ok` | `CedarcSpec/OptPasses.lean`, `Thm/Authorization/StepsP.lean`, `Thm/Authorization/PolicyCorrect.lean` | optimization passes (`COMPILER_PASSES.md` §5) | the fixed sequences of the Lean compiler equal their lists of `Step`s; each sequence keeps the typing invariant and is `PolicySim` (level 0) or `ItemsSim` (level 1) to its input; the decision code of the rewritten items satisfies the same `BranchOK` as that of the original ones |
-| `dedup_conj_refines`, `norm_step_refines`, `drop_dominated_refines`, `full_policy_rel`, `decision_policy_rel`, `decision_items_rel`, `full_code_rel_steps`, `decision_code_rel_steps`, `drop_nop_jumps_step_refines`, `prog_code_rel` | `cedarc/verif/KernelProofs/Rewrite.lean`, `Steps.lean` | Rust compiler, optimization passes | each Rust step function, and `steps.rs` called in its fixed order, refines the `run` of the Lean `Step` or of the list in `OptPasses.lean`, if it returns |
-| `rust_cedarc_artifact`, `rust_cedarc_schema`, `rust_cedarc_relink` | `cedarc/verif/KernelProofs/EndToEnd.lean` | Rust compiler | for any hash `H`, on inputs related to the Lean ones, the bytes of the Rust kernel, if it returns, are those of `compileArtifactH`, `compileSchemaArtifact` after `tablesOf`, and `compileRelink`; with `H` SHA-256, the bytes the Lean `cedarc` writes, so the theorems above hold of them |
-| `rust_cedarc_schema_total`, `rust_tables_of_total`, `compile_relink_total` | `cedarc/verif/KernelProofs/Totality.lean`, `TotalRelinkNameEnc.lean` | Rust compiler, converse | if `tablesOf` followed by `compileSchemaArtifact` (respectively `compileRelink`) returns bytes, the kernel functions return `ok (.Ok _)` with those bytes, under the size bounds of `GUARANTEES.md` §3. The files `TotalClone.lean`, `TotalWire*.lean`, `TotalLoad*.lean`, `TotalProg.lean`, `TotalAssemble.lean`, `TotalCanon.lean`, `TotalEq.lean`, `TotalLub.lean` and `TotalCaps.lean` state the same for single functions below `compileArtifactH`; `compileArtifactH` itself is not proved total |
-| `rust_cedarc_accepted`, `rust_cedarc_authorization`, `rust_cedarc_decision`, `rust_cedarc_accepted_compiles` | `cedarc/verif/KernelProofs/EndToEnd.lean` | Rust compiler | `compilesT_accepted`, `authorization_correct_t`, `decision_correct_t` and `acceptedT_compiles` restated of the Rust output |
+| `dedup_conj_refines`, `norm_step_refines`, `drop_dominated_refines`, `full_policy_rel`, `decision_policy_rel`, `decision_items_rel`, `full_code_rel_steps`, `decision_code_rel_steps`, `drop_nop_jumps_step_refines`, `prog_code_rel` | `cedarc/verif/CedarcProofs/Rewrite.lean`, `Steps.lean` | Rust compiler, optimization passes | each Rust step function, and `steps.rs` called in its fixed order, refines the `run` of the Lean `Step` or of the list in `OptPasses.lean`, if it returns |
+| `rust_cedarc_artifact`, `rust_cedarc_schema`, `rust_cedarc_relink` | `cedarc/verif/CedarcProofs/EndToEnd.lean` | Rust compiler | for any hash `H`, on inputs related to the Lean ones, the bytes of the Rust kernel, if it returns, are those of `compileArtifactH`, `compileSchemaArtifact` after `tablesOf`, and `compileRelink`; with `H` SHA-256, the bytes the Lean `cedarc` writes, so the theorems above hold of them |
+| `rust_cedarc_schema_total`, `rust_tables_of_total`, `compile_relink_total` | `cedarc/verif/CedarcProofs/Totality.lean`, `TotalRelinkNameEnc.lean` | Rust compiler, converse | if `tablesOf` followed by `compileSchemaArtifact` (respectively `compileRelink`) returns bytes, the kernel functions return `ok (.Ok _)` with those bytes, under the size bounds of `GUARANTEES.md` §3. The files `TotalClone.lean`, `TotalWire*.lean`, `TotalLoad*.lean`, `TotalProg.lean`, `TotalAssemble.lean`, `TotalCanon.lean`, `TotalEq.lean`, `TotalLub.lean` and `TotalCaps.lean` state the same for single functions below `compileArtifactH`; `compileArtifactH` itself is not proved total |
+| `rust_cedarc_accepted`, `rust_cedarc_authorization`, `rust_cedarc_decision`, `rust_cedarc_accepted_compiles` | `cedarc/verif/CedarcProofs/EndToEnd.lean` | Rust compiler | `compilesT_accepted`, `authorization_correct_t`, `decision_correct_t` and `acceptedT_compiles` restated of the Rust output |
 | `runSym_sound` | `CedarzSpec/Thm/Sound.lean` | Lean symbolic VM | on every concrete input consistent with the partial one, a leaf's guard holds, and each leaf whose guard holds gives the program machine's outcome |
 | `run_sym_full_sound`, `run_sym_decision_sound` | `cedarz/verif/CedarzProofs/Artifact.lean` | Rust symbolic VM, from the artifact bytes | for a concrete input that is consistent with the partial one, conforms and is canonical, and when `run_sym` returns leaves, some leaf holds, and every leaf that holds gives the statuses of all the policies (`.full`) or the decision, as slot 0 (`.decision`). The theorems take no hypothesis that the entities are closed, and take the partial input through `InputR`, `ArenaOK` and `IndexSpec` |
 
@@ -355,8 +355,8 @@ their recursive functions with `partial_fixpoint`: the theorems about the cedarx
 and the theorems about cedarc, cedarz and the loaders and checks are partial refinements ("if it
 returns `ok`"), so termination of those functions rests on Verus (`GUARANTEES.md` G7), except for the
 functions whose theorems of §4 and of `CEDARC_RUST.md` §3 conclude that they return `ok`.
-`CedarcSpec/Axioms.lean`, `cedarx/verif/KernelProofs/Axioms.lean` and
-`cedarc/verif/KernelProofs/Axioms.lean` check the
+`CedarcSpec/Axioms.lean`, `cedarx/verif/CedarxProofs/Axioms.lean` and
+`cedarc/verif/CedarcProofs/Axioms.lean` check the
 axioms of the top-level theorems with `#guard_msgs` on every build, and so do
 `CedarzSpec/Axioms.lean` (`Cedarz.Thm.runSym_sound`),
 `cedar-common/verif/CommonProofs/Axioms.lean` and
@@ -438,7 +438,7 @@ program is beyond the limits of the format, which the Rust VM rejects at load
 In `cedarx/verif`, with A1 and A2 (§3.4), `es.Transitive` (A3), a successful
 `build_index` on entries that describe `es`, `System.Platform.numBits = 64`,
 and two [main-crate hypotheses](#def-main-crate) on the packing of the request and the store
-(`MainCrateRequest`, `MainCrateStore`): `KernelProofs.EndToEnd.end_to_end`, the
+(`MainCrateRequest`, `MainCrateStore`): `CedarxProofs.EndToEnd.end_to_end`, the
 kernel's `is_authorized` on the program that `decode_policy_set` reads from
 the bytes of `compileArtifact ps schema .full`, as decoded (`PolicySet::from_bytes`) or with
 the superinstructions of `fuse_program` (`PolicySet::from_bytes_with` with `optimize: true`;
@@ -462,7 +462,7 @@ pays back depends on the set ([`BYTECODE_DESIGN.md`](BYTECODE_DESIGN.md) §6.8 g
 the kernel's protobuf loader `load_entities` on bytes that `Cedarx.Proto.entities`
 decodes to `es` ([`BYTECODE_DESIGN.md`](BYTECODE_DESIGN.md) §7.5). The loader's parsers of the
 extension strings are those of `cedar-common-kernel`, proved equal to Cedar's, so `ExtAgree` is a
-theorem (`KernelProofs.ProtoExpr.ext_agree`) and not a hypothesis. `end_to_end_proto_checked` and
+theorem (`CedarxProofs.ProtoExpr.ext_agree`) and not a hypothesis. `end_to_end_proto_checked` and
 its variants do the same to `end_to_end_checked`: the hypotheses of that theorem, with
 `MainCrateStore` replaced as in `end_to_end_proto`. `end_to_end_checked` takes, in place of A1, the
 kernel's `check_request` returning `true` and `check_store` returning `Ok` on the decoded compiled
@@ -476,7 +476,7 @@ the kernel's protobuf loader `load_request` on the bytes of the request: the req
 **With entities added for one request** (`ENTITY_OVERLAY_DESIGN.md`). `UncheckedPolicySet::is_authorized_with_entities`
 and `Session::is_authorized_with_entities` (feature `overlay`; and the `_into`, `decide_with_entities` and unchecked session forms) run a
 request on a store of `es_b` plus at most 16 added entities `es_a`, packed behind the request, without
-rebuilding the store. `KernelProofs.OverlayEndToEnd.end_to_end_overlay` is `end_to_end` for that run: with
+rebuilding the store. `CedarxProofs.OverlayEndToEnd.end_to_end_overlay` is `end_to_end` for that run: with
 A1 and A2 on the combined entities `es`, `es_b.Transitive`, `System.Platform.numBits = 64`, the
 hypotheses of `end_to_end` on the request and the base, and `OverlayRun` (the base's `MainCrateStore` and
 `build_index`, a successful `prepare_overlay` on the keys and direct parents of the added entities, and
@@ -500,7 +500,7 @@ defined on `MultiSession`, `evaluate` or `Memoized`.
 resource: the kernel's `slice_program` rewrites the scope tests on the fixed variables (and a `pshbool; jmpfal`
 pair to the jump it takes), drops the instructions no request with those UIDs can reach and the policies whose result
 slot is then never written, does not copy a `jmp` that has no copied instruction between it and its target (the `jmp`
-that a dropped scope test leaves would otherwise stay, one per dropped policy), and renumbers the rest. `KernelProofs.SliceEnd.end_to_end_sliced` is `end_to_end` for that program, with the fuel of the
+that a dropped scope test leaves would otherwise stay, one per dropped policy), and renumbers the rest. `CedarxProofs.SliceEnd.end_to_end_sliced` is `end_to_end` for that program, with the fuel of the
 original program (`is_authorized_f`): for a request that agrees with the fixed UIDs, the decision, the
 determining and the erroring policies are Cedar's on all the policies, read through the kept indices
 (`SlicedAuthzPost`, `SlicedOrdered`). `end_to_end_sliced_checked` and `end_to_end_sliced_t` have the same shape.
@@ -509,7 +509,7 @@ requests that agree; any other request is refused with `AuthzError::InvalidForSl
 guarantee says nothing about those requests. `SlicedDecisionSet` (and `UncheckedSlicedDecisionSet`) slice a
 decision artifact the same way: `slice_program` runs on the decision program with a one-byte effects vector, the
 policy table is not filtered, and `decide` runs the sliced program with `exec_prog_f` at the original fuel and
-reads result slot 0. `KernelProofs.SliceDecision.end_to_end_sliced_decision` is composed from `slice_run` and the
+reads result slot 0. `CedarxProofs.SliceDecision.end_to_end_sliced_decision` is composed from `slice_run` and the
 decision path of `end_to_end_decision`. It is stated at `exec_prog_f` plus the read of slot 0, not at a kernel
 `decide`: the kernel has no `decide_f`, and adding one means a Verus run and a new Aeneas extraction. If no permit
 survives the slice, the sliced program writes no result slot (the theorem's first case, where Cedar's decision is
@@ -591,7 +591,7 @@ theorem hasValidLink_iff_validate (t : Template) (schema : Schema) (id : PolicyI
       ∃ σ p, t.link? id σ = .ok p ∧ validatePolicy p schema = .ok ()
 ```
 
-In `cedarx/verif`, `KernelProofs.EndToEnd.end_to_end_t` and
+In `cedarx/verif`, `CedarxProofs.EndToEnd.end_to_end_t` and
 `end_to_end_decision_t` are `end_to_end` and `end_to_end_decision` on the bytes
 of `compileArtifactT`. They add one hypothesis, `LoadLinks` (the counterpart of
 `LoadProg`), which relates the links the policy set keeps to the decoded ones,
@@ -616,10 +616,10 @@ request's buckets, §9.5). `end_to_end` holds for every index.
 `end_to_end_proto_checked_t` and `end_to_end_proto_checked_decision_t` are the
 checked and protobuf variants, with the hypotheses of `end_to_end_checked` and
 `end_to_end_proto`. All of these are guarded in `CedarcSpec/Axioms.lean` and
-`cedarx/verif/KernelProofs/Axioms.lean`.
+`cedarx/verif/CedarxProofs/Axioms.lean`.
 
 **Several programs** ([`MULTI_POLICY_SET.md`](MULTI_POLICY_SET.md)). In
-`cedarx/verif`, `KernelProofs.ManyEndToEnd.end_to_end_many` is about
+`cedarx/verif`, `CedarxProofs.ManyEndToEnd.end_to_end_many` is about
 `authz.is_authorized_many`, the kernel function of `MultiPolicySet`, on a `Parts` instance
 whose parts `parts` are each loaded from the bytes `cedarc` wrote for one `schema` and a
 policy list (`PartFrom schema`: the hypotheses of `end_to_end` or of `end_to_end_t` for that
@@ -644,7 +644,7 @@ iff no part has a satisfied forbid and some part has a satisfied permit, and the
 determining and erroring policies are the unions of the parts'. `end_to_end_many_checked`
 has the hypotheses of `end_to_end_checked` instead of the instance hypothesis. No
 hypothesis says the policy ids are distinct; `MultiPolicySet::new` rejects duplicated ids
-anyway. These are guarded in `cedarx/verif/KernelProofs/Axioms.lean`, and the lemmas of
+anyway. These are guarded in `cedarx/verif/CedarxProofs/Axioms.lean`, and the lemmas of
 `Thm/Union.lean` in `CedarcSpec/Axioms.lean`.
 
 **Outputs of `cedarc`, and relinking** (§9.2, §9.6). `cedarc` writes
@@ -774,7 +774,7 @@ The other top-level theorems:
   a node depends on the environment only through the request-type fields its variables name, and the
   typing pass, which types one environment per class of environments, is `mergedIn` over all the
   environments ([`COMPILER_DESIGN.md`](COMPILER_DESIGN.md) §3). `atype_all_c_rel`, `merged_in_all_c_rel`
-  and `type_policies_rel` (`cedarc/verif/KernelProofs`) relate the Rust kernel's class walk to it.
+  and `type_policies_rel` (`cedarc/verif/CedarcProofs`) relate the Rust kernel's class walk to it.
 - `full_size`, `decision_size`, `environments_le` (`CedarcSpec/Thm/Size.lean`):
   worst-case bounds on the number of instructions, at most linear in the size
   of the policies times the number `E` of request environments, with `E` at
@@ -903,9 +903,9 @@ theorems. This section has the detail of what each trusted part does.
   statements mention (`compilePolicySet`, `Store.ofEntities`, `isAuthorizedP`,
   `decideP`, `runProgFull`), which are the functions the tests and the bench
   run. For Rust, also Charon, Aeneas and its library models (with the models
-  of `cedarx/verif/Kernel/FunsExternal.lean` and
+  of `cedarx/verif/CedarxKernel/FunsExternal.lean` and
   `cedarz/verif/CedarzKernel/FunsExternal.lean`, three each, and the five of
-  `cedarc/verif/Kernel/TypesExternal.lean` and `FunsExternal.lean`, among them `Rc T := T`), Verus and Z3, and the `proof!` erasure macro
+  `cedarc/verif/CedarcKernel/TypesExternal.lean` and `FunsExternal.lean`, among them `Rc T := T`), Verus and Z3, and the `proof!` erasure macro
   ([`BYTECODE_DESIGN.md`](BYTECODE_DESIGN.md) §7.6).
 - Trusted for Rust: the main crate (`cedarx/src`) is not translated. Its link
   to the theorems is the main-crate hypotheses and docstrings:
@@ -918,7 +918,7 @@ theorems. This section has the detail of what each trusted part does.
   `store::Hinted`, whose `entity` returns what `SortedIndex::entity_hint`
   returns and whose other methods forward. `entity_hint` returns, for every
   hint, what `Index.EI`'s `entity` returns
-  (`KernelProofs.Index.entity_hint_eq`), so the table of hints is not trusted.
+  (`CedarxProofs.Index.entity_hint_eq`), so the table of hints is not trusted.
   Trusted is that `Hinted::entity` returns what `entity_hint` returned, which
   its docstring states, since the main crate is not translated; the writes to
   the table through `Cell`s then do not change any answer, and the kernel sees
@@ -1101,7 +1101,7 @@ check a request and a set of entities against them:
   `checkRequest` rejects the request (and `decideChecked` the same for the
   decision).
 - `end_to_end_checked`, `end_to_end_checked_decision`
-  (`cedarx/verif/KernelProofs/CheckedEndToEnd.lean`): `end_to_end` and
+  (`cedarx/verif/CedarxProofs/CheckedEndToEnd.lean`): `end_to_end` and
   `end_to_end_decision` with, in place of A1, the bytes of
   `compileSchemaArtifact sid schema` decoded by the kernel's `decode_schema` (for any schema id `sid`), and
   the kernel's `check_request` returning `true` and `check_store` returning `Ok` on the index
@@ -1111,8 +1111,8 @@ check a request and a set of entities against them:
   formed, `d.ancestors.WellFormed` (Cedar compares the ancestors of an action entity with `=` on `Set`).
   The entities are closed (`es.Transitive`, A3) as in `end_to_end`. The id `nbase` of the first
   schema action in the table is bounded: `N ix ≤ nbase` and `nbase + ks.acts.length < 2^32`.
-- `check_request_iff` (`cedarx/verif/KernelProofs/SchemaComplete.lean`), `check_entities_iff`
-  (`cedarx/verif/KernelProofs/StoreCheck.lean`): on canonical inputs (`Canonical` context, `EsCanonical es`), the kernel's
+- `check_request_iff` (`cedarx/verif/CedarxProofs/SchemaComplete.lean`), `check_entities_iff`
+  (`cedarx/verif/CedarxProofs/StoreCheck.lean`): on canonical inputs (`Canonical` context, `EsCanonical es`), the kernel's
   `check_request` returns `true` iff `checkRequest cs req` holds, and, for an
   `env ∈ schema.environments`, `check_entities_closed`, the check of
   `CompiledSchema::check_entities` and of the store loaders, returns `true` iff
@@ -1130,7 +1130,7 @@ check a request and a set of entities against them:
   are Cedar's `validateRequest` and `entitiesMatchEnvironment`.
 - `check_entities_closed_iff`, `check_store_sound`, `check_store_complete`,
   `check_store_total`, `insertActions_dropActions`
-  (`cedarx/verif/KernelProofs/StoreCheck.lean`): under the hypotheses of `check_entities_iff`,
+  (`cedarx/verif/CedarxProofs/StoreCheck.lean`): under the hypotheses of `check_entities_iff`,
   the kernel's `check_entities_closed` returns `true` iff `checkEntities cs (addActions cs es)`
   holds. Let `es` be transitively closed canonical entities with well-formed ancestor sets,
   packed by `Store::new` (`MainCrateStore`) and indexed by `build_index`. If `check_store` returns `Ok`,
@@ -1285,7 +1285,7 @@ an array that only grows (`Grows`), so the entries of entity types and actions
 `checkValue_correct` shows `checkValue ns fuel i v = instanceOfType v t s` when
 `Den s ns i t`, `i < fuel` and `v` is canonical, by induction on the fuel; its
 record case is the merge (`checkFields_iff`, `instanceOfType_record_iff`). For
-the kernel (`cedarx/verif/KernelProofs/SchemaCheck.lean`, `SchemaDecode.lean`,
+the kernel (`cedarx/verif/CedarxProofs/SchemaCheck.lean`, `SchemaDecode.lean`,
 `CheckedEndToEnd.lean`), `check_value_sound` says that if `check_value`
 accepts the value at an address with node `i`, and node `i` denotes `t`, the
 Cedar value the memory holds there is an instance of `t`;
@@ -1427,7 +1427,7 @@ only if a named size limit is exceeded.
   (`decodeSchema_acts_bound`), that `decode_schema` returns is `decode_schema_tot`, and the sum
   of the old and added rows is bounded by the size of the result (`new_rows_loop0_ex`,
   `encodeRawLinks_rows_le`), so none is a hypothesis of `compile_relink_total`.
-- The totality of single functions below `compileArtifactH` (`cedarc/verif/KernelProofs`, the files
+- The totality of single functions below `compileArtifactH` (`cedarc/verif/CedarcProofs`, the files
   of `TotalClone.lean` to `TotalCaps.lean` named in §3). Each statement has the form "if the Lean
   counterpart returns bytes, the kernel function returns `ok`", or "the kernel function returns
   `ok`" under a bound on the lengths of its arguments. `clone_loop_total` takes two other
@@ -3913,7 +3913,7 @@ hashes the request's principal and resource once (`var_hash`), and each search
 links it does not read keep status `0`. Links that share
 a bucket without holding cost a slot test each, not a wrong answer.
 
-**The proof** (`cedarx/verif/KernelProofs/LinksIndex.lean`). A `==` test that
+**The proof** (`cedarx/verif/CedarxProofs/LinksIndex.lean`). A `==` test that
 holds has called `uid_eq` with `true`, and two UIDs equal by `uid_eq` have the
 same `uid_hash` (`uid_eq_hash`, `test_holds_hash`, `link_holds_at_hash`).
 `link_index_spec` proves that `link_index` places every link (`IndexOK`), so

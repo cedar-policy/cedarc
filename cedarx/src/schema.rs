@@ -17,7 +17,7 @@
 //! The compiled schema: a schema compiled by `cedarc --schema` to tables
 //! (`spec/CedarcSpec/Exec/SchemaCheck.lean`, `compileSchema`), decoded and run
 //! by the kernel (`cedarx_kernel::schema`, proved in
-//! `cedarx/verif/KernelProofs/SchemaCheck.lean`).
+//! `cedarx/verif/CedarxProofs/SchemaCheck.lean`).
 //!
 //! ```text
 //! CompiledSchema::from_bytes(cesc)                 once per schema

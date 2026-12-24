@@ -215,7 +215,7 @@ schema that checked it, and a set of another compiled schema rejects it
 (`SchemaError::OtherCompiledSchema`).
 
 The checks run in the kernel, on the packed values, and are proved sound.
-`KernelProofs.CheckedEndToEnd.end_to_end_checked` (`verif/`) has the conclusion of `end_to_end`, with
+`CedarxProofs.CheckedEndToEnd.end_to_end_checked` (`verif/`) has the conclusion of `end_to_end`, with
 the checks in place of the hypothesis that the request and the entities conform to the schema, and
 `end_to_end_checked_decision` has the conclusion of `end_to_end_decision` in the same way.
 
@@ -311,7 +311,7 @@ against `artifact_ops` shows what the program lost. A set with templates is not 
 ```console
 $ kernel/verus/verify.sh          # Verus: no panic, termination, verify ⇒ wf, when exec can fail
 $ cd verif && lake build          # Lean: the translated kernel against Cedar's spec (end_to_end)
-$ verif/scripts/extract.sh        # regenerate verif/Kernel/{Types,Funs}.lean after editing kernel/
+$ verif/scripts/extract.sh        # regenerate verif/CedarxKernel/{Types,Funs}.lean after editing kernel/
 ```
 
 `verify.sh` needs a Z3 that runs on the host (`VERUS_Z3_PATH`, default the `z3` on `PATH`; the
@@ -323,18 +323,18 @@ file '….olean', incompatible header`, delete the `.lake/build` directory the m
 header of `kernel/src/lib.rs`). The top-level Lean theorems hold on a request and a store that conform to the
 schema and are canonical, with closed entities (`../README.md`, "Proven guarantees"; `../GUARANTEES.md` A3):
 
-- `KernelProofs.EndToEnd.end_to_end` (`verif/KernelProofs/EndToEnd.lean`): `is_authorized` on the program
+- `CedarxProofs.EndToEnd.end_to_end` (`verif/CedarxProofs/EndToEnd.lean`): `is_authorized` on the program
   decoded from the artifact bytes returns Cedar's response or runs out of memory; `end_to_end_decision` the
   same for `decide`; `end_to_end_t`, `end_to_end_decision_t` for an artifact with templates. All hold for
   both load paths (`from_bytes`, `from_bytes_with` with `optimize`: the hypotheses `Fuse.LoadProg`,
   `LinksEnd.LoadLinks`).
-- `KernelProofs.CheckedEndToEnd.end_to_end_checked` and its variants: the same with the compiled schema's
+- `CedarxProofs.CheckedEndToEnd.end_to_end_checked` and its variants: the same with the compiled schema's
   checks in place of conformance (`PolicySet`).
-- `KernelProofs.ProtoLoad.end_to_end_proto` and its variants: the same with the store loaded by
+- `CedarxProofs.ProtoLoad.end_to_end_proto` and its variants: the same with the store loaded by
   `proto::load_entities` (`Store::from_protobuf`) from the bytes `Cedarx.Proto.entities` decodes. The parsers
   of the extension strings are those of `cedar-common-kernel` (`../cedar-common`), proved equal to Cedar's
   (`ext_agree`); the main crate's loaders and `cedar::value` call the same ones.
-- `KernelProofs.ProtoLoad.end_to_end_proto_checked_preq` and `KernelProofs.CheckedEndToEnd.end_to_end_checked_preq`
+- `CedarxProofs.ProtoLoad.end_to_end_proto_checked_preq` and `CedarxProofs.CheckedEndToEnd.end_to_end_checked_preq`
   and their variants: the same with the request loaded by `proto::load_request`
   (`Session::is_authorized_protobuf`) from the bytes `Cedarx.Proto.request` decodes
   (`ProtoRequest.load_request_correct`, `load_request_canonical`).

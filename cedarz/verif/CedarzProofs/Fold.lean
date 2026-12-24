@@ -25,7 +25,7 @@ a fault in both; the working arena running out is `Oom`, after which the run fai
 
 `fold_spec` is stated for the operators `symOp` folds (`Folds`): not `in`, `hasTag`, `getTag`
 or `exists`, which `symIn`, `symHasTag`, `symGetTag` and `symExists` never fold. The operators
-reuse the specs of the cedarx kernel (`../../cedarx/verif/KernelProofs`).
+reuse the specs of the cedarx kernel (`../../cedarx/verif/CedarxProofs`).
 -/
 
 open Aeneas Aeneas.Std Result
@@ -33,13 +33,13 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data
 open Cedarz (Term)
 open Cedarx Cedarx.Packed
-open KernelProofs
+open CedarxProofs
 open Cedarx.Simulate (erase_prim apply₂_int_err apply₁_not_err)
 
 namespace CedarzProofs
 
 /-- The result of a fold and the Lean result of the operator. -/
-def FoldR (M : KernelProofs.Mem) : Cedar.Spec.Result Value → fold.Folded → Prop
+def FoldR (M : CedarxProofs.Mem) : Cedar.Spec.Result Value → fold.Folded → Prop
   | .ok v, .Val c => CellO M v c ∧ Canonical v
   | .error .typeError, .Fault => True
   | .error e, .Err e' => e ≠ .typeError ∧ toCedarError e' = e
@@ -52,7 +52,7 @@ def Folds : Cedarz.Op → Prop
   | _ => True
 
 section
-variable {M : KernelProofs.Mem}
+variable {M : CedarxProofs.Mem}
 
 theorem of_cell_resO {R : Cedar.Spec.Result Value} {r : core.result.Result prog.Cell exec.Stop}
     (h : ResO M R r) {f : fold.Folded} (hf : fold.of_cell r = ok f) :
@@ -113,7 +113,7 @@ kernel's instructions do (`fetch2`, `fetch1`) and compute what they compute (`in
 `int1Res`), so the kernel's specs of those apply (`int2Res_corr`, `int1Res_corr`). -/
 
 section Ints
-variable {M : KernelProofs.Mem}
+variable {M : CedarxProofs.Mem}
 
 theorem of_stop_fault : fold.of_stop (.Vm .Fault) = ok .Fault := rfl
 
@@ -242,15 +242,15 @@ end Ints
 
 /-! ### No entities -/
 
-theorem noEnt_storeR (M : KernelProofs.Mem) :
-    KernelProofs.StoreR M fold.NoEntities.Insts.Cedarx_kernelExecEntities () (Map.empty : Entities) := by
+theorem noEnt_storeR (M : CedarxProofs.Mem) :
+    CedarxProofs.StoreR M fold.NoEntities.Insts.Cedarx_kernelExecEntities () (Map.empty : Entities) := by
   intro a u s o n _ _
   exact ⟨none, rfl, by simp [EntOpt, Map.find?, Map.empty, Map.toList]⟩
 
 /-! ### Attributes of a value that is not a record or an entity -/
 
 theorem attr_record_other {E : Type} (EI : exec.Entities E) (st rq li wk : alloc.vec.Vec Std.U8)
-    (ents : E) {M : KernelProofs.Mem} {v : Value} {c : prog.Cell} (hc : CellO M v c)
+    (ents : E) {M : CedarxProofs.Mem} {v : Value} {c : prog.Cell} (hc : CellO M v c)
     (h1 : valTag v ≠ TAG_REC) (h2 : valTag v ≠ TAG_UID) (a : Std.U32) :
     exec.attr_record EI st rq li wk ents c.tag a =
       ok (.Err (.Cedar .TypeError)) := by

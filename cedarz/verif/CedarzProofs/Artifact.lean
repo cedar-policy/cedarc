@@ -15,8 +15,8 @@
 -/
 
 import CedarzProofs.Bridge
-import KernelProofs.EndToEnd
-import KernelProofs.CheckedEndToEnd
+import CedarxProofs.EndToEnd
+import CedarxProofs.CheckedEndToEnd
 
 /-!
 # From the artifact bytes to the leaves
@@ -32,7 +32,7 @@ program that `decode_policy_set` returns on the bytes of `Cedarc.compileArtifact
   evaluates to Cedar's decision (`1` for allow).
 
 Both hold for a concrete input that is an instance of an environment of the schema and
-canonical, as in `KernelProofs.EndToEnd.end_to_end`. Assumed, not proved: the index meets
+canonical, as in `CedarxProofs.EndToEnd.end_to_end`. Assumed, not proved: the index meets
 `IndexSpec` (`hS`), and the arena and the partial input decode to the Lean ones (`ArenaOK`,
 `InputR`), as `cedarz/src/input.rs`, which is not translated, builds them.
 -/
@@ -42,7 +42,7 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data Cedar.Validation Cedar.Thm
 open Cedarz (Term)
 open Cedarx Cedarx.Packed Cedarc
-open KernelProofs
+open CedarxProofs
 
 namespace CedarzProofs
 
@@ -53,7 +53,7 @@ variable {I : Type}
 /-- The Rust partial store and request decode to the Lean ones, in the memory `M` and the arena
     `nodes`: `CtxR` without the program, which `CtxR` does not constrain. -/
 structure InputR (view : I → Std.U64 → List Std.U32) (store : input.PStore I)
-    (req : input.PRequest) (pst : Cedarz.PStore) (preq : Cedarz.PRequest) (M : KernelProofs.Mem)
+    (req : input.PRequest) (pst : Cedarz.PStore) (preq : Cedarz.PRequest) (M : CedarxProofs.Mem)
     (nodes : List term.Node) : Prop where
   store : PStoreR view M nodes store pst
   principal : TR M nodes req.principal.val preq.principal
@@ -62,7 +62,7 @@ structure InputR (view : I → Std.U64 → List Std.U32) (store : input.PStore I
   context : TR M nodes req.context.val preq.context
 
 theorem InputR.ctxR {view : I → Std.U64 → List Std.U32} {store : input.PStore I}
-    {req : input.PRequest} {pst : Cedarz.PStore} {preq : Cedarz.PRequest} {M : KernelProofs.Mem}
+    {req : input.PRequest} {pst : Cedarz.PStore} {preq : Cedarz.PRequest} {M : CedarxProofs.Mem}
     {nodes : List term.Node} (h : InputR view store req pst preq M nodes) (p : prog.Program)
     (m : term.Mem) (P : PProgram) (A : Cedarx.Packed.Arena) :
     CtxR view m ⟨p, m, store, req⟩ ⟨P, A, pst, preq⟩ M nodes :=
@@ -276,15 +276,15 @@ theorem schema_side (hplat : System.Platform.numBits = 64) {sid : ByteArray} {sc
     ∃ cs, SchemaR (some ks) (some cs) ∧
       ∀ {ix : cedarx_kernel.index.SortedIndex} {es : Entities} {ds : List EntityData}
         {addrs : List (Std.U32 × Std.U32)} {st : alloc.vec.Vec Std.U8} {env : TypeEnv},
-        KernelProofs.Index.IxOK ix → KernelProofs.Index.IndexSem ix es ds addrs →
-        List.Forall₂ (KernelProofs.Pack.EntAt 0 (KernelProofs.toBytes st)) addrs ds →
+        CedarxProofs.Index.IxOK ix → CedarxProofs.Index.IndexSem ix es ds addrs →
+        List.Forall₂ (CedarxProofs.Pack.EntAt 0 (CedarxProofs.toBytes st)) addrs ds →
         Cedarc.Compiler.EsCanonical es → Map.WellFormed es →
         (∀ u d, es.find? u = some d → d.ancestors.WellFormed) →
         env ∈ sch.environments →
         cedarx_kernel.schema.check_entities ks st ix = Result.ok true →
         Cedarc.Schema.checkEntities cs (Cedarc.Schema.insertActions cs es) = true := by
-  obtain ⟨cs, hcs, hK⟩ := KernelProofs.CheckedEndToEnd.decode_schema_correct hplat hc v hv hdec
+  obtain ⟨cs, hcs, hK⟩ := CedarxProofs.CheckedEndToEnd.decode_schema_correct hplat hc v hv hdec
   exact ⟨cs, hK, fun hix hS hE hcan hwf hanc henv h =>
-    KernelProofs.SchemaCheck.check_entities_sound hplat hcs hK hix hS hE hcan hwf hanc henv h⟩
+    CedarxProofs.SchemaCheck.check_entities_sound hplat hcs hK hix hS hE hcan hwf hanc henv h⟩
 
 end CedarzProofs

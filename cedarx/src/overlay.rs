@@ -19,7 +19,7 @@
 //! turned into an `Overlay` by `cedarx_kernel::prepare_overlay`, which checks them and closes their
 //! ancestors over the base store.
 //!
-//! This crate is not translated. The theorems of `KernelProofs/Overlay.lean` state what this code
+//! This crate is not translated. The theorems of `CedarxProofs/Overlay.lean` state what this code
 //! has to produce: the records of added entity `i` at the addresses `fe.attrs[i]` and `fe.tags[i]`
 //! in the request segment, the key of entity `i` as item `i` of `fe`, and its direct parents as the
 //! items `fe.pst[i]..fe.pst[i+1]`.

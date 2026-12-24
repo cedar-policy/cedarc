@@ -168,11 +168,11 @@ def decide(repo, pr, sha):
 
 def selftest():
     rules = load_rules(open(RULES_FILE).read())
-    cov = ["spec/CedarcSpec/Exec/Compiler.lean", "cedarc/kernel/src/comb.rs", "cedarx/verif/KernelProofs/Fuse.lean",
-           "cedarc/verif/Kernel/Funs.lean", "spec/CedarxProto.lean"]
+    cov = ["spec/CedarcSpec/Exec/Compiler.lean", "cedarc/kernel/src/comb.rs", "cedarx/verif/CedarxProofs/Fuse.lean",
+           "cedarc/verif/CedarcKernel/Funs.lean", "spec/CedarxProto.lean"]
     rev = ["cedarx/src/lib.rs", "cedarc/src/main.rs", "guarantees/manifest.txt", "guarantees/review-paths.txt",
-           "scripts/review_gate.py", ".github/workflows/ci.yml", "cedarc/verif/Kernel/FunsExternal.lean", "cedarx/kernel/src/turbo/std_models.rs", "spec/CedarzSpec/README.md",
-           "cedarc/verif/KernelProofs/data.json", "cedarc/kernel/src/notes.md", "cedarc/kernel/Cargo.toml", "cedarc/verif/lake-manifest.json", "spec/lakefile.lean", "spec/Tools/GuaranteeLock.lean",
+           "scripts/review_gate.py", ".github/workflows/ci.yml", "cedarc/verif/CedarcKernel/FunsExternal.lean", "cedarx/kernel/src/turbo/std_models.rs", "spec/CedarzSpec/README.md",
+           "cedarc/verif/CedarcProofs/data.json", "cedarc/kernel/src/notes.md", "cedarc/kernel/Cargo.toml", "cedarc/verif/lake-manifest.json", "spec/lakefile.lean", "spec/Tools/GuaranteeLock.lean",
            "spec/Tests/Main.lean", "spec/Cli/Cedarc.lean", "cedarc/kernel/tests/tree.rs", "docs/DESIGN.md", "GUARANTEES.md",
            "benches/k8s_authz/policies.cedar", "cedarx-integration/tests/x.rs", "some/new/file"]
     bad = [f for f in cov if not covered(f, rules)] + [f for f in rev if covered(f, rules)]

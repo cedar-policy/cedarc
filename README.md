@@ -150,13 +150,13 @@ conform to the schema the policies were compiled for and are canonical.
   `decision_correct_t` for a set with templates and links;
   `spec/CedarcSpec/Thm/Authorization.lean`).
 - The cedarx kernel does the same from the artifact bytes, when its decoder accepts them, if the
-  entities are also closed (`KernelProofs.EndToEnd.end_to_end`, `end_to_end_decision` and their
+  entities are also closed (`CedarxProofs.EndToEnd.end_to_end`, `end_to_end_decision` and their
   `_t` variants, `cedarx/verif`). This holds for both load paths: `PolicySet::from_bytes`, and
   `from_bytes_with` with `optimize: true`, which adds load-time superinstructions. cedar-policy's
   `Entities` are closed, and the loaders of `Store` compute the closure (`build_index`), but we
   prove nothing about entities that are not closed. Two variants change the hypotheses.
-  `KernelProofs.CheckedEndToEnd.end_to_end_checked` replaces conformance by the kernel's checks
-  against the compiled schema, which `PolicySet` runs. `KernelProofs.ProtoLoad.end_to_end_proto`
+  `CedarxProofs.CheckedEndToEnd.end_to_end_checked` replaces conformance by the kernel's checks
+  against the compiled schema, which `PolicySet` runs. `CedarxProofs.ProtoLoad.end_to_end_proto`
   starts from the protobuf bytes of the entities (`Store::from_protobuf`), and
   `end_to_end_proto_checked_preq` also from those of the request
   (`Session::is_authorized_protobuf`); the extension-string
@@ -164,7 +164,7 @@ conform to the schema the policies were compiled for and are canonical.
   (`ext_agree`).
 - The cedarc kernel, if it returns bytes, returns the bytes of the Lean function of the same mode
   (`compileArtifactH`, `compileSchemaArtifact` after `tablesOf`, `compileRelink`), for any hash
-  and on inputs related to the Lean ones (`KernelProofs.EndToEnd.rust_cedarc_artifact`,
+  and on inputs related to the Lean ones (`CedarcProofs.EndToEnd.rust_cedarc_artifact`,
   `rust_cedarc_schema`, `rust_cedarc_relink`, `cedarc/verif`). Both `cedarc` executables use
   SHA-256 as the hash (the `sha2` crate and `spec/Cli/Sha256.lean`), so the Rust `cedarc` writes
   the bytes the Lean `cedarc` writes, and the theorems above hold of them. No single theorem
@@ -220,8 +220,8 @@ ensure them.
 gap with its size. `docs/DESIGN.md` §3.1 has the hypotheses, and §3.5 what is not proved and
 what is trusted; `docs/symbolic-vm-design.md` §12.5 has what the cedarz theorems do not cover. We
 check the axioms of the top-level theorems on every build (`spec/CedarcSpec/Axioms.lean`,
-`spec/CedarzSpec/Axioms.lean`, `cedarx/verif/KernelProofs/Axioms.lean`,
-`cedarz/verif/CedarzProofs/Axioms.lean`, `cedarc/verif/KernelProofs/Axioms.lean`), and
+`spec/CedarzSpec/Axioms.lean`, `cedarx/verif/CedarxProofs/Axioms.lean`,
+`cedarz/verif/CedarzProofs/Axioms.lean`, `cedarc/verif/CedarcProofs/Axioms.lean`), and
 `scripts/verify_all.sh` runs every proof check ("Build and test" below).
 
 ## Compile, run and relink a policy set
@@ -359,8 +359,8 @@ links. The artifact format is in §4.2 of `docs/BYTECODE_DESIGN.md`.
 
 `scripts/verify_all.sh` runs every proof and test check below, in order and with the environment
 each needs. It stops at the first failure and prints one line per check. It also checks that the
-Aeneas translations in `cedarx/verif/Kernel`, `cedarz/verif/CedarzKernel` and
-`cedarc/verif/Kernel` are the output of Aeneas on the current Rust. With the Lake caches in place
+Aeneas translations in `cedarx/verif/CedarxKernel`, `cedarz/verif/CedarzKernel` and
+`cedarc/verif/CedarcKernel` are the output of Aeneas on the current Rust. With the Lake caches in place
 it takes about 13 minutes; on a clean cache it takes hours, because Lake builds Mathlib.
 `docs/DESIGN.md` §3.6 lists what each check covers and its numbers.
 

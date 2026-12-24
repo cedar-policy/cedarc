@@ -28,7 +28,7 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data
 open Cedarz (Term)
 open Cedarx Cedarx.Packed
-open KernelProofs
+open CedarxProofs
 
 namespace CedarzProofs
 
@@ -81,7 +81,7 @@ theorem fact_in_ok {fs : alloc.vec.Vec (Std.U32 × Bool)} {f : Std.U32 × Bool} 
   simpa using this
 
 /-- Facts of two related lists are equal when their terms are. -/
-theorem FactsR.mem_iff {M : KernelProofs.Mem} {nodes : List term.Node}
+theorem FactsR.mem_iff {M : CedarxProofs.Mem} {nodes : List term.Node}
     (hC : Canon (TR M nodes)) {fs : List (Std.U32 × Bool)} {lf : List (Term × Bool)}
     (hF : FactsR M nodes fs lf) {f : Std.U32 × Bool} {g : Term × Bool}
     (hfg : TR M nodes f.1.val g.1 ∧ f.2 = g.2) : f ∈ fs ↔ g ∈ lf := by
@@ -96,7 +96,7 @@ theorem FactsR.mem_iff {M : KernelProofs.Mem} {nodes : List term.Node}
       simp only [Prod.mk.injEq, hid, hfg.2, h1.2]
     rw [this]
 
-theorem filter_facts_loop_ok {M : KernelProofs.Mem} {nodes : List term.Node}
+theorem filter_facts_loop_ok {M : CedarxProofs.Mem} {nodes : List term.Node}
     (hC : Canon (TR M nodes)) (a b : alloc.vec.Vec (Std.U32 × Bool)) {la lb : List (Term × Bool)}
     (ha : FactsR M nodes a.val la) (hb : FactsR M nodes b.val lb) (keep : Bool) :
     ∀ (k : Nat) (v : alloc.vec.Vec (Std.U32 × Bool)) (i : Std.Usize) {r},
@@ -144,7 +144,7 @@ theorem filter_facts_loop_ok {M : KernelProofs.Mem} {nodes : List term.Node}
       simp only [this, Bool.false_eq_true, ↓reduceIte, List.append_nil]
       exact hv
 
-theorem filter_facts_ok {M : KernelProofs.Mem} {nodes : List term.Node}
+theorem filter_facts_ok {M : CedarxProofs.Mem} {nodes : List term.Node}
     (hC : Canon (TR M nodes)) {a b : alloc.vec.Vec (Std.U32 × Bool)} {la lb : List (Term × Bool)}
     (ha : FactsR M nodes a.val la) (hb : FactsR M nodes b.val lb) {keep : Bool} {r}
     (h : vm.filter_facts a b keep = ok r) :
@@ -207,7 +207,7 @@ theorem hnd_eq_ok {a b : Option (Std.Usize × Std.Usize)} {A B : Option (Nat × 
       simp [this]
 
 omit hplat hS in
-theorem mergeable_ok {M : KernelProofs.Mem} {nodes : List term.Node}
+theorem mergeable_ok {M : CedarxProofs.Mem} {nodes : List term.Node}
     (hC : Canon (TR M nodes)) {s1 s2 : vm.SState} {S1 S2 : Cedarz.SState}
     (h1 : SR M nodes s1 S1) (h2 : SR M nodes s2 S2) {b} (h : vm.mergeable s1 s2 = ok b) :
     b = Cedarz.mergeable S1 S2 := by
@@ -464,7 +464,7 @@ theorem addToGroups_eq (s : Cedarz.SState) :
       rw [addToGroups_eq s gs]
       cases gs.findIdx? (Cedarz.mergeable · s) <;> simp
 
-theorem find_group_loop_ok {M : KernelProofs.Mem} {nodes : List term.Node}
+theorem find_group_loop_ok {M : CedarxProofs.Mem} {nodes : List term.Node}
     (hC : Canon (TR M nodes)) (groups : alloc.vec.Vec vm.SState) {GS : List Cedarz.SState}
     (hG : List.Forall₂ (SR M nodes) groups.val GS) (s : vm.SState) {S : Cedarz.SState}
     (hs : SR M nodes s S) :
@@ -516,7 +516,7 @@ theorem find_group_loop_ok {M : KernelProofs.Mem} {nodes : List term.Node}
       · exact hpre i' hlt' hi''
       · subst heq; exact hb'.symm
 
-theorem find_group_ok {M : KernelProofs.Mem} {nodes : List term.Node}
+theorem find_group_ok {M : CedarxProofs.Mem} {nodes : List term.Node}
     (hC : Canon (TR M nodes)) {groups : alloc.vec.Vec vm.SState} {GS : List Cedarz.SState}
     (hG : List.Forall₂ (SR M nodes) groups.val GS) {s : vm.SState} {S : Cedarz.SState}
     (hs : SR M nodes s S) {j} (h : vm.find_group groups s = ok j) :

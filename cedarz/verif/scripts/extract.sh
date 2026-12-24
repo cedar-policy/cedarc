@@ -19,8 +19,8 @@
 #
 # The translation calls the cedarx kernel. Aeneas re-emits the cedarx types it uses and
 # lists the cedarx functions as external; the script drops the types from Types.lean (they
-# come from `Kernel.Types` of ../../cedarx/verif) and checks that every external function is
-# defined, either by ../../cedarx/verif (`Kernel.Funs`, `Kernel.FunsExternal`) or by
+# come from `CedarxKernel.Types` of ../../cedarx/verif) and checks that every external function is
+# defined, either by ../../cedarx/verif (`CedarxKernel.Funs`, `CedarxKernel.FunsExternal`) or by
 # CedarzKernel/FunsExternal.lean. Lean then checks that the names and types agree.
 #
 # It also checks that the VM stays generic (docs/symbolic-vm-design.md §12.3): Charon starts
@@ -72,7 +72,7 @@ head, sep, body = s.partition('namespace cedarz_kernel\n')
 chunks = re.split(r'\n(?=/-- )', body)
 kept = [c for c in chunks
         if not re.match(r'/-- (Trait declaration: )?\[cedarx_kernel::', c)]
-s = head.replace('public import Aeneas\n', 'public import Aeneas\npublic import Kernel.Types\n') \
+s = head.replace('public import Aeneas\n', 'public import Aeneas\npublic import CedarxKernel.Types\n') \
     + sep + '\n'.join(kept)
 open(p, 'w').write(s)
 EOF
@@ -89,8 +89,8 @@ cp "$work/out/Types.lean" "$work/out/Funs.lean" "$here/CedarzKernel/"
 # value with `:=`, after checking that cedarx defines it so.
 for name in $(grep -A1 '^@\[rust_const' "$work/out/FunsExternal_Template.lean" | grep '^axiom' | awk '{print $2}'); do
   short="${name#cedarx_kernel.}"
-  grep -qE "def $short : " "$cedarx/Kernel/Funs.lean" || {
-    echo "../../cedarx/verif/Kernel/Funs.lean defines no value $short" >&2; exit 1; }
+  grep -qE "def $short : " "$cedarx/CedarxKernel/Funs.lean" || {
+    echo "../../cedarx/verif/CedarxKernel/Funs.lean defines no value $short" >&2; exit 1; }
   python3 - "$here/CedarzKernel/Funs.lean" "$name" <<'EOF'
 import re, sys
 p, n = sys.argv[1], sys.argv[2]
@@ -104,9 +104,9 @@ done
 for name in $(grep -A1 '^axiom' "$work/out/FunsExternal_Template.lean" | grep '^axiom' | awk '{print $2}'); do
   short="${name#cedarx_kernel.}"
   if grep -qE "def $name\b" "$here/CedarzKernel/FunsExternal.lean"; then continue; fi
-  if [ "$short" != "$name" ] && grep -qE "def $short\b" "$cedarx/Kernel/Funs.lean" "$cedarx/Kernel/FunsExternal.lean"; then continue; fi
-  if grep -qE "def $name\b" "$cedarx/Kernel/FunsExternal.lean"; then continue; fi
-  echo "no definition of $name (CedarzKernel/FunsExternal.lean or ../../cedarx/verif/Kernel)" >&2
+  if [ "$short" != "$name" ] && grep -qE "def $short\b" "$cedarx/CedarxKernel/Funs.lean" "$cedarx/CedarxKernel/FunsExternal.lean"; then continue; fi
+  if grep -qE "def $name\b" "$cedarx/CedarxKernel/FunsExternal.lean"; then continue; fi
+  echo "no definition of $name (CedarzKernel/FunsExternal.lean or ../../cedarx/verif/CedarxKernel)" >&2
   exit 1
 done
 echo "CedarzKernel/ updated"

@@ -495,7 +495,7 @@ $ scripts/check_guarantees.sh           # every name of this file exists; every 
 ## 7. References
 
 Paths are relative to `spec/` for `CedarcSpec`, `CedarxSpec`, `CedarzSpec` and `CedarxProto`, to
-`cedarx/verif/KernelProofs/` for the cedarx kernel, to `cedarc/verif/KernelProofs/` for the cedarc
+`cedarx/verif/CedarxProofs/` for the cedarx kernel, to `cedarc/verif/CedarcProofs/` for the cedarc
 kernel, to `cedarz/verif/CedarzProofs/` for the cedarz kernel, and to
 `cedar-common/verif/CommonProofs/` for the extension parsers.
 
