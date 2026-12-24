@@ -393,7 +393,7 @@ fn errors() {
                 &links_set(&f.policies, &[]),
                 &[PolicyId::new("no such link")],
             ),
-            "is not in the artifact",
+            "is not in the compiled policy set",
         );
         checked.insert("unknown removed id");
         if let Some(p) = base.policies().find(|p| p.is_static()) {
@@ -458,7 +458,7 @@ fn errors() {
             "added twice",
         );
         checked.insert("one id added twice");
-        // A template that is not in the artifact.
+        // A template that is not in the compiled policy set.
         let mut other = links_set(&f.policies, &[]);
         let t = base
             .templates()

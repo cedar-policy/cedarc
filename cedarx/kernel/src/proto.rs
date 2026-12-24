@@ -51,7 +51,7 @@ use vstd::prelude::*;
 
 use crate::build_index::KEntities;
 use crate::mem::push_u32;
-use crate::pack::{PValue, PackError, pack_record_in, pack_uid};
+use crate::pack::{LayoutError, PValue, pack_record_in, pack_uid};
 use crate::utf8::utf8_ok;
 use cedar_common_kernel::ext::{datetime, decimal, ipaddr};
 
@@ -92,7 +92,7 @@ pub enum ProtoError {
     TooLarge,
     /// The packer rejected the attributes or tags of an entity (at the
     /// position of the entity).
-    Pack(usize, PackError),
+    Layout(usize, LayoutError),
 }
 
 /// Values nest at most this deep (the packer's limit is `MAX_DEPTH`).
@@ -1075,11 +1075,11 @@ fn entity(
     }
     let a = match pack_record_in(&mut bd.seg, 0, attrs, 0, &mut bd.st) {
         Ok(a) => a,
-        Err(x) => return Err(ProtoError::Pack(s, x)),
+        Err(x) => return Err(ProtoError::Layout(s, x)),
     };
     let t = match pack_record_in(&mut bd.seg, 0, tags, 0, &mut bd.st) {
         Ok(t) => t,
-        Err(x) => return Err(ProtoError::Pack(s, x)),
+        Err(x) => return Err(ProtoError::Layout(s, x)),
     };
     bd.attrs.push(a);
     bd.tags.push(t);
@@ -1282,20 +1282,20 @@ pub fn load_request(b: &[u8]) -> Result<(Vec<u8>, crate::exec::Vars), ProtoError
     let mut seg: Vec<u8> = Vec::new();
     let principal = match pack_uid(&mut seg, 1, &ty1, &id1) {
         Ok(a) => a,
-        Err(x) => return Err(ProtoError::Pack(0, x)),
+        Err(x) => return Err(ProtoError::Layout(0, x)),
     };
     let action = match pack_uid(&mut seg, 1, &ty2, &id2) {
         Ok(a) => a,
-        Err(x) => return Err(ProtoError::Pack(0, x)),
+        Err(x) => return Err(ProtoError::Layout(0, x)),
     };
     let resource = match pack_uid(&mut seg, 1, &ty3, &id3) {
         Ok(a) => a,
-        Err(x) => return Err(ProtoError::Pack(0, x)),
+        Err(x) => return Err(ProtoError::Layout(0, x)),
     };
     let mut st: Vec<u32> = Vec::new();
     let context = match pack_record_in(&mut seg, 1, &ctx, 0, &mut st) {
         Ok(a) => a,
-        Err(x) => return Err(ProtoError::Pack(0, x)),
+        Err(x) => return Err(ProtoError::Layout(0, x)),
     };
     Ok((
         seg,

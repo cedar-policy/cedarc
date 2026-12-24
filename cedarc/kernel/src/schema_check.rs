@@ -977,11 +977,11 @@ pub fn encode_schema(id: &Vec<u8>, cs: &CompiledSchema) -> Result<Vec<u8>, Schem
     }
 }
 
-/// `compileSchemaArtifact` (`SchemaCheck.lean:349`). With `tables_of`, the two kernel stages
+/// `compileSchemaEncoded` (`SchemaCheck.lean:349`). With `tables_of`, the two kernel stages
 /// around the hash of `cedarc --schema` (`Cli/Cedarc.lean`): the glue hashes the bytes
 /// of `tables_of s` and passes the hash as `id`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn compile_schema_artifact(id: &Vec<u8>, s: &Schema) -> Result<Vec<u8>, SchemaErr> {
+pub fn compile_schema_encoded(id: &Vec<u8>, s: &Schema) -> Result<Vec<u8>, SchemaErr> {
     match compile_schema(s) {
         Ok(cs) => encode_schema(id, &cs),
         Err(r) => Err(r),

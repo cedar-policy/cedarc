@@ -18,9 +18,9 @@
 //! typing pass, the fixed sequences of optimization passes (`steps.rs`), the full or the decision
 //! program, the assembler and the
 //! encoder; with templates, one block per template, one row per link and the forbids program,
-//! and the link types section. `compileArtifactH` (267) is split around the hash `H`:
-//! `compile_artifact_h_1` returns the input of `H`, the glue hashes it, and
-//! `compile_artifact_h_2` encodes with the digest.
+//! and the link types section. `compilePolicySetEncodedH` (267) is split around the hash `H`:
+//! `compile_policy_set_encoded_h_1` returns the input of `H`, the glue hashes it, and
+//! `compile_policy_set_encoded_h_2` encodes with the digest.
 
 use crate::arena::enc_name;
 use crate::bytecode::*;
@@ -144,9 +144,9 @@ pub fn compile_policy_set(
     }
 }
 
-/// `compileArtifact` (`Authorizer.lean:139`), with the default mode `.dispatch`.
+/// `compilePolicySetEncoded` (`Authorizer.lean:139`), with the default mode `.dispatch`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn compile_artifact(
+pub fn compile_policy_set_encoded(
     ps: &Vec<Policy>,
     schema: &Schema,
     kind: Kind,
@@ -738,11 +738,11 @@ pub fn append_sections(ss: Vec<(u32, Vec<u8>)>, xs: &Vec<(u32, Vec<u8>)>) -> Vec
     ss
 }
 
-/// The first stage of `compileArtifactH` (`Authorizer.lean:283-287`): the compiled set
+/// The first stage of `compilePolicySetEncodedH` (`Authorizer.lean:283-287`): the compiled set
 /// (`compileSetT`, default mode `.dispatch`), the metadata `md` with the link types section
 /// added to its sections, and with templates the input of `H`, `Wire.linksDigestInput cps`
 /// (empty without templates, where `H` is not applied).
-pub fn compile_artifact_h_1(
+pub fn compile_policy_set_encoded_h_1(
     inp: &TInput,
     schema: &Schema,
     kind: Kind,
@@ -772,10 +772,10 @@ pub fn compile_artifact_h_1(
     }
 }
 
-/// The second stage of `compileArtifactH` (`Authorizer.lean:288-289`): with templates, the
+/// The second stage of `compilePolicySetEncodedH` (`Authorizer.lean:288-289`): with templates, the
 /// digest `d` (the glue's `H` of the input stage 1 returned) as the links digest, then
 /// `Wire.encodePolicySet md cps`.
-pub fn compile_artifact_h_2(
+pub fn compile_policy_set_encoded_h_2(
     cps: PCompiledPolicySet,
     md: &Metadata,
     d: &Vec<u8>,

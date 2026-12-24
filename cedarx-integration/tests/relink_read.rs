@@ -17,7 +17,7 @@
 //! The artifact reader of `cedarc relink` on the artifacts the Lean
 //! `cedarc` writes (`--full`, `--decision`) for the cases of `docs/DESIGN.md` §6
 //! (`fixture::tested_cases`, with the cedar-benchmarking tasks of `$CEDAR_BENCHMARKING_CORPUS`, read
-//! in place). For a case with templates, `split_artifact` accepts both artifacts and gives
+//! in place). For a case with templates, `split_policy_set` accepts both artifacts and gives
 //! the metadata (SHA-256 of the policies file, the schema id `cedarc-dump --schema-id` prints), the
 //! kind, the links' rows (the ids and templates of the input's links, in order) and, on the
 //! full kind, no forbids program; `decode_link_types` of section 2 gives the slot ids of
@@ -35,7 +35,7 @@ use cedarc::from_pb;
 use cedarc_kernel::authorizer::{enc_sigs, link_types_entries_with, template_info_live};
 use cedarc_kernel::bytecode::Kind;
 use cedarc_kernel::err::ReadErr;
-use cedarc_kernel::relink::{decode_link_types, split_artifact};
+use cedarc_kernel::relink::{decode_link_types, split_policy_set};
 use cedarc_kernel::wire::{SECTION_LINK_TYPES, encode_link_types};
 use cedarx::cedar::validation_request;
 use fixture::PbInputs;
@@ -80,7 +80,7 @@ fn lean_artifacts_split() {
             let out = dir.join(format!("{i}.full"));
             lean(&cedarc, &pbs.args("full", &out));
             let b = std::fs::read(&out).unwrap();
-            if !matches!(split_artifact(&b), Err(ReadErr::NoLinksSection)) {
+            if !matches!(split_policy_set(&b), Err(ReadErr::NoLinksSection)) {
                 errs.push("no NoLinksSection without templates".to_string());
             }
         } else {
@@ -94,8 +94,8 @@ fn lean_artifacts_split() {
                 let out = dir.join(format!("{i}.{k}"));
                 lean(&cedarc, &pbs.args(k, &out));
                 let mut b = std::fs::read(&out).unwrap();
-                match split_artifact(&b) {
-                    Err(_) => errs.push(format!("{k}: split_artifact fails")),
+                match split_policy_set(&b) {
+                    Err(_) => errs.push(format!("{k}: split_policy_set fails")),
                     Ok(s) => {
                         if s.md.hash != Sha256::digest(&pbs.policies_bytes).to_vec()
                             || s.md.schema_id != sid
@@ -156,11 +156,11 @@ fn lean_artifacts_split() {
                     }
                 }
                 b[4] = 2;
-                if !matches!(split_artifact(&b), Err(ReadErr::CepaVersion(2))) {
+                if !matches!(split_policy_set(&b), Err(ReadErr::CepaVersion(2))) {
                     errs.push(format!("{k}: version 2 is accepted"));
                 }
                 b[0] = b'X';
-                if !matches!(split_artifact(&b), Err(ReadErr::NotCepa)) {
+                if !matches!(split_policy_set(&b), Err(ReadErr::NotCepa)) {
                     errs.push(format!("{k}: a bad magic is accepted"));
                 }
             }

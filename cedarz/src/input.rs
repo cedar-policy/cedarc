@@ -24,7 +24,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use cedarx::kind::Kind;
 use cedarx::{Entity, EntityTypeName, EntityUid, Request, Value};
 use cedarx_kernel::{
-    Cell, Entities, PValue, PackError, SEG_STORE, SchemaError, decode_schema, pack_record,
+    Cell, Entities, LayoutError, PValue, SEG_STORE, SchemaError, decode_schema, pack_record,
     pack_value,
 };
 use cedarz_kernel::index::{FastIndex, Index, SimpleIndex};
@@ -95,7 +95,7 @@ impl std::fmt::Display for SchemaSetError {
         match self {
             SchemaSetError::Decode(e) => write!(f, "not a compiled schema: {e:?}"),
             SchemaSetError::SchemaMismatch => {
-                f.write_str("the compiled schema is not the schema the artifact was compiled against (the schema ids differ)")
+                f.write_str("the compiled schema is not the schema the compiled policy set was compiled against (the schema ids differ)")
             }
         }
     }
@@ -109,7 +109,7 @@ pub fn uid_key_bytes(u: &EntityUid) -> Vec<u8> {
 }
 
 /// Packs `v` at the end of the segment `st`, and returns its cell.
-pub fn pack_cell(st: &mut Vec<u8>, v: &PValue) -> Result<Cell, PackError> {
+pub fn pack_cell(st: &mut Vec<u8>, v: &PValue) -> Result<Cell, LayoutError> {
     let a = pack_value(st, SEG_STORE, v, 0)?;
     Ok(Segs::new(st, &EMPTY, &EMPTY).cell_at(a))
 }
@@ -223,20 +223,20 @@ impl<I: NewIndex> PInput<I> {
     }
 
     /// Pack a value; its literal term.
-    fn pvalue(&mut self, v: &PValue) -> Result<u32, PackError> {
+    fn pvalue(&mut self, v: &PValue) -> Result<u32, LayoutError> {
         let c = pack_cell(&mut self.st, v)?;
         Ok(self.lit(c))
     }
 
-    pub fn value(&mut self, v: &Value) -> Result<u32, PackError> {
+    pub fn value(&mut self, v: &Value) -> Result<u32, LayoutError> {
         self.pvalue(&pvalue(v)?)
     }
 
-    pub fn uid(&mut self, u: &EntityUid) -> Result<u32, PackError> {
+    pub fn uid(&mut self, u: &EntityUid) -> Result<u32, LayoutError> {
         self.pvalue(&u.to_pvalue())
     }
 
-    pub fn record(&mut self, m: &BTreeMap<String, Value>) -> Result<u32, PackError> {
+    pub fn record(&mut self, m: &BTreeMap<String, Value>) -> Result<u32, LayoutError> {
         self.pvalue(&PValue::Record(record_pvalue(m)?))
     }
 
@@ -369,7 +369,7 @@ impl<I: NewIndex> PInput<I> {
     /// closure of the parents.
     ///
     /// In the Lean spec, the conversion is `PStore.ofEntities` and `PRequest.ofRequest`.
-    pub fn concrete(es: &[Entity], req: &Request) -> Result<(PInput<I>, Concrete), PackError> {
+    pub fn concrete(es: &[Entity], req: &Request) -> Result<(PInput<I>, Concrete), LayoutError> {
         let mut p = PInput::new();
         let conc = Concrete::pack(&mut p.st, es)?;
         for (e, (attrs, tags, anc)) in es.iter().zip(&conc.data) {
@@ -400,11 +400,11 @@ impl<I: NewIndex> PInput<I> {
 }
 
 /// `Value::to_pvalue`, whose only error is `TooDeep`.
-pub(crate) fn pvalue(v: &Value) -> Result<PValue, PackError> {
-    v.to_pvalue().map_err(|_| PackError::TooDeep)
+pub(crate) fn pvalue(v: &Value) -> Result<PValue, LayoutError> {
+    v.to_pvalue().map_err(|_| LayoutError::TooDeep)
 }
 
-fn record_pvalue(m: &BTreeMap<String, Value>) -> Result<Vec<(Vec<u8>, PValue)>, PackError> {
+fn record_pvalue(m: &BTreeMap<String, Value>) -> Result<Vec<(Vec<u8>, PValue)>, LayoutError> {
     m.iter()
         .map(|(k, v)| Ok((k.as_bytes().to_vec(), pvalue(v)?)))
         .collect()
@@ -450,7 +450,7 @@ pub struct Concrete {
 impl Concrete {
     /// Packs the entities `es` at the end of the segment `st`, and returns their concrete store. The
     /// ancestors are the transitive closure of the parents.
-    pub fn pack(st: &mut Vec<u8>, es: &[Entity]) -> Result<Concrete, PackError> {
+    pub fn pack(st: &mut Vec<u8>, es: &[Entity]) -> Result<Concrete, LayoutError> {
         let mut conc = Concrete::default();
         let parents = parent_keys(es);
         for e in es {
@@ -477,7 +477,7 @@ impl Concrete {
         e: &Entity,
         key: Vec<u8>,
         anc: Vec<Vec<u8>>,
-    ) -> Result<(), PackError> {
+    ) -> Result<(), LayoutError> {
         let attrs = pack_record(st, SEG_STORE, &record_pvalue(&e.attrs)?, 0)?;
         let tags = pack_record(st, SEG_STORE, &record_pvalue(&e.tags)?, 0)?;
         self.ents.insert(key, self.data.len() as u32);

@@ -423,12 +423,12 @@ fn writers() {
     u32le(&mut want, 1);
     want.extend_from_slice(&id);
     want.extend_from_slice(&t);
-    match compile_schema_artifact(&id, &s) {
+    match compile_schema_encoded(&id, &s) {
         Ok(b) => assert_eq!(b, want),
-        Err(_) => panic!("compile_schema_artifact failed"),
+        Err(_) => panic!("compile_schema_encoded failed"),
     }
     assert_eq!(
-        is_err(compile_schema_artifact(&id[..31].to_vec(), &s)),
+        is_err(compile_schema_encoded(&id[..31].to_vec(), &s)),
         "idsize"
     );
     assert_eq!(is_err(wu32(Vec::new(), 1usize << 32)), "u32");

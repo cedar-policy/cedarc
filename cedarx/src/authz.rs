@@ -39,7 +39,7 @@ use crate::store::Memoized;
 use crate::store::{Acts, Hinted, UncheckedStore, index_uid, with_actions};
 use crate::value::{Entity, EntityTypeName, EntityUid, Request};
 use crate::vm::{PolicyResult, Vm, VmFailure, vars};
-use crate::wire::{LoadError, artifact_error};
+use crate::wire::{LoadError, cepa_error};
 
 /// The effect of a policy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -140,11 +140,11 @@ use kind::Kind;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Metadata {
     /// The version of the artifact format, from
-    /// [`cedarx_kernel::artifact::ARTIFACT_MIN_VERSION`] to
-    /// [`cedarx_kernel::artifact::ARTIFACT_VERSION`].
+    /// [`cedarx_kernel::cepa::CEPA_MIN_VERSION`] to
+    /// [`cedarx_kernel::cepa::CEPA_VERSION`].
     pub version: u32,
     /// The SHA-256 hash of the input file `cedarc` compiled.
-    pub input_hash: [u8; cedarx_kernel::artifact::HASH_LEN],
+    pub input_hash: [u8; cedarx_kernel::cepa::HASH_LEN],
     /// The string given to `cedarc --payload`; empty without it.
     pub payload: String,
     /// The id of the schema the policies were compiled for: the id in the
@@ -155,7 +155,7 @@ pub struct Metadata {
     pub schema_id: Option<[u8; cedarx_kernel::schema::SCHEMA_ID_LEN]>,
     /// The sections of the metadata that this version of `cedarx` does not read, each with its id,
     /// in increasing order of the ids. They hold data written by a later version of `cedarc`. The
-    /// links section ([`cedarx_kernel::artifact::SECTION_LINKS`]), the one section `cedarc` writes
+    /// links section ([`cedarx_kernel::cepa::SECTION_LINKS`]), the one section `cedarc` writes
     /// (for a set with templates), is decoded into [`PolicySet::templates`] and
     /// [`PolicySet::links`] and is not listed here.
     pub sections: Vec<(u32, Vec<u8>)>,
@@ -674,7 +674,7 @@ impl<K: Kind> UncheckedPolicySet<K> {
     /// this comment and the docstrings of `CedarxProofs.EndToEnd.end_to_end` and
     /// `end_to_end_t`, not proved: this crate is not translated.
     fn load(bytes: &[u8], optims: bool) -> Result<UncheckedPolicySet<K>, LoadError> {
-        let table = cedarx_kernel::decode_policy_set(&bytes.to_vec()).map_err(artifact_error)?;
+        let table = cedarx_kernel::decode_policy_set(&bytes.to_vec()).map_err(cepa_error)?;
         Self::check_kind(&table, bytes)?;
         Self::finish(table, bytes, optims)
     }
@@ -683,7 +683,7 @@ impl<K: Kind> UncheckedPolicySet<K> {
     /// this does not copy the artifact. The set keeps nothing of `bytes`. (`load` drops its copy
     /// right after the decode, so it does not hold it during `finish`.)
     fn load_vec(bytes: &Vec<u8>, optims: bool) -> Result<UncheckedPolicySet<K>, LoadError> {
-        let table = cedarx_kernel::decode_policy_set(bytes).map_err(artifact_error)?;
+        let table = cedarx_kernel::decode_policy_set(bytes).map_err(cepa_error)?;
         Self::check_kind(&table, bytes)?;
         Self::finish(table, bytes, optims)
     }
@@ -720,11 +720,11 @@ impl<K: Kind> UncheckedPolicySet<K> {
         optims: bool,
     ) -> Result<UncheckedPolicySet<K>, LoadError> {
         let not_utf8 = |_| LoadError::decode(0, "string is not UTF-8");
-        let mut input_hash = [0; cedarx_kernel::artifact::HASH_LEN];
+        let mut input_hash = [0; cedarx_kernel::cepa::HASH_LEN];
         // `decode_policy_set` checked that the artifact holds the hash
-        let at = cedarx_kernel::artifact::HASH_AT;
-        input_hash.copy_from_slice(&bytes[at..at + cedarx_kernel::artifact::HASH_LEN]);
-        let at = cedarx_kernel::artifact::SCHEMA_ID_AT;
+        let at = cedarx_kernel::cepa::HASH_AT;
+        input_hash.copy_from_slice(&bytes[at..at + cedarx_kernel::cepa::HASH_LEN]);
+        let at = cedarx_kernel::cepa::SCHEMA_ID_AT;
         let mut id = [0; cedarx_kernel::schema::SCHEMA_ID_LEN];
         id.copy_from_slice(&bytes[at..at + cedarx_kernel::schema::SCHEMA_ID_LEN]);
         let schema_id = if id == [0; cedarx_kernel::schema::SCHEMA_ID_LEN] {
@@ -898,7 +898,7 @@ impl<K: Kind> UncheckedPolicySet<K> {
 /// section header and body, so the reads here are in bounds. `None` if a read is out of range.
 fn sections_end(bytes: &[u8], payload: usize) -> Option<usize> {
     let word = |o: usize| le_u32(bytes, o).map(|w| w as usize);
-    let mut p = 8 + 2 * cedarx_kernel::artifact::HASH_LEN + 4 + payload;
+    let mut p = 8 + 2 * cedarx_kernel::cepa::HASH_LEN + 4 + payload;
     let n = word(p)?;
     p += 4;
     for _ in 0..n {
@@ -1804,7 +1804,7 @@ impl Store {
         let empty =
             match cedarx_kernel::check_store(&schema.ks, &mut store.arena.data, &mut store.index) {
                 Ok(empty) => empty,
-                Err(cedarx_kernel::StoreError::Pack(e)) => {
+                Err(cedarx_kernel::StoreError::Layout(e)) => {
                     return Err(SchemaError::Layout(LayoutError::from(e)));
                 }
                 Err(cedarx_kernel::StoreError::Entities) => {

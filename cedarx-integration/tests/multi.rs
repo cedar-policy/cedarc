@@ -374,7 +374,7 @@ fn rejected() {
     let c_other = compile_unchecked::<kind::FullProgram>(&other, &policies(&["c"])).unwrap();
     let set_ab: cedarx::UncheckedPolicySet = cedarx::UncheckedPolicySet::from_bytes(&ab).unwrap();
     let mut none = ab.clone();
-    let at = cedarx_kernel::artifact::SCHEMA_ID_AT;
+    let at = cedarx_kernel::cepa::SCHEMA_ID_AT;
     none[at..at + cedarx_kernel::schema::SCHEMA_ID_LEN].fill(0);
     let set_none: cedarx::UncheckedPolicySet =
         cedarx::UncheckedPolicySet::from_bytes(&none).unwrap();

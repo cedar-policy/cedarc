@@ -437,7 +437,7 @@ decreasing_by all_goals omega
 open _root_.Proto in
 /-- `load_request` on the protobuf `Request` message `b`: `Cedarx.Proto.request` decodes `b` to a
     request, and the request segment is packed from the three UIDs and the context fields of the
-    message it reads, in this order, as `PackedRequest::repack` packs a request
+    message it reads, in this order, as `LoadedRequest::repack` packs a request
     (`MainCrateRequest`). The extension strings are parsed by `cedar-common-kernel`'s parsers,
     which agree with Cedar's (`ext_agree`). The context of the request is canonical. -/
 theorem load_request_ok_canon (hx : ExtAgree) {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}

@@ -2,11 +2,11 @@
 
 [SYM-RUST] CedarzProofs.run_sym_decision_sound
   axioms: Classical.choice Quot.sound propext
-  closure: 15546d9e6c7e9391c7912669b571d6daf1bb1c4cee164f0624e9a909c76e875f (701 repository constants, 110 implementation, 258 external)
+  closure: 64d3079a1f368c446184fa283c93f93cf2bf6ac28a3de7f639b08106175b2c3c (701 repository constants, 110 implementation, 258 external)
 
 [SYM-RUST] CedarzProofs.run_sym_full_sound
   axioms: Classical.choice Quot.sound propext
-  closure: 5726d08dbb055f3ef69c32d4eedad3f426194ef5ef099ca2f9595c19266aa41c (708 repository constants, 112 implementation, 262 external)
+  closure: 2e20cc6033d1ffe9372305dd425320386fbdd45ad3c67925e88c685a28ef6234 (708 repository constants, 112 implementation, 262 external)
 
 ## repository constants reached (kind, name, hash, guarantees)
 def Cedarc.Compiler.EsCanonical da43e3f36d6aec8e SYM-RUST
@@ -52,7 +52,7 @@ ctor Cedarc.Schema.Node.record ad898ca6468af5b9 SYM-RUST
 ctor Cedarc.Schema.Node.set d6680387da1c5361 SYM-RUST
 ctor Cedarc.Schema.Node.string 9ffb21270310d453 SYM-RUST
 impl Cedarc.Schema.checkEntities ff13a30db6736024 SYM-RUST
-impl Cedarc.compileArtifact 6675e69888cd4cd9 SYM-RUST
+impl Cedarc.compilePolicySetEncoded 01a21f5f9e5af939 SYM-RUST
 inductive Cedarx.ExtOp a4827cd7f7d0463d SYM-RUST
 ctor Cedarx.ExtOp.decimalGe 20e7bfca3a556c1f SYM-RUST
 ctor Cedarx.ExtOp.decimalGt d8fc367332a99604 SYM-RUST
@@ -386,8 +386,8 @@ def CedarzProofs.SchemaR.match_1 dbbd0cdd29d636f2 SYM-RUST
 def CedarzProofs.TR 6ad5f465039a1fbb SYM-RUST
 def CedarzProofs.TR._unary 46420d9d0fe6bafc SYM-RUST
 def CedarzProofs.memOf 027108b4d1343194 SYM-RUST
-theorem CedarzProofs.run_sym_decision_sound b086482054901e6b SYM-RUST
-theorem CedarzProofs.run_sym_full_sound 3d92e64bef7394df SYM-RUST
+theorem CedarzProofs.run_sym_decision_sound ed7f6a029a290187 SYM-RUST
+theorem CedarzProofs.run_sym_full_sound 7814b5f558ad3cbc SYM-RUST
 def CommonProofs.le32 4813fd558bd97a6c SYM-RUST
 def CommonProofs.le64 afc51bc899586ecb SYM-RUST
 def _private.CedarcSpec.Semantics.IRSem.0.Cedarc.IR.stat._sparseCasesOn_1 598b91ccaa5ad8a2 SYM-RUST
@@ -410,22 +410,22 @@ def _private.CedarzSpec.Thm.Defs.0.Cedarz.Thm.WFFields.match_1 ff28739c7a1ea62a 
 def _private.CedarzSpec.Thm.Defs.0.Cedarz.Thm.toSlot._sparseCasesOn_1 d62e61feafa661ff SYM-RUST
 def _private.CedarzSpec.Thm.Defs.0.Cedarz.Thm.toSlot._sparseCasesOn_2 38ca1dc6e028f14f SYM-RUST
 def _private.CedarzSpec.Thm.Defs.0.Cedarz.Thm.toSlot.match_1 0a3c7c9b9b93b182 SYM-RUST
-inductive cedarx_kernel.artifact.ArtifactError 4c6b2b70257f3125 SYM-RUST
-ctor cedarx_kernel.artifact.ArtifactError.Critical 71bc8ae2532b2c5b SYM-RUST
-ctor cedarx_kernel.artifact.ArtifactError.Decode 379b49871adcde1a SYM-RUST
-ctor cedarx_kernel.artifact.ArtifactError.Effect 9adde5dc77cacfc1 SYM-RUST
-ctor cedarx_kernel.artifact.ArtifactError.Kind 30cb73ebbc2a1110 SYM-RUST
-ctor cedarx_kernel.artifact.ArtifactError.Links 2285795901a4bc5e SYM-RUST
-ctor cedarx_kernel.artifact.ArtifactError.Magic 837d928b0b53724b SYM-RUST
-ctor cedarx_kernel.artifact.ArtifactError.SectionOrder 8d63fb93c2093707 SYM-RUST
-ctor cedarx_kernel.artifact.ArtifactError.Slots e5563f480a0feea3 SYM-RUST
-ctor cedarx_kernel.artifact.ArtifactError.Trailing afea75de2167ba0c SYM-RUST
-ctor cedarx_kernel.artifact.ArtifactError.Version ab87fd2ea1b068e0 SYM-RUST
-inductive cedarx_kernel.artifact.KPolicySet b16116baa9e363da SYM-RUST
-impl cedarx_kernel.artifact.KPolicySet.ids db95dad6b4896304 SYM-RUST
-ctor cedarx_kernel.artifact.KPolicySet.mk 3a3e82d5cca58807 SYM-RUST
-impl cedarx_kernel.artifact.KPolicySet.prog e11d76402060a5fe SYM-RUST
-impl cedarx_kernel.artifact.decode_policy_set cd4c23b84d1ef441 SYM-RUST
+inductive cedarx_kernel.cepa.CepaError 0f0461e16aac6f2d SYM-RUST
+ctor cedarx_kernel.cepa.CepaError.Critical 3ab15bd91dcacbe0 SYM-RUST
+ctor cedarx_kernel.cepa.CepaError.Decode 55249fc9684233df SYM-RUST
+ctor cedarx_kernel.cepa.CepaError.Effect 13c7bc8ff284aa1f SYM-RUST
+ctor cedarx_kernel.cepa.CepaError.Kind 7950cf402806c2db SYM-RUST
+ctor cedarx_kernel.cepa.CepaError.Links ed4808483854ee7a SYM-RUST
+ctor cedarx_kernel.cepa.CepaError.Magic 4ac66132c8ef5126 SYM-RUST
+ctor cedarx_kernel.cepa.CepaError.SectionOrder 221a18f68a3abe65 SYM-RUST
+ctor cedarx_kernel.cepa.CepaError.Slots 67ab8b15f26a8352 SYM-RUST
+ctor cedarx_kernel.cepa.CepaError.Trailing fcadec60a3300872 SYM-RUST
+ctor cedarx_kernel.cepa.CepaError.Version 3f24987fd0b0f057 SYM-RUST
+inductive cedarx_kernel.cepa.KPolicySet 20897d0e49cdcdcb SYM-RUST
+impl cedarx_kernel.cepa.KPolicySet.ids d5c141ea680d5055 SYM-RUST
+ctor cedarx_kernel.cepa.KPolicySet.mk 6231761123d26028 SYM-RUST
+impl cedarx_kernel.cepa.KPolicySet.prog 9db7bc4870808801 SYM-RUST
+impl cedarx_kernel.cepa.decode_policy_set 78a43601ffe8f50e SYM-RUST
 inductive cedarx_kernel.decode.DecodeError 1feb3be2d96271d6 SYM-RUST
 ctor cedarx_kernel.decode.DecodeError.Bool 129ab70928a704c2 SYM-RUST
 ctor cedarx_kernel.decode.DecodeError.Char 37f51c8c1f7dfc9d SYM-RUST

@@ -342,7 +342,7 @@ theorem relink_check_tot {sp : relink.Split} {sp' : Split} (hs : RSplit sp sp')
   unfold relinkCheck at h
   dsimp only at h
   cases hf : R.forM (fun r => if sp'.links.rows.any (·.id == r) = true then Except.ok ()
-      else Except.error s!"link {r} is not in the artifact") with
+      else Except.error s!"link {r} is not in the compiled policy set") with
   | error e => rw [hf] at h; cases h
   | ok u =>
     rw [hf] at h

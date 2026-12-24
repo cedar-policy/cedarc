@@ -30,7 +30,7 @@ import CedarcSpec.Thm.SchemaSorted
 `kernel/src/actions.rs`) in place of the
 hypothesis that the request and the entities are an instance of an environment of the schema
 (`InstanceOfWellFormedEnvironment`). The checks read the compiled schema: the `.cesc` that
-`cedarc --schema` writes, `Cedarc.Schema.compileSchemaArtifact sid schema` for a schema id
+`cedarc --schema` writes, `Cedarc.Schema.compileSchemaEncoded sid schema` for a schema id
 `sid`, decoded by `decode_schema`. That it comes from the same schema as the artifact is a
 hypothesis here (`sch` in both). `PolicySet` checks at load that the schema id in the header of
 the artifact is equal to the schema id in the header of the compiled schema. The ids are hashes
@@ -84,16 +84,16 @@ open CedarxProofs.EndToEnd (MainCrateRequest MainCrateStore MainCrateRequestP Ma
   request_exists store_exists request_facts end_to_end end_to_end_decision end_to_end_t end_to_end_decision_t)
 open CedarxProofs.LinksEnd (LoadLinks)
 
-/-- **The decoder of the compiled schema.** On the bytes `compileSchemaArtifact sid sch` returns,
+/-- **The decoder of the compiled schema.** On the bytes `compileSchemaEncoded sid sch` returns,
     for any schema id `sid`,
     `decode_schema`, if it returns `Ok ks`, returns the tables of `compileSchema sch`. -/
 theorem decode_schema_correct (hplat : System.Platform.numBits = 64) {sid : ByteArray}
     {sch : Schema}
-    {bytes : ByteArray} (hc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok bytes)
+    {bytes : ByteArray} (hc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
     {ks : schema.KSchema} (hdec : schema.decode_schema v = Result.ok (.Ok ks)) :
     ∃ cs, Cedarc.Schema.compileSchema sch = .ok cs ∧ KSR ks cs := by
-  unfold Cedarc.Schema.compileSchemaArtifact at hc
+  unfold Cedarc.Schema.compileSchemaEncoded at hc
   obtain ⟨cs, hcs, henc⟩ := DecodeInstr.except_bind_ok hc
   have hP : DecodeInstr.Pre bytes v := by
     show bytes.data.toList <+: v.val.map toU8
@@ -104,18 +104,18 @@ theorem decode_schema_correct (hplat : System.Platform.numBits = 64) {sid : Byte
 
 /-- **Completeness of the decoder of the compiled schema.** For every schema `sch` with a request
     environment `env` (`henv`), every schema id `sid` and the exact bytes
-    `compileSchemaArtifact sid sch` returns, `decode_schema` returns `Ok ks`, with `ks` related to
+    `compileSchemaEncoded sid sch` returns, `decode_schema` returns `Ok ks`, with `ks` related to
     `compileSchema sch`. `decode_schema` rejects a `.cesc` with an eid list that is not strictly
     increasing; for a schema with a request environment, `compileSchema` writes none
     (`Cedarc.Schema.Thm.compileSchema_eids_sorted`, `spec/CedarcSpec/Thm/SchemaSorted.lean`). -/
 theorem decode_schema_complete (hplat : System.Platform.numBits = 64) {sid : ByteArray}
     {sch : Schema}
-    {bytes : ByteArray} (hc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok bytes)
+    {bytes : ByteArray} (hc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
     {env : TypeEnv} (henv : env ∈ sch.environments) :
     ∃ cs ks, Cedarc.Schema.compileSchema sch = .ok cs ∧
       schema.decode_schema v = Result.ok (.Ok ks) ∧ KSR ks cs := by
-  unfold Cedarc.Schema.compileSchemaArtifact at hc
+  unfold Cedarc.Schema.compileSchemaEncoded at hc
   obtain ⟨cs, hcs, henc⟩ := DecodeInstr.except_bind_ok hc
   have H := decode_schema_enc_complete hplat
     (Cedarc.Schema.Thm.compileSchema_eids_sorted hcs henv) henc hv
@@ -192,7 +192,7 @@ theorem checked_store (hplat : System.Platform.numBits = 64) {sch : Schema}
     `addActions cs es` are an instance of an environment of the schema. The checked theorems
     below share this step. -/
 theorem checked_env (hplat : System.Platform.numBits = 64) {sch : Schema}
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -225,7 +225,7 @@ theorem checked_env (hplat : System.Platform.numBits = 64) {sch : Schema}
     returns, read through `WithActions` with the tables `ks`, is a store of `addActions cs es`
     (`WithActions.withActions_storeR` on `dropActions cs es`). -/
 theorem checked_facts (hplat : System.Platform.numBits = 64) {sch : Schema}
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -304,11 +304,11 @@ theorem checked_facts (hplat : System.Platform.numBits = 64) {sch : Schema}
     and with the schema's actions read from `ks`. -/
 theorem end_to_end_checked (hplat : System.Platform.numBits = 64)
     {sch : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps sch .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps sch .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -323,7 +323,7 @@ theorem end_to_end_checked (hplat : System.Platform.numBits = 64)
     (e1 e2 e3 : alloc.vec.Vec Std.U8)
     (hcr : schema.check_request ks e1 rq e2 e3 vars = Result.ok true)
     {nbase : Std.U32} (hnb : Index.N ix ≤ nbase.val) (hlen : nbase.val + ks.acts.val.length < 2^32) :
-    kps.kind = artifact.KIND_FULL ∧
+    kps.kind = cepa.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -350,11 +350,11 @@ theorem end_to_end_checked (hplat : System.Platform.numBits = 64)
     them. `htr` states that the entities of every store related to `fe` are transitively closed. -/
 theorem end_to_end_checked_packed (hplat : System.Platform.numBits = 64)
     {sch : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps sch .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps sch .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -372,7 +372,7 @@ theorem end_to_end_checked_packed (hplat : System.Platform.numBits = 64)
     ∃ (req : Request) (es : Entities), Canonical (.record req.context) ∧
     Cedarc.Compiler.EsCanonical es ∧ Cedar.Data.Map.WellFormed es ∧
     MainCrateRequest req rq vars ∧ MainCrateStore es bf fe ∧
-    (kps.kind = artifact.KIND_FULL ∧
+    (kps.kind = cepa.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -393,17 +393,17 @@ theorem end_to_end_checked_packed (hplat : System.Platform.numBits = 64)
 
 /-- **Correctness of the cedarx kernel on checked inputs, decision program.** This is
     `end_to_end_checked` for the artifact of a decision program
-    (`compileArtifact ps sch .decision md`): the kind byte of `kps` is `KIND_DECISION`, and the
+    (`compilePolicySetEncoded ps sch .decision md`): the kind byte of `kps` is `KIND_DECISION`, and the
     kernel's `decide` (run by `Session::decide`) fails only with `OutOfMemory` and, on `Ok allow`,
     `allow` is `true` exactly when Cedar's decision on `req` and `addActions cs es` is
     `allow`. The hypotheses are those of `end_to_end_checked`. -/
 theorem end_to_end_checked_decision (hplat : System.Platform.numBits = 64)
     {sch : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps sch .decision md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps sch .decision md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -418,7 +418,7 @@ theorem end_to_end_checked_decision (hplat : System.Platform.numBits = 64)
     (e1 e2 e3 : alloc.vec.Vec Std.U8)
     (hcr : schema.check_request ks e1 rq e2 e3 vars = Result.ok true)
     {nbase : Std.U32} (hnb : Index.N ix ≤ nbase.val) (hlen : nbase.val + ks.acts.val.length < 2^32) :
-    kps.kind = artifact.KIND_DECISION ∧
+    kps.kind = cepa.KIND_DECISION ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
         (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
@@ -441,11 +441,11 @@ theorem end_to_end_checked_decision (hplat : System.Platform.numBits = 64)
     related to `fe` are transitively closed. -/
 theorem end_to_end_checked_decision_packed (hplat : System.Platform.numBits = 64)
     {sch : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps sch .decision md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps sch .decision md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -463,7 +463,7 @@ theorem end_to_end_checked_decision_packed (hplat : System.Platform.numBits = 64
     ∃ (req : Request) (es : Entities), Canonical (.record req.context) ∧
     Cedarc.Compiler.EsCanonical es ∧ Cedar.Data.Map.WellFormed es ∧
     MainCrateRequest req rq vars ∧ MainCrateStore es bf fe ∧
-    (kps.kind = artifact.KIND_DECISION ∧
+    (kps.kind = cepa.KIND_DECISION ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
         (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
@@ -480,7 +480,7 @@ theorem end_to_end_checked_decision_packed (hplat : System.Platform.numBits = 64
 /-- **Correctness of the cedarx kernel on checked inputs, full program with templates.** Under
     the hypotheses of `end_to_end_checked`, with `bytes` the artifact that the Lean compiler
     writes for the input `inp` with templates and links and any links digest `ld`
-    (`compileArtifactT inp sch .full md ld`), `kps` holds a full program, and `is_authorized`
+    (`compilePolicySetEncodedT inp sch .full md ld`), `kps` holds a full program, and `is_authorized`
     returns Cedar's response on `req`, `addActions cs es` and the static policies of `inp`
     followed by its linked policies `lps`, or fails with `OutOfMemory`.
 
@@ -489,20 +489,20 @@ theorem end_to_end_checked_decision_packed (hplat : System.Platform.numBits = 64
     (`LinksEnd.LoadIndex`: `lx` is an index without buckets for `from_bytes`, or the index that
     `link_index` builds for `from_bytes_with`).
 
-    The output of the Rust `cedarc` is of this form: `rust_cedarc_artifact`
-    (`cedarc/verif/CedarcProofs/EndToEnd.lean`) gives the bytes of `compileArtifactH`, and
-    `compileArtifactH_T` (`spec/CedarcSpec/Thm/Compilation.lean`) those of `compileArtifactT`
+    The output of the Rust `cedarc` is of this form: `rust_cedarc_policy_set_encoded`
+    (`cedarc/verif/CedarcProofs/EndToEnd.lean`) gives the bytes of `compilePolicySetEncodedH`, and
+    `compilePolicySetEncodedH_T` (`spec/CedarcSpec/Thm/Compilation.lean`) those of `compilePolicySetEncodedT`
     with the link types section added to the metadata. No theorem composes the two yet
     (`docs/RENAMING_PLAN.md`). -/
 theorem end_to_end_checked_t (hplat : System.Platform.numBits = 64)
     {sch : Schema} {inp : TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
-    (hc : Cedarc.compileArtifactT inp sch .full md ld = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncodedT inp sch .full md ld = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {flk : links.KLinks} (hlinks : LoadLinks kps.links flk)
     {lx : links.KLinkIndex} (hlx : LinksEnd.LoadIndex flk lx)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -517,7 +517,7 @@ theorem end_to_end_checked_t (hplat : System.Platform.numBits = 64)
     (e1 e2 e3 : alloc.vec.Vec Std.U8)
     (hcr : schema.check_request ks e1 rq e2 e3 vars = Result.ok true)
     {nbase : Std.U32} (hnb : Index.N ix ≤ nbase.val) (hlen : nbase.val + ks.acts.val.length < 2^32) :
-    kps.kind = artifact.KIND_FULL ∧ ∃ lps, inp.linked = .ok lps ∧
+    kps.kind = cepa.KIND_FULL ∧ ∃ lps, inp.linked = .ok lps ∧
     (∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -545,13 +545,13 @@ theorem end_to_end_checked_t (hplat : System.Platform.numBits = 64)
     `fe` are transitively closed. -/
 theorem end_to_end_checked_t_packed (hplat : System.Platform.numBits = 64)
     {sch : Schema} {inp : TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
-    (hc : Cedarc.compileArtifactT inp sch .full md ld = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncodedT inp sch .full md ld = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {flk : links.KLinks} (hlinks : LoadLinks kps.links flk)
     {lx : links.KLinkIndex} (hlx : LinksEnd.LoadIndex flk lx)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -569,7 +569,7 @@ theorem end_to_end_checked_t_packed (hplat : System.Platform.numBits = 64)
     ∃ (req : Request) (es : Entities), Canonical (.record req.context) ∧
     Cedarc.Compiler.EsCanonical es ∧ Cedar.Data.Map.WellFormed es ∧
     MainCrateRequest req rq vars ∧ MainCrateStore es bf fe ∧
-    (kps.kind = artifact.KIND_FULL ∧ ∃ lps, inp.linked = .ok lps ∧
+    (kps.kind = cepa.KIND_FULL ∧ ∃ lps, inp.linked = .ok lps ∧
     (∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -590,18 +590,18 @@ theorem end_to_end_checked_t_packed (hplat : System.Platform.numBits = 64)
 
 /-- **Correctness of the cedarx kernel on checked inputs, decision program with
     templates.** This is `end_to_end_checked_t` for the artifact of a decision program
-    (`compileArtifactT inp sch .decision md ld`), with the conclusion of
+    (`compilePolicySetEncodedT inp sch .decision md ld`), with the conclusion of
     `end_to_end_checked_decision` on the static policies followed by the linked policies. `hlx`
     states that `link_index` returned the index `lx`. -/
 theorem end_to_end_checked_decision_t (hplat : System.Platform.numBits = 64)
     {sch : Schema} {inp : TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
-    (hc : Cedarc.compileArtifactT inp sch .decision md ld = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncodedT inp sch .decision md ld = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {flk : links.KLinks} (hlinks : LoadLinks kps.links flk)
     {lx : links.KLinkIndex} (hlx : links.link_index flk = Result.ok lx)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -616,7 +616,7 @@ theorem end_to_end_checked_decision_t (hplat : System.Platform.numBits = 64)
     (e1 e2 e3 : alloc.vec.Vec Std.U8)
     (hcr : schema.check_request ks e1 rq e2 e3 vars = Result.ok true)
     {nbase : Std.U32} (hnb : Index.N ix ≤ nbase.val) (hlen : nbase.val + ks.acts.val.length < 2^32) :
-    kps.kind = artifact.KIND_DECISION ∧ ∃ lps, inp.linked = .ok lps ∧
+    kps.kind = cepa.KIND_DECISION ∧ ∃ lps, inp.linked = .ok lps ∧
     (∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
         (res tres : alloc.vec.Vec Std.U8),
@@ -638,13 +638,13 @@ theorem end_to_end_checked_decision_t (hplat : System.Platform.numBits = 64)
     every store related to `fe` are transitively closed. -/
 theorem end_to_end_checked_decision_t_packed (hplat : System.Platform.numBits = 64)
     {sch : Schema} {inp : TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
-    (hc : Cedarc.compileArtifactT inp sch .decision md ld = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncodedT inp sch .decision md ld = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {flk : links.KLinks} (hlinks : LoadLinks kps.links flk)
     {lx : links.KLinkIndex} (hlx : links.link_index flk = Result.ok lx)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -662,7 +662,7 @@ theorem end_to_end_checked_decision_t_packed (hplat : System.Platform.numBits = 
     ∃ (req : Request) (es : Entities), Canonical (.record req.context) ∧
     Cedarc.Compiler.EsCanonical es ∧ Cedar.Data.Map.WellFormed es ∧
     MainCrateRequest req rq vars ∧ MainCrateStore es bf fe ∧
-    (kps.kind = artifact.KIND_DECISION ∧ ∃ lps, inp.linked = .ok lps ∧
+    (kps.kind = cepa.KIND_DECISION ∧ ∃ lps, inp.linked = .ok lps ∧
     (∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
         (res tres : alloc.vec.Vec Std.U8),
@@ -685,11 +685,11 @@ theorem end_to_end_checked_decision_t_packed (hplat : System.Platform.numBits = 
     are transitively closed. -/
 theorem end_to_end_checked_preq (hplat : System.Platform.numBits = 64)
     {sch : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps sch .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps sch .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -709,7 +709,7 @@ theorem end_to_end_checked_preq (hplat : System.Platform.numBits = 64)
     Canonical (.record req.context) ∧
     Cedarc.Compiler.EsCanonical es ∧ Cedar.Data.Map.WellFormed es ∧
     MainCrateRequest req rq vars ∧ MainCrateStore es bf fe ∧
-    (kps.kind = artifact.KIND_FULL ∧
+    (kps.kind = cepa.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -738,11 +738,11 @@ theorem end_to_end_checked_preq (hplat : System.Platform.numBits = 64)
     related to `fe` are transitively closed. -/
 theorem end_to_end_checked_decision_preq (hplat : System.Platform.numBits = 64)
     {sch : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps sch .decision md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps sch .decision md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -762,7 +762,7 @@ theorem end_to_end_checked_decision_preq (hplat : System.Platform.numBits = 64)
     Canonical (.record req.context) ∧
     Cedarc.Compiler.EsCanonical es ∧ Cedar.Data.Map.WellFormed es ∧
     MainCrateRequest req rq vars ∧ MainCrateStore es bf fe ∧
-    (kps.kind = artifact.KIND_DECISION ∧
+    (kps.kind = cepa.KIND_DECISION ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
         (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
@@ -786,13 +786,13 @@ theorem end_to_end_checked_decision_preq (hplat : System.Platform.numBits = 64)
     `fe` are transitively closed. -/
 theorem end_to_end_checked_t_preq (hplat : System.Platform.numBits = 64)
     {sch : Schema} {inp : TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
-    (hc : Cedarc.compileArtifactT inp sch .full md ld = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncodedT inp sch .full md ld = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {flk : links.KLinks} (hlinks : LoadLinks kps.links flk)
     {lx : links.KLinkIndex} (hlx : LinksEnd.LoadIndex flk lx)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -812,7 +812,7 @@ theorem end_to_end_checked_t_preq (hplat : System.Platform.numBits = 64)
     Canonical (.record req.context) ∧
     Cedarc.Compiler.EsCanonical es ∧ Cedar.Data.Map.WellFormed es ∧
     MainCrateRequest req rq vars ∧ MainCrateStore es bf fe ∧
-    (kps.kind = artifact.KIND_FULL ∧ ∃ lps, inp.linked = .ok lps ∧
+    (kps.kind = cepa.KIND_FULL ∧ ∃ lps, inp.linked = .ok lps ∧
     (∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -841,13 +841,13 @@ theorem end_to_end_checked_t_preq (hplat : System.Platform.numBits = 64)
     related to `fe` are transitively closed. -/
 theorem end_to_end_checked_decision_t_preq (hplat : System.Platform.numBits = 64)
     {sch : Schema} {inp : TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
-    (hc : Cedarc.compileArtifactT inp sch .decision md ld = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncodedT inp sch .decision md ld = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {flk : links.KLinks} (hlinks : LoadLinks kps.links flk)
     {lx : links.KLinkIndex} (hlx : links.link_index flk = Result.ok lx)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -867,7 +867,7 @@ theorem end_to_end_checked_decision_t_preq (hplat : System.Platform.numBits = 64
     Canonical (.record req.context) ∧
     Cedarc.Compiler.EsCanonical es ∧ Cedar.Data.Map.WellFormed es ∧
     MainCrateRequest req rq vars ∧ MainCrateStore es bf fe ∧
-    (kps.kind = artifact.KIND_DECISION ∧ ∃ lps, inp.linked = .ok lps ∧
+    (kps.kind = cepa.KIND_DECISION ∧ ∃ lps, inp.linked = .ok lps ∧
     (∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
         (res tres : alloc.vec.Vec Std.U8),

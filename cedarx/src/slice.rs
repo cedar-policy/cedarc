@@ -64,7 +64,7 @@ use crate::schema::CompiledSchema;
 use crate::store::{Acts, Hinted, UncheckedStore, with_actions};
 use crate::value::{EntityUid, Request};
 use crate::vm::{Vm, VmFailure, vars};
-use crate::wire::{LoadError, artifact_error};
+use crate::wire::{LoadError, cepa_error};
 
 /// A request variable that a set can be sliced by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -494,11 +494,11 @@ fn load_core<K: Kind>(
     // statement, before the slice and `finish` allocate
     let (mut table, bytes) = match input {
         Input::Borrowed(b) => (
-            cedarx_kernel::decode_policy_set(&b.to_vec()).map_err(artifact_error)?,
+            cedarx_kernel::decode_policy_set(&b.to_vec()).map_err(cepa_error)?,
             b,
         ),
         Input::Owned(v) => (
-            cedarx_kernel::decode_policy_set(v).map_err(artifact_error)?,
+            cedarx_kernel::decode_policy_set(v).map_err(cepa_error)?,
             &v[..],
         ),
     };

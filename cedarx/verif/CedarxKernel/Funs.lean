@@ -2465,17 +2465,17 @@ def pack.room (buf : alloc.vec.Vec Std.U8) (n : Std.Usize) : Result Bool := do
 def pack.pack_uid
   (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (ty : alloc.vec.Vec Std.U8)
   (eid : alloc.vec.Vec Std.U8) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec
+  Result ((core.result.Result Std.U32 pack.LayoutError) × (alloc.vec.Vec
     Std.U8))
   := do
   let i := alloc.vec.Vec.len ty
   let i1 ← mem.SEG_MAX
   if i > i1
-  then ok (core.result.Result.Err pack.PackError.TooLarge, buf)
+  then ok (core.result.Result.Err pack.LayoutError.TooLarge, buf)
   else
     let i2 := alloc.vec.Vec.len eid
     if i2 > i1
-    then ok (core.result.Result.Err pack.PackError.TooLarge, buf)
+    then ok (core.result.Result.Err pack.LayoutError.TooLarge, buf)
     else
       let i3 := alloc.vec.Vec.len ty
       let i4 ← 9#usize + i3
@@ -2489,20 +2489,20 @@ def pack.pack_uid
         let buf2 ← pack.push_lstr buf1 ty
         let buf3 ← pack.push_lstr buf2 eid
         ok (core.result.Result.Ok a, buf3)
-      else ok (core.result.Result.Err pack.PackError.TooLarge, buf)
+      else ok (core.result.Result.Err pack.LayoutError.TooLarge, buf)
 
 /-- [cedarx_kernel::pack::pack_str]:
     Source: 'kernel/src/pack.rs', lines 194:0-203:1
     Visibility: public -/
 def pack.pack_str
   (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (s : alloc.vec.Vec Std.U8) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec
+  Result ((core.result.Result Std.U32 pack.LayoutError) × (alloc.vec.Vec
     Std.U8))
   := do
   let i := alloc.vec.Vec.len s
   let i1 ← mem.SEG_MAX
   if i > i1
-  then ok (core.result.Result.Err pack.PackError.TooLarge, buf)
+  then ok (core.result.Result.Err pack.LayoutError.TooLarge, buf)
   else
     let i2 := alloc.vec.Vec.len s
     let i3 ← 5#usize + i2
@@ -2513,7 +2513,7 @@ def pack.pack_str
       let buf1 ← alloc.vec.Vec.push buf mem.TAG_STR
       let buf2 ← pack.push_lstr buf1 s
       ok (core.result.Result.Ok a, buf2)
-    else ok (core.result.Result.Err pack.PackError.TooLarge, buf)
+    else ok (core.result.Result.Err pack.LayoutError.TooLarge, buf)
 
 /-- [cedarx_kernel::mem::push_u64]:
     Source: 'kernel/src/mem.rs', lines 255:0-258:1
@@ -2533,7 +2533,7 @@ def mem.push_u64
     Source: 'kernel/src/pack.rs', lines 180:0-188:1 -/
 def pack.pack_num
   (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (t : Std.U8) (i : Std.I64) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec
+  Result ((core.result.Result Std.U32 pack.LayoutError) × (alloc.vec.Vec
     Std.U8))
   := do
   let b ← pack.room buf 9#usize
@@ -2544,7 +2544,7 @@ def pack.pack_num
     let i1 ← lift (IScalar.hcast .U64 i)
     let buf2 ← mem.push_u64 buf1 i1
     ok (core.result.Result.Ok a, buf2)
-  else ok (core.result.Result.Err pack.PackError.TooLarge, buf)
+  else ok (core.result.Result.Err pack.LayoutError.TooLarge, buf)
 
 /-- [cedarx_kernel::pack::key_lt]: loop 0:
     Source: 'kernel/src/pack.rs', lines 165:4-172:1 -/
@@ -3216,8 +3216,8 @@ mutual
 def pack.pack_value_in
   (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (v : pack.PValue)
   (depth : Std.U32) (st : alloc.vec.Vec Std.U32) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec Std.U8)
-    × (alloc.vec.Vec Std.U32))
+  Result ((core.result.Result Std.U32 pack.LayoutError) × (alloc.vec.Vec
+    Std.U8) × (alloc.vec.Vec Std.U32))
   := do
   match v with
   | pack.PValue.Bool b =>
@@ -3233,7 +3233,7 @@ def pack.pack_value_in
       else
         let buf2 ← alloc.vec.Vec.push buf1 0#u8
         ok (core.result.Result.Ok a, buf2, st)
-    else ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
+    else ok (core.result.Result.Err pack.LayoutError.TooLarge, buf, st)
   | pack.PValue.Long i =>
     let (r, buf1) ← pack.pack_num buf seg mem.TAG_INT i
     ok (r, buf1, st)
@@ -3271,7 +3271,7 @@ def pack.pack_value_in
         let buf4 ← mem.push_u64 buf3 hi
         let buf5 ← mem.push_u64 buf4 lo
         ok (core.result.Result.Ok a, buf5, st)
-    else ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
+    else ok (core.result.Result.Err pack.LayoutError.TooLarge, buf, st)
   | pack.PValue.Set vs => pack.pack_set_in buf seg vs depth st
   | pack.PValue.Record fs => pack.pack_record_in buf seg fs depth st
 partial_fixpoint
@@ -3284,8 +3284,8 @@ def pack.pack_set_in_loop
   (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (vs : alloc.vec.Vec pack.PValue)
   (depth : Std.U32) (st : alloc.vec.Vec Std.U32) (n : Std.Usize)
   (refs : alloc.vec.Vec Std.U32) (i : Std.Usize) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec Std.U8)
-    × (alloc.vec.Vec Std.U32))
+  Result ((core.result.Result Std.U32 pack.LayoutError) × (alloc.vec.Vec
+    Std.U8) × (alloc.vec.Vec Std.U32))
   := do
   if i < n
   then
@@ -3303,7 +3303,7 @@ def pack.pack_set_in_loop
     | core.ops.control_flow.ControlFlow.Break residual =>
       let r1 ←
         core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-          Std.U32 (core.convert.FromSame pack.PackError) residual
+          Std.U32 (core.convert.FromSame pack.LayoutError) residual
       ok (r1, buf1, st1)
   else
     let refs1 ← mem.dedup_sum buf buf buf buf refs
@@ -3311,7 +3311,7 @@ def pack.pack_set_in_loop
     let i2 ← mem.SEG_MAX
     let i3 ← i2 / 4#usize
     if i1 > i3
-    then ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
+    then ok (core.result.Result.Err pack.LayoutError.TooLarge, buf, st)
     else
       let i4 := alloc.vec.Vec.len refs1
       let i5 ← 4#usize * i4
@@ -3336,7 +3336,7 @@ def pack.pack_set_in_loop
         let i14 := alloc.vec.Vec.len refs1
         let buf4 ← pack.wr_words buf3 i13 refs1 0#usize i14
         ok (core.result.Result.Ok a, buf4, st)
-      else ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
+      else ok (core.result.Result.Err pack.LayoutError.TooLarge, buf, st)
 partial_fixpoint
 
 /-- [cedarx_kernel::pack::pack_set_in]:
@@ -3345,11 +3345,11 @@ partial_fixpoint
 def pack.pack_set_in
   (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (vs : alloc.vec.Vec pack.PValue)
   (depth : Std.U32) (st : alloc.vec.Vec Std.U32) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec Std.U8)
-    × (alloc.vec.Vec Std.U32))
+  Result ((core.result.Result Std.U32 pack.LayoutError) × (alloc.vec.Vec
+    Std.U8) × (alloc.vec.Vec Std.U32))
   := do
   if depth >= pack.MAX_DEPTH
-  then ok (core.result.Result.Err pack.PackError.TooDeep, buf, st)
+  then ok (core.result.Result.Err pack.LayoutError.TooDeep, buf, st)
   else
     let n := alloc.vec.Vec.len vs
     let refs := alloc.vec.Vec.with_capacity Std.U32 n
@@ -3365,8 +3365,8 @@ def pack.pack_record_in_loop
   (fs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × pack.PValue))
   (depth : Std.U32) (st : alloc.vec.Vec Std.U32) (base : Std.Usize)
   (n : Std.Usize) (i : Std.Usize) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec Std.U8)
-    × (alloc.vec.Vec Std.U32))
+  Result ((core.result.Result Std.U32 pack.LayoutError) × (alloc.vec.Vec
+    Std.U8) × (alloc.vec.Vec Std.U32))
   := do
   if i < n
   then
@@ -3398,14 +3398,14 @@ def pack.pack_record_in_loop
           | core.ops.control_flow.ControlFlow.Break residual =>
             let r2 ←
               core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                Std.U32 (core.convert.FromSame pack.PackError) residual
+                Std.U32 (core.convert.FromSame pack.LayoutError) residual
             ok (r2, buf2, st1)
         | core.ops.control_flow.ControlFlow.Break residual =>
           let r1 ←
             core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-              Std.U32 (core.convert.FromSame pack.PackError) residual
+              Std.U32 (core.convert.FromSame pack.LayoutError) residual
           ok (r1, buf1, st)
-      else ok (core.result.Result.Err pack.PackError.Unsorted, buf, st)
+      else ok (core.result.Result.Err pack.LayoutError.Unsorted, buf, st)
     else
       let (r, buf1) ← pack.pack_str buf seg k
       let cf ← core.result.Result.Insts.CoreOpsTry.branch r
@@ -3423,12 +3423,12 @@ def pack.pack_record_in_loop
         | core.ops.control_flow.ControlFlow.Break residual =>
           let r2 ←
             core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-              Std.U32 (core.convert.FromSame pack.PackError) residual
+              Std.U32 (core.convert.FromSame pack.LayoutError) residual
           ok (r2, buf2, st1)
       | core.ops.control_flow.ControlFlow.Break residual =>
         let r1 ←
           core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-            Std.U32 (core.convert.FromSame pack.PackError) residual
+            Std.U32 (core.convert.FromSame pack.LayoutError) residual
         ok (r1, buf1, st)
   else
     let i1 := alloc.vec.Vec.len st
@@ -3436,7 +3436,7 @@ def pack.pack_record_in_loop
     let i2 ← mem.SEG_MAX
     let i3 ← i2 / 4#usize
     if m > i3
-    then ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
+    then ok (core.result.Result.Err pack.LayoutError.TooLarge, buf, st)
     else
       let i4 ← 4#usize * m
       let i5 ← 5#usize + i4
@@ -3458,7 +3458,7 @@ def pack.pack_record_in_loop
         let buf4 ← pack.wr_words buf3 i10 st base m
         let st1 ← alloc.vec.Vec.truncate alloc.alloc.Global st base
         ok (core.result.Result.Ok a, buf4, st1)
-      else ok (core.result.Result.Err pack.PackError.TooLarge, buf, st)
+      else ok (core.result.Result.Err pack.LayoutError.TooLarge, buf, st)
 partial_fixpoint
 
 /-- [cedarx_kernel::pack::pack_record_in]:
@@ -3468,11 +3468,11 @@ def pack.pack_record_in
   (buf : alloc.vec.Vec Std.U8) (seg : Std.U32)
   (fs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × pack.PValue))
   (depth : Std.U32) (st : alloc.vec.Vec Std.U32) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec Std.U8)
-    × (alloc.vec.Vec Std.U32))
+  Result ((core.result.Result Std.U32 pack.LayoutError) × (alloc.vec.Vec
+    Std.U8) × (alloc.vec.Vec Std.U32))
   := do
   if depth >= pack.MAX_DEPTH
-  then ok (core.result.Result.Err pack.PackError.TooDeep, buf, st)
+  then ok (core.result.Result.Err pack.LayoutError.TooDeep, buf, st)
   else
     let base := alloc.vec.Vec.len st
     let n := alloc.vec.Vec.len fs
@@ -3561,50 +3561,5377 @@ def actions.check_store
       ok (core.result.Result.Ok a, bf1, ix1)
     else ok (core.result.Result.Err actions.StoreError.Entities, bf1, ix)
   | core.result.Result.Err e =>
-    ok (core.result.Result.Err (actions.StoreError.Pack e), bf1, ix)
+    ok (core.result.Result.Err (actions.StoreError.Layout e), bf1, ix)
 
-/-- [cedarx_kernel::artifact::ARTIFACT_VERSION]
-    Source: 'kernel/src/artifact.rs', lines 76:0-76:36
+/-- [cedarx_kernel::authz::PERMIT]
+    Source: 'kernel/src/authz.rs', lines 48:0-48:25
     Visibility: public -/
-@[global_simps, irreducible] def artifact.ARTIFACT_VERSION : Std.U32 := 1#u32
+@[global_simps, irreducible] def authz.PERMIT : Std.U8 := 0#u8
 
-/-- [cedarx_kernel::artifact::ARTIFACT_MIN_VERSION]
-    Source: 'kernel/src/artifact.rs', lines 82:0-82:40
+/-- [cedarx_kernel::authz::status_error]:
+    Source: 'kernel/src/authz.rs', lines 59:0-69:1
     Visibility: public -/
+def authz.status_error (s : Std.U8) : Result (Option prog.CedarError) := do
+  match s with
+  | 2#uscalar => ok (some prog.CedarError.EntityDoesNotExist)
+  | 3#uscalar => ok (some prog.CedarError.AttrDoesNotExist)
+  | 4#uscalar => ok (some prog.CedarError.TagDoesNotExist)
+  | 5#uscalar => ok (some prog.CedarError.TypeError)
+  | 6#uscalar => ok (some prog.CedarError.ArithBoundsError)
+  | 7#uscalar => ok (some prog.CedarError.ExtensionError)
+  | _ => ok none
+
+/-- [cedarx_kernel::authz::zero8]:
+    Source: 'kernel/src/authz.rs', lines 80:0-82:1
+    Visibility: public -/
+def authz.zero8
+  (res : alloc.vec.Vec Std.U8) (i : Std.Usize) (n : Std.Usize) :
+  Result Bool
+  := do
+  let i1 ← n - i
+  if i1 >= 8#usize
+  then let i2 ← mem.rd_u64 res i
+       ok (i2 = 0#u64)
+  else ok false
+
+/-- [cedarx_kernel::authz::scan]: loop 0:
+    Source: 'kernel/src/authz.rs', lines 123:4-144:1 -/
+@[rust_loop]
+def authz.scan_loop
+  (effects : alloc.vec.Vec Std.U8) (res : alloc.vec.Vec Std.U8)
+  (permits : alloc.vec.Vec Std.U32) (forbids : alloc.vec.Vec Std.U32)
+  (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U32)
+    × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec (Std.U32 × prog.CedarError)))
+  := do
+  if i < n
+  then
+    let b ← authz.zero8 res i n
+    if b
+    then
+      let i1 ← i + 8#usize
+      authz.scan_loop effects res permits forbids erroring n i1
+    else
+      let s ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) res
+          i
+      if s = 1#u8
+      then
+        let i1 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
+            effects i
+        let (permits1, forbids1) ←
+          if i1 = authz.PERMIT
+          then
+            do
+            let i2 ← lift (UScalar.cast .U32 i)
+            let permits2 ← alloc.vec.Vec.push permits i2
+            ok (permits2, forbids)
+          else
+            do
+            let i2 ← lift (UScalar.cast .U32 i)
+            let forbids2 ← alloc.vec.Vec.push forbids i2
+            ok (permits, forbids2)
+        let i2 ← i + 1#usize
+        authz.scan_loop effects res permits1 forbids1 erroring n i2
+      else
+        if s != 0#u8
+        then
+          let o ← authz.status_error s
+          match o with
+          | none =>
+            ok (core.result.Result.Err exec.VmFailure.Fault, permits, forbids,
+              erroring)
+          | some e =>
+            let i1 ← lift (UScalar.cast .U32 i)
+            let erroring1 ← alloc.vec.Vec.push erroring (i1, e)
+            let i2 ← i + 1#usize
+            authz.scan_loop effects res permits forbids erroring1 n i2
+        else
+          let i1 ← i + 1#usize
+          authz.scan_loop effects res permits forbids erroring n i1
+  else
+    let i1 := alloc.vec.Vec.len forbids
+    if i1 = 0#usize
+    then
+      let i2 := alloc.vec.Vec.len permits
+      ok (core.result.Result.Ok (i2 > 0#usize), permits, forbids, erroring)
+    else ok (core.result.Result.Ok false, permits, forbids, erroring)
+partial_fixpoint
+
+/-- [cedarx_kernel::authz::scan]:
+    Source: 'kernel/src/authz.rs', lines 104:0-144:1 -/
+def authz.scan
+  (effects : alloc.vec.Vec Std.U8) (res : alloc.vec.Vec Std.U8)
+  (permits : alloc.vec.Vec Std.U32) (forbids : alloc.vec.Vec Std.U32)
+  (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)) :
+  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U32)
+    × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec (Std.U32 × prog.CedarError)))
+  := do
+  let n := alloc.vec.Vec.len effects
+  authz.scan_loop effects res permits forbids erroring n 0#usize
+
+/-- [cedarx_kernel::exec::resolve]:
+    Source: 'kernel/src/exec.rs', lines 2152:0-2168:1 -/
+def exec.resolve
+  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
+  (wk : alloc.vec.Vec Std.U8) (ents : E) (a : Std.U32) (find : Bool) :
+  Result (Option (Option Std.U32))
+  := do
+  if find
+  then
+    let s ← mem.seg st rq li wk a
+    let i ← mem.off a
+    let (k, n) ← mem.uid_key s i
+    let o ← EntitiesInst.entity ents a s k n
+    ok (some o)
+  else ok none
+
+/-- [cedarx_kernel::exec::{impl cedarx_kernel::exec::Entities for cedarx_kernel::exec::Resolved<'a, E>}::large]:
+    Source: 'kernel/src/exec.rs', lines 2144:4-2146:5
+    Visibility: public -/
+def exec.Resolved.Insts.Cedarx_kernelExecEntities.large
+  {E : Type _} (EntitiesInst : exec.Entities E) (self : exec.Resolved E) :
+  Result Bool
+  := do
+  EntitiesInst.large self.inner
+
+/-- [cedarx_kernel::exec::{impl cedarx_kernel::exec::Entities for cedarx_kernel::exec::Resolved<'a, E>}::is_ancestor]:
+    Source: 'kernel/src/exec.rs', lines 2139:4-2141:5
+    Visibility: public -/
+def exec.Resolved.Insts.Cedarx_kernelExecEntities.is_ancestor
+  {E : Type _} (EntitiesInst : exec.Entities E) (self : exec.Resolved E)
+  (id : Std.U32) (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize) :
+  Result Bool
+  := do
+  EntitiesInst.is_ancestor self.inner id s o n
+
+/-- [cedarx_kernel::exec::{impl cedarx_kernel::exec::Entities for cedarx_kernel::exec::Resolved<'a, E>}::tags]:
+    Source: 'kernel/src/exec.rs', lines 2134:4-2136:5
+    Visibility: public -/
+def exec.Resolved.Insts.Cedarx_kernelExecEntities.tags
+  {E : Type _} (EntitiesInst : exec.Entities E) (self : exec.Resolved E)
+  (id : Std.U32) :
+  Result Std.U32
+  := do
+  EntitiesInst.tags self.inner id
+
+/-- [cedarx_kernel::exec::{impl cedarx_kernel::exec::Entities for cedarx_kernel::exec::Resolved<'a, E>}::attrs]:
+    Source: 'kernel/src/exec.rs', lines 2129:4-2131:5
+    Visibility: public -/
+def exec.Resolved.Insts.Cedarx_kernelExecEntities.attrs
+  {E : Type _} (EntitiesInst : exec.Entities E) (self : exec.Resolved E)
+  (id : Std.U32) :
+  Result Std.U32
+  := do
+  EntitiesInst.attrs self.inner id
+
+/-- [cedarx_kernel::exec::{impl cedarx_kernel::exec::Entities for cedarx_kernel::exec::Resolved<'a, E>}::entity]:
+    Source: 'kernel/src/exec.rs', lines 2114:4-2126:5
+    Visibility: public -/
+def exec.Resolved.Insts.Cedarx_kernelExecEntities.entity
+  {E : Type _} (EntitiesInst : exec.Entities E) (self : exec.Resolved E)
+  (a : Std.U32) (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize) :
+  Result (Option Std.U32)
+  := do
+  if a = self.pa
+  then
+    match self.pid with
+    | none =>
+      if a = self.ra
+      then
+        match self.rid with
+        | none => EntitiesInst.entity self.inner a s o n
+        | some r => ok r
+      else EntitiesInst.entity self.inner a s o n
+    | some r => ok r
+  else
+    if a = self.ra
+    then
+      match self.rid with
+      | none => EntitiesInst.entity self.inner a s o n
+      | some r => ok r
+    else EntitiesInst.entity self.inner a s o n
+
+/-- Trait implementation: [cedarx_kernel::exec::{impl cedarx_kernel::exec::Entities for cedarx_kernel::exec::Resolved<'a, E>}]
+    Source: 'kernel/src/exec.rs', lines 2112:0-2147:1 -/
+@[reducible]
+def exec.Resolved.Insts.Cedarx_kernelExecEntities {E : Type _} (EntitiesInst :
+  exec.Entities E) : exec.Entities (exec.Resolved E) := {
+  entity := exec.Resolved.Insts.Cedarx_kernelExecEntities.entity EntitiesInst
+  attrs := exec.Resolved.Insts.Cedarx_kernelExecEntities.attrs EntitiesInst
+  tags := exec.Resolved.Insts.Cedarx_kernelExecEntities.tags EntitiesInst
+  is_ancestor := exec.Resolved.Insts.Cedarx_kernelExecEntities.is_ancestor
+    EntitiesInst
+  large := exec.Resolved.Insts.Cedarx_kernelExecEntities.large EntitiesInst
+}
+
+/-- [cedarx_kernel::exec::prog_op]:
+    Source: 'kernel/src/exec.rs', lines 1904:0-1983:1 -/
+def exec.prog_op
+  (p : prog.Program) (stack : alloc.vec.Vec prog.Cell)
+  (res : alloc.vec.Vec Std.U8) (s : exec.PState) :
+  Result (exec.PNext × (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U8))
+  := do
+  let o ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Op)
+      p.ops s.pc
+  match o with
+  | prog.Op.PushBool _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.PushInt _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.PushNum _ _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.PushRef _ _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.LoadVar _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.Jmp _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.JmpFalse _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.JmpTrue _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.JmpAct _ _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.JmpUid _ _ _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.Ret =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.Not =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.Neg =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.IsEmpty =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.IsType _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.Like _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.Eq =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.Lt =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.Le =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.Add =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.Sub =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.Mul =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.In =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.Contains =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.ContainsAll =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.ContainsAny =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.HasTag =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.GetTag =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.GetAttr _ _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.HasAttr _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.HasAttrs _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.MkSet _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.MkRec _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.DtOffset =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.DtSince =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.DecLt =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.DecLe =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.DecGt =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.DecGe =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.DurMs =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.DurSecs =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.DurMins =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.DurHours =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.DurDays =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.DtTime =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.DtDate =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.IpV4 =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.IpV6 =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.IpLoopback =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.IpMulticast =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.IpRange _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.Raise _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.SetRes k =>
+    let k1 ← lift (UScalar.cast .Usize k)
+    let i ← s.sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    if c.tag != mem.TAG_BOOL
+    then
+      ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+        res)
+    else
+      let i1 := alloc.vec.Vec.len res
+      if k1 >= i1
+      then
+        ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault),
+          stack, res)
+      else
+        let i2 ← if c.pay != 0#u64
+                   then ok 1#u8
+                   else ok 0#u8
+        let (_, index_mut_back) ←
+          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+            Std.U8) res k1
+        let i3 ← s.pc + 1#usize
+        let res1 := index_mut_back i2
+        ok (exec.PNext.Go { s with pc := i3, sp := i }, stack, res1)
+  | prog.Op.SetErr k =>
+    let k1 ← lift (UScalar.cast .Usize k)
+    let i := alloc.vec.Vec.len res
+    if k1 >= i
+    then
+      ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+        res)
+    else
+      let (_, index_mut_back) ←
+        alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8)
+          res k1
+      let i1 ← s.pc + 1#usize
+      let res1 := index_mut_back s.err
+      ok (exec.PNext.Go { s with pc := i1 }, stack, res1)
+  | prog.Op.TryBeg t =>
+    if s.hnd != 0#usize
+    then
+      ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+        res)
+    else
+      let i ← s.pc + 1#usize
+      let i1 ← lift (UScalar.cast .Usize t)
+      let i2 ← i1 + 1#usize
+      ok (exec.PNext.Go { s with pc := i, hnd := i2 }, stack, res)
+  | prog.Op.TryEnd =>
+    let i ← s.pc + 1#usize
+    ok (exec.PNext.Go { s with pc := i, hnd := 0#usize }, stack, res)
+  | prog.Op.Pick d =>
+    let i ← lift (UScalar.cast .Usize d)
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let (_, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack s.sp
+    let i1 ← s.pc + 1#usize
+    let i2 ← s.sp + 1#usize
+    let stack1 := index_mut_back c
+    ok (exec.PNext.Go { s with pc := i1, sp := i2 }, stack1, res)
+  | prog.Op.Dup _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.Nip =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.Halt =>
+    ok (exec.PNext.Done (core.result.Result.Ok exec.Outcome.Halted), stack,
+      res)
+  | prog.Op.VarAttr _ _ _ _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.EqLit _ _ _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.LtInt _ _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.LeInt _ _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+  | prog.Op.SetResLit k b t =>
+    let k1 ← lift (UScalar.cast .Usize k)
+    let i := alloc.vec.Vec.len res
+    if k1 >= i
+    then
+      ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+        res)
+    else
+      let i1 ← if b
+                 then ok 1#u8
+                 else ok 0#u8
+      let (_, index_mut_back) ←
+        alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8)
+          res k1
+      let i2 ← lift (UScalar.cast .Usize t)
+      let res1 := index_mut_back i1
+      ok (exec.PNext.Go { s with pc := i2 }, stack, res1)
+  | prog.Op.VarEqLit _ _ _ _ =>
+    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
+      res)
+
+/-- [cedarx_kernel::exec::err_status]:
+    Source: 'kernel/src/exec.rs', lines 1851:0-1860:1
+    Visibility: public -/
+def exec.err_status (e : prog.CedarError) : Result Std.U8 := do
+  match e with
+  | prog.CedarError.EntityDoesNotExist => ok 2#u8
+  | prog.CedarError.AttrDoesNotExist => ok 3#u8
+  | prog.CedarError.TagDoesNotExist => ok 4#u8
+  | prog.CedarError.TypeError => ok 5#u8
+  | prog.CedarError.ArithBoundsError => ok 6#u8
+  | prog.CedarError.ExtensionError => ok 7#u8
+
+/-- [cedarx_kernel::mem::ip_fields]:
+    Source: 'kernel/src/mem.rs', lines 491:0-499:1
+    Visibility: public -/
+def mem.ip_fields
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) :
+  Result (Bool × Std.U8 × Std.U64 × Std.U64)
+  := do
+  let i ← o + 1#usize
+  let i1 ← mem.rd_u8 s i
+  let i2 ← o + 2#usize
+  let i3 ← mem.rd_u8 s i2
+  let i4 ← o + 3#usize
+  let i5 ← mem.rd_u64 s i4
+  let i6 ← o + 11#usize
+  let i7 ← mem.rd_u64 s i6
+  ok (i1 != 0#u8, i3, i5, i7)
+
+/-- [cedarx_kernel::mem::uid_ty]:
+    Source: 'kernel/src/mem.rs', lines 452:0-455:1
+    Visibility: public -/
+def mem.uid_ty
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) :
+  Result (Std.Usize × Std.Usize)
+  := do
+  let i ← o + 5#usize
+  let i1 ← o + 1#usize
+  let i2 ← mem.rd_u32 s i1
+  let i3 ← lift (UScalar.cast .Usize i2)
+  ok (i, i3)
+
+/-- [cedarx_kernel::ext::utf8_at]:
+    Source: 'kernel/src/ext.rs', lines 115:0-148:1
+    Visibility: public -/
+def ext.utf8_at
+  (s : alloc.vec.Vec Std.U8) (i : Std.Usize) («end» : Std.Usize) :
+  Result (Std.U32 × Std.Usize)
+  := do
+  let i1 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s i
+  let b0 ← lift (UScalar.cast .U32 i1)
+  let n ← «end» - i
+  if b0 < 192#u32
+  then ok (b0, 1#usize)
+  else
+    if b0 < 224#u32
+    then
+      if n >= 2#usize
+      then
+        let i2 ← lift (b0 &&& 31#u32)
+        let i3 ← i2 <<< 6#i32
+        let i4 ← i + 1#usize
+        let i5 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s
+            i4
+        let i6 ← lift (UScalar.cast .U32 i5)
+        let i7 ← lift (i6 &&& 63#u32)
+        let i8 ← lift (i3 ||| i7)
+        ok (i8, 2#usize)
+      else ok (b0, 1#usize)
+    else
+      if b0 < 240#u32
+      then
+        if n >= 3#usize
+        then
+          let i2 ← lift (b0 &&& 15#u32)
+          let i3 ← i2 <<< 12#i32
+          let i4 ← i + 1#usize
+          let i5 ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
+              s i4
+          let i6 ← lift (UScalar.cast .U32 i5)
+          let i7 ← lift (i6 &&& 63#u32)
+          let i8 ← i7 <<< 6#i32
+          let i9 ← lift (i3 ||| i8)
+          let i10 ← i + 2#usize
+          let i11 ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
+              s i10
+          let i12 ← lift (UScalar.cast .U32 i11)
+          let i13 ← lift (i12 &&& 63#u32)
+          let i14 ← lift (i9 ||| i13)
+          ok (i14, 3#usize)
+        else ok (b0, 1#usize)
+      else
+        if n >= 4#usize
+        then
+          let i2 ← lift (b0 &&& 7#u32)
+          let i3 ← i2 <<< 18#i32
+          let i4 ← i + 1#usize
+          let i5 ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
+              s i4
+          let i6 ← lift (UScalar.cast .U32 i5)
+          let i7 ← lift (i6 &&& 63#u32)
+          let i8 ← i7 <<< 12#i32
+          let i9 ← lift (i3 ||| i8)
+          let i10 ← i + 2#usize
+          let i11 ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
+              s i10
+          let i12 ← lift (UScalar.cast .U32 i11)
+          let i13 ← lift (i12 &&& 63#u32)
+          let i14 ← i13 <<< 6#i32
+          let i15 ← lift (i9 ||| i14)
+          let i16 ← i + 3#usize
+          let i17 ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
+              s i16
+          let i18 ← lift (UScalar.cast .U32 i17)
+          let i19 ← lift (i18 &&& 63#u32)
+          let i20 ← lift (i15 ||| i19)
+          ok (i20, 4#usize)
+        else ok (b0, 1#usize)
+
+/-- [cedarx_kernel::ext::wild_step]:
+    Source: 'kernel/src/ext.rs', lines 176:0-211:1
+    Visibility: public -/
+def ext.wild_step
+  (s : alloc.vec.Vec Std.U8) («end» : Std.Usize)
+  (pat : alloc.vec.Vec prog.PatElem) (w : ext.Wild) :
+  Result ext.Wild
+  := do
+  let i := alloc.vec.Vec.len pat
+  if w.pi < i
+  then
+    let pe ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.PatElem)
+        pat w.pi
+    match pe with
+    | prog.PatElem.Star =>
+      let i1 ← w.pi + 1#usize
+      ok { w with pi := i1, has_star := true, sp := w.pi, st := w.ti }
+    | prog.PatElem.Char c =>
+      if w.ti < «end»
+      then
+        let (d, l) ← ext.utf8_at s w.ti «end»
+        if d = c
+        then
+          let i1 ← w.ti + l
+          let i2 ← w.pi + 1#usize
+          ok { w with ti := i1, pi := i2 }
+        else
+          if w.has_star
+          then
+            if w.st < «end»
+            then
+              let (_, l1) ← ext.utf8_at s w.st «end»
+              let i1 ← w.st + l1
+              let i2 ← w.sp + 1#usize
+              ok { w with ti := i1, pi := i2, st := i1 }
+            else ok { w with res := 0#u8 }
+          else ok { w with res := 0#u8 }
+      else
+        if w.has_star
+        then
+          if w.st < «end»
+          then
+            let (_, l) ← ext.utf8_at s w.st «end»
+            let i1 ← w.st + l
+            let i2 ← w.sp + 1#usize
+            ok { w with ti := i1, pi := i2, st := i1 }
+          else ok { w with res := 0#u8 }
+        else ok { w with res := 0#u8 }
+  else
+    if w.ti = «end»
+    then ok { w with res := 1#u8 }
+    else
+      if w.has_star
+      then
+        if w.st < «end»
+        then
+          let (_, l) ← ext.utf8_at s w.st «end»
+          let i1 ← w.st + l
+          let i2 ← w.sp + 1#usize
+          ok { w with ti := i1, pi := i2, st := i1 }
+        else ok { w with res := 0#u8 }
+      else ok { w with res := 0#u8 }
+
+/-- [cedarx_kernel::ext::wildcard]: loop 0:
+    Source: 'kernel/src/ext.rs', lines 236:4-238:5
+    Visibility: public -/
+@[rust_loop]
+def ext.wildcard_loop
+  (s : alloc.vec.Vec Std.U8) (pat : alloc.vec.Vec prog.PatElem)
+  («end» : Std.Usize) (w : ext.Wild) :
+  Result Std.U8
+  := do
+  if w.res = 2#u8
+  then
+    let w1 ← ext.wild_step s «end» pat w
+    ext.wildcard_loop s pat «end» w1
+  else ok w.res
+partial_fixpoint
+
+/-- [cedarx_kernel::ext::wildcard]:
+    Source: 'kernel/src/ext.rs', lines 217:0-240:1
+    Visibility: public -/
+def ext.wildcard
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize)
+  (pat : alloc.vec.Vec prog.PatElem) :
+  Result Bool
+  := do
+  let i := alloc.vec.Vec.len s
+  if n > i
+  then ok false
+  else
+    let i1 := alloc.vec.Vec.len s
+    let i2 ← i1 - n
+    if o > i2
+    then ok false
+    else
+      let «end» ← o + n
+      let i3 ←
+        ext.wildcard_loop s pat «end»
+          {
+            ti := o,
+            pi := 0#usize,
+            has_star := false,
+            sp := 0#usize,
+            st := o,
+            res := 2#u8
+          }
+      ok (i3 = 1#u8)
+
+/-- [cedarx_kernel::ext::u128_le]:
+    Source: 'kernel/src/ext.rs', lines 76:0-78:1
+    Visibility: public -/
+def ext.u128_le
+  (ah : Std.U64) (al : Std.U64) (bh : Std.U64) (bl : Std.U64) :
+  Result Bool
+  := do
+  if ah < bh
+  then ok true
+  else if ah = bh
+       then ok (al <= bl)
+       else ok false
+
+/-- [cedarx_kernel::ext::ip_low_mask]:
+    Source: 'kernel/src/ext.rs', lines 50:0-63:1
+    Visibility: public -/
+def ext.ip_low_mask (w : Std.U64) : Result (Std.U64 × Std.U64) := do
+  if w >= 128#u64
+  then ok (core.num.U64.MAX, core.num.U64.MAX)
+  else
+    if w >= 64#u64
+    then
+      let i ← w - 64#u64
+      let i1 ← 1#u64 <<< i
+      let i2 ← i1 - 1#u64
+      ok (i2, core.num.U64.MAX)
+    else let i ← 1#u64 <<< w
+         let i1 ← i - 1#u64
+         ok (0#u64, i1)
+
+/-- [cedarx_kernel::ext::ip_range_of]:
+    Source: 'kernel/src/ext.rs', lines 66:0-73:1
+    Visibility: public -/
+def ext.ip_range_of
+  (v6 : Bool) (pre : Std.U8) (ah : Std.U64) (al : Std.U64) :
+  Result (Std.U64 × Std.U64 × Std.U64 × Std.U64)
+  := do
+  let n ← if v6
+            then ok 128#u64
+            else ok 32#u64
+  let i ← lift (UScalar.cast .U64 pre)
+  let w ←
+    if i <= n
+    then do
+         let i1 ← lift (UScalar.cast .U64 pre)
+         n - i1
+    else ok 0#u64
+  let (mh, ml) ← ext.ip_low_mask w
+  let i1 ← lift (~~~ mh)
+  let lh ← lift (ah &&& i1)
+  let i2 ← lift (~~~ ml)
+  let ll ← lift (al &&& i2)
+  let i3 ← lift (lh ||| mh)
+  let i4 ← lift (ll ||| ml)
+  ok (lh, ll, i3, i4)
+
+/-- [cedarx_kernel::ext::ip_in_range]:
+    Source: 'kernel/src/ext.rs', lines 81:0-88:1
+    Visibility: public -/
+def ext.ip_in_range
+  (a : (Bool × Std.U8 × Std.U64 × Std.U64))
+  (b : (Bool × Std.U8 × Std.U64 × Std.U64)) :
+  Result Bool
+  := do
+  let (b1, i, i1, i2) := a
+  let (b2, i3, i4, i5) := b
+  if b1 != b2
+  then ok false
+  else
+    let (lh1, ll1, hh1, hl1) ← ext.ip_range_of b1 i i1 i2
+    let (lh2, ll2, hh2, hl2) ← ext.ip_range_of b2 i3 i4 i5
+    let b3 ← ext.u128_le hh1 hl1 hh2 hl2
+    if b3
+    then ext.u128_le lh2 ll2 lh1 ll1
+    else ok false
+
+/-- [cedarx_kernel::ext::ip_is_multicast]:
+    Source: 'kernel/src/ext.rs', lines 98:0-104:1
+    Visibility: public -/
+def ext.ip_is_multicast
+  (f : (Bool × Std.U8 × Std.U64 × Std.U64)) : Result Bool := do
+  let (b, _, _, _) := f
+  if b
+  then ext.ip_in_range f (true, 8#u8, 18374686479671623680#u64, 0#u64)
+  else ext.ip_in_range f (false, 4#u8, 0#u64, 3758096384#u64)
+
+/-- [cedarx_kernel::ext::ip_is_loopback]:
+    Source: 'kernel/src/ext.rs', lines 90:0-96:1
+    Visibility: public -/
+def ext.ip_is_loopback
+  (f : (Bool × Std.U8 × Std.U64 × Std.U64)) : Result Bool := do
+  let (b, _, _, _) := f
+  if b
+  then ext.ip_in_range f (true, 128#u8, 0#u64, 1#u64)
+  else ext.ip_in_range f (false, 8#u8, 0#u64, 2130706432#u64)
+
+/-- [cedarx_kernel::ext::MS_PER_DAY]
+    Source: 'kernel/src/ext.rs', lines 28:0-28:39
+    Visibility: public -/
+@[global_simps, irreducible] def ext.MS_PER_DAY : Std.I64 := 86400000#i64
+
+/-- [cedarx_kernel::ext::time_of_day]:
+    Source: 'kernel/src/ext.rs', lines 32:0-35:1
+    Visibility: public -/
+def ext.time_of_day (v : Std.I64) : Result Std.I64 := do
+  let r ← v % ext.MS_PER_DAY
+  if r < 0#i64
+  then r + ext.MS_PER_DAY
+  else ok r
+
+/-- [cedarx_kernel::index::key_cmp]:
+    Source: 'kernel/src/index.rs', lines 326:0-340:1
+    Visibility: public -/
+def index.key_cmp
+  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (n1 : Std.Usize)
+  (s2 : alloc.vec.Vec Std.U8) (o2 : Std.Usize) (n2 : Std.Usize) :
+  Result Std.U8
+  := do
+  let f1 ← index.fingerprint s1 o1 n1
+  let f2 ← index.fingerprint s2 o2 n2
+  if f1 < f2
+  then ok 0#u8
+  else
+    if f1 > f2
+    then ok 2#u8
+    else
+      if n1 < n2
+      then ok 0#u8
+      else if n1 > n2
+           then ok 2#u8
+           else index.words_cmp s1 o1 s2 o2 n1
+
+/-- [cedarx_kernel::index::uid_fp]:
+    Source: 'kernel/src/index.rs', lines 281:0-284:1
+    Visibility: public -/
+def index.uid_fp
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.U32 := do
+  let (k, n) ← mem.uid_key s o
+  let i ← index.fingerprint s k n
+  let i1 ← i >>> 32#i32
+  ok (UScalar.cast .U32 i1)
+
+/-- [cedarx_kernel::exec::jmp_act]: loop 0:
+    Source: 'kernel/src/exec.rs', lines 1254:4-1276:1
+    Visibility: public -/
+@[rust_loop]
+def exec.jmp_act_loop
+  (li : alloc.vec.Vec Std.U8)
+  (tbl : alloc.vec.Vec (Std.U32 × Std.U32 × Std.U32)) (d : Std.U32)
+  (sa : alloc.vec.Vec Std.U8) (ka : Std.Usize) (na : Std.Usize) (fa : Std.U32)
+  (lo : Std.Usize) (hi : Std.Usize) :
+  Result Std.U32
+  := do
+  if lo < hi
+  then
+    let i ← hi - lo
+    let i1 ← i / 2#usize
+    let mid ← lo + i1
+    let (r, t, f) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.U32 ×
+        Std.U32 × Std.U32)) tbl mid
+    if f < fa
+    then
+      let lo1 ← mid + 1#usize
+      exec.jmp_act_loop li tbl d sa ka na fa lo1 hi
+    else
+      if f > fa
+      then exec.jmp_act_loop li tbl d sa ka na fa lo mid
+      else
+        let i2 ← mem.off r
+        let (kr, nr) ← mem.uid_key li i2
+        let c ← index.key_cmp li kr nr sa ka na
+        if c = 1#u8
+        then ok t
+        else
+          if c = 0#u8
+          then
+            let lo1 ← mid + 1#usize
+            exec.jmp_act_loop li tbl d sa ka na fa lo1 hi
+          else
+            if c = 2#u8
+            then exec.jmp_act_loop li tbl d sa ka na fa lo mid
+            else ok d
+  else ok d
+partial_fixpoint
+
+/-- [cedarx_kernel::exec::jmp_act]:
+    Source: 'kernel/src/exec.rs', lines 1235:0-1276:1
+    Visibility: public -/
+def exec.jmp_act
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32)
+  (tbl : alloc.vec.Vec (Std.U32 × Std.U32 × Std.U32)) (d : Std.U32) :
+  Result Std.U32
+  := do
+  let sa ← mem.seg st rq li wk a
+  let o ← mem.off a
+  let (ka, na) ← mem.uid_key sa o
+  let fa ← index.uid_fp sa o
+  let hi := alloc.vec.Vec.len tbl
+  exec.jmp_act_loop li tbl d sa ka na fa 0#usize hi
+
+/-- [cedarx_kernel::exec::jmp_uid]:
+    Source: 'kernel/src/exec.rs', lines 1285:0-1302:1
+    Visibility: public -/
+def exec.jmp_uid
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (vars : exec.Vars)
+  (v : prog.Var) (tbl : alloc.vec.Vec (Std.U32 × Std.U32 × Std.U32))
+  (d : Std.U32) :
+  Result Std.U32
+  := do
+  match v with
+  | prog.Var.Principal => exec.jmp_act st rq li wk vars.principal tbl d
+  | prog.Var.Action => exec.jmp_act st rq li wk vars.action tbl d
+  | prog.Var.Resource => exec.jmp_act st rq li wk vars.resource tbl d
+  | prog.Var.Context => ok d
+
+/-- [cedarx_kernel::exec::cbool]:
+    Source: 'kernel/src/exec.rs', lines 232:0-237:1
+    Visibility: public -/
+def exec.cbool (b : Bool) : Result prog.Cell := do
+  if b
+  then ok { tag := mem.TAG_BOOL, pay := 1#u64 }
+  else ok { tag := mem.TAG_BOOL, pay := 0#u64 }
+
+/-- [cedarx_kernel::exec::bool_res]:
+    Source: 'kernel/src/exec.rs', lines 1214:0-1219:1
+    Visibility: public -/
+def exec.bool_res
+  (r : core.result.Result Bool exec.Stop) :
+  Result (core.result.Result prog.Cell exec.Stop)
+  := do
+  match r with
+  | core.result.Result.Ok b =>
+    let c ← exec.cbool b
+    ok (core.result.Result.Ok c)
+  | core.result.Result.Err e => ok (core.result.Result.Err e)
+
+/-- [cedarx_kernel::exec::cref]:
+    Source: 'kernel/src/exec.rs', lines 264:0-266:1
+    Visibility: public -/
+def exec.cref (tag : Std.U8) (a : Std.U32) : Result prog.Cell := do
+  let i ← lift (UScalar.cast .U64 a)
+  ok { tag, pay := i }
+
+/-- [cedarx_kernel::exec::var_cell]:
+    Source: 'kernel/src/exec.rs', lines 1196:0-1203:1
+    Visibility: public -/
+def exec.var_cell (vars : exec.Vars) (v : prog.Var) : Result prog.Cell := do
+  match v with
+  | prog.Var.Principal => exec.cref mem.TAG_UID vars.principal
+  | prog.Var.Action => exec.cref mem.TAG_UID vars.action
+  | prog.Var.Resource => exec.cref mem.TAG_UID vars.resource
+  | prog.Var.Context => exec.cref mem.TAG_REC vars.context
+
+/-- [cedarx_kernel::exec::put_to]:
+    Source: 'kernel/src/exec.rs', lines 1183:0-1192:1 -/
+def exec.put_to
+  (stack : alloc.vec.Vec prog.Cell) (base : Std.Usize) (t : Std.U32)
+  (r : core.result.Result prog.Cell exec.Stop) :
+  Result (exec.Next × (alloc.vec.Vec prog.Cell))
+  := do
+  match r with
+  | core.result.Result.Ok c =>
+    let (_, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack base
+    let i ← lift (UScalar.cast .Usize t)
+    let i1 ← base + 1#usize
+    let stack1 := index_mut_back c
+    ok (exec.Next.Go i i1, stack1)
+  | core.result.Result.Err s =>
+    match s with
+    | exec.Stop.Cedar e =>
+      ok (exec.Next.Done (core.result.Result.Ok (exec.Outcome.Error e)), stack)
+    | exec.Stop.Vm f => ok (exec.Next.Done (core.result.Result.Err f), stack)
+
+/-- [cedarx_kernel::exec::put_at]:
+    Source: 'kernel/src/exec.rs', lines 1127:0-1136:1 -/
+def exec.put_at
+  (stack : alloc.vec.Vec prog.Cell) (base : Std.Usize) (pc : Std.Usize)
+  (r : core.result.Result prog.Cell exec.Stop) :
+  Result (exec.Next × (alloc.vec.Vec prog.Cell))
+  := do
+  match r with
+  | core.result.Result.Ok c =>
+    let (_, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack base
+    let i ← pc + 1#usize
+    let i1 ← base + 1#usize
+    let stack1 := index_mut_back c
+    ok (exec.Next.Go i i1, stack1)
+  | core.result.Result.Err s =>
+    match s with
+    | exec.Stop.Cedar e =>
+      ok (exec.Next.Done (core.result.Result.Ok (exec.Outcome.Error e)), stack)
+    | exec.Stop.Vm f => ok (exec.Next.Done (core.result.Result.Err f), stack)
+
+/-- [cedarx_kernel::exec::put2]:
+    Source: 'kernel/src/exec.rs', lines 1166:0-1168:1 -/
+def exec.put2
+  (stack : alloc.vec.Vec prog.Cell) (sp : Std.Usize) (pc : Std.Usize)
+  (r : core.result.Result prog.Cell exec.Stop) :
+  Result (exec.Next × (alloc.vec.Vec prog.Cell))
+  := do
+  let i ← sp - 2#usize
+  exec.put_at stack i pc r
+
+/-- [cedarx_kernel::exec::put1]:
+    Source: 'kernel/src/exec.rs', lines 1150:0-1152:1 -/
+def exec.put1
+  (stack : alloc.vec.Vec prog.Cell) (sp : Std.Usize) (pc : Std.Usize)
+  (r : core.result.Result prog.Cell exec.Stop) :
+  Result (exec.Next × (alloc.vec.Vec prog.Cell))
+  := do
+  let i ← sp - 1#usize
+  exec.put_at stack i pc r
+
+/-- [cedarx_kernel::exec::push]:
+    Source: 'kernel/src/exec.rs', lines 1109:0-1112:1 -/
+def exec.push
+  (stack : alloc.vec.Vec prog.Cell) (sp : Std.Usize) (pc : Std.Usize)
+  (c : prog.Cell) :
+  Result (exec.Next × (alloc.vec.Vec prog.Cell))
+  := do
+  let (_, index_mut_back) ←
+    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+      stack sp
+  let i ← pc + 1#usize
+  let i1 ← sp + 1#usize
+  let stack1 := index_mut_back c
+  ok (exec.Next.Go i i1, stack1)
+
+/-- [cedarx_kernel::exec::fault]:
+    Source: 'kernel/src/exec.rs', lines 276:0-278:1 -/
+def exec.fault (T : Type _) : Result (core.result.Result T exec.Stop) := do
+  ok (core.result.Result.Err (exec.Stop.Vm exec.VmFailure.Fault))
+
+/-- [cedarx_kernel::exec::addr_of]:
+    Source: 'kernel/src/exec.rs', lines 270:0-272:1
+    Visibility: public -/
+def exec.addr_of (c : prog.Cell) : Result Std.U32 := do
+  ok (UScalar.cast .U32 c.pay)
+
+/-- [cedarx_kernel::exec::val_of]:
+    Source: 'kernel/src/exec.rs', lines 1074:0-1088:1
+    Visibility: public -/
+def exec.val_of
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (c : prog.Cell)
+  (t : Std.U8) :
+  Result (core.result.Result ((alloc.vec.Vec Std.U8) × Std.Usize) exec.Stop)
+  := do
+  if c.tag = t
+  then
+    let a ← exec.addr_of c
+    let v ← mem.seg st rq li wk a
+    let i ← mem.off a
+    ok (core.result.Result.Ok (v, i))
+  else exec.fault ((alloc.vec.Vec Std.U8) × Std.Usize)
+
+/-- [cedarx_kernel::exec::int_of]:
+    Source: 'kernel/src/exec.rs', lines 957:0-959:1
+    Visibility: public -/
+def exec.int_of (c : prog.Cell) : Result Std.I64 := do
+  ok (UScalar.hcast .I64 c.pay)
+
+/-- [cedarx_kernel::exec::num1]:
+    Source: 'kernel/src/exec.rs', lines 1053:0-1055:1
+    Visibility: public -/
+def exec.num1
+  (c : prog.Cell) (t : Std.U8) :
+  Result (core.result.Result Std.I64 exec.Stop)
+  := do
+  if c.tag = t
+  then let i ← exec.int_of c
+       ok (core.result.Result.Ok i)
+  else exec.fault Std.I64
+
+/-- [cedarx_kernel::exec::int1]:
+    Source: 'kernel/src/exec.rs', lines 1062:0-1064:1
+    Visibility: public -/
+def exec.int1
+  (c : prog.Cell) : Result (core.result.Result Std.I64 exec.Stop) := do
+  exec.num1 c mem.TAG_INT
+
+/-- [cedarx_kernel::exec::cmp_ok]:
+    Source: 'kernel/src/exec.rs', lines 259:0-261:1
+    Visibility: public -/
+def exec.cmp_ok (t1 : Std.U8) (t2 : Std.U8) : Result Bool := do
+  if t1 = t2
+  then
+    if t1 = mem.TAG_INT
+    then ok true
+    else if t1 = mem.TAG_DT
+         then ok true
+         else ok (t1 = mem.TAG_DUR)
+  else ok false
+
+/-- [cedarx_kernel::exec::cmps]:
+    Source: 'kernel/src/exec.rs', lines 1040:0-1046:1
+    Visibility: public -/
+def exec.cmps
+  (c1 : prog.Cell) (c2 : prog.Cell) :
+  Result (core.result.Result (Std.I64 × Std.I64) exec.Stop)
+  := do
+  let b ← exec.cmp_ok c1.tag c2.tag
+  if b
+  then
+    let i ← exec.int_of c1
+    let i1 ← exec.int_of c2
+    ok (core.result.Result.Ok (i, i1))
+  else exec.fault (Std.I64 × Std.I64)
+
+/-- [cedarx_kernel::exec::nums]:
+    Source: 'kernel/src/exec.rs', lines 1018:0-1024:1
+    Visibility: public -/
+def exec.nums
+  (c1 : prog.Cell) (c2 : prog.Cell) (t1 : Std.U8) (t2 : Std.U8) :
+  Result (core.result.Result (Std.I64 × Std.I64) exec.Stop)
+  := do
+  if c1.tag = t1
+  then
+    if c2.tag = t2
+    then
+      let i ← exec.int_of c1
+      let i1 ← exec.int_of c2
+      ok (core.result.Result.Ok (i, i1))
+    else exec.fault (Std.I64 × Std.I64)
+  else exec.fault (Std.I64 × Std.I64)
+
+/-- [cedarx_kernel::exec::ints]:
+    Source: 'kernel/src/exec.rs', lines 1031:0-1033:1
+    Visibility: public -/
+def exec.ints
+  (c1 : prog.Cell) (c2 : prog.Cell) :
+  Result (core.result.Result (Std.I64 × Std.I64) exec.Stop)
+  := do
+  exec.nums c1 c2 mem.TAG_INT mem.TAG_INT
+
+/-- [cedarx_kernel::ext::date_floor]:
+    Source: 'kernel/src/ext.rs', lines 39:0-47:1
+    Visibility: public -/
+def ext.date_floor (v : Std.I64) : Result (Option Std.I64) := do
+  let r ← v % ext.MS_PER_DAY
+  let t ← v - r
+  if r < 0#i64
+  then ok (I64.checked_sub t ext.MS_PER_DAY)
+  else ok (some t)
+
+/-- [cedarx_kernel::exec::cnum]:
+    Source: 'kernel/src/exec.rs', lines 250:0-252:1
+    Visibility: public -/
+def exec.cnum (tag : Std.U8) (i : Std.I64) : Result prog.Cell := do
+  let i1 ← lift (IScalar.hcast .U64 i)
+  ok { tag, pay := i1 }
+
+/-- [cedarx_kernel::exec::date_or]:
+    Source: 'kernel/src/exec.rs', lines 1005:0-1010:1
+    Visibility: public -/
+def exec.date_or
+  (v : Std.I64) : Result (core.result.Result prog.Cell exec.Stop) := do
+  let o ← ext.date_floor v
+  match o with
+  | none =>
+    ok (core.result.Result.Err (exec.Stop.Cedar
+      prog.CedarError.ExtensionError))
+  | some r => let c ← exec.cnum mem.TAG_DT r
+              ok (core.result.Result.Ok c)
+
+/-- [cedarx_kernel::exec::cint]:
+    Source: 'kernel/src/exec.rs', lines 241:0-246:1
+    Visibility: public -/
+def exec.cint (i : Std.I64) : Result prog.Cell := do
+  let i1 ← lift (IScalar.hcast .U64 i)
+  ok { tag := mem.TAG_INT, pay := i1 }
+
+/-- [cedarx_kernel::exec::neg_or]:
+    Source: 'kernel/src/exec.rs', lines 994:0-1000:1
+    Visibility: public -/
+def exec.neg_or
+  (v : Std.I64) : Result (core.result.Result prog.Cell exec.Stop) := do
+  if v = core.num.I64.MIN
+  then
+    ok (core.result.Result.Err (exec.Stop.Cedar
+      prog.CedarError.ArithBoundsError))
+  else let i ← -. v
+       let c ← exec.cint i
+       ok (core.result.Result.Ok c)
+
+/-- [cedarx_kernel::exec::mul_or]:
+    Source: 'kernel/src/exec.rs', lines 984:0-989:1
+    Visibility: public -/
+def exec.mul_or
+  (i : Std.I64) (j : Std.I64) :
+  Result (core.result.Result prog.Cell exec.Stop)
+  := do
+  let o ← lift (I64.checked_mul i j)
+  match o with
+  | none =>
+    ok (core.result.Result.Err (exec.Stop.Cedar
+      prog.CedarError.ArithBoundsError))
+  | some r => let c ← exec.cint r
+              ok (core.result.Result.Ok c)
+
+/-- [cedarx_kernel::exec::sub_or]:
+    Source: 'kernel/src/exec.rs', lines 974:0-979:1
+    Visibility: public -/
+def exec.sub_or
+  (i : Std.I64) (j : Std.I64) (t : Std.U8) (e : prog.CedarError) :
+  Result (core.result.Result prog.Cell exec.Stop)
+  := do
+  let o ← lift (I64.checked_sub i j)
+  match o with
+  | none => ok (core.result.Result.Err (exec.Stop.Cedar e))
+  | some r => let c ← exec.cnum t r
+              ok (core.result.Result.Ok c)
+
+/-- [cedarx_kernel::exec::add_or]:
+    Source: 'kernel/src/exec.rs', lines 964:0-969:1
+    Visibility: public -/
+def exec.add_or
+  (i : Std.I64) (j : Std.I64) (t : Std.U8) (e : prog.CedarError) :
+  Result (core.result.Result prog.Cell exec.Stop)
+  := do
+  let o ← lift (I64.checked_add i j)
+  match o with
+  | none => ok (core.result.Result.Err (exec.Stop.Cedar e))
+  | some r => let c ← exec.cnum t r
+              ok (core.result.Result.Ok c)
+
+/-- [cedarx_kernel::exec::any_in_range]: loop 0:
+    Source: 'kernel/src/exec.rs', lines 917:4-925:1 -/
+@[rust_loop]
+def exec.any_in_range_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (stack : alloc.vec.Vec prog.Cell) (sp : Std.Usize)
+  (target : (Bool × Std.U8 × Std.U64 × Std.U64)) (j : Std.Usize) :
+  Result Bool
+  := do
+  if j < sp
+  then
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack j
+    let a ← exec.addr_of c
+    let v ← mem.seg st rq li wk a
+    let i ← mem.off a
+    let t ← mem.ip_fields v i
+    let b ← ext.ip_in_range target t
+    if b
+    then ok true
+    else
+      let j1 ← j + 1#usize
+      exec.any_in_range_loop st rq li wk stack sp target j1
+  else ok false
+partial_fixpoint
+
+/-- [cedarx_kernel::exec::any_in_range]:
+    Source: 'kernel/src/exec.rs', lines 902:0-925:1 -/
+@[reducible]
+def exec.any_in_range
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (stack : alloc.vec.Vec prog.Cell) («from» : Std.Usize) (sp : Std.Usize)
+  (target : (Bool × Std.U8 × Std.U64 × Std.U64)) :
+  Result Bool
+  := do
+  exec.any_in_range_loop st rq li wk stack sp target «from»
+
+/-- [cedarx_kernel::exec::all_ip]: loop 0:
+    Source: 'kernel/src/exec.rs', lines 891:4-898:1 -/
+@[rust_loop]
+def exec.all_ip_loop
+  (stack : alloc.vec.Vec prog.Cell) (sp : Std.Usize) (i : Std.Usize) :
+  Result Bool
+  := do
+  if i < sp
+  then
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    if c.tag != mem.TAG_IP
+    then ok false
+    else let i1 ← i + 1#usize
+         exec.all_ip_loop stack sp i1
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::exec::all_ip]:
+    Source: 'kernel/src/exec.rs', lines 883:0-898:1 -/
+@[reducible]
+def exec.all_ip
+  (stack : alloc.vec.Vec prog.Cell) (base : Std.Usize) (sp : Std.Usize) :
+  Result Bool
+  := do
+  exec.all_ip_loop stack sp base
+
+/-- [cedarx_kernel::exec::op_ip_range]:
+    Source: 'kernel/src/exec.rs', lines 936:0-954:1
+    Visibility: public -/
+def exec.op_ip_range
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (stack : alloc.vec.Vec prog.Cell) (base : Std.Usize) (sp : Std.Usize) :
+  Result (core.result.Result Bool exec.Stop)
+  := do
+  if sp <= base
+  then exec.fault Bool
+  else
+    let b ← exec.all_ip stack base sp
+    if b
+    then
+      let c ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+          stack base
+      let «at» ← exec.addr_of c
+      let v ← mem.seg st rq li wk «at»
+      let i ← mem.off «at»
+      let target ← mem.ip_fields v i
+      let i1 ← base + 1#usize
+      let b1 ← exec.any_in_range st rq li wk stack i1 sp target
+      ok (core.result.Result.Ok b1)
+    else exec.fault Bool
+
+/-- [cedarx_kernel::mem::SEG_WORK]
+    Source: 'kernel/src/mem.rs', lines 173:0-173:28
+    Visibility: public -/
+@[global_simps, irreducible] def mem.SEG_WORK : Std.U32 := 3#u32
+
+/-- [cedarx_kernel::exec::next_addr]:
+    Source: 'kernel/src/exec.rs', lines 339:0-345:1 -/
+def exec.next_addr
+  (wk : alloc.vec.Vec Std.U8) :
+  Result (core.result.Result Std.U32 exec.Stop)
+  := do
+  let i := alloc.vec.Vec.len wk
+  let i1 ← mem.SEG_MAX
+  if i < i1
+  then
+    let i2 ← mem.SEG_WORK <<< mem.SEG_SHIFT
+    let i3 := alloc.vec.Vec.len wk
+    let i4 ← lift (UScalar.cast .U32 i3)
+    let i5 ← lift (i2 ||| i4)
+    ok (core.result.Result.Ok i5)
+  else ok (core.result.Result.Err (exec.Stop.Vm exec.VmFailure.OutOfMemory))
+
+/-- [cedarx_kernel::exec::ensure_ref]:
+    Source: 'kernel/src/exec.rs', lines 355:0-369:1
+    Visibility: public -/
+def exec.ensure_ref
+  (wk : alloc.vec.Vec Std.U8) (c : prog.Cell) :
+  Result ((core.result.Result Std.U32 exec.Stop) × (alloc.vec.Vec Std.U8))
+  := do
+  if c.tag = mem.TAG_BOOL
+  then
+    let r ← exec.next_addr wk
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let wk1 ← alloc.vec.Vec.push wk mem.TAG_BOOL
+      if c.pay != 0#u64
+      then
+        let wk2 ← alloc.vec.Vec.push wk1 1#u8
+        ok (core.result.Result.Ok val, wk2)
+      else
+        let wk2 ← alloc.vec.Vec.push wk1 0#u8
+        ok (core.result.Result.Ok val, wk2)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r1 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          Std.U32 (core.convert.FromSame exec.Stop) residual
+      ok (r1, wk)
+  else
+    let b ← mem.is_num c.tag
+    if b
+    then
+      let r ← exec.next_addr wk
+      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue val =>
+        let wk1 ← alloc.vec.Vec.push wk c.tag
+        let wk2 ← mem.push_u64 wk1 c.pay
+        ok (core.result.Result.Ok val, wk2)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        let r1 ←
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            Std.U32 (core.convert.FromSame exec.Stop) residual
+        ok (r1, wk)
+    else let i ← exec.addr_of c
+         ok (core.result.Result.Ok i, wk)
+
+/-- [cedarx_kernel::exec::collect_fields]: loop 0:
+    Source: 'kernel/src/exec.rs', lines 838:4-849:1 -/
+@[rust_loop]
+def exec.collect_fields_loop
+  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (base : Std.Usize) (sp : Std.Usize) (m : prog.MkRec)
+  (fields : alloc.vec.Vec (Std.U32 × Std.U32)) (i : Std.Usize) :
+  Result ((core.result.Result Unit exec.Stop) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec (Std.U32 × Std.U32)))
+  := do
+  let i1 := alloc.vec.Vec.len m.keys
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+        m.idx i
+    let j ← lift (UScalar.cast .Usize i2)
+    let i3 ← sp - base
+    if j >= i3
+    then let r ← exec.fault Unit
+         ok (r, wk, fields)
+    else
+      let i4 ← base + j
+      let c ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+          stack i4
+      let (r, wk1) ← exec.ensure_ref wk c
+      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue val =>
+        let i5 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+            m.keys i
+        let fields1 ← alloc.vec.Vec.push fields (i5, val)
+        let i6 ← i + 1#usize
+        exec.collect_fields_loop wk1 stack base sp m fields1 i6
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        let r1 ←
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            Unit (core.convert.FromSame exec.Stop) residual
+        ok (r1, wk1, fields)
+  else ok (core.result.Result.Ok (), wk, fields)
+partial_fixpoint
+
+/-- [cedarx_kernel::exec::collect_fields]:
+    Source: 'kernel/src/exec.rs', lines 822:0-849:1 -/
+@[reducible]
+def exec.collect_fields
+  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (base : Std.Usize) (sp : Std.Usize) (m : prog.MkRec)
+  (fields : alloc.vec.Vec (Std.U32 × Std.U32)) :
+  Result ((core.result.Result Unit exec.Stop) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec (Std.U32 × Std.U32)))
+  := do
+  exec.collect_fields_loop wk stack base sp m fields 0#usize
+
+/-- [cedarx_kernel::exec::push_rec]: loop 0:
+    Source: 'kernel/src/exec.rs', lines 408:4-413:5
+    Visibility: public -/
+@[rust_loop]
+def exec.push_rec_loop
+  (wk : alloc.vec.Vec Std.U8) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let i1 := alloc.vec.Vec.len fields
+  if i < i1
+  then
+    let (k, v) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.U32 ×
+        Std.U32)) fields i
+    let wk1 ← mem.push_u32 wk k
+    let wk2 ← mem.push_u32 wk1 v
+    let i2 ← i + 1#usize
+    exec.push_rec_loop wk2 fields i2
+  else ok wk
+partial_fixpoint
+
+/-- [cedarx_kernel::exec::push_rec]:
+    Source: 'kernel/src/exec.rs', lines 399:0-415:1
+    Visibility: public -/
+def exec.push_rec
+  (wk : alloc.vec.Vec Std.U8) (fields : alloc.vec.Vec (Std.U32 × Std.U32)) :
+  Result ((core.result.Result Std.U32 exec.Stop) × (alloc.vec.Vec Std.U8))
+  := do
+  let r ← exec.next_addr wk
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let wk1 ← alloc.vec.Vec.push wk mem.TAG_REC
+    let i := alloc.vec.Vec.len fields
+    let i1 ← lift (UScalar.cast .U32 i)
+    let wk2 ← mem.push_u32 wk1 i1
+    let wk3 ← exec.push_rec_loop wk2 fields 0#usize
+    ok (core.result.Result.Ok val, wk3)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        Std.U32 (core.convert.FromSame exec.Stop) residual
+    ok (r1, wk)
+
+/-- [cedarx_kernel::exec::op_mkrec]:
+    Source: 'kernel/src/exec.rs', lines 860:0-876:1
+    Visibility: public -/
+def exec.op_mkrec
+  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (base : Std.Usize) (sp : Std.Usize) (m : prog.MkRec)
+  (fields : alloc.vec.Vec (Std.U32 × Std.U32)) :
+  Result ((core.result.Result prog.Cell exec.Stop) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec (Std.U32 × Std.U32)))
+  := do
+  let i := alloc.vec.Vec.len m.keys
+  let i1 := alloc.vec.Vec.len m.idx
+  if i != i1
+  then let r ← exec.fault prog.Cell
+       ok (r, wk, fields)
+  else
+    let fields1 ← alloc.vec.Vec.clear alloc.alloc.Global fields
+    let (r, wk1, fields2) ← exec.collect_fields wk stack base sp m fields1
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let (r1, wk2) ← exec.push_rec wk1 fields2
+      let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue val =>
+        let c ← exec.cref mem.TAG_REC val
+        ok (core.result.Result.Ok c, wk2, fields2)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        let r2 ←
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            prog.Cell (core.convert.FromSame exec.Stop) residual
+        ok (r2, wk2, fields2)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r1 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          prog.Cell (core.convert.FromSame exec.Stop) residual
+      ok (r1, wk1, fields2)
+
+/-- [cedarx_kernel::exec::collect_refs]: loop 0:
+    Source: 'kernel/src/exec.rs', lines 781:4-787:1 -/
+@[rust_loop]
+def exec.collect_refs_loop
+  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (sp : Std.Usize) (refs : alloc.vec.Vec Std.U32) (i : Std.Usize) :
+  Result ((core.result.Result Unit exec.Stop) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec Std.U32))
+  := do
+  if i < sp
+  then
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let (r, wk1) ← exec.ensure_ref wk c
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let refs1 ← alloc.vec.Vec.push refs val
+      let i1 ← i + 1#usize
+      exec.collect_refs_loop wk1 stack sp refs1 i1
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r1 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          Unit (core.convert.FromSame exec.Stop) residual
+      ok (r1, wk1, refs)
+  else ok (core.result.Result.Ok (), wk, refs)
+partial_fixpoint
+
+/-- [cedarx_kernel::exec::collect_refs]:
+    Source: 'kernel/src/exec.rs', lines 766:0-787:1 -/
+@[reducible]
+def exec.collect_refs
+  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (base : Std.Usize) (sp : Std.Usize) (refs : alloc.vec.Vec Std.U32) :
+  Result ((core.result.Result Unit exec.Stop) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec Std.U32))
+  := do
+  exec.collect_refs_loop wk stack sp refs base
+
+/-- [cedarx_kernel::exec::push_set]: loop 0:
+    Source: 'kernel/src/exec.rs', lines 386:4-389:5
+    Visibility: public -/
+@[rust_loop]
+def exec.push_set_loop
+  (wk : alloc.vec.Vec Std.U8) (elems : alloc.vec.Vec Std.U32) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let i1 := alloc.vec.Vec.len elems
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) elems
+        i
+    let wk1 ← mem.push_u32 wk i2
+    let i3 ← i + 1#usize
+    exec.push_set_loop wk1 elems i3
+  else ok wk
+partial_fixpoint
+
+/-- [cedarx_kernel::exec::push_set]:
+    Source: 'kernel/src/exec.rs', lines 377:0-391:1
+    Visibility: public -/
+def exec.push_set
+  (wk : alloc.vec.Vec Std.U8) (elems : alloc.vec.Vec Std.U32) :
+  Result ((core.result.Result Std.U32 exec.Stop) × (alloc.vec.Vec Std.U8))
+  := do
+  let r ← exec.next_addr wk
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let wk1 ← alloc.vec.Vec.push wk mem.TAG_SET
+    let i := alloc.vec.Vec.len elems
+    let i1 ← lift (UScalar.cast .U32 i)
+    let wk2 ← mem.push_u32 wk1 i1
+    let wk3 ← exec.push_set_loop wk2 elems 0#usize
+    ok (core.result.Result.Ok val, wk3)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        Std.U32 (core.convert.FromSame exec.Stop) residual
+    ok (r1, wk)
+
+/-- [cedarx_kernel::exec::op_mkset]:
+    Source: 'kernel/src/exec.rs', lines 797:0-812:1
+    Visibility: public -/
+def exec.op_mkset
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (stack : alloc.vec.Vec prog.Cell) (base : Std.Usize) (sp : Std.Usize)
+  (refs : alloc.vec.Vec Std.U32) :
+  Result ((core.result.Result prog.Cell exec.Stop) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec Std.U32))
+  := do
+  let refs1 ← alloc.vec.Vec.clear alloc.alloc.Global refs
+  let (r, wk1, refs2) ← exec.collect_refs wk stack base sp refs1
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let refs3 ← mem.dedup st rq li wk1 refs2
+    let (r1, wk2) ← exec.push_set wk1 refs3
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let c ← exec.cref mem.TAG_SET val
+      ok (core.result.Result.Ok c, wk2, refs3)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          prog.Cell (core.convert.FromSame exec.Stop) residual
+      ok (r2, wk2, refs3)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        prog.Cell (core.convert.FromSame exec.Stop) residual
+    ok (r1, wk1, refs2)
+
+/-- [cedarx_kernel::exec::attr_record]:
+    Source: 'kernel/src/exec.rs', lines 649:0-670:1 -/
+def exec.attr_record
+  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
+  (wk : alloc.vec.Vec Std.U8) (ents : E) (t : Std.U8) (a : Std.U32) :
+  Result (core.result.Result (Option Std.U32) exec.Stop)
+  := do
+  if t = mem.TAG_REC
+  then ok (core.result.Result.Ok (some a))
+  else
+    if t = mem.TAG_UID
+    then
+      let s ← mem.seg st rq li wk a
+      let i ← mem.off a
+      let (k, n) ← mem.uid_key s i
+      let o ← EntitiesInst.entity ents a s k n
+      match o with
+      | none => ok (core.result.Result.Ok none)
+      | some id =>
+        let i1 ← EntitiesInst.attrs ents id
+        ok (core.result.Result.Ok (some i1))
+    else
+      ok (core.result.Result.Err (exec.Stop.Cedar prog.CedarError.TypeError))
+
+/-- [cedarx_kernel::exec::op_has_attrs]: loop 0:
+    Source: 'kernel/src/exec.rs', lines 735:4-756:1 -/
+@[rust_loop]
+def exec.op_has_attrs_loop
+  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
+  (wk : alloc.vec.Vec Std.U8) (ents : E)
+  (chain : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (t : Std.U8) (a : Std.U32)
+  (i : Std.Usize) :
+  Result (core.result.Result Bool exec.Stop)
+  := do
+  let i1 := alloc.vec.Vec.len chain
+  if i < i1
+  then
+    let r ← exec.attr_record EntitiesInst st rq li wk ents t a
+    match r with
+    | core.result.Result.Ok r1 =>
+      match r1 with
+      | none => ok (core.result.Result.Ok false)
+      | some r2 =>
+        let attr ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+            (alloc.vec.Vec Std.U8)) chain i
+        let i2 := alloc.vec.Vec.len attr
+        let o ← mem.rec_find st rq li wk r2 attr 0#usize i2
+        match o with
+        | none => ok (core.result.Result.Ok false)
+        | some v =>
+          let v1 ← mem.seg st rq li wk v
+          let i3 ← mem.off v
+          let t1 ← mem.tag_at v1 i3
+          let i4 ← i + 1#usize
+          exec.op_has_attrs_loop EntitiesInst st rq li wk ents chain t1 v i4
+    | core.result.Result.Err s =>
+      match s with
+      | exec.Stop.Cedar _ => ok (core.result.Result.Ok false)
+      | exec.Stop.Vm _ => ok (core.result.Result.Err s)
+  else ok (core.result.Result.Ok true)
+partial_fixpoint
+
+/-- [cedarx_kernel::exec::op_has_attrs]:
+    Source: 'kernel/src/exec.rs', lines 719:0-756:1 -/
+def exec.op_has_attrs
+  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
+  (wk : alloc.vec.Vec Std.U8) (ents : E) (c : prog.Cell)
+  (chain : alloc.vec.Vec (alloc.vec.Vec Std.U8)) :
+  Result (core.result.Result Bool exec.Stop)
+  := do
+  let a ← exec.addr_of c
+  exec.op_has_attrs_loop EntitiesInst st rq li wk ents chain c.tag a 0#usize
+
+/-- [cedarx_kernel::exec::op_has_attr]:
+    Source: 'kernel/src/exec.rs', lines 698:0-711:1
+    Visibility: public -/
+def exec.op_has_attr
+  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
+  (wk : alloc.vec.Vec Std.U8) (ents : E) (c : prog.Cell)
+  (attr : alloc.vec.Vec Std.U8) :
+  Result (core.result.Result Bool exec.Stop)
+  := do
+  let i ← exec.addr_of c
+  let r ← exec.attr_record EntitiesInst st rq li wk ents c.tag i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    match val with
+    | none => ok (core.result.Result.Ok false)
+    | some r1 =>
+      let i1 := alloc.vec.Vec.len attr
+      let o ← mem.rec_find st rq li wk r1 attr 0#usize i1
+      let b := core.option.Option.is_some o
+      ok (core.result.Result.Ok b)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      Bool (core.convert.FromSame exec.Stop) residual
+
+/-- [cedarx_kernel::mem::read_int]:
+    Source: 'kernel/src/mem.rs', lines 415:0-418:1
+    Visibility: public -/
+def mem.read_int
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.I64 := do
+  let i ← o + 1#usize
+  let i1 ← mem.rd_u64 s i
+  ok (UScalar.hcast .I64 i1)
+
+/-- [cedarx_kernel::exec::cell_from]:
+    Source: 'kernel/src/exec.rs', lines 282:0-293:1
+    Visibility: public -/
+def exec.cell_from
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32) :
+  Result prog.Cell
+  := do
+  let s ← mem.seg st rq li wk a
+  let o ← mem.off a
+  let t ← mem.tag_at s o
+  if t = mem.TAG_BOOL
+  then let b ← mem.read_bool s o
+       exec.cbool b
+  else
+    let b ← mem.is_num t
+    if b
+    then let i ← mem.read_int s o
+         exec.cnum t i
+    else exec.cref t a
+
+/-- [cedarx_kernel::exec::op_get_attr]:
+    Source: 'kernel/src/exec.rs', lines 676:0-693:1
+    Visibility: public -/
+def exec.op_get_attr
+  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
+  (wk : alloc.vec.Vec Std.U8) (ents : E) (c : prog.Cell)
+  (attr : alloc.vec.Vec Std.U8) (g : Std.U32) :
+  Result (core.result.Result prog.Cell exec.Stop)
+  := do
+  let i ← exec.addr_of c
+  let r ← exec.attr_record EntitiesInst st rq li wk ents c.tag i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    match val with
+    | none =>
+      ok (core.result.Result.Err (exec.Stop.Cedar
+        prog.CedarError.EntityDoesNotExist))
+    | some r1 =>
+      let i1 := alloc.vec.Vec.len attr
+      let o ← mem.rec_find_at st rq li wk r1 attr 0#usize i1 g
+      match o with
+      | none =>
+        ok (core.result.Result.Err (exec.Stop.Cedar
+          prog.CedarError.AttrDoesNotExist))
+      | some v =>
+        let c1 ← exec.cell_from st rq li wk v
+        ok (core.result.Result.Ok c1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      prog.Cell (core.convert.FromSame exec.Stop) residual
+
+/-- [cedarx_kernel::exec::need]:
+    Source: 'kernel/src/exec.rs', lines 421:0-423:1 -/
+def exec.need
+  (c : prog.Cell) (t : Std.U8) :
+  Result (core.result.Result Unit exec.Stop)
+  := do
+  if c.tag = t
+  then ok (core.result.Result.Ok ())
+  else exec.fault Unit
+
+/-- [cedarx_kernel::exec::op_tag]:
+    Source: 'kernel/src/exec.rs', lines 598:0-641:1
+    Visibility: public -/
+def exec.op_tag
+  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
+  (wk : alloc.vec.Vec Std.U8) (ents : E) (c1 : prog.Cell) (c2 : prog.Cell)
+  (get : Bool) :
+  Result (core.result.Result prog.Cell exec.Stop)
+  := do
+  let r ← exec.need c1 mem.TAG_UID
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let r1 ← exec.need c2 mem.TAG_STR
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let a1 ← exec.addr_of c1
+      let s1 ← mem.seg st rq li wk a1
+      let i ← mem.off a1
+      let (k1, n1) ← mem.uid_key s1 i
+      let a2 ← exec.addr_of c2
+      let s2 ← mem.seg st rq li wk a2
+      let i1 ← mem.off a2
+      let (ko, kl) ← mem.str_view s2 i1
+      let o ← EntitiesInst.entity ents a1 s1 k1 n1
+      match o with
+      | none =>
+        if get
+        then
+          ok (core.result.Result.Err (exec.Stop.Cedar
+            prog.CedarError.EntityDoesNotExist))
+        else let c ← exec.cbool false
+             ok (core.result.Result.Ok c)
+      | some id =>
+        let i2 ← EntitiesInst.tags ents id
+        let o1 ← mem.rec_find st rq li wk i2 s2 ko kl
+        match o1 with
+        | none =>
+          if get
+          then
+            ok (core.result.Result.Err (exec.Stop.Cedar
+              prog.CedarError.TagDoesNotExist))
+          else let c ← exec.cbool false
+               ok (core.result.Result.Ok c)
+        | some v =>
+          if get
+          then
+            let c ← exec.cell_from st rq li wk v
+            ok (core.result.Result.Ok c)
+          else let c ← exec.cbool true
+               ok (core.result.Result.Ok c)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        prog.Cell (core.convert.FromSame exec.Stop) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      prog.Cell (core.convert.FromSame exec.Stop) residual
+
+/-- [cedarx_kernel::mem::set_mem]:
+    Source: 'kernel/src/mem.rs', lines 697:0-700:1
+    Visibility: public -/
+def mem.set_mem
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (e : Std.U32)
+  (s : Std.U32) :
+  Result Bool
+  := do
+  let v ← mem.seg st rq li wk s
+  let i ← mem.off s
+  let n ← mem.count v i
+  mem.set_has st rq li wk e s n
+
+/-- [cedarx_kernel::exec::op_contains_set]: loop 0:
+    Source: 'kernel/src/exec.rs', lines 581:4-592:1
+    Visibility: public -/
+@[rust_loop]
+def exec.op_contains_set_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (all : Bool)
+  (a1 : Std.U32) (s2 : alloc.vec.Vec Std.U8) (o2 : Std.Usize) (n : Std.U32)
+  (i : Std.U32) :
+  Result Bool
+  := do
+  if i < n
+  then
+    let i1 ← mem.set_elem s2 o2 i
+    let m ← mem.set_mem st rq li wk i1 a1
+    if all
+    then
+      if m
+      then
+        if all
+        then
+          let i2 ← i + 1#u32
+          exec.op_contains_set_loop st rq li wk all a1 s2 o2 n i2
+        else
+          if m
+          then ok true
+          else
+            let i2 ← i + 1#u32
+            exec.op_contains_set_loop st rq li wk all a1 s2 o2 n i2
+      else ok false
+    else
+      if all
+      then
+        let i2 ← i + 1#u32
+        exec.op_contains_set_loop st rq li wk all a1 s2 o2 n i2
+      else
+        if m
+        then ok true
+        else
+          let i2 ← i + 1#u32
+          exec.op_contains_set_loop st rq li wk all a1 s2 o2 n i2
+  else ok all
+partial_fixpoint
+
+/-- [cedarx_kernel::exec::op_contains_set]:
+    Source: 'kernel/src/exec.rs', lines 560:0-592:1
+    Visibility: public -/
+def exec.op_contains_set
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (c1 : prog.Cell)
+  (c2 : prog.Cell) (all : Bool) :
+  Result (core.result.Result Bool exec.Stop)
+  := do
+  let r ← exec.need c1 mem.TAG_SET
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let r1 ← exec.need c2 mem.TAG_SET
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let a1 ← exec.addr_of c1
+      let a2 ← exec.addr_of c2
+      let s2 ← mem.seg st rq li wk a2
+      let o2 ← mem.off a2
+      let n ← mem.count s2 o2
+      let b ← exec.op_contains_set_loop st rq li wk all a1 s2 o2 n 0#u32
+      ok (core.result.Result.Ok b)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        Bool (core.convert.FromSame exec.Stop) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      Bool (core.convert.FromSame exec.Stop) residual
+
+/-- [cedarx_kernel::mem::ref_eq_fast]:
+    Source: 'kernel/src/mem.rs', lines 575:0-593:1
+    Visibility: public -/
+def mem.ref_eq_fast
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32)
+  (b : Std.U32) :
+  Result Bool
+  := do
+  if a = b
+  then ok true
+  else
+    let sa ← mem.seg st rq li wk a
+    let sb ← mem.seg st rq li wk b
+    let oa ← mem.off a
+    let ob ← mem.off b
+    let t ← mem.tag_at sa oa
+    let i ← mem.tag_at sb ob
+    if t != i
+    then ok false
+    else
+      if t = mem.TAG_STR
+      then mem.str_eq sa oa sb ob
+      else
+        if t = mem.TAG_UID
+        then mem.uid_eq sa oa sb ob
+        else mem.ref_eq st rq li wk a b
+
+/-- [cedarx_kernel::exec::contains_ref]: loop 0:
+    Source: 'kernel/src/exec.rs', lines 546:4-553:1 -/
+@[rust_loop]
+def exec.contains_ref_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a2 : Std.U32)
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.U32) (j : Std.U32) :
+  Result Bool
+  := do
+  if j < n
+  then
+    let i ← mem.set_elem s o j
+    let b ← mem.ref_eq_fast st rq li wk a2 i
+    if b
+    then ok true
+    else let j1 ← j + 1#u32
+         exec.contains_ref_loop st rq li wk a2 s o n j1
+  else ok false
+partial_fixpoint
+
+/-- [cedarx_kernel::exec::contains_ref]:
+    Source: 'kernel/src/exec.rs', lines 531:0-553:1 -/
+@[reducible]
+def exec.contains_ref
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a2 : Std.U32)
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.U32) :
+  Result Bool
+  := do
+  exec.contains_ref_loop st rq li wk a2 s o n 0#u32
+
+/-- [cedarx_kernel::exec::cell_eq_ref]:
+    Source: 'kernel/src/exec.rs', lines 311:0-332:1
+    Visibility: public -/
+def exec.cell_eq_ref
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (c : prog.Cell)
+  (a : Std.U32) :
+  Result Bool
+  := do
+  if c.tag = mem.TAG_BOOL
+  then
+    let s ← mem.seg st rq li wk a
+    let o ← mem.off a
+    let i ← mem.tag_at s o
+    if i != c.tag
+    then ok false
+    else
+      if c.tag = mem.TAG_BOOL
+      then let b ← mem.read_bool s o
+           ok (b = (c.pay != 0#u64))
+      else
+        let i1 ← mem.read_int s o
+        let i2 ← lift (IScalar.hcast .U64 i1)
+        ok (i2 = c.pay)
+  else
+    let b ← mem.is_num c.tag
+    if b
+    then
+      let s ← mem.seg st rq li wk a
+      let o ← mem.off a
+      let i ← mem.tag_at s o
+      if i != c.tag
+      then ok false
+      else
+        if c.tag = mem.TAG_BOOL
+        then let b1 ← mem.read_bool s o
+             ok (b1 = (c.pay != 0#u64))
+        else
+          let i1 ← mem.read_int s o
+          let i2 ← lift (IScalar.hcast .U64 i1)
+          ok (i2 = c.pay)
+    else let i ← exec.addr_of c
+         mem.ref_eq st rq li wk i a
+
+/-- [cedarx_kernel::exec::op_contains]: loop 0:
+    Source: 'kernel/src/exec.rs', lines 519:4-526:1
+    Visibility: public -/
+@[rust_loop]
+def exec.op_contains_loop
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (i : Std.U8)
+  (i1 : Std.U64) (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.U32)
+  (j : Std.U32) :
+  Result Bool
+  := do
+  if j < n
+  then
+    let i2 ← mem.set_elem s o j
+    let b ← exec.cell_eq_ref st rq li wk { tag := i, pay := i1 } i2
+    if b
+    then ok true
+    else let j1 ← j + 1#u32
+         exec.op_contains_loop st rq li wk i i1 s o n j1
+  else ok false
+partial_fixpoint
+
+/-- [cedarx_kernel::exec::op_contains]:
+    Source: 'kernel/src/exec.rs', lines 498:0-526:1
+    Visibility: public -/
+def exec.op_contains
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (c1 : prog.Cell)
+  (c2 : prog.Cell) :
+  Result (core.result.Result Bool exec.Stop)
+  := do
+  let r ← exec.need c1 mem.TAG_SET
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let a ← exec.addr_of c1
+    let s ← mem.seg st rq li wk a
+    let o ← mem.off a
+    let n ← mem.count s o
+    if c2.tag = mem.TAG_STR
+    then
+      let i ← exec.addr_of c2
+      let b ← exec.contains_ref st rq li wk i s o n
+      ok (core.result.Result.Ok b)
+    else
+      if c2.tag = mem.TAG_UID
+      then
+        let i ← exec.addr_of c2
+        let b ← exec.contains_ref st rq li wk i s o n
+        ok (core.result.Result.Ok b)
+      else
+        let b ← exec.op_contains_loop st rq li wk c2.tag c2.pay s o n 0#u32
+        ok (core.result.Result.Ok b)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      Bool (core.convert.FromSame exec.Stop) residual
+
+/-- [cedarx_kernel::exec::op_in]: loop 0:
+    Source: 'kernel/src/exec.rs', lines 469:8-492:1
+    Visibility: public -/
+@[rust_loop]
+def exec.op_in_loop
+  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
+  (wk : alloc.vec.Vec Std.U8) (ents : E) (a1 : Std.U32)
+  (s1 : alloc.vec.Vec Std.U8) (ent : Option Std.U32)
+  (s2 : alloc.vec.Vec Std.U8) (o2 : Std.Usize) (n : Std.U32) (j : Std.U32) :
+  Result (core.result.Result Bool exec.Stop)
+  := do
+  if j < n
+  then
+    let e ← mem.set_elem s2 o2 j
+    let se ← mem.seg st rq li wk e
+    let oe ← mem.off e
+    let i ← mem.tag_at se oe
+    if i != mem.TAG_UID
+    then exec.fault Bool
+    else
+      let i1 ← mem.off a1
+      let b ← mem.uid_eq s1 i1 se oe
+      if b
+      then ok (core.result.Result.Ok true)
+      else
+        match ent with
+        | none =>
+          let j1 ← j + 1#u32
+          exec.op_in_loop EntitiesInst st rq li wk ents a1 s1 none s2 o2 n j1
+        | some id =>
+          let (k2, n2) ← mem.uid_key se oe
+          let b1 ← EntitiesInst.is_ancestor ents id se k2 n2
+          if b1
+          then ok (core.result.Result.Ok true)
+          else
+            let j1 ← j + 1#u32
+            exec.op_in_loop EntitiesInst st rq li wk ents a1 s1 ent s2 o2 n j1
+  else ok (core.result.Result.Ok false)
+partial_fixpoint
+
+/-- [cedarx_kernel::exec::op_in]:
+    Source: 'kernel/src/exec.rs', lines 429:0-492:1
+    Visibility: public -/
+def exec.op_in
+  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
+  (wk : alloc.vec.Vec Std.U8) (ents : E) (c1 : prog.Cell) (c2 : prog.Cell) :
+  Result (core.result.Result Bool exec.Stop)
+  := do
+  let r ← exec.need c1 mem.TAG_UID
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let a1 ← exec.addr_of c1
+    let s1 ← mem.seg st rq li wk a1
+    let i ← mem.off a1
+    let (k1, n1) ← mem.uid_key s1 i
+    if c2.tag = mem.TAG_UID
+    then
+      let a2 ← exec.addr_of c2
+      let s2 ← mem.seg st rq li wk a2
+      let i1 ← mem.off a2
+      let b ← mem.uid_eq s1 i s2 i1
+      if b
+      then ok (core.result.Result.Ok true)
+      else
+        let o ← EntitiesInst.entity ents a1 s1 k1 n1
+        match o with
+        | none => ok (core.result.Result.Ok false)
+        | some id =>
+          let (k2, n2) ← mem.uid_key s2 i1
+          let b1 ← EntitiesInst.is_ancestor ents id s2 k2 n2
+          ok (core.result.Result.Ok b1)
+    else
+      if c2.tag = mem.TAG_SET
+      then
+        let ent ← EntitiesInst.entity ents a1 s1 k1 n1
+        let a2 ← exec.addr_of c2
+        let s2 ← mem.seg st rq li wk a2
+        let o2 ← mem.off a2
+        let n ← mem.count s2 o2
+        exec.op_in_loop EntitiesInst st rq li wk ents a1 s1 ent s2 o2 n 0#u32
+      else exec.fault Bool
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      Bool (core.convert.FromSame exec.Stop) residual
+
+/-- [cedarx_kernel::exec::cell_eq]:
+    Source: 'kernel/src/exec.rs', lines 297:0-307:1
+    Visibility: public -/
+def exec.cell_eq
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (c1 : prog.Cell)
+  (c2 : prog.Cell) :
+  Result Bool
+  := do
+  if c1.tag != c2.tag
+  then ok false
+  else
+    if c1.tag = mem.TAG_BOOL
+    then ok ((c1.pay != 0#u64) = (c2.pay != 0#u64))
+    else
+      let b ← mem.is_num c1.tag
+      if b
+      then ok (c1.pay = c2.pay)
+      else
+        let i ← exec.addr_of c1
+        let i1 ← exec.addr_of c2
+        mem.ref_eq_fast st rq li wk i i1
+
+/-- [cedarx_kernel::exec::exec_step]:
+    Source: 'kernel/src/exec.rs', lines 1324:0-1744:1
+    Visibility: public -/
+def exec.exec_step
+  {E : Type _} (EntitiesInst : exec.Entities E) (p : prog.Program)
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+  (vars : exec.Vars) (ents : E) (pc : Std.Usize) (sp : Std.Usize) :
+  Result (exec.Next × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec prog.Cell) ×
+    (alloc.vec.Vec Std.U32) × (alloc.vec.Vec (Std.U32 × Std.U32)))
+  := do
+  let op ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Op)
+      p.ops pc
+  match op with
+  | prog.Op.PushBool b =>
+    let c ← exec.cbool b
+    let (n, stack1) ← exec.push stack sp pc c
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.PushInt i =>
+    let c ← exec.cint i
+    let (n, stack1) ← exec.push stack sp pc c
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.PushNum t i =>
+    let c ← exec.cnum t i
+    let (n, stack1) ← exec.push stack sp pc c
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.PushRef t a =>
+    let c ← exec.cref t a
+    let (n, stack1) ← exec.push stack sp pc c
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.LoadVar v =>
+    match v with
+    | prog.Var.Principal =>
+      let c ← exec.cref mem.TAG_UID vars.principal
+      let (n, stack1) ← exec.push stack sp pc c
+      ok (n, wk, stack1, refs, fields)
+    | prog.Var.Action =>
+      let c ← exec.cref mem.TAG_UID vars.action
+      let (n, stack1) ← exec.push stack sp pc c
+      ok (n, wk, stack1, refs, fields)
+    | prog.Var.Resource =>
+      let c ← exec.cref mem.TAG_UID vars.resource
+      let (n, stack1) ← exec.push stack sp pc c
+      ok (n, wk, stack1, refs, fields)
+    | prog.Var.Context =>
+      let c ← exec.cref mem.TAG_REC vars.context
+      let (n, stack1) ← exec.push stack sp pc c
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.Jmp t =>
+    let i ← lift (UScalar.cast .Usize t)
+    ok (exec.Next.Go i sp, wk, stack, refs, fields)
+  | prog.Op.JmpFalse t =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    if c.tag != mem.TAG_BOOL
+    then
+      ok (exec.Next.Done (core.result.Result.Err exec.VmFailure.Fault), wk,
+        stack, refs, fields)
+    else
+      if c.pay = 0#u64
+      then
+        let i1 ← lift (UScalar.cast .Usize t)
+        ok (exec.Next.Go i1 i, wk, stack, refs, fields)
+      else
+        let i1 ← pc + 1#usize
+        ok (exec.Next.Go i1 i, wk, stack, refs, fields)
+  | prog.Op.JmpTrue t =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    if c.tag != mem.TAG_BOOL
+    then
+      ok (exec.Next.Done (core.result.Result.Err exec.VmFailure.Fault), wk,
+        stack, refs, fields)
+    else
+      if c.pay = 1#u64
+      then
+        let i1 ← lift (UScalar.cast .Usize t)
+        ok (exec.Next.Go i1 i, wk, stack, refs, fields)
+      else
+        let i1 ← pc + 1#usize
+        ok (exec.Next.Go i1 i, wk, stack, refs, fields)
+  | prog.Op.JmpAct tbl d =>
+    let i ← exec.jmp_act st rq p.lits wk vars.action tbl d
+    let i1 ← lift (UScalar.cast .Usize i)
+    ok (exec.Next.Go i1 sp, wk, stack, refs, fields)
+  | prog.Op.JmpUid v tbl d =>
+    let i ← exec.jmp_uid st rq p.lits wk vars v tbl d
+    let i1 ← lift (UScalar.cast .Usize i)
+    ok (exec.Next.Go i1 sp, wk, stack, refs, fields)
+  | prog.Op.Ret =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    ok (exec.Next.Done (core.result.Result.Ok (exec.Outcome.Value c)), wk,
+      stack, refs, fields)
+  | prog.Op.Not =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ←
+      if c.tag = mem.TAG_BOOL
+      then
+        do
+        let c1 ← exec.cbool (c.pay = 0#u64)
+        ok (core.result.Result.Ok c1)
+      else exec.fault prog.Cell
+    let (n, stack1) ← exec.put1 stack sp pc r
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.Neg =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.int1 c
+    match r with
+    | core.result.Result.Ok v =>
+      let r1 ← exec.neg_or v
+      let (n, stack1) ← exec.put1 stack sp pc r1
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.IsEmpty =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.val_of st rq p.lits wk c mem.TAG_SET
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (s, o) := p1
+      let i1 ← mem.count s o
+      let c1 ← exec.cbool (i1 = 0#u32)
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.IsType ety =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.val_of st rq p.lits wk c mem.TAG_UID
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (s, o) := p1
+      let (q, n) ← mem.uid_ty s o
+      let i1 := alloc.vec.Vec.len ety
+      if n = i1
+      then
+        let b ← mem.bytes_eq s q ety 0#usize n
+        let c1 ← exec.cbool b
+        let (n1, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
+        ok (n1, wk, stack1, refs, fields)
+      else
+        let c1 ← exec.cbool false
+        let (n1, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
+        ok (n1, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.Like pat =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.val_of st rq p.lits wk c mem.TAG_STR
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (s, o) := p1
+      let (q, n) ← mem.str_view s o
+      let b ← ext.wildcard s q n pat
+      let c1 ← exec.cbool b
+      let (n1, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
+      ok (n1, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.Eq =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let b ← exec.cell_eq st rq p.lits wk c c1
+    let c2 ← exec.cbool b
+    let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Ok c2)
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.Lt =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.cmps c c1
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (i2, j) := p1
+      let c2 ← exec.cbool (i2 < j)
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Ok c2)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.Le =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.cmps c c1
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (i2, j) := p1
+      let c2 ← exec.cbool (i2 <= j)
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Ok c2)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.Add =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.ints c c1
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (i2, j) := p1
+      let r1 ← exec.add_or i2 j mem.TAG_INT prog.CedarError.ArithBoundsError
+      let (n, stack1) ← exec.put2 stack sp pc r1
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.Sub =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.ints c c1
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (i2, j) := p1
+      let r1 ← exec.sub_or i2 j mem.TAG_INT prog.CedarError.ArithBoundsError
+      let (n, stack1) ← exec.put2 stack sp pc r1
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.Mul =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.ints c c1
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (i2, j) := p1
+      let r1 ← exec.mul_or i2 j
+      let (n, stack1) ← exec.put2 stack sp pc r1
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.In =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.op_in EntitiesInst st rq p.lits wk ents c c1
+    let r1 ← exec.bool_res r
+    let (n, stack1) ← exec.put2 stack sp pc r1
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.Contains =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.op_contains st rq p.lits wk c c1
+    let r1 ← exec.bool_res r
+    let (n, stack1) ← exec.put2 stack sp pc r1
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.ContainsAll =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.op_contains_set st rq p.lits wk c c1 true
+    let r1 ← exec.bool_res r
+    let (n, stack1) ← exec.put2 stack sp pc r1
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.ContainsAny =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.op_contains_set st rq p.lits wk c c1 false
+    let r1 ← exec.bool_res r
+    let (n, stack1) ← exec.put2 stack sp pc r1
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.HasTag =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.op_tag EntitiesInst st rq p.lits wk ents c c1 false
+    let (n, stack1) ← exec.put2 stack sp pc r
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.GetTag =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.op_tag EntitiesInst st rq p.lits wk ents c c1 true
+    let (n, stack1) ← exec.put2 stack sp pc r
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.GetAttr a g =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.op_get_attr EntitiesInst st rq p.lits wk ents c a g
+    let (n, stack1) ← exec.put1 stack sp pc r
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.HasAttr a =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.op_has_attr EntitiesInst st rq p.lits wk ents c a
+    let r1 ← exec.bool_res r
+    let (n, stack1) ← exec.put1 stack sp pc r1
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.HasAttrs chain =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.op_has_attrs EntitiesInst st rq p.lits wk ents c chain
+    let r1 ← exec.bool_res r
+    let (n, stack1) ← exec.put1 stack sp pc r1
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.MkSet n =>
+    let i ← lift (UScalar.cast .Usize n)
+    let base ← sp - i
+    let (r, wk1, refs1) ← exec.op_mkset st rq p.lits wk stack base sp refs
+    let (n1, stack1) ← exec.put_at stack base pc r
+    ok (n1, wk1, stack1, refs1, fields)
+  | prog.Op.MkRec m =>
+    let i ← lift (UScalar.cast .Usize m.n)
+    let base ← sp - i
+    let (r, wk1, fields1) ← exec.op_mkrec wk stack base sp m fields
+    let (n, stack1) ← exec.put_at stack base pc r
+    ok (n, wk1, stack1, refs, fields1)
+  | prog.Op.DtOffset =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.nums c c1 mem.TAG_DT mem.TAG_DUR
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (i2, j) := p1
+      let r1 ← exec.add_or i2 j mem.TAG_DT prog.CedarError.ExtensionError
+      let (n, stack1) ← exec.put2 stack sp pc r1
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.DtSince =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.nums c c1 mem.TAG_DT mem.TAG_DT
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (i2, j) := p1
+      let r1 ← exec.sub_or i2 j mem.TAG_DUR prog.CedarError.ExtensionError
+      let (n, stack1) ← exec.put2 stack sp pc r1
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.DecLt =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.nums c c1 mem.TAG_DEC mem.TAG_DEC
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (i2, j) := p1
+      let c2 ← exec.cbool (i2 < j)
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Ok c2)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.DecLe =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.nums c c1 mem.TAG_DEC mem.TAG_DEC
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (i2, j) := p1
+      let c2 ← exec.cbool (i2 <= j)
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Ok c2)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.DecGt =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.nums c c1 mem.TAG_DEC mem.TAG_DEC
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (i2, j) := p1
+      let c2 ← exec.cbool (i2 > j)
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Ok c2)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.DecGe =>
+    let i ← sp - 2#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 1#usize
+    let c1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let r ← exec.nums c c1 mem.TAG_DEC mem.TAG_DEC
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (i2, j) := p1
+      let c2 ← exec.cbool (i2 >= j)
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Ok c2)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.DurMs =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.num1 c mem.TAG_DUR
+    match r with
+    | core.result.Result.Ok v =>
+      let c1 ← exec.cint v
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.DurSecs =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.num1 c mem.TAG_DUR
+    match r with
+    | core.result.Result.Ok v =>
+      let i1 ← v / 1000#i64
+      let c1 ← exec.cint i1
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.DurMins =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.num1 c mem.TAG_DUR
+    match r with
+    | core.result.Result.Ok v =>
+      let i1 ← v / 60000#i64
+      let c1 ← exec.cint i1
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.DurHours =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.num1 c mem.TAG_DUR
+    match r with
+    | core.result.Result.Ok v =>
+      let i1 ← v / 3600000#i64
+      let c1 ← exec.cint i1
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.DurDays =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.num1 c mem.TAG_DUR
+    match r with
+    | core.result.Result.Ok v =>
+      let i1 ← v / ext.MS_PER_DAY
+      let c1 ← exec.cint i1
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.DtTime =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.num1 c mem.TAG_DT
+    match r with
+    | core.result.Result.Ok v =>
+      let i1 ← ext.time_of_day v
+      let c1 ← exec.cnum mem.TAG_DUR i1
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.DtDate =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.num1 c mem.TAG_DT
+    match r with
+    | core.result.Result.Ok v =>
+      let r1 ← exec.date_or v
+      let (n, stack1) ← exec.put1 stack sp pc r1
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.IpV4 =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.val_of st rq p.lits wk c mem.TAG_IP
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (s, o) := p1
+      let (b, _, _, _) ← mem.ip_fields s o
+      let c1 ← exec.cbool (¬ b)
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.IpV6 =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.val_of st rq p.lits wk c mem.TAG_IP
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (s, o) := p1
+      let (b, _, _, _) ← mem.ip_fields s o
+      let c1 ← exec.cbool b
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.IpLoopback =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.val_of st rq p.lits wk c mem.TAG_IP
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (s, o) := p1
+      let t ← mem.ip_fields s o
+      let b ← ext.ip_is_loopback t
+      let c1 ← exec.cbool b
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.IpMulticast =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let r ← exec.val_of st rq p.lits wk c mem.TAG_IP
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (s, o) := p1
+      let t ← mem.ip_fields s o
+      let b ← ext.ip_is_multicast t
+      let c1 ← exec.cbool b
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.IpRange n =>
+    let i ← lift (UScalar.cast .Usize n)
+    let base ← sp - i
+    let r ← exec.op_ip_range st rq p.lits wk stack base sp
+    let r1 ← exec.bool_res r
+    let (n1, stack1) ← exec.put_at stack base pc r1
+    ok (n1, wk, stack1, refs, fields)
+  | prog.Op.Raise e =>
+    ok (exec.Next.Done (core.result.Result.Ok (exec.Outcome.Error e)), wk,
+      stack, refs, fields)
+  | prog.Op.SetRes _ => ok (exec.Next.Prog, wk, stack, refs, fields)
+  | prog.Op.SetErr _ => ok (exec.Next.Prog, wk, stack, refs, fields)
+  | prog.Op.TryBeg _ => ok (exec.Next.Prog, wk, stack, refs, fields)
+  | prog.Op.TryEnd => ok (exec.Next.Prog, wk, stack, refs, fields)
+  | prog.Op.Pick _ => ok (exec.Next.Prog, wk, stack, refs, fields)
+  | prog.Op.Dup k =>
+    let i ← sp - 1#usize
+    let i1 ← lift (UScalar.cast .Usize k)
+    let i2 ← i - i1
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i2
+    let (n, stack1) ← exec.push stack sp pc c
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.Nip =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let i1 ← sp - 2#usize
+    let (_, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i1
+    let i2 ← pc + 1#usize
+    let stack1 := index_mut_back c
+    ok (exec.Next.Go i2 i, wk, stack1, refs, fields)
+  | prog.Op.Halt => ok (exec.Next.Prog, wk, stack, refs, fields)
+  | prog.Op.VarAttr v a g t =>
+    let c ← exec.var_cell vars v
+    let r ← exec.op_get_attr EntitiesInst st rq p.lits wk ents c a g
+    let (n, stack1) ← exec.put_to stack sp t r
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.EqLit tag a t =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let c1 ← exec.cref tag a
+    let b ← exec.cell_eq st rq p.lits wk c c1
+    let c2 ← exec.cbool b
+    let (n, stack1) ← exec.put_to stack i t (core.result.Result.Ok c2)
+    ok (n, wk, stack1, refs, fields)
+  | prog.Op.LtInt k t =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let c1 ← exec.cint k
+    let r ← exec.cmps c c1
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (i1, j) := p1
+      let c2 ← exec.cbool (i1 < j)
+      let (n, stack1) ← exec.put_to stack i t (core.result.Result.Ok c2)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put_to stack i t (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.LeInt k t =>
+    let i ← sp - 1#usize
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
+        stack i
+    let c1 ← exec.cint k
+    let r ← exec.cmps c c1
+    match r with
+    | core.result.Result.Ok p1 =>
+      let (i1, j) := p1
+      let c2 ← exec.cbool (i1 <= j)
+      let (n, stack1) ← exec.put_to stack i t (core.result.Result.Ok c2)
+      ok (n, wk, stack1, refs, fields)
+    | core.result.Result.Err e =>
+      let (n, stack1) ← exec.put_to stack i t (core.result.Result.Err e)
+      ok (n, wk, stack1, refs, fields)
+  | prog.Op.SetResLit _ _ _ => ok (exec.Next.Prog, wk, stack, refs, fields)
+  | prog.Op.VarEqLit v tag a t =>
+    let c ← exec.var_cell vars v
+    let c1 ← exec.cref tag a
+    let b ← exec.cell_eq st rq p.lits wk c c1
+    let c2 ← exec.cbool b
+    let (n, stack1) ← exec.put_to stack sp t (core.result.Result.Ok c2)
+    ok (n, wk, stack1, refs, fields)
+
+/-- [cedarx_kernel::exec::prog_step]:
+    Source: 'kernel/src/exec.rs', lines 2001:0-2037:1
+    Visibility: public -/
+def exec.prog_step
+  {E : Type _} (EntitiesInst : exec.Entities E) (p : prog.Program)
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+  (vars : exec.Vars) (ents : E) (res : alloc.vec.Vec Std.U8) (s : exec.PState)
+  :
+  Result (exec.PNext × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec prog.Cell) ×
+    (alloc.vec.Vec Std.U32) × (alloc.vec.Vec (Std.U32 × Std.U32)) ×
+    (alloc.vec.Vec Std.U8))
+  := do
+  let (n, wk1, stack1, refs1, fields1) ←
+    exec.exec_step EntitiesInst p st rq wk stack refs fields vars ents
+      s.pc s.sp
+  match n with
+  | exec.Next.Go pc2 sp2 =>
+    ok (exec.PNext.Go { s with pc := pc2, sp := sp2 }, wk1, stack1, refs1,
+      fields1, res)
+  | exec.Next.Done r =>
+    match r with
+    | core.result.Result.Ok o =>
+      match o with
+      | exec.Outcome.Value _ =>
+        ok (exec.PNext.Done r, wk1, stack1, refs1, fields1, res)
+      | exec.Outcome.Error e =>
+        if s.hnd != 0#usize
+        then
+          let wk2 ← alloc.vec.Vec.clear alloc.alloc.Global wk1
+          let i ← s.hnd - 1#usize
+          let i1 ← exec.err_status e
+          ok (exec.PNext.Go
+            { pc := i, sp := 0#usize, hnd := 0#usize, err := i1 }, wk2, stack1,
+            refs1, fields1, res)
+        else ok (exec.PNext.Done r, wk1, stack1, refs1, fields1, res)
+      | exec.Outcome.Halted =>
+        ok (exec.PNext.Done r, wk1, stack1, refs1, fields1, res)
+    | core.result.Result.Err _ =>
+      ok (exec.PNext.Done r, wk1, stack1, refs1, fields1, res)
+  | exec.Next.Prog =>
+    let (p1, stack2, res1) ← exec.prog_op p stack1 res s
+    ok (p1, wk1, stack2, refs1, fields1, res1)
+
+/-- [cedarx_kernel::exec::run_prog]: loop 0:
+    Source: 'kernel/src/exec.rs', lines 2087:4-2097:1
+    Visibility: public -/
+@[rust_loop]
+def exec.run_prog_loop
+  {E : Type _} (EntitiesInst : exec.Entities E) (p : prog.Program)
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+  (vars : exec.Vars) (ents : E) (res : alloc.vec.Vec Std.U8) (s : exec.PState)
+  (fuel : Std.Usize) :
+  Result ((core.result.Result exec.Outcome exec.VmFailure) × (alloc.vec.Vec
+    Std.U8) × (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) ×
+    (alloc.vec.Vec (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8))
+  := do
+  if fuel = 0#usize
+  then
+    ok (core.result.Result.Err exec.VmFailure.OutOfFuel, wk, stack, refs,
+      fields, res)
+  else
+    let fuel1 ← fuel - 1#usize
+    let (p1, wk1, stack1, refs1, fields1, res1) ←
+      exec.prog_step EntitiesInst p st rq wk stack refs fields vars ents res s
+    match p1 with
+    | exec.PNext.Go s2 =>
+      exec.run_prog_loop EntitiesInst p st rq wk1 stack1 refs1 fields1 vars
+        ents res1 s2 fuel1
+    | exec.PNext.Done r => ok (r, wk1, stack1, refs1, fields1, res1)
+partial_fixpoint
+
+/-- [cedarx_kernel::exec::run_prog]:
+    Source: 'kernel/src/exec.rs', lines 2062:0-2097:1
+    Visibility: public -/
+@[reducible]
+def exec.run_prog
+  {E : Type _} (EntitiesInst : exec.Entities E) (p : prog.Program)
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+  (vars : exec.Vars) (ents : E) (res : alloc.vec.Vec Std.U8) (fuel : Std.Usize)
+  :
+  Result ((core.result.Result exec.Outcome exec.VmFailure) × (alloc.vec.Vec
+    Std.U8) × (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) ×
+    (alloc.vec.Vec (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8))
+  := do
+  exec.run_prog_loop EntitiesInst p st rq wk stack refs fields vars ents res
+    { pc := 0#usize, sp := 0#usize, hnd := 0#usize, err := 0#u8 } fuel
+
+/-- [cedarx_kernel::exec::fill_stack]: loop 0:
+    Source: 'kernel/src/exec.rs', lines 1807:4-1809:5 -/
+@[rust_loop]
+def exec.fill_stack_loop
+  (stack : alloc.vec.Vec prog.Cell) (cap : Std.Usize) :
+  Result (alloc.vec.Vec prog.Cell)
+  := do
+  let i := alloc.vec.Vec.len stack
+  if i < cap
+  then
+    let stack1 ←
+      alloc.vec.Vec.push stack ({ tag := 0#u8, pay := 0#u64 } : prog.Cell)
+    exec.fill_stack_loop stack1 cap
+  else ok stack
+partial_fixpoint
+
+/-- [cedarx_kernel::exec::fill_stack]:
+    Source: 'kernel/src/exec.rs', lines 1802:0-1810:1 -/
+@[reducible]
+def exec.fill_stack
+  (stack : alloc.vec.Vec prog.Cell) (cap : Std.Usize) :
+  Result (alloc.vec.Vec prog.Cell)
+  := do
+  exec.fill_stack_loop stack cap
+
+/-- [cedarx_kernel::exec::exec_prog]:
+    Source: 'kernel/src/exec.rs', lines 2178:0-2239:1
+    Visibility: public -/
+def exec.exec_prog
+  {E : Type _} (EntitiesInst : exec.Entities E) (p : prog.Program)
+  (nres : Std.Usize) (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
+  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+  (vars : exec.Vars) (ents : E) (res : alloc.vec.Vec Std.U8) :
+  Result ((core.result.Result Unit exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8))
+  := do
+  let i ← lift (UScalar.cast .Usize p.cap)
+  let stack1 ← exec.fill_stack stack i
+  let wk1 ← alloc.vec.Vec.clear alloc.alloc.Global wk
+  let res1 ← alloc.vec.Vec.clear alloc.alloc.Global res
+  let res2 ← alloc.vec.Vec.resize core.clone.CloneU8 res1 nres 0#u8
+  let b ← EntitiesInst.large ents
+  let (wk2, stack2, refs1, fields1, res3, out) ←
+    if b
+    then
+      do
+      let o ←
+        exec.resolve EntitiesInst st rq p.lits wk1 ents vars.principal
+          p.find_principal
+      let o1 ←
+        exec.resolve EntitiesInst st rq p.lits wk1 ents vars.resource
+          p.find_resource
+      let i1 := alloc.vec.Vec.len p.ops
+      let (out1, wk3, stack3, refs2, fields2, res4) ←
+        exec.run_prog (exec.Resolved.Insts.Cedarx_kernelExecEntities
+          EntitiesInst) p st rq wk1 stack1 refs fields vars
+          {
+            inner := ents,
+            pa := vars.principal,
+            pid := o,
+            ra := vars.resource,
+            rid := o1
+          } res2 i1
+      ok (wk3, stack3, refs2, fields2, res4, out1)
+    else
+      do
+      let i1 := alloc.vec.Vec.len p.ops
+      let (out1, wk3, stack3, refs2, fields2, res4) ←
+        exec.run_prog EntitiesInst p st rq wk1 stack1 refs fields vars ents
+          res2 i1
+      ok (wk3, stack3, refs2, fields2, res4, out1)
+  match out with
+  | core.result.Result.Ok o =>
+    match o with
+    | exec.Outcome.Value _ =>
+      ok (core.result.Result.Err exec.VmFailure.Fault, wk2, stack2, refs1,
+        fields1, res3)
+    | exec.Outcome.Error _ =>
+      ok (core.result.Result.Err exec.VmFailure.Fault, wk2, stack2, refs1,
+        fields1, res3)
+    | exec.Outcome.Halted =>
+      ok (core.result.Result.Ok (), wk2, stack2, refs1, fields1, res3)
+  | core.result.Result.Err f =>
+    ok (core.result.Result.Err f, wk2, stack2, refs1, fields1, res3)
+
+/-- [cedarx_kernel::links::statuses_end]: loop 1:
+    Source: 'kernel/src/links.rs', lines 441:4-450:5 -/
+@[rust_loop]
+def links.statuses_end_loop0_loop0
+  (lk : links.KLinks) (res : alloc.vec.Vec Std.U8) (ns : Std.Usize)
+  (nl : Std.Usize) (base : Std.Usize) (k : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  if k < nl
+  then
+    let i ← ns + k
+    let b ← authz.zero8 res i base
+    if b
+    then
+      let k1 ← k + 8#usize
+      links.statuses_end_loop0_loop0 lk res ns nl base k1
+    else
+      let i1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) res
+          i
+      let (lk1, res1) ←
+        if i1 = 1#u8
+        then
+          do
+          let k1 ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+              links.KLink) lk.links k
+          let i2 ← lift (UScalar.cast .Usize k1.tpl)
+          let i3 ← base + i2
+          let i4 ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
+              res i3
+          let (_, index_mut_back) ←
+            alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+              Std.U8) res i
+          let res2 := index_mut_back i4
+          ok (lk, res2)
+        else ok (lk, res)
+      let k1 ← k + 1#usize
+      links.statuses_end_loop0_loop0 lk1 res1 ns nl base k1
+  else ok res
+partial_fixpoint
+
+/-- [cedarx_kernel::links::statuses_end]: loop 0:
+    Source: 'kernel/src/links.rs', lines 415:4-453:1 -/
+@[rust_loop]
+def links.statuses_end_loop0
+  {E : Type _} (execEntitiesInst : exec.Entities E) (lk : links.KLinks)
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars)
+  (ents : E) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8) (ns : Std.Usize)
+  (nl : Std.Usize) (nt : Std.Usize) (base : Std.Usize) (t : Std.Usize) :
+  Result ((core.result.Result Unit exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8))
+  := do
+  if t < nt
+  then
+    let i ← base + t
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) res i
+    if i1 = 1#u8
+    then
+      let k ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+          links.KTemplate) lk.templates t
+      let (r, wk1, stack1, refs1, fields1, tres1) ←
+        exec.exec_prog execEntitiesInst k.prog 1#usize st rq wk stack refs
+          fields vars ents tres
+      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue _ =>
+        let i2 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
+            tres1 0#usize
+        let (_, index_mut_back) ←
+          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+            Std.U8) res i
+        let t1 ← t + 1#usize
+        let res1 := index_mut_back i2
+        links.statuses_end_loop0 execEntitiesInst lk st rq vars ents wk1 stack1
+          refs1 fields1 res1 tres1 ns nl nt base t1
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        let r1 ←
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            Unit (core.convert.FromSame exec.VmFailure) residual
+        ok (r1, wk1, stack1, refs1, fields1, res, tres1)
+    else
+      let t1 ← t + 1#usize
+      links.statuses_end_loop0 execEntitiesInst lk st rq vars ents wk stack
+        refs fields res tres ns nl nt base t1
+  else
+    let res1 ← links.statuses_end_loop0_loop0 lk res ns nl base 0#usize
+    let res2 ← alloc.vec.Vec.truncate alloc.alloc.Global res1 base
+    ok (core.result.Result.Ok (), wk, stack, refs, fields, res2, tres)
+partial_fixpoint
+
+/-- [cedarx_kernel::links::statuses_end]:
+    Source: 'kernel/src/links.rs', lines 391:0-453:1 -/
+@[reducible]
+def links.statuses_end
+  {E : Type _} (execEntitiesInst : exec.Entities E) (lk : links.KLinks)
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars)
+  (ents : E) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8) (ns : Std.Usize)
+  (nl : Std.Usize) (nt : Std.Usize) (base : Std.Usize) :
+  Result ((core.result.Result Unit exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8))
+  := do
+  links.statuses_end_loop0 execEntitiesInst lk st rq vars ents wk stack refs
+    fields res tres ns nl nt base 0#usize
+
+/-- [cedarx_kernel::links::HASH_MOD]
+    Source: 'kernel/src/links.rs', lines 521:0-521:37
+    Visibility: public -/
+@[global_simps, irreducible] def links.HASH_MOD : Std.U64 := 4294967291#u64
+
+/-- [cedarx_kernel::links::pair_hash]:
+    Source: 'kernel/src/links.rs', lines 558:0-560:1
+    Visibility: public -/
+def links.pair_hash (hp : Std.U64) (hr : Std.U64) : Result Std.U64 := do
+  let i ← hp % links.HASH_MOD
+  let i1 ← i * 31#u64
+  let i2 ← hr % links.HASH_MOD
+  let i3 ← i1 + i2
+  i3 % links.HASH_MOD
+
+/-- [cedarx_kernel::links::uid_hash]:
+    Source: 'kernel/src/links.rs', lines 533:0-547:1
+    Visibility: public -/
+def links.uid_hash
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.U64 := do
+  let i ← mem.SEG_MAX
+  if o >= i
+  then ok 0#u64
+  else
+    let (p, n) ← mem.uid_key s o
+    let i1 := alloc.vec.Vec.len s
+    if n > i1
+    then ok 0#u64
+    else
+      let i2 := alloc.vec.Vec.len s
+      let i3 ← i2 - n
+      if p > i3
+      then ok 0#u64
+      else
+        if n < 8#usize
+        then ok (UScalar.cast .U64 n)
+        else
+          let i4 ← mem.rd_u64 s p
+          let a ← i4 % links.HASH_MOD
+          let i5 ← p + n
+          let i6 ← i5 - 8#usize
+          let i7 ← mem.rd_u64 s i6
+          let b ← i7 % links.HASH_MOD
+          let i8 ← a * 2654435761#u64
+          let i9 ← i8 + b
+          i9 % links.HASH_MOD
+
+/-- [cedarx_kernel::links::var_hash]:
+    Source: 'kernel/src/links.rs', lines 551:0-555:1
+    Visibility: public -/
+def links.var_hash
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (a : Std.U32) :
+  Result Std.U64
+  := do
+  let s ←
+    mem.seg st rq (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new Std.U8) a
+  let i ← mem.off a
+  links.uid_hash s i
+
+/-- [cedarx_kernel::links::key_eq]:
+    Source: 'kernel/src/links.rs', lines 172:0-174:1 -/
+def links.key_eq
+  (s1 : alloc.vec.Vec Std.U8) (k1 : Std.Usize) (n1 : Std.Usize)
+  (s2 : alloc.vec.Vec Std.U8) (k2 : Std.Usize) (n2 : Std.Usize) :
+  Result Bool
+  := do
+  if n1 = n2
+  then mem.bytes_eq s1 k1 s2 k2 n1
+  else ok false
+
+/-- [cedarx_kernel::links::TEST_EQ]
+    Source: 'kernel/src/links.rs', lines 50:0-50:26
+    Visibility: public -/
+@[global_simps, irreducible] def links.TEST_EQ : Std.U8 := 1#u8
+
+/-- [cedarx_kernel::links::TEST_NONE]
+    Source: 'kernel/src/links.rs', lines 46:0-46:28
+    Visibility: public -/
+@[global_simps, irreducible] def links.TEST_NONE : Std.U8 := 0#u8
+
+/-- [cedarx_kernel::links::test_holds]:
+    Source: 'kernel/src/links.rs', lines 185:0-221:1 -/
+def links.test_holds
+  {E : Type _} (execEntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (ents : E) (a : Std.U32) (tl : Std.U32)
+  (el : Std.U32) (test : Std.U8) (uids : alloc.vec.Vec Std.U8) (o : Std.Usize)
+  :
+  Result Bool
+  := do
+  if test = links.TEST_NONE
+  then ok true
+  else
+    let i ← mem.SEG_MAX
+    if o >= i
+    then ok false
+    else
+      let s ←
+        mem.seg st rq (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new Std.U8) a
+      let i1 ← mem.off a
+      let k1 ← i1 + 1#usize
+      let i2 ← lift (UScalar.cast .Usize tl)
+      let i3 ← 8#usize + i2
+      let i4 ← lift (UScalar.cast .Usize el)
+      let n1 ← i3 + i4
+      let (k2, n2) ← mem.uid_key uids o
+      let b ← links.key_eq s k1 n1 uids k2 n2
+      if b
+      then ok true
+      else
+        if test = links.TEST_EQ
+        then ok false
+        else
+          let o1 ← execEntitiesInst.entity ents a s k1 n1
+          match o1 with
+          | none => ok false
+          | some id => execEntitiesInst.is_ancestor ents id uids k2 n2
+
+/-- [cedarx_kernel::links::link_holds_key]:
+    Source: 'kernel/src/links.rs', lines 225:0-255:1
+    Visibility: public -/
+def links.link_holds_key
+  {E : Type _} (execEntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
+  (vk : links.VarKeys) (t : links.KTemplate) (l : links.KLink) :
+  Result Bool
+  := do
+  let b ←
+    links.test_holds execEntitiesInst st rq ents vars.principal vk.ptl
+      vk.pel t.ptest l.uids l.principal
+  if b
+  then
+    links.test_holds execEntitiesInst st rq ents vars.resource vk.rtl
+      vk.rel t.rtest l.uids l.resource
+  else ok false
+
+/-- [cedarx_kernel::links::link_holds_at]:
+    Source: 'kernel/src/links.rs', lines 280:0-291:1
+    Visibility: public -/
+def links.link_holds_at
+  {E : Type _} (execEntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
+  (vk : links.VarKeys) (lk : links.KLinks) (k : Std.Usize) :
+  Result Bool
+  := do
+  let l ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice links.KLink)
+      lk.links k
+  let i ← lift (UScalar.cast .Usize l.tpl)
+  let k1 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice links.KTemplate)
+      lk.templates i
+  links.link_holds_key execEntitiesInst st rq vars ents vk k1 l
+
+/-- [cedarx_kernel::links::mark_list]: loop 0:
+    Source: 'kernel/src/links.rs', lines 324:4-334:5 -/
+@[rust_loop]
+def links.mark_list_loop
+  {E : Type _} (execEntitiesInst : exec.Entities E) (v : alloc.vec.Vec Std.U8)
+  (v1 : alloc.vec.Vec links.KTemplate) (v2 : alloc.vec.Vec links.KLink)
+  (o : Option prog.Program) (list : alloc.vec.Vec Std.Usize)
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars)
+  (ents : E) (vk : links.VarKeys) (res : alloc.vec.Vec Std.U8) (ns : Std.Usize)
+  (base : Std.Usize) (n : Std.Usize) (nl : Std.Usize) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  if i < n
+  then
+    let k ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        list i
+    let res1 ←
+      if k < nl
+      then
+        do
+        let k1 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+            links.KLink) v2 k
+        let t ← lift (UScalar.cast .Usize k1.tpl)
+        let b ←
+          links.link_holds_at execEntitiesInst st rq vars ents vk
+            { digest := v, templates := v1, links := v2, forbids := o } k
+        if b
+        then
+          let i1 ← ns + k
+          let (_, index_mut_back) ←
+            alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+              Std.U8) res i1
+          let res2 := index_mut_back 1#u8
+          let i2 ← base + t
+          let (_, index_mut_back1) ←
+            alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+              Std.U8) res2 i2
+          ok (index_mut_back1 1#u8)
+        else ok res
+      else ok res
+    let i1 ← i + 1#usize
+    links.mark_list_loop execEntitiesInst v v1 v2 o list st rq vars ents vk
+      res1 ns base n nl i1
+  else ok res
+partial_fixpoint
+
+/-- [cedarx_kernel::links::mark_list]:
+    Source: 'kernel/src/links.rs', lines 303:0-335:1 -/
+def links.mark_list
+  {E : Type _} (execEntitiesInst : exec.Entities E) (lk : links.KLinks)
+  (list : alloc.vec.Vec Std.Usize) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
+  (vk : links.VarKeys) (res : alloc.vec.Vec Std.U8) (ns : Std.Usize)
+  (base : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let n := alloc.vec.Vec.len list
+  let nl := alloc.vec.Vec.len lk.links
+  links.mark_list_loop execEntitiesInst lk.digest lk.templates lk.links
+    lk.forbids list st rq vars ents vk res ns base n nl 0#usize
+
+/-- [cedarx_kernel::links::mark_index]:
+    Source: 'kernel/src/links.rs', lines 348:0-376:1 -/
+def links.mark_index
+  {E : Type _} (execEntitiesInst : exec.Entities E) (lk : links.KLinks)
+  (ix : links.KLinkIndex) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
+  (vk : links.VarKeys) (res : alloc.vec.Vec Std.U8) (ns : Std.Usize)
+  (base : Std.Usize) :
+  Result ((core.result.Result Unit exec.VmFailure) × (alloc.vec.Vec Std.U8))
+  := do
+  let nb := alloc.vec.Vec.len ix.bb
+  let np := alloc.vec.Vec.len ix.pb
+  let nr := alloc.vec.Vec.len ix.rb
+  if nb = 0#usize
+  then ok (core.result.Result.Err exec.VmFailure.Fault, res)
+  else
+    if np = 0#usize
+    then ok (core.result.Result.Err exec.VmFailure.Fault, res)
+    else
+      if nr = 0#usize
+      then ok (core.result.Result.Err exec.VmFailure.Fault, res)
+      else
+        let hp ← links.var_hash st rq vars.principal
+        let hr ← links.var_hash st rq vars.resource
+        let i ← links.pair_hash hp hr
+        let i1 ← lift (UScalar.cast .U64 nb)
+        let i2 ← i % i1
+        let b2 ← lift (UScalar.cast .Usize i2)
+        let i3 ← lift (UScalar.cast .U64 np)
+        let i4 ← hp % i3
+        let bp ← lift (UScalar.cast .Usize i4)
+        let i5 ← lift (UScalar.cast .U64 nr)
+        let i6 ← hr % i5
+        let br ← lift (UScalar.cast .Usize i6)
+        let v ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+            (alloc.vec.Vec Std.Usize)) ix.bb b2
+        let res1 ←
+          links.mark_list execEntitiesInst lk v st rq vars ents vk res ns base
+        let v1 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+            (alloc.vec.Vec Std.Usize)) ix.pb bp
+        let res2 ←
+          links.mark_list execEntitiesInst lk v1 st rq vars ents vk res1 ns
+            base
+        let v2 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+            (alloc.vec.Vec Std.Usize)) ix.rb br
+        let res3 ←
+          links.mark_list execEntitiesInst lk v2 st rq vars ents vk res2 ns
+            base
+        let res4 ←
+          links.mark_list execEntitiesInst lk ix.rest st rq vars ents vk res3
+            ns base
+        ok (core.result.Result.Ok (), res4)
+
+/-- [cedarx_kernel::links::uid_lens]:
+    Source: 'kernel/src/links.rs', lines 154:0-159:1 -/
+def links.uid_lens
+  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) :
+  Result (Std.U32 × Std.U32)
+  := do
+  let i ← o + 1#usize
+  let tl ← mem.rd_u32 s i
+  let i1 ← o + 5#usize
+  let i2 ← lift (UScalar.cast .Usize tl)
+  let i3 ← i1 + i2
+  let el ← mem.rd_u32 s i3
+  ok (tl, el)
+
+/-- [cedarx_kernel::links::var_keys]:
+    Source: 'kernel/src/links.rs', lines 162:0-167:1
+    Visibility: public -/
+def links.var_keys
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) :
+  Result links.VarKeys
+  := do
+  let v ←
+    mem.seg st rq (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new Std.U8)
+      vars.principal
+  let i ← mem.off vars.principal
+  let (ptl, pel) ← links.uid_lens v i
+  let v1 ←
+    mem.seg st rq (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new Std.U8)
+      vars.resource
+  let i1 ← mem.off vars.resource
+  let (rtl, rel) ← links.uid_lens v1 i1
+  ok { ptl, pel, rtl, rel }
+
+/-- [cedarx_kernel::links::link_statuses]: loop 0:
+    Source: 'kernel/src/links.rs', lines 503:8-510:9
+    Visibility: public -/
+@[rust_loop]
+def links.link_statuses_loop
+  {E : Type _} (execEntitiesInst : exec.Entities E) (v : alloc.vec.Vec Std.U8)
+  (v1 : alloc.vec.Vec links.KTemplate) (v2 : alloc.vec.Vec links.KLink)
+  (o : Option prog.Program) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
+  (res : alloc.vec.Vec Std.U8) (ns : Std.Usize) (nl : Std.Usize)
+  (base : Std.Usize) (vk : links.VarKeys) (k : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  if k < nl
+  then
+    let k1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice links.KLink)
+        v2 k
+    let t ← lift (UScalar.cast .Usize k1.tpl)
+    let b ←
+      links.link_holds_at execEntitiesInst st rq vars ents vk
+        { digest := v, templates := v1, links := v2, forbids := o } k
+    let res1 ←
+      if b
+      then
+        do
+        let i ← ns + k
+        let (_, index_mut_back) ←
+          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+            Std.U8) res i
+        let res2 := index_mut_back 1#u8
+        let i1 ← base + t
+        let (_, index_mut_back1) ←
+          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+            Std.U8) res2 i1
+        ok (index_mut_back1 1#u8)
+      else ok res
+    let k2 ← k + 1#usize
+    links.link_statuses_loop execEntitiesInst v v1 v2 o st rq vars ents res1 ns
+      nl base vk k2
+  else ok res
+partial_fixpoint
+
+/-- [cedarx_kernel::links::link_statuses]:
+    Source: 'kernel/src/links.rs', lines 471:0-517:1
+    Visibility: public -/
+def links.link_statuses
+  {E : Type _} (execEntitiesInst : exec.Entities E) (lk : links.KLinks)
+  (ix : links.KLinkIndex) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
+  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8) :
+  Result ((core.result.Result Unit exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8))
+  := do
+  let ns := alloc.vec.Vec.len res
+  let nl := alloc.vec.Vec.len lk.links
+  let nt := alloc.vec.Vec.len lk.templates
+  let i ← core.num.Usize.MAX - ns
+  if nt > i
+  then
+    ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
+      res, tres)
+  else
+    let i1 ← i - nt
+    if nl > i1
+    then
+      ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
+        res, tres)
+    else
+      let base ← ns + nl
+      let i2 ← base + nt
+      let res1 ← alloc.vec.Vec.resize core.clone.CloneU8 res i2 0#u8
+      let vk ← links.var_keys st rq vars
+      let nb := alloc.vec.Vec.len ix.bb
+      if nb = 0#usize
+      then
+        let res2 ←
+          links.link_statuses_loop execEntitiesInst lk.digest lk.templates
+            lk.links lk.forbids st rq vars ents res1 ns nl base vk 0#usize
+        links.statuses_end execEntitiesInst lk st rq vars ents wk stack refs
+          fields res2 tres ns nl nt base
+      else
+        let (r, res2) ←
+          links.mark_index execEntitiesInst lk ix st rq vars ents vk res1 ns
+            base
+        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+        match cf with
+        | core.ops.control_flow.ControlFlow.Continue _ =>
+          links.statuses_end execEntitiesInst lk st rq vars ents wk stack refs
+            fields res2 tres ns nl nt base
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r1 ←
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+              Unit (core.convert.FromSame exec.VmFailure) residual
+          ok (r1, wk, stack, refs, fields, res2, tres)
+
+/-- [cedarx_kernel::authz::is_authorized]:
+    Source: 'kernel/src/authz.rs', lines 169:0-208:1
+    Visibility: public -/
+def authz.is_authorized
+  {E : Type _} (execEntitiesInst : exec.Entities E) (p : prog.Program)
+  (lk : links.KLinks) (ix : links.KLinkIndex) (effects : alloc.vec.Vec Std.U8)
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars)
+  (ents : E) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8)
+  (permits : alloc.vec.Vec Std.U32) (forbids : alloc.vec.Vec Std.U32)
+  (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)) :
+  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8)
+    × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × prog.CedarError)))
+  := do
+  let permits1 ← alloc.vec.Vec.clear alloc.alloc.Global permits
+  let forbids1 ← alloc.vec.Vec.clear alloc.alloc.Global forbids
+  let erroring1 ← alloc.vec.Vec.clear alloc.alloc.Global erroring
+  let n := alloc.vec.Vec.len effects
+  let i ← lift (UScalar.cast .Usize core.num.U32.MAX)
+  if n > i
+  then
+    ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
+      res, tres, permits1, forbids1, erroring1)
+  else
+    let nl := alloc.vec.Vec.len lk.links
+    if nl > n
+    then
+      ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
+        res, tres, permits1, forbids1, erroring1)
+    else
+      let i1 ← n - nl
+      let (r, wk1, stack1, refs1, fields1, res1) ←
+        exec.exec_prog execEntitiesInst p i1 st rq wk stack refs fields vars
+          ents res
+      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue _ =>
+        let i2 := alloc.vec.Vec.len lk.templates
+        if i2 > 0#usize
+        then
+          let (r1, wk2, stack2, refs2, fields2, res2, tres1) ←
+            links.link_statuses execEntitiesInst lk ix st rq vars ents wk1
+              stack1 refs1 fields1 res1 tres
+          let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+          match cf1 with
+          | core.ops.control_flow.ControlFlow.Continue _ =>
+            let (r2, permits2, forbids2, erroring2) ←
+              authz.scan effects res2 permits1 forbids1 erroring1
+            ok (r2, wk2, stack2, refs2, fields2, res2, tres1, permits2,
+              forbids2, erroring2)
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            let r2 ←
+              core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                Bool (core.convert.FromSame exec.VmFailure) residual
+            ok (r2, wk2, stack2, refs2, fields2, res2, tres1, permits1,
+              forbids1, erroring1)
+        else
+          if nl > 0#usize
+          then
+            ok (core.result.Result.Err exec.VmFailure.Fault, wk1, stack1,
+              refs1, fields1, res1, tres, permits1, forbids1, erroring1)
+          else
+            let (r1, permits2, forbids2, erroring2) ←
+              authz.scan effects res1 permits1 forbids1 erroring1
+            ok (r1, wk1, stack1, refs1, fields1, res1, tres, permits2,
+              forbids2, erroring2)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        let r1 ←
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            Bool (core.convert.FromSame exec.VmFailure) residual
+        ok (r1, wk1, stack1, refs1, fields1, res1, tres, permits1, forbids1,
+          erroring1)
+
+/-- [cedarx_kernel::exec::exec_prog_f]:
+    Source: 'kernel/src/exec.rs', lines 2251:0-2289:1
+    Visibility: public -/
+def exec.exec_prog_f
+  {E : Type _} (EntitiesInst : exec.Entities E) (p : prog.Program)
+  (fuel : Std.Usize) (nres : Std.Usize) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
+  (stack : alloc.vec.Vec prog.Cell) (refs : alloc.vec.Vec Std.U32)
+  (fields : alloc.vec.Vec (Std.U32 × Std.U32)) (vars : exec.Vars) (ents : E)
+  (res : alloc.vec.Vec Std.U8) :
+  Result ((core.result.Result Unit exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8))
+  := do
+  let i ← lift (UScalar.cast .Usize p.cap)
+  let stack1 ← exec.fill_stack stack i
+  let wk1 ← alloc.vec.Vec.clear alloc.alloc.Global wk
+  let res1 ← alloc.vec.Vec.clear alloc.alloc.Global res
+  let res2 ← alloc.vec.Vec.resize core.clone.CloneU8 res1 nres 0#u8
+  let b ← EntitiesInst.large ents
+  let (wk2, stack2, refs1, fields1, res3, out) ←
+    if b
+    then
+      do
+      let o ←
+        exec.resolve EntitiesInst st rq p.lits wk1 ents vars.principal
+          p.find_principal
+      let o1 ←
+        exec.resolve EntitiesInst st rq p.lits wk1 ents vars.resource
+          p.find_resource
+      let (out1, wk3, stack3, refs2, fields2, res4) ←
+        exec.run_prog (exec.Resolved.Insts.Cedarx_kernelExecEntities
+          EntitiesInst) p st rq wk1 stack1 refs fields vars
+          {
+            inner := ents,
+            pa := vars.principal,
+            pid := o,
+            ra := vars.resource,
+            rid := o1
+          } res2 fuel
+      ok (wk3, stack3, refs2, fields2, res4, out1)
+    else
+      do
+      let (out1, wk3, stack3, refs2, fields2, res4) ←
+        exec.run_prog EntitiesInst p st rq wk1 stack1 refs fields vars ents
+          res2 fuel
+      ok (wk3, stack3, refs2, fields2, res4, out1)
+  match out with
+  | core.result.Result.Ok o =>
+    match o with
+    | exec.Outcome.Value _ =>
+      ok (core.result.Result.Err exec.VmFailure.Fault, wk2, stack2, refs1,
+        fields1, res3)
+    | exec.Outcome.Error _ =>
+      ok (core.result.Result.Err exec.VmFailure.Fault, wk2, stack2, refs1,
+        fields1, res3)
+    | exec.Outcome.Halted =>
+      ok (core.result.Result.Ok (), wk2, stack2, refs1, fields1, res3)
+  | core.result.Result.Err f =>
+    ok (core.result.Result.Err f, wk2, stack2, refs1, fields1, res3)
+
+/-- [cedarx_kernel::authz::is_authorized_f]:
+    Source: 'kernel/src/authz.rs', lines 234:0-287:1
+    Visibility: public -/
+def authz.is_authorized_f
+  {E : Type _} (execEntitiesInst : exec.Entities E) (p : prog.Program)
+  (fuel : Std.Usize) (lk : links.KLinks) (ix : links.KLinkIndex)
+  (effects : alloc.vec.Vec Std.U8) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
+  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8)
+  (permits : alloc.vec.Vec Std.U32) (forbids : alloc.vec.Vec Std.U32)
+  (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)) :
+  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8)
+    × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × prog.CedarError)))
+  := do
+  let permits1 ← alloc.vec.Vec.clear alloc.alloc.Global permits
+  let forbids1 ← alloc.vec.Vec.clear alloc.alloc.Global forbids
+  let erroring1 ← alloc.vec.Vec.clear alloc.alloc.Global erroring
+  let n := alloc.vec.Vec.len effects
+  let i ← lift (UScalar.cast .Usize core.num.U32.MAX)
+  if n > i
+  then
+    ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
+      res, tres, permits1, forbids1, erroring1)
+  else
+    let nl := alloc.vec.Vec.len lk.links
+    if nl > n
+    then
+      ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
+        res, tres, permits1, forbids1, erroring1)
+    else
+      let i1 ← n - nl
+      let (r, wk1, stack1, refs1, fields1, res1) ←
+        exec.exec_prog_f execEntitiesInst p fuel i1 st rq wk stack refs fields
+          vars ents res
+      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue _ =>
+        let i2 := alloc.vec.Vec.len lk.templates
+        if i2 > 0#usize
+        then
+          let (r1, wk2, stack2, refs2, fields2, res2, tres1) ←
+            links.link_statuses execEntitiesInst lk ix st rq vars ents wk1
+              stack1 refs1 fields1 res1 tres
+          let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+          match cf1 with
+          | core.ops.control_flow.ControlFlow.Continue _ =>
+            let (r2, permits2, forbids2, erroring2) ←
+              authz.scan effects res2 permits1 forbids1 erroring1
+            ok (r2, wk2, stack2, refs2, fields2, res2, tres1, permits2,
+              forbids2, erroring2)
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            let r2 ←
+              core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                Bool (core.convert.FromSame exec.VmFailure) residual
+            ok (r2, wk2, stack2, refs2, fields2, res2, tres1, permits1,
+              forbids1, erroring1)
+        else
+          if nl > 0#usize
+          then
+            ok (core.result.Result.Err exec.VmFailure.Fault, wk1, stack1,
+              refs1, fields1, res1, tres, permits1, forbids1, erroring1)
+          else
+            let (r1, permits2, forbids2, erroring2) ←
+              authz.scan effects res1 permits1 forbids1 erroring1
+            ok (r1, wk1, stack1, refs1, fields1, res1, tres, permits2,
+              forbids2, erroring2)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        let r1 ←
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            Bool (core.convert.FromSame exec.VmFailure) residual
+        ok (r1, wk1, stack1, refs1, fields1, res1, tres, permits1, forbids1,
+          erroring1)
+
+/-- [cedarx_kernel::authz::push_off]: loop 0:
+    Source: 'kernel/src/authz.rs', lines 317:4-320:5 -/
+@[rust_loop]
+def authz.push_off_loop
+  (src : alloc.vec.Vec Std.U32) (off : Std.U32) (dst : alloc.vec.Vec Std.U32)
+  (n : Std.Usize) (j : Std.Usize) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  if j < n
+  then
+    let i ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) src j
+    let i1 ← off + i
+    let dst1 ← alloc.vec.Vec.push dst i1
+    let j1 ← j + 1#usize
+    authz.push_off_loop src off dst1 n j1
+  else ok dst
+partial_fixpoint
+
+/-- [cedarx_kernel::authz::push_off]:
+    Source: 'kernel/src/authz.rs', lines 308:0-321:1 -/
+def authz.push_off
+  (src : alloc.vec.Vec Std.U32) (off : Std.U32) (dst : alloc.vec.Vec Std.U32) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  let n := alloc.vec.Vec.len src
+  authz.push_off_loop src off dst n 0#usize
+
+/-- [cedarx_kernel::authz::push_off_err]: loop 0:
+    Source: 'kernel/src/authz.rs', lines 337:4-341:5 -/
+@[rust_loop]
+def authz.push_off_err_loop
+  (src : alloc.vec.Vec (Std.U32 × prog.CedarError)) (off : Std.U32)
+  (dst : alloc.vec.Vec (Std.U32 × prog.CedarError)) (n : Std.Usize)
+  (j : Std.Usize) :
+  Result (alloc.vec.Vec (Std.U32 × prog.CedarError))
+  := do
+  if j < n
+  then
+    let (k, e) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.U32 ×
+        prog.CedarError)) src j
+    let i ← off + k
+    let dst1 ← alloc.vec.Vec.push dst (i, e)
+    let j1 ← j + 1#usize
+    authz.push_off_err_loop src off dst1 n j1
+  else ok dst
+partial_fixpoint
+
+/-- [cedarx_kernel::authz::push_off_err]:
+    Source: 'kernel/src/authz.rs', lines 328:0-342:1 -/
+def authz.push_off_err
+  (src : alloc.vec.Vec (Std.U32 × prog.CedarError)) (off : Std.U32)
+  (dst : alloc.vec.Vec (Std.U32 × prog.CedarError)) :
+  Result (alloc.vec.Vec (Std.U32 × prog.CedarError))
+  := do
+  let n := alloc.vec.Vec.len src
+  authz.push_off_err_loop src off dst n 0#usize
+
+/-- [cedarx_kernel::authz::run_part]:
+    Source: 'kernel/src/authz.rs', lines 355:0-394:1 -/
+def authz.run_part
+  {E : Type _} {S : Type _} (execEntitiesInst : exec.Entities E) (PartsInst :
+  authz.Parts S) (s : S) (i : Std.Usize) (off : Std.Usize)
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars)
+  (ents : E) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8)
+  (pp : alloc.vec.Vec Std.U32) (pf : alloc.vec.Vec Std.U32)
+  (pe : alloc.vec.Vec (Std.U32 × prog.CedarError))
+  (permits : alloc.vec.Vec Std.U32) (forbids : alloc.vec.Vec Std.U32)
+  (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)) :
+  Result ((core.result.Result Std.Usize exec.VmFailure) × (alloc.vec.Vec
+    Std.U8) × (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) ×
+    (alloc.vec.Vec (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    Std.U32) × (alloc.vec.Vec (Std.U32 × prog.CedarError)) × (alloc.vec.Vec
+    Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec (Std.U32 ×
+    prog.CedarError)))
+  := do
+  let o ← PartsInst.part s i
+  match o with
+  | none =>
+    ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
+      res, tres, pp, pf, pe, permits, forbids, erroring)
+  | some t =>
+    let (p, lk, ix, effects) := t
+    let (r, wk1, stack1, refs1, fields1, res1, tres1, pp1, pf1, pe1) ←
+      authz.is_authorized execEntitiesInst p lk ix effects st rq vars ents wk
+        stack refs fields res tres pp pf pe
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let n := alloc.vec.Vec.len effects
+      let i1 ← lift (UScalar.cast .Usize core.num.U32.MAX)
+      let i2 ← i1 - off
+      if n > i2
+      then
+        ok (core.result.Result.Err exec.VmFailure.Fault, wk1, stack1, refs1,
+          fields1, res1, tres1, pp1, pf1, pe1, permits, forbids, erroring)
+      else
+        let o1 ← lift (UScalar.cast .U32 off)
+        let permits1 ← authz.push_off pp1 o1 permits
+        let forbids1 ← authz.push_off pf1 o1 forbids
+        let erroring1 ← authz.push_off_err pe1 o1 erroring
+        let i3 ← off + n
+        ok (core.result.Result.Ok i3, wk1, stack1, refs1, fields1, res1, tres1,
+          pp1, pf1, pe1, permits1, forbids1, erroring1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r1 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          Std.Usize (core.convert.FromSame exec.VmFailure) residual
+      ok (r1, wk1, stack1, refs1, fields1, res1, tres1, pp1, pf1, pe1, permits,
+        forbids, erroring)
+
+/-- [cedarx_kernel::authz::is_authorized_many]: loop 0:
+    Source: 'kernel/src/authz.rs', lines 440:4-450:1
+    Visibility: public -/
+@[rust_loop]
+def authz.is_authorized_many_loop
+  {E : Type _} {S : Type _} (execEntitiesInst : exec.Entities E) (PartsInst :
+  authz.Parts S) (s : S) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
+  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8)
+  (pp : alloc.vec.Vec Std.U32) (pf : alloc.vec.Vec Std.U32)
+  (pe : alloc.vec.Vec (Std.U32 × prog.CedarError))
+  (permits : alloc.vec.Vec Std.U32) (forbids : alloc.vec.Vec Std.U32)
+  (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)) (n : Std.Usize)
+  (i : Std.Usize) (off : Std.Usize) :
+  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8)
+    × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × prog.CedarError)) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    Std.U32) × (alloc.vec.Vec (Std.U32 × prog.CedarError)))
+  := do
+  if i >= n
+  then
+    let i1 := alloc.vec.Vec.len forbids
+    if i1 = 0#usize
+    then
+      let i2 := alloc.vec.Vec.len permits
+      ok (core.result.Result.Ok (i2 > 0#usize), wk, stack, refs, fields, res,
+        tres, pp, pf, pe, permits, forbids, erroring)
+    else
+      ok (core.result.Result.Ok false, wk, stack, refs, fields, res, tres, pp,
+        pf, pe, permits, forbids, erroring)
+  else
+    let (r, wk1, stack1, refs1, fields1, res1, tres1, pp1, pf1, pe1, permits1,
+      forbids1, erroring1) ←
+      authz.run_part execEntitiesInst PartsInst s i off st rq vars ents wk
+        stack refs fields res tres pp pf pe permits forbids erroring
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let i1 ← i + 1#usize
+      authz.is_authorized_many_loop execEntitiesInst PartsInst s st rq vars
+        ents wk1 stack1 refs1 fields1 res1 tres1 pp1 pf1 pe1 permits1 forbids1
+        erroring1 n i1 val
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r1 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          Bool (core.convert.FromSame exec.VmFailure) residual
+      ok (r1, wk1, stack1, refs1, fields1, res1, tres1, pp1, pf1, pe1,
+        permits1, forbids1, erroring1)
+partial_fixpoint
+
+/-- [cedarx_kernel::authz::is_authorized_many]:
+    Source: 'kernel/src/authz.rs', lines 411:0-450:1
+    Visibility: public -/
+def authz.is_authorized_many
+  {E : Type _} {S : Type _} (execEntitiesInst : exec.Entities E) (PartsInst :
+  authz.Parts S) (s : S) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
+  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8)
+  (pp : alloc.vec.Vec Std.U32) (pf : alloc.vec.Vec Std.U32)
+  (pe : alloc.vec.Vec (Std.U32 × prog.CedarError))
+  (permits : alloc.vec.Vec Std.U32) (forbids : alloc.vec.Vec Std.U32)
+  (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)) :
+  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8)
+    × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × prog.CedarError)) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    Std.U32) × (alloc.vec.Vec (Std.U32 × prog.CedarError)))
+  := do
+  let permits1 ← alloc.vec.Vec.clear alloc.alloc.Global permits
+  let forbids1 ← alloc.vec.Vec.clear alloc.alloc.Global forbids
+  let erroring1 ← alloc.vec.Vec.clear alloc.alloc.Global erroring
+  let n ← PartsInst.count s
+  authz.is_authorized_many_loop execEntitiesInst PartsInst s st rq vars ents wk
+    stack refs fields res tres pp pf pe permits1 forbids1 erroring1 n 0#usize
+    0#usize
+
+/-- [cedarx_kernel::authz::sat_in]: loop 0:
+    Source: 'kernel/src/authz.rs', lines 489:4-521:1 -/
+@[rust_loop]
+def authz.sat_in_loop
+  {E : Type _} (execEntitiesInst : exec.Entities E) (v : alloc.vec.Vec Std.U8)
+  (v1 : alloc.vec.Vec links.KTemplate) (v2 : alloc.vec.Vec links.KLink)
+  (o : Option prog.Program) (permit : Bool) (list : alloc.vec.Vec Std.Usize)
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars)
+  (ents : E) (vk : links.VarKeys) (wk : alloc.vec.Vec Std.U8)
+  (stack : alloc.vec.Vec prog.Cell) (refs : alloc.vec.Vec Std.U32)
+  (fields : alloc.vec.Vec (Std.U32 × Std.U32)) (seen : alloc.vec.Vec Std.U8)
+  (tres : alloc.vec.Vec Std.U8) (n : Std.Usize) (nl : Std.Usize)
+  (i : Std.Usize) :
+  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8))
+  := do
+  if i >= n
+  then ok (core.result.Result.Ok false, wk, stack, refs, fields, seen, tres)
+  else
+    let k ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        list i
+    if k < nl
+    then
+      let k1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice links.KLink)
+          v2 k
+      let t ← lift (UScalar.cast .Usize k1.tpl)
+      let i1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) seen
+          t
+      if i1 = 0#u8
+      then
+        let k2 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+            links.KTemplate) v1 t
+        if (k2.effect = authz.PERMIT) = permit
+        then
+          let b ←
+            links.link_holds_at execEntitiesInst st rq vars ents vk
+              { digest := v, templates := v1, links := v2, forbids := o } k
+          if b
+          then
+            let (r, wk1, stack1, refs1, fields1, tres1) ←
+              exec.exec_prog execEntitiesInst k2.prog 1#usize st rq wk stack
+                refs fields vars ents tres
+            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+            match cf with
+            | core.ops.control_flow.ControlFlow.Continue _ =>
+              let i2 ←
+                alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                  Std.U8) tres1 0#usize
+              if i2 = 1#u8
+              then
+                ok (core.result.Result.Ok true, wk1, stack1, refs1, fields1,
+                  seen, tres1)
+              else
+                let (_, index_mut_back) ←
+                  alloc.vec.Vec.index_mut
+                    (core.slice.index.SliceIndexUsizeSlice Std.U8) seen t
+                let i3 ← i + 1#usize
+                let seen1 := index_mut_back 1#u8
+                authz.sat_in_loop execEntitiesInst v v1 v2 o permit list st rq
+                  vars ents vk wk1 stack1 refs1 fields1 seen1 tres1 n nl i3
+            | core.ops.control_flow.ControlFlow.Break residual =>
+              let r1 ←
+                core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                  Bool (core.convert.FromSame exec.VmFailure) residual
+              ok (r1, wk1, stack1, refs1, fields1, seen, tres1)
+          else
+            let i2 ← i + 1#usize
+            authz.sat_in_loop execEntitiesInst v v1 v2 o permit list st rq vars
+              ents vk wk stack refs fields seen tres n nl i2
+        else
+          let i2 ← i + 1#usize
+          authz.sat_in_loop execEntitiesInst v v1 v2 o permit list st rq vars
+            ents vk wk stack refs fields seen tres n nl i2
+      else
+        let i2 ← i + 1#usize
+        authz.sat_in_loop execEntitiesInst v v1 v2 o permit list st rq vars
+          ents vk wk stack refs fields seen tres n nl i2
+    else
+      let i1 ← i + 1#usize
+      authz.sat_in_loop execEntitiesInst v v1 v2 o permit list st rq vars ents
+        vk wk stack refs fields seen tres n nl i1
+partial_fixpoint
+
+/-- [cedarx_kernel::authz::sat_in]:
+    Source: 'kernel/src/authz.rs', lines 464:0-521:1 -/
+def authz.sat_in
+  {E : Type _} (execEntitiesInst : exec.Entities E) (lk : links.KLinks)
+  (permit : Bool) (list : alloc.vec.Vec Std.Usize) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
+  (vk : links.VarKeys) (wk : alloc.vec.Vec Std.U8)
+  (stack : alloc.vec.Vec prog.Cell) (refs : alloc.vec.Vec Std.U32)
+  (fields : alloc.vec.Vec (Std.U32 × Std.U32)) (seen : alloc.vec.Vec Std.U8)
+  (tres : alloc.vec.Vec Std.U8) :
+  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8))
+  := do
+  let n := alloc.vec.Vec.len list
+  let nl := alloc.vec.Vec.len lk.links
+  authz.sat_in_loop execEntitiesInst lk.digest lk.templates lk.links
+    lk.forbids permit list st rq vars ents vk wk stack refs fields seen tres n
+    nl 0#usize
+
+/-- [cedarx_kernel::authz::any_link_sat]:
+    Source: 'kernel/src/authz.rs', lines 534:0-580:1
+    Visibility: public -/
+def authz.any_link_sat
+  {E : Type _} (execEntitiesInst : exec.Entities E) (lk : links.KLinks)
+  (ix : links.KLinkIndex) (permit : Bool) (hp : Std.U64) (hr : Std.U64)
+  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars)
+  (ents : E) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+  (seen : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8) :
+  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8))
+  := do
+  let nb := alloc.vec.Vec.len ix.bb
+  let np := alloc.vec.Vec.len ix.pb
+  let nr := alloc.vec.Vec.len ix.rb
+  if nb = 0#usize
+  then
+    ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
+      seen, tres)
+  else
+    if np = 0#usize
+    then
+      ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
+        seen, tres)
+    else
+      if nr = 0#usize
+      then
+        ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs,
+          fields, seen, tres)
+      else
+        let seen1 ← alloc.vec.Vec.clear alloc.alloc.Global seen
+        let i := alloc.vec.Vec.len lk.templates
+        let seen2 ← alloc.vec.Vec.resize core.clone.CloneU8 seen1 i 0#u8
+        let i1 ← links.pair_hash hp hr
+        let i2 ← lift (UScalar.cast .U64 nb)
+        let i3 ← i1 % i2
+        let b2 ← lift (UScalar.cast .Usize i3)
+        let i4 ← lift (UScalar.cast .U64 np)
+        let i5 ← hp % i4
+        let bp ← lift (UScalar.cast .Usize i5)
+        let i6 ← lift (UScalar.cast .U64 nr)
+        let i7 ← hr % i6
+        let br ← lift (UScalar.cast .Usize i7)
+        let vk ← links.var_keys st rq vars
+        let v ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+            (alloc.vec.Vec Std.Usize)) ix.bb b2
+        let (r, wk1, stack1, refs1, fields1, seen3, tres1) ←
+          authz.sat_in execEntitiesInst lk permit v st rq vars ents vk wk stack
+            refs fields seen2 tres
+        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+        match cf with
+        | core.ops.control_flow.ControlFlow.Continue val =>
+          if val
+          then
+            ok (core.result.Result.Ok true, wk1, stack1, refs1, fields1, seen3,
+              tres1)
+          else
+            let v1 ←
+              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                (alloc.vec.Vec Std.Usize)) ix.pb bp
+            let (r1, wk2, stack2, refs2, fields2, seen4, tres2) ←
+              authz.sat_in execEntitiesInst lk permit v1 st rq vars ents vk wk1
+                stack1 refs1 fields1 seen3 tres1
+            let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+            match cf1 with
+            | core.ops.control_flow.ControlFlow.Continue val1 =>
+              if val1
+              then
+                ok (core.result.Result.Ok true, wk2, stack2, refs2, fields2,
+                  seen4, tres2)
+              else
+                let v2 ←
+                  alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                    (alloc.vec.Vec Std.Usize)) ix.rb br
+                let (r2, wk3, stack3, refs3, fields3, seen5, tres3) ←
+                  authz.sat_in execEntitiesInst lk permit v2 st rq vars ents vk
+                    wk2 stack2 refs2 fields2 seen4 tres2
+                let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                match cf2 with
+                | core.ops.control_flow.ControlFlow.Continue val2 =>
+                  if val2
+                  then
+                    ok (core.result.Result.Ok true, wk3, stack3, refs3,
+                      fields3, seen5, tres3)
+                  else
+                    authz.sat_in execEntitiesInst lk permit ix.rest st rq vars
+                      ents vk wk3 stack3 refs3 fields3 seen5 tres3
+                | core.ops.control_flow.ControlFlow.Break residual =>
+                  let r3 ←
+                    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                      Bool (core.convert.FromSame exec.VmFailure) residual
+                  ok (r3, wk3, stack3, refs3, fields3, seen5, tres3)
+            | core.ops.control_flow.ControlFlow.Break residual =>
+              let r2 ←
+                core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                  Bool (core.convert.FromSame exec.VmFailure) residual
+              ok (r2, wk2, stack2, refs2, fields2, seen4, tres2)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r1 ←
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+              Bool (core.convert.FromSame exec.VmFailure) residual
+          ok (r1, wk1, stack1, refs1, fields1, seen3, tres1)
+
+/-- [cedarx_kernel::authz::decide]:
+    Source: 'kernel/src/authz.rs', lines 598:0-642:1
+    Visibility: public -/
+def authz.decide
+  {E : Type _} (execEntitiesInst : exec.Entities E) (p : prog.Program)
+  (lk : links.KLinks) (ix : links.KLinkIndex) (st : alloc.vec.Vec Std.U8)
+  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
+  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
+  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
+  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8) :
+  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8))
+  := do
+  let (r, wk1, stack1, refs1, fields1, res1) ←
+    exec.exec_prog execEntitiesInst p 1#usize st rq wk stack refs fields vars
+      ents res
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let i ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) res1
+        0#usize
+    let i1 := alloc.vec.Vec.len lk.templates
+    if i1 = 0#usize
+    then
+      ok (core.result.Result.Ok (i = 1#u8), wk1, stack1, refs1, fields1, res1,
+        tres)
+    else
+      let hp ← links.var_hash st rq vars.principal
+      let hr ← links.var_hash st rq vars.resource
+      if i = 1#u8
+      then
+        let (r1, wk2, stack2, refs2, fields2, res2, tres1) ←
+          authz.any_link_sat execEntitiesInst lk ix false hp hr st rq vars ents
+            wk1 stack1 refs1 fields1 res1 tres
+        let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+        match cf1 with
+        | core.ops.control_flow.ControlFlow.Continue val =>
+          ok (core.result.Result.Ok (¬ val), wk2, stack2, refs2, fields2,
+            res2, tres1)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r2 ←
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+              Bool (core.convert.FromSame exec.VmFailure) residual
+          ok (r2, wk2, stack2, refs2, fields2, res2, tres1)
+      else
+        let (r1, wk2, stack2, refs2, fields2, res2, tres1) ←
+          authz.any_link_sat execEntitiesInst lk ix true hp hr st rq vars ents
+            wk1 stack1 refs1 fields1 res1 tres
+        let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+        match cf1 with
+        | core.ops.control_flow.ControlFlow.Continue val =>
+          if val
+          then
+            let (r2, wk3, stack3, refs3, fields3, res3, tres2) ←
+              authz.any_link_sat execEntitiesInst lk ix false hp hr st rq vars
+                ents wk2 stack2 refs2 fields2 res2 tres1
+            let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+            match cf2 with
+            | core.ops.control_flow.ControlFlow.Continue val1 =>
+              if val1
+              then
+                ok (core.result.Result.Ok false, wk3, stack3, refs3, fields3,
+                  res3, tres2)
+              else
+                match lk.forbids with
+                | none =>
+                  ok (core.result.Result.Err exec.VmFailure.Fault, wk3, stack3,
+                    refs3, fields3, res3, tres2)
+                | some f =>
+                  let (r3, wk4, stack4, refs4, fields4, tres3) ←
+                    exec.exec_prog execEntitiesInst f 1#usize st rq wk3 stack3
+                      refs3 fields3 vars ents tres2
+                  let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r3
+                  match cf3 with
+                  | core.ops.control_flow.ControlFlow.Continue _ =>
+                    let i2 ←
+                      alloc.vec.Vec.index
+                        (core.slice.index.SliceIndexUsizeSlice Std.U8) tres3
+                        0#usize
+                    ok (core.result.Result.Ok (i2 != 1#u8), wk4, stack4, refs4,
+                      fields4, res3, tres3)
+                  | core.ops.control_flow.ControlFlow.Break residual =>
+                    let r4 ←
+                      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                        Bool (core.convert.FromSame exec.VmFailure) residual
+                    ok (r4, wk4, stack4, refs4, fields4, res3, tres3)
+            | core.ops.control_flow.ControlFlow.Break residual =>
+              let r3 ←
+                core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                  Bool (core.convert.FromSame exec.VmFailure) residual
+              ok (r3, wk3, stack3, refs3, fields3, res3, tres2)
+          else
+            ok (core.result.Result.Ok false, wk2, stack2, refs2, fields2, res2,
+              tres1)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r2 ←
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+              Bool (core.convert.FromSame exec.VmFailure) residual
+          ok (r2, wk2, stack2, refs2, fields2, res2, tres1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        Bool (core.convert.FromSame exec.VmFailure) residual
+    ok (r1, wk1, stack1, refs1, fields1, res1, tres)
+
+/-- [cedarx_kernel::build_index::NONE]
+    Source: 'kernel/src/build_index.rs', lines 64:0-64:30 -/
+@[global_simps, irreducible] def build_index.NONE : Std.U32 := 4294967295#u32
+
+/-- [cedarx_kernel::build_index::U32MAX]
+    Source: 'kernel/src/build_index.rs', lines 68:0-68:34 -/
 @[global_simps, irreducible]
-def artifact.ARTIFACT_MIN_VERSION : Std.U32 := 1#u32
+def build_index.U32MAX : Std.Usize := 4294967295#usize
 
-/-- [cedarx_kernel::artifact::SECTION_CRITICAL]
-    Source: 'kernel/src/artifact.rs', lines 88:0-88:46
-    Visibility: public -/
-@[global_simps, irreducible]
-def artifact.SECTION_CRITICAL : Std.U32 := 2147483648#u32
+/-- [cedarx_kernel::build_index::item_off]:
+    Source: 'kernel/src/build_index.rs', lines 80:0-82:1 -/
+def build_index.item_off
+  (ks : build_index.Keys) (t : Std.U32) : Result Std.Usize := do
+  let i ← lift (UScalar.cast .Usize t)
+  let i1 ← index.rd_at ks.off i
+  ok (UScalar.cast .Usize i1)
 
-/-- [cedarx_kernel::artifact::SECTION_LINKS]
-    Source: 'kernel/src/artifact.rs', lines 93:0-93:43
-    Visibility: public -/
-@[global_simps, irreducible]
-def artifact.SECTION_LINKS : Std.U32 := 2147483649#u32
+/-- [cedarx_kernel::build_index::item_len]:
+    Source: 'kernel/src/build_index.rs', lines 86:0-90:1 -/
+def build_index.item_len
+  (ks : build_index.Keys) (t : Std.U32) : Result Std.Usize := do
+  let i ← lift (UScalar.cast .Usize t)
+  let i1 ← index.rd_at ks.off i
+  let a ← lift (UScalar.cast .Usize i1)
+  let i2 ← lift (UScalar.cast .Usize t)
+  let i3 ← i2 + 1#usize
+  let i4 ← index.rd_at ks.off i3
+  let b ← lift (UScalar.cast .Usize i4)
+  if a <= b
+  then b - a
+  else ok 0#usize
 
-/-- [cedarx_kernel::artifact::SCHEMA_ID_AT]
-    Source: 'kernel/src/artifact.rs', lines 106:0-106:35
-    Visibility: public -/
-@[global_simps, irreducible] def artifact.SCHEMA_ID_AT : Std.Usize := 40#usize
+/-- [cedarx_kernel::build_index::item_range]:
+    Source: 'kernel/src/build_index.rs', lines 94:0-99:1 -/
+def build_index.item_range
+  (ks : build_index.Keys) (t : Std.U32) : Result (Std.Usize × Std.Usize) := do
+  let i ← lift (UScalar.cast .Usize t)
+  let i1 ← index.rd_at ks.off i
+  let a ← lift (UScalar.cast .Usize i1)
+  let i2 ← i + 1#usize
+  let i3 ← index.rd_at ks.off i2
+  let b ← lift (UScalar.cast .Usize i3)
+  if a <= b
+  then let i4 ← b - a
+       ok (a, i4)
+  else ok (a, 0#usize)
 
-/-- [cedarx_kernel::artifact::HASH_LEN]
-    Source: 'kernel/src/artifact.rs', lines 110:0-110:31
+/-- [cedarx_kernel::build_index::item_cmp]:
+    Source: 'kernel/src/build_index.rs', lines 104:0-122:1
     Visibility: public -/
-@[global_simps, irreducible] def artifact.HASH_LEN : Std.Usize := 32#usize
+def build_index.item_cmp
+  (ks : build_index.Keys) (a : Std.U32) (b : Std.U32) : Result Std.U8 := do
+  let i ← lift (UScalar.cast .Usize a)
+  let fa ← index.rd64_at ks.fp i
+  let i1 ← lift (UScalar.cast .Usize b)
+  let fb ← index.rd64_at ks.fp i1
+  if fa < fb
+  then ok 0#u8
+  else
+    if fa > fb
+    then ok 2#u8
+    else
+      let (oa, la) ← build_index.item_range ks a
+      let (ob, lb) ← build_index.item_range ks b
+      if la < lb
+      then ok 0#u8
+      else if la > lb
+           then ok 2#u8
+           else index.words_cmp ks.buf oa ks.buf ob la
 
-/-- [cedarx_kernel::artifact::KIND_FULL]
-    Source: 'kernel/src/artifact.rs', lines 119:0-119:28
-    Visibility: public -/
-@[global_simps, irreducible] def artifact.KIND_FULL : Std.U8 := 0#u8
+/-- [cedarx_kernel::build_index::before]:
+    Source: 'kernel/src/build_index.rs', lines 126:0-132:1 -/
+def build_index.before
+  (ks : build_index.Keys) (by_key : Bool) (a : Std.U32) (b : Std.U32) :
+  Result Bool
+  := do
+  if by_key
+  then let i ← build_index.item_cmp ks a b
+       ok (i = 0#u8)
+  else ok (a < b)
 
-/-- [cedarx_kernel::artifact::KIND_DECISION]
-    Source: 'kernel/src/artifact.rs', lines 123:0-123:32
+/-- [cedarx_kernel::build_index::merge_sort]: loop 2:
+    Source: 'kernel/src/build_index.rs', lines 163:12-178:13
     Visibility: public -/
-@[global_simps, irreducible] def artifact.KIND_DECISION : Std.U8 := 1#u8
+@[rust_loop]
+def build_index.merge_sort_loop0_loop0_loop0
+  (ks : build_index.Keys) (by_key : Bool) (src : alloc.vec.Vec Std.U32)
+  (dst : alloc.vec.Vec Std.U32) (mid : Std.Usize) (hi : Std.Usize)
+  (i : Std.Usize) (j : Std.Usize) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  if i < mid
+  then
+    let right ←
+      if i >= mid
+      then ok true
+      else
+        if j >= hi
+        then ok false
+        else
+          do
+          let i1 ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+              src j
+          let i2 ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+              src i
+          build_index.before ks by_key i1 i2
+    if right
+    then
+      let i1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) src
+          j
+      let dst1 ← alloc.vec.Vec.push dst i1
+      let j1 ← j + 1#usize
+      build_index.merge_sort_loop0_loop0_loop0 ks by_key src dst1 mid hi i j1
+    else
+      let i1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) src
+          i
+      let dst1 ← alloc.vec.Vec.push dst i1
+      let i2 ← i + 1#usize
+      build_index.merge_sort_loop0_loop0_loop0 ks by_key src dst1 mid hi i2 j
+  else
+    if j < hi
+    then
+      let right ←
+        if i >= mid
+        then ok true
+        else
+          if j >= hi
+          then ok false
+          else
+            do
+            let i1 ←
+              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                Std.U32) src j
+            let i2 ←
+              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                Std.U32) src i
+            build_index.before ks by_key i1 i2
+      if right
+      then
+        let i1 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+            src j
+        let dst1 ← alloc.vec.Vec.push dst i1
+        let j1 ← j + 1#usize
+        build_index.merge_sort_loop0_loop0_loop0 ks by_key src dst1 mid hi i j1
+      else
+        let i1 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+            src i
+        let dst1 ← alloc.vec.Vec.push dst i1
+        let i2 ← i + 1#usize
+        build_index.merge_sort_loop0_loop0_loop0 ks by_key src dst1 mid hi i2 j
+    else ok dst
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::merge_sort]: loop 1:
+    Source: 'kernel/src/build_index.rs', lines 153:8-180:9
+    Visibility: public -/
+@[rust_loop]
+def build_index.merge_sort_loop0_loop0
+  (ks : build_index.Keys) (by_key : Bool) (n : Std.Usize)
+  (src : alloc.vec.Vec Std.U32) (w : Std.Usize) (dst : alloc.vec.Vec Std.U32)
+  (lo : Std.Usize) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  if lo < n
+  then
+    let i ← n - lo
+    let mid ← if w < i
+                then lo + w
+                else ok n
+    let i1 ← n - mid
+    let hi ← if w < i1
+               then mid + w
+               else ok n
+    let dst1 ←
+      build_index.merge_sort_loop0_loop0_loop0 ks by_key src dst mid hi lo mid
+    build_index.merge_sort_loop0_loop0 ks by_key n src w dst1 hi
+  else ok dst
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::merge_sort]: loop 0:
+    Source: 'kernel/src/build_index.rs', lines 146:4-183:5
+    Visibility: public -/
+@[rust_loop]
+def build_index.merge_sort_loop0
+  (ks : build_index.Keys) (by_key : Bool) (n : Std.Usize)
+  (src : alloc.vec.Vec Std.U32) (w : Std.Usize) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  if w < n
+  then
+    let dst := alloc.vec.Vec.with_capacity Std.U32 n
+    let dst1 ←
+      build_index.merge_sort_loop0_loop0 ks by_key n src w dst 0#usize
+    let i ← n - w
+    if w < i
+    then let w1 ← w + w
+         build_index.merge_sort_loop0 ks by_key n dst1 w1
+    else build_index.merge_sort_loop0 ks by_key n dst1 n
+  else ok src
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::merge_sort]:
+    Source: 'kernel/src/build_index.rs', lines 138:0-185:1
+    Visibility: public -/
+def build_index.merge_sort
+  (v : alloc.vec.Vec Std.U32) (ks : build_index.Keys) (by_key : Bool) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  let n := alloc.vec.Vec.len v
+  build_index.merge_sort_loop0 ks by_key n v 1#usize
+
+/-- [cedarx_kernel::build_index::item_hash]: loop 0:
+    Source: 'kernel/src/build_index.rs', lines 200:4-203:5 -/
+@[rust_loop]
+def build_index.item_hash_loop
+  (v : alloc.vec.Vec Std.U8) (o : Std.Usize) (m : Std.Usize) (h : Std.U64)
+  (i : Std.Usize) :
+  Result Std.U64
+  := do
+  let i1 ← m - i
+  if 8#usize <= i1
+  then
+    let i2 ← o + i
+    let i3 ← mem.rd_u64 v i2
+    let i4 ← lift (h ^^^ i3)
+    let h1 ← lift (core.num.U64.wrapping_mul i4 11400714819323198485#u64)
+    let i5 ← i + 8#usize
+    build_index.item_hash_loop v o m h1 i5
+  else ok h
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::item_hash]:
+    Source: 'kernel/src/build_index.rs', lines 189:0-206:1 -/
+def build_index.item_hash
+  (ks : build_index.Keys) (t : Std.U32) : Result Std.U64 := do
+  let (o, m) ← build_index.item_range ks t
+  let i ← lift (UScalar.cast .U64 m)
+  let h ← lift (core.num.U64.wrapping_mul i 11400714819323198485#u64)
+  let i1 := alloc.vec.Vec.len ks.buf
+  if o > i1
+  then ok h
+  else
+    let i2 := alloc.vec.Vec.len ks.buf
+    let i3 ← i2 - o
+    if m > i3
+    then ok h
+    else
+      let h1 ← build_index.item_hash_loop ks.buf o m h 0#usize
+      let i4 ← lift (UScalar.cast .Usize t)
+      let i5 ← index.rd64_at ks.fp i4
+      let i6 ← lift (h1 ^^^ i5)
+      let h2 ← lift (core.num.U64.wrapping_mul i6 11400714819323198485#u64)
+      let i7 ← h2 >>> 32#i32
+      ok (h2 ^^^ i7)
+
+/-- [cedarx_kernel::build_index::sort_run]: loop 1:
+    Source: 'kernel/src/build_index.rs', lines 228:8-231:9
+    Visibility: public -/
+@[rust_loop]
+def build_index.sort_run_loop0_loop0
+  (v : alloc.vec.Vec Std.U32) (x : Std.U32) (j : Std.Usize) :
+  Result ((alloc.vec.Vec Std.U32) × Std.Usize)
+  := do
+  if j > 0#usize
+  then
+    let i ← j - 1#usize
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v i
+    if i1 > x
+    then
+      let i2 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v i
+      let (_, index_mut_back) ←
+        alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U32)
+          v j
+      let v1 := index_mut_back i2
+      build_index.sort_run_loop0_loop0 v1 x i
+    else ok (v, j)
+  else ok (v, j)
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::sort_run]: loop 0:
+    Source: 'kernel/src/build_index.rs', lines 221:4-234:5
+    Visibility: public -/
+@[rust_loop]
+def build_index.sort_run_loop0
+  (n : Std.Usize) (v : alloc.vec.Vec Std.U32) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  if i < n
+  then
+    let x ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v i
+    let (v1, j) ← build_index.sort_run_loop0_loop0 v x i
+    let (_, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U32)
+        v1 j
+    let i1 ← i + 1#usize
+    let v2 := index_mut_back x
+    build_index.sort_run_loop0 n v2 i1
+  else ok v
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::sort_run]:
+    Source: 'kernel/src/build_index.rs', lines 210:0-236:1
+    Visibility: public -/
+def build_index.sort_run
+  (v : alloc.vec.Vec Std.U32) (ks : build_index.Keys) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  let n := alloc.vec.Vec.len v
+  if n > 32#usize
+  then build_index.merge_sort v ks false
+  else build_index.sort_run_loop0 n v 1#usize
+
+/-- [cedarx_kernel::build_index::first_items]: loop 1:
+    Source: 'kernel/src/build_index.rs', lines 264:8-276:9
+    Visibility: public -/
+@[rust_loop]
+def build_index.first_items_loop0_loop0
+  (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
+  (v2 : alloc.vec.Vec Std.U64) (cap : Std.Usize)
+  (table : alloc.vec.Vec Std.U32) (t : Std.Usize) (slot : Std.Usize)
+  (f : Std.U32) (fuel : Std.Usize) :
+  Result ((alloc.vec.Vec Std.U32) × Std.U32)
+  := do
+  if fuel > 0#usize
+  then
+    let fuel1 ← fuel - 1#usize
+    let e ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) table
+        slot
+    if e = build_index.NONE
+    then
+      let (_, index_mut_back) ←
+        alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U32)
+          table slot
+      let i ← lift (UScalar.cast .U32 t)
+      let table1 := index_mut_back i
+      build_index.first_items_loop0_loop0 v v1 v2 cap table1 t slot f 0#usize
+    else
+      let i ← lift (UScalar.cast .U32 t)
+      let i1 ← build_index.item_cmp { buf := v, off := v1, fp := v2 } e i
+      if i1 = 1#u8
+      then
+        build_index.first_items_loop0_loop0 v v1 v2 cap table t slot e 0#usize
+      else
+        let i2 ← slot + 1#usize
+        if i2 < cap
+        then build_index.first_items_loop0_loop0 v v1 v2 cap table t i2 f fuel1
+        else
+          build_index.first_items_loop0_loop0 v v1 v2 cap table t 0#usize f
+            fuel1
+  else ok (table, f)
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::first_items]: loop 0:
+    Source: 'kernel/src/build_index.rs', lines 256:4-279:5
+    Visibility: public -/
+@[rust_loop]
+def build_index.first_items_loop0
+  (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
+  (v2 : alloc.vec.Vec Std.U64) (n : Std.Usize) (first : alloc.vec.Vec Std.U32)
+  (cap : Std.Usize) (table : alloc.vec.Vec Std.U32) (t : Std.Usize) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  if t < n
+  then
+    let i ← lift (UScalar.cast .U32 t)
+    let i1 ← build_index.item_hash { buf := v, off := v1, fp := v2 } i
+    let i2 ← lift (UScalar.cast .U64 cap)
+    let i3 ← i1 % i2
+    let slot ← lift (UScalar.cast .Usize i3)
+    let f ← lift (UScalar.cast .U32 t)
+    let (table1, f1) ←
+      build_index.first_items_loop0_loop0 v v1 v2 cap table t slot f cap
+    let first1 ← alloc.vec.Vec.push first f1
+    let t1 ← t + 1#usize
+    build_index.first_items_loop0 v v1 v2 n first1 cap table1 t1
+  else ok first
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::first_items]:
+    Source: 'kernel/src/build_index.rs', lines 243:0-281:1
+    Visibility: public -/
+def build_index.first_items
+  (ks : build_index.Keys) : Result (alloc.vec.Vec Std.U32) := do
+  let n := alloc.vec.Vec.len ks.fp
+  let first := alloc.vec.Vec.with_capacity Std.U32 n
+  if n >= build_index.U32MAX
+  then ok first
+  else
+    let i ← n + n
+    let cap ← i + 1#usize
+    let table ← alloc.vec.from_elem core.clone.CloneU32 build_index.NONE cap
+    build_index.first_items_loop0 ks.buf ks.off ks.fp n first cap table 0#usize
+
+/-- [cedarx_kernel::build_index::set_at]:
+    Source: 'kernel/src/build_index.rs', lines 285:0-289:1 -/
+def build_index.set_at
+  (v : alloc.vec.Vec Std.U32) (i : Std.Usize) (x : Std.U32) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then
+    let (_, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U32) v
+        i
+    ok (index_mut_back x)
+  else ok v
+
+/-- [cedarx_kernel::build_index::dedup]: loop 1:
+    Source: 'kernel/src/build_index.rs', lines 326:4-331:5
+    Visibility: public -/
+@[rust_loop]
+def build_index.dedup_loop0_loop0
+  (ne : Std.Usize) (rep : alloc.vec.Vec Std.U32) (nr : Std.Usize)
+  (pos : alloc.vec.Vec Std.U32) (ent : alloc.vec.Vec Std.U32) (i : Std.Usize) :
+  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32))
+  := do
+  if i < nr
+  then
+    let r ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) rep i
+    let i1 ← lift (UScalar.cast .Usize r)
+    let i2 ← lift (UScalar.cast .U32 i)
+    let pos1 ← build_index.set_at pos i1 i2
+    let i3 ← lift (UScalar.cast .Usize r)
+    if i3 < ne
+    then
+      let ent1 ← alloc.vec.Vec.push ent r
+      let i4 ← i + 1#usize
+      build_index.dedup_loop0_loop0 ne rep nr pos1 ent1 i4
+    else
+      let ent1 ← alloc.vec.Vec.push ent build_index.NONE
+      let i4 ← i + 1#usize
+      build_index.dedup_loop0_loop0 ne rep nr pos1 ent1 i4
+  else ok (pos, ent)
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::dedup]: loop 2:
+    Source: 'kernel/src/build_index.rs', lines 338:4-341:5
+    Visibility: public -/
+@[rust_loop]
+def build_index.dedup_loop0_loop1
+  (first : alloc.vec.Vec Std.U32) (ni : Std.Usize) (t : Std.Usize)
+  (pos : alloc.vec.Vec Std.U32) (item_id : alloc.vec.Vec Std.U32) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  if t < ni
+  then
+    let i ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) first
+        t
+    let i1 ← lift (UScalar.cast .Usize i)
+    let i2 ← index.rd_at pos i1
+    let item_id1 ← alloc.vec.Vec.push item_id i2
+    let t1 ← t + 1#usize
+    build_index.dedup_loop0_loop1 first ni t1 pos item_id1
+  else ok item_id
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::dedup]: loop 0:
+    Source: 'kernel/src/build_index.rs', lines 307:4-343:1
+    Visibility: public -/
+@[rust_loop]
+def build_index.dedup_loop0
+  (ks : build_index.Keys) (first : alloc.vec.Vec Std.U32) (ne : Std.Usize)
+  (ni : Std.Usize) (reps : alloc.vec.Vec Std.U32) (t : Std.Usize) :
+  Result (core.result.Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    Std.U32) × (alloc.vec.Vec Std.U32)) build_index.IndexError)
+  := do
+  if t < ni
+  then
+    let i ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) first
+        t
+    let f ← lift (UScalar.cast .Usize i)
+    if f = t
+    then
+      let i1 ← lift (UScalar.cast .U32 t)
+      let reps1 ← alloc.vec.Vec.push reps i1
+      let t1 ← t + 1#usize
+      build_index.dedup_loop0 ks first ne ni reps1 t1
+    else
+      if t < ne
+      then
+        let i1 ← lift (UScalar.cast .U32 t)
+        ok (core.result.Result.Err (build_index.IndexError.DuplicateEntity i1))
+      else
+        let t1 ← t + 1#usize
+        build_index.dedup_loop0 ks first ne ni reps t1
+  else
+    let rep ← build_index.merge_sort reps ks true
+    let nr := alloc.vec.Vec.len rep
+    let pos ← alloc.vec.from_elem core.clone.CloneU32 0#u32 ni
+    let ent := alloc.vec.Vec.with_capacity Std.U32 nr
+    let (pos1, ent1) ←
+      build_index.dedup_loop0_loop0 ne rep nr pos ent 0#usize
+    let item_id := alloc.vec.Vec.with_capacity Std.U32 ni
+    let item_id1 ←
+      build_index.dedup_loop0_loop1 first ni 0#usize pos1 item_id
+    ok (core.result.Result.Ok (item_id1, rep, ent1))
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::dedup]:
+    Source: 'kernel/src/build_index.rs', lines 299:0-343:1
+    Visibility: public -/
+def build_index.dedup
+  (ks : build_index.Keys) (first : alloc.vec.Vec Std.U32) (ne : Std.Usize) :
+  Result (core.result.Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    Std.U32) × (alloc.vec.Vec Std.U32)) build_index.IndexError)
+  := do
+  let ni := alloc.vec.Vec.len first
+  build_index.dedup_loop0 ks first ne ni (alloc.vec.Vec.new Std.U32) 0#usize
+
+/-- [cedarx_kernel::build_index::visit_parents]: loop 0:
+    Source: 'kernel/src/build_index.rs', lines 367:4-377:5 -/
+@[rust_loop]
+def build_index.visit_parents_loop
+  (mark : alloc.vec.Vec Std.U32) (stack : alloc.vec.Vec Std.U32)
+  (anc : alloc.vec.Vec Std.U32) (item_id : alloc.vec.Vec Std.U32)
+  (me : Std.U32) (hi : Std.Usize) (t : Std.Usize) :
+  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    Std.U32))
+  := do
+  if t < hi
+  then
+    let i ← index.rd_at item_id t
+    let q ← lift (UScalar.cast .Usize i)
+    let i1 := alloc.vec.Vec.len mark
+    let (mark1, stack1, anc1) ←
+      if q < i1
+      then
+        do
+        let i2 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+            mark q
+        if i2 != me
+        then
+          let (_, index_mut_back) ←
+            alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+              Std.U32) mark q
+          let i3 ← lift (UScalar.cast .U32 q)
+          let anc2 ← alloc.vec.Vec.push anc i3
+          let i4 ← lift (UScalar.cast .U32 q)
+          let stack2 ← alloc.vec.Vec.push stack i4
+          let mark2 := index_mut_back me
+          ok (mark2, stack2, anc2)
+        else ok (mark, stack, anc)
+      else ok (mark, stack, anc)
+    let t1 ← t + 1#usize
+    build_index.visit_parents_loop mark1 stack1 anc1 item_id me hi t1
+  else ok (mark, stack, anc)
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::visit_parents]:
+    Source: 'kernel/src/build_index.rs', lines 351:0-378:1 -/
+def build_index.visit_parents
+  (mark : alloc.vec.Vec Std.U32) (stack : alloc.vec.Vec Std.U32)
+  (anc : alloc.vec.Vec Std.U32) (item_id : alloc.vec.Vec Std.U32)
+  (pst : alloc.vec.Vec Std.U32) (e : Std.Usize) (me : Std.U32) :
+  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    Std.U32))
+  := do
+  let i ← index.rd_at pst e
+  let lo ← lift (UScalar.cast .Usize i)
+  let i1 ← e + 1#usize
+  let i2 ← index.rd_at pst i1
+  let hi ← lift (UScalar.cast .Usize i2)
+  build_index.visit_parents_loop mark stack anc item_id me hi lo
+
+/-- [cedarx_kernel::build_index::search]: loop 0:
+    Source: 'kernel/src/build_index.rs', lines 406:4-415:5 -/
+@[rust_loop]
+def build_index.search_loop
+  (mark : alloc.vec.Vec Std.U32) (stack : alloc.vec.Vec Std.U32)
+  (anc : alloc.vec.Vec Std.U32) (ent : alloc.vec.Vec Std.U32)
+  (item_id : alloc.vec.Vec Std.U32) (pst : alloc.vec.Vec Std.U32)
+  (ne : Std.Usize) (me : Std.U32) (fuel : Std.Usize) :
+  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    Std.U32))
+  := do
+  let i := alloc.vec.Vec.len stack
+  if i > 0#usize
+  then
+    if fuel > 0#usize
+    then
+      let fuel1 ← fuel - 1#usize
+      let i1 := alloc.vec.Vec.len stack
+      let top ← i1 - 1#usize
+      let p ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+          stack top
+      let stack1 ← alloc.vec.Vec.truncate alloc.alloc.Global stack top
+      let i2 ← lift (UScalar.cast .Usize p)
+      let i3 ← index.rd_at ent i2
+      let f ← lift (UScalar.cast .Usize i3)
+      if f < ne
+      then
+        let (mark1, stack2, anc1) ←
+          build_index.visit_parents mark stack1 anc item_id pst f me
+        build_index.search_loop mark1 stack2 anc1 ent item_id pst ne me fuel1
+      else build_index.search_loop mark stack1 anc ent item_id pst ne me fuel1
+    else ok (mark, stack, anc)
+  else ok (mark, stack, anc)
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::search]:
+    Source: 'kernel/src/build_index.rs', lines 388:0-417:1 -/
+def build_index.search
+  (mark : alloc.vec.Vec Std.U32) (stack : alloc.vec.Vec Std.U32)
+  (anc : alloc.vec.Vec Std.U32) (ent : alloc.vec.Vec Std.U32)
+  (item_id : alloc.vec.Vec Std.U32) (pst : alloc.vec.Vec Std.U32)
+  (ne : Std.Usize) (e : Std.Usize) (me : Std.U32) :
+  Result (Bool × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) ×
+    (alloc.vec.Vec Std.U32))
+  := do
+  let stack1 ← alloc.vec.Vec.clear alloc.alloc.Global stack
+  let (mark1, stack2, anc1) ←
+    build_index.visit_parents mark stack1 anc item_id pst e me
+  let fuel := alloc.vec.Vec.len mark1
+  let (mark2, stack3, anc2) ←
+    build_index.search_loop mark1 stack2 anc1 ent item_id pst ne me fuel
+  let i := alloc.vec.Vec.len stack3
+  ok (i = 0#usize, mark2, stack3, anc2)
+
+/-- [cedarx_kernel::build_index::append_run]: loop 0:
+    Source: 'kernel/src/build_index.rs', lines 429:4-437:5 -/
+@[rust_loop]
+def build_index.append_run_loop
+  (ancs : alloc.vec.Vec Std.U32) (run : alloc.vec.Vec Std.U32)
+  (mark : alloc.vec.Vec Std.U32) (me : Std.U32) (m : Std.Usize) (ok1 : Bool)
+  (j : Std.Usize) :
+  Result (Bool × (alloc.vec.Vec Std.U32))
+  := do
+  if j < m
+  then
+    if ok1
+    then
+      let x ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) run
+          j
+      let i ← lift (UScalar.cast .Usize x)
+      let i1 := alloc.vec.Vec.len mark
+      let (ancs1, ok2) ←
+        if i < i1
+        then
+          do
+          let i2 ← lift (UScalar.cast .Usize x)
+          let i3 ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+              mark i2
+          if i3 = me
+          then let ancs2 ← alloc.vec.Vec.push ancs x
+               ok (ancs2, ok1)
+          else ok (ancs, false)
+        else ok (ancs, false)
+      let j1 ← j + 1#usize
+      build_index.append_run_loop ancs1 run mark me m ok2 j1
+    else ok (ok1, ancs)
+  else ok (ok1, ancs)
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::append_run]:
+    Source: 'kernel/src/build_index.rs', lines 421:0-439:1 -/
+def build_index.append_run
+  (ancs : alloc.vec.Vec Std.U32) (run : alloc.vec.Vec Std.U32)
+  (mark : alloc.vec.Vec Std.U32) (me : Std.U32) :
+  Result (Bool × (alloc.vec.Vec Std.U32))
+  := do
+  let m := alloc.vec.Vec.len run
+  build_index.append_run_loop ancs run mark me m true 0#usize
+
+/-- [cedarx_kernel::build_index::closure]: loop 0:
+    Source: 'kernel/src/build_index.rs', lines 467:4-487:5
+    Visibility: public -/
+@[rust_loop]
+def build_index.closure_loop
+  (ent : alloc.vec.Vec Std.U32) (item_id : alloc.vec.Vec Std.U32)
+  (pst : alloc.vec.Vec Std.U32) (ne : Std.Usize) (ks : build_index.Keys)
+  (n : Std.Usize) (anc_start : alloc.vec.Vec Std.U32)
+  (ancs : alloc.vec.Vec Std.U32) (mark : alloc.vec.Vec Std.U32)
+  (stack : alloc.vec.Vec Std.U32) (ok1 : Bool) (big : Bool) (i : Std.Usize) :
+  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × Bool × Bool)
+  := do
+  if i < n
+  then
+    if ok1
+    then
+      if big
+      then ok (anc_start, ancs, ok1, big)
+      else
+        let i1 := alloc.vec.Vec.len ancs
+        let (anc_start1, ancs1, mark1, stack1, ok2, big1) ←
+          if i1 > build_index.U32MAX
+          then ok (anc_start, ancs, mark, stack, ok1, true)
+          else
+            do
+            let i2 := alloc.vec.Vec.len ancs
+            let i3 ← lift (UScalar.cast .U32 i2)
+            let anc_start2 ← alloc.vec.Vec.push anc_start i3
+            let i4 ←
+              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                Std.U32) ent i
+            let e ← lift (UScalar.cast .Usize i4)
+            let (v, v1, v2, b) ←
+              if e < ne
+              then
+                do
+                let me ← lift (UScalar.cast .U32 i)
+                let (b1, mark2, stack2, anc) ←
+                  build_index.search mark stack (alloc.vec.Vec.new Std.U32) ent
+                    item_id pst ne e me
+                let (v3, b2) ←
+                  if b1
+                  then
+                    do
+                    let run ← build_index.sort_run anc ks
+                    let (ok3, ancs2) ←
+                      build_index.append_run ancs run mark2 me
+                    ok (ancs2, ok3)
+                  else ok (ancs, false)
+                ok (v3, mark2, stack2, b2)
+              else ok (ancs, mark, stack, ok1)
+            ok (anc_start2, v, v1, v2, b, big)
+        let i2 ← i + 1#usize
+        build_index.closure_loop ent item_id pst ne ks n anc_start1 ancs1 mark1
+          stack1 ok2 big1 i2
+    else ok (anc_start, ancs, ok1, big)
+  else ok (anc_start, ancs, ok1, big)
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::closure]:
+    Source: 'kernel/src/build_index.rs', lines 445:0-496:1
+    Visibility: public -/
+def build_index.closure
+  (ent : alloc.vec.Vec Std.U32) (item_id : alloc.vec.Vec Std.U32)
+  (pst : alloc.vec.Vec Std.U32) (ne : Std.Usize) (ks : build_index.Keys) :
+  Result (core.result.Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    Std.U32)) build_index.IndexError)
+  := do
+  let n := alloc.vec.Vec.len ent
+  if n >= build_index.U32MAX
+  then ok (core.result.Result.Err build_index.IndexError.TooLarge)
+  else
+    let i ← n + 1#usize
+    let anc_start := alloc.vec.Vec.with_capacity Std.U32 i
+    let mark ← alloc.vec.from_elem core.clone.CloneU32 build_index.NONE n
+    let (anc_start1, ancs, ok1, big) ←
+      build_index.closure_loop ent item_id pst ne ks n anc_start
+        (alloc.vec.Vec.new Std.U32) mark (alloc.vec.Vec.new Std.U32) true false
+        0#usize
+    if big
+    then ok (core.result.Result.Err build_index.IndexError.TooLarge)
+    else
+      let i1 := alloc.vec.Vec.len ancs
+      if i1 > build_index.U32MAX
+      then ok (core.result.Result.Err build_index.IndexError.TooLarge)
+      else
+        if ok1
+        then
+          let i2 := alloc.vec.Vec.len ancs
+          let i3 ← lift (UScalar.cast .U32 i2)
+          let anc_start2 ← alloc.vec.Vec.push anc_start1 i3
+          ok (core.result.Result.Ok (anc_start2, ancs))
+        else ok (core.result.Result.Err build_index.IndexError.Invalid)
+
+/-- [cedarx_kernel::build_index::item_fps]: loop 0:
+    Source: 'kernel/src/build_index.rs', lines 563:4-572:5 -/
+@[rust_loop]
+def build_index.item_fps_loop
+  (buf : alloc.vec.Vec Std.U8) (off : alloc.vec.Vec Std.U32) (ni : Std.Usize)
+  (fp : alloc.vec.Vec Std.U64) (t : Std.Usize) :
+  Result (alloc.vec.Vec Std.U64)
+  := do
+  if t < ni
+  then
+    let i ← index.rd_at off t
+    let a ← lift (UScalar.cast .Usize i)
+    let i1 ← t + 1#usize
+    let i2 ← index.rd_at off i1
+    let b ← lift (UScalar.cast .Usize i2)
+    if a <= b
+    then
+      let i3 ← b - a
+      let i4 ← index.fingerprint buf a i3
+      let fp1 ← alloc.vec.Vec.push fp i4
+      build_index.item_fps_loop buf off ni fp1 i1
+    else
+      let fp1 ← alloc.vec.Vec.push fp 0#u64
+      build_index.item_fps_loop buf off ni fp1 i1
+  else ok fp
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::item_fps]:
+    Source: 'kernel/src/build_index.rs', lines 556:0-574:1 -/
+def build_index.item_fps
+  (buf : alloc.vec.Vec Std.U8) (off : alloc.vec.Vec Std.U32) (ni : Std.Usize) :
+  Result (alloc.vec.Vec Std.U64)
+  := do
+  let fp := alloc.vec.Vec.with_capacity Std.U64 ni
+  build_index.item_fps_loop buf off ni fp 0#usize
+
+/-- [cedarx_kernel::build_index::items_ok]: loop 0:
+    Source: 'kernel/src/build_index.rs', lines 542:4-551:5 -/
+@[rust_loop]
+def build_index.items_ok_loop
+  (buf : alloc.vec.Vec Std.U8) (off : alloc.vec.Vec Std.U32) (ni : Std.Usize)
+  (r : Std.U8) (t : Std.Usize) :
+  Result Std.U8
+  := do
+  if t < ni
+  then
+    if r = 0#u8
+    then
+      let i ← index.rd_at off t
+      let a ← lift (UScalar.cast .Usize i)
+      let i1 ← t + 1#usize
+      let i2 ← index.rd_at off i1
+      let b ← lift (UScalar.cast .Usize i2)
+      let r1 ←
+        if b < a
+        then ok 2#u8
+        else
+          let i3 := alloc.vec.Vec.len buf
+          if b > i3
+          then ok 2#u8
+          else do
+               let i4 ← b - a
+               if i4 < 8#usize
+               then ok 1#u8
+               else ok r
+      build_index.items_ok_loop buf off ni r1 i1
+    else ok r
+  else ok r
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::items_ok]:
+    Source: 'kernel/src/build_index.rs', lines 535:0-553:1 -/
+@[reducible]
+def build_index.items_ok
+  (buf : alloc.vec.Vec Std.U8) (off : alloc.vec.Vec Std.U32) (ni : Std.Usize) :
+  Result Std.U8
+  := do
+  build_index.items_ok_loop buf off ni 0#u8 0#usize
+
+/-- [cedarx_kernel::build_index::flat_keys]:
+    Source: 'kernel/src/build_index.rs', lines 517:0-531:1
+    Visibility: public -/
+def build_index.flat_keys
+  (buf : alloc.vec.Vec Std.U8) (off : alloc.vec.Vec Std.U32) :
+  Result (core.result.Result build_index.Keys build_index.IndexError)
+  := do
+  let i := alloc.vec.Vec.len off
+  let ni ←
+    if i > 0#usize
+    then let i1 := alloc.vec.Vec.len off
+         i1 - 1#usize
+    else ok 0#usize
+  let i1 := alloc.vec.Vec.len off
+  if i1 = 0#usize
+  then ok (core.result.Result.Err build_index.IndexError.TooLarge)
+  else
+    let i2 ← build_index.U32MAX - 1#usize
+    if ni >= i2
+    then ok (core.result.Result.Err build_index.IndexError.TooLarge)
+    else
+      let i3 := alloc.vec.Vec.len buf
+      if i3 > build_index.U32MAX
+      then ok (core.result.Result.Err build_index.IndexError.TooLarge)
+      else
+        let r ← build_index.items_ok buf off ni
+        if r = 1#u8
+        then ok (core.result.Result.Err build_index.IndexError.ShortKey)
+        else
+          if r != 0#u8
+          then ok (core.result.Result.Err build_index.IndexError.Invalid)
+          else
+            let fp ← build_index.item_fps buf off ni
+            ok (core.result.Result.Ok { buf, off, fp })
 
 /-- [cedarx_kernel::decode::push_bytes]:
     Source: 'kernel/src/decode.rs', lines 183:0-188:1
@@ -3628,6 +8955,736 @@ def decode.push_bytes
         alloc.vec.Vec.index (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)
           src { start := o, «end» := i3 }
       alloc.vec.Vec.extend_from_slice core.clone.CloneU8 dst s
+
+/-- [cedarx_kernel::build_index::key_index]: loop 0:
+    Source: 'kernel/src/build_index.rs', lines 606:4-627:5
+    Visibility: public -/
+@[rust_loop]
+def build_index.key_index_loop
+  (attrs : alloc.vec.Vec Std.U32) (tags : alloc.vec.Vec Std.U32)
+  (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
+  (v2 : alloc.vec.Vec Std.U64) (rep : alloc.vec.Vec Std.U32)
+  (ent : alloc.vec.Vec Std.U32) (ne : Std.Usize) (n : Std.Usize)
+  (v3 : alloc.vec.Vec Std.U8) (v4 : alloc.vec.Vec Std.U32)
+  (v5 : alloc.vec.Vec Std.U64) (v6 : alloc.vec.Vec Bool)
+  (v7 : alloc.vec.Vec Std.U32) (v8 : alloc.vec.Vec Std.U32) (i : Std.Usize)
+  (big : Bool) :
+  Result ((alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    Std.U64) × (alloc.vec.Vec Bool) × (alloc.vec.Vec Std.U32) ×
+    (alloc.vec.Vec Std.U32) × Bool)
+  := do
+  if i < n
+  then
+    if big
+    then ok (v3, v4, v5, v6, v7, v8, big)
+    else
+      let i1 := alloc.vec.Vec.len v3
+      let (v9, v10, v11, v12, v13, v14, big1) ←
+        if i1 > build_index.U32MAX
+        then ok (v3, v4, v5, v6, v7, v8, true)
+        else
+          do
+          let t ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+              rep i
+          let (o, m) ←
+            build_index.item_range { buf := v, off := v1, fp := v2 } t
+          let i2 := alloc.vec.Vec.len v3
+          let i3 ← lift (UScalar.cast .U32 i2)
+          let v15 ← alloc.vec.Vec.push v4 i3
+          let v16 ← decode.push_bytes v3 v o m
+          let i4 ← lift (UScalar.cast .Usize t)
+          let i5 ← index.rd64_at v2 i4
+          let v17 ← alloc.vec.Vec.push v5 i5
+          let i6 ← index.rd_at ent i
+          let e ← lift (UScalar.cast .Usize i6)
+          let (v18, v19, v20) ←
+            if e < ne
+            then
+              do
+              let v21 ← alloc.vec.Vec.push v6 true
+              let i7 ←
+                alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                  Std.U32) attrs e
+              let v22 ← alloc.vec.Vec.push v7 i7
+              let i8 ← index.rd_at tags e
+              let v23 ← alloc.vec.Vec.push v8 i8
+              ok (v21, v22, v23)
+            else
+              do
+              let v21 ← alloc.vec.Vec.push v6 false
+              let v22 ← alloc.vec.Vec.push v7 0#u32
+              let v23 ← alloc.vec.Vec.push v8 0#u32
+              ok (v21, v22, v23)
+          ok (v16, v15, v17, v18, v19, v20, big)
+      let i2 ← i + 1#usize
+      build_index.key_index_loop attrs tags v v1 v2 rep ent ne n v9 v10 v11 v12
+        v13 v14 i2 big1
+  else ok (v3, v4, v5, v6, v7, v8, big)
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::key_index]:
+    Source: 'kernel/src/build_index.rs', lines 578:0-633:1
+    Visibility: public -/
+def build_index.key_index
+  (attrs : alloc.vec.Vec Std.U32) (tags : alloc.vec.Vec Std.U32)
+  (ks : build_index.Keys) (rep : alloc.vec.Vec Std.U32)
+  (ent : alloc.vec.Vec Std.U32) :
+  Result (core.result.Result index.SortedIndex build_index.IndexError)
+  := do
+  let ne := alloc.vec.Vec.len attrs
+  let n := alloc.vec.Vec.len rep
+  if n >= build_index.U32MAX
+  then ok (core.result.Result.Err build_index.IndexError.TooLarge)
+  else
+    let i := alloc.vec.Vec.len ks.buf
+    let v := alloc.vec.Vec.with_capacity Std.U8 i
+    let i1 ← n + 1#usize
+    let v1 := alloc.vec.Vec.with_capacity Std.U32 i1
+    let v2 := alloc.vec.Vec.with_capacity Std.U64 n
+    let v3 := alloc.vec.Vec.with_capacity Bool n
+    let v4 := alloc.vec.Vec.with_capacity Std.U32 n
+    let v5 := alloc.vec.Vec.with_capacity Std.U32 n
+    let (v6, v7, v8, v9, v10, v11, big) ←
+      build_index.key_index_loop attrs tags ks.buf ks.off ks.fp rep ent ne n v
+        v1 v2 v3 v4 v5 0#usize false
+    if big
+    then ok (core.result.Result.Err build_index.IndexError.TooLarge)
+    else
+      let i2 := alloc.vec.Vec.len v6
+      if i2 > build_index.U32MAX
+      then ok (core.result.Result.Err build_index.IndexError.TooLarge)
+      else
+        let i3 := alloc.vec.Vec.len v6
+        let i4 ← lift (UScalar.cast .U32 i3)
+        let v12 ← alloc.vec.Vec.push v7 i4
+        ok (core.result.Result.Ok
+          {
+            keys := v6,
+            starts := v12,
+            fps := v8,
+            has_data := v9,
+            attrs := v10,
+            tags := v11,
+            anc_start := (alloc.vec.Vec.new Std.U32),
+            ancs := (alloc.vec.Vec.new Std.U32)
+          })
+
+/-- [cedarx_kernel::build_index::ent_ok]:
+    Source: 'kernel/src/build_index.rs', lines 637:0-648:1 -/
+def build_index.ent_ok
+  (ix : index.SortedIndex) (i : Std.Usize) (ks : build_index.Keys)
+  (e : Std.U32) (a : Std.U32) (g : Std.U32) :
+  Result Bool
+  := do
+  let o ← build_index.item_off ks e
+  let m ← build_index.item_len ks e
+  if m >= 8#usize
+  then
+    if i < core.num.Usize.MAX
+    then
+      let i1 := alloc.vec.Vec.len ks.buf
+      if o <= i1
+      then
+        let i2 := alloc.vec.Vec.len ks.buf
+        let i3 ← i2 - o
+        if m <= i3
+        then
+          let i4 ← index.fingerprint ks.buf o m
+          let i5 ← index.SortedIndex.cmp_at ix i i4 ks.buf o m
+          if i5 = 1#u8
+          then
+            let b ← index.flag_at ix.has_data i
+            if b
+            then
+              let i6 ← index.rd_at ix.attrs i
+              if i6 = a
+              then let i7 ← index.rd_at ix.tags i
+                   ok (i7 = g)
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- [cedarx_kernel::build_index::no_data]:
+    Source: 'kernel/src/build_index.rs', lines 651:0-653:1 -/
+def build_index.no_data
+  (ix : index.SortedIndex) (i : Std.Usize) : Result Bool := do
+  let b ← index.flag_at ix.has_data i
+  ok (¬ b)
+
+/-- [cedarx_kernel::build_index::check_ids]: loop 0:
+    Source: 'kernel/src/build_index.rs', lines 662:4-670:1
+    Visibility: public -/
+@[rust_loop]
+def build_index.check_ids_loop
+  (ent : alloc.vec.Vec Std.U32) (item_id : alloc.vec.Vec Std.U32)
+  (ne : Std.Usize) (n : Std.Usize) (k : Std.Usize) :
+  Result Bool
+  := do
+  if k < ne
+  then
+    let i ← index.rd_at item_id k
+    let i1 ← lift (UScalar.cast .Usize i)
+    if i1 >= n
+    then ok false
+    else
+      let i2 ← index.rd_at ent i1
+      let i3 ← lift (UScalar.cast .Usize i2)
+      if i3 != k
+      then ok false
+      else
+        let k1 ← k + 1#usize
+        build_index.check_ids_loop ent item_id ne n k1
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::check_ids]:
+    Source: 'kernel/src/build_index.rs', lines 656:0-670:1
+    Visibility: public -/
+def build_index.check_ids
+  (ix : index.SortedIndex) (ent : alloc.vec.Vec Std.U32)
+  (item_id : alloc.vec.Vec Std.U32) (ne : Std.Usize) :
+  Result Bool
+  := do
+  let n := alloc.vec.Vec.len ix.has_data
+  build_index.check_ids_loop ent item_id ne n 0#usize
+
+/-- [cedarx_kernel::build_index::check_ents]: loop 0:
+    Source: 'kernel/src/build_index.rs', lines 693:4-701:5
+    Visibility: public -/
+@[rust_loop]
+def build_index.check_ents_loop
+  (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
+  (v2 : alloc.vec.Vec Std.U64) (v3 : alloc.vec.Vec Bool)
+  (v4 : alloc.vec.Vec Std.U32) (v5 : alloc.vec.Vec Std.U32)
+  (v6 : alloc.vec.Vec Std.U32) (v7 : alloc.vec.Vec Std.U32)
+  (ent : alloc.vec.Vec Std.U32) (ks : build_index.Keys)
+  (attrs : alloc.vec.Vec Std.U32) (tags : alloc.vec.Vec Std.U32)
+  (n : Std.Usize) (ne : Std.Usize) (ok1 : Bool) (i : Std.Usize) :
+  Result Bool
+  := do
+  if i < n
+  then
+    if ok1
+    then
+      let i1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) ent
+          i
+      let e ← lift (UScalar.cast .Usize i1)
+      let ok2 ←
+        if e < ne
+        then
+          do
+          let i2 ← lift (UScalar.cast .U32 e)
+          let i3 ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+              attrs e
+          let i4 ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+              tags e
+          build_index.ent_ok
+            {
+              keys := v,
+              starts := v1,
+              fps := v2,
+              has_data := v3,
+              attrs := v4,
+              tags := v5,
+              anc_start := v6,
+              ancs := v7
+            } i ks i2 i3 i4
+        else
+          build_index.no_data
+            {
+              keys := v,
+              starts := v1,
+              fps := v2,
+              has_data := v3,
+              attrs := v4,
+              tags := v5,
+              anc_start := v6,
+              ancs := v7
+            } i
+      let i2 ← i + 1#usize
+      build_index.check_ents_loop v v1 v2 v3 v4 v5 v6 v7 ent ks attrs tags n ne
+        ok2 i2
+    else ok ok1
+  else ok ok1
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::check_ents]:
+    Source: 'kernel/src/build_index.rs', lines 675:0-703:1
+    Visibility: public -/
+def build_index.check_ents
+  (ix : index.SortedIndex) (ent : alloc.vec.Vec Std.U32)
+  (ks : build_index.Keys) (attrs : alloc.vec.Vec Std.U32)
+  (tags : alloc.vec.Vec Std.U32) :
+  Result Bool
+  := do
+  let n := alloc.vec.Vec.len ix.has_data
+  let ne := alloc.vec.Vec.len attrs
+  let i := alloc.vec.Vec.len ent
+  if i != n
+  then ok false
+  else
+    let i1 := alloc.vec.Vec.len tags
+    if i1 != ne
+    then ok false
+    else
+      build_index.check_ents_loop ix.keys ix.starts ix.fps ix.has_data
+        ix.attrs ix.tags ix.anc_start ix.ancs ent ks attrs tags n ne true
+        0#usize
+
+/-- [cedarx_kernel::build_index::par_ok]:
+    Source: 'kernel/src/build_index.rs', lines 708:0-719:1 -/
+def build_index.par_ok
+  (ix : index.SortedIndex) (ks : build_index.Keys)
+  (item_id : alloc.vec.Vec Std.U32) (t : Std.U32) (id : Std.U32) :
+  Result Bool
+  := do
+  let n := alloc.vec.Vec.len ix.has_data
+  let o ← build_index.item_off ks t
+  let m ← build_index.item_len ks t
+  let i ← lift (UScalar.cast .Usize t)
+  let i1 ← index.rd_at item_id i
+  let q ← lift (UScalar.cast .Usize i1)
+  if m >= 8#usize
+  then
+    let i2 := alloc.vec.Vec.len ks.buf
+    if o <= i2
+    then
+      let i3 := alloc.vec.Vec.len ks.buf
+      let i4 ← i3 - o
+      if m <= i4
+      then
+        if q < n
+        then
+          let i5 ← index.fingerprint ks.buf o m
+          let i6 ← index.SortedIndex.cmp_at ix q i5 ks.buf o m
+          if i6 = 1#u8
+          then index.SortedIndex.anc_find ix id ks.buf o m
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- [cedarx_kernel::build_index::parents_ok]: loop 0:
+    Source: 'kernel/src/build_index.rs', lines 739:4-742:5 -/
+@[rust_loop]
+def build_index.parents_ok_loop
+  (ix : index.SortedIndex) (ks : build_index.Keys)
+  (item_id : alloc.vec.Vec Std.U32) (hi : Std.Usize) (id : Std.U32)
+  (ok1 : Bool) (t : Std.Usize) :
+  Result Bool
+  := do
+  if t < hi
+  then
+    if ok1
+    then
+      let i ← lift (UScalar.cast .U32 t)
+      let ok2 ← build_index.par_ok ix ks item_id i id
+      let t1 ← t + 1#usize
+      build_index.parents_ok_loop ix ks item_id hi id ok2 t1
+    else ok ok1
+  else ok ok1
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::parents_ok]:
+    Source: 'kernel/src/build_index.rs', lines 722:0-744:1 -/
+def build_index.parents_ok
+  (ix : index.SortedIndex) (ks : build_index.Keys)
+  (item_id : alloc.vec.Vec Std.U32) (lo : Std.Usize) (hi : Std.Usize)
+  (id : Std.U32) :
+  Result Bool
+  := do
+  if hi > build_index.U32MAX
+  then ok false
+  else build_index.parents_ok_loop ix ks item_id hi id true lo
+
+/-- [cedarx_kernel::build_index::check_parents]: loop 0:
+    Source: 'kernel/src/build_index.rs', lines 764:4-774:5
+    Visibility: public -/
+@[rust_loop]
+def build_index.check_parents_loop
+  (ix : index.SortedIndex) (ks : build_index.Keys)
+  (item_id : alloc.vec.Vec Std.U32) (pst : alloc.vec.Vec Std.U32)
+  (ne : Std.Usize) (ok1 : Bool) (k : Std.Usize) :
+  Result Bool
+  := do
+  if k < ne
+  then
+    if ok1
+    then
+      let i ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) pst
+          k
+      let i1 ← lift (UScalar.cast .Usize i)
+      let i2 ← k + 1#usize
+      let i3 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) pst
+          i2
+      let i4 ← lift (UScalar.cast .Usize i3)
+      let i5 ← index.rd_at item_id k
+      let ok2 ← build_index.parents_ok ix ks item_id i1 i4 i5
+      build_index.check_parents_loop ix ks item_id pst ne ok2 i2
+    else ok ok1
+  else ok ok1
+partial_fixpoint
+
+/-- [cedarx_kernel::build_index::check_parents]:
+    Source: 'kernel/src/build_index.rs', lines 748:0-776:1
+    Visibility: public -/
+def build_index.check_parents
+  (ix : index.SortedIndex) (ks : build_index.Keys)
+  (item_id : alloc.vec.Vec Std.U32) (pst : alloc.vec.Vec Std.U32)
+  (ne : Std.Usize) :
+  Result Bool
+  := do
+  let i := alloc.vec.Vec.len pst
+  if i = 0#usize
+  then ok false
+  else
+    let i1 := alloc.vec.Vec.len pst
+    let i2 ← i1 - 1#usize
+    if i2 != ne
+    then ok false
+    else build_index.check_parents_loop ix ks item_id pst ne true 0#usize
+
+/-- [cedarx_kernel::index::run_sorted]: loop 0:
+    Source: 'kernel/src/index.rs', lines 380:4-392:1
+    Visibility: public -/
+@[rust_loop]
+def index.run_sorted_loop
+  (v : alloc.vec.Vec Std.U32) (lo : Std.Usize) (hi : Std.Usize) (n : Std.Usize)
+  (j : Std.Usize) :
+  Result Bool
+  := do
+  if j < hi
+  then
+    let i ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v j
+    let i1 ← lift (UScalar.cast .Usize i)
+    if i1 >= n
+    then ok false
+    else
+      if j > lo
+      then
+        let i2 ← j - 1#usize
+        let i3 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v
+            i2
+        if i3 >= i
+        then ok false
+        else let j1 ← j + 1#usize
+             index.run_sorted_loop v lo hi n j1
+      else let j1 ← j + 1#usize
+           index.run_sorted_loop v lo hi n j1
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::index::run_sorted]:
+    Source: 'kernel/src/index.rs', lines 371:0-392:1
+    Visibility: public -/
+def index.run_sorted
+  (v : alloc.vec.Vec Std.U32) (lo : Std.Usize) (hi : Std.Usize) (n : Std.Usize)
+  :
+  Result Bool
+  := do
+  let i := alloc.vec.Vec.len v
+  if hi > i
+  then ok false
+  else index.run_sorted_loop v lo hi n lo
+
+/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::ancs_sorted]: loop 0:
+    Source: 'kernel/src/index.rs', lines 579:8-588:5
+    Visibility: public -/
+@[rust_loop]
+def index.SortedIndex.ancs_sorted_loop
+  (v : alloc.vec.Vec Std.U32) (v1 : alloc.vec.Vec Std.U32) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result Bool
+  := do
+  if i < n
+  then
+    let i1 ← index.rd_at v i
+    let lo ← lift (UScalar.cast .Usize i1)
+    let i2 ← i + 1#usize
+    let i3 ← index.rd_at v i2
+    let hi ← lift (UScalar.cast .Usize i3)
+    let b ← index.run_sorted v1 lo hi n
+    if b
+    then index.SortedIndex.ancs_sorted_loop v v1 n i2
+    else ok false
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::ancs_sorted]:
+    Source: 'kernel/src/index.rs', lines 572:4-588:5
+    Visibility: public -/
+def index.SortedIndex.ancs_sorted
+  (self : index.SortedIndex) : Result Bool := do
+  let n := alloc.vec.Vec.len self.has_data
+  index.SortedIndex.ancs_sorted_loop self.anc_start self.ancs n 0#usize
+
+/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::keys_sorted]: loop 0:
+    Source: 'kernel/src/index.rs', lines 551:8-568:5
+    Visibility: public -/
+@[rust_loop]
+def index.SortedIndex.keys_sorted_loop
+  (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
+  (v2 : alloc.vec.Vec Std.U64) (v3 : alloc.vec.Vec Bool)
+  (v4 : alloc.vec.Vec Std.U32) (v5 : alloc.vec.Vec Std.U32)
+  (v6 : alloc.vec.Vec Std.U32) (v7 : alloc.vec.Vec Std.U32) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result Bool
+  := do
+  if i < n
+  then
+    let (p, m) ←
+      index.SortedIndex.key
+        {
+          keys := v,
+          starts := v1,
+          fps := v2,
+          has_data := v3,
+          attrs := v4,
+          tags := v5,
+          anc_start := v6,
+          ancs := v7
+        } i
+    if m < 8#usize
+    then ok false
+    else
+      let f ← index.fingerprint v p m
+      let i1 ← index.rd64_at v2 i
+      if i1 != f
+      then ok false
+      else
+        if i > 0#usize
+        then
+          let i2 ← i - 1#usize
+          let i3 ←
+            index.SortedIndex.cmp_at
+              {
+                keys := v,
+                starts := v1,
+                fps := v2,
+                has_data := v3,
+                attrs := v4,
+                tags := v5,
+                anc_start := v6,
+                ancs := v7
+              } i2 f v p m
+          if i3 != 0#u8
+          then ok false
+          else
+            let i4 ← i + 1#usize
+            index.SortedIndex.keys_sorted_loop v v1 v2 v3 v4 v5 v6 v7 n i4
+        else
+          let i2 ← i + 1#usize
+          index.SortedIndex.keys_sorted_loop v v1 v2 v3 v4 v5 v6 v7 n i2
+  else ok true
+partial_fixpoint
+
+/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::keys_sorted]:
+    Source: 'kernel/src/index.rs', lines 545:4-568:5
+    Visibility: public -/
+def index.SortedIndex.keys_sorted
+  (self : index.SortedIndex) : Result Bool := do
+  let n := alloc.vec.Vec.len self.has_data
+  index.SortedIndex.keys_sorted_loop self.keys self.starts self.fps
+    self.has_data self.attrs self.tags self.anc_start self.ancs n 0#usize
+
+/-- [cedarx_kernel::index::runs_ok]: loop 0:
+    Source: 'kernel/src/index.rs', lines 361:4-368:1
+    Visibility: public -/
+@[rust_loop]
+def index.runs_ok_loop
+  (v : alloc.vec.Vec Std.U32) (n : Std.Usize) (max : Std.Usize) (i : Std.Usize)
+  :
+  Result Bool
+  := do
+  if i < n
+  then
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v i
+    let i2 ← i + 1#usize
+    let i3 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v i2
+    if i1 > i3
+    then ok false
+    else index.runs_ok_loop v n max i2
+  else
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v n
+    let i2 ← lift (UScalar.cast .Usize i1)
+    ok (i2 <= max)
+partial_fixpoint
+
+/-- [cedarx_kernel::index::runs_ok]:
+    Source: 'kernel/src/index.rs', lines 352:0-368:1
+    Visibility: public -/
+def index.runs_ok
+  (v : alloc.vec.Vec Std.U32) (n : Std.Usize) (max : Std.Usize) :
+  Result Bool
+  := do
+  let i := alloc.vec.Vec.len v
+  let i1 ← n + 1#usize
+  if i != i1
+  then ok false
+  else index.runs_ok_loop v n max 0#usize
+
+/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::check]:
+    Source: 'kernel/src/index.rs', lines 596:4-614:5
+    Visibility: public -/
+def index.SortedIndex.check (self : index.SortedIndex) : Result Bool := do
+  let n := alloc.vec.Vec.len self.has_data
+  let i ← lift (UScalar.cast .Usize core.num.U32.MAX)
+  if n >= i
+  then ok false
+  else
+    let i1 := alloc.vec.Vec.len self.attrs
+    if i1 != n
+    then ok false
+    else
+      let i2 := alloc.vec.Vec.len self.tags
+      if i2 != n
+      then ok false
+      else
+        let i3 := alloc.vec.Vec.len self.fps
+        if i3 != n
+        then ok false
+        else
+          let i4 := alloc.vec.Vec.len self.keys
+          let b ← index.runs_ok self.starts n i4
+          if b
+          then
+            let i5 := alloc.vec.Vec.len self.ancs
+            let b1 ← index.runs_ok self.anc_start n i5
+            if b1
+            then
+              let b2 ← index.SortedIndex.keys_sorted self
+              if b2
+              then index.SortedIndex.ancs_sorted self
+              else ok false
+            else ok false
+          else ok false
+
+/-- [cedarx_kernel::build_index::build_index]:
+    Source: 'kernel/src/build_index.rs', lines 779:0-811:1
+    Visibility: public -/
+def build_index.build_index
+  (fe : build_index.KEntities) :
+  Result (core.result.Result index.SortedIndex build_index.IndexError)
+  := do
+  let ne := alloc.vec.Vec.len fe.attrs
+  let r ← build_index.flat_keys fe.buf fe.off
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let i := alloc.vec.Vec.len val.fp
+    if ne > i
+    then ok (core.result.Result.Err build_index.IndexError.Invalid)
+    else
+      let first ← build_index.first_items val
+      let r1 ← build_index.dedup val first ne
+      let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue val1 =>
+        let (item_id, rep, ent) := val1
+        let r2 ← build_index.key_index fe.attrs fe.tags val rep ent
+        let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+        match cf2 with
+        | core.ops.control_flow.ControlFlow.Continue val2 =>
+          let r3 ← build_index.closure ent item_id fe.pst ne val
+          let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r3
+          match cf3 with
+          | core.ops.control_flow.ControlFlow.Continue val3 =>
+            let (anc_start, ancs) := val3
+            let b ← index.SortedIndex.check { val2 with anc_start, ancs }
+            if b
+            then
+              let b1 ←
+                build_index.check_ents { val2 with anc_start, ancs } ent val
+                  fe.attrs fe.tags
+              if b1
+              then
+                let b2 ←
+                  build_index.check_ids { val2 with anc_start, ancs } ent
+                    item_id ne
+                if b2
+                then
+                  let b3 ←
+                    build_index.check_parents { val2 with anc_start, ancs } val
+                      item_id fe.pst ne
+                  if b3
+                  then ok (core.result.Result.Ok { val2 with anc_start, ancs })
+                  else
+                    ok (core.result.Result.Err build_index.IndexError.Invalid)
+                else ok (core.result.Result.Err build_index.IndexError.Invalid)
+              else ok (core.result.Result.Err build_index.IndexError.Invalid)
+            else ok (core.result.Result.Err build_index.IndexError.Invalid)
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+              index.SortedIndex (core.convert.FromSame build_index.IndexError)
+              residual
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            index.SortedIndex (core.convert.FromSame build_index.IndexError)
+            residual
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          index.SortedIndex (core.convert.FromSame build_index.IndexError)
+          residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      index.SortedIndex (core.convert.FromSame build_index.IndexError) residual
+
+/-- [cedarx_kernel::cepa::CEPA_VERSION]
+    Source: 'kernel/src/cepa.rs', lines 76:0-76:32
+    Visibility: public -/
+@[global_simps, irreducible] def cepa.CEPA_VERSION : Std.U32 := 1#u32
+
+/-- [cedarx_kernel::cepa::CEPA_MIN_VERSION]
+    Source: 'kernel/src/cepa.rs', lines 82:0-82:36
+    Visibility: public -/
+@[global_simps, irreducible] def cepa.CEPA_MIN_VERSION : Std.U32 := 1#u32
+
+/-- [cedarx_kernel::cepa::SECTION_CRITICAL]
+    Source: 'kernel/src/cepa.rs', lines 88:0-88:46
+    Visibility: public -/
+@[global_simps, irreducible]
+def cepa.SECTION_CRITICAL : Std.U32 := 2147483648#u32
+
+/-- [cedarx_kernel::cepa::SECTION_LINKS]
+    Source: 'kernel/src/cepa.rs', lines 93:0-93:43
+    Visibility: public -/
+@[global_simps, irreducible] def cepa.SECTION_LINKS : Std.U32 := 2147483649#u32
+
+/-- [cedarx_kernel::cepa::SCHEMA_ID_AT]
+    Source: 'kernel/src/cepa.rs', lines 106:0-106:35
+    Visibility: public -/
+@[global_simps, irreducible] def cepa.SCHEMA_ID_AT : Std.Usize := 40#usize
+
+/-- [cedarx_kernel::cepa::HASH_LEN]
+    Source: 'kernel/src/cepa.rs', lines 110:0-110:31
+    Visibility: public -/
+@[global_simps, irreducible] def cepa.HASH_LEN : Std.Usize := 32#usize
+
+/-- [cedarx_kernel::cepa::KIND_FULL]
+    Source: 'kernel/src/cepa.rs', lines 119:0-119:28
+    Visibility: public -/
+@[global_simps, irreducible] def cepa.KIND_FULL : Std.U8 := 0#u8
+
+/-- [cedarx_kernel::cepa::KIND_DECISION]
+    Source: 'kernel/src/cepa.rs', lines 123:0-123:32
+    Visibility: public -/
+@[global_simps, irreducible] def cepa.KIND_DECISION : Std.U8 := 1#u8
 
 /-- [cedarx_kernel::utf8::bad_cont]:
     Source: 'kernel/src/utf8.rs', lines 30:0-32:1 -/
@@ -3906,15 +9963,15 @@ def decode.rd_byte
     let i2 ← pos + 1#usize
     ok (core.result.Result.Ok (i1, i2))
 
-/-- [cedarx_kernel::artifact::rd_policies]: loop 0:
-    Source: 'kernel/src/artifact.rs', lines 217:4-235:1 -/
+/-- [cedarx_kernel::cepa::rd_policies]: loop 0:
+    Source: 'kernel/src/cepa.rs', lines 217:4-235:1 -/
 @[rust_loop]
-def artifact.rd_policies_loop
+def cepa.rd_policies_loop
   (b : alloc.vec.Vec Std.U8) (n : Std.Usize)
   (ids : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (effs : alloc.vec.Vec Std.U8)
   (p : Std.Usize) (i : Std.Usize) :
   Result (core.result.Result ((alloc.vec.Vec (alloc.vec.Vec Std.U8)) ×
-    (alloc.vec.Vec Std.U8) × Std.Usize) artifact.ArtifactError)
+    (alloc.vec.Vec Std.U8) × Std.Usize) cepa.CepaError)
   := do
   if i < n
   then
@@ -3927,41 +9984,41 @@ def artifact.rd_policies_loop
       | core.result.Result.Ok x1 =>
         let (e, q1) := x1
         if e > 1#u8
-        then ok (core.result.Result.Err (artifact.ArtifactError.Effect q1 e))
+        then ok (core.result.Result.Err (cepa.CepaError.Effect q1 e))
         else
           let ids1 ← alloc.vec.Vec.push ids id
           let effs1 ← alloc.vec.Vec.push effs e
           let i1 ← i + 1#usize
-          artifact.rd_policies_loop b n ids1 effs1 q1 i1
+          cepa.rd_policies_loop b n ids1 effs1 q1 i1
       | core.result.Result.Err e =>
-        ok (core.result.Result.Err (artifact.ArtifactError.Decode e))
+        ok (core.result.Result.Err (cepa.CepaError.Decode e))
     | core.result.Result.Err e =>
-      ok (core.result.Result.Err (artifact.ArtifactError.Decode e))
+      ok (core.result.Result.Err (cepa.CepaError.Decode e))
   else ok (core.result.Result.Ok (ids, effs, p))
 partial_fixpoint
 
-/-- [cedarx_kernel::artifact::rd_policies]:
-    Source: 'kernel/src/artifact.rs', lines 206:0-235:1 -/
-def artifact.rd_policies
+/-- [cedarx_kernel::cepa::rd_policies]:
+    Source: 'kernel/src/cepa.rs', lines 206:0-235:1 -/
+def cepa.rd_policies
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (n : Std.Usize) :
   Result (core.result.Result ((alloc.vec.Vec (alloc.vec.Vec Std.U8)) ×
-    (alloc.vec.Vec Std.U8) × Std.Usize) artifact.ArtifactError)
+    (alloc.vec.Vec Std.U8) × Std.Usize) cepa.CepaError)
   := do
   let ids := alloc.vec.Vec.with_capacity (alloc.vec.Vec Std.U8) n
   let effs := alloc.vec.Vec.with_capacity Std.U8 n
-  artifact.rd_policies_loop b n ids effs pos 0#usize
+  cepa.rd_policies_loop b n ids effs pos 0#usize
 
-/-- [cedarx_kernel::artifact::rd_sections]: loop 0:
-    Source: 'kernel/src/artifact.rs', lines 264:4-294:1 -/
+/-- [cedarx_kernel::cepa::rd_sections]: loop 0:
+    Source: 'kernel/src/cepa.rs', lines 264:4-294:1 -/
 @[rust_loop]
-def artifact.rd_sections_loop
+def cepa.rd_sections_loop
   (b : alloc.vec.Vec Std.U8) (n : Std.Usize)
   (ss : alloc.vec.Vec (Std.U32 × Std.Usize × Std.Usize))
   (ls : Option (Std.Usize × Std.Usize)) (p : Std.Usize) (last : Std.U32)
   (i : Std.Usize) :
   Result (core.result.Result ((alloc.vec.Vec (Std.U32 × Std.Usize ×
     Std.Usize)) × (Option (Std.Usize × Std.Usize)) × Std.Usize)
-    artifact.ArtifactError)
+    cepa.CepaError)
   := do
   if i < n
   then
@@ -3970,14 +10027,12 @@ def artifact.rd_sections_loop
     | core.result.Result.Ok x =>
       let (id, q) := x
       if id <= last
-      then
-        ok (core.result.Result.Err (artifact.ArtifactError.SectionOrder q id))
+      then ok (core.result.Result.Err (cepa.CepaError.SectionOrder q id))
       else
-        if id >= artifact.SECTION_CRITICAL
+        if id >= cepa.SECTION_CRITICAL
         then
-          if id != artifact.SECTION_LINKS
-          then
-            ok (core.result.Result.Err (artifact.ArtifactError.Critical q id))
+          if id != cepa.SECTION_LINKS
+          then ok (core.result.Result.Err (cepa.CepaError.Critical q id))
           else
             let r1 ← decode.rd_word b q
             match r1 with
@@ -3988,11 +10043,11 @@ def artifact.rd_sections_loop
               let i2 ← i1 - q1
               if len1 > i2
               then
-                ok (core.result.Result.Err (artifact.ArtifactError.Decode
+                ok (core.result.Result.Err (cepa.CepaError.Decode
                   (decode.DecodeError.End q1)))
               else
                 let (ss1, ls1) ←
-                  if id = artifact.SECTION_LINKS
+                  if id = cepa.SECTION_LINKS
                   then ok (ss, some (q1, len1))
                   else
                     do
@@ -4000,9 +10055,9 @@ def artifact.rd_sections_loop
                     ok (ss2, ls)
                 let p1 ← q1 + len1
                 let i3 ← i + 1#usize
-                artifact.rd_sections_loop b n ss1 ls1 p1 id i3
+                cepa.rd_sections_loop b n ss1 ls1 p1 id i3
             | core.result.Result.Err e =>
-              ok (core.result.Result.Err (artifact.ArtifactError.Decode e))
+              ok (core.result.Result.Err (cepa.CepaError.Decode e))
         else
           let r1 ← decode.rd_word b q
           match r1 with
@@ -4013,11 +10068,11 @@ def artifact.rd_sections_loop
             let i2 ← i1 - q1
             if len1 > i2
             then
-              ok (core.result.Result.Err (artifact.ArtifactError.Decode
+              ok (core.result.Result.Err (cepa.CepaError.Decode
                 (decode.DecodeError.End q1)))
             else
               let (ss1, ls1) ←
-                if id = artifact.SECTION_LINKS
+                if id = cepa.SECTION_LINKS
                 then ok (ss, some (q1, len1))
                 else
                   do
@@ -4025,24 +10080,24 @@ def artifact.rd_sections_loop
                   ok (ss2, ls)
               let p1 ← q1 + len1
               let i3 ← i + 1#usize
-              artifact.rd_sections_loop b n ss1 ls1 p1 id i3
+              cepa.rd_sections_loop b n ss1 ls1 p1 id i3
           | core.result.Result.Err e =>
-            ok (core.result.Result.Err (artifact.ArtifactError.Decode e))
+            ok (core.result.Result.Err (cepa.CepaError.Decode e))
     | core.result.Result.Err e =>
-      ok (core.result.Result.Err (artifact.ArtifactError.Decode e))
+      ok (core.result.Result.Err (cepa.CepaError.Decode e))
   else ok (core.result.Result.Ok (ss, ls, p))
 partial_fixpoint
 
-/-- [cedarx_kernel::artifact::rd_sections]:
-    Source: 'kernel/src/artifact.rs', lines 251:0-294:1 -/
+/-- [cedarx_kernel::cepa::rd_sections]:
+    Source: 'kernel/src/cepa.rs', lines 251:0-294:1 -/
 @[reducible]
-def artifact.rd_sections
+def cepa.rd_sections
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (n : Std.Usize) :
   Result (core.result.Result ((alloc.vec.Vec (Std.U32 × Std.Usize ×
     Std.Usize)) × (Option (Std.Usize × Std.Usize)) × Std.Usize)
-    artifact.ArtifactError)
+    cepa.CepaError)
   := do
-  artifact.rd_sections_loop b n (alloc.vec.Vec.new (Std.U32 × Std.Usize ×
+  cepa.rd_sections_loop b n (alloc.vec.Vec.new (Std.U32 × Std.Usize ×
     Std.Usize)) none pos 0#u32 0#usize
 
 /-- [cedarx_kernel::prog::NO_HEIGHT]
@@ -10302,38 +16357,6 @@ def prog.verify
     Visibility: public -/
 @[global_simps, irreducible] def mem.SEG_LITS : Std.U32 := 2#u32
 
-/-- [cedarx_kernel::index::uid_fp]:
-    Source: 'kernel/src/index.rs', lines 281:0-284:1
-    Visibility: public -/
-def index.uid_fp
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.U32 := do
-  let (k, n) ← mem.uid_key s o
-  let i ← index.fingerprint s k n
-  let i1 ← i >>> 32#i32
-  ok (UScalar.cast .U32 i1)
-
-/-- [cedarx_kernel::index::key_cmp]:
-    Source: 'kernel/src/index.rs', lines 326:0-340:1
-    Visibility: public -/
-def index.key_cmp
-  (s1 : alloc.vec.Vec Std.U8) (o1 : Std.Usize) (n1 : Std.Usize)
-  (s2 : alloc.vec.Vec Std.U8) (o2 : Std.Usize) (n2 : Std.Usize) :
-  Result Std.U8
-  := do
-  let f1 ← index.fingerprint s1 o1 n1
-  let f2 ← index.fingerprint s2 o2 n2
-  if f1 < f2
-  then ok 0#u8
-  else
-    if f1 > f2
-    then ok 2#u8
-    else
-      if n1 < n2
-      then ok 0#u8
-      else if n1 > n2
-           then ok 2#u8
-           else index.words_cmp s1 o1 s2 o2 n1
-
 /-- [cedarx_kernel::decode::act_sorted]: loop 0:
     Source: 'kernel/src/decode.rs', lines 638:4-656:1
     Visibility: public -/
@@ -12028,12 +18051,11 @@ def decode.decode_program
       (prog.Program × Std.Usize) (core.convert.FromSame decode.DecodeError)
       residual
 
-/-- [cedarx_kernel::artifact::rd_prog]:
-    Source: 'kernel/src/artifact.rs', lines 305:0-317:1 -/
-def artifact.rd_prog
+/-- [cedarx_kernel::cepa::rd_prog]:
+    Source: 'kernel/src/cepa.rs', lines 305:0-317:1 -/
+def cepa.rd_prog
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (nres : Std.Usize) :
-  Result (core.result.Result (prog.Program × Std.Usize)
-    artifact.ArtifactError)
+  Result (core.result.Result (prog.Program × Std.Usize) cepa.CepaError)
   := do
   let r ← decode.rd_word b pos
   match r with
@@ -12041,20 +18063,20 @@ def artifact.rd_prog
     let (k, p) := x
     let i ← lift (UScalar.cast .Usize k)
     if i != nres
-    then ok (core.result.Result.Err (artifact.ArtifactError.Slots p k))
+    then ok (core.result.Result.Err (cepa.CepaError.Slots p k))
     else
       let r1 ← decode.decode_program b p
       match r1 with
       | core.result.Result.Ok x1 => ok (core.result.Result.Ok x1)
       | core.result.Result.Err e =>
-        ok (core.result.Result.Err (artifact.ArtifactError.Decode e))
+        ok (core.result.Result.Err (cepa.CepaError.Decode e))
   | core.result.Result.Err e =>
-    ok (core.result.Result.Err (artifact.ArtifactError.Decode e))
+    ok (core.result.Result.Err (cepa.CepaError.Decode e))
 
-/-- [cedarx_kernel::artifact::enc_name_ok]: loop 0:
-    Source: 'kernel/src/artifact.rs', lines 331:4-346:1 -/
+/-- [cedarx_kernel::cepa::enc_name_ok]: loop 0:
+    Source: 'kernel/src/cepa.rs', lines 331:4-346:1 -/
 @[rust_loop]
-def artifact.enc_name_ok_loop
+def cepa.enc_name_ok_loop
   (b : alloc.vec.Vec Std.U8) («end» : Std.Usize) (i : Std.Usize) :
   Result Bool
   := do
@@ -12077,35 +18099,35 @@ def artifact.enc_name_ok_loop
           if c != 47#u8
           then ok false
           else let i4 ← i + 2#usize
-               artifact.enc_name_ok_loop b «end» i4
+               cepa.enc_name_ok_loop b «end» i4
         else let i4 ← i + 2#usize
-             artifact.enc_name_ok_loop b «end» i4
+             cepa.enc_name_ok_loop b «end» i4
     else let i2 ← i + 1#usize
-         artifact.enc_name_ok_loop b «end» i2
+         cepa.enc_name_ok_loop b «end» i2
   else ok true
 partial_fixpoint
 
-/-- [cedarx_kernel::artifact::enc_name_ok]:
-    Source: 'kernel/src/artifact.rs', lines 324:0-346:1 -/
-def artifact.enc_name_ok
+/-- [cedarx_kernel::cepa::enc_name_ok]:
+    Source: 'kernel/src/cepa.rs', lines 324:0-346:1 -/
+def cepa.enc_name_ok
   (b : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize) :
   Result Bool
   := do
   let «end» ← o + n
-  artifact.enc_name_ok_loop b «end» o
+  cepa.enc_name_ok_loop b «end» o
 
-/-- [cedarx_kernel::artifact::rd_uid]:
-    Source: 'kernel/src/artifact.rs', lines 353:0-371:1 -/
-def artifact.rd_uid
+/-- [cedarx_kernel::cepa::rd_uid]:
+    Source: 'kernel/src/cepa.rs', lines 353:0-371:1 -/
+def cepa.rd_uid
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (out : alloc.vec.Vec Std.U8) :
-  Result ((core.result.Result Std.Usize artifact.ArtifactError) ×
-    (alloc.vec.Vec Std.U8))
+  Result ((core.result.Result Std.Usize cepa.CepaError) × (alloc.vec.Vec
+    Std.U8))
   := do
   let r ← decode.rd_str b pos
   match r with
   | core.result.Result.Ok x =>
     let («to», tn, q) := x
-    let b1 ← artifact.enc_name_ok b «to» tn
+    let b1 ← cepa.enc_name_ok b «to» tn
     if b1
     then
       let r1 ← decode.rd_str b q
@@ -12121,36 +18143,31 @@ def artifact.rd_uid
         let out5 ← decode.push_bytes out4 b eo en
         ok (core.result.Result.Ok q1, out5)
       | core.result.Result.Err e =>
-        ok (core.result.Result.Err (artifact.ArtifactError.Decode e), out)
-    else ok (core.result.Result.Err (artifact.ArtifactError.Links q), out)
+        ok (core.result.Result.Err (cepa.CepaError.Decode e), out)
+    else ok (core.result.Result.Err (cepa.CepaError.Links q), out)
   | core.result.Result.Err e =>
-    ok (core.result.Result.Err (artifact.ArtifactError.Decode e), out)
+    ok (core.result.Result.Err (cepa.CepaError.Decode e), out)
 
-/-- [cedarx_kernel::links::TEST_NONE]
-    Source: 'kernel/src/links.rs', lines 46:0-46:28
-    Visibility: public -/
-@[global_simps, irreducible] def links.TEST_NONE : Std.U8 := 0#u8
-
-/-- [cedarx_kernel::artifact::rd_slot_uid]:
-    Source: 'kernel/src/artifact.rs', lines 378:0-389:1 -/
-def artifact.rd_slot_uid
+/-- [cedarx_kernel::cepa::rd_slot_uid]:
+    Source: 'kernel/src/cepa.rs', lines 378:0-384:1 -/
+def cepa.rd_slot_uid
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (test : Std.U8)
   (out : alloc.vec.Vec Std.U8) :
-  Result ((core.result.Result Std.Usize artifact.ArtifactError) ×
-    (alloc.vec.Vec Std.U8))
+  Result ((core.result.Result Std.Usize cepa.CepaError) × (alloc.vec.Vec
+    Std.U8))
   := do
   if test = links.TEST_NONE
   then ok (core.result.Result.Ok pos, out)
-  else artifact.rd_uid b pos out
+  else cepa.rd_uid b pos out
 
 /-- [cedarx_kernel::links::TEST_IN]
     Source: 'kernel/src/links.rs', lines 55:0-55:26
     Visibility: public -/
 @[global_simps, irreducible] def links.TEST_IN : Std.U8 := 2#u8
 
-/-- [cedarx_kernel::artifact::rtest_ok]:
-    Source: 'kernel/src/artifact.rs', lines 398:0-400:1 -/
-def artifact.rtest_ok (ptest : Std.U8) (rtest : Std.U8) : Result Bool := do
+/-- [cedarx_kernel::cepa::rtest_ok]:
+    Source: 'kernel/src/cepa.rs', lines 393:0-395:1 -/
+def cepa.rtest_ok (ptest : Std.U8) (rtest : Std.U8) : Result Bool := do
   if rtest <= links.TEST_IN
   then
     if ptest != links.TEST_NONE
@@ -12158,14 +18175,14 @@ def artifact.rtest_ok (ptest : Std.U8) (rtest : Std.U8) : Result Bool := do
     else ok (rtest != links.TEST_NONE)
   else ok false
 
-/-- [cedarx_kernel::artifact::rd_templates]: loop 0:
-    Source: 'kernel/src/artifact.rs', lines 423:4-471:1 -/
+/-- [cedarx_kernel::cepa::rd_templates]: loop 0:
+    Source: 'kernel/src/cepa.rs', lines 414:4-462:1 -/
 @[rust_loop]
-def artifact.rd_templates_loop
+def cepa.rd_templates_loop
   (b : alloc.vec.Vec Std.U8) (n : Std.Usize)
   (ts : alloc.vec.Vec links.KTemplate) (p : Std.Usize) (i : Std.Usize) :
   Result (core.result.Result ((alloc.vec.Vec links.KTemplate) × Std.Usize)
-    artifact.ArtifactError)
+    cepa.CepaError)
   := do
   if i < n
   then
@@ -12178,21 +18195,20 @@ def artifact.rd_templates_loop
       | core.result.Result.Ok x1 =>
         let (effect, q1) := x1
         if effect > 1#u8
-        then
-          ok (core.result.Result.Err (artifact.ArtifactError.Effect q1 effect))
+        then ok (core.result.Result.Err (cepa.CepaError.Effect q1 effect))
         else
           let r2 ← decode.rd_byte b q1
           match r2 with
           | core.result.Result.Ok x2 =>
             let (ptest, q2) := x2
             if ptest > links.TEST_IN
-            then ok (core.result.Result.Err (artifact.ArtifactError.Links q2))
+            then ok (core.result.Result.Err (cepa.CepaError.Links q2))
             else
               let r3 ← decode.rd_byte b q2
               match r3 with
               | core.result.Result.Ok x3 =>
                 let (rtest, q3) := x3
-                let b1 ← artifact.rtest_ok ptest rtest
+                let b1 ← cepa.rtest_ok ptest rtest
                 if b1
                 then
                   let r4 ← decode.rd_word b q3
@@ -12203,11 +18219,9 @@ def artifact.rd_templates_loop
                     let i2 := alloc.vec.Vec.len b
                     let i3 ← i2 - q4
                     if i1 > i3
-                    then
-                      ok (core.result.Result.Err (artifact.ArtifactError.Links
-                        q4))
+                    then ok (core.result.Result.Err (cepa.CepaError.Links q4))
                     else
-                      let r5 ← artifact.rd_prog b q4 1#usize
+                      let r5 ← cepa.rd_prog b q4 1#usize
                       let cf ← core.result.Result.Insts.CoreOpsTry.branch r5
                       match cf with
                       | core.ops.control_flow.ControlFlow.Continue val =>
@@ -12216,50 +18230,46 @@ def artifact.rd_templates_loop
                         let i5 ← q4 + i4
                         if q21 != i5
                         then
-                          ok (core.result.Result.Err
-                            (artifact.ArtifactError.Links q21))
+                          ok (core.result.Result.Err (cepa.CepaError.Links
+                            q21))
                         else
                           let ts1 ←
                             alloc.vec.Vec.push ts
                               ({ id, effect, ptest, rtest, prog } :
                               links.KTemplate)
                           let i6 ← i + 1#usize
-                          artifact.rd_templates_loop b n ts1 q21 i6
+                          cepa.rd_templates_loop b n ts1 q21 i6
                       | core.ops.control_flow.ControlFlow.Break residual =>
                         core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
                           ((alloc.vec.Vec links.KTemplate) × Std.Usize)
-                          (core.convert.FromSame artifact.ArtifactError)
-                          residual
+                          (core.convert.FromSame cepa.CepaError) residual
                   | core.result.Result.Err e =>
-                    ok (core.result.Result.Err (artifact.ArtifactError.Decode
-                      e))
-                else
-                  ok (core.result.Result.Err (artifact.ArtifactError.Links q3))
+                    ok (core.result.Result.Err (cepa.CepaError.Decode e))
+                else ok (core.result.Result.Err (cepa.CepaError.Links q3))
               | core.result.Result.Err e =>
-                ok (core.result.Result.Err (artifact.ArtifactError.Decode e))
+                ok (core.result.Result.Err (cepa.CepaError.Decode e))
           | core.result.Result.Err e =>
-            ok (core.result.Result.Err (artifact.ArtifactError.Decode e))
+            ok (core.result.Result.Err (cepa.CepaError.Decode e))
       | core.result.Result.Err e =>
-        ok (core.result.Result.Err (artifact.ArtifactError.Decode e))
+        ok (core.result.Result.Err (cepa.CepaError.Decode e))
     | core.result.Result.Err e =>
-      ok (core.result.Result.Err (artifact.ArtifactError.Decode e))
+      ok (core.result.Result.Err (cepa.CepaError.Decode e))
   else ok (core.result.Result.Ok (ts, p))
 partial_fixpoint
 
-/-- [cedarx_kernel::artifact::rd_templates]:
-    Source: 'kernel/src/artifact.rs', lines 409:0-471:1 -/
+/-- [cedarx_kernel::cepa::rd_templates]:
+    Source: 'kernel/src/cepa.rs', lines 404:0-462:1 -/
 @[reducible]
-def artifact.rd_templates
+def cepa.rd_templates
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (n : Std.Usize) :
   Result (core.result.Result ((alloc.vec.Vec links.KTemplate) × Std.Usize)
-    artifact.ArtifactError)
+    cepa.CepaError)
   := do
-  artifact.rd_templates_loop b n (alloc.vec.Vec.new links.KTemplate) pos
-    0#usize
+  cepa.rd_templates_loop b n (alloc.vec.Vec.new links.KTemplate) pos 0#usize
 
-/-- [cedarx_kernel::artifact::vec_eq]:
-    Source: 'kernel/src/artifact.rs', lines 474:0-476:1 -/
-def artifact.vec_eq
+/-- [cedarx_kernel::cepa::vec_eq]:
+    Source: 'kernel/src/cepa.rs', lines 465:0-467:1 -/
+def cepa.vec_eq
   (a : alloc.vec.Vec Std.U8) (b : alloc.vec.Vec Std.U8) : Result Bool := do
   let i := alloc.vec.Vec.len a
   let i1 := alloc.vec.Vec.len b
@@ -12268,17 +18278,17 @@ def artifact.vec_eq
        mem.bytes_eq a 0#usize b 0#usize i2
   else ok false
 
-/-- [cedarx_kernel::artifact::rd_rows]: loop 0:
-    Source: 'kernel/src/artifact.rs', lines 505:4-539:1 -/
+/-- [cedarx_kernel::cepa::rd_rows]: loop 0:
+    Source: 'kernel/src/cepa.rs', lines 496:4-530:1 -/
 @[rust_loop]
-def artifact.rd_rows_loop
+def cepa.rd_rows_loop
   (b : alloc.vec.Vec Std.U8) (n : Std.Usize)
   (ts : alloc.vec.Vec links.KTemplate)
   (ids : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (effects : alloc.vec.Vec Std.U8)
   (base : Std.Usize) (ls : alloc.vec.Vec links.KLink) (p : Std.Usize)
   (k : Std.Usize) :
   Result (core.result.Result ((alloc.vec.Vec links.KLink) × Std.Usize)
-    artifact.ArtifactError)
+    cepa.CepaError)
   := do
   if k < n
   then
@@ -12293,14 +18303,14 @@ def artifact.rd_rows_loop
         let i ← lift (UScalar.cast .Usize tpl)
         let i1 := alloc.vec.Vec.len ts
         if i >= i1
-        then ok (core.result.Result.Err (artifact.ArtifactError.Links q1))
+        then ok (core.result.Result.Err (cepa.CepaError.Links q1))
         else
           let i2 ← lift (UScalar.cast .Usize tpl)
           let t ←
             alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
               links.KTemplate) ts i2
           let (r2, uids) ←
-            artifact.rd_slot_uid b q1 t.ptest (alloc.vec.Vec.new Std.U8)
+            cepa.rd_slot_uid b q1 t.ptest (alloc.vec.Vec.new Std.U8)
           let cf ← core.result.Result.Insts.CoreOpsTry.branch r2
           match cf with
           | core.ops.control_flow.ControlFlow.Continue val =>
@@ -12308,80 +18318,75 @@ def artifact.rd_rows_loop
               if t.rtest != links.TEST_NONE
               then ok (alloc.vec.Vec.len uids)
               else ok 0#usize
-            let (r3, uids1) ← artifact.rd_slot_uid b val t.rtest uids
+            let (r3, uids1) ← cepa.rd_slot_uid b val t.rtest uids
             let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r3
             match cf1 with
             | core.ops.control_flow.ControlFlow.Continue val1 =>
               let i3 := alloc.vec.Vec.len uids1
               let i4 ← mem.SEG_MAX
               if i3 >= i4
-              then
-                ok (core.result.Result.Err (artifact.ArtifactError.Links val1))
+              then ok (core.result.Result.Err (cepa.CepaError.Links val1))
               else
                 let i5 ← base + k
                 let v ←
                   alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
                     (alloc.vec.Vec Std.U8)) ids i5
-                let b1 ← artifact.vec_eq v id
+                let b1 ← cepa.vec_eq v id
                 if b1
                 then
                   let i6 ←
                     alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
                       Std.U8) effects i5
                   if i6 != t.effect
-                  then
-                    ok (core.result.Result.Err (artifact.ArtifactError.Links
-                      val1))
+                  then ok (core.result.Result.Err (cepa.CepaError.Links val1))
                   else
                     let ls1 ←
                       alloc.vec.Vec.push ls
                         ({ tpl, uids := uids1, principal := 0#usize, resource }
                         : links.KLink)
                     let k1 ← k + 1#usize
-                    artifact.rd_rows_loop b n ts ids effects base ls1 val1 k1
-                else
-                  ok (core.result.Result.Err (artifact.ArtifactError.Links
-                    val1))
+                    cepa.rd_rows_loop b n ts ids effects base ls1 val1 k1
+                else ok (core.result.Result.Err (cepa.CepaError.Links val1))
             | core.ops.control_flow.ControlFlow.Break residual =>
               core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
                 ((alloc.vec.Vec links.KLink) × Std.Usize)
-                (core.convert.FromSame artifact.ArtifactError) residual
+                (core.convert.FromSame cepa.CepaError) residual
           | core.ops.control_flow.ControlFlow.Break residual =>
             core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
               ((alloc.vec.Vec links.KLink) × Std.Usize) (core.convert.FromSame
-              artifact.ArtifactError) residual
+              cepa.CepaError) residual
       | core.result.Result.Err e =>
-        ok (core.result.Result.Err (artifact.ArtifactError.Decode e))
+        ok (core.result.Result.Err (cepa.CepaError.Decode e))
     | core.result.Result.Err e =>
-      ok (core.result.Result.Err (artifact.ArtifactError.Decode e))
+      ok (core.result.Result.Err (cepa.CepaError.Decode e))
   else ok (core.result.Result.Ok (ls, p))
 partial_fixpoint
 
-/-- [cedarx_kernel::artifact::rd_rows]:
-    Source: 'kernel/src/artifact.rs', lines 486:0-539:1 -/
-def artifact.rd_rows
+/-- [cedarx_kernel::cepa::rd_rows]:
+    Source: 'kernel/src/cepa.rs', lines 477:0-530:1 -/
+def cepa.rd_rows
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (n : Std.Usize)
   (ts : alloc.vec.Vec links.KTemplate)
   (ids : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (effects : alloc.vec.Vec Std.U8)
   :
   Result (core.result.Result ((alloc.vec.Vec links.KLink) × Std.Usize)
-    artifact.ArtifactError)
+    cepa.CepaError)
   := do
   let i := alloc.vec.Vec.len ids
   let base ← i - n
-  artifact.rd_rows_loop b n ts ids effects base (alloc.vec.Vec.new links.KLink)
-    pos 0#usize
+  cepa.rd_rows_loop b n ts ids effects base (alloc.vec.Vec.new links.KLink) pos
+    0#usize
 
-/-- [cedarx_kernel::artifact::rd_forbids]:
-    Source: 'kernel/src/artifact.rs', lines 596:0-603:1 -/
-def artifact.rd_forbids
+/-- [cedarx_kernel::cepa::rd_forbids]:
+    Source: 'kernel/src/cepa.rs', lines 587:0-594:1 -/
+def cepa.rd_forbids
   (b : alloc.vec.Vec Std.U8) (p : Std.Usize) (kind : Std.U8) :
   Result (core.result.Result ((Option prog.Program) × Std.Usize)
-    artifact.ArtifactError)
+    cepa.CepaError)
   := do
-  if kind = artifact.KIND_DECISION
+  if kind = cepa.KIND_DECISION
   then
-    let r ← artifact.rd_prog b p 1#usize
+    let r ← cepa.rd_prog b p 1#usize
     let cf ← core.result.Result.Insts.CoreOpsTry.branch r
     match cf with
     | core.ops.control_flow.ControlFlow.Continue val =>
@@ -12390,33 +18395,33 @@ def artifact.rd_forbids
     | core.ops.control_flow.ControlFlow.Break residual =>
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
         ((Option prog.Program) × Std.Usize) (core.convert.FromSame
-        artifact.ArtifactError) residual
+        cepa.CepaError) residual
   else ok (core.result.Result.Ok (none, p))
 
-/-- [cedarx_kernel::artifact::rd_links]:
-    Source: 'kernel/src/artifact.rs', lines 549:0-588:1 -/
-def artifact.rd_links
+/-- [cedarx_kernel::cepa::rd_links]:
+    Source: 'kernel/src/cepa.rs', lines 540:0-579:1 -/
+def cepa.rd_links
   (b : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize) (kind : Std.U8)
   (ids : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (effects : alloc.vec.Vec Std.U8)
   :
-  Result (core.result.Result links.KLinks artifact.ArtifactError)
+  Result (core.result.Result links.KLinks cepa.CepaError)
   := do
-  if n < artifact.HASH_LEN
+  if n < cepa.HASH_LEN
   then
-    ok (core.result.Result.Err (artifact.ArtifactError.Decode
-      (decode.DecodeError.End o)))
+    ok (core.result.Result.Err (cepa.CepaError.Decode (decode.DecodeError.End
+      o)))
   else
-    let digest := alloc.vec.Vec.with_capacity Std.U8 artifact.HASH_LEN
-    let digest1 ← decode.push_bytes digest b o artifact.HASH_LEN
-    let i ← o + artifact.HASH_LEN
+    let digest := alloc.vec.Vec.with_capacity Std.U8 cepa.HASH_LEN
+    let digest1 ← decode.push_bytes digest b o cepa.HASH_LEN
+    let i ← o + cepa.HASH_LEN
     let r ← decode.rd_count b i
     match r with
     | core.result.Result.Ok x =>
       let (nt, p) := x
       if nt = 0#usize
-      then ok (core.result.Result.Err (artifact.ArtifactError.Links p))
+      then ok (core.result.Result.Err (cepa.CepaError.Links p))
       else
-        let r1 ← artifact.rd_templates b p nt
+        let r1 ← cepa.rd_templates b p nt
         let cf ← core.result.Result.Insts.CoreOpsTry.branch r1
         match cf with
         | core.ops.control_flow.ControlFlow.Continue val =>
@@ -12427,42 +18432,38 @@ def artifact.rd_links
             let (nl, p2) := x1
             let i1 := alloc.vec.Vec.len ids
             if nl > i1
-            then ok (core.result.Result.Err (artifact.ArtifactError.Links p2))
+            then ok (core.result.Result.Err (cepa.CepaError.Links p2))
             else
-              let r3 ← artifact.rd_rows b p2 nl templates ids effects
+              let r3 ← cepa.rd_rows b p2 nl templates ids effects
               let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r3
               match cf1 with
               | core.ops.control_flow.ControlFlow.Continue val1 =>
                 let (lk, p3) := val1
-                let r4 ← artifact.rd_forbids b p3 kind
+                let r4 ← cepa.rd_forbids b p3 kind
                 let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r4
                 match cf2 with
                 | core.ops.control_flow.ControlFlow.Continue val2 =>
                   let (forbids, p4) := val2
                   let i2 ← o + n
                   if p4 != i2
-                  then
-                    ok (core.result.Result.Err (artifact.ArtifactError.Links
-                      p4))
+                  then ok (core.result.Result.Err (cepa.CepaError.Links p4))
                   else
                     ok (core.result.Result.Ok
                       { digest := digest1, templates, links := lk, forbids })
                 | core.ops.control_flow.ControlFlow.Break residual =>
                   core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                    links.KLinks (core.convert.FromSame artifact.ArtifactError)
+                    links.KLinks (core.convert.FromSame cepa.CepaError)
                     residual
               | core.ops.control_flow.ControlFlow.Break residual =>
                 core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                  links.KLinks (core.convert.FromSame artifact.ArtifactError)
-                  residual
+                  links.KLinks (core.convert.FromSame cepa.CepaError) residual
           | core.result.Result.Err e =>
-            ok (core.result.Result.Err (artifact.ArtifactError.Decode e))
+            ok (core.result.Result.Err (cepa.CepaError.Decode e))
         | core.ops.control_flow.ControlFlow.Break residual =>
           core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-            links.KLinks (core.convert.FromSame artifact.ArtifactError)
-            residual
+            links.KLinks (core.convert.FromSame cepa.CepaError) residual
     | core.result.Result.Err e =>
-      ok (core.result.Result.Err (artifact.ArtifactError.Decode e))
+      ok (core.result.Result.Err (cepa.CepaError.Decode e))
 
 /-- [cedarx_kernel::links::no_links]:
     Source: 'kernel/src/links.rs', lines 126:0-133:1
@@ -12476,91 +18477,87 @@ def links.no_links : Result links.KLinks := do
       forbids := none
     }
 
-/-- [cedarx_kernel::artifact::rd_links_at]:
-    Source: 'kernel/src/artifact.rs', lines 616:0-627:1 -/
-def artifact.rd_links_at
+/-- [cedarx_kernel::cepa::rd_links_at]:
+    Source: 'kernel/src/cepa.rs', lines 607:0-618:1 -/
+def cepa.rd_links_at
   (b : alloc.vec.Vec Std.U8) (lsec : Option (Std.Usize × Std.Usize))
   (kind : Std.U8) (ids : alloc.vec.Vec (alloc.vec.Vec Std.U8))
   (effects : alloc.vec.Vec Std.U8) :
-  Result (core.result.Result links.KLinks artifact.ArtifactError)
+  Result (core.result.Result links.KLinks cepa.CepaError)
   := do
   match lsec with
   | none => let k ← links.no_links
             ok (core.result.Result.Ok k)
   | some p => let (o, n) := p
-              artifact.rd_links b o n kind ids effects
+              cepa.rd_links b o n kind ids effects
 
-/-- [cedarx_kernel::artifact::kind_ok]:
-    Source: 'kernel/src/artifact.rs', lines 633:0-635:1 -/
-def artifact.kind_ok (kind : Std.U8) : Result Bool := do
-  if kind = artifact.KIND_FULL
+/-- [cedarx_kernel::cepa::kind_ok]:
+    Source: 'kernel/src/cepa.rs', lines 624:0-626:1 -/
+def cepa.kind_ok (kind : Std.U8) : Result Bool := do
+  if kind = cepa.KIND_FULL
   then ok true
-  else ok (kind = artifact.KIND_DECISION)
+  else ok (kind = cepa.KIND_DECISION)
 
-/-- [cedarx_kernel::artifact::prog_slots]:
-    Source: 'kernel/src/artifact.rs', lines 643:0-645:1 -/
-def artifact.prog_slots
+/-- [cedarx_kernel::cepa::prog_slots]:
+    Source: 'kernel/src/cepa.rs', lines 634:0-636:1 -/
+def cepa.prog_slots
   (kind : Std.U8) (np : Std.Usize) (nl : Std.Usize) : Result Std.Usize := do
-  if kind = artifact.KIND_FULL
+  if kind = cepa.KIND_FULL
   then np - nl
   else ok 1#usize
 
-/-- [cedarx_kernel::artifact::decode_policy_set]:
-    Source: 'kernel/src/artifact.rs', lines 662:0-720:1
+/-- [cedarx_kernel::cepa::decode_policy_set]:
+    Source: 'kernel/src/cepa.rs', lines 653:0-711:1
     Visibility: public -/
-def artifact.decode_policy_set
+def cepa.decode_policy_set
   (bytes : alloc.vec.Vec Std.U8) :
-  Result (core.result.Result artifact.KPolicySet artifact.ArtifactError)
+  Result (core.result.Result cepa.KPolicySet cepa.CepaError)
   := do
   let i := alloc.vec.Vec.len bytes
   if i < 4#usize
   then
-    ok (core.result.Result.Err (artifact.ArtifactError.Decode
-      (decode.DecodeError.End 0#usize)))
+    ok (core.result.Result.Err (cepa.CepaError.Decode (decode.DecodeError.End
+      0#usize)))
   else
     let i1 ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) bytes
         0#usize
     if i1 != 67#u8
-    then ok (core.result.Result.Err artifact.ArtifactError.Magic)
+    then ok (core.result.Result.Err cepa.CepaError.Magic)
     else
       let i2 ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
           bytes 1#usize
       if i2 != 69#u8
-      then ok (core.result.Result.Err artifact.ArtifactError.Magic)
+      then ok (core.result.Result.Err cepa.CepaError.Magic)
       else
         let i3 ←
           alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
             bytes 2#usize
         if i3 != 80#u8
-        then ok (core.result.Result.Err artifact.ArtifactError.Magic)
+        then ok (core.result.Result.Err cepa.CepaError.Magic)
         else
           let i4 ←
             alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
               bytes 3#usize
           if i4 != 65#u8
-          then ok (core.result.Result.Err artifact.ArtifactError.Magic)
+          then ok (core.result.Result.Err cepa.CepaError.Magic)
           else
             let r ← decode.rd_word bytes 4#usize
             match r with
             | core.result.Result.Ok x =>
               let (v, p) := x
-              if v < artifact.ARTIFACT_MIN_VERSION
-              then
-                ok (core.result.Result.Err (artifact.ArtifactError.Version p
-                  v))
+              if v < cepa.CEPA_MIN_VERSION
+              then ok (core.result.Result.Err (cepa.CepaError.Version p v))
               else
-                if v > artifact.ARTIFACT_VERSION
-                then
-                  ok (core.result.Result.Err (artifact.ArtifactError.Version p
-                    v))
+                if v > cepa.CEPA_VERSION
+                then ok (core.result.Result.Err (cepa.CepaError.Version p v))
                 else
                   let i5 := alloc.vec.Vec.len bytes
-                  let i6 ← artifact.SCHEMA_ID_AT + artifact.HASH_LEN
+                  let i6 ← cepa.SCHEMA_ID_AT + cepa.HASH_LEN
                   if i5 < i6
                   then
-                    ok (core.result.Result.Err (artifact.ArtifactError.Decode
+                    ok (core.result.Result.Err (cepa.CepaError.Decode
                       (decode.DecodeError.End p)))
                   else
                     let r1 ← decode.rd_string bytes i6
@@ -12571,7 +18568,7 @@ def artifact.decode_policy_set
                       match r2 with
                       | core.result.Result.Ok x2 =>
                         let (ns, p2) := x2
-                        let r3 ← artifact.rd_sections bytes p2 ns
+                        let r3 ← cepa.rd_sections bytes p2 ns
                         let cf ←
                           core.result.Result.Insts.CoreOpsTry.branch r3
                         match cf with
@@ -12581,7 +18578,7 @@ def artifact.decode_policy_set
                           match r4 with
                           | core.result.Result.Ok x3 =>
                             let (np, p4) := x3
-                            let r5 ← artifact.rd_policies bytes p4 np
+                            let r5 ← cepa.rd_policies bytes p4 np
                             let cf1 ←
                               core.result.Result.Insts.CoreOpsTry.branch r5
                             match cf1 with
@@ -12592,11 +18589,11 @@ def artifact.decode_policy_set
                               match r6 with
                               | core.result.Result.Ok x4 =>
                                 let (kind, p6) := x4
-                                let b ← artifact.kind_ok kind
+                                let b ← cepa.kind_ok kind
                                 if b
                                 then
                                   let r7 ←
-                                    artifact.rd_links_at bytes lsec kind ids
+                                    cepa.rd_links_at bytes lsec kind ids
                                       effects
                                   let cf2 ←
                                     core.result.Result.Insts.CoreOpsTry.branch
@@ -12605,8 +18602,8 @@ def artifact.decode_policy_set
                                   | core.ops.control_flow.ControlFlow.Continue
                                     val2 =>
                                     let i7 := alloc.vec.Vec.len val2.links
-                                    let nres ← artifact.prog_slots kind np i7
-                                    let r8 ← artifact.rd_prog bytes p6 nres
+                                    let nres ← cepa.prog_slots kind np i7
+                                    let r8 ← cepa.rd_prog bytes p6 nres
                                     let cf3 ←
                                       core.result.Result.Insts.CoreOpsTry.branch
                                         r8
@@ -12619,7 +18616,7 @@ def artifact.decode_policy_set
                                       if p7 != i8
                                       then
                                         ok (core.result.Result.Err
-                                          (artifact.ArtifactError.Trailing p7))
+                                          (cepa.CepaError.Trailing p7))
                                       else
                                         ok (core.result.Result.Ok
                                           {
@@ -12635,6063 +18632,37 @@ def artifact.decode_policy_set
                                     | core.ops.control_flow.ControlFlow.Break
                                       residual =>
                                       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                                        artifact.KPolicySet
-                                        (core.convert.FromSame
-                                        artifact.ArtifactError) residual
+                                        cepa.KPolicySet (core.convert.FromSame
+                                        cepa.CepaError) residual
                                   | core.ops.control_flow.ControlFlow.Break
                                     residual =>
                                     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                                      artifact.KPolicySet
-                                      (core.convert.FromSame
-                                      artifact.ArtifactError) residual
+                                      cepa.KPolicySet (core.convert.FromSame
+                                      cepa.CepaError) residual
                                 else
                                   ok (core.result.Result.Err
-                                    (artifact.ArtifactError.Kind p6 kind))
+                                    (cepa.CepaError.Kind p6 kind))
                               | core.result.Result.Err e =>
                                 ok (core.result.Result.Err
-                                  (artifact.ArtifactError.Decode e))
+                                  (cepa.CepaError.Decode e))
                             | core.ops.control_flow.ControlFlow.Break residual
                               =>
                               core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                                artifact.KPolicySet (core.convert.FromSame
-                                artifact.ArtifactError) residual
+                                cepa.KPolicySet (core.convert.FromSame
+                                cepa.CepaError) residual
                           | core.result.Result.Err e =>
-                            ok (core.result.Result.Err
-                              (artifact.ArtifactError.Decode e))
+                            ok (core.result.Result.Err (cepa.CepaError.Decode
+                              e))
                         | core.ops.control_flow.ControlFlow.Break residual =>
                           core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                            artifact.KPolicySet (core.convert.FromSame
-                            artifact.ArtifactError) residual
+                            cepa.KPolicySet (core.convert.FromSame
+                            cepa.CepaError) residual
                       | core.result.Result.Err e =>
-                        ok (core.result.Result.Err
-                          (artifact.ArtifactError.Decode e))
+                        ok (core.result.Result.Err (cepa.CepaError.Decode e))
                     | core.result.Result.Err e =>
-                      ok (core.result.Result.Err (artifact.ArtifactError.Decode
-                        e))
+                      ok (core.result.Result.Err (cepa.CepaError.Decode e))
             | core.result.Result.Err e =>
-              ok (core.result.Result.Err (artifact.ArtifactError.Decode e))
-
-/-- [cedarx_kernel::authz::PERMIT]
-    Source: 'kernel/src/authz.rs', lines 48:0-48:25
-    Visibility: public -/
-@[global_simps, irreducible] def authz.PERMIT : Std.U8 := 0#u8
-
-/-- [cedarx_kernel::authz::status_error]:
-    Source: 'kernel/src/authz.rs', lines 59:0-69:1
-    Visibility: public -/
-def authz.status_error (s : Std.U8) : Result (Option prog.CedarError) := do
-  match s with
-  | 2#uscalar => ok (some prog.CedarError.EntityDoesNotExist)
-  | 3#uscalar => ok (some prog.CedarError.AttrDoesNotExist)
-  | 4#uscalar => ok (some prog.CedarError.TagDoesNotExist)
-  | 5#uscalar => ok (some prog.CedarError.TypeError)
-  | 6#uscalar => ok (some prog.CedarError.ArithBoundsError)
-  | 7#uscalar => ok (some prog.CedarError.ExtensionError)
-  | _ => ok none
-
-/-- [cedarx_kernel::authz::zero8]:
-    Source: 'kernel/src/authz.rs', lines 80:0-82:1
-    Visibility: public -/
-def authz.zero8
-  (res : alloc.vec.Vec Std.U8) (i : Std.Usize) (n : Std.Usize) :
-  Result Bool
-  := do
-  let i1 ← n - i
-  if i1 >= 8#usize
-  then let i2 ← mem.rd_u64 res i
-       ok (i2 = 0#u64)
-  else ok false
-
-/-- [cedarx_kernel::authz::scan]: loop 0:
-    Source: 'kernel/src/authz.rs', lines 123:4-144:1 -/
-@[rust_loop]
-def authz.scan_loop
-  (effects : alloc.vec.Vec Std.U8) (res : alloc.vec.Vec Std.U8)
-  (permits : alloc.vec.Vec Std.U32) (forbids : alloc.vec.Vec Std.U32)
-  (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)) (n : Std.Usize)
-  (i : Std.Usize) :
-  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U32)
-    × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec (Std.U32 × prog.CedarError)))
-  := do
-  if i < n
-  then
-    let b ← authz.zero8 res i n
-    if b
-    then
-      let i1 ← i + 8#usize
-      authz.scan_loop effects res permits forbids erroring n i1
-    else
-      let s ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) res
-          i
-      if s = 1#u8
-      then
-        let i1 ←
-          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
-            effects i
-        let (permits1, forbids1) ←
-          if i1 = authz.PERMIT
-          then
-            do
-            let i2 ← lift (UScalar.cast .U32 i)
-            let permits2 ← alloc.vec.Vec.push permits i2
-            ok (permits2, forbids)
-          else
-            do
-            let i2 ← lift (UScalar.cast .U32 i)
-            let forbids2 ← alloc.vec.Vec.push forbids i2
-            ok (permits, forbids2)
-        let i2 ← i + 1#usize
-        authz.scan_loop effects res permits1 forbids1 erroring n i2
-      else
-        if s != 0#u8
-        then
-          let o ← authz.status_error s
-          match o with
-          | none =>
-            ok (core.result.Result.Err exec.VmFailure.Fault, permits, forbids,
-              erroring)
-          | some e =>
-            let i1 ← lift (UScalar.cast .U32 i)
-            let erroring1 ← alloc.vec.Vec.push erroring (i1, e)
-            let i2 ← i + 1#usize
-            authz.scan_loop effects res permits forbids erroring1 n i2
-        else
-          let i1 ← i + 1#usize
-          authz.scan_loop effects res permits forbids erroring n i1
-  else
-    let i1 := alloc.vec.Vec.len forbids
-    if i1 = 0#usize
-    then
-      let i2 := alloc.vec.Vec.len permits
-      ok (core.result.Result.Ok (i2 > 0#usize), permits, forbids, erroring)
-    else ok (core.result.Result.Ok false, permits, forbids, erroring)
-partial_fixpoint
-
-/-- [cedarx_kernel::authz::scan]:
-    Source: 'kernel/src/authz.rs', lines 104:0-144:1 -/
-def authz.scan
-  (effects : alloc.vec.Vec Std.U8) (res : alloc.vec.Vec Std.U8)
-  (permits : alloc.vec.Vec Std.U32) (forbids : alloc.vec.Vec Std.U32)
-  (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)) :
-  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U32)
-    × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec (Std.U32 × prog.CedarError)))
-  := do
-  let n := alloc.vec.Vec.len effects
-  authz.scan_loop effects res permits forbids erroring n 0#usize
-
-/-- [cedarx_kernel::exec::resolve]:
-    Source: 'kernel/src/exec.rs', lines 2152:0-2168:1 -/
-def exec.resolve
-  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
-  (wk : alloc.vec.Vec Std.U8) (ents : E) (a : Std.U32) (find : Bool) :
-  Result (Option (Option Std.U32))
-  := do
-  if find
-  then
-    let s ← mem.seg st rq li wk a
-    let i ← mem.off a
-    let (k, n) ← mem.uid_key s i
-    let o ← EntitiesInst.entity ents a s k n
-    ok (some o)
-  else ok none
-
-/-- [cedarx_kernel::exec::{impl cedarx_kernel::exec::Entities for cedarx_kernel::exec::Resolved<'a, E>}::large]:
-    Source: 'kernel/src/exec.rs', lines 2144:4-2146:5
-    Visibility: public -/
-def exec.Resolved.Insts.Cedarx_kernelExecEntities.large
-  {E : Type _} (EntitiesInst : exec.Entities E) (self : exec.Resolved E) :
-  Result Bool
-  := do
-  EntitiesInst.large self.inner
-
-/-- [cedarx_kernel::exec::{impl cedarx_kernel::exec::Entities for cedarx_kernel::exec::Resolved<'a, E>}::is_ancestor]:
-    Source: 'kernel/src/exec.rs', lines 2139:4-2141:5
-    Visibility: public -/
-def exec.Resolved.Insts.Cedarx_kernelExecEntities.is_ancestor
-  {E : Type _} (EntitiesInst : exec.Entities E) (self : exec.Resolved E)
-  (id : Std.U32) (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize) :
-  Result Bool
-  := do
-  EntitiesInst.is_ancestor self.inner id s o n
-
-/-- [cedarx_kernel::exec::{impl cedarx_kernel::exec::Entities for cedarx_kernel::exec::Resolved<'a, E>}::tags]:
-    Source: 'kernel/src/exec.rs', lines 2134:4-2136:5
-    Visibility: public -/
-def exec.Resolved.Insts.Cedarx_kernelExecEntities.tags
-  {E : Type _} (EntitiesInst : exec.Entities E) (self : exec.Resolved E)
-  (id : Std.U32) :
-  Result Std.U32
-  := do
-  EntitiesInst.tags self.inner id
-
-/-- [cedarx_kernel::exec::{impl cedarx_kernel::exec::Entities for cedarx_kernel::exec::Resolved<'a, E>}::attrs]:
-    Source: 'kernel/src/exec.rs', lines 2129:4-2131:5
-    Visibility: public -/
-def exec.Resolved.Insts.Cedarx_kernelExecEntities.attrs
-  {E : Type _} (EntitiesInst : exec.Entities E) (self : exec.Resolved E)
-  (id : Std.U32) :
-  Result Std.U32
-  := do
-  EntitiesInst.attrs self.inner id
-
-/-- [cedarx_kernel::exec::{impl cedarx_kernel::exec::Entities for cedarx_kernel::exec::Resolved<'a, E>}::entity]:
-    Source: 'kernel/src/exec.rs', lines 2114:4-2126:5
-    Visibility: public -/
-def exec.Resolved.Insts.Cedarx_kernelExecEntities.entity
-  {E : Type _} (EntitiesInst : exec.Entities E) (self : exec.Resolved E)
-  (a : Std.U32) (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize) :
-  Result (Option Std.U32)
-  := do
-  if a = self.pa
-  then
-    match self.pid with
-    | none =>
-      if a = self.ra
-      then
-        match self.rid with
-        | none => EntitiesInst.entity self.inner a s o n
-        | some r => ok r
-      else EntitiesInst.entity self.inner a s o n
-    | some r => ok r
-  else
-    if a = self.ra
-    then
-      match self.rid with
-      | none => EntitiesInst.entity self.inner a s o n
-      | some r => ok r
-    else EntitiesInst.entity self.inner a s o n
-
-/-- Trait implementation: [cedarx_kernel::exec::{impl cedarx_kernel::exec::Entities for cedarx_kernel::exec::Resolved<'a, E>}]
-    Source: 'kernel/src/exec.rs', lines 2112:0-2147:1 -/
-@[reducible]
-def exec.Resolved.Insts.Cedarx_kernelExecEntities {E : Type _} (EntitiesInst :
-  exec.Entities E) : exec.Entities (exec.Resolved E) := {
-  entity := exec.Resolved.Insts.Cedarx_kernelExecEntities.entity EntitiesInst
-  attrs := exec.Resolved.Insts.Cedarx_kernelExecEntities.attrs EntitiesInst
-  tags := exec.Resolved.Insts.Cedarx_kernelExecEntities.tags EntitiesInst
-  is_ancestor := exec.Resolved.Insts.Cedarx_kernelExecEntities.is_ancestor
-    EntitiesInst
-  large := exec.Resolved.Insts.Cedarx_kernelExecEntities.large EntitiesInst
-}
-
-/-- [cedarx_kernel::exec::prog_op]:
-    Source: 'kernel/src/exec.rs', lines 1904:0-1983:1 -/
-def exec.prog_op
-  (p : prog.Program) (stack : alloc.vec.Vec prog.Cell)
-  (res : alloc.vec.Vec Std.U8) (s : exec.PState) :
-  Result (exec.PNext × (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U8))
-  := do
-  let o ←
-    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Op)
-      p.ops s.pc
-  match o with
-  | prog.Op.PushBool _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.PushInt _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.PushNum _ _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.PushRef _ _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.LoadVar _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.Jmp _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.JmpFalse _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.JmpTrue _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.JmpAct _ _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.JmpUid _ _ _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.Ret =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.Not =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.Neg =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.IsEmpty =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.IsType _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.Like _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.Eq =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.Lt =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.Le =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.Add =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.Sub =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.Mul =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.In =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.Contains =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.ContainsAll =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.ContainsAny =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.HasTag =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.GetTag =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.GetAttr _ _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.HasAttr _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.HasAttrs _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.MkSet _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.MkRec _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.DtOffset =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.DtSince =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.DecLt =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.DecLe =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.DecGt =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.DecGe =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.DurMs =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.DurSecs =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.DurMins =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.DurHours =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.DurDays =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.DtTime =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.DtDate =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.IpV4 =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.IpV6 =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.IpLoopback =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.IpMulticast =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.IpRange _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.Raise _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.SetRes k =>
-    let k1 ← lift (UScalar.cast .Usize k)
-    let i ← s.sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    if c.tag != mem.TAG_BOOL
-    then
-      ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-        res)
-    else
-      let i1 := alloc.vec.Vec.len res
-      if k1 >= i1
-      then
-        ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault),
-          stack, res)
-      else
-        let i2 ← if c.pay != 0#u64
-                   then ok 1#u8
-                   else ok 0#u8
-        let (_, index_mut_back) ←
-          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
-            Std.U8) res k1
-        let i3 ← s.pc + 1#usize
-        let res1 := index_mut_back i2
-        ok (exec.PNext.Go { s with pc := i3, sp := i }, stack, res1)
-  | prog.Op.SetErr k =>
-    let k1 ← lift (UScalar.cast .Usize k)
-    let i := alloc.vec.Vec.len res
-    if k1 >= i
-    then
-      ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-        res)
-    else
-      let (_, index_mut_back) ←
-        alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8)
-          res k1
-      let i1 ← s.pc + 1#usize
-      let res1 := index_mut_back s.err
-      ok (exec.PNext.Go { s with pc := i1 }, stack, res1)
-  | prog.Op.TryBeg t =>
-    if s.hnd != 0#usize
-    then
-      ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-        res)
-    else
-      let i ← s.pc + 1#usize
-      let i1 ← lift (UScalar.cast .Usize t)
-      let i2 ← i1 + 1#usize
-      ok (exec.PNext.Go { s with pc := i, hnd := i2 }, stack, res)
-  | prog.Op.TryEnd =>
-    let i ← s.pc + 1#usize
-    ok (exec.PNext.Go { s with pc := i, hnd := 0#usize }, stack, res)
-  | prog.Op.Pick d =>
-    let i ← lift (UScalar.cast .Usize d)
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let (_, index_mut_back) ←
-      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack s.sp
-    let i1 ← s.pc + 1#usize
-    let i2 ← s.sp + 1#usize
-    let stack1 := index_mut_back c
-    ok (exec.PNext.Go { s with pc := i1, sp := i2 }, stack1, res)
-  | prog.Op.Dup _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.Nip =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.Halt =>
-    ok (exec.PNext.Done (core.result.Result.Ok exec.Outcome.Halted), stack,
-      res)
-  | prog.Op.VarAttr _ _ _ _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.EqLit _ _ _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.LtInt _ _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.LeInt _ _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-  | prog.Op.SetResLit k b t =>
-    let k1 ← lift (UScalar.cast .Usize k)
-    let i := alloc.vec.Vec.len res
-    if k1 >= i
-    then
-      ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-        res)
-    else
-      let i1 ← if b
-                 then ok 1#u8
-                 else ok 0#u8
-      let (_, index_mut_back) ←
-        alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8)
-          res k1
-      let i2 ← lift (UScalar.cast .Usize t)
-      let res1 := index_mut_back i1
-      ok (exec.PNext.Go { s with pc := i2 }, stack, res1)
-  | prog.Op.VarEqLit _ _ _ _ =>
-    ok (exec.PNext.Done (core.result.Result.Err exec.VmFailure.Fault), stack,
-      res)
-
-/-- [cedarx_kernel::exec::err_status]:
-    Source: 'kernel/src/exec.rs', lines 1851:0-1860:1
-    Visibility: public -/
-def exec.err_status (e : prog.CedarError) : Result Std.U8 := do
-  match e with
-  | prog.CedarError.EntityDoesNotExist => ok 2#u8
-  | prog.CedarError.AttrDoesNotExist => ok 3#u8
-  | prog.CedarError.TagDoesNotExist => ok 4#u8
-  | prog.CedarError.TypeError => ok 5#u8
-  | prog.CedarError.ArithBoundsError => ok 6#u8
-  | prog.CedarError.ExtensionError => ok 7#u8
-
-/-- [cedarx_kernel::mem::ip_fields]:
-    Source: 'kernel/src/mem.rs', lines 491:0-499:1
-    Visibility: public -/
-def mem.ip_fields
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) :
-  Result (Bool × Std.U8 × Std.U64 × Std.U64)
-  := do
-  let i ← o + 1#usize
-  let i1 ← mem.rd_u8 s i
-  let i2 ← o + 2#usize
-  let i3 ← mem.rd_u8 s i2
-  let i4 ← o + 3#usize
-  let i5 ← mem.rd_u64 s i4
-  let i6 ← o + 11#usize
-  let i7 ← mem.rd_u64 s i6
-  ok (i1 != 0#u8, i3, i5, i7)
-
-/-- [cedarx_kernel::mem::uid_ty]:
-    Source: 'kernel/src/mem.rs', lines 452:0-455:1
-    Visibility: public -/
-def mem.uid_ty
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) :
-  Result (Std.Usize × Std.Usize)
-  := do
-  let i ← o + 5#usize
-  let i1 ← o + 1#usize
-  let i2 ← mem.rd_u32 s i1
-  let i3 ← lift (UScalar.cast .Usize i2)
-  ok (i, i3)
-
-/-- [cedarx_kernel::ext::utf8_at]:
-    Source: 'kernel/src/ext.rs', lines 115:0-148:1
-    Visibility: public -/
-def ext.utf8_at
-  (s : alloc.vec.Vec Std.U8) (i : Std.Usize) («end» : Std.Usize) :
-  Result (Std.U32 × Std.Usize)
-  := do
-  let i1 ←
-    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s i
-  let b0 ← lift (UScalar.cast .U32 i1)
-  let n ← «end» - i
-  if b0 < 192#u32
-  then ok (b0, 1#usize)
-  else
-    if b0 < 224#u32
-    then
-      if n >= 2#usize
-      then
-        let i2 ← lift (b0 &&& 31#u32)
-        let i3 ← i2 <<< 6#i32
-        let i4 ← i + 1#usize
-        let i5 ←
-          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s
-            i4
-        let i6 ← lift (UScalar.cast .U32 i5)
-        let i7 ← lift (i6 &&& 63#u32)
-        let i8 ← lift (i3 ||| i7)
-        ok (i8, 2#usize)
-      else ok (b0, 1#usize)
-    else
-      if b0 < 240#u32
-      then
-        if n >= 3#usize
-        then
-          let i2 ← lift (b0 &&& 15#u32)
-          let i3 ← i2 <<< 12#i32
-          let i4 ← i + 1#usize
-          let i5 ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
-              s i4
-          let i6 ← lift (UScalar.cast .U32 i5)
-          let i7 ← lift (i6 &&& 63#u32)
-          let i8 ← i7 <<< 6#i32
-          let i9 ← lift (i3 ||| i8)
-          let i10 ← i + 2#usize
-          let i11 ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
-              s i10
-          let i12 ← lift (UScalar.cast .U32 i11)
-          let i13 ← lift (i12 &&& 63#u32)
-          let i14 ← lift (i9 ||| i13)
-          ok (i14, 3#usize)
-        else ok (b0, 1#usize)
-      else
-        if n >= 4#usize
-        then
-          let i2 ← lift (b0 &&& 7#u32)
-          let i3 ← i2 <<< 18#i32
-          let i4 ← i + 1#usize
-          let i5 ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
-              s i4
-          let i6 ← lift (UScalar.cast .U32 i5)
-          let i7 ← lift (i6 &&& 63#u32)
-          let i8 ← i7 <<< 12#i32
-          let i9 ← lift (i3 ||| i8)
-          let i10 ← i + 2#usize
-          let i11 ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
-              s i10
-          let i12 ← lift (UScalar.cast .U32 i11)
-          let i13 ← lift (i12 &&& 63#u32)
-          let i14 ← i13 <<< 6#i32
-          let i15 ← lift (i9 ||| i14)
-          let i16 ← i + 3#usize
-          let i17 ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
-              s i16
-          let i18 ← lift (UScalar.cast .U32 i17)
-          let i19 ← lift (i18 &&& 63#u32)
-          let i20 ← lift (i15 ||| i19)
-          ok (i20, 4#usize)
-        else ok (b0, 1#usize)
-
-/-- [cedarx_kernel::ext::wild_step]:
-    Source: 'kernel/src/ext.rs', lines 176:0-211:1
-    Visibility: public -/
-def ext.wild_step
-  (s : alloc.vec.Vec Std.U8) («end» : Std.Usize)
-  (pat : alloc.vec.Vec prog.PatElem) (w : ext.Wild) :
-  Result ext.Wild
-  := do
-  let i := alloc.vec.Vec.len pat
-  if w.pi < i
-  then
-    let pe ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.PatElem)
-        pat w.pi
-    match pe with
-    | prog.PatElem.Star =>
-      let i1 ← w.pi + 1#usize
-      ok { w with pi := i1, has_star := true, sp := w.pi, st := w.ti }
-    | prog.PatElem.Char c =>
-      if w.ti < «end»
-      then
-        let (d, l) ← ext.utf8_at s w.ti «end»
-        if d = c
-        then
-          let i1 ← w.ti + l
-          let i2 ← w.pi + 1#usize
-          ok { w with ti := i1, pi := i2 }
-        else
-          if w.has_star
-          then
-            if w.st < «end»
-            then
-              let (_, l1) ← ext.utf8_at s w.st «end»
-              let i1 ← w.st + l1
-              let i2 ← w.sp + 1#usize
-              ok { w with ti := i1, pi := i2, st := i1 }
-            else ok { w with res := 0#u8 }
-          else ok { w with res := 0#u8 }
-      else
-        if w.has_star
-        then
-          if w.st < «end»
-          then
-            let (_, l) ← ext.utf8_at s w.st «end»
-            let i1 ← w.st + l
-            let i2 ← w.sp + 1#usize
-            ok { w with ti := i1, pi := i2, st := i1 }
-          else ok { w with res := 0#u8 }
-        else ok { w with res := 0#u8 }
-  else
-    if w.ti = «end»
-    then ok { w with res := 1#u8 }
-    else
-      if w.has_star
-      then
-        if w.st < «end»
-        then
-          let (_, l) ← ext.utf8_at s w.st «end»
-          let i1 ← w.st + l
-          let i2 ← w.sp + 1#usize
-          ok { w with ti := i1, pi := i2, st := i1 }
-        else ok { w with res := 0#u8 }
-      else ok { w with res := 0#u8 }
-
-/-- [cedarx_kernel::ext::wildcard]: loop 0:
-    Source: 'kernel/src/ext.rs', lines 236:4-238:5
-    Visibility: public -/
-@[rust_loop]
-def ext.wildcard_loop
-  (s : alloc.vec.Vec Std.U8) (pat : alloc.vec.Vec prog.PatElem)
-  («end» : Std.Usize) (w : ext.Wild) :
-  Result Std.U8
-  := do
-  if w.res = 2#u8
-  then
-    let w1 ← ext.wild_step s «end» pat w
-    ext.wildcard_loop s pat «end» w1
-  else ok w.res
-partial_fixpoint
-
-/-- [cedarx_kernel::ext::wildcard]:
-    Source: 'kernel/src/ext.rs', lines 217:0-240:1
-    Visibility: public -/
-def ext.wildcard
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize)
-  (pat : alloc.vec.Vec prog.PatElem) :
-  Result Bool
-  := do
-  let i := alloc.vec.Vec.len s
-  if n > i
-  then ok false
-  else
-    let i1 := alloc.vec.Vec.len s
-    let i2 ← i1 - n
-    if o > i2
-    then ok false
-    else
-      let «end» ← o + n
-      let i3 ←
-        ext.wildcard_loop s pat «end»
-          {
-            ti := o,
-            pi := 0#usize,
-            has_star := false,
-            sp := 0#usize,
-            st := o,
-            res := 2#u8
-          }
-      ok (i3 = 1#u8)
-
-/-- [cedarx_kernel::ext::u128_le]:
-    Source: 'kernel/src/ext.rs', lines 76:0-78:1
-    Visibility: public -/
-def ext.u128_le
-  (ah : Std.U64) (al : Std.U64) (bh : Std.U64) (bl : Std.U64) :
-  Result Bool
-  := do
-  if ah < bh
-  then ok true
-  else if ah = bh
-       then ok (al <= bl)
-       else ok false
-
-/-- [cedarx_kernel::ext::ip_low_mask]:
-    Source: 'kernel/src/ext.rs', lines 50:0-63:1
-    Visibility: public -/
-def ext.ip_low_mask (w : Std.U64) : Result (Std.U64 × Std.U64) := do
-  if w >= 128#u64
-  then ok (core.num.U64.MAX, core.num.U64.MAX)
-  else
-    if w >= 64#u64
-    then
-      let i ← w - 64#u64
-      let i1 ← 1#u64 <<< i
-      let i2 ← i1 - 1#u64
-      ok (i2, core.num.U64.MAX)
-    else let i ← 1#u64 <<< w
-         let i1 ← i - 1#u64
-         ok (0#u64, i1)
-
-/-- [cedarx_kernel::ext::ip_range_of]:
-    Source: 'kernel/src/ext.rs', lines 66:0-73:1
-    Visibility: public -/
-def ext.ip_range_of
-  (v6 : Bool) (pre : Std.U8) (ah : Std.U64) (al : Std.U64) :
-  Result (Std.U64 × Std.U64 × Std.U64 × Std.U64)
-  := do
-  let n ← if v6
-            then ok 128#u64
-            else ok 32#u64
-  let i ← lift (UScalar.cast .U64 pre)
-  let w ←
-    if i <= n
-    then do
-         let i1 ← lift (UScalar.cast .U64 pre)
-         n - i1
-    else ok 0#u64
-  let (mh, ml) ← ext.ip_low_mask w
-  let i1 ← lift (~~~ mh)
-  let lh ← lift (ah &&& i1)
-  let i2 ← lift (~~~ ml)
-  let ll ← lift (al &&& i2)
-  let i3 ← lift (lh ||| mh)
-  let i4 ← lift (ll ||| ml)
-  ok (lh, ll, i3, i4)
-
-/-- [cedarx_kernel::ext::ip_in_range]:
-    Source: 'kernel/src/ext.rs', lines 81:0-88:1
-    Visibility: public -/
-def ext.ip_in_range
-  (a : (Bool × Std.U8 × Std.U64 × Std.U64))
-  (b : (Bool × Std.U8 × Std.U64 × Std.U64)) :
-  Result Bool
-  := do
-  let (b1, i, i1, i2) := a
-  let (b2, i3, i4, i5) := b
-  if b1 != b2
-  then ok false
-  else
-    let (lh1, ll1, hh1, hl1) ← ext.ip_range_of b1 i i1 i2
-    let (lh2, ll2, hh2, hl2) ← ext.ip_range_of b2 i3 i4 i5
-    let b3 ← ext.u128_le hh1 hl1 hh2 hl2
-    if b3
-    then ext.u128_le lh2 ll2 lh1 ll1
-    else ok false
-
-/-- [cedarx_kernel::ext::ip_is_multicast]:
-    Source: 'kernel/src/ext.rs', lines 98:0-104:1
-    Visibility: public -/
-def ext.ip_is_multicast
-  (f : (Bool × Std.U8 × Std.U64 × Std.U64)) : Result Bool := do
-  let (b, _, _, _) := f
-  if b
-  then ext.ip_in_range f (true, 8#u8, 18374686479671623680#u64, 0#u64)
-  else ext.ip_in_range f (false, 4#u8, 0#u64, 3758096384#u64)
-
-/-- [cedarx_kernel::ext::ip_is_loopback]:
-    Source: 'kernel/src/ext.rs', lines 90:0-96:1
-    Visibility: public -/
-def ext.ip_is_loopback
-  (f : (Bool × Std.U8 × Std.U64 × Std.U64)) : Result Bool := do
-  let (b, _, _, _) := f
-  if b
-  then ext.ip_in_range f (true, 128#u8, 0#u64, 1#u64)
-  else ext.ip_in_range f (false, 8#u8, 0#u64, 2130706432#u64)
-
-/-- [cedarx_kernel::ext::MS_PER_DAY]
-    Source: 'kernel/src/ext.rs', lines 28:0-28:39
-    Visibility: public -/
-@[global_simps, irreducible] def ext.MS_PER_DAY : Std.I64 := 86400000#i64
-
-/-- [cedarx_kernel::ext::time_of_day]:
-    Source: 'kernel/src/ext.rs', lines 32:0-35:1
-    Visibility: public -/
-def ext.time_of_day (v : Std.I64) : Result Std.I64 := do
-  let r ← v % ext.MS_PER_DAY
-  if r < 0#i64
-  then r + ext.MS_PER_DAY
-  else ok r
-
-/-- [cedarx_kernel::exec::jmp_act]: loop 0:
-    Source: 'kernel/src/exec.rs', lines 1254:4-1276:1
-    Visibility: public -/
-@[rust_loop]
-def exec.jmp_act_loop
-  (li : alloc.vec.Vec Std.U8)
-  (tbl : alloc.vec.Vec (Std.U32 × Std.U32 × Std.U32)) (d : Std.U32)
-  (sa : alloc.vec.Vec Std.U8) (ka : Std.Usize) (na : Std.Usize) (fa : Std.U32)
-  (lo : Std.Usize) (hi : Std.Usize) :
-  Result Std.U32
-  := do
-  if lo < hi
-  then
-    let i ← hi - lo
-    let i1 ← i / 2#usize
-    let mid ← lo + i1
-    let (r, t, f) ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.U32 ×
-        Std.U32 × Std.U32)) tbl mid
-    if f < fa
-    then
-      let lo1 ← mid + 1#usize
-      exec.jmp_act_loop li tbl d sa ka na fa lo1 hi
-    else
-      if f > fa
-      then exec.jmp_act_loop li tbl d sa ka na fa lo mid
-      else
-        let i2 ← mem.off r
-        let (kr, nr) ← mem.uid_key li i2
-        let c ← index.key_cmp li kr nr sa ka na
-        if c = 1#u8
-        then ok t
-        else
-          if c = 0#u8
-          then
-            let lo1 ← mid + 1#usize
-            exec.jmp_act_loop li tbl d sa ka na fa lo1 hi
-          else
-            if c = 2#u8
-            then exec.jmp_act_loop li tbl d sa ka na fa lo mid
-            else ok d
-  else ok d
-partial_fixpoint
-
-/-- [cedarx_kernel::exec::jmp_act]:
-    Source: 'kernel/src/exec.rs', lines 1235:0-1276:1
-    Visibility: public -/
-def exec.jmp_act
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32)
-  (tbl : alloc.vec.Vec (Std.U32 × Std.U32 × Std.U32)) (d : Std.U32) :
-  Result Std.U32
-  := do
-  let sa ← mem.seg st rq li wk a
-  let o ← mem.off a
-  let (ka, na) ← mem.uid_key sa o
-  let fa ← index.uid_fp sa o
-  let hi := alloc.vec.Vec.len tbl
-  exec.jmp_act_loop li tbl d sa ka na fa 0#usize hi
-
-/-- [cedarx_kernel::exec::jmp_uid]:
-    Source: 'kernel/src/exec.rs', lines 1285:0-1302:1
-    Visibility: public -/
-def exec.jmp_uid
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (vars : exec.Vars)
-  (v : prog.Var) (tbl : alloc.vec.Vec (Std.U32 × Std.U32 × Std.U32))
-  (d : Std.U32) :
-  Result Std.U32
-  := do
-  match v with
-  | prog.Var.Principal => exec.jmp_act st rq li wk vars.principal tbl d
-  | prog.Var.Action => exec.jmp_act st rq li wk vars.action tbl d
-  | prog.Var.Resource => exec.jmp_act st rq li wk vars.resource tbl d
-  | prog.Var.Context => ok d
-
-/-- [cedarx_kernel::exec::cbool]:
-    Source: 'kernel/src/exec.rs', lines 232:0-237:1
-    Visibility: public -/
-def exec.cbool (b : Bool) : Result prog.Cell := do
-  if b
-  then ok { tag := mem.TAG_BOOL, pay := 1#u64 }
-  else ok { tag := mem.TAG_BOOL, pay := 0#u64 }
-
-/-- [cedarx_kernel::exec::bool_res]:
-    Source: 'kernel/src/exec.rs', lines 1214:0-1219:1
-    Visibility: public -/
-def exec.bool_res
-  (r : core.result.Result Bool exec.Stop) :
-  Result (core.result.Result prog.Cell exec.Stop)
-  := do
-  match r with
-  | core.result.Result.Ok b =>
-    let c ← exec.cbool b
-    ok (core.result.Result.Ok c)
-  | core.result.Result.Err e => ok (core.result.Result.Err e)
-
-/-- [cedarx_kernel::exec::cref]:
-    Source: 'kernel/src/exec.rs', lines 264:0-266:1
-    Visibility: public -/
-def exec.cref (tag : Std.U8) (a : Std.U32) : Result prog.Cell := do
-  let i ← lift (UScalar.cast .U64 a)
-  ok { tag, pay := i }
-
-/-- [cedarx_kernel::exec::var_cell]:
-    Source: 'kernel/src/exec.rs', lines 1196:0-1203:1
-    Visibility: public -/
-def exec.var_cell (vars : exec.Vars) (v : prog.Var) : Result prog.Cell := do
-  match v with
-  | prog.Var.Principal => exec.cref mem.TAG_UID vars.principal
-  | prog.Var.Action => exec.cref mem.TAG_UID vars.action
-  | prog.Var.Resource => exec.cref mem.TAG_UID vars.resource
-  | prog.Var.Context => exec.cref mem.TAG_REC vars.context
-
-/-- [cedarx_kernel::exec::put_to]:
-    Source: 'kernel/src/exec.rs', lines 1183:0-1192:1 -/
-def exec.put_to
-  (stack : alloc.vec.Vec prog.Cell) (base : Std.Usize) (t : Std.U32)
-  (r : core.result.Result prog.Cell exec.Stop) :
-  Result (exec.Next × (alloc.vec.Vec prog.Cell))
-  := do
-  match r with
-  | core.result.Result.Ok c =>
-    let (_, index_mut_back) ←
-      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack base
-    let i ← lift (UScalar.cast .Usize t)
-    let i1 ← base + 1#usize
-    let stack1 := index_mut_back c
-    ok (exec.Next.Go i i1, stack1)
-  | core.result.Result.Err s =>
-    match s with
-    | exec.Stop.Cedar e =>
-      ok (exec.Next.Done (core.result.Result.Ok (exec.Outcome.Error e)), stack)
-    | exec.Stop.Vm f => ok (exec.Next.Done (core.result.Result.Err f), stack)
-
-/-- [cedarx_kernel::exec::put_at]:
-    Source: 'kernel/src/exec.rs', lines 1127:0-1136:1 -/
-def exec.put_at
-  (stack : alloc.vec.Vec prog.Cell) (base : Std.Usize) (pc : Std.Usize)
-  (r : core.result.Result prog.Cell exec.Stop) :
-  Result (exec.Next × (alloc.vec.Vec prog.Cell))
-  := do
-  match r with
-  | core.result.Result.Ok c =>
-    let (_, index_mut_back) ←
-      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack base
-    let i ← pc + 1#usize
-    let i1 ← base + 1#usize
-    let stack1 := index_mut_back c
-    ok (exec.Next.Go i i1, stack1)
-  | core.result.Result.Err s =>
-    match s with
-    | exec.Stop.Cedar e =>
-      ok (exec.Next.Done (core.result.Result.Ok (exec.Outcome.Error e)), stack)
-    | exec.Stop.Vm f => ok (exec.Next.Done (core.result.Result.Err f), stack)
-
-/-- [cedarx_kernel::exec::put2]:
-    Source: 'kernel/src/exec.rs', lines 1166:0-1168:1 -/
-def exec.put2
-  (stack : alloc.vec.Vec prog.Cell) (sp : Std.Usize) (pc : Std.Usize)
-  (r : core.result.Result prog.Cell exec.Stop) :
-  Result (exec.Next × (alloc.vec.Vec prog.Cell))
-  := do
-  let i ← sp - 2#usize
-  exec.put_at stack i pc r
-
-/-- [cedarx_kernel::exec::put1]:
-    Source: 'kernel/src/exec.rs', lines 1150:0-1152:1 -/
-def exec.put1
-  (stack : alloc.vec.Vec prog.Cell) (sp : Std.Usize) (pc : Std.Usize)
-  (r : core.result.Result prog.Cell exec.Stop) :
-  Result (exec.Next × (alloc.vec.Vec prog.Cell))
-  := do
-  let i ← sp - 1#usize
-  exec.put_at stack i pc r
-
-/-- [cedarx_kernel::exec::push]:
-    Source: 'kernel/src/exec.rs', lines 1109:0-1112:1 -/
-def exec.push
-  (stack : alloc.vec.Vec prog.Cell) (sp : Std.Usize) (pc : Std.Usize)
-  (c : prog.Cell) :
-  Result (exec.Next × (alloc.vec.Vec prog.Cell))
-  := do
-  let (_, index_mut_back) ←
-    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-      stack sp
-  let i ← pc + 1#usize
-  let i1 ← sp + 1#usize
-  let stack1 := index_mut_back c
-  ok (exec.Next.Go i i1, stack1)
-
-/-- [cedarx_kernel::exec::fault]:
-    Source: 'kernel/src/exec.rs', lines 276:0-278:1 -/
-def exec.fault (T : Type _) : Result (core.result.Result T exec.Stop) := do
-  ok (core.result.Result.Err (exec.Stop.Vm exec.VmFailure.Fault))
-
-/-- [cedarx_kernel::exec::addr_of]:
-    Source: 'kernel/src/exec.rs', lines 270:0-272:1
-    Visibility: public -/
-def exec.addr_of (c : prog.Cell) : Result Std.U32 := do
-  ok (UScalar.cast .U32 c.pay)
-
-/-- [cedarx_kernel::exec::val_of]:
-    Source: 'kernel/src/exec.rs', lines 1074:0-1088:1
-    Visibility: public -/
-def exec.val_of
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (c : prog.Cell)
-  (t : Std.U8) :
-  Result (core.result.Result ((alloc.vec.Vec Std.U8) × Std.Usize) exec.Stop)
-  := do
-  if c.tag = t
-  then
-    let a ← exec.addr_of c
-    let v ← mem.seg st rq li wk a
-    let i ← mem.off a
-    ok (core.result.Result.Ok (v, i))
-  else exec.fault ((alloc.vec.Vec Std.U8) × Std.Usize)
-
-/-- [cedarx_kernel::exec::int_of]:
-    Source: 'kernel/src/exec.rs', lines 957:0-959:1
-    Visibility: public -/
-def exec.int_of (c : prog.Cell) : Result Std.I64 := do
-  ok (UScalar.hcast .I64 c.pay)
-
-/-- [cedarx_kernel::exec::num1]:
-    Source: 'kernel/src/exec.rs', lines 1053:0-1055:1
-    Visibility: public -/
-def exec.num1
-  (c : prog.Cell) (t : Std.U8) :
-  Result (core.result.Result Std.I64 exec.Stop)
-  := do
-  if c.tag = t
-  then let i ← exec.int_of c
-       ok (core.result.Result.Ok i)
-  else exec.fault Std.I64
-
-/-- [cedarx_kernel::exec::int1]:
-    Source: 'kernel/src/exec.rs', lines 1062:0-1064:1
-    Visibility: public -/
-def exec.int1
-  (c : prog.Cell) : Result (core.result.Result Std.I64 exec.Stop) := do
-  exec.num1 c mem.TAG_INT
-
-/-- [cedarx_kernel::exec::cmp_ok]:
-    Source: 'kernel/src/exec.rs', lines 259:0-261:1
-    Visibility: public -/
-def exec.cmp_ok (t1 : Std.U8) (t2 : Std.U8) : Result Bool := do
-  if t1 = t2
-  then
-    if t1 = mem.TAG_INT
-    then ok true
-    else if t1 = mem.TAG_DT
-         then ok true
-         else ok (t1 = mem.TAG_DUR)
-  else ok false
-
-/-- [cedarx_kernel::exec::cmps]:
-    Source: 'kernel/src/exec.rs', lines 1040:0-1046:1
-    Visibility: public -/
-def exec.cmps
-  (c1 : prog.Cell) (c2 : prog.Cell) :
-  Result (core.result.Result (Std.I64 × Std.I64) exec.Stop)
-  := do
-  let b ← exec.cmp_ok c1.tag c2.tag
-  if b
-  then
-    let i ← exec.int_of c1
-    let i1 ← exec.int_of c2
-    ok (core.result.Result.Ok (i, i1))
-  else exec.fault (Std.I64 × Std.I64)
-
-/-- [cedarx_kernel::exec::nums]:
-    Source: 'kernel/src/exec.rs', lines 1018:0-1024:1
-    Visibility: public -/
-def exec.nums
-  (c1 : prog.Cell) (c2 : prog.Cell) (t1 : Std.U8) (t2 : Std.U8) :
-  Result (core.result.Result (Std.I64 × Std.I64) exec.Stop)
-  := do
-  if c1.tag = t1
-  then
-    if c2.tag = t2
-    then
-      let i ← exec.int_of c1
-      let i1 ← exec.int_of c2
-      ok (core.result.Result.Ok (i, i1))
-    else exec.fault (Std.I64 × Std.I64)
-  else exec.fault (Std.I64 × Std.I64)
-
-/-- [cedarx_kernel::exec::ints]:
-    Source: 'kernel/src/exec.rs', lines 1031:0-1033:1
-    Visibility: public -/
-def exec.ints
-  (c1 : prog.Cell) (c2 : prog.Cell) :
-  Result (core.result.Result (Std.I64 × Std.I64) exec.Stop)
-  := do
-  exec.nums c1 c2 mem.TAG_INT mem.TAG_INT
-
-/-- [cedarx_kernel::ext::date_floor]:
-    Source: 'kernel/src/ext.rs', lines 39:0-47:1
-    Visibility: public -/
-def ext.date_floor (v : Std.I64) : Result (Option Std.I64) := do
-  let r ← v % ext.MS_PER_DAY
-  let t ← v - r
-  if r < 0#i64
-  then ok (I64.checked_sub t ext.MS_PER_DAY)
-  else ok (some t)
-
-/-- [cedarx_kernel::exec::cnum]:
-    Source: 'kernel/src/exec.rs', lines 250:0-252:1
-    Visibility: public -/
-def exec.cnum (tag : Std.U8) (i : Std.I64) : Result prog.Cell := do
-  let i1 ← lift (IScalar.hcast .U64 i)
-  ok { tag, pay := i1 }
-
-/-- [cedarx_kernel::exec::date_or]:
-    Source: 'kernel/src/exec.rs', lines 1005:0-1010:1
-    Visibility: public -/
-def exec.date_or
-  (v : Std.I64) : Result (core.result.Result prog.Cell exec.Stop) := do
-  let o ← ext.date_floor v
-  match o with
-  | none =>
-    ok (core.result.Result.Err (exec.Stop.Cedar
-      prog.CedarError.ExtensionError))
-  | some r => let c ← exec.cnum mem.TAG_DT r
-              ok (core.result.Result.Ok c)
-
-/-- [cedarx_kernel::exec::cint]:
-    Source: 'kernel/src/exec.rs', lines 241:0-246:1
-    Visibility: public -/
-def exec.cint (i : Std.I64) : Result prog.Cell := do
-  let i1 ← lift (IScalar.hcast .U64 i)
-  ok { tag := mem.TAG_INT, pay := i1 }
-
-/-- [cedarx_kernel::exec::neg_or]:
-    Source: 'kernel/src/exec.rs', lines 994:0-1000:1
-    Visibility: public -/
-def exec.neg_or
-  (v : Std.I64) : Result (core.result.Result prog.Cell exec.Stop) := do
-  if v = core.num.I64.MIN
-  then
-    ok (core.result.Result.Err (exec.Stop.Cedar
-      prog.CedarError.ArithBoundsError))
-  else let i ← -. v
-       let c ← exec.cint i
-       ok (core.result.Result.Ok c)
-
-/-- [cedarx_kernel::exec::mul_or]:
-    Source: 'kernel/src/exec.rs', lines 984:0-989:1
-    Visibility: public -/
-def exec.mul_or
-  (i : Std.I64) (j : Std.I64) :
-  Result (core.result.Result prog.Cell exec.Stop)
-  := do
-  let o ← lift (I64.checked_mul i j)
-  match o with
-  | none =>
-    ok (core.result.Result.Err (exec.Stop.Cedar
-      prog.CedarError.ArithBoundsError))
-  | some r => let c ← exec.cint r
-              ok (core.result.Result.Ok c)
-
-/-- [cedarx_kernel::exec::sub_or]:
-    Source: 'kernel/src/exec.rs', lines 974:0-979:1
-    Visibility: public -/
-def exec.sub_or
-  (i : Std.I64) (j : Std.I64) (t : Std.U8) (e : prog.CedarError) :
-  Result (core.result.Result prog.Cell exec.Stop)
-  := do
-  let o ← lift (I64.checked_sub i j)
-  match o with
-  | none => ok (core.result.Result.Err (exec.Stop.Cedar e))
-  | some r => let c ← exec.cnum t r
-              ok (core.result.Result.Ok c)
-
-/-- [cedarx_kernel::exec::add_or]:
-    Source: 'kernel/src/exec.rs', lines 964:0-969:1
-    Visibility: public -/
-def exec.add_or
-  (i : Std.I64) (j : Std.I64) (t : Std.U8) (e : prog.CedarError) :
-  Result (core.result.Result prog.Cell exec.Stop)
-  := do
-  let o ← lift (I64.checked_add i j)
-  match o with
-  | none => ok (core.result.Result.Err (exec.Stop.Cedar e))
-  | some r => let c ← exec.cnum t r
-              ok (core.result.Result.Ok c)
-
-/-- [cedarx_kernel::exec::any_in_range]: loop 0:
-    Source: 'kernel/src/exec.rs', lines 917:4-925:1 -/
-@[rust_loop]
-def exec.any_in_range_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (stack : alloc.vec.Vec prog.Cell) (sp : Std.Usize)
-  (target : (Bool × Std.U8 × Std.U64 × Std.U64)) (j : Std.Usize) :
-  Result Bool
-  := do
-  if j < sp
-  then
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack j
-    let a ← exec.addr_of c
-    let v ← mem.seg st rq li wk a
-    let i ← mem.off a
-    let t ← mem.ip_fields v i
-    let b ← ext.ip_in_range target t
-    if b
-    then ok true
-    else
-      let j1 ← j + 1#usize
-      exec.any_in_range_loop st rq li wk stack sp target j1
-  else ok false
-partial_fixpoint
-
-/-- [cedarx_kernel::exec::any_in_range]:
-    Source: 'kernel/src/exec.rs', lines 902:0-925:1 -/
-@[reducible]
-def exec.any_in_range
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (stack : alloc.vec.Vec prog.Cell) («from» : Std.Usize) (sp : Std.Usize)
-  (target : (Bool × Std.U8 × Std.U64 × Std.U64)) :
-  Result Bool
-  := do
-  exec.any_in_range_loop st rq li wk stack sp target «from»
-
-/-- [cedarx_kernel::exec::all_ip]: loop 0:
-    Source: 'kernel/src/exec.rs', lines 891:4-898:1 -/
-@[rust_loop]
-def exec.all_ip_loop
-  (stack : alloc.vec.Vec prog.Cell) (sp : Std.Usize) (i : Std.Usize) :
-  Result Bool
-  := do
-  if i < sp
-  then
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    if c.tag != mem.TAG_IP
-    then ok false
-    else let i1 ← i + 1#usize
-         exec.all_ip_loop stack sp i1
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::exec::all_ip]:
-    Source: 'kernel/src/exec.rs', lines 883:0-898:1 -/
-@[reducible]
-def exec.all_ip
-  (stack : alloc.vec.Vec prog.Cell) (base : Std.Usize) (sp : Std.Usize) :
-  Result Bool
-  := do
-  exec.all_ip_loop stack sp base
-
-/-- [cedarx_kernel::exec::op_ip_range]:
-    Source: 'kernel/src/exec.rs', lines 936:0-954:1
-    Visibility: public -/
-def exec.op_ip_range
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (stack : alloc.vec.Vec prog.Cell) (base : Std.Usize) (sp : Std.Usize) :
-  Result (core.result.Result Bool exec.Stop)
-  := do
-  if sp <= base
-  then exec.fault Bool
-  else
-    let b ← exec.all_ip stack base sp
-    if b
-    then
-      let c ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-          stack base
-      let «at» ← exec.addr_of c
-      let v ← mem.seg st rq li wk «at»
-      let i ← mem.off «at»
-      let target ← mem.ip_fields v i
-      let i1 ← base + 1#usize
-      let b1 ← exec.any_in_range st rq li wk stack i1 sp target
-      ok (core.result.Result.Ok b1)
-    else exec.fault Bool
-
-/-- [cedarx_kernel::mem::SEG_WORK]
-    Source: 'kernel/src/mem.rs', lines 173:0-173:28
-    Visibility: public -/
-@[global_simps, irreducible] def mem.SEG_WORK : Std.U32 := 3#u32
-
-/-- [cedarx_kernel::exec::next_addr]:
-    Source: 'kernel/src/exec.rs', lines 339:0-345:1 -/
-def exec.next_addr
-  (wk : alloc.vec.Vec Std.U8) :
-  Result (core.result.Result Std.U32 exec.Stop)
-  := do
-  let i := alloc.vec.Vec.len wk
-  let i1 ← mem.SEG_MAX
-  if i < i1
-  then
-    let i2 ← mem.SEG_WORK <<< mem.SEG_SHIFT
-    let i3 := alloc.vec.Vec.len wk
-    let i4 ← lift (UScalar.cast .U32 i3)
-    let i5 ← lift (i2 ||| i4)
-    ok (core.result.Result.Ok i5)
-  else ok (core.result.Result.Err (exec.Stop.Vm exec.VmFailure.OutOfMemory))
-
-/-- [cedarx_kernel::exec::ensure_ref]:
-    Source: 'kernel/src/exec.rs', lines 355:0-369:1
-    Visibility: public -/
-def exec.ensure_ref
-  (wk : alloc.vec.Vec Std.U8) (c : prog.Cell) :
-  Result ((core.result.Result Std.U32 exec.Stop) × (alloc.vec.Vec Std.U8))
-  := do
-  if c.tag = mem.TAG_BOOL
-  then
-    let r ← exec.next_addr wk
-    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-    match cf with
-    | core.ops.control_flow.ControlFlow.Continue val =>
-      let wk1 ← alloc.vec.Vec.push wk mem.TAG_BOOL
-      if c.pay != 0#u64
-      then
-        let wk2 ← alloc.vec.Vec.push wk1 1#u8
-        ok (core.result.Result.Ok val, wk2)
-      else
-        let wk2 ← alloc.vec.Vec.push wk1 0#u8
-        ok (core.result.Result.Ok val, wk2)
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      let r1 ←
-        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-          Std.U32 (core.convert.FromSame exec.Stop) residual
-      ok (r1, wk)
-  else
-    let b ← mem.is_num c.tag
-    if b
-    then
-      let r ← exec.next_addr wk
-      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-      match cf with
-      | core.ops.control_flow.ControlFlow.Continue val =>
-        let wk1 ← alloc.vec.Vec.push wk c.tag
-        let wk2 ← mem.push_u64 wk1 c.pay
-        ok (core.result.Result.Ok val, wk2)
-      | core.ops.control_flow.ControlFlow.Break residual =>
-        let r1 ←
-          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-            Std.U32 (core.convert.FromSame exec.Stop) residual
-        ok (r1, wk)
-    else let i ← exec.addr_of c
-         ok (core.result.Result.Ok i, wk)
-
-/-- [cedarx_kernel::exec::collect_fields]: loop 0:
-    Source: 'kernel/src/exec.rs', lines 838:4-849:1 -/
-@[rust_loop]
-def exec.collect_fields_loop
-  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (base : Std.Usize) (sp : Std.Usize) (m : prog.MkRec)
-  (fields : alloc.vec.Vec (Std.U32 × Std.U32)) (i : Std.Usize) :
-  Result ((core.result.Result Unit exec.Stop) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec (Std.U32 × Std.U32)))
-  := do
-  let i1 := alloc.vec.Vec.len m.keys
-  if i < i1
-  then
-    let i2 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
-        m.idx i
-    let j ← lift (UScalar.cast .Usize i2)
-    let i3 ← sp - base
-    if j >= i3
-    then let r ← exec.fault Unit
-         ok (r, wk, fields)
-    else
-      let i4 ← base + j
-      let c ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-          stack i4
-      let (r, wk1) ← exec.ensure_ref wk c
-      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-      match cf with
-      | core.ops.control_flow.ControlFlow.Continue val =>
-        let i5 ←
-          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
-            m.keys i
-        let fields1 ← alloc.vec.Vec.push fields (i5, val)
-        let i6 ← i + 1#usize
-        exec.collect_fields_loop wk1 stack base sp m fields1 i6
-      | core.ops.control_flow.ControlFlow.Break residual =>
-        let r1 ←
-          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-            Unit (core.convert.FromSame exec.Stop) residual
-        ok (r1, wk1, fields)
-  else ok (core.result.Result.Ok (), wk, fields)
-partial_fixpoint
-
-/-- [cedarx_kernel::exec::collect_fields]:
-    Source: 'kernel/src/exec.rs', lines 822:0-849:1 -/
-@[reducible]
-def exec.collect_fields
-  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (base : Std.Usize) (sp : Std.Usize) (m : prog.MkRec)
-  (fields : alloc.vec.Vec (Std.U32 × Std.U32)) :
-  Result ((core.result.Result Unit exec.Stop) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec (Std.U32 × Std.U32)))
-  := do
-  exec.collect_fields_loop wk stack base sp m fields 0#usize
-
-/-- [cedarx_kernel::exec::push_rec]: loop 0:
-    Source: 'kernel/src/exec.rs', lines 408:4-413:5
-    Visibility: public -/
-@[rust_loop]
-def exec.push_rec_loop
-  (wk : alloc.vec.Vec Std.U8) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
-  (i : Std.Usize) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  let i1 := alloc.vec.Vec.len fields
-  if i < i1
-  then
-    let (k, v) ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.U32 ×
-        Std.U32)) fields i
-    let wk1 ← mem.push_u32 wk k
-    let wk2 ← mem.push_u32 wk1 v
-    let i2 ← i + 1#usize
-    exec.push_rec_loop wk2 fields i2
-  else ok wk
-partial_fixpoint
-
-/-- [cedarx_kernel::exec::push_rec]:
-    Source: 'kernel/src/exec.rs', lines 399:0-415:1
-    Visibility: public -/
-def exec.push_rec
-  (wk : alloc.vec.Vec Std.U8) (fields : alloc.vec.Vec (Std.U32 × Std.U32)) :
-  Result ((core.result.Result Std.U32 exec.Stop) × (alloc.vec.Vec Std.U8))
-  := do
-  let r ← exec.next_addr wk
-  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue val =>
-    let wk1 ← alloc.vec.Vec.push wk mem.TAG_REC
-    let i := alloc.vec.Vec.len fields
-    let i1 ← lift (UScalar.cast .U32 i)
-    let wk2 ← mem.push_u32 wk1 i1
-    let wk3 ← exec.push_rec_loop wk2 fields 0#usize
-    ok (core.result.Result.Ok val, wk3)
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    let r1 ←
-      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-        Std.U32 (core.convert.FromSame exec.Stop) residual
-    ok (r1, wk)
-
-/-- [cedarx_kernel::exec::op_mkrec]:
-    Source: 'kernel/src/exec.rs', lines 860:0-876:1
-    Visibility: public -/
-def exec.op_mkrec
-  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (base : Std.Usize) (sp : Std.Usize) (m : prog.MkRec)
-  (fields : alloc.vec.Vec (Std.U32 × Std.U32)) :
-  Result ((core.result.Result prog.Cell exec.Stop) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec (Std.U32 × Std.U32)))
-  := do
-  let i := alloc.vec.Vec.len m.keys
-  let i1 := alloc.vec.Vec.len m.idx
-  if i != i1
-  then let r ← exec.fault prog.Cell
-       ok (r, wk, fields)
-  else
-    let fields1 ← alloc.vec.Vec.clear alloc.alloc.Global fields
-    let (r, wk1, fields2) ← exec.collect_fields wk stack base sp m fields1
-    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-    match cf with
-    | core.ops.control_flow.ControlFlow.Continue _ =>
-      let (r1, wk2) ← exec.push_rec wk1 fields2
-      let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-      match cf1 with
-      | core.ops.control_flow.ControlFlow.Continue val =>
-        let c ← exec.cref mem.TAG_REC val
-        ok (core.result.Result.Ok c, wk2, fields2)
-      | core.ops.control_flow.ControlFlow.Break residual =>
-        let r2 ←
-          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-            prog.Cell (core.convert.FromSame exec.Stop) residual
-        ok (r2, wk2, fields2)
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      let r1 ←
-        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-          prog.Cell (core.convert.FromSame exec.Stop) residual
-      ok (r1, wk1, fields2)
-
-/-- [cedarx_kernel::exec::collect_refs]: loop 0:
-    Source: 'kernel/src/exec.rs', lines 781:4-787:1 -/
-@[rust_loop]
-def exec.collect_refs_loop
-  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (sp : Std.Usize) (refs : alloc.vec.Vec Std.U32) (i : Std.Usize) :
-  Result ((core.result.Result Unit exec.Stop) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec Std.U32))
-  := do
-  if i < sp
-  then
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let (r, wk1) ← exec.ensure_ref wk c
-    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-    match cf with
-    | core.ops.control_flow.ControlFlow.Continue val =>
-      let refs1 ← alloc.vec.Vec.push refs val
-      let i1 ← i + 1#usize
-      exec.collect_refs_loop wk1 stack sp refs1 i1
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      let r1 ←
-        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-          Unit (core.convert.FromSame exec.Stop) residual
-      ok (r1, wk1, refs)
-  else ok (core.result.Result.Ok (), wk, refs)
-partial_fixpoint
-
-/-- [cedarx_kernel::exec::collect_refs]:
-    Source: 'kernel/src/exec.rs', lines 766:0-787:1 -/
-@[reducible]
-def exec.collect_refs
-  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (base : Std.Usize) (sp : Std.Usize) (refs : alloc.vec.Vec Std.U32) :
-  Result ((core.result.Result Unit exec.Stop) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec Std.U32))
-  := do
-  exec.collect_refs_loop wk stack sp refs base
-
-/-- [cedarx_kernel::exec::push_set]: loop 0:
-    Source: 'kernel/src/exec.rs', lines 386:4-389:5
-    Visibility: public -/
-@[rust_loop]
-def exec.push_set_loop
-  (wk : alloc.vec.Vec Std.U8) (elems : alloc.vec.Vec Std.U32) (i : Std.Usize) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  let i1 := alloc.vec.Vec.len elems
-  if i < i1
-  then
-    let i2 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) elems
-        i
-    let wk1 ← mem.push_u32 wk i2
-    let i3 ← i + 1#usize
-    exec.push_set_loop wk1 elems i3
-  else ok wk
-partial_fixpoint
-
-/-- [cedarx_kernel::exec::push_set]:
-    Source: 'kernel/src/exec.rs', lines 377:0-391:1
-    Visibility: public -/
-def exec.push_set
-  (wk : alloc.vec.Vec Std.U8) (elems : alloc.vec.Vec Std.U32) :
-  Result ((core.result.Result Std.U32 exec.Stop) × (alloc.vec.Vec Std.U8))
-  := do
-  let r ← exec.next_addr wk
-  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue val =>
-    let wk1 ← alloc.vec.Vec.push wk mem.TAG_SET
-    let i := alloc.vec.Vec.len elems
-    let i1 ← lift (UScalar.cast .U32 i)
-    let wk2 ← mem.push_u32 wk1 i1
-    let wk3 ← exec.push_set_loop wk2 elems 0#usize
-    ok (core.result.Result.Ok val, wk3)
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    let r1 ←
-      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-        Std.U32 (core.convert.FromSame exec.Stop) residual
-    ok (r1, wk)
-
-/-- [cedarx_kernel::exec::op_mkset]:
-    Source: 'kernel/src/exec.rs', lines 797:0-812:1
-    Visibility: public -/
-def exec.op_mkset
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (stack : alloc.vec.Vec prog.Cell) (base : Std.Usize) (sp : Std.Usize)
-  (refs : alloc.vec.Vec Std.U32) :
-  Result ((core.result.Result prog.Cell exec.Stop) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec Std.U32))
-  := do
-  let refs1 ← alloc.vec.Vec.clear alloc.alloc.Global refs
-  let (r, wk1, refs2) ← exec.collect_refs wk stack base sp refs1
-  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue _ =>
-    let refs3 ← mem.dedup st rq li wk1 refs2
-    let (r1, wk2) ← exec.push_set wk1 refs3
-    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-    match cf1 with
-    | core.ops.control_flow.ControlFlow.Continue val =>
-      let c ← exec.cref mem.TAG_SET val
-      ok (core.result.Result.Ok c, wk2, refs3)
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      let r2 ←
-        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-          prog.Cell (core.convert.FromSame exec.Stop) residual
-      ok (r2, wk2, refs3)
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    let r1 ←
-      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-        prog.Cell (core.convert.FromSame exec.Stop) residual
-    ok (r1, wk1, refs2)
-
-/-- [cedarx_kernel::exec::attr_record]:
-    Source: 'kernel/src/exec.rs', lines 649:0-670:1 -/
-def exec.attr_record
-  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
-  (wk : alloc.vec.Vec Std.U8) (ents : E) (t : Std.U8) (a : Std.U32) :
-  Result (core.result.Result (Option Std.U32) exec.Stop)
-  := do
-  if t = mem.TAG_REC
-  then ok (core.result.Result.Ok (some a))
-  else
-    if t = mem.TAG_UID
-    then
-      let s ← mem.seg st rq li wk a
-      let i ← mem.off a
-      let (k, n) ← mem.uid_key s i
-      let o ← EntitiesInst.entity ents a s k n
-      match o with
-      | none => ok (core.result.Result.Ok none)
-      | some id =>
-        let i1 ← EntitiesInst.attrs ents id
-        ok (core.result.Result.Ok (some i1))
-    else
-      ok (core.result.Result.Err (exec.Stop.Cedar prog.CedarError.TypeError))
-
-/-- [cedarx_kernel::exec::op_has_attrs]: loop 0:
-    Source: 'kernel/src/exec.rs', lines 735:4-756:1 -/
-@[rust_loop]
-def exec.op_has_attrs_loop
-  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
-  (wk : alloc.vec.Vec Std.U8) (ents : E)
-  (chain : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (t : Std.U8) (a : Std.U32)
-  (i : Std.Usize) :
-  Result (core.result.Result Bool exec.Stop)
-  := do
-  let i1 := alloc.vec.Vec.len chain
-  if i < i1
-  then
-    let r ← exec.attr_record EntitiesInst st rq li wk ents t a
-    match r with
-    | core.result.Result.Ok r1 =>
-      match r1 with
-      | none => ok (core.result.Result.Ok false)
-      | some r2 =>
-        let attr ←
-          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            (alloc.vec.Vec Std.U8)) chain i
-        let i2 := alloc.vec.Vec.len attr
-        let o ← mem.rec_find st rq li wk r2 attr 0#usize i2
-        match o with
-        | none => ok (core.result.Result.Ok false)
-        | some v =>
-          let v1 ← mem.seg st rq li wk v
-          let i3 ← mem.off v
-          let t1 ← mem.tag_at v1 i3
-          let i4 ← i + 1#usize
-          exec.op_has_attrs_loop EntitiesInst st rq li wk ents chain t1 v i4
-    | core.result.Result.Err s =>
-      match s with
-      | exec.Stop.Cedar _ => ok (core.result.Result.Ok false)
-      | exec.Stop.Vm _ => ok (core.result.Result.Err s)
-  else ok (core.result.Result.Ok true)
-partial_fixpoint
-
-/-- [cedarx_kernel::exec::op_has_attrs]:
-    Source: 'kernel/src/exec.rs', lines 719:0-756:1 -/
-def exec.op_has_attrs
-  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
-  (wk : alloc.vec.Vec Std.U8) (ents : E) (c : prog.Cell)
-  (chain : alloc.vec.Vec (alloc.vec.Vec Std.U8)) :
-  Result (core.result.Result Bool exec.Stop)
-  := do
-  let a ← exec.addr_of c
-  exec.op_has_attrs_loop EntitiesInst st rq li wk ents chain c.tag a 0#usize
-
-/-- [cedarx_kernel::exec::op_has_attr]:
-    Source: 'kernel/src/exec.rs', lines 698:0-711:1
-    Visibility: public -/
-def exec.op_has_attr
-  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
-  (wk : alloc.vec.Vec Std.U8) (ents : E) (c : prog.Cell)
-  (attr : alloc.vec.Vec Std.U8) :
-  Result (core.result.Result Bool exec.Stop)
-  := do
-  let i ← exec.addr_of c
-  let r ← exec.attr_record EntitiesInst st rq li wk ents c.tag i
-  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue val =>
-    match val with
-    | none => ok (core.result.Result.Ok false)
-    | some r1 =>
-      let i1 := alloc.vec.Vec.len attr
-      let o ← mem.rec_find st rq li wk r1 attr 0#usize i1
-      let b := core.option.Option.is_some o
-      ok (core.result.Result.Ok b)
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-      Bool (core.convert.FromSame exec.Stop) residual
-
-/-- [cedarx_kernel::mem::read_int]:
-    Source: 'kernel/src/mem.rs', lines 415:0-418:1
-    Visibility: public -/
-def mem.read_int
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.I64 := do
-  let i ← o + 1#usize
-  let i1 ← mem.rd_u64 s i
-  ok (UScalar.hcast .I64 i1)
-
-/-- [cedarx_kernel::exec::cell_from]:
-    Source: 'kernel/src/exec.rs', lines 282:0-293:1
-    Visibility: public -/
-def exec.cell_from
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32) :
-  Result prog.Cell
-  := do
-  let s ← mem.seg st rq li wk a
-  let o ← mem.off a
-  let t ← mem.tag_at s o
-  if t = mem.TAG_BOOL
-  then let b ← mem.read_bool s o
-       exec.cbool b
-  else
-    let b ← mem.is_num t
-    if b
-    then let i ← mem.read_int s o
-         exec.cnum t i
-    else exec.cref t a
-
-/-- [cedarx_kernel::exec::op_get_attr]:
-    Source: 'kernel/src/exec.rs', lines 676:0-693:1
-    Visibility: public -/
-def exec.op_get_attr
-  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
-  (wk : alloc.vec.Vec Std.U8) (ents : E) (c : prog.Cell)
-  (attr : alloc.vec.Vec Std.U8) (g : Std.U32) :
-  Result (core.result.Result prog.Cell exec.Stop)
-  := do
-  let i ← exec.addr_of c
-  let r ← exec.attr_record EntitiesInst st rq li wk ents c.tag i
-  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue val =>
-    match val with
-    | none =>
-      ok (core.result.Result.Err (exec.Stop.Cedar
-        prog.CedarError.EntityDoesNotExist))
-    | some r1 =>
-      let i1 := alloc.vec.Vec.len attr
-      let o ← mem.rec_find_at st rq li wk r1 attr 0#usize i1 g
-      match o with
-      | none =>
-        ok (core.result.Result.Err (exec.Stop.Cedar
-          prog.CedarError.AttrDoesNotExist))
-      | some v =>
-        let c1 ← exec.cell_from st rq li wk v
-        ok (core.result.Result.Ok c1)
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-      prog.Cell (core.convert.FromSame exec.Stop) residual
-
-/-- [cedarx_kernel::exec::need]:
-    Source: 'kernel/src/exec.rs', lines 421:0-423:1 -/
-def exec.need
-  (c : prog.Cell) (t : Std.U8) :
-  Result (core.result.Result Unit exec.Stop)
-  := do
-  if c.tag = t
-  then ok (core.result.Result.Ok ())
-  else exec.fault Unit
-
-/-- [cedarx_kernel::exec::op_tag]:
-    Source: 'kernel/src/exec.rs', lines 598:0-641:1
-    Visibility: public -/
-def exec.op_tag
-  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
-  (wk : alloc.vec.Vec Std.U8) (ents : E) (c1 : prog.Cell) (c2 : prog.Cell)
-  (get : Bool) :
-  Result (core.result.Result prog.Cell exec.Stop)
-  := do
-  let r ← exec.need c1 mem.TAG_UID
-  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue _ =>
-    let r1 ← exec.need c2 mem.TAG_STR
-    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-    match cf1 with
-    | core.ops.control_flow.ControlFlow.Continue _ =>
-      let a1 ← exec.addr_of c1
-      let s1 ← mem.seg st rq li wk a1
-      let i ← mem.off a1
-      let (k1, n1) ← mem.uid_key s1 i
-      let a2 ← exec.addr_of c2
-      let s2 ← mem.seg st rq li wk a2
-      let i1 ← mem.off a2
-      let (ko, kl) ← mem.str_view s2 i1
-      let o ← EntitiesInst.entity ents a1 s1 k1 n1
-      match o with
-      | none =>
-        if get
-        then
-          ok (core.result.Result.Err (exec.Stop.Cedar
-            prog.CedarError.EntityDoesNotExist))
-        else let c ← exec.cbool false
-             ok (core.result.Result.Ok c)
-      | some id =>
-        let i2 ← EntitiesInst.tags ents id
-        let o1 ← mem.rec_find st rq li wk i2 s2 ko kl
-        match o1 with
-        | none =>
-          if get
-          then
-            ok (core.result.Result.Err (exec.Stop.Cedar
-              prog.CedarError.TagDoesNotExist))
-          else let c ← exec.cbool false
-               ok (core.result.Result.Ok c)
-        | some v =>
-          if get
-          then
-            let c ← exec.cell_from st rq li wk v
-            ok (core.result.Result.Ok c)
-          else let c ← exec.cbool true
-               ok (core.result.Result.Ok c)
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-        prog.Cell (core.convert.FromSame exec.Stop) residual
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-      prog.Cell (core.convert.FromSame exec.Stop) residual
-
-/-- [cedarx_kernel::mem::set_mem]:
-    Source: 'kernel/src/mem.rs', lines 697:0-700:1
-    Visibility: public -/
-def mem.set_mem
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (e : Std.U32)
-  (s : Std.U32) :
-  Result Bool
-  := do
-  let v ← mem.seg st rq li wk s
-  let i ← mem.off s
-  let n ← mem.count v i
-  mem.set_has st rq li wk e s n
-
-/-- [cedarx_kernel::exec::op_contains_set]: loop 0:
-    Source: 'kernel/src/exec.rs', lines 581:4-592:1
-    Visibility: public -/
-@[rust_loop]
-def exec.op_contains_set_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (all : Bool)
-  (a1 : Std.U32) (s2 : alloc.vec.Vec Std.U8) (o2 : Std.Usize) (n : Std.U32)
-  (i : Std.U32) :
-  Result Bool
-  := do
-  if i < n
-  then
-    let i1 ← mem.set_elem s2 o2 i
-    let m ← mem.set_mem st rq li wk i1 a1
-    if all
-    then
-      if m
-      then
-        if all
-        then
-          let i2 ← i + 1#u32
-          exec.op_contains_set_loop st rq li wk all a1 s2 o2 n i2
-        else
-          if m
-          then ok true
-          else
-            let i2 ← i + 1#u32
-            exec.op_contains_set_loop st rq li wk all a1 s2 o2 n i2
-      else ok false
-    else
-      if all
-      then
-        let i2 ← i + 1#u32
-        exec.op_contains_set_loop st rq li wk all a1 s2 o2 n i2
-      else
-        if m
-        then ok true
-        else
-          let i2 ← i + 1#u32
-          exec.op_contains_set_loop st rq li wk all a1 s2 o2 n i2
-  else ok all
-partial_fixpoint
-
-/-- [cedarx_kernel::exec::op_contains_set]:
-    Source: 'kernel/src/exec.rs', lines 560:0-592:1
-    Visibility: public -/
-def exec.op_contains_set
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (c1 : prog.Cell)
-  (c2 : prog.Cell) (all : Bool) :
-  Result (core.result.Result Bool exec.Stop)
-  := do
-  let r ← exec.need c1 mem.TAG_SET
-  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue _ =>
-    let r1 ← exec.need c2 mem.TAG_SET
-    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-    match cf1 with
-    | core.ops.control_flow.ControlFlow.Continue _ =>
-      let a1 ← exec.addr_of c1
-      let a2 ← exec.addr_of c2
-      let s2 ← mem.seg st rq li wk a2
-      let o2 ← mem.off a2
-      let n ← mem.count s2 o2
-      let b ← exec.op_contains_set_loop st rq li wk all a1 s2 o2 n 0#u32
-      ok (core.result.Result.Ok b)
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-        Bool (core.convert.FromSame exec.Stop) residual
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-      Bool (core.convert.FromSame exec.Stop) residual
-
-/-- [cedarx_kernel::mem::ref_eq_fast]:
-    Source: 'kernel/src/mem.rs', lines 575:0-593:1
-    Visibility: public -/
-def mem.ref_eq_fast
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a : Std.U32)
-  (b : Std.U32) :
-  Result Bool
-  := do
-  if a = b
-  then ok true
-  else
-    let sa ← mem.seg st rq li wk a
-    let sb ← mem.seg st rq li wk b
-    let oa ← mem.off a
-    let ob ← mem.off b
-    let t ← mem.tag_at sa oa
-    let i ← mem.tag_at sb ob
-    if t != i
-    then ok false
-    else
-      if t = mem.TAG_STR
-      then mem.str_eq sa oa sb ob
-      else
-        if t = mem.TAG_UID
-        then mem.uid_eq sa oa sb ob
-        else mem.ref_eq st rq li wk a b
-
-/-- [cedarx_kernel::exec::contains_ref]: loop 0:
-    Source: 'kernel/src/exec.rs', lines 546:4-553:1 -/
-@[rust_loop]
-def exec.contains_ref_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a2 : Std.U32)
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.U32) (j : Std.U32) :
-  Result Bool
-  := do
-  if j < n
-  then
-    let i ← mem.set_elem s o j
-    let b ← mem.ref_eq_fast st rq li wk a2 i
-    if b
-    then ok true
-    else let j1 ← j + 1#u32
-         exec.contains_ref_loop st rq li wk a2 s o n j1
-  else ok false
-partial_fixpoint
-
-/-- [cedarx_kernel::exec::contains_ref]:
-    Source: 'kernel/src/exec.rs', lines 531:0-553:1 -/
-@[reducible]
-def exec.contains_ref
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (a2 : Std.U32)
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.U32) :
-  Result Bool
-  := do
-  exec.contains_ref_loop st rq li wk a2 s o n 0#u32
-
-/-- [cedarx_kernel::exec::cell_eq_ref]:
-    Source: 'kernel/src/exec.rs', lines 311:0-332:1
-    Visibility: public -/
-def exec.cell_eq_ref
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (c : prog.Cell)
-  (a : Std.U32) :
-  Result Bool
-  := do
-  if c.tag = mem.TAG_BOOL
-  then
-    let s ← mem.seg st rq li wk a
-    let o ← mem.off a
-    let i ← mem.tag_at s o
-    if i != c.tag
-    then ok false
-    else
-      if c.tag = mem.TAG_BOOL
-      then let b ← mem.read_bool s o
-           ok (b = (c.pay != 0#u64))
-      else
-        let i1 ← mem.read_int s o
-        let i2 ← lift (IScalar.hcast .U64 i1)
-        ok (i2 = c.pay)
-  else
-    let b ← mem.is_num c.tag
-    if b
-    then
-      let s ← mem.seg st rq li wk a
-      let o ← mem.off a
-      let i ← mem.tag_at s o
-      if i != c.tag
-      then ok false
-      else
-        if c.tag = mem.TAG_BOOL
-        then let b1 ← mem.read_bool s o
-             ok (b1 = (c.pay != 0#u64))
-        else
-          let i1 ← mem.read_int s o
-          let i2 ← lift (IScalar.hcast .U64 i1)
-          ok (i2 = c.pay)
-    else let i ← exec.addr_of c
-         mem.ref_eq st rq li wk i a
-
-/-- [cedarx_kernel::exec::op_contains]: loop 0:
-    Source: 'kernel/src/exec.rs', lines 519:4-526:1
-    Visibility: public -/
-@[rust_loop]
-def exec.op_contains_loop
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (i : Std.U8)
-  (i1 : Std.U64) (s : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.U32)
-  (j : Std.U32) :
-  Result Bool
-  := do
-  if j < n
-  then
-    let i2 ← mem.set_elem s o j
-    let b ← exec.cell_eq_ref st rq li wk { tag := i, pay := i1 } i2
-    if b
-    then ok true
-    else let j1 ← j + 1#u32
-         exec.op_contains_loop st rq li wk i i1 s o n j1
-  else ok false
-partial_fixpoint
-
-/-- [cedarx_kernel::exec::op_contains]:
-    Source: 'kernel/src/exec.rs', lines 498:0-526:1
-    Visibility: public -/
-def exec.op_contains
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (c1 : prog.Cell)
-  (c2 : prog.Cell) :
-  Result (core.result.Result Bool exec.Stop)
-  := do
-  let r ← exec.need c1 mem.TAG_SET
-  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue _ =>
-    let a ← exec.addr_of c1
-    let s ← mem.seg st rq li wk a
-    let o ← mem.off a
-    let n ← mem.count s o
-    if c2.tag = mem.TAG_STR
-    then
-      let i ← exec.addr_of c2
-      let b ← exec.contains_ref st rq li wk i s o n
-      ok (core.result.Result.Ok b)
-    else
-      if c2.tag = mem.TAG_UID
-      then
-        let i ← exec.addr_of c2
-        let b ← exec.contains_ref st rq li wk i s o n
-        ok (core.result.Result.Ok b)
-      else
-        let b ← exec.op_contains_loop st rq li wk c2.tag c2.pay s o n 0#u32
-        ok (core.result.Result.Ok b)
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-      Bool (core.convert.FromSame exec.Stop) residual
-
-/-- [cedarx_kernel::exec::op_in]: loop 0:
-    Source: 'kernel/src/exec.rs', lines 469:8-492:1
-    Visibility: public -/
-@[rust_loop]
-def exec.op_in_loop
-  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
-  (wk : alloc.vec.Vec Std.U8) (ents : E) (a1 : Std.U32)
-  (s1 : alloc.vec.Vec Std.U8) (ent : Option Std.U32)
-  (s2 : alloc.vec.Vec Std.U8) (o2 : Std.Usize) (n : Std.U32) (j : Std.U32) :
-  Result (core.result.Result Bool exec.Stop)
-  := do
-  if j < n
-  then
-    let e ← mem.set_elem s2 o2 j
-    let se ← mem.seg st rq li wk e
-    let oe ← mem.off e
-    let i ← mem.tag_at se oe
-    if i != mem.TAG_UID
-    then exec.fault Bool
-    else
-      let i1 ← mem.off a1
-      let b ← mem.uid_eq s1 i1 se oe
-      if b
-      then ok (core.result.Result.Ok true)
-      else
-        match ent with
-        | none =>
-          let j1 ← j + 1#u32
-          exec.op_in_loop EntitiesInst st rq li wk ents a1 s1 none s2 o2 n j1
-        | some id =>
-          let (k2, n2) ← mem.uid_key se oe
-          let b1 ← EntitiesInst.is_ancestor ents id se k2 n2
-          if b1
-          then ok (core.result.Result.Ok true)
-          else
-            let j1 ← j + 1#u32
-            exec.op_in_loop EntitiesInst st rq li wk ents a1 s1 ent s2 o2 n j1
-  else ok (core.result.Result.Ok false)
-partial_fixpoint
-
-/-- [cedarx_kernel::exec::op_in]:
-    Source: 'kernel/src/exec.rs', lines 429:0-492:1
-    Visibility: public -/
-def exec.op_in
-  {E : Type _} (EntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (li : alloc.vec.Vec Std.U8)
-  (wk : alloc.vec.Vec Std.U8) (ents : E) (c1 : prog.Cell) (c2 : prog.Cell) :
-  Result (core.result.Result Bool exec.Stop)
-  := do
-  let r ← exec.need c1 mem.TAG_UID
-  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue _ =>
-    let a1 ← exec.addr_of c1
-    let s1 ← mem.seg st rq li wk a1
-    let i ← mem.off a1
-    let (k1, n1) ← mem.uid_key s1 i
-    if c2.tag = mem.TAG_UID
-    then
-      let a2 ← exec.addr_of c2
-      let s2 ← mem.seg st rq li wk a2
-      let i1 ← mem.off a2
-      let b ← mem.uid_eq s1 i s2 i1
-      if b
-      then ok (core.result.Result.Ok true)
-      else
-        let o ← EntitiesInst.entity ents a1 s1 k1 n1
-        match o with
-        | none => ok (core.result.Result.Ok false)
-        | some id =>
-          let (k2, n2) ← mem.uid_key s2 i1
-          let b1 ← EntitiesInst.is_ancestor ents id s2 k2 n2
-          ok (core.result.Result.Ok b1)
-    else
-      if c2.tag = mem.TAG_SET
-      then
-        let ent ← EntitiesInst.entity ents a1 s1 k1 n1
-        let a2 ← exec.addr_of c2
-        let s2 ← mem.seg st rq li wk a2
-        let o2 ← mem.off a2
-        let n ← mem.count s2 o2
-        exec.op_in_loop EntitiesInst st rq li wk ents a1 s1 ent s2 o2 n 0#u32
-      else exec.fault Bool
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-      Bool (core.convert.FromSame exec.Stop) residual
-
-/-- [cedarx_kernel::exec::cell_eq]:
-    Source: 'kernel/src/exec.rs', lines 297:0-307:1
-    Visibility: public -/
-def exec.cell_eq
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (li : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8) (c1 : prog.Cell)
-  (c2 : prog.Cell) :
-  Result Bool
-  := do
-  if c1.tag != c2.tag
-  then ok false
-  else
-    if c1.tag = mem.TAG_BOOL
-    then ok ((c1.pay != 0#u64) = (c2.pay != 0#u64))
-    else
-      let b ← mem.is_num c1.tag
-      if b
-      then ok (c1.pay = c2.pay)
-      else
-        let i ← exec.addr_of c1
-        let i1 ← exec.addr_of c2
-        mem.ref_eq_fast st rq li wk i i1
-
-/-- [cedarx_kernel::exec::exec_step]:
-    Source: 'kernel/src/exec.rs', lines 1324:0-1744:1
-    Visibility: public -/
-def exec.exec_step
-  {E : Type _} (EntitiesInst : exec.Entities E) (p : prog.Program)
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
-  (vars : exec.Vars) (ents : E) (pc : Std.Usize) (sp : Std.Usize) :
-  Result (exec.Next × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec prog.Cell) ×
-    (alloc.vec.Vec Std.U32) × (alloc.vec.Vec (Std.U32 × Std.U32)))
-  := do
-  let op ←
-    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Op)
-      p.ops pc
-  match op with
-  | prog.Op.PushBool b =>
-    let c ← exec.cbool b
-    let (n, stack1) ← exec.push stack sp pc c
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.PushInt i =>
-    let c ← exec.cint i
-    let (n, stack1) ← exec.push stack sp pc c
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.PushNum t i =>
-    let c ← exec.cnum t i
-    let (n, stack1) ← exec.push stack sp pc c
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.PushRef t a =>
-    let c ← exec.cref t a
-    let (n, stack1) ← exec.push stack sp pc c
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.LoadVar v =>
-    match v with
-    | prog.Var.Principal =>
-      let c ← exec.cref mem.TAG_UID vars.principal
-      let (n, stack1) ← exec.push stack sp pc c
-      ok (n, wk, stack1, refs, fields)
-    | prog.Var.Action =>
-      let c ← exec.cref mem.TAG_UID vars.action
-      let (n, stack1) ← exec.push stack sp pc c
-      ok (n, wk, stack1, refs, fields)
-    | prog.Var.Resource =>
-      let c ← exec.cref mem.TAG_UID vars.resource
-      let (n, stack1) ← exec.push stack sp pc c
-      ok (n, wk, stack1, refs, fields)
-    | prog.Var.Context =>
-      let c ← exec.cref mem.TAG_REC vars.context
-      let (n, stack1) ← exec.push stack sp pc c
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.Jmp t =>
-    let i ← lift (UScalar.cast .Usize t)
-    ok (exec.Next.Go i sp, wk, stack, refs, fields)
-  | prog.Op.JmpFalse t =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    if c.tag != mem.TAG_BOOL
-    then
-      ok (exec.Next.Done (core.result.Result.Err exec.VmFailure.Fault), wk,
-        stack, refs, fields)
-    else
-      if c.pay = 0#u64
-      then
-        let i1 ← lift (UScalar.cast .Usize t)
-        ok (exec.Next.Go i1 i, wk, stack, refs, fields)
-      else
-        let i1 ← pc + 1#usize
-        ok (exec.Next.Go i1 i, wk, stack, refs, fields)
-  | prog.Op.JmpTrue t =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    if c.tag != mem.TAG_BOOL
-    then
-      ok (exec.Next.Done (core.result.Result.Err exec.VmFailure.Fault), wk,
-        stack, refs, fields)
-    else
-      if c.pay = 1#u64
-      then
-        let i1 ← lift (UScalar.cast .Usize t)
-        ok (exec.Next.Go i1 i, wk, stack, refs, fields)
-      else
-        let i1 ← pc + 1#usize
-        ok (exec.Next.Go i1 i, wk, stack, refs, fields)
-  | prog.Op.JmpAct tbl d =>
-    let i ← exec.jmp_act st rq p.lits wk vars.action tbl d
-    let i1 ← lift (UScalar.cast .Usize i)
-    ok (exec.Next.Go i1 sp, wk, stack, refs, fields)
-  | prog.Op.JmpUid v tbl d =>
-    let i ← exec.jmp_uid st rq p.lits wk vars v tbl d
-    let i1 ← lift (UScalar.cast .Usize i)
-    ok (exec.Next.Go i1 sp, wk, stack, refs, fields)
-  | prog.Op.Ret =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    ok (exec.Next.Done (core.result.Result.Ok (exec.Outcome.Value c)), wk,
-      stack, refs, fields)
-  | prog.Op.Not =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ←
-      if c.tag = mem.TAG_BOOL
-      then
-        do
-        let c1 ← exec.cbool (c.pay = 0#u64)
-        ok (core.result.Result.Ok c1)
-      else exec.fault prog.Cell
-    let (n, stack1) ← exec.put1 stack sp pc r
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.Neg =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.int1 c
-    match r with
-    | core.result.Result.Ok v =>
-      let r1 ← exec.neg_or v
-      let (n, stack1) ← exec.put1 stack sp pc r1
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.IsEmpty =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.val_of st rq p.lits wk c mem.TAG_SET
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (s, o) := p1
-      let i1 ← mem.count s o
-      let c1 ← exec.cbool (i1 = 0#u32)
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.IsType ety =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.val_of st rq p.lits wk c mem.TAG_UID
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (s, o) := p1
-      let (q, n) ← mem.uid_ty s o
-      let i1 := alloc.vec.Vec.len ety
-      if n = i1
-      then
-        let b ← mem.bytes_eq s q ety 0#usize n
-        let c1 ← exec.cbool b
-        let (n1, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
-        ok (n1, wk, stack1, refs, fields)
-      else
-        let c1 ← exec.cbool false
-        let (n1, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
-        ok (n1, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.Like pat =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.val_of st rq p.lits wk c mem.TAG_STR
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (s, o) := p1
-      let (q, n) ← mem.str_view s o
-      let b ← ext.wildcard s q n pat
-      let c1 ← exec.cbool b
-      let (n1, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
-      ok (n1, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.Eq =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let b ← exec.cell_eq st rq p.lits wk c c1
-    let c2 ← exec.cbool b
-    let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Ok c2)
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.Lt =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.cmps c c1
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (i2, j) := p1
-      let c2 ← exec.cbool (i2 < j)
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Ok c2)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.Le =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.cmps c c1
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (i2, j) := p1
-      let c2 ← exec.cbool (i2 <= j)
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Ok c2)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.Add =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.ints c c1
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (i2, j) := p1
-      let r1 ← exec.add_or i2 j mem.TAG_INT prog.CedarError.ArithBoundsError
-      let (n, stack1) ← exec.put2 stack sp pc r1
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.Sub =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.ints c c1
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (i2, j) := p1
-      let r1 ← exec.sub_or i2 j mem.TAG_INT prog.CedarError.ArithBoundsError
-      let (n, stack1) ← exec.put2 stack sp pc r1
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.Mul =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.ints c c1
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (i2, j) := p1
-      let r1 ← exec.mul_or i2 j
-      let (n, stack1) ← exec.put2 stack sp pc r1
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.In =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.op_in EntitiesInst st rq p.lits wk ents c c1
-    let r1 ← exec.bool_res r
-    let (n, stack1) ← exec.put2 stack sp pc r1
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.Contains =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.op_contains st rq p.lits wk c c1
-    let r1 ← exec.bool_res r
-    let (n, stack1) ← exec.put2 stack sp pc r1
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.ContainsAll =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.op_contains_set st rq p.lits wk c c1 true
-    let r1 ← exec.bool_res r
-    let (n, stack1) ← exec.put2 stack sp pc r1
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.ContainsAny =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.op_contains_set st rq p.lits wk c c1 false
-    let r1 ← exec.bool_res r
-    let (n, stack1) ← exec.put2 stack sp pc r1
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.HasTag =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.op_tag EntitiesInst st rq p.lits wk ents c c1 false
-    let (n, stack1) ← exec.put2 stack sp pc r
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.GetTag =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.op_tag EntitiesInst st rq p.lits wk ents c c1 true
-    let (n, stack1) ← exec.put2 stack sp pc r
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.GetAttr a g =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.op_get_attr EntitiesInst st rq p.lits wk ents c a g
-    let (n, stack1) ← exec.put1 stack sp pc r
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.HasAttr a =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.op_has_attr EntitiesInst st rq p.lits wk ents c a
-    let r1 ← exec.bool_res r
-    let (n, stack1) ← exec.put1 stack sp pc r1
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.HasAttrs chain =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.op_has_attrs EntitiesInst st rq p.lits wk ents c chain
-    let r1 ← exec.bool_res r
-    let (n, stack1) ← exec.put1 stack sp pc r1
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.MkSet n =>
-    let i ← lift (UScalar.cast .Usize n)
-    let base ← sp - i
-    let (r, wk1, refs1) ← exec.op_mkset st rq p.lits wk stack base sp refs
-    let (n1, stack1) ← exec.put_at stack base pc r
-    ok (n1, wk1, stack1, refs1, fields)
-  | prog.Op.MkRec m =>
-    let i ← lift (UScalar.cast .Usize m.n)
-    let base ← sp - i
-    let (r, wk1, fields1) ← exec.op_mkrec wk stack base sp m fields
-    let (n, stack1) ← exec.put_at stack base pc r
-    ok (n, wk1, stack1, refs, fields1)
-  | prog.Op.DtOffset =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.nums c c1 mem.TAG_DT mem.TAG_DUR
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (i2, j) := p1
-      let r1 ← exec.add_or i2 j mem.TAG_DT prog.CedarError.ExtensionError
-      let (n, stack1) ← exec.put2 stack sp pc r1
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.DtSince =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.nums c c1 mem.TAG_DT mem.TAG_DT
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (i2, j) := p1
-      let r1 ← exec.sub_or i2 j mem.TAG_DUR prog.CedarError.ExtensionError
-      let (n, stack1) ← exec.put2 stack sp pc r1
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.DecLt =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.nums c c1 mem.TAG_DEC mem.TAG_DEC
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (i2, j) := p1
-      let c2 ← exec.cbool (i2 < j)
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Ok c2)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.DecLe =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.nums c c1 mem.TAG_DEC mem.TAG_DEC
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (i2, j) := p1
-      let c2 ← exec.cbool (i2 <= j)
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Ok c2)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.DecGt =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.nums c c1 mem.TAG_DEC mem.TAG_DEC
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (i2, j) := p1
-      let c2 ← exec.cbool (i2 > j)
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Ok c2)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.DecGe =>
-    let i ← sp - 2#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 1#usize
-    let c1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let r ← exec.nums c c1 mem.TAG_DEC mem.TAG_DEC
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (i2, j) := p1
-      let c2 ← exec.cbool (i2 >= j)
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Ok c2)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put2 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.DurMs =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.num1 c mem.TAG_DUR
-    match r with
-    | core.result.Result.Ok v =>
-      let c1 ← exec.cint v
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.DurSecs =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.num1 c mem.TAG_DUR
-    match r with
-    | core.result.Result.Ok v =>
-      let i1 ← v / 1000#i64
-      let c1 ← exec.cint i1
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.DurMins =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.num1 c mem.TAG_DUR
-    match r with
-    | core.result.Result.Ok v =>
-      let i1 ← v / 60000#i64
-      let c1 ← exec.cint i1
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.DurHours =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.num1 c mem.TAG_DUR
-    match r with
-    | core.result.Result.Ok v =>
-      let i1 ← v / 3600000#i64
-      let c1 ← exec.cint i1
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.DurDays =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.num1 c mem.TAG_DUR
-    match r with
-    | core.result.Result.Ok v =>
-      let i1 ← v / ext.MS_PER_DAY
-      let c1 ← exec.cint i1
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.DtTime =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.num1 c mem.TAG_DT
-    match r with
-    | core.result.Result.Ok v =>
-      let i1 ← ext.time_of_day v
-      let c1 ← exec.cnum mem.TAG_DUR i1
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.DtDate =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.num1 c mem.TAG_DT
-    match r with
-    | core.result.Result.Ok v =>
-      let r1 ← exec.date_or v
-      let (n, stack1) ← exec.put1 stack sp pc r1
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.IpV4 =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.val_of st rq p.lits wk c mem.TAG_IP
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (s, o) := p1
-      let (b, _, _, _) ← mem.ip_fields s o
-      let c1 ← exec.cbool (¬ b)
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.IpV6 =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.val_of st rq p.lits wk c mem.TAG_IP
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (s, o) := p1
-      let (b, _, _, _) ← mem.ip_fields s o
-      let c1 ← exec.cbool b
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.IpLoopback =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.val_of st rq p.lits wk c mem.TAG_IP
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (s, o) := p1
-      let t ← mem.ip_fields s o
-      let b ← ext.ip_is_loopback t
-      let c1 ← exec.cbool b
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.IpMulticast =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let r ← exec.val_of st rq p.lits wk c mem.TAG_IP
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (s, o) := p1
-      let t ← mem.ip_fields s o
-      let b ← ext.ip_is_multicast t
-      let c1 ← exec.cbool b
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Ok c1)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put1 stack sp pc (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.IpRange n =>
-    let i ← lift (UScalar.cast .Usize n)
-    let base ← sp - i
-    let r ← exec.op_ip_range st rq p.lits wk stack base sp
-    let r1 ← exec.bool_res r
-    let (n1, stack1) ← exec.put_at stack base pc r1
-    ok (n1, wk, stack1, refs, fields)
-  | prog.Op.Raise e =>
-    ok (exec.Next.Done (core.result.Result.Ok (exec.Outcome.Error e)), wk,
-      stack, refs, fields)
-  | prog.Op.SetRes _ => ok (exec.Next.Prog, wk, stack, refs, fields)
-  | prog.Op.SetErr _ => ok (exec.Next.Prog, wk, stack, refs, fields)
-  | prog.Op.TryBeg _ => ok (exec.Next.Prog, wk, stack, refs, fields)
-  | prog.Op.TryEnd => ok (exec.Next.Prog, wk, stack, refs, fields)
-  | prog.Op.Pick _ => ok (exec.Next.Prog, wk, stack, refs, fields)
-  | prog.Op.Dup k =>
-    let i ← sp - 1#usize
-    let i1 ← lift (UScalar.cast .Usize k)
-    let i2 ← i - i1
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i2
-    let (n, stack1) ← exec.push stack sp pc c
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.Nip =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let i1 ← sp - 2#usize
-    let (_, index_mut_back) ←
-      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i1
-    let i2 ← pc + 1#usize
-    let stack1 := index_mut_back c
-    ok (exec.Next.Go i2 i, wk, stack1, refs, fields)
-  | prog.Op.Halt => ok (exec.Next.Prog, wk, stack, refs, fields)
-  | prog.Op.VarAttr v a g t =>
-    let c ← exec.var_cell vars v
-    let r ← exec.op_get_attr EntitiesInst st rq p.lits wk ents c a g
-    let (n, stack1) ← exec.put_to stack sp t r
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.EqLit tag a t =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let c1 ← exec.cref tag a
-    let b ← exec.cell_eq st rq p.lits wk c c1
-    let c2 ← exec.cbool b
-    let (n, stack1) ← exec.put_to stack i t (core.result.Result.Ok c2)
-    ok (n, wk, stack1, refs, fields)
-  | prog.Op.LtInt k t =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let c1 ← exec.cint k
-    let r ← exec.cmps c c1
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (i1, j) := p1
-      let c2 ← exec.cbool (i1 < j)
-      let (n, stack1) ← exec.put_to stack i t (core.result.Result.Ok c2)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put_to stack i t (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.LeInt k t =>
-    let i ← sp - 1#usize
-    let c ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice prog.Cell)
-        stack i
-    let c1 ← exec.cint k
-    let r ← exec.cmps c c1
-    match r with
-    | core.result.Result.Ok p1 =>
-      let (i1, j) := p1
-      let c2 ← exec.cbool (i1 <= j)
-      let (n, stack1) ← exec.put_to stack i t (core.result.Result.Ok c2)
-      ok (n, wk, stack1, refs, fields)
-    | core.result.Result.Err e =>
-      let (n, stack1) ← exec.put_to stack i t (core.result.Result.Err e)
-      ok (n, wk, stack1, refs, fields)
-  | prog.Op.SetResLit _ _ _ => ok (exec.Next.Prog, wk, stack, refs, fields)
-  | prog.Op.VarEqLit v tag a t =>
-    let c ← exec.var_cell vars v
-    let c1 ← exec.cref tag a
-    let b ← exec.cell_eq st rq p.lits wk c c1
-    let c2 ← exec.cbool b
-    let (n, stack1) ← exec.put_to stack sp t (core.result.Result.Ok c2)
-    ok (n, wk, stack1, refs, fields)
-
-/-- [cedarx_kernel::exec::prog_step]:
-    Source: 'kernel/src/exec.rs', lines 2001:0-2037:1
-    Visibility: public -/
-def exec.prog_step
-  {E : Type _} (EntitiesInst : exec.Entities E) (p : prog.Program)
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
-  (vars : exec.Vars) (ents : E) (res : alloc.vec.Vec Std.U8) (s : exec.PState)
-  :
-  Result (exec.PNext × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec prog.Cell) ×
-    (alloc.vec.Vec Std.U32) × (alloc.vec.Vec (Std.U32 × Std.U32)) ×
-    (alloc.vec.Vec Std.U8))
-  := do
-  let (n, wk1, stack1, refs1, fields1) ←
-    exec.exec_step EntitiesInst p st rq wk stack refs fields vars ents
-      s.pc s.sp
-  match n with
-  | exec.Next.Go pc2 sp2 =>
-    ok (exec.PNext.Go { s with pc := pc2, sp := sp2 }, wk1, stack1, refs1,
-      fields1, res)
-  | exec.Next.Done r =>
-    match r with
-    | core.result.Result.Ok o =>
-      match o with
-      | exec.Outcome.Value _ =>
-        ok (exec.PNext.Done r, wk1, stack1, refs1, fields1, res)
-      | exec.Outcome.Error e =>
-        if s.hnd != 0#usize
-        then
-          let wk2 ← alloc.vec.Vec.clear alloc.alloc.Global wk1
-          let i ← s.hnd - 1#usize
-          let i1 ← exec.err_status e
-          ok (exec.PNext.Go
-            { pc := i, sp := 0#usize, hnd := 0#usize, err := i1 }, wk2, stack1,
-            refs1, fields1, res)
-        else ok (exec.PNext.Done r, wk1, stack1, refs1, fields1, res)
-      | exec.Outcome.Halted =>
-        ok (exec.PNext.Done r, wk1, stack1, refs1, fields1, res)
-    | core.result.Result.Err _ =>
-      ok (exec.PNext.Done r, wk1, stack1, refs1, fields1, res)
-  | exec.Next.Prog =>
-    let (p1, stack2, res1) ← exec.prog_op p stack1 res s
-    ok (p1, wk1, stack2, refs1, fields1, res1)
-
-/-- [cedarx_kernel::exec::run_prog]: loop 0:
-    Source: 'kernel/src/exec.rs', lines 2087:4-2097:1
-    Visibility: public -/
-@[rust_loop]
-def exec.run_prog_loop
-  {E : Type _} (EntitiesInst : exec.Entities E) (p : prog.Program)
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
-  (vars : exec.Vars) (ents : E) (res : alloc.vec.Vec Std.U8) (s : exec.PState)
-  (fuel : Std.Usize) :
-  Result ((core.result.Result exec.Outcome exec.VmFailure) × (alloc.vec.Vec
-    Std.U8) × (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) ×
-    (alloc.vec.Vec (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8))
-  := do
-  if fuel = 0#usize
-  then
-    ok (core.result.Result.Err exec.VmFailure.OutOfFuel, wk, stack, refs,
-      fields, res)
-  else
-    let fuel1 ← fuel - 1#usize
-    let (p1, wk1, stack1, refs1, fields1, res1) ←
-      exec.prog_step EntitiesInst p st rq wk stack refs fields vars ents res s
-    match p1 with
-    | exec.PNext.Go s2 =>
-      exec.run_prog_loop EntitiesInst p st rq wk1 stack1 refs1 fields1 vars
-        ents res1 s2 fuel1
-    | exec.PNext.Done r => ok (r, wk1, stack1, refs1, fields1, res1)
-partial_fixpoint
-
-/-- [cedarx_kernel::exec::run_prog]:
-    Source: 'kernel/src/exec.rs', lines 2062:0-2097:1
-    Visibility: public -/
-@[reducible]
-def exec.run_prog
-  {E : Type _} (EntitiesInst : exec.Entities E) (p : prog.Program)
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
-  (vars : exec.Vars) (ents : E) (res : alloc.vec.Vec Std.U8) (fuel : Std.Usize)
-  :
-  Result ((core.result.Result exec.Outcome exec.VmFailure) × (alloc.vec.Vec
-    Std.U8) × (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) ×
-    (alloc.vec.Vec (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8))
-  := do
-  exec.run_prog_loop EntitiesInst p st rq wk stack refs fields vars ents res
-    { pc := 0#usize, sp := 0#usize, hnd := 0#usize, err := 0#u8 } fuel
-
-/-- [cedarx_kernel::exec::fill_stack]: loop 0:
-    Source: 'kernel/src/exec.rs', lines 1807:4-1809:5 -/
-@[rust_loop]
-def exec.fill_stack_loop
-  (stack : alloc.vec.Vec prog.Cell) (cap : Std.Usize) :
-  Result (alloc.vec.Vec prog.Cell)
-  := do
-  let i := alloc.vec.Vec.len stack
-  if i < cap
-  then
-    let stack1 ←
-      alloc.vec.Vec.push stack ({ tag := 0#u8, pay := 0#u64 } : prog.Cell)
-    exec.fill_stack_loop stack1 cap
-  else ok stack
-partial_fixpoint
-
-/-- [cedarx_kernel::exec::fill_stack]:
-    Source: 'kernel/src/exec.rs', lines 1802:0-1810:1 -/
-@[reducible]
-def exec.fill_stack
-  (stack : alloc.vec.Vec prog.Cell) (cap : Std.Usize) :
-  Result (alloc.vec.Vec prog.Cell)
-  := do
-  exec.fill_stack_loop stack cap
-
-/-- [cedarx_kernel::exec::exec_prog]:
-    Source: 'kernel/src/exec.rs', lines 2178:0-2239:1
-    Visibility: public -/
-def exec.exec_prog
-  {E : Type _} (EntitiesInst : exec.Entities E) (p : prog.Program)
-  (nres : Std.Usize) (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8)
-  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
-  (vars : exec.Vars) (ents : E) (res : alloc.vec.Vec Std.U8) :
-  Result ((core.result.Result Unit exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8))
-  := do
-  let i ← lift (UScalar.cast .Usize p.cap)
-  let stack1 ← exec.fill_stack stack i
-  let wk1 ← alloc.vec.Vec.clear alloc.alloc.Global wk
-  let res1 ← alloc.vec.Vec.clear alloc.alloc.Global res
-  let res2 ← alloc.vec.Vec.resize core.clone.CloneU8 res1 nres 0#u8
-  let b ← EntitiesInst.large ents
-  let (wk2, stack2, refs1, fields1, res3, out) ←
-    if b
-    then
-      do
-      let o ←
-        exec.resolve EntitiesInst st rq p.lits wk1 ents vars.principal
-          p.find_principal
-      let o1 ←
-        exec.resolve EntitiesInst st rq p.lits wk1 ents vars.resource
-          p.find_resource
-      let i1 := alloc.vec.Vec.len p.ops
-      let (out1, wk3, stack3, refs2, fields2, res4) ←
-        exec.run_prog (exec.Resolved.Insts.Cedarx_kernelExecEntities
-          EntitiesInst) p st rq wk1 stack1 refs fields vars
-          {
-            inner := ents,
-            pa := vars.principal,
-            pid := o,
-            ra := vars.resource,
-            rid := o1
-          } res2 i1
-      ok (wk3, stack3, refs2, fields2, res4, out1)
-    else
-      do
-      let i1 := alloc.vec.Vec.len p.ops
-      let (out1, wk3, stack3, refs2, fields2, res4) ←
-        exec.run_prog EntitiesInst p st rq wk1 stack1 refs fields vars ents
-          res2 i1
-      ok (wk3, stack3, refs2, fields2, res4, out1)
-  match out with
-  | core.result.Result.Ok o =>
-    match o with
-    | exec.Outcome.Value _ =>
-      ok (core.result.Result.Err exec.VmFailure.Fault, wk2, stack2, refs1,
-        fields1, res3)
-    | exec.Outcome.Error _ =>
-      ok (core.result.Result.Err exec.VmFailure.Fault, wk2, stack2, refs1,
-        fields1, res3)
-    | exec.Outcome.Halted =>
-      ok (core.result.Result.Ok (), wk2, stack2, refs1, fields1, res3)
-  | core.result.Result.Err f =>
-    ok (core.result.Result.Err f, wk2, stack2, refs1, fields1, res3)
-
-/-- [cedarx_kernel::links::statuses_end]: loop 1:
-    Source: 'kernel/src/links.rs', lines 441:4-450:5 -/
-@[rust_loop]
-def links.statuses_end_loop0_loop0
-  (lk : links.KLinks) (res : alloc.vec.Vec Std.U8) (ns : Std.Usize)
-  (nl : Std.Usize) (base : Std.Usize) (k : Std.Usize) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  if k < nl
-  then
-    let i ← ns + k
-    let b ← authz.zero8 res i base
-    if b
-    then
-      let k1 ← k + 8#usize
-      links.statuses_end_loop0_loop0 lk res ns nl base k1
-    else
-      let i1 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) res
-          i
-      let (lk1, res1) ←
-        if i1 = 1#u8
-        then
-          do
-          let k1 ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              links.KLink) lk.links k
-          let i2 ← lift (UScalar.cast .Usize k1.tpl)
-          let i3 ← base + i2
-          let i4 ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
-              res i3
-          let (_, index_mut_back) ←
-            alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
-              Std.U8) res i
-          let res2 := index_mut_back i4
-          ok (lk, res2)
-        else ok (lk, res)
-      let k1 ← k + 1#usize
-      links.statuses_end_loop0_loop0 lk1 res1 ns nl base k1
-  else ok res
-partial_fixpoint
-
-/-- [cedarx_kernel::links::statuses_end]: loop 0:
-    Source: 'kernel/src/links.rs', lines 415:4-453:1 -/
-@[rust_loop]
-def links.statuses_end_loop0
-  {E : Type _} (execEntitiesInst : exec.Entities E) (lk : links.KLinks)
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars)
-  (ents : E) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
-  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8) (ns : Std.Usize)
-  (nl : Std.Usize) (nt : Std.Usize) (base : Std.Usize) (t : Std.Usize) :
-  Result ((core.result.Result Unit exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8))
-  := do
-  if t < nt
-  then
-    let i ← base + t
-    let i1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) res i
-    if i1 = 1#u8
-    then
-      let k ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          links.KTemplate) lk.templates t
-      let (r, wk1, stack1, refs1, fields1, tres1) ←
-        exec.exec_prog execEntitiesInst k.prog 1#usize st rq wk stack refs
-          fields vars ents tres
-      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-      match cf with
-      | core.ops.control_flow.ControlFlow.Continue _ =>
-        let i2 ←
-          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
-            tres1 0#usize
-        let (_, index_mut_back) ←
-          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
-            Std.U8) res i
-        let t1 ← t + 1#usize
-        let res1 := index_mut_back i2
-        links.statuses_end_loop0 execEntitiesInst lk st rq vars ents wk1 stack1
-          refs1 fields1 res1 tres1 ns nl nt base t1
-      | core.ops.control_flow.ControlFlow.Break residual =>
-        let r1 ←
-          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-            Unit (core.convert.FromSame exec.VmFailure) residual
-        ok (r1, wk1, stack1, refs1, fields1, res, tres1)
-    else
-      let t1 ← t + 1#usize
-      links.statuses_end_loop0 execEntitiesInst lk st rq vars ents wk stack
-        refs fields res tres ns nl nt base t1
-  else
-    let res1 ← links.statuses_end_loop0_loop0 lk res ns nl base 0#usize
-    let res2 ← alloc.vec.Vec.truncate alloc.alloc.Global res1 base
-    ok (core.result.Result.Ok (), wk, stack, refs, fields, res2, tres)
-partial_fixpoint
-
-/-- [cedarx_kernel::links::statuses_end]:
-    Source: 'kernel/src/links.rs', lines 391:0-453:1 -/
-@[reducible]
-def links.statuses_end
-  {E : Type _} (execEntitiesInst : exec.Entities E) (lk : links.KLinks)
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars)
-  (ents : E) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
-  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8) (ns : Std.Usize)
-  (nl : Std.Usize) (nt : Std.Usize) (base : Std.Usize) :
-  Result ((core.result.Result Unit exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8))
-  := do
-  links.statuses_end_loop0 execEntitiesInst lk st rq vars ents wk stack refs
-    fields res tres ns nl nt base 0#usize
-
-/-- [cedarx_kernel::links::HASH_MOD]
-    Source: 'kernel/src/links.rs', lines 521:0-521:37
-    Visibility: public -/
-@[global_simps, irreducible] def links.HASH_MOD : Std.U64 := 4294967291#u64
-
-/-- [cedarx_kernel::links::pair_hash]:
-    Source: 'kernel/src/links.rs', lines 558:0-560:1
-    Visibility: public -/
-def links.pair_hash (hp : Std.U64) (hr : Std.U64) : Result Std.U64 := do
-  let i ← hp % links.HASH_MOD
-  let i1 ← i * 31#u64
-  let i2 ← hr % links.HASH_MOD
-  let i3 ← i1 + i2
-  i3 % links.HASH_MOD
-
-/-- [cedarx_kernel::links::uid_hash]:
-    Source: 'kernel/src/links.rs', lines 533:0-547:1
-    Visibility: public -/
-def links.uid_hash
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) : Result Std.U64 := do
-  let i ← mem.SEG_MAX
-  if o >= i
-  then ok 0#u64
-  else
-    let (p, n) ← mem.uid_key s o
-    let i1 := alloc.vec.Vec.len s
-    if n > i1
-    then ok 0#u64
-    else
-      let i2 := alloc.vec.Vec.len s
-      let i3 ← i2 - n
-      if p > i3
-      then ok 0#u64
-      else
-        if n < 8#usize
-        then ok (UScalar.cast .U64 n)
-        else
-          let i4 ← mem.rd_u64 s p
-          let a ← i4 % links.HASH_MOD
-          let i5 ← p + n
-          let i6 ← i5 - 8#usize
-          let i7 ← mem.rd_u64 s i6
-          let b ← i7 % links.HASH_MOD
-          let i8 ← a * 2654435761#u64
-          let i9 ← i8 + b
-          i9 % links.HASH_MOD
-
-/-- [cedarx_kernel::links::var_hash]:
-    Source: 'kernel/src/links.rs', lines 551:0-555:1
-    Visibility: public -/
-def links.var_hash
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (a : Std.U32) :
-  Result Std.U64
-  := do
-  let s ←
-    mem.seg st rq (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new Std.U8) a
-  let i ← mem.off a
-  links.uid_hash s i
-
-/-- [cedarx_kernel::links::key_eq]:
-    Source: 'kernel/src/links.rs', lines 172:0-174:1 -/
-def links.key_eq
-  (s1 : alloc.vec.Vec Std.U8) (k1 : Std.Usize) (n1 : Std.Usize)
-  (s2 : alloc.vec.Vec Std.U8) (k2 : Std.Usize) (n2 : Std.Usize) :
-  Result Bool
-  := do
-  if n1 = n2
-  then mem.bytes_eq s1 k1 s2 k2 n1
-  else ok false
-
-/-- [cedarx_kernel::links::TEST_EQ]
-    Source: 'kernel/src/links.rs', lines 50:0-50:26
-    Visibility: public -/
-@[global_simps, irreducible] def links.TEST_EQ : Std.U8 := 1#u8
-
-/-- [cedarx_kernel::links::test_holds]:
-    Source: 'kernel/src/links.rs', lines 185:0-221:1 -/
-def links.test_holds
-  {E : Type _} (execEntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (ents : E) (a : Std.U32) (tl : Std.U32)
-  (el : Std.U32) (test : Std.U8) (uids : alloc.vec.Vec Std.U8) (o : Std.Usize)
-  :
-  Result Bool
-  := do
-  if test = links.TEST_NONE
-  then ok true
-  else
-    let i ← mem.SEG_MAX
-    if o >= i
-    then ok false
-    else
-      let s ←
-        mem.seg st rq (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new Std.U8) a
-      let i1 ← mem.off a
-      let k1 ← i1 + 1#usize
-      let i2 ← lift (UScalar.cast .Usize tl)
-      let i3 ← 8#usize + i2
-      let i4 ← lift (UScalar.cast .Usize el)
-      let n1 ← i3 + i4
-      let (k2, n2) ← mem.uid_key uids o
-      let b ← links.key_eq s k1 n1 uids k2 n2
-      if b
-      then ok true
-      else
-        if test = links.TEST_EQ
-        then ok false
-        else
-          let o1 ← execEntitiesInst.entity ents a s k1 n1
-          match o1 with
-          | none => ok false
-          | some id => execEntitiesInst.is_ancestor ents id uids k2 n2
-
-/-- [cedarx_kernel::links::link_holds_key]:
-    Source: 'kernel/src/links.rs', lines 225:0-255:1
-    Visibility: public -/
-def links.link_holds_key
-  {E : Type _} (execEntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
-  (vk : links.VarKeys) (t : links.KTemplate) (l : links.KLink) :
-  Result Bool
-  := do
-  let b ←
-    links.test_holds execEntitiesInst st rq ents vars.principal vk.ptl
-      vk.pel t.ptest l.uids l.principal
-  if b
-  then
-    links.test_holds execEntitiesInst st rq ents vars.resource vk.rtl
-      vk.rel t.rtest l.uids l.resource
-  else ok false
-
-/-- [cedarx_kernel::links::link_holds_at]:
-    Source: 'kernel/src/links.rs', lines 280:0-291:1
-    Visibility: public -/
-def links.link_holds_at
-  {E : Type _} (execEntitiesInst : exec.Entities E) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
-  (vk : links.VarKeys) (lk : links.KLinks) (k : Std.Usize) :
-  Result Bool
-  := do
-  let l ←
-    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice links.KLink)
-      lk.links k
-  let i ← lift (UScalar.cast .Usize l.tpl)
-  let k1 ←
-    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice links.KTemplate)
-      lk.templates i
-  links.link_holds_key execEntitiesInst st rq vars ents vk k1 l
-
-/-- [cedarx_kernel::links::mark_list]: loop 0:
-    Source: 'kernel/src/links.rs', lines 324:4-334:5 -/
-@[rust_loop]
-def links.mark_list_loop
-  {E : Type _} (execEntitiesInst : exec.Entities E) (v : alloc.vec.Vec Std.U8)
-  (v1 : alloc.vec.Vec links.KTemplate) (v2 : alloc.vec.Vec links.KLink)
-  (o : Option prog.Program) (list : alloc.vec.Vec Std.Usize)
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars)
-  (ents : E) (vk : links.VarKeys) (res : alloc.vec.Vec Std.U8) (ns : Std.Usize)
-  (base : Std.Usize) (n : Std.Usize) (nl : Std.Usize) (i : Std.Usize) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  if i < n
-  then
-    let k ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
-        list i
-    let res1 ←
-      if k < nl
-      then
-        do
-        let k1 ←
-          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            links.KLink) v2 k
-        let t ← lift (UScalar.cast .Usize k1.tpl)
-        let b ←
-          links.link_holds_at execEntitiesInst st rq vars ents vk
-            { digest := v, templates := v1, links := v2, forbids := o } k
-        if b
-        then
-          let i1 ← ns + k
-          let (_, index_mut_back) ←
-            alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
-              Std.U8) res i1
-          let res2 := index_mut_back 1#u8
-          let i2 ← base + t
-          let (_, index_mut_back1) ←
-            alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
-              Std.U8) res2 i2
-          ok (index_mut_back1 1#u8)
-        else ok res
-      else ok res
-    let i1 ← i + 1#usize
-    links.mark_list_loop execEntitiesInst v v1 v2 o list st rq vars ents vk
-      res1 ns base n nl i1
-  else ok res
-partial_fixpoint
-
-/-- [cedarx_kernel::links::mark_list]:
-    Source: 'kernel/src/links.rs', lines 303:0-335:1 -/
-def links.mark_list
-  {E : Type _} (execEntitiesInst : exec.Entities E) (lk : links.KLinks)
-  (list : alloc.vec.Vec Std.Usize) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
-  (vk : links.VarKeys) (res : alloc.vec.Vec Std.U8) (ns : Std.Usize)
-  (base : Std.Usize) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  let n := alloc.vec.Vec.len list
-  let nl := alloc.vec.Vec.len lk.links
-  links.mark_list_loop execEntitiesInst lk.digest lk.templates lk.links
-    lk.forbids list st rq vars ents vk res ns base n nl 0#usize
-
-/-- [cedarx_kernel::links::mark_index]:
-    Source: 'kernel/src/links.rs', lines 348:0-376:1 -/
-def links.mark_index
-  {E : Type _} (execEntitiesInst : exec.Entities E) (lk : links.KLinks)
-  (ix : links.KLinkIndex) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
-  (vk : links.VarKeys) (res : alloc.vec.Vec Std.U8) (ns : Std.Usize)
-  (base : Std.Usize) :
-  Result ((core.result.Result Unit exec.VmFailure) × (alloc.vec.Vec Std.U8))
-  := do
-  let nb := alloc.vec.Vec.len ix.bb
-  let np := alloc.vec.Vec.len ix.pb
-  let nr := alloc.vec.Vec.len ix.rb
-  if nb = 0#usize
-  then ok (core.result.Result.Err exec.VmFailure.Fault, res)
-  else
-    if np = 0#usize
-    then ok (core.result.Result.Err exec.VmFailure.Fault, res)
-    else
-      if nr = 0#usize
-      then ok (core.result.Result.Err exec.VmFailure.Fault, res)
-      else
-        let hp ← links.var_hash st rq vars.principal
-        let hr ← links.var_hash st rq vars.resource
-        let i ← links.pair_hash hp hr
-        let i1 ← lift (UScalar.cast .U64 nb)
-        let i2 ← i % i1
-        let b2 ← lift (UScalar.cast .Usize i2)
-        let i3 ← lift (UScalar.cast .U64 np)
-        let i4 ← hp % i3
-        let bp ← lift (UScalar.cast .Usize i4)
-        let i5 ← lift (UScalar.cast .U64 nr)
-        let i6 ← hr % i5
-        let br ← lift (UScalar.cast .Usize i6)
-        let v ←
-          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            (alloc.vec.Vec Std.Usize)) ix.bb b2
-        let res1 ←
-          links.mark_list execEntitiesInst lk v st rq vars ents vk res ns base
-        let v1 ←
-          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            (alloc.vec.Vec Std.Usize)) ix.pb bp
-        let res2 ←
-          links.mark_list execEntitiesInst lk v1 st rq vars ents vk res1 ns
-            base
-        let v2 ←
-          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            (alloc.vec.Vec Std.Usize)) ix.rb br
-        let res3 ←
-          links.mark_list execEntitiesInst lk v2 st rq vars ents vk res2 ns
-            base
-        let res4 ←
-          links.mark_list execEntitiesInst lk ix.rest st rq vars ents vk res3
-            ns base
-        ok (core.result.Result.Ok (), res4)
-
-/-- [cedarx_kernel::links::uid_lens]:
-    Source: 'kernel/src/links.rs', lines 154:0-159:1 -/
-def links.uid_lens
-  (s : alloc.vec.Vec Std.U8) (o : Std.Usize) :
-  Result (Std.U32 × Std.U32)
-  := do
-  let i ← o + 1#usize
-  let tl ← mem.rd_u32 s i
-  let i1 ← o + 5#usize
-  let i2 ← lift (UScalar.cast .Usize tl)
-  let i3 ← i1 + i2
-  let el ← mem.rd_u32 s i3
-  ok (tl, el)
-
-/-- [cedarx_kernel::links::var_keys]:
-    Source: 'kernel/src/links.rs', lines 162:0-167:1
-    Visibility: public -/
-def links.var_keys
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) :
-  Result links.VarKeys
-  := do
-  let v ←
-    mem.seg st rq (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new Std.U8)
-      vars.principal
-  let i ← mem.off vars.principal
-  let (ptl, pel) ← links.uid_lens v i
-  let v1 ←
-    mem.seg st rq (alloc.vec.Vec.new Std.U8) (alloc.vec.Vec.new Std.U8)
-      vars.resource
-  let i1 ← mem.off vars.resource
-  let (rtl, rel) ← links.uid_lens v1 i1
-  ok { ptl, pel, rtl, rel }
-
-/-- [cedarx_kernel::links::link_statuses]: loop 0:
-    Source: 'kernel/src/links.rs', lines 503:8-510:9
-    Visibility: public -/
-@[rust_loop]
-def links.link_statuses_loop
-  {E : Type _} (execEntitiesInst : exec.Entities E) (v : alloc.vec.Vec Std.U8)
-  (v1 : alloc.vec.Vec links.KTemplate) (v2 : alloc.vec.Vec links.KLink)
-  (o : Option prog.Program) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
-  (res : alloc.vec.Vec Std.U8) (ns : Std.Usize) (nl : Std.Usize)
-  (base : Std.Usize) (vk : links.VarKeys) (k : Std.Usize) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  if k < nl
-  then
-    let k1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice links.KLink)
-        v2 k
-    let t ← lift (UScalar.cast .Usize k1.tpl)
-    let b ←
-      links.link_holds_at execEntitiesInst st rq vars ents vk
-        { digest := v, templates := v1, links := v2, forbids := o } k
-    let res1 ←
-      if b
-      then
-        do
-        let i ← ns + k
-        let (_, index_mut_back) ←
-          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
-            Std.U8) res i
-        let res2 := index_mut_back 1#u8
-        let i1 ← base + t
-        let (_, index_mut_back1) ←
-          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
-            Std.U8) res2 i1
-        ok (index_mut_back1 1#u8)
-      else ok res
-    let k2 ← k + 1#usize
-    links.link_statuses_loop execEntitiesInst v v1 v2 o st rq vars ents res1 ns
-      nl base vk k2
-  else ok res
-partial_fixpoint
-
-/-- [cedarx_kernel::links::link_statuses]:
-    Source: 'kernel/src/links.rs', lines 471:0-517:1
-    Visibility: public -/
-def links.link_statuses
-  {E : Type _} (execEntitiesInst : exec.Entities E) (lk : links.KLinks)
-  (ix : links.KLinkIndex) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
-  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
-  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8) :
-  Result ((core.result.Result Unit exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8))
-  := do
-  let ns := alloc.vec.Vec.len res
-  let nl := alloc.vec.Vec.len lk.links
-  let nt := alloc.vec.Vec.len lk.templates
-  let i ← core.num.Usize.MAX - ns
-  if nt > i
-  then
-    ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
-      res, tres)
-  else
-    let i1 ← i - nt
-    if nl > i1
-    then
-      ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
-        res, tres)
-    else
-      let base ← ns + nl
-      let i2 ← base + nt
-      let res1 ← alloc.vec.Vec.resize core.clone.CloneU8 res i2 0#u8
-      let vk ← links.var_keys st rq vars
-      let nb := alloc.vec.Vec.len ix.bb
-      if nb = 0#usize
-      then
-        let res2 ←
-          links.link_statuses_loop execEntitiesInst lk.digest lk.templates
-            lk.links lk.forbids st rq vars ents res1 ns nl base vk 0#usize
-        links.statuses_end execEntitiesInst lk st rq vars ents wk stack refs
-          fields res2 tres ns nl nt base
-      else
-        let (r, res2) ←
-          links.mark_index execEntitiesInst lk ix st rq vars ents vk res1 ns
-            base
-        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-        match cf with
-        | core.ops.control_flow.ControlFlow.Continue _ =>
-          links.statuses_end execEntitiesInst lk st rq vars ents wk stack refs
-            fields res2 tres ns nl nt base
-        | core.ops.control_flow.ControlFlow.Break residual =>
-          let r1 ←
-            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-              Unit (core.convert.FromSame exec.VmFailure) residual
-          ok (r1, wk, stack, refs, fields, res2, tres)
-
-/-- [cedarx_kernel::authz::is_authorized]:
-    Source: 'kernel/src/authz.rs', lines 169:0-208:1
-    Visibility: public -/
-def authz.is_authorized
-  {E : Type _} (execEntitiesInst : exec.Entities E) (p : prog.Program)
-  (lk : links.KLinks) (ix : links.KLinkIndex) (effects : alloc.vec.Vec Std.U8)
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars)
-  (ents : E) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
-  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8)
-  (permits : alloc.vec.Vec Std.U32) (forbids : alloc.vec.Vec Std.U32)
-  (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)) :
-  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8)
-    × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × prog.CedarError)))
-  := do
-  let permits1 ← alloc.vec.Vec.clear alloc.alloc.Global permits
-  let forbids1 ← alloc.vec.Vec.clear alloc.alloc.Global forbids
-  let erroring1 ← alloc.vec.Vec.clear alloc.alloc.Global erroring
-  let n := alloc.vec.Vec.len effects
-  let i ← lift (UScalar.cast .Usize core.num.U32.MAX)
-  if n > i
-  then
-    ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
-      res, tres, permits1, forbids1, erroring1)
-  else
-    let nl := alloc.vec.Vec.len lk.links
-    if nl > n
-    then
-      ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
-        res, tres, permits1, forbids1, erroring1)
-    else
-      let i1 ← n - nl
-      let (r, wk1, stack1, refs1, fields1, res1) ←
-        exec.exec_prog execEntitiesInst p i1 st rq wk stack refs fields vars
-          ents res
-      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-      match cf with
-      | core.ops.control_flow.ControlFlow.Continue _ =>
-        let i2 := alloc.vec.Vec.len lk.templates
-        if i2 > 0#usize
-        then
-          let (r1, wk2, stack2, refs2, fields2, res2, tres1) ←
-            links.link_statuses execEntitiesInst lk ix st rq vars ents wk1
-              stack1 refs1 fields1 res1 tres
-          let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-          match cf1 with
-          | core.ops.control_flow.ControlFlow.Continue _ =>
-            let (r2, permits2, forbids2, erroring2) ←
-              authz.scan effects res2 permits1 forbids1 erroring1
-            ok (r2, wk2, stack2, refs2, fields2, res2, tres1, permits2,
-              forbids2, erroring2)
-          | core.ops.control_flow.ControlFlow.Break residual =>
-            let r2 ←
-              core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                Bool (core.convert.FromSame exec.VmFailure) residual
-            ok (r2, wk2, stack2, refs2, fields2, res2, tres1, permits1,
-              forbids1, erroring1)
-        else
-          if nl > 0#usize
-          then
-            ok (core.result.Result.Err exec.VmFailure.Fault, wk1, stack1,
-              refs1, fields1, res1, tres, permits1, forbids1, erroring1)
-          else
-            let (r1, permits2, forbids2, erroring2) ←
-              authz.scan effects res1 permits1 forbids1 erroring1
-            ok (r1, wk1, stack1, refs1, fields1, res1, tres, permits2,
-              forbids2, erroring2)
-      | core.ops.control_flow.ControlFlow.Break residual =>
-        let r1 ←
-          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-            Bool (core.convert.FromSame exec.VmFailure) residual
-        ok (r1, wk1, stack1, refs1, fields1, res1, tres, permits1, forbids1,
-          erroring1)
-
-/-- [cedarx_kernel::exec::exec_prog_f]:
-    Source: 'kernel/src/exec.rs', lines 2251:0-2289:1
-    Visibility: public -/
-def exec.exec_prog_f
-  {E : Type _} (EntitiesInst : exec.Entities E) (p : prog.Program)
-  (fuel : Std.Usize) (nres : Std.Usize) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (wk : alloc.vec.Vec Std.U8)
-  (stack : alloc.vec.Vec prog.Cell) (refs : alloc.vec.Vec Std.U32)
-  (fields : alloc.vec.Vec (Std.U32 × Std.U32)) (vars : exec.Vars) (ents : E)
-  (res : alloc.vec.Vec Std.U8) :
-  Result ((core.result.Result Unit exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8))
-  := do
-  let i ← lift (UScalar.cast .Usize p.cap)
-  let stack1 ← exec.fill_stack stack i
-  let wk1 ← alloc.vec.Vec.clear alloc.alloc.Global wk
-  let res1 ← alloc.vec.Vec.clear alloc.alloc.Global res
-  let res2 ← alloc.vec.Vec.resize core.clone.CloneU8 res1 nres 0#u8
-  let b ← EntitiesInst.large ents
-  let (wk2, stack2, refs1, fields1, res3, out) ←
-    if b
-    then
-      do
-      let o ←
-        exec.resolve EntitiesInst st rq p.lits wk1 ents vars.principal
-          p.find_principal
-      let o1 ←
-        exec.resolve EntitiesInst st rq p.lits wk1 ents vars.resource
-          p.find_resource
-      let (out1, wk3, stack3, refs2, fields2, res4) ←
-        exec.run_prog (exec.Resolved.Insts.Cedarx_kernelExecEntities
-          EntitiesInst) p st rq wk1 stack1 refs fields vars
-          {
-            inner := ents,
-            pa := vars.principal,
-            pid := o,
-            ra := vars.resource,
-            rid := o1
-          } res2 fuel
-      ok (wk3, stack3, refs2, fields2, res4, out1)
-    else
-      do
-      let (out1, wk3, stack3, refs2, fields2, res4) ←
-        exec.run_prog EntitiesInst p st rq wk1 stack1 refs fields vars ents
-          res2 fuel
-      ok (wk3, stack3, refs2, fields2, res4, out1)
-  match out with
-  | core.result.Result.Ok o =>
-    match o with
-    | exec.Outcome.Value _ =>
-      ok (core.result.Result.Err exec.VmFailure.Fault, wk2, stack2, refs1,
-        fields1, res3)
-    | exec.Outcome.Error _ =>
-      ok (core.result.Result.Err exec.VmFailure.Fault, wk2, stack2, refs1,
-        fields1, res3)
-    | exec.Outcome.Halted =>
-      ok (core.result.Result.Ok (), wk2, stack2, refs1, fields1, res3)
-  | core.result.Result.Err f =>
-    ok (core.result.Result.Err f, wk2, stack2, refs1, fields1, res3)
-
-/-- [cedarx_kernel::authz::is_authorized_f]:
-    Source: 'kernel/src/authz.rs', lines 234:0-287:1
-    Visibility: public -/
-def authz.is_authorized_f
-  {E : Type _} (execEntitiesInst : exec.Entities E) (p : prog.Program)
-  (fuel : Std.Usize) (lk : links.KLinks) (ix : links.KLinkIndex)
-  (effects : alloc.vec.Vec Std.U8) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
-  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
-  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8)
-  (permits : alloc.vec.Vec Std.U32) (forbids : alloc.vec.Vec Std.U32)
-  (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)) :
-  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8)
-    × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × prog.CedarError)))
-  := do
-  let permits1 ← alloc.vec.Vec.clear alloc.alloc.Global permits
-  let forbids1 ← alloc.vec.Vec.clear alloc.alloc.Global forbids
-  let erroring1 ← alloc.vec.Vec.clear alloc.alloc.Global erroring
-  let n := alloc.vec.Vec.len effects
-  let i ← lift (UScalar.cast .Usize core.num.U32.MAX)
-  if n > i
-  then
-    ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
-      res, tres, permits1, forbids1, erroring1)
-  else
-    let nl := alloc.vec.Vec.len lk.links
-    if nl > n
-    then
-      ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
-        res, tres, permits1, forbids1, erroring1)
-    else
-      let i1 ← n - nl
-      let (r, wk1, stack1, refs1, fields1, res1) ←
-        exec.exec_prog_f execEntitiesInst p fuel i1 st rq wk stack refs fields
-          vars ents res
-      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-      match cf with
-      | core.ops.control_flow.ControlFlow.Continue _ =>
-        let i2 := alloc.vec.Vec.len lk.templates
-        if i2 > 0#usize
-        then
-          let (r1, wk2, stack2, refs2, fields2, res2, tres1) ←
-            links.link_statuses execEntitiesInst lk ix st rq vars ents wk1
-              stack1 refs1 fields1 res1 tres
-          let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-          match cf1 with
-          | core.ops.control_flow.ControlFlow.Continue _ =>
-            let (r2, permits2, forbids2, erroring2) ←
-              authz.scan effects res2 permits1 forbids1 erroring1
-            ok (r2, wk2, stack2, refs2, fields2, res2, tres1, permits2,
-              forbids2, erroring2)
-          | core.ops.control_flow.ControlFlow.Break residual =>
-            let r2 ←
-              core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                Bool (core.convert.FromSame exec.VmFailure) residual
-            ok (r2, wk2, stack2, refs2, fields2, res2, tres1, permits1,
-              forbids1, erroring1)
-        else
-          if nl > 0#usize
-          then
-            ok (core.result.Result.Err exec.VmFailure.Fault, wk1, stack1,
-              refs1, fields1, res1, tres, permits1, forbids1, erroring1)
-          else
-            let (r1, permits2, forbids2, erroring2) ←
-              authz.scan effects res1 permits1 forbids1 erroring1
-            ok (r1, wk1, stack1, refs1, fields1, res1, tres, permits2,
-              forbids2, erroring2)
-      | core.ops.control_flow.ControlFlow.Break residual =>
-        let r1 ←
-          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-            Bool (core.convert.FromSame exec.VmFailure) residual
-        ok (r1, wk1, stack1, refs1, fields1, res1, tres, permits1, forbids1,
-          erroring1)
-
-/-- [cedarx_kernel::authz::push_off]: loop 0:
-    Source: 'kernel/src/authz.rs', lines 317:4-320:5 -/
-@[rust_loop]
-def authz.push_off_loop
-  (src : alloc.vec.Vec Std.U32) (off : Std.U32) (dst : alloc.vec.Vec Std.U32)
-  (n : Std.Usize) (j : Std.Usize) :
-  Result (alloc.vec.Vec Std.U32)
-  := do
-  if j < n
-  then
-    let i ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) src j
-    let i1 ← off + i
-    let dst1 ← alloc.vec.Vec.push dst i1
-    let j1 ← j + 1#usize
-    authz.push_off_loop src off dst1 n j1
-  else ok dst
-partial_fixpoint
-
-/-- [cedarx_kernel::authz::push_off]:
-    Source: 'kernel/src/authz.rs', lines 308:0-321:1 -/
-def authz.push_off
-  (src : alloc.vec.Vec Std.U32) (off : Std.U32) (dst : alloc.vec.Vec Std.U32) :
-  Result (alloc.vec.Vec Std.U32)
-  := do
-  let n := alloc.vec.Vec.len src
-  authz.push_off_loop src off dst n 0#usize
-
-/-- [cedarx_kernel::authz::push_off_err]: loop 0:
-    Source: 'kernel/src/authz.rs', lines 337:4-341:5 -/
-@[rust_loop]
-def authz.push_off_err_loop
-  (src : alloc.vec.Vec (Std.U32 × prog.CedarError)) (off : Std.U32)
-  (dst : alloc.vec.Vec (Std.U32 × prog.CedarError)) (n : Std.Usize)
-  (j : Std.Usize) :
-  Result (alloc.vec.Vec (Std.U32 × prog.CedarError))
-  := do
-  if j < n
-  then
-    let (k, e) ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.U32 ×
-        prog.CedarError)) src j
-    let i ← off + k
-    let dst1 ← alloc.vec.Vec.push dst (i, e)
-    let j1 ← j + 1#usize
-    authz.push_off_err_loop src off dst1 n j1
-  else ok dst
-partial_fixpoint
-
-/-- [cedarx_kernel::authz::push_off_err]:
-    Source: 'kernel/src/authz.rs', lines 328:0-342:1 -/
-def authz.push_off_err
-  (src : alloc.vec.Vec (Std.U32 × prog.CedarError)) (off : Std.U32)
-  (dst : alloc.vec.Vec (Std.U32 × prog.CedarError)) :
-  Result (alloc.vec.Vec (Std.U32 × prog.CedarError))
-  := do
-  let n := alloc.vec.Vec.len src
-  authz.push_off_err_loop src off dst n 0#usize
-
-/-- [cedarx_kernel::authz::run_part]:
-    Source: 'kernel/src/authz.rs', lines 355:0-394:1 -/
-def authz.run_part
-  {E : Type _} {S : Type _} (execEntitiesInst : exec.Entities E) (PartsInst :
-  authz.Parts S) (s : S) (i : Std.Usize) (off : Std.Usize)
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars)
-  (ents : E) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
-  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8)
-  (pp : alloc.vec.Vec Std.U32) (pf : alloc.vec.Vec Std.U32)
-  (pe : alloc.vec.Vec (Std.U32 × prog.CedarError))
-  (permits : alloc.vec.Vec Std.U32) (forbids : alloc.vec.Vec Std.U32)
-  (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)) :
-  Result ((core.result.Result Std.Usize exec.VmFailure) × (alloc.vec.Vec
-    Std.U8) × (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) ×
-    (alloc.vec.Vec (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    Std.U32) × (alloc.vec.Vec (Std.U32 × prog.CedarError)) × (alloc.vec.Vec
-    Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec (Std.U32 ×
-    prog.CedarError)))
-  := do
-  let o ← PartsInst.part s i
-  match o with
-  | none =>
-    ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
-      res, tres, pp, pf, pe, permits, forbids, erroring)
-  | some t =>
-    let (p, lk, ix, effects) := t
-    let (r, wk1, stack1, refs1, fields1, res1, tres1, pp1, pf1, pe1) ←
-      authz.is_authorized execEntitiesInst p lk ix effects st rq vars ents wk
-        stack refs fields res tres pp pf pe
-    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-    match cf with
-    | core.ops.control_flow.ControlFlow.Continue _ =>
-      let n := alloc.vec.Vec.len effects
-      let i1 ← lift (UScalar.cast .Usize core.num.U32.MAX)
-      let i2 ← i1 - off
-      if n > i2
-      then
-        ok (core.result.Result.Err exec.VmFailure.Fault, wk1, stack1, refs1,
-          fields1, res1, tres1, pp1, pf1, pe1, permits, forbids, erroring)
-      else
-        let o1 ← lift (UScalar.cast .U32 off)
-        let permits1 ← authz.push_off pp1 o1 permits
-        let forbids1 ← authz.push_off pf1 o1 forbids
-        let erroring1 ← authz.push_off_err pe1 o1 erroring
-        let i3 ← off + n
-        ok (core.result.Result.Ok i3, wk1, stack1, refs1, fields1, res1, tres1,
-          pp1, pf1, pe1, permits1, forbids1, erroring1)
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      let r1 ←
-        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-          Std.Usize (core.convert.FromSame exec.VmFailure) residual
-      ok (r1, wk1, stack1, refs1, fields1, res1, tres1, pp1, pf1, pe1, permits,
-        forbids, erroring)
-
-/-- [cedarx_kernel::authz::is_authorized_many]: loop 0:
-    Source: 'kernel/src/authz.rs', lines 440:4-450:1
-    Visibility: public -/
-@[rust_loop]
-def authz.is_authorized_many_loop
-  {E : Type _} {S : Type _} (execEntitiesInst : exec.Entities E) (PartsInst :
-  authz.Parts S) (s : S) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
-  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
-  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8)
-  (pp : alloc.vec.Vec Std.U32) (pf : alloc.vec.Vec Std.U32)
-  (pe : alloc.vec.Vec (Std.U32 × prog.CedarError))
-  (permits : alloc.vec.Vec Std.U32) (forbids : alloc.vec.Vec Std.U32)
-  (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)) (n : Std.Usize)
-  (i : Std.Usize) (off : Std.Usize) :
-  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8)
-    × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × prog.CedarError)) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    Std.U32) × (alloc.vec.Vec (Std.U32 × prog.CedarError)))
-  := do
-  if i >= n
-  then
-    let i1 := alloc.vec.Vec.len forbids
-    if i1 = 0#usize
-    then
-      let i2 := alloc.vec.Vec.len permits
-      ok (core.result.Result.Ok (i2 > 0#usize), wk, stack, refs, fields, res,
-        tres, pp, pf, pe, permits, forbids, erroring)
-    else
-      ok (core.result.Result.Ok false, wk, stack, refs, fields, res, tres, pp,
-        pf, pe, permits, forbids, erroring)
-  else
-    let (r, wk1, stack1, refs1, fields1, res1, tres1, pp1, pf1, pe1, permits1,
-      forbids1, erroring1) ←
-      authz.run_part execEntitiesInst PartsInst s i off st rq vars ents wk
-        stack refs fields res tres pp pf pe permits forbids erroring
-    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-    match cf with
-    | core.ops.control_flow.ControlFlow.Continue val =>
-      let i1 ← i + 1#usize
-      authz.is_authorized_many_loop execEntitiesInst PartsInst s st rq vars
-        ents wk1 stack1 refs1 fields1 res1 tres1 pp1 pf1 pe1 permits1 forbids1
-        erroring1 n i1 val
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      let r1 ←
-        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-          Bool (core.convert.FromSame exec.VmFailure) residual
-      ok (r1, wk1, stack1, refs1, fields1, res1, tres1, pp1, pf1, pe1,
-        permits1, forbids1, erroring1)
-partial_fixpoint
-
-/-- [cedarx_kernel::authz::is_authorized_many]:
-    Source: 'kernel/src/authz.rs', lines 411:0-450:1
-    Visibility: public -/
-def authz.is_authorized_many
-  {E : Type _} {S : Type _} (execEntitiesInst : exec.Entities E) (PartsInst :
-  authz.Parts S) (s : S) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
-  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
-  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8)
-  (pp : alloc.vec.Vec Std.U32) (pf : alloc.vec.Vec Std.U32)
-  (pe : alloc.vec.Vec (Std.U32 × prog.CedarError))
-  (permits : alloc.vec.Vec Std.U32) (forbids : alloc.vec.Vec Std.U32)
-  (erroring : alloc.vec.Vec (Std.U32 × prog.CedarError)) :
-  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8)
-    × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × prog.CedarError)) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    Std.U32) × (alloc.vec.Vec (Std.U32 × prog.CedarError)))
-  := do
-  let permits1 ← alloc.vec.Vec.clear alloc.alloc.Global permits
-  let forbids1 ← alloc.vec.Vec.clear alloc.alloc.Global forbids
-  let erroring1 ← alloc.vec.Vec.clear alloc.alloc.Global erroring
-  let n ← PartsInst.count s
-  authz.is_authorized_many_loop execEntitiesInst PartsInst s st rq vars ents wk
-    stack refs fields res tres pp pf pe permits1 forbids1 erroring1 n 0#usize
-    0#usize
-
-/-- [cedarx_kernel::authz::sat_in]: loop 0:
-    Source: 'kernel/src/authz.rs', lines 489:4-521:1 -/
-@[rust_loop]
-def authz.sat_in_loop
-  {E : Type _} (execEntitiesInst : exec.Entities E) (v : alloc.vec.Vec Std.U8)
-  (v1 : alloc.vec.Vec links.KTemplate) (v2 : alloc.vec.Vec links.KLink)
-  (o : Option prog.Program) (permit : Bool) (list : alloc.vec.Vec Std.Usize)
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars)
-  (ents : E) (vk : links.VarKeys) (wk : alloc.vec.Vec Std.U8)
-  (stack : alloc.vec.Vec prog.Cell) (refs : alloc.vec.Vec Std.U32)
-  (fields : alloc.vec.Vec (Std.U32 × Std.U32)) (seen : alloc.vec.Vec Std.U8)
-  (tres : alloc.vec.Vec Std.U8) (n : Std.Usize) (nl : Std.Usize)
-  (i : Std.Usize) :
-  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8))
-  := do
-  if i >= n
-  then ok (core.result.Result.Ok false, wk, stack, refs, fields, seen, tres)
-  else
-    let k ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
-        list i
-    if k < nl
-    then
-      let k1 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice links.KLink)
-          v2 k
-      let t ← lift (UScalar.cast .Usize k1.tpl)
-      let i1 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) seen
-          t
-      if i1 = 0#u8
-      then
-        let k2 ←
-          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            links.KTemplate) v1 t
-        if (k2.effect = authz.PERMIT) = permit
-        then
-          let b ←
-            links.link_holds_at execEntitiesInst st rq vars ents vk
-              { digest := v, templates := v1, links := v2, forbids := o } k
-          if b
-          then
-            let (r, wk1, stack1, refs1, fields1, tres1) ←
-              exec.exec_prog execEntitiesInst k2.prog 1#usize st rq wk stack
-                refs fields vars ents tres
-            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-            match cf with
-            | core.ops.control_flow.ControlFlow.Continue _ =>
-              let i2 ←
-                alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                  Std.U8) tres1 0#usize
-              if i2 = 1#u8
-              then
-                ok (core.result.Result.Ok true, wk1, stack1, refs1, fields1,
-                  seen, tres1)
-              else
-                let (_, index_mut_back) ←
-                  alloc.vec.Vec.index_mut
-                    (core.slice.index.SliceIndexUsizeSlice Std.U8) seen t
-                let i3 ← i + 1#usize
-                let seen1 := index_mut_back 1#u8
-                authz.sat_in_loop execEntitiesInst v v1 v2 o permit list st rq
-                  vars ents vk wk1 stack1 refs1 fields1 seen1 tres1 n nl i3
-            | core.ops.control_flow.ControlFlow.Break residual =>
-              let r1 ←
-                core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                  Bool (core.convert.FromSame exec.VmFailure) residual
-              ok (r1, wk1, stack1, refs1, fields1, seen, tres1)
-          else
-            let i2 ← i + 1#usize
-            authz.sat_in_loop execEntitiesInst v v1 v2 o permit list st rq vars
-              ents vk wk stack refs fields seen tres n nl i2
-        else
-          let i2 ← i + 1#usize
-          authz.sat_in_loop execEntitiesInst v v1 v2 o permit list st rq vars
-            ents vk wk stack refs fields seen tres n nl i2
-      else
-        let i2 ← i + 1#usize
-        authz.sat_in_loop execEntitiesInst v v1 v2 o permit list st rq vars
-          ents vk wk stack refs fields seen tres n nl i2
-    else
-      let i1 ← i + 1#usize
-      authz.sat_in_loop execEntitiesInst v v1 v2 o permit list st rq vars ents
-        vk wk stack refs fields seen tres n nl i1
-partial_fixpoint
-
-/-- [cedarx_kernel::authz::sat_in]:
-    Source: 'kernel/src/authz.rs', lines 464:0-521:1 -/
-def authz.sat_in
-  {E : Type _} (execEntitiesInst : exec.Entities E) (lk : links.KLinks)
-  (permit : Bool) (list : alloc.vec.Vec Std.Usize) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
-  (vk : links.VarKeys) (wk : alloc.vec.Vec Std.U8)
-  (stack : alloc.vec.Vec prog.Cell) (refs : alloc.vec.Vec Std.U32)
-  (fields : alloc.vec.Vec (Std.U32 × Std.U32)) (seen : alloc.vec.Vec Std.U8)
-  (tres : alloc.vec.Vec Std.U8) :
-  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8))
-  := do
-  let n := alloc.vec.Vec.len list
-  let nl := alloc.vec.Vec.len lk.links
-  authz.sat_in_loop execEntitiesInst lk.digest lk.templates lk.links
-    lk.forbids permit list st rq vars ents vk wk stack refs fields seen tres n
-    nl 0#usize
-
-/-- [cedarx_kernel::authz::any_link_sat]:
-    Source: 'kernel/src/authz.rs', lines 534:0-580:1
-    Visibility: public -/
-def authz.any_link_sat
-  {E : Type _} (execEntitiesInst : exec.Entities E) (lk : links.KLinks)
-  (ix : links.KLinkIndex) (permit : Bool) (hp : Std.U64) (hr : Std.U64)
-  (st : alloc.vec.Vec Std.U8) (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars)
-  (ents : E) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
-  (seen : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8) :
-  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8))
-  := do
-  let nb := alloc.vec.Vec.len ix.bb
-  let np := alloc.vec.Vec.len ix.pb
-  let nr := alloc.vec.Vec.len ix.rb
-  if nb = 0#usize
-  then
-    ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
-      seen, tres)
-  else
-    if np = 0#usize
-    then
-      ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs, fields,
-        seen, tres)
-    else
-      if nr = 0#usize
-      then
-        ok (core.result.Result.Err exec.VmFailure.Fault, wk, stack, refs,
-          fields, seen, tres)
-      else
-        let seen1 ← alloc.vec.Vec.clear alloc.alloc.Global seen
-        let i := alloc.vec.Vec.len lk.templates
-        let seen2 ← alloc.vec.Vec.resize core.clone.CloneU8 seen1 i 0#u8
-        let i1 ← links.pair_hash hp hr
-        let i2 ← lift (UScalar.cast .U64 nb)
-        let i3 ← i1 % i2
-        let b2 ← lift (UScalar.cast .Usize i3)
-        let i4 ← lift (UScalar.cast .U64 np)
-        let i5 ← hp % i4
-        let bp ← lift (UScalar.cast .Usize i5)
-        let i6 ← lift (UScalar.cast .U64 nr)
-        let i7 ← hr % i6
-        let br ← lift (UScalar.cast .Usize i7)
-        let vk ← links.var_keys st rq vars
-        let v ←
-          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            (alloc.vec.Vec Std.Usize)) ix.bb b2
-        let (r, wk1, stack1, refs1, fields1, seen3, tres1) ←
-          authz.sat_in execEntitiesInst lk permit v st rq vars ents vk wk stack
-            refs fields seen2 tres
-        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-        match cf with
-        | core.ops.control_flow.ControlFlow.Continue val =>
-          if val
-          then
-            ok (core.result.Result.Ok true, wk1, stack1, refs1, fields1, seen3,
-              tres1)
-          else
-            let v1 ←
-              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                (alloc.vec.Vec Std.Usize)) ix.pb bp
-            let (r1, wk2, stack2, refs2, fields2, seen4, tres2) ←
-              authz.sat_in execEntitiesInst lk permit v1 st rq vars ents vk wk1
-                stack1 refs1 fields1 seen3 tres1
-            let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-            match cf1 with
-            | core.ops.control_flow.ControlFlow.Continue val1 =>
-              if val1
-              then
-                ok (core.result.Result.Ok true, wk2, stack2, refs2, fields2,
-                  seen4, tres2)
-              else
-                let v2 ←
-                  alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                    (alloc.vec.Vec Std.Usize)) ix.rb br
-                let (r2, wk3, stack3, refs3, fields3, seen5, tres3) ←
-                  authz.sat_in execEntitiesInst lk permit v2 st rq vars ents vk
-                    wk2 stack2 refs2 fields2 seen4 tres2
-                let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
-                match cf2 with
-                | core.ops.control_flow.ControlFlow.Continue val2 =>
-                  if val2
-                  then
-                    ok (core.result.Result.Ok true, wk3, stack3, refs3,
-                      fields3, seen5, tres3)
-                  else
-                    authz.sat_in execEntitiesInst lk permit ix.rest st rq vars
-                      ents vk wk3 stack3 refs3 fields3 seen5 tres3
-                | core.ops.control_flow.ControlFlow.Break residual =>
-                  let r3 ←
-                    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                      Bool (core.convert.FromSame exec.VmFailure) residual
-                  ok (r3, wk3, stack3, refs3, fields3, seen5, tres3)
-            | core.ops.control_flow.ControlFlow.Break residual =>
-              let r2 ←
-                core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                  Bool (core.convert.FromSame exec.VmFailure) residual
-              ok (r2, wk2, stack2, refs2, fields2, seen4, tres2)
-        | core.ops.control_flow.ControlFlow.Break residual =>
-          let r1 ←
-            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-              Bool (core.convert.FromSame exec.VmFailure) residual
-          ok (r1, wk1, stack1, refs1, fields1, seen3, tres1)
-
-/-- [cedarx_kernel::authz::decide]:
-    Source: 'kernel/src/authz.rs', lines 598:0-642:1
-    Visibility: public -/
-def authz.decide
-  {E : Type _} (execEntitiesInst : exec.Entities E) (p : prog.Program)
-  (lk : links.KLinks) (ix : links.KLinkIndex) (st : alloc.vec.Vec Std.U8)
-  (rq : alloc.vec.Vec Std.U8) (vars : exec.Vars) (ents : E)
-  (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
-  (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
-  (res : alloc.vec.Vec Std.U8) (tres : alloc.vec.Vec Std.U8) :
-  Result ((core.result.Result Bool exec.VmFailure) × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec prog.Cell) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    (Std.U32 × Std.U32)) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8))
-  := do
-  let (r, wk1, stack1, refs1, fields1, res1) ←
-    exec.exec_prog execEntitiesInst p 1#usize st rq wk stack refs fields vars
-      ents res
-  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue _ =>
-    let i ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) res1
-        0#usize
-    let i1 := alloc.vec.Vec.len lk.templates
-    if i1 = 0#usize
-    then
-      ok (core.result.Result.Ok (i = 1#u8), wk1, stack1, refs1, fields1, res1,
-        tres)
-    else
-      let hp ← links.var_hash st rq vars.principal
-      let hr ← links.var_hash st rq vars.resource
-      if i = 1#u8
-      then
-        let (r1, wk2, stack2, refs2, fields2, res2, tres1) ←
-          authz.any_link_sat execEntitiesInst lk ix false hp hr st rq vars ents
-            wk1 stack1 refs1 fields1 res1 tres
-        let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-        match cf1 with
-        | core.ops.control_flow.ControlFlow.Continue val =>
-          ok (core.result.Result.Ok (¬ val), wk2, stack2, refs2, fields2,
-            res2, tres1)
-        | core.ops.control_flow.ControlFlow.Break residual =>
-          let r2 ←
-            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-              Bool (core.convert.FromSame exec.VmFailure) residual
-          ok (r2, wk2, stack2, refs2, fields2, res2, tres1)
-      else
-        let (r1, wk2, stack2, refs2, fields2, res2, tres1) ←
-          authz.any_link_sat execEntitiesInst lk ix true hp hr st rq vars ents
-            wk1 stack1 refs1 fields1 res1 tres
-        let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-        match cf1 with
-        | core.ops.control_flow.ControlFlow.Continue val =>
-          if val
-          then
-            let (r2, wk3, stack3, refs3, fields3, res3, tres2) ←
-              authz.any_link_sat execEntitiesInst lk ix false hp hr st rq vars
-                ents wk2 stack2 refs2 fields2 res2 tres1
-            let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
-            match cf2 with
-            | core.ops.control_flow.ControlFlow.Continue val1 =>
-              if val1
-              then
-                ok (core.result.Result.Ok false, wk3, stack3, refs3, fields3,
-                  res3, tres2)
-              else
-                match lk.forbids with
-                | none =>
-                  ok (core.result.Result.Err exec.VmFailure.Fault, wk3, stack3,
-                    refs3, fields3, res3, tres2)
-                | some f =>
-                  let (r3, wk4, stack4, refs4, fields4, tres3) ←
-                    exec.exec_prog execEntitiesInst f 1#usize st rq wk3 stack3
-                      refs3 fields3 vars ents tres2
-                  let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r3
-                  match cf3 with
-                  | core.ops.control_flow.ControlFlow.Continue _ =>
-                    let i2 ←
-                      alloc.vec.Vec.index
-                        (core.slice.index.SliceIndexUsizeSlice Std.U8) tres3
-                        0#usize
-                    ok (core.result.Result.Ok (i2 != 1#u8), wk4, stack4, refs4,
-                      fields4, res3, tres3)
-                  | core.ops.control_flow.ControlFlow.Break residual =>
-                    let r4 ←
-                      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                        Bool (core.convert.FromSame exec.VmFailure) residual
-                    ok (r4, wk4, stack4, refs4, fields4, res3, tres3)
-            | core.ops.control_flow.ControlFlow.Break residual =>
-              let r3 ←
-                core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                  Bool (core.convert.FromSame exec.VmFailure) residual
-              ok (r3, wk3, stack3, refs3, fields3, res3, tres2)
-          else
-            ok (core.result.Result.Ok false, wk2, stack2, refs2, fields2, res2,
-              tres1)
-        | core.ops.control_flow.ControlFlow.Break residual =>
-          let r2 ←
-            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-              Bool (core.convert.FromSame exec.VmFailure) residual
-          ok (r2, wk2, stack2, refs2, fields2, res2, tres1)
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    let r1 ←
-      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-        Bool (core.convert.FromSame exec.VmFailure) residual
-    ok (r1, wk1, stack1, refs1, fields1, res1, tres)
-
-/-- [cedarx_kernel::build_index::NONE]
-    Source: 'kernel/src/build_index.rs', lines 64:0-64:30 -/
-@[global_simps, irreducible] def build_index.NONE : Std.U32 := 4294967295#u32
-
-/-- [cedarx_kernel::build_index::U32MAX]
-    Source: 'kernel/src/build_index.rs', lines 68:0-68:34 -/
-@[global_simps, irreducible]
-def build_index.U32MAX : Std.Usize := 4294967295#usize
-
-/-- [cedarx_kernel::build_index::item_off]:
-    Source: 'kernel/src/build_index.rs', lines 80:0-82:1 -/
-def build_index.item_off
-  (ks : build_index.Keys) (t : Std.U32) : Result Std.Usize := do
-  let i ← lift (UScalar.cast .Usize t)
-  let i1 ← index.rd_at ks.off i
-  ok (UScalar.cast .Usize i1)
-
-/-- [cedarx_kernel::build_index::item_len]:
-    Source: 'kernel/src/build_index.rs', lines 86:0-90:1 -/
-def build_index.item_len
-  (ks : build_index.Keys) (t : Std.U32) : Result Std.Usize := do
-  let i ← lift (UScalar.cast .Usize t)
-  let i1 ← index.rd_at ks.off i
-  let a ← lift (UScalar.cast .Usize i1)
-  let i2 ← lift (UScalar.cast .Usize t)
-  let i3 ← i2 + 1#usize
-  let i4 ← index.rd_at ks.off i3
-  let b ← lift (UScalar.cast .Usize i4)
-  if a <= b
-  then b - a
-  else ok 0#usize
-
-/-- [cedarx_kernel::build_index::item_range]:
-    Source: 'kernel/src/build_index.rs', lines 94:0-99:1 -/
-def build_index.item_range
-  (ks : build_index.Keys) (t : Std.U32) : Result (Std.Usize × Std.Usize) := do
-  let i ← lift (UScalar.cast .Usize t)
-  let i1 ← index.rd_at ks.off i
-  let a ← lift (UScalar.cast .Usize i1)
-  let i2 ← i + 1#usize
-  let i3 ← index.rd_at ks.off i2
-  let b ← lift (UScalar.cast .Usize i3)
-  if a <= b
-  then let i4 ← b - a
-       ok (a, i4)
-  else ok (a, 0#usize)
-
-/-- [cedarx_kernel::build_index::item_cmp]:
-    Source: 'kernel/src/build_index.rs', lines 104:0-122:1
-    Visibility: public -/
-def build_index.item_cmp
-  (ks : build_index.Keys) (a : Std.U32) (b : Std.U32) : Result Std.U8 := do
-  let i ← lift (UScalar.cast .Usize a)
-  let fa ← index.rd64_at ks.fp i
-  let i1 ← lift (UScalar.cast .Usize b)
-  let fb ← index.rd64_at ks.fp i1
-  if fa < fb
-  then ok 0#u8
-  else
-    if fa > fb
-    then ok 2#u8
-    else
-      let (oa, la) ← build_index.item_range ks a
-      let (ob, lb) ← build_index.item_range ks b
-      if la < lb
-      then ok 0#u8
-      else if la > lb
-           then ok 2#u8
-           else index.words_cmp ks.buf oa ks.buf ob la
-
-/-- [cedarx_kernel::build_index::before]:
-    Source: 'kernel/src/build_index.rs', lines 126:0-132:1 -/
-def build_index.before
-  (ks : build_index.Keys) (by_key : Bool) (a : Std.U32) (b : Std.U32) :
-  Result Bool
-  := do
-  if by_key
-  then let i ← build_index.item_cmp ks a b
-       ok (i = 0#u8)
-  else ok (a < b)
-
-/-- [cedarx_kernel::build_index::merge_sort]: loop 2:
-    Source: 'kernel/src/build_index.rs', lines 163:12-178:13
-    Visibility: public -/
-@[rust_loop]
-def build_index.merge_sort_loop0_loop0_loop0
-  (ks : build_index.Keys) (by_key : Bool) (src : alloc.vec.Vec Std.U32)
-  (dst : alloc.vec.Vec Std.U32) (mid : Std.Usize) (hi : Std.Usize)
-  (i : Std.Usize) (j : Std.Usize) :
-  Result (alloc.vec.Vec Std.U32)
-  := do
-  if i < mid
-  then
-    let right ←
-      if i >= mid
-      then ok true
-      else
-        if j >= hi
-        then ok false
-        else
-          do
-          let i1 ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
-              src j
-          let i2 ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
-              src i
-          build_index.before ks by_key i1 i2
-    if right
-    then
-      let i1 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) src
-          j
-      let dst1 ← alloc.vec.Vec.push dst i1
-      let j1 ← j + 1#usize
-      build_index.merge_sort_loop0_loop0_loop0 ks by_key src dst1 mid hi i j1
-    else
-      let i1 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) src
-          i
-      let dst1 ← alloc.vec.Vec.push dst i1
-      let i2 ← i + 1#usize
-      build_index.merge_sort_loop0_loop0_loop0 ks by_key src dst1 mid hi i2 j
-  else
-    if j < hi
-    then
-      let right ←
-        if i >= mid
-        then ok true
-        else
-          if j >= hi
-          then ok false
-          else
-            do
-            let i1 ←
-              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                Std.U32) src j
-            let i2 ←
-              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                Std.U32) src i
-            build_index.before ks by_key i1 i2
-      if right
-      then
-        let i1 ←
-          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
-            src j
-        let dst1 ← alloc.vec.Vec.push dst i1
-        let j1 ← j + 1#usize
-        build_index.merge_sort_loop0_loop0_loop0 ks by_key src dst1 mid hi i j1
-      else
-        let i1 ←
-          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
-            src i
-        let dst1 ← alloc.vec.Vec.push dst i1
-        let i2 ← i + 1#usize
-        build_index.merge_sort_loop0_loop0_loop0 ks by_key src dst1 mid hi i2 j
-    else ok dst
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::merge_sort]: loop 1:
-    Source: 'kernel/src/build_index.rs', lines 153:8-180:9
-    Visibility: public -/
-@[rust_loop]
-def build_index.merge_sort_loop0_loop0
-  (ks : build_index.Keys) (by_key : Bool) (n : Std.Usize)
-  (src : alloc.vec.Vec Std.U32) (w : Std.Usize) (dst : alloc.vec.Vec Std.U32)
-  (lo : Std.Usize) :
-  Result (alloc.vec.Vec Std.U32)
-  := do
-  if lo < n
-  then
-    let i ← n - lo
-    let mid ← if w < i
-                then lo + w
-                else ok n
-    let i1 ← n - mid
-    let hi ← if w < i1
-               then mid + w
-               else ok n
-    let dst1 ←
-      build_index.merge_sort_loop0_loop0_loop0 ks by_key src dst mid hi lo mid
-    build_index.merge_sort_loop0_loop0 ks by_key n src w dst1 hi
-  else ok dst
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::merge_sort]: loop 0:
-    Source: 'kernel/src/build_index.rs', lines 146:4-183:5
-    Visibility: public -/
-@[rust_loop]
-def build_index.merge_sort_loop0
-  (ks : build_index.Keys) (by_key : Bool) (n : Std.Usize)
-  (src : alloc.vec.Vec Std.U32) (w : Std.Usize) :
-  Result (alloc.vec.Vec Std.U32)
-  := do
-  if w < n
-  then
-    let dst := alloc.vec.Vec.with_capacity Std.U32 n
-    let dst1 ←
-      build_index.merge_sort_loop0_loop0 ks by_key n src w dst 0#usize
-    let i ← n - w
-    if w < i
-    then let w1 ← w + w
-         build_index.merge_sort_loop0 ks by_key n dst1 w1
-    else build_index.merge_sort_loop0 ks by_key n dst1 n
-  else ok src
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::merge_sort]:
-    Source: 'kernel/src/build_index.rs', lines 138:0-185:1
-    Visibility: public -/
-def build_index.merge_sort
-  (v : alloc.vec.Vec Std.U32) (ks : build_index.Keys) (by_key : Bool) :
-  Result (alloc.vec.Vec Std.U32)
-  := do
-  let n := alloc.vec.Vec.len v
-  build_index.merge_sort_loop0 ks by_key n v 1#usize
-
-/-- [cedarx_kernel::build_index::item_hash]: loop 0:
-    Source: 'kernel/src/build_index.rs', lines 200:4-203:5 -/
-@[rust_loop]
-def build_index.item_hash_loop
-  (v : alloc.vec.Vec Std.U8) (o : Std.Usize) (m : Std.Usize) (h : Std.U64)
-  (i : Std.Usize) :
-  Result Std.U64
-  := do
-  let i1 ← m - i
-  if 8#usize <= i1
-  then
-    let i2 ← o + i
-    let i3 ← mem.rd_u64 v i2
-    let i4 ← lift (h ^^^ i3)
-    let h1 ← lift (core.num.U64.wrapping_mul i4 11400714819323198485#u64)
-    let i5 ← i + 8#usize
-    build_index.item_hash_loop v o m h1 i5
-  else ok h
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::item_hash]:
-    Source: 'kernel/src/build_index.rs', lines 189:0-206:1 -/
-def build_index.item_hash
-  (ks : build_index.Keys) (t : Std.U32) : Result Std.U64 := do
-  let (o, m) ← build_index.item_range ks t
-  let i ← lift (UScalar.cast .U64 m)
-  let h ← lift (core.num.U64.wrapping_mul i 11400714819323198485#u64)
-  let i1 := alloc.vec.Vec.len ks.buf
-  if o > i1
-  then ok h
-  else
-    let i2 := alloc.vec.Vec.len ks.buf
-    let i3 ← i2 - o
-    if m > i3
-    then ok h
-    else
-      let h1 ← build_index.item_hash_loop ks.buf o m h 0#usize
-      let i4 ← lift (UScalar.cast .Usize t)
-      let i5 ← index.rd64_at ks.fp i4
-      let i6 ← lift (h1 ^^^ i5)
-      let h2 ← lift (core.num.U64.wrapping_mul i6 11400714819323198485#u64)
-      let i7 ← h2 >>> 32#i32
-      ok (h2 ^^^ i7)
-
-/-- [cedarx_kernel::build_index::sort_run]: loop 1:
-    Source: 'kernel/src/build_index.rs', lines 228:8-231:9
-    Visibility: public -/
-@[rust_loop]
-def build_index.sort_run_loop0_loop0
-  (v : alloc.vec.Vec Std.U32) (x : Std.U32) (j : Std.Usize) :
-  Result ((alloc.vec.Vec Std.U32) × Std.Usize)
-  := do
-  if j > 0#usize
-  then
-    let i ← j - 1#usize
-    let i1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v i
-    if i1 > x
-    then
-      let i2 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v i
-      let (_, index_mut_back) ←
-        alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U32)
-          v j
-      let v1 := index_mut_back i2
-      build_index.sort_run_loop0_loop0 v1 x i
-    else ok (v, j)
-  else ok (v, j)
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::sort_run]: loop 0:
-    Source: 'kernel/src/build_index.rs', lines 221:4-234:5
-    Visibility: public -/
-@[rust_loop]
-def build_index.sort_run_loop0
-  (n : Std.Usize) (v : alloc.vec.Vec Std.U32) (i : Std.Usize) :
-  Result (alloc.vec.Vec Std.U32)
-  := do
-  if i < n
-  then
-    let x ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v i
-    let (v1, j) ← build_index.sort_run_loop0_loop0 v x i
-    let (_, index_mut_back) ←
-      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U32)
-        v1 j
-    let i1 ← i + 1#usize
-    let v2 := index_mut_back x
-    build_index.sort_run_loop0 n v2 i1
-  else ok v
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::sort_run]:
-    Source: 'kernel/src/build_index.rs', lines 210:0-236:1
-    Visibility: public -/
-def build_index.sort_run
-  (v : alloc.vec.Vec Std.U32) (ks : build_index.Keys) :
-  Result (alloc.vec.Vec Std.U32)
-  := do
-  let n := alloc.vec.Vec.len v
-  if n > 32#usize
-  then build_index.merge_sort v ks false
-  else build_index.sort_run_loop0 n v 1#usize
-
-/-- [cedarx_kernel::build_index::first_items]: loop 1:
-    Source: 'kernel/src/build_index.rs', lines 264:8-276:9
-    Visibility: public -/
-@[rust_loop]
-def build_index.first_items_loop0_loop0
-  (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
-  (v2 : alloc.vec.Vec Std.U64) (cap : Std.Usize)
-  (table : alloc.vec.Vec Std.U32) (t : Std.Usize) (slot : Std.Usize)
-  (f : Std.U32) (fuel : Std.Usize) :
-  Result ((alloc.vec.Vec Std.U32) × Std.U32)
-  := do
-  if fuel > 0#usize
-  then
-    let fuel1 ← fuel - 1#usize
-    let e ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) table
-        slot
-    if e = build_index.NONE
-    then
-      let (_, index_mut_back) ←
-        alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U32)
-          table slot
-      let i ← lift (UScalar.cast .U32 t)
-      let table1 := index_mut_back i
-      build_index.first_items_loop0_loop0 v v1 v2 cap table1 t slot f 0#usize
-    else
-      let i ← lift (UScalar.cast .U32 t)
-      let i1 ← build_index.item_cmp { buf := v, off := v1, fp := v2 } e i
-      if i1 = 1#u8
-      then
-        build_index.first_items_loop0_loop0 v v1 v2 cap table t slot e 0#usize
-      else
-        let i2 ← slot + 1#usize
-        if i2 < cap
-        then build_index.first_items_loop0_loop0 v v1 v2 cap table t i2 f fuel1
-        else
-          build_index.first_items_loop0_loop0 v v1 v2 cap table t 0#usize f
-            fuel1
-  else ok (table, f)
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::first_items]: loop 0:
-    Source: 'kernel/src/build_index.rs', lines 256:4-279:5
-    Visibility: public -/
-@[rust_loop]
-def build_index.first_items_loop0
-  (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
-  (v2 : alloc.vec.Vec Std.U64) (n : Std.Usize) (first : alloc.vec.Vec Std.U32)
-  (cap : Std.Usize) (table : alloc.vec.Vec Std.U32) (t : Std.Usize) :
-  Result (alloc.vec.Vec Std.U32)
-  := do
-  if t < n
-  then
-    let i ← lift (UScalar.cast .U32 t)
-    let i1 ← build_index.item_hash { buf := v, off := v1, fp := v2 } i
-    let i2 ← lift (UScalar.cast .U64 cap)
-    let i3 ← i1 % i2
-    let slot ← lift (UScalar.cast .Usize i3)
-    let f ← lift (UScalar.cast .U32 t)
-    let (table1, f1) ←
-      build_index.first_items_loop0_loop0 v v1 v2 cap table t slot f cap
-    let first1 ← alloc.vec.Vec.push first f1
-    let t1 ← t + 1#usize
-    build_index.first_items_loop0 v v1 v2 n first1 cap table1 t1
-  else ok first
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::first_items]:
-    Source: 'kernel/src/build_index.rs', lines 243:0-281:1
-    Visibility: public -/
-def build_index.first_items
-  (ks : build_index.Keys) : Result (alloc.vec.Vec Std.U32) := do
-  let n := alloc.vec.Vec.len ks.fp
-  let first := alloc.vec.Vec.with_capacity Std.U32 n
-  if n >= build_index.U32MAX
-  then ok first
-  else
-    let i ← n + n
-    let cap ← i + 1#usize
-    let table ← alloc.vec.from_elem core.clone.CloneU32 build_index.NONE cap
-    build_index.first_items_loop0 ks.buf ks.off ks.fp n first cap table 0#usize
-
-/-- [cedarx_kernel::build_index::set_at]:
-    Source: 'kernel/src/build_index.rs', lines 285:0-289:1 -/
-def build_index.set_at
-  (v : alloc.vec.Vec Std.U32) (i : Std.Usize) (x : Std.U32) :
-  Result (alloc.vec.Vec Std.U32)
-  := do
-  let i1 := alloc.vec.Vec.len v
-  if i < i1
-  then
-    let (_, index_mut_back) ←
-      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U32) v
-        i
-    ok (index_mut_back x)
-  else ok v
-
-/-- [cedarx_kernel::build_index::dedup]: loop 1:
-    Source: 'kernel/src/build_index.rs', lines 326:4-331:5
-    Visibility: public -/
-@[rust_loop]
-def build_index.dedup_loop0_loop0
-  (ne : Std.Usize) (rep : alloc.vec.Vec Std.U32) (nr : Std.Usize)
-  (pos : alloc.vec.Vec Std.U32) (ent : alloc.vec.Vec Std.U32) (i : Std.Usize) :
-  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32))
-  := do
-  if i < nr
-  then
-    let r ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) rep i
-    let i1 ← lift (UScalar.cast .Usize r)
-    let i2 ← lift (UScalar.cast .U32 i)
-    let pos1 ← build_index.set_at pos i1 i2
-    let i3 ← lift (UScalar.cast .Usize r)
-    if i3 < ne
-    then
-      let ent1 ← alloc.vec.Vec.push ent r
-      let i4 ← i + 1#usize
-      build_index.dedup_loop0_loop0 ne rep nr pos1 ent1 i4
-    else
-      let ent1 ← alloc.vec.Vec.push ent build_index.NONE
-      let i4 ← i + 1#usize
-      build_index.dedup_loop0_loop0 ne rep nr pos1 ent1 i4
-  else ok (pos, ent)
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::dedup]: loop 2:
-    Source: 'kernel/src/build_index.rs', lines 338:4-341:5
-    Visibility: public -/
-@[rust_loop]
-def build_index.dedup_loop0_loop1
-  (first : alloc.vec.Vec Std.U32) (ni : Std.Usize) (t : Std.Usize)
-  (pos : alloc.vec.Vec Std.U32) (item_id : alloc.vec.Vec Std.U32) :
-  Result (alloc.vec.Vec Std.U32)
-  := do
-  if t < ni
-  then
-    let i ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) first
-        t
-    let i1 ← lift (UScalar.cast .Usize i)
-    let i2 ← index.rd_at pos i1
-    let item_id1 ← alloc.vec.Vec.push item_id i2
-    let t1 ← t + 1#usize
-    build_index.dedup_loop0_loop1 first ni t1 pos item_id1
-  else ok item_id
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::dedup]: loop 0:
-    Source: 'kernel/src/build_index.rs', lines 307:4-343:1
-    Visibility: public -/
-@[rust_loop]
-def build_index.dedup_loop0
-  (ks : build_index.Keys) (first : alloc.vec.Vec Std.U32) (ne : Std.Usize)
-  (ni : Std.Usize) (reps : alloc.vec.Vec Std.U32) (t : Std.Usize) :
-  Result (core.result.Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    Std.U32) × (alloc.vec.Vec Std.U32)) build_index.IndexError)
-  := do
-  if t < ni
-  then
-    let i ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) first
-        t
-    let f ← lift (UScalar.cast .Usize i)
-    if f = t
-    then
-      let i1 ← lift (UScalar.cast .U32 t)
-      let reps1 ← alloc.vec.Vec.push reps i1
-      let t1 ← t + 1#usize
-      build_index.dedup_loop0 ks first ne ni reps1 t1
-    else
-      if t < ne
-      then
-        let i1 ← lift (UScalar.cast .U32 t)
-        ok (core.result.Result.Err (build_index.IndexError.DuplicateEntity i1))
-      else
-        let t1 ← t + 1#usize
-        build_index.dedup_loop0 ks first ne ni reps t1
-  else
-    let rep ← build_index.merge_sort reps ks true
-    let nr := alloc.vec.Vec.len rep
-    let pos ← alloc.vec.from_elem core.clone.CloneU32 0#u32 ni
-    let ent := alloc.vec.Vec.with_capacity Std.U32 nr
-    let (pos1, ent1) ←
-      build_index.dedup_loop0_loop0 ne rep nr pos ent 0#usize
-    let item_id := alloc.vec.Vec.with_capacity Std.U32 ni
-    let item_id1 ←
-      build_index.dedup_loop0_loop1 first ni 0#usize pos1 item_id
-    ok (core.result.Result.Ok (item_id1, rep, ent1))
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::dedup]:
-    Source: 'kernel/src/build_index.rs', lines 299:0-343:1
-    Visibility: public -/
-def build_index.dedup
-  (ks : build_index.Keys) (first : alloc.vec.Vec Std.U32) (ne : Std.Usize) :
-  Result (core.result.Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    Std.U32) × (alloc.vec.Vec Std.U32)) build_index.IndexError)
-  := do
-  let ni := alloc.vec.Vec.len first
-  build_index.dedup_loop0 ks first ne ni (alloc.vec.Vec.new Std.U32) 0#usize
-
-/-- [cedarx_kernel::build_index::visit_parents]: loop 0:
-    Source: 'kernel/src/build_index.rs', lines 367:4-377:5 -/
-@[rust_loop]
-def build_index.visit_parents_loop
-  (mark : alloc.vec.Vec Std.U32) (stack : alloc.vec.Vec Std.U32)
-  (anc : alloc.vec.Vec Std.U32) (item_id : alloc.vec.Vec Std.U32)
-  (me : Std.U32) (hi : Std.Usize) (t : Std.Usize) :
-  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    Std.U32))
-  := do
-  if t < hi
-  then
-    let i ← index.rd_at item_id t
-    let q ← lift (UScalar.cast .Usize i)
-    let i1 := alloc.vec.Vec.len mark
-    let (mark1, stack1, anc1) ←
-      if q < i1
-      then
-        do
-        let i2 ←
-          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
-            mark q
-        if i2 != me
-        then
-          let (_, index_mut_back) ←
-            alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
-              Std.U32) mark q
-          let i3 ← lift (UScalar.cast .U32 q)
-          let anc2 ← alloc.vec.Vec.push anc i3
-          let i4 ← lift (UScalar.cast .U32 q)
-          let stack2 ← alloc.vec.Vec.push stack i4
-          let mark2 := index_mut_back me
-          ok (mark2, stack2, anc2)
-        else ok (mark, stack, anc)
-      else ok (mark, stack, anc)
-    let t1 ← t + 1#usize
-    build_index.visit_parents_loop mark1 stack1 anc1 item_id me hi t1
-  else ok (mark, stack, anc)
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::visit_parents]:
-    Source: 'kernel/src/build_index.rs', lines 351:0-378:1 -/
-def build_index.visit_parents
-  (mark : alloc.vec.Vec Std.U32) (stack : alloc.vec.Vec Std.U32)
-  (anc : alloc.vec.Vec Std.U32) (item_id : alloc.vec.Vec Std.U32)
-  (pst : alloc.vec.Vec Std.U32) (e : Std.Usize) (me : Std.U32) :
-  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    Std.U32))
-  := do
-  let i ← index.rd_at pst e
-  let lo ← lift (UScalar.cast .Usize i)
-  let i1 ← e + 1#usize
-  let i2 ← index.rd_at pst i1
-  let hi ← lift (UScalar.cast .Usize i2)
-  build_index.visit_parents_loop mark stack anc item_id me hi lo
-
-/-- [cedarx_kernel::build_index::search]: loop 0:
-    Source: 'kernel/src/build_index.rs', lines 406:4-415:5 -/
-@[rust_loop]
-def build_index.search_loop
-  (mark : alloc.vec.Vec Std.U32) (stack : alloc.vec.Vec Std.U32)
-  (anc : alloc.vec.Vec Std.U32) (ent : alloc.vec.Vec Std.U32)
-  (item_id : alloc.vec.Vec Std.U32) (pst : alloc.vec.Vec Std.U32)
-  (ne : Std.Usize) (me : Std.U32) (fuel : Std.Usize) :
-  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    Std.U32))
-  := do
-  let i := alloc.vec.Vec.len stack
-  if i > 0#usize
-  then
-    if fuel > 0#usize
-    then
-      let fuel1 ← fuel - 1#usize
-      let i1 := alloc.vec.Vec.len stack
-      let top ← i1 - 1#usize
-      let p ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
-          stack top
-      let stack1 ← alloc.vec.Vec.truncate alloc.alloc.Global stack top
-      let i2 ← lift (UScalar.cast .Usize p)
-      let i3 ← index.rd_at ent i2
-      let f ← lift (UScalar.cast .Usize i3)
-      if f < ne
-      then
-        let (mark1, stack2, anc1) ←
-          build_index.visit_parents mark stack1 anc item_id pst f me
-        build_index.search_loop mark1 stack2 anc1 ent item_id pst ne me fuel1
-      else build_index.search_loop mark stack1 anc ent item_id pst ne me fuel1
-    else ok (mark, stack, anc)
-  else ok (mark, stack, anc)
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::search]:
-    Source: 'kernel/src/build_index.rs', lines 388:0-417:1 -/
-def build_index.search
-  (mark : alloc.vec.Vec Std.U32) (stack : alloc.vec.Vec Std.U32)
-  (anc : alloc.vec.Vec Std.U32) (ent : alloc.vec.Vec Std.U32)
-  (item_id : alloc.vec.Vec Std.U32) (pst : alloc.vec.Vec Std.U32)
-  (ne : Std.Usize) (e : Std.Usize) (me : Std.U32) :
-  Result (Bool × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) ×
-    (alloc.vec.Vec Std.U32))
-  := do
-  let stack1 ← alloc.vec.Vec.clear alloc.alloc.Global stack
-  let (mark1, stack2, anc1) ←
-    build_index.visit_parents mark stack1 anc item_id pst e me
-  let fuel := alloc.vec.Vec.len mark1
-  let (mark2, stack3, anc2) ←
-    build_index.search_loop mark1 stack2 anc1 ent item_id pst ne me fuel
-  let i := alloc.vec.Vec.len stack3
-  ok (i = 0#usize, mark2, stack3, anc2)
-
-/-- [cedarx_kernel::build_index::append_run]: loop 0:
-    Source: 'kernel/src/build_index.rs', lines 429:4-437:5 -/
-@[rust_loop]
-def build_index.append_run_loop
-  (ancs : alloc.vec.Vec Std.U32) (run : alloc.vec.Vec Std.U32)
-  (mark : alloc.vec.Vec Std.U32) (me : Std.U32) (m : Std.Usize) (ok1 : Bool)
-  (j : Std.Usize) :
-  Result (Bool × (alloc.vec.Vec Std.U32))
-  := do
-  if j < m
-  then
-    if ok1
-    then
-      let x ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) run
-          j
-      let i ← lift (UScalar.cast .Usize x)
-      let i1 := alloc.vec.Vec.len mark
-      let (ancs1, ok2) ←
-        if i < i1
-        then
-          do
-          let i2 ← lift (UScalar.cast .Usize x)
-          let i3 ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
-              mark i2
-          if i3 = me
-          then let ancs2 ← alloc.vec.Vec.push ancs x
-               ok (ancs2, ok1)
-          else ok (ancs, false)
-        else ok (ancs, false)
-      let j1 ← j + 1#usize
-      build_index.append_run_loop ancs1 run mark me m ok2 j1
-    else ok (ok1, ancs)
-  else ok (ok1, ancs)
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::append_run]:
-    Source: 'kernel/src/build_index.rs', lines 421:0-439:1 -/
-def build_index.append_run
-  (ancs : alloc.vec.Vec Std.U32) (run : alloc.vec.Vec Std.U32)
-  (mark : alloc.vec.Vec Std.U32) (me : Std.U32) :
-  Result (Bool × (alloc.vec.Vec Std.U32))
-  := do
-  let m := alloc.vec.Vec.len run
-  build_index.append_run_loop ancs run mark me m true 0#usize
-
-/-- [cedarx_kernel::build_index::closure]: loop 0:
-    Source: 'kernel/src/build_index.rs', lines 467:4-487:5
-    Visibility: public -/
-@[rust_loop]
-def build_index.closure_loop
-  (ent : alloc.vec.Vec Std.U32) (item_id : alloc.vec.Vec Std.U32)
-  (pst : alloc.vec.Vec Std.U32) (ne : Std.Usize) (ks : build_index.Keys)
-  (n : Std.Usize) (anc_start : alloc.vec.Vec Std.U32)
-  (ancs : alloc.vec.Vec Std.U32) (mark : alloc.vec.Vec Std.U32)
-  (stack : alloc.vec.Vec Std.U32) (ok1 : Bool) (big : Bool) (i : Std.Usize) :
-  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × Bool × Bool)
-  := do
-  if i < n
-  then
-    if ok1
-    then
-      if big
-      then ok (anc_start, ancs, ok1, big)
-      else
-        let i1 := alloc.vec.Vec.len ancs
-        let (anc_start1, ancs1, mark1, stack1, ok2, big1) ←
-          if i1 > build_index.U32MAX
-          then ok (anc_start, ancs, mark, stack, ok1, true)
-          else
-            do
-            let i2 := alloc.vec.Vec.len ancs
-            let i3 ← lift (UScalar.cast .U32 i2)
-            let anc_start2 ← alloc.vec.Vec.push anc_start i3
-            let i4 ←
-              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                Std.U32) ent i
-            let e ← lift (UScalar.cast .Usize i4)
-            let (v, v1, v2, b) ←
-              if e < ne
-              then
-                do
-                let me ← lift (UScalar.cast .U32 i)
-                let (b1, mark2, stack2, anc) ←
-                  build_index.search mark stack (alloc.vec.Vec.new Std.U32) ent
-                    item_id pst ne e me
-                let (v3, b2) ←
-                  if b1
-                  then
-                    do
-                    let run ← build_index.sort_run anc ks
-                    let (ok3, ancs2) ←
-                      build_index.append_run ancs run mark2 me
-                    ok (ancs2, ok3)
-                  else ok (ancs, false)
-                ok (v3, mark2, stack2, b2)
-              else ok (ancs, mark, stack, ok1)
-            ok (anc_start2, v, v1, v2, b, big)
-        let i2 ← i + 1#usize
-        build_index.closure_loop ent item_id pst ne ks n anc_start1 ancs1 mark1
-          stack1 ok2 big1 i2
-    else ok (anc_start, ancs, ok1, big)
-  else ok (anc_start, ancs, ok1, big)
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::closure]:
-    Source: 'kernel/src/build_index.rs', lines 445:0-496:1
-    Visibility: public -/
-def build_index.closure
-  (ent : alloc.vec.Vec Std.U32) (item_id : alloc.vec.Vec Std.U32)
-  (pst : alloc.vec.Vec Std.U32) (ne : Std.Usize) (ks : build_index.Keys) :
-  Result (core.result.Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    Std.U32)) build_index.IndexError)
-  := do
-  let n := alloc.vec.Vec.len ent
-  if n >= build_index.U32MAX
-  then ok (core.result.Result.Err build_index.IndexError.TooLarge)
-  else
-    let i ← n + 1#usize
-    let anc_start := alloc.vec.Vec.with_capacity Std.U32 i
-    let mark ← alloc.vec.from_elem core.clone.CloneU32 build_index.NONE n
-    let (anc_start1, ancs, ok1, big) ←
-      build_index.closure_loop ent item_id pst ne ks n anc_start
-        (alloc.vec.Vec.new Std.U32) mark (alloc.vec.Vec.new Std.U32) true false
-        0#usize
-    if big
-    then ok (core.result.Result.Err build_index.IndexError.TooLarge)
-    else
-      let i1 := alloc.vec.Vec.len ancs
-      if i1 > build_index.U32MAX
-      then ok (core.result.Result.Err build_index.IndexError.TooLarge)
-      else
-        if ok1
-        then
-          let i2 := alloc.vec.Vec.len ancs
-          let i3 ← lift (UScalar.cast .U32 i2)
-          let anc_start2 ← alloc.vec.Vec.push anc_start1 i3
-          ok (core.result.Result.Ok (anc_start2, ancs))
-        else ok (core.result.Result.Err build_index.IndexError.Invalid)
-
-/-- [cedarx_kernel::build_index::item_fps]: loop 0:
-    Source: 'kernel/src/build_index.rs', lines 563:4-572:5 -/
-@[rust_loop]
-def build_index.item_fps_loop
-  (buf : alloc.vec.Vec Std.U8) (off : alloc.vec.Vec Std.U32) (ni : Std.Usize)
-  (fp : alloc.vec.Vec Std.U64) (t : Std.Usize) :
-  Result (alloc.vec.Vec Std.U64)
-  := do
-  if t < ni
-  then
-    let i ← index.rd_at off t
-    let a ← lift (UScalar.cast .Usize i)
-    let i1 ← t + 1#usize
-    let i2 ← index.rd_at off i1
-    let b ← lift (UScalar.cast .Usize i2)
-    if a <= b
-    then
-      let i3 ← b - a
-      let i4 ← index.fingerprint buf a i3
-      let fp1 ← alloc.vec.Vec.push fp i4
-      build_index.item_fps_loop buf off ni fp1 i1
-    else
-      let fp1 ← alloc.vec.Vec.push fp 0#u64
-      build_index.item_fps_loop buf off ni fp1 i1
-  else ok fp
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::item_fps]:
-    Source: 'kernel/src/build_index.rs', lines 556:0-574:1 -/
-def build_index.item_fps
-  (buf : alloc.vec.Vec Std.U8) (off : alloc.vec.Vec Std.U32) (ni : Std.Usize) :
-  Result (alloc.vec.Vec Std.U64)
-  := do
-  let fp := alloc.vec.Vec.with_capacity Std.U64 ni
-  build_index.item_fps_loop buf off ni fp 0#usize
-
-/-- [cedarx_kernel::build_index::items_ok]: loop 0:
-    Source: 'kernel/src/build_index.rs', lines 542:4-551:5 -/
-@[rust_loop]
-def build_index.items_ok_loop
-  (buf : alloc.vec.Vec Std.U8) (off : alloc.vec.Vec Std.U32) (ni : Std.Usize)
-  (r : Std.U8) (t : Std.Usize) :
-  Result Std.U8
-  := do
-  if t < ni
-  then
-    if r = 0#u8
-    then
-      let i ← index.rd_at off t
-      let a ← lift (UScalar.cast .Usize i)
-      let i1 ← t + 1#usize
-      let i2 ← index.rd_at off i1
-      let b ← lift (UScalar.cast .Usize i2)
-      let r1 ←
-        if b < a
-        then ok 2#u8
-        else
-          let i3 := alloc.vec.Vec.len buf
-          if b > i3
-          then ok 2#u8
-          else do
-               let i4 ← b - a
-               if i4 < 8#usize
-               then ok 1#u8
-               else ok r
-      build_index.items_ok_loop buf off ni r1 i1
-    else ok r
-  else ok r
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::items_ok]:
-    Source: 'kernel/src/build_index.rs', lines 535:0-553:1 -/
-@[reducible]
-def build_index.items_ok
-  (buf : alloc.vec.Vec Std.U8) (off : alloc.vec.Vec Std.U32) (ni : Std.Usize) :
-  Result Std.U8
-  := do
-  build_index.items_ok_loop buf off ni 0#u8 0#usize
-
-/-- [cedarx_kernel::build_index::flat_keys]:
-    Source: 'kernel/src/build_index.rs', lines 517:0-531:1
-    Visibility: public -/
-def build_index.flat_keys
-  (buf : alloc.vec.Vec Std.U8) (off : alloc.vec.Vec Std.U32) :
-  Result (core.result.Result build_index.Keys build_index.IndexError)
-  := do
-  let i := alloc.vec.Vec.len off
-  let ni ←
-    if i > 0#usize
-    then let i1 := alloc.vec.Vec.len off
-         i1 - 1#usize
-    else ok 0#usize
-  let i1 := alloc.vec.Vec.len off
-  if i1 = 0#usize
-  then ok (core.result.Result.Err build_index.IndexError.TooLarge)
-  else
-    let i2 ← build_index.U32MAX - 1#usize
-    if ni >= i2
-    then ok (core.result.Result.Err build_index.IndexError.TooLarge)
-    else
-      let i3 := alloc.vec.Vec.len buf
-      if i3 > build_index.U32MAX
-      then ok (core.result.Result.Err build_index.IndexError.TooLarge)
-      else
-        let r ← build_index.items_ok buf off ni
-        if r = 1#u8
-        then ok (core.result.Result.Err build_index.IndexError.ShortKey)
-        else
-          if r != 0#u8
-          then ok (core.result.Result.Err build_index.IndexError.Invalid)
-          else
-            let fp ← build_index.item_fps buf off ni
-            ok (core.result.Result.Ok { buf, off, fp })
-
-/-- [cedarx_kernel::build_index::key_index]: loop 0:
-    Source: 'kernel/src/build_index.rs', lines 606:4-627:5
-    Visibility: public -/
-@[rust_loop]
-def build_index.key_index_loop
-  (attrs : alloc.vec.Vec Std.U32) (tags : alloc.vec.Vec Std.U32)
-  (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
-  (v2 : alloc.vec.Vec Std.U64) (rep : alloc.vec.Vec Std.U32)
-  (ent : alloc.vec.Vec Std.U32) (ne : Std.Usize) (n : Std.Usize)
-  (v3 : alloc.vec.Vec Std.U8) (v4 : alloc.vec.Vec Std.U32)
-  (v5 : alloc.vec.Vec Std.U64) (v6 : alloc.vec.Vec Bool)
-  (v7 : alloc.vec.Vec Std.U32) (v8 : alloc.vec.Vec Std.U32) (i : Std.Usize)
-  (big : Bool) :
-  Result ((alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    Std.U64) × (alloc.vec.Vec Bool) × (alloc.vec.Vec Std.U32) ×
-    (alloc.vec.Vec Std.U32) × Bool)
-  := do
-  if i < n
-  then
-    if big
-    then ok (v3, v4, v5, v6, v7, v8, big)
-    else
-      let i1 := alloc.vec.Vec.len v3
-      let (v9, v10, v11, v12, v13, v14, big1) ←
-        if i1 > build_index.U32MAX
-        then ok (v3, v4, v5, v6, v7, v8, true)
-        else
-          do
-          let t ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
-              rep i
-          let (o, m) ←
-            build_index.item_range { buf := v, off := v1, fp := v2 } t
-          let i2 := alloc.vec.Vec.len v3
-          let i3 ← lift (UScalar.cast .U32 i2)
-          let v15 ← alloc.vec.Vec.push v4 i3
-          let v16 ← decode.push_bytes v3 v o m
-          let i4 ← lift (UScalar.cast .Usize t)
-          let i5 ← index.rd64_at v2 i4
-          let v17 ← alloc.vec.Vec.push v5 i5
-          let i6 ← index.rd_at ent i
-          let e ← lift (UScalar.cast .Usize i6)
-          let (v18, v19, v20) ←
-            if e < ne
-            then
-              do
-              let v21 ← alloc.vec.Vec.push v6 true
-              let i7 ←
-                alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                  Std.U32) attrs e
-              let v22 ← alloc.vec.Vec.push v7 i7
-              let i8 ← index.rd_at tags e
-              let v23 ← alloc.vec.Vec.push v8 i8
-              ok (v21, v22, v23)
-            else
-              do
-              let v21 ← alloc.vec.Vec.push v6 false
-              let v22 ← alloc.vec.Vec.push v7 0#u32
-              let v23 ← alloc.vec.Vec.push v8 0#u32
-              ok (v21, v22, v23)
-          ok (v16, v15, v17, v18, v19, v20, big)
-      let i2 ← i + 1#usize
-      build_index.key_index_loop attrs tags v v1 v2 rep ent ne n v9 v10 v11 v12
-        v13 v14 i2 big1
-  else ok (v3, v4, v5, v6, v7, v8, big)
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::key_index]:
-    Source: 'kernel/src/build_index.rs', lines 578:0-633:1
-    Visibility: public -/
-def build_index.key_index
-  (attrs : alloc.vec.Vec Std.U32) (tags : alloc.vec.Vec Std.U32)
-  (ks : build_index.Keys) (rep : alloc.vec.Vec Std.U32)
-  (ent : alloc.vec.Vec Std.U32) :
-  Result (core.result.Result index.SortedIndex build_index.IndexError)
-  := do
-  let ne := alloc.vec.Vec.len attrs
-  let n := alloc.vec.Vec.len rep
-  if n >= build_index.U32MAX
-  then ok (core.result.Result.Err build_index.IndexError.TooLarge)
-  else
-    let i := alloc.vec.Vec.len ks.buf
-    let v := alloc.vec.Vec.with_capacity Std.U8 i
-    let i1 ← n + 1#usize
-    let v1 := alloc.vec.Vec.with_capacity Std.U32 i1
-    let v2 := alloc.vec.Vec.with_capacity Std.U64 n
-    let v3 := alloc.vec.Vec.with_capacity Bool n
-    let v4 := alloc.vec.Vec.with_capacity Std.U32 n
-    let v5 := alloc.vec.Vec.with_capacity Std.U32 n
-    let (v6, v7, v8, v9, v10, v11, big) ←
-      build_index.key_index_loop attrs tags ks.buf ks.off ks.fp rep ent ne n v
-        v1 v2 v3 v4 v5 0#usize false
-    if big
-    then ok (core.result.Result.Err build_index.IndexError.TooLarge)
-    else
-      let i2 := alloc.vec.Vec.len v6
-      if i2 > build_index.U32MAX
-      then ok (core.result.Result.Err build_index.IndexError.TooLarge)
-      else
-        let i3 := alloc.vec.Vec.len v6
-        let i4 ← lift (UScalar.cast .U32 i3)
-        let v12 ← alloc.vec.Vec.push v7 i4
-        ok (core.result.Result.Ok
-          {
-            keys := v6,
-            starts := v12,
-            fps := v8,
-            has_data := v9,
-            attrs := v10,
-            tags := v11,
-            anc_start := (alloc.vec.Vec.new Std.U32),
-            ancs := (alloc.vec.Vec.new Std.U32)
-          })
-
-/-- [cedarx_kernel::build_index::ent_ok]:
-    Source: 'kernel/src/build_index.rs', lines 637:0-648:1 -/
-def build_index.ent_ok
-  (ix : index.SortedIndex) (i : Std.Usize) (ks : build_index.Keys)
-  (e : Std.U32) (a : Std.U32) (g : Std.U32) :
-  Result Bool
-  := do
-  let o ← build_index.item_off ks e
-  let m ← build_index.item_len ks e
-  if m >= 8#usize
-  then
-    if i < core.num.Usize.MAX
-    then
-      let i1 := alloc.vec.Vec.len ks.buf
-      if o <= i1
-      then
-        let i2 := alloc.vec.Vec.len ks.buf
-        let i3 ← i2 - o
-        if m <= i3
-        then
-          let i4 ← index.fingerprint ks.buf o m
-          let i5 ← index.SortedIndex.cmp_at ix i i4 ks.buf o m
-          if i5 = 1#u8
-          then
-            let b ← index.flag_at ix.has_data i
-            if b
-            then
-              let i6 ← index.rd_at ix.attrs i
-              if i6 = a
-              then let i7 ← index.rd_at ix.tags i
-                   ok (i7 = g)
-              else ok false
-            else ok false
-          else ok false
-        else ok false
-      else ok false
-    else ok false
-  else ok false
-
-/-- [cedarx_kernel::build_index::no_data]:
-    Source: 'kernel/src/build_index.rs', lines 651:0-653:1 -/
-def build_index.no_data
-  (ix : index.SortedIndex) (i : Std.Usize) : Result Bool := do
-  let b ← index.flag_at ix.has_data i
-  ok (¬ b)
-
-/-- [cedarx_kernel::build_index::check_ids]: loop 0:
-    Source: 'kernel/src/build_index.rs', lines 662:4-670:1
-    Visibility: public -/
-@[rust_loop]
-def build_index.check_ids_loop
-  (ent : alloc.vec.Vec Std.U32) (item_id : alloc.vec.Vec Std.U32)
-  (ne : Std.Usize) (n : Std.Usize) (k : Std.Usize) :
-  Result Bool
-  := do
-  if k < ne
-  then
-    let i ← index.rd_at item_id k
-    let i1 ← lift (UScalar.cast .Usize i)
-    if i1 >= n
-    then ok false
-    else
-      let i2 ← index.rd_at ent i1
-      let i3 ← lift (UScalar.cast .Usize i2)
-      if i3 != k
-      then ok false
-      else
-        let k1 ← k + 1#usize
-        build_index.check_ids_loop ent item_id ne n k1
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::check_ids]:
-    Source: 'kernel/src/build_index.rs', lines 656:0-670:1
-    Visibility: public -/
-def build_index.check_ids
-  (ix : index.SortedIndex) (ent : alloc.vec.Vec Std.U32)
-  (item_id : alloc.vec.Vec Std.U32) (ne : Std.Usize) :
-  Result Bool
-  := do
-  let n := alloc.vec.Vec.len ix.has_data
-  build_index.check_ids_loop ent item_id ne n 0#usize
-
-/-- [cedarx_kernel::build_index::check_ents]: loop 0:
-    Source: 'kernel/src/build_index.rs', lines 693:4-701:5
-    Visibility: public -/
-@[rust_loop]
-def build_index.check_ents_loop
-  (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
-  (v2 : alloc.vec.Vec Std.U64) (v3 : alloc.vec.Vec Bool)
-  (v4 : alloc.vec.Vec Std.U32) (v5 : alloc.vec.Vec Std.U32)
-  (v6 : alloc.vec.Vec Std.U32) (v7 : alloc.vec.Vec Std.U32)
-  (ent : alloc.vec.Vec Std.U32) (ks : build_index.Keys)
-  (attrs : alloc.vec.Vec Std.U32) (tags : alloc.vec.Vec Std.U32)
-  (n : Std.Usize) (ne : Std.Usize) (ok1 : Bool) (i : Std.Usize) :
-  Result Bool
-  := do
-  if i < n
-  then
-    if ok1
-    then
-      let i1 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) ent
-          i
-      let e ← lift (UScalar.cast .Usize i1)
-      let ok2 ←
-        if e < ne
-        then
-          do
-          let i2 ← lift (UScalar.cast .U32 e)
-          let i3 ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
-              attrs e
-          let i4 ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
-              tags e
-          build_index.ent_ok
-            {
-              keys := v,
-              starts := v1,
-              fps := v2,
-              has_data := v3,
-              attrs := v4,
-              tags := v5,
-              anc_start := v6,
-              ancs := v7
-            } i ks i2 i3 i4
-        else
-          build_index.no_data
-            {
-              keys := v,
-              starts := v1,
-              fps := v2,
-              has_data := v3,
-              attrs := v4,
-              tags := v5,
-              anc_start := v6,
-              ancs := v7
-            } i
-      let i2 ← i + 1#usize
-      build_index.check_ents_loop v v1 v2 v3 v4 v5 v6 v7 ent ks attrs tags n ne
-        ok2 i2
-    else ok ok1
-  else ok ok1
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::check_ents]:
-    Source: 'kernel/src/build_index.rs', lines 675:0-703:1
-    Visibility: public -/
-def build_index.check_ents
-  (ix : index.SortedIndex) (ent : alloc.vec.Vec Std.U32)
-  (ks : build_index.Keys) (attrs : alloc.vec.Vec Std.U32)
-  (tags : alloc.vec.Vec Std.U32) :
-  Result Bool
-  := do
-  let n := alloc.vec.Vec.len ix.has_data
-  let ne := alloc.vec.Vec.len attrs
-  let i := alloc.vec.Vec.len ent
-  if i != n
-  then ok false
-  else
-    let i1 := alloc.vec.Vec.len tags
-    if i1 != ne
-    then ok false
-    else
-      build_index.check_ents_loop ix.keys ix.starts ix.fps ix.has_data
-        ix.attrs ix.tags ix.anc_start ix.ancs ent ks attrs tags n ne true
-        0#usize
-
-/-- [cedarx_kernel::build_index::par_ok]:
-    Source: 'kernel/src/build_index.rs', lines 708:0-719:1 -/
-def build_index.par_ok
-  (ix : index.SortedIndex) (ks : build_index.Keys)
-  (item_id : alloc.vec.Vec Std.U32) (t : Std.U32) (id : Std.U32) :
-  Result Bool
-  := do
-  let n := alloc.vec.Vec.len ix.has_data
-  let o ← build_index.item_off ks t
-  let m ← build_index.item_len ks t
-  let i ← lift (UScalar.cast .Usize t)
-  let i1 ← index.rd_at item_id i
-  let q ← lift (UScalar.cast .Usize i1)
-  if m >= 8#usize
-  then
-    let i2 := alloc.vec.Vec.len ks.buf
-    if o <= i2
-    then
-      let i3 := alloc.vec.Vec.len ks.buf
-      let i4 ← i3 - o
-      if m <= i4
-      then
-        if q < n
-        then
-          let i5 ← index.fingerprint ks.buf o m
-          let i6 ← index.SortedIndex.cmp_at ix q i5 ks.buf o m
-          if i6 = 1#u8
-          then index.SortedIndex.anc_find ix id ks.buf o m
-          else ok false
-        else ok false
-      else ok false
-    else ok false
-  else ok false
-
-/-- [cedarx_kernel::build_index::parents_ok]: loop 0:
-    Source: 'kernel/src/build_index.rs', lines 739:4-742:5 -/
-@[rust_loop]
-def build_index.parents_ok_loop
-  (ix : index.SortedIndex) (ks : build_index.Keys)
-  (item_id : alloc.vec.Vec Std.U32) (hi : Std.Usize) (id : Std.U32)
-  (ok1 : Bool) (t : Std.Usize) :
-  Result Bool
-  := do
-  if t < hi
-  then
-    if ok1
-    then
-      let i ← lift (UScalar.cast .U32 t)
-      let ok2 ← build_index.par_ok ix ks item_id i id
-      let t1 ← t + 1#usize
-      build_index.parents_ok_loop ix ks item_id hi id ok2 t1
-    else ok ok1
-  else ok ok1
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::parents_ok]:
-    Source: 'kernel/src/build_index.rs', lines 722:0-744:1 -/
-def build_index.parents_ok
-  (ix : index.SortedIndex) (ks : build_index.Keys)
-  (item_id : alloc.vec.Vec Std.U32) (lo : Std.Usize) (hi : Std.Usize)
-  (id : Std.U32) :
-  Result Bool
-  := do
-  if hi > build_index.U32MAX
-  then ok false
-  else build_index.parents_ok_loop ix ks item_id hi id true lo
-
-/-- [cedarx_kernel::build_index::check_parents]: loop 0:
-    Source: 'kernel/src/build_index.rs', lines 764:4-774:5
-    Visibility: public -/
-@[rust_loop]
-def build_index.check_parents_loop
-  (ix : index.SortedIndex) (ks : build_index.Keys)
-  (item_id : alloc.vec.Vec Std.U32) (pst : alloc.vec.Vec Std.U32)
-  (ne : Std.Usize) (ok1 : Bool) (k : Std.Usize) :
-  Result Bool
-  := do
-  if k < ne
-  then
-    if ok1
-    then
-      let i ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) pst
-          k
-      let i1 ← lift (UScalar.cast .Usize i)
-      let i2 ← k + 1#usize
-      let i3 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) pst
-          i2
-      let i4 ← lift (UScalar.cast .Usize i3)
-      let i5 ← index.rd_at item_id k
-      let ok2 ← build_index.parents_ok ix ks item_id i1 i4 i5
-      build_index.check_parents_loop ix ks item_id pst ne ok2 i2
-    else ok ok1
-  else ok ok1
-partial_fixpoint
-
-/-- [cedarx_kernel::build_index::check_parents]:
-    Source: 'kernel/src/build_index.rs', lines 748:0-776:1
-    Visibility: public -/
-def build_index.check_parents
-  (ix : index.SortedIndex) (ks : build_index.Keys)
-  (item_id : alloc.vec.Vec Std.U32) (pst : alloc.vec.Vec Std.U32)
-  (ne : Std.Usize) :
-  Result Bool
-  := do
-  let i := alloc.vec.Vec.len pst
-  if i = 0#usize
-  then ok false
-  else
-    let i1 := alloc.vec.Vec.len pst
-    let i2 ← i1 - 1#usize
-    if i2 != ne
-    then ok false
-    else build_index.check_parents_loop ix ks item_id pst ne true 0#usize
-
-/-- [cedarx_kernel::index::run_sorted]: loop 0:
-    Source: 'kernel/src/index.rs', lines 380:4-392:1
-    Visibility: public -/
-@[rust_loop]
-def index.run_sorted_loop
-  (v : alloc.vec.Vec Std.U32) (lo : Std.Usize) (hi : Std.Usize) (n : Std.Usize)
-  (j : Std.Usize) :
-  Result Bool
-  := do
-  if j < hi
-  then
-    let i ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v j
-    let i1 ← lift (UScalar.cast .Usize i)
-    if i1 >= n
-    then ok false
-    else
-      if j > lo
-      then
-        let i2 ← j - 1#usize
-        let i3 ←
-          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v
-            i2
-        if i3 >= i
-        then ok false
-        else let j1 ← j + 1#usize
-             index.run_sorted_loop v lo hi n j1
-      else let j1 ← j + 1#usize
-           index.run_sorted_loop v lo hi n j1
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::index::run_sorted]:
-    Source: 'kernel/src/index.rs', lines 371:0-392:1
-    Visibility: public -/
-def index.run_sorted
-  (v : alloc.vec.Vec Std.U32) (lo : Std.Usize) (hi : Std.Usize) (n : Std.Usize)
-  :
-  Result Bool
-  := do
-  let i := alloc.vec.Vec.len v
-  if hi > i
-  then ok false
-  else index.run_sorted_loop v lo hi n lo
-
-/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::ancs_sorted]: loop 0:
-    Source: 'kernel/src/index.rs', lines 579:8-588:5
-    Visibility: public -/
-@[rust_loop]
-def index.SortedIndex.ancs_sorted_loop
-  (v : alloc.vec.Vec Std.U32) (v1 : alloc.vec.Vec Std.U32) (n : Std.Usize)
-  (i : Std.Usize) :
-  Result Bool
-  := do
-  if i < n
-  then
-    let i1 ← index.rd_at v i
-    let lo ← lift (UScalar.cast .Usize i1)
-    let i2 ← i + 1#usize
-    let i3 ← index.rd_at v i2
-    let hi ← lift (UScalar.cast .Usize i3)
-    let b ← index.run_sorted v1 lo hi n
-    if b
-    then index.SortedIndex.ancs_sorted_loop v v1 n i2
-    else ok false
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::ancs_sorted]:
-    Source: 'kernel/src/index.rs', lines 572:4-588:5
-    Visibility: public -/
-def index.SortedIndex.ancs_sorted
-  (self : index.SortedIndex) : Result Bool := do
-  let n := alloc.vec.Vec.len self.has_data
-  index.SortedIndex.ancs_sorted_loop self.anc_start self.ancs n 0#usize
-
-/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::keys_sorted]: loop 0:
-    Source: 'kernel/src/index.rs', lines 551:8-568:5
-    Visibility: public -/
-@[rust_loop]
-def index.SortedIndex.keys_sorted_loop
-  (v : alloc.vec.Vec Std.U8) (v1 : alloc.vec.Vec Std.U32)
-  (v2 : alloc.vec.Vec Std.U64) (v3 : alloc.vec.Vec Bool)
-  (v4 : alloc.vec.Vec Std.U32) (v5 : alloc.vec.Vec Std.U32)
-  (v6 : alloc.vec.Vec Std.U32) (v7 : alloc.vec.Vec Std.U32) (n : Std.Usize)
-  (i : Std.Usize) :
-  Result Bool
-  := do
-  if i < n
-  then
-    let (p, m) ←
-      index.SortedIndex.key
-        {
-          keys := v,
-          starts := v1,
-          fps := v2,
-          has_data := v3,
-          attrs := v4,
-          tags := v5,
-          anc_start := v6,
-          ancs := v7
-        } i
-    if m < 8#usize
-    then ok false
-    else
-      let f ← index.fingerprint v p m
-      let i1 ← index.rd64_at v2 i
-      if i1 != f
-      then ok false
-      else
-        if i > 0#usize
-        then
-          let i2 ← i - 1#usize
-          let i3 ←
-            index.SortedIndex.cmp_at
-              {
-                keys := v,
-                starts := v1,
-                fps := v2,
-                has_data := v3,
-                attrs := v4,
-                tags := v5,
-                anc_start := v6,
-                ancs := v7
-              } i2 f v p m
-          if i3 != 0#u8
-          then ok false
-          else
-            let i4 ← i + 1#usize
-            index.SortedIndex.keys_sorted_loop v v1 v2 v3 v4 v5 v6 v7 n i4
-        else
-          let i2 ← i + 1#usize
-          index.SortedIndex.keys_sorted_loop v v1 v2 v3 v4 v5 v6 v7 n i2
-  else ok true
-partial_fixpoint
-
-/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::keys_sorted]:
-    Source: 'kernel/src/index.rs', lines 545:4-568:5
-    Visibility: public -/
-def index.SortedIndex.keys_sorted
-  (self : index.SortedIndex) : Result Bool := do
-  let n := alloc.vec.Vec.len self.has_data
-  index.SortedIndex.keys_sorted_loop self.keys self.starts self.fps
-    self.has_data self.attrs self.tags self.anc_start self.ancs n 0#usize
-
-/-- [cedarx_kernel::index::runs_ok]: loop 0:
-    Source: 'kernel/src/index.rs', lines 361:4-368:1
-    Visibility: public -/
-@[rust_loop]
-def index.runs_ok_loop
-  (v : alloc.vec.Vec Std.U32) (n : Std.Usize) (max : Std.Usize) (i : Std.Usize)
-  :
-  Result Bool
-  := do
-  if i < n
-  then
-    let i1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v i
-    let i2 ← i + 1#usize
-    let i3 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v i2
-    if i1 > i3
-    then ok false
-    else index.runs_ok_loop v n max i2
-  else
-    let i1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v n
-    let i2 ← lift (UScalar.cast .Usize i1)
-    ok (i2 <= max)
-partial_fixpoint
-
-/-- [cedarx_kernel::index::runs_ok]:
-    Source: 'kernel/src/index.rs', lines 352:0-368:1
-    Visibility: public -/
-def index.runs_ok
-  (v : alloc.vec.Vec Std.U32) (n : Std.Usize) (max : Std.Usize) :
-  Result Bool
-  := do
-  let i := alloc.vec.Vec.len v
-  let i1 ← n + 1#usize
-  if i != i1
-  then ok false
-  else index.runs_ok_loop v n max 0#usize
-
-/-- [cedarx_kernel::index::{cedarx_kernel::index::SortedIndex}::check]:
-    Source: 'kernel/src/index.rs', lines 596:4-614:5
-    Visibility: public -/
-def index.SortedIndex.check (self : index.SortedIndex) : Result Bool := do
-  let n := alloc.vec.Vec.len self.has_data
-  let i ← lift (UScalar.cast .Usize core.num.U32.MAX)
-  if n >= i
-  then ok false
-  else
-    let i1 := alloc.vec.Vec.len self.attrs
-    if i1 != n
-    then ok false
-    else
-      let i2 := alloc.vec.Vec.len self.tags
-      if i2 != n
-      then ok false
-      else
-        let i3 := alloc.vec.Vec.len self.fps
-        if i3 != n
-        then ok false
-        else
-          let i4 := alloc.vec.Vec.len self.keys
-          let b ← index.runs_ok self.starts n i4
-          if b
-          then
-            let i5 := alloc.vec.Vec.len self.ancs
-            let b1 ← index.runs_ok self.anc_start n i5
-            if b1
-            then
-              let b2 ← index.SortedIndex.keys_sorted self
-              if b2
-              then index.SortedIndex.ancs_sorted self
-              else ok false
-            else ok false
-          else ok false
-
-/-- [cedarx_kernel::build_index::build_index]:
-    Source: 'kernel/src/build_index.rs', lines 779:0-811:1
-    Visibility: public -/
-def build_index.build_index
-  (fe : build_index.KEntities) :
-  Result (core.result.Result index.SortedIndex build_index.IndexError)
-  := do
-  let ne := alloc.vec.Vec.len fe.attrs
-  let r ← build_index.flat_keys fe.buf fe.off
-  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue val =>
-    let i := alloc.vec.Vec.len val.fp
-    if ne > i
-    then ok (core.result.Result.Err build_index.IndexError.Invalid)
-    else
-      let first ← build_index.first_items val
-      let r1 ← build_index.dedup val first ne
-      let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-      match cf1 with
-      | core.ops.control_flow.ControlFlow.Continue val1 =>
-        let (item_id, rep, ent) := val1
-        let r2 ← build_index.key_index fe.attrs fe.tags val rep ent
-        let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
-        match cf2 with
-        | core.ops.control_flow.ControlFlow.Continue val2 =>
-          let r3 ← build_index.closure ent item_id fe.pst ne val
-          let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r3
-          match cf3 with
-          | core.ops.control_flow.ControlFlow.Continue val3 =>
-            let (anc_start, ancs) := val3
-            let b ← index.SortedIndex.check { val2 with anc_start, ancs }
-            if b
-            then
-              let b1 ←
-                build_index.check_ents { val2 with anc_start, ancs } ent val
-                  fe.attrs fe.tags
-              if b1
-              then
-                let b2 ←
-                  build_index.check_ids { val2 with anc_start, ancs } ent
-                    item_id ne
-                if b2
-                then
-                  let b3 ←
-                    build_index.check_parents { val2 with anc_start, ancs } val
-                      item_id fe.pst ne
-                  if b3
-                  then ok (core.result.Result.Ok { val2 with anc_start, ancs })
-                  else
-                    ok (core.result.Result.Err build_index.IndexError.Invalid)
-                else ok (core.result.Result.Err build_index.IndexError.Invalid)
-              else ok (core.result.Result.Err build_index.IndexError.Invalid)
-            else ok (core.result.Result.Err build_index.IndexError.Invalid)
-          | core.ops.control_flow.ControlFlow.Break residual =>
-            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-              index.SortedIndex (core.convert.FromSame build_index.IndexError)
-              residual
-        | core.ops.control_flow.ControlFlow.Break residual =>
-          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-            index.SortedIndex (core.convert.FromSame build_index.IndexError)
-            residual
-      | core.ops.control_flow.ControlFlow.Break residual =>
-        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-          index.SortedIndex (core.convert.FromSame build_index.IndexError)
-          residual
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-      index.SortedIndex (core.convert.FromSame build_index.IndexError) residual
+              ok (core.result.Result.Err (cepa.CepaError.Decode e))
 
 /-- [cedarx_kernel::exec::run_loop]: loop 0:
     Source: 'kernel/src/exec.rs', lines 1778:4-1796:1
@@ -20300,7 +20271,7 @@ def overlay.check_overlay
 def pack.pack_value
   (buf : alloc.vec.Vec Std.U8) (seg : Std.U32) (v : pack.PValue)
   (depth : Std.U32) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec
+  Result ((core.result.Result Std.U32 pack.LayoutError) × (alloc.vec.Vec
     Std.U8))
   := do
   let (r, buf1, _) ←
@@ -20314,7 +20285,7 @@ def pack.pack_record
   (buf : alloc.vec.Vec Std.U8) (seg : Std.U32)
   (fs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × pack.PValue))
   (depth : Std.U32) :
-  Result ((core.result.Result Std.U32 pack.PackError) × (alloc.vec.Vec
+  Result ((core.result.Result Std.U32 pack.LayoutError) × (alloc.vec.Vec
     Std.U8))
   := do
   let (r, buf1, _) ←
@@ -22671,10 +22642,10 @@ def proto.entity_loop
                     seg := v2, pcount := v6, attrs := v4, tags := v5, st := v3
                 }, attrs, tags)
         | core.result.Result.Err x =>
-          ok (core.result.Result.Err (proto.ProtoError.Pack s x),
+          ok (core.result.Result.Err (proto.ProtoError.Layout s x),
             { bd with seg := v2, st := v3 }, attrs, tags)
       | core.result.Result.Err x =>
-        ok (core.result.Result.Err (proto.ProtoError.Pack s x),
+        ok (core.result.Result.Err (proto.ProtoError.Layout s x),
           { bd with seg := v, st := v1 }, attrs, tags)
     else
       ok (core.result.Result.Err (proto.ProtoError.Missing s), bd, attrs, tags)
@@ -23034,13 +23005,14 @@ def proto.load_request_loop
                       context := a3
                     }))
                 | core.result.Result.Err x =>
-                  ok (core.result.Result.Err (proto.ProtoError.Pack 0#usize x))
+                  ok (core.result.Result.Err (proto.ProtoError.Layout 0#usize
+                    x))
               | core.result.Result.Err x =>
-                ok (core.result.Result.Err (proto.ProtoError.Pack 0#usize x))
+                ok (core.result.Result.Err (proto.ProtoError.Layout 0#usize x))
             | core.result.Result.Err x =>
-              ok (core.result.Result.Err (proto.ProtoError.Pack 0#usize x))
+              ok (core.result.Result.Err (proto.ProtoError.Layout 0#usize x))
           | core.result.Result.Err x =>
-            ok (core.result.Result.Err (proto.ProtoError.Pack 0#usize x))
+            ok (core.result.Result.Err (proto.ProtoError.Layout 0#usize x))
         else ok (core.result.Result.Err (proto.ProtoError.Missing 0#usize))
       else ok (core.result.Result.Err (proto.ProtoError.Missing 0#usize))
     else ok (core.result.Result.Err (proto.ProtoError.Missing 0#usize))

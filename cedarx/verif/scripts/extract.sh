@@ -57,7 +57,7 @@ trap 'rm -rf "$work"' EXIT
    --start-from cedarx_kernel::index::SortedIndex::check \
    --start-from cedarx_kernel::index::index_entity \
    --start-from cedarx_kernel::index::index_entity_hint \
-   --start-from cedarx_kernel::artifact::decode_policy_set \
+   --start-from cedarx_kernel::cepa::decode_policy_set \
    --start-from cedarx_kernel::exec::exec_prog \
    --start-from cedarx_kernel::build_index::build_index \
    --start-from cedarx_kernel::proto::load_entities \

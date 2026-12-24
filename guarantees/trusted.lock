@@ -3,8 +3,8 @@
 not(verus_keep_ghost)	cedar-common/kernel/src/lib.rs	2
 not(verus_keep_ghost)	cedarc/kernel/src/lib.rs	2
 not(verus_keep_ghost)	cedarx/kernel/src/actions.rs	1
-not(verus_keep_ghost)	cedarx/kernel/src/artifact.rs	2
 not(verus_keep_ghost)	cedarx/kernel/src/build_index.rs	2
+not(verus_keep_ghost)	cedarx/kernel/src/cepa.rs	2
 not(verus_keep_ghost)	cedarx/kernel/src/decode.rs	2
 not(verus_keep_ghost)	cedarx/kernel/src/exec.rs	7
 not(verus_keep_ghost)	cedarx/kernel/src/index.rs	1

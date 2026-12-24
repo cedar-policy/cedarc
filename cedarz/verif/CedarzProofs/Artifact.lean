@@ -23,7 +23,7 @@ import CedarxProofs.CheckedEndToEnd
 
 `run_sym_sound` (Bridge.lean) takes the program-side facts as hypotheses: `ProgOK`, `LitKind`,
 the size of the seeded arena and the number of instructions. Here they are proved for the
-program that `decode_policy_set` returns on the bytes of `Cedarc.compileArtifact ps schema kind md`
+program that `decode_policy_set` returns on the bytes of `Cedarc.compilePolicySetEncoded ps schema kind md`
 (`artifact_prog`), and composed with the cedarx theorems on what the program machine computes:
 
 * `run_sym_full_sound`: on the full program (`.full`), every leaf whose guard holds evaluates
@@ -130,21 +130,21 @@ theorem pathOK_unique {schema : Schema} {ps : Policies} {kind : Kind} {cp cp' : 
     rw [ha] at ha'; cases ha'; rfl
 
 /-- **The program side of the artifact.** If `decode_policy_set` returns `kps` on the bytes of
-    `Cedarc.compileArtifact ps schema kind md`, the program of `kps` meets the program-side
+    `Cedarc.compilePolicySetEncoded ps schema kind md`, the program of `kps` meets the program-side
     hypotheses of `run_sym_sound` for the assembled code of `kind`, and `kps.ids` has one entry
     per policy. -/
 theorem artifact_prog (hplat : System.Platform.numBits = 64) {schema : Schema} {ps : Policies}
     {kind : Kind} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps schema kind md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps schema kind md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps)) :
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps)) :
     ∃ cp, Artifact.PathOK schema ps kind cp ∧
       ProgSide (resolveHints schema.ets cp) kps.prog ∧
       kps.ids.length = ps.length := by
   have H := Artifact.decode_policy_set_correct hplat hc v hv
   rw [hdec, WP.spec_ok] at H
   obtain ⟨-, -, -, -, -, hids, -, -, ⟨cp, hpath, hok⟩, -⟩ := H kps rfl
-  obtain ⟨cp', b2, hpath', -, -, hb3, -⟩ := Artifact.compileArtifact_ok hc
+  obtain ⟨cp', b2, hpath', -, -, hb3, -⟩ := Artifact.compilePolicySetEncoded_ok hc
   obtain rfl := pathOK_unique hpath hpath'
   obtain ⟨_, _, hasm⟩ := hpath.assemble
   have hk := Decode.resolveHints_litKind (ets := schema.ets) (Decode.assembleProg_litKind hasm)
@@ -188,7 +188,7 @@ section Main
 variable {inst : index.Index I} {view : I → Std.U64 → List Std.U32}
 
 /-- **The full program of the artifact.** `kps` is decoded by `decode_policy_set` from the bytes
-    that `Cedarc.compileArtifact ps schema .full md` writes, and `run_sym` runs its program with one
+    that `Cedarc.compilePolicySetEncoded ps schema .full md` writes, and `run_sym` runs its program with one
     result slot per policy (`Cedarz::full`) on a partial input that decodes to `(pst, preq)`.
     If `run_sym` returns leaves, they decode to Lean leaves `Ls`, and on every concrete request
     and entities that are an instance of an environment of the schema, canonical and consistent
@@ -198,9 +198,9 @@ variable {inst : index.Index I} {view : I → Std.U64 → List Std.U32}
     Lean ones, `ArenaOK`, `InputR`; built by `cedarz/src/input.rs`, not translated). -/
 theorem run_sym_full_sound (hplat : System.Platform.numBits = 64) (hS : IndexSpec inst view)
     {schema : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps schema .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps schema .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {nres : Std.Usize} (hn : nres = alloc.vec.Vec.len kps.ids)
     {m : term.Mem} (hli : m.li = kps.prog.lits)
     {store : input.PStore I} {req : input.PRequest} {terms : term.Terms I}
@@ -227,15 +227,15 @@ theorem run_sym_full_sound (hplat : System.Platform.numBits = 64) (hS : IndexSpe
     req' es σ hcons (full_prun hpath hmem hwf hcan) (by simp) (by simp)
 
 /-- **The decision program of the artifact.** As `run_sym_full_sound`, for the artifact
-    `Cedarc.compileArtifact ps schema .decision md` writes, its program run with one result slot
+    `Cedarc.compilePolicySetEncoded ps schema .decision md` writes, its program run with one result slot
     (`Cedarz::decide`): every leaf whose guard holds evaluates to
     Cedar's decision on the concrete input, `1` for allow and `0` for deny. Assumed, as for
     `run_sym_full_sound`: `hS`, `hA` and `hin`. -/
 theorem run_sym_decision_sound (hplat : System.Platform.numBits = 64) (hS : IndexSpec inst view)
     {schema : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps schema .decision md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps schema .decision md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {m : term.Mem} (hli : m.li = kps.prog.lits)
     {store : input.PStore I} {req : input.PRequest} {terms : term.Terms I}
     {pst : Cedarz.PStore} {preq : Cedarz.PRequest}
@@ -269,7 +269,7 @@ entities `es` with the schema's actions added where `es` lacks them; this is the
 `Consistent` adds for the tables, for those entities. -/
 
 theorem schema_side (hplat : System.Platform.numBits = 64) {sid : ByteArray} {sch : Schema}
-    {bytes : ByteArray} (hc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok bytes)
+    {bytes : ByteArray} (hc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
     {ks : cedarx_kernel.schema.KSchema}
     (hdec : cedarx_kernel.schema.decode_schema v = Result.ok (.Ok ks)) :

@@ -360,12 +360,12 @@ theorem vr_empty_record : Pack.VR (.record Map.empty) (.Record (alloc.vec.Vec.ne
     `cedarc` writes (`OrderR`), and the ids of the ancestors of the actions have fewer than `2^32`
     bytes. -/
 theorem decode_schema_full (hplat : System.Platform.numBits = 64) {sid : ByteArray}
-    {sch : Schema} {bytes : ByteArray} (hc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok bytes)
+    {sch : Schema} {bytes : ByteArray} (hc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
     {ks : schema.KSchema} (hdec : schema.decode_schema v = Result.ok (.Ok ks)) :
     ∃ cs, Cedarc.Schema.compileSchema sch = .ok cs ∧ KSR ks cs ∧ OrderR ks cs ∧
       ∀ a ∈ cs.acts, ∀ w ∈ a.ancestors, (utf8 w.eid).length < 2^32 := by
-  unfold Cedarc.Schema.compileSchemaArtifact at hc
+  unfold Cedarc.Schema.compileSchemaEncoded at hc
   obtain ⟨cs, hcs, henc⟩ := DecodeInstr.except_bind_ok hc
   have hP : DecodeInstr.Pre bytes v := by
     show bytes.data.toList <+: v.val.map toU8
@@ -388,9 +388,9 @@ theorem indexEI_large (ix : index.SortedIndex) : Index.EI.large ix ⦃ _ => True
     `EI` on `ents` that is a store of `es` (`hsto`), and the packed request `rq` (`Pack.ReqR`). -/
 theorem end_to_end_on (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps schema .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps schema .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {req : Request} {es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env) (hin : Cedarc.Compiler.InputsCanonical req es)
@@ -398,7 +398,7 @@ theorem end_to_end_on (hplat : System.Platform.numBits = 64)
     {bf : alloc.vec.Vec Std.U8} {E : Type} (EI : exec.Entities E) (ents : E)
     (hlarge : EI.large ents ⦃ _ => True ⦄)
     (hsto : ∀ li wk, StoreR (Mem.ofVecs bf rq li wk) EI ents es) :
-    kps.kind = artifact.KIND_FULL ∧
+    kps.kind = cepa.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -420,14 +420,14 @@ theorem end_to_end_on (hplat : System.Platform.numBits = 64)
   have heff : ∀ (k : Nat) (h : k < ps.length),
       (kps.effects.val[k]! = authz.PERMIT ↔ ps[k].effect = .permit) :=
     fun k h => by rw [hpermit]; exact heff0 k h
-  have hmax : ps.length < 2^32 := (Artifact.compileArtifact_ok hc).choose_spec.choose_spec.2.1
+  have hmax : ps.length < 2^32 := (Artifact.compilePolicySetEncoded_ok hc).choose_spec.choose_spec.2.1
   obtain ⟨hrunP, hn⟩ := LinksEnd.mainFull_prun hpath hmem hwf hin
   have hFull : Authz.FullProgOK EI fp bf rq vars ents (alloc.vec.Vec.len kps.effects)
       (ps.map fun q => IR.stat q.toExpr req es).toArray :=
     LinksEnd.progRunG hplat schema.ets hfull hload hR EI ents hlarge hsto
       hrunP _ (by rw [alloc.vec.Vec.len_val, hn]; exact helen)
   refine ⟨?_, fun lx wk stack refs fields res tres permits forbids erroring => ?_⟩
-  · apply UScalar.eq_of_val_eq; rw [hkind]; unfold artifact.KIND_FULL; rfl
+  · apply UScalar.eq_of_val_eq; rw [hkind]; unfold cepa.KIND_FULL; rfl
   have h1 := Authz.is_authorized_correct EI ps kps.links lx hlt hll kps.effects hFull helen
     hmax heff wk stack refs fields res tres permits forbids erroring
   have h2 := Authz.is_authorized_ordered EI ps kps.links lx hlt hll kps.effects hFull helen
@@ -441,9 +441,9 @@ theorem end_to_end_on (hplat : System.Platform.numBits = 64)
     `Entities` instance that is a store of `es`. -/
 theorem end_to_end_decision_on (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps schema .decision md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps schema .decision md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {req : Request} {es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env) (hin : Cedarc.Compiler.InputsCanonical req es)
@@ -451,7 +451,7 @@ theorem end_to_end_decision_on (hplat : System.Platform.numBits = 64)
     {bf : alloc.vec.Vec Std.U8} {E : Type} (EI : exec.Entities E) (ents : E)
     (hlarge : EI.large ents ⦃ _ => True ⦄)
     (hsto : ∀ li wk, StoreR (Mem.ofVecs bf rq li wk) EI ents es) :
-    kps.kind = artifact.KIND_DECISION ∧
+    kps.kind = cepa.KIND_DECISION ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
         (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
@@ -470,16 +470,16 @@ theorem end_to_end_decision_on (hplat : System.Platform.numBits = 64)
       (by rw [hn]; rfl)
   refine ⟨?_, fun lx wk stack refs fields res tres =>
     Authz.decide_correct EI ps kps.links lx hlt hDec wk stack refs fields res tres⟩
-  apply UScalar.eq_of_val_eq; rw [hkind]; unfold artifact.KIND_DECISION; rfl
+  apply UScalar.eq_of_val_eq; rw [hkind]; unfold cepa.KIND_DECISION; rfl
 
 open CedarxProofs.LinksEnd (LoadLinks LoadIndex) in
 /-- **End to end, full program, with templates, on any store.** `EndToEnd.end_to_end_t` for an
     `Entities` instance that is a store of `es`. -/
 theorem end_to_end_t_on (hplat : System.Platform.numBits = 64)
     {schema : Schema} {inp : TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
-    (hc : Cedarc.compileArtifactT inp schema .full md ld = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncodedT inp schema .full md ld = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {flk : links.KLinks} (hlinks : LoadLinks kps.links flk)
     {lx : links.KLinkIndex} (hlx : LoadIndex flk lx)
@@ -489,7 +489,7 @@ theorem end_to_end_t_on (hplat : System.Platform.numBits = 64)
     {bf : alloc.vec.Vec Std.U8} {E : Type} (EI : exec.Entities E) (ix : E)
     (hlarge : EI.large ix ⦃ _ => True ⦄)
     (hsto : ∀ li wk, StoreR (Mem.ofVecs bf rq li wk) EI ix es) :
-    kps.kind = artifact.KIND_FULL ∧ ∃ lps, inp.linked = .ok lps ∧
+    kps.kind = cepa.KIND_FULL ∧ ∃ lps, inp.linked = .ok lps ∧
     (∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -517,7 +517,7 @@ theorem end_to_end_t_on (hplat : System.Platform.numBits = 64)
   have hmax : (inp.statics ++ lps).length < 2^32 := by
     rw [hhdr] at hpl; simpa using hpl
   refine ⟨?_, lps, hlps, fun wk stack refs fields res tres permits forbids erroring => ?_⟩
-  · apply UScalar.eq_of_val_eq; rw [hkind]; unfold artifact.KIND_FULL; rfl
+  · apply UScalar.eq_of_val_eq; rw [hkind]; unfold cepa.KIND_FULL; rfl
   -- the request and the store
   -- the main program
   obtain ⟨hrunS, hnS⟩ := LinksEnd.mainFull_prun hpath hmem hwf hin
@@ -575,9 +575,9 @@ open CedarxProofs.LinksEnd (LoadLinks LoadIndex) in
     `EndToEnd.end_to_end_decision_t` for an `Entities` instance that is a store of `es`. -/
 theorem end_to_end_decision_t_on (hplat : System.Platform.numBits = 64)
     {schema : Schema} {inp : TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
-    (hc : Cedarc.compileArtifactT inp schema .decision md ld = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncodedT inp schema .decision md ld = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {flk : links.KLinks} (hlinks : LoadLinks kps.links flk)
     {lx : links.KLinkIndex} (hlx : links.link_index flk = Result.ok lx)
@@ -587,7 +587,7 @@ theorem end_to_end_decision_t_on (hplat : System.Platform.numBits = 64)
     {bf : alloc.vec.Vec Std.U8} {E : Type} (EI : exec.Entities E) (ix : E)
     (hlarge : EI.large ix ⦃ _ => True ⦄)
     (hsto : ∀ li wk, StoreR (Mem.ofVecs bf rq li wk) EI ix es) :
-    kps.kind = artifact.KIND_DECISION ∧ ∃ lps, inp.linked = .ok lps ∧
+    kps.kind = cepa.KIND_DECISION ∧ ∃ lps, inp.linked = .ok lps ∧
     (∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
         (res tres : alloc.vec.Vec Std.U8),
@@ -603,7 +603,7 @@ theorem end_to_end_decision_t_on (hplat : System.Platform.numBits = 64)
   have hmax : (inp.statics ++ lps).length < 2^32 := by
     rw [hhdr] at hpl; simpa using hpl
   refine ⟨?_, lps, hlps, fun wk stack refs fields res tres => ?_⟩
-  · apply UScalar.eq_of_val_eq; rw [hkind]; unfold artifact.KIND_DECISION; rfl
+  · apply UScalar.eq_of_val_eq; rw [hkind]; unfold cepa.KIND_DECISION; rfl
   -- the request and the store
   -- the main program
   obtain ⟨hrunS, hnS⟩ := LinksEnd.mainDecision_prun hpath hmem hwf hin

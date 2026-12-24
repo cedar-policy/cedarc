@@ -46,9 +46,9 @@ them [E2E-PACKED]. When the request or the entities are given as protobuf bytes,
 and packs them, and the theorems start from those bytes [E2E-PROTO], [LOAD-REQ].
 
 **Compiler and runtime together.** The statement "the output of the Rust `cedarc`, run by the
-cedarx kernel, computes Cedar's response" follows from four theorems: `rust_cedarc_artifact` and
-`rust_cedarc_schema` [RUST-CEDARC] for the bytes of the Rust compiler, `compileArtifactH_T` and
-`compileArtifactH_static` (`CedarcSpec/Thm/Compilation.lean`) to bring these bytes to the form
+cedarx kernel, computes Cedar's response" follows from four theorems: `rust_cedarc_policy_set_encoded` and
+`rust_cedarc_schema` [RUST-CEDARC] for the bytes of the Rust compiler, `compilePolicySetEncodedH_T` and
+`compilePolicySetEncodedH_static` (`CedarcSpec/Thm/Compilation.lean`) to bring these bytes to the form
 that the cedarx theorems take, and `end_to_end_checked` and its variants [E2E-CHECKED]. The
 composition is stated only in this paragraph: `cedarc/verif` does not import `cedarx/verif`, and
 no theorem states the four together. Such a theorem is planned (`docs/RENAMING_PLAN.md`).
@@ -92,7 +92,7 @@ their place these theorems take three hypotheses:
    entity UID encode a `Name`, and the fields of an IP address are in range. `PW` is a property of
    the output of the main-crate conversion of `Value`, `Request` and `Entity`, which we do not
    prove. That the packed values are sorted follows from the packer returning `Ok`, since the
-   packer checks the order (`PackError::Unsorted`) [PACK-EXISTS].
+   packer checks the order (`LayoutError::Unsorted`) [PACK-EXISTS].
 2. `htr`, A3 stated of the packed store: every Cedar store related to the packed one is closed.
 3. A 64-bit platform (A4).
 
@@ -161,8 +161,8 @@ is the caller's responsibility.
 **A7, partial refinement of the Rust compiler.** The refinement theorems of the Rust compiler [RUST-CEDARC]
 are partial: they hold when `cedarc-kernel` returns bytes. We prove the converse for two modes
 [RUST-TOTAL] and for the typing pass [TYPING-TOTAL]:
-1. the compilation of a schema: if `tablesOf` followed by `compileSchemaArtifact` returns bytes, then `tables_of`
-   and `compile_schema_artifact` return `ok (.Ok _)` with those bytes;
+1. the compilation of a schema: if `tablesOf` followed by `compileSchemaEncoded` returns bytes, then `tables_of`
+   and `compile_schema_encoded` return `ok (.Ok _)` with those bytes;
 2. `cedarc relink`: if `compileRelink` returns bytes `b` and the bounds of §3 hold, then
    `compile_relink_1` returns `ok (.Ok (sp, rows, di))`, and for every digest `d` that is the
    image under `H` of `di`, `compile_relink_2` returns `ok (.Ok r)` with `r` related to `b`.
@@ -175,10 +175,10 @@ are partial: they hold when `cedarc-kernel` returns bytes. We prove the converse
    typing pass as a library: it never fails or diverges within the bound, whatever the schema and
    the policies.
 
-We do not prove the converse for the rest of the policy compile path (`compileArtifactH`:
+We do not prove the converse for the rest of the policy compile path (`compilePolicySetEncodedH`:
 `cedarc --policies`, with `--schema` or `--trusted-cesc`): the expression compiler, the assembler recursion and the
-remaining tree functions. We prove the totality of some of the functions that `compileArtifactH`
-calls [TOTAL-PARTS] and of its typing pass [TYPING-TOTAL], not of `compileArtifactH`.
+remaining tree functions. We prove the totality of some of the functions that `compilePolicySetEncodedH`
+calls [TOTAL-PARTS] and of its typing pass [TYPING-TOTAL], not of `compilePolicySetEncodedH`.
 
 Three further conditions are not hypotheses of any theorem. The caller has to ensure them.
 
@@ -199,7 +199,7 @@ which types the policies from a `.cesc` instead of the Cedar schema.
 
 **C3, choice of validator.** The statement "the compiler accepts every set that Cedar's validator
 accepts" concerns cedar-spec's `validate` and the Lean compiler's `compilePolicySet` [COMPILES].
-We do not prove that writing the artifact succeeds: `compileArtifact` fails, for example, on a
+We do not prove that writing the artifact succeeds: `compilePolicySetEncoded` fails, for example, on a
 count, a length or an operand of `2^32` or more, which the `u32` fields of the format cannot hold,
 and the `cedarc` executables reject an artifact over the limits of `docs/BYTECODE_DESIGN.md` §4.5,
 which also lists every case of the first kind. For templates and links, cedar-policy 4.16 and
@@ -221,8 +221,8 @@ class.
 
 | entry point | theorems | assumptions | status |
 |---|---|---|---|
-| `CompiledSchema::from_bytes` | [SCHEMA-DEC], [CHECK-IFF]; complete on the bytes of `compileSchemaArtifact` and of `encodeSchema` [SCHEMA-COMPLETE] | A6, C2 | proved |
-| `PolicySet::from_bytes`, `from_vec`, `from_bytes_with`, `from_vec_with` | [E2E] (first conjunct), [FUSE]; `prog::verify` accepts the compiler's output [HEIGHTS]; complete on the bytes of `compileArtifact` [DECODE-COMPLETE], and the decoded set is the compiled one [ROUNDTRIP] | A5 | proved; not complete for artifacts with templates (G12 (1)) |
+| `CompiledSchema::from_bytes` | [SCHEMA-DEC], [CHECK-IFF]; complete on the bytes of `compileSchemaEncoded` and of `encodeSchema` [SCHEMA-COMPLETE] | A6, C2 | proved |
+| `PolicySet::from_bytes`, `from_vec`, `from_bytes_with`, `from_vec_with` | [E2E] (first conjunct), [FUSE]; `prog::verify` accepts the compiler's output [HEIGHTS]; complete on the bytes of `compilePolicySetEncoded` [DECODE-COMPLETE], and the decoded set is the compiled one [ROUNDTRIP] | A5 | proved; not complete for artifacts with templates (G12 (1)) |
 | `PolicySet::reload`, `reload_with` | the code path of the loaders | A5 | tested |
 | `Store::new`, `Store::from_protobuf` | [E2E-PACKED], [E2E-PROTO]; [INDEX-PARTS], [INDEX-COMPLETE]; [PROTO-COMPLETE] | A3, A5 | proved; complete for inputs `b` with `10 * b.length ≤ 2^30` (G12 (2)) |
 | `Store::from_cedar` (feature `cedar`) | the theorems of `Store::from_protobuf`, on the bytes of `Protobuf::encode` | A3, G25 | proved from the encoded bytes; the encoder is tested |
@@ -261,7 +261,7 @@ In the experimental APIs, the sliced decision kind with `Memoized`, `MultiSessio
 
 | entry point | theorems | assumptions | status |
 |---|---|---|---|
-| `cedarc --policies <file> --schema <file>`, full or decision program | [RUST-CEDARC], [AUTHZ] through `compileArtifactH`; the run semantics do not read the links digest [DIGEST]; the optimization passes [STEPS]; totality of functions below `compileArtifactH` [TOTAL-PARTS]; totality and completeness of its typing pass [TYPING-TOTAL] | A7 | proved after the conversion of the inputs; `compileArtifactH` is not proved total (the typing pass is, the compilation after it is not) |
+| `cedarc --policies <file> --schema <file>`, full or decision program | [RUST-CEDARC], [AUTHZ] through `compilePolicySetEncodedH`; the run semantics do not read the links digest [DIGEST]; the optimization passes [STEPS]; totality of functions below `compilePolicySetEncodedH` [TOTAL-PARTS]; totality and completeness of its typing pass [TYPING-TOTAL] | A7 | proved after the conversion of the inputs; `compilePolicySetEncodedH` is not proved total (the typing pass is, the compilation after it is not) |
 | `cedarc --schema <file> <output.cesc>`, and `--out-schema` | [RUST-CEDARC], [RUST-TOTAL] | A7 | proved after the conversion of the schema, and total under the bounds below |
 | `cedarc relink` | [RUST-CEDARC], [RELINK], [RUST-TOTAL] | A7 | proved for an artifact with templates whose metadata has no section, when every removed id is a link of the artifact and every added link has a fresh id. The converse holds under the bounds below and does not take these conditions |
 | `cedarc --policies <file> --trusted-cesc <file.cesc>` | [TRUSTED-CESC] | C2 | proved after the conversion of the policies |
@@ -293,7 +293,7 @@ The completeness and totality theorems take the following hypotheses in addition
 | `verify_accepts` | the Rust instructions pair with the instructions of the compiler (`OpRel`), and there are fewer than `NO_HEIGHT` = `2^32 - 1` of them | `prog::verify` rejects a program of `2^32 - 1` instructions or more with `Size` |
 | `decisionCode_assembled`, `fullCode_assembled`, `decisionCodeOf_assembled`, `fullCodeOf_assembled` | `CodeAr`: every live call of an extension function has as many arguments as its opcode pops, and at least one for `isInRange` | `compileAtL` emits the call whatever its number of arguments, and a wrong number changes the stack height. The typing pass establishes `CodeAr` [ARITY], so `decisionProg_heights`, `fullProg_heights`, `templateBlock_heights`, `templateDecisionBlock_heights` and `forbidsProg_heights` take the success of `typePolicies` (or of `mergedIn` for a template block) instead |
 | `decode_program_complete` | A4; the program is `encodeProgram` of a compiled program `c`; every literal instruction of `c` names a literal of its kind (`LitKind`); `c` has consistent heights (`Closed`, `Hw`); the sorted-table condition for each `jmpact` of `c`, assumed only when the literal bytes number at most `2^30`; the input has at most `2^30` bytes | the kernel returns `LitsTooLarge` when the arena exceeds `SEG_MAX` = `2^30`. The bound on the input bounds the arena, provides the `usize` room of the loops, and implies the bound of `verify_accepts` |
-| `decode_policy_set_complete` | A4; the input `v` holds the bytes of `compileArtifact ps schema kind md`; the section ids of `md` are strictly increasing (`Incr 0 md.sections`); `v` has at most `2^30` bytes | `encodePolicySet` does not check the order of the section ids, and the decoder rejects a section id that is not above the previous one. The literal and height conditions of `decode_program_complete` are proved for the programs of `compileArtifact` (`sortOK_of_assembled`, `pathOK_heights`) |
+| `decode_policy_set_complete` | A4; the input `v` holds the bytes of `compilePolicySetEncoded ps schema kind md`; the section ids of `md` are strictly increasing (`Incr 0 md.sections`); `v` has at most `2^30` bytes | `encodePolicySet` does not check the order of the section ids, and the decoder rejects a section id that is not above the previous one. The literal and height conditions of `decode_program_complete` are proved for the programs of `compilePolicySetEncoded` (`sortOK_of_assembled`, `pathOK_heights`) |
 | `rd_chain_complete` | the chain of attribute names is not empty | `rd_chain` returns `EmptyChain` on zero names. The instruction theorems do not take it, since `hasAttrs` has at least one name |
 | `scan_lits_complete`, `decode_instr_complete` | `scan_lits_complete`: A4; the literal bytes are the concatenation of `litBytes` of the literals, at most `2^30` of them. `decode_instr_complete`: A4; `MkRecHyp`; `RefOk`, `TagOk` and `JmpOK` for the instruction; `lits.length + (b'.size - b.size) ≤ Usize.max`; `lits.length + v.length * (5 + v.length) ≤ Usize.max` | these readers are composed by `decode_program_complete`, whose proof discharges these hypotheses |
 | `val_both_complete`, `value_complete`, `set_value_complete`, `record_value_complete`, `map_entry_complete` | `4 * b.length + 2 ≤ Usize.max` (`2 * b.length + 2` for the layers that do not call `literal`); `s ≤ e ≤ b.length`; the Lean model of the fragment returns `some`; depth at most 128 | `Vec::push` and `extend_from_slice` fail at `Usize.max` in the Aeneas model. `load_entities` rejects an input of `2^32` bytes or more, and `4 * 2^32 + 2 < 2^64`. The model constrains the form of a message, not its content |
@@ -413,25 +413,25 @@ on the generated requests.
 of the loaders and of the checks, are partial: they hold when the function returns `ok`.
 Termination rests on Verus, except for the functions of which a theorem of §3 states that they
 return `ok`: the four extension parsers [EXT]; `prog::verify` on the output of the compiler
-[HEIGHTS]; `decode_policy_set` on the bytes of `compileArtifact` [DECODE-COMPLETE]; the functions
+[HEIGHTS]; `decode_policy_set` on the bytes of `compilePolicySetEncoded` [DECODE-COMPLETE]; the functions
 of `build_index` [INDEX-COMPLETE]; the value, entity and request layers of the protobuf loader
 within the size bounds of §3 [PROTO-COMPLETE]; `compile_relink_1` and `compile_relink_2`, `tables_of`
-and `compile_schema_artifact` [RUST-TOTAL]; `check_store` on the store that `Store::new` packed
+and `compile_schema_encoded` [RUST-TOTAL]; `check_store` on the store that `Store::new` packed
 for transitively closed canonical entities (`check_store_total` [ACTIONS]); the byte reader `read.rs` of the cedarc kernel and the
-functions of `compileArtifactH` named in [TOTAL-PARTS]; and `type_policies`, the typing pass of
-`compileArtifactH`, within the bound `typingMeas ps s ≤ Usize.max` [TYPING-TOTAL].
+functions of `compilePolicySetEncodedH` named in [TOTAL-PARTS]; and `type_policies`, the typing pass of
+`compilePolicySetEncodedH`, within the bound `typingMeas ps s ≤ Usize.max` [TYPING-TOTAL].
 
 *G12.* We do not prove three statements: that `decode_policy_set` is complete for artifacts with
 templates; that the entity and request layers of the protobuf loader are complete on inputs above
 the size bounds of §3; and that `build_index` returns `TooLarge` exactly when a limit is exceeded.
 The three components stand as follows.
 
-1. `decode_policy_set`. It is complete for the bytes of `compileArtifact`, that is, for an
+1. `decode_policy_set`. It is complete for the bytes of `compilePolicySetEncoded`, that is, for an
    artifact of static policies without templates, for each kind, under the hypotheses of §3
    [DECODE-COMPLETE]. The proof composes the readers of the header, the sections, the policy
    table, the kind byte and the programs, and the call of `verify` [HEIGHTS]. The arity condition
    `CodeAr` and the sorted `jmpact` tables hold for the output of the compiler [ARITY]. We do not
-   prove that `decode_policy_set` returns `Ok` on the bytes of `compileArtifactH` for an artifact
+   prove that `decode_policy_set` returns `Ok` on the bytes of `compilePolicySetEncodedH` for an artifact
    with templates: the readers of the templates, rows, forbids and links sections (`rd_templates`,
    `rd_rows`, `rd_forbids`, `rd_links`) are not covered. Nor do we prove it for bytes that the
    encoder does not write, or for an artifact over `2^30` bytes.
@@ -513,8 +513,8 @@ kernel, to `cedarz/verif/CedarzProofs/` for the cedarz kernel, and to
   `decision_items_rel`, `full_code_rel_steps`, `decision_code_rel_steps`; cedarc `Steps.lean`).
 - [RELINK] `compileRelink_eq` (`CedarcSpec/Thm/Relink.lean`): a relink writes the bytes of a
   compile of the relinked input, with the input hash of the starting artifact.
-- [TRUSTED-CESC] `compileArtifactHC_eq`, `typePoliciesC_eq` (`CedarcSpec/Thm/SchemaDecompile.lean`),
-  `rust_cedarc_artifact_c` (cedarc `EndToEnd.lean`), `rust_cedarc_decompile` (cedarc
+- [TRUSTED-CESC] `compilePolicySetEncodedHC_eq`, `typePoliciesC_eq` (`CedarcSpec/Thm/SchemaDecompile.lean`),
+  `rust_cedarc_policy_set_encoded_c` (cedarc `EndToEnd.lean`), `rust_cedarc_decompile` (cedarc
   `SchemaDecompile.lean`).
 - [ARITY] `typeOfCall_arity` (cedarx `HeightsArity.lean`), `decisionProg_heights`,
   `fullProg_heights`, `templateBlock_heights`, `templateDecisionBlock_heights`,
@@ -523,10 +523,10 @@ kernel, to `cedarz/verif/CedarzProofs/` for the cedarz kernel, and to
 - [AST-ERROR] `evaluate_error_isAst` (`CedarxSpec/Thm/Semantics/AstError.lean`).
 
 **Compiler (Rust)**
-- [RUST-CEDARC] `rust_cedarc_artifact`, `rust_cedarc_schema`, `rust_cedarc_relink` (cedarc
+- [RUST-CEDARC] `rust_cedarc_policy_set_encoded`, `rust_cedarc_schema`, `rust_cedarc_relink` (cedarc
   `EndToEnd.lean`): soundness of the Rust compiler. For any hash, on inputs related to the Lean
-  ones, if `cedarc-kernel` returns bytes, they are the bytes of `compileArtifactH`, of
-  `compileSchemaArtifact` after `tablesOf`, or of `compileRelink`.
+  ones, if `cedarc-kernel` returns bytes, they are the bytes of `compilePolicySetEncodedH`, of
+  `compileSchemaEncoded` after `tablesOf`, or of `compileRelink`.
 - [RUST-TOTAL] `rust_cedarc_schema_total`, `rust_tables_of_total`, `rust_tables_of_ok_iff`,
   `rust_tables_of_fails` (cedarc `Totality.lean`), `compile_relink_total` (cedarc
   `TotalRelinkNameEnc.lean`).
@@ -534,7 +534,7 @@ kernel, to `cedarz/verif/CedarzProofs/` for the cedarz kernel, and to
 - [TYPING-TOTAL] `type_policies_total`, `type_policies_complete` (cedarc `TotalTyping.lean`), with
   `typingMeas_eq` (`TotalTypingBound.lean`), `atype_all_spec` (`TotalAtypeAll.lean`) and
   `atype_all_c_spec` (`TotalWalkC.lean`) for the size bound.
-- [TOTAL-PARTS] totality lemmas below `compileArtifactH` (cedarc `TotalClone.lean` to
+- [TOTAL-PARTS] totality lemmas below `compilePolicySetEncodedH` (cedarc `TotalClone.lean` to
   `TotalCaps.lean`): `clone_*_total`, which state that the clone functions return their argument, and
   `clone_loop_total` (`TotalClone.lean`); `encode_program_total`, `encode_instr_total`
   (`TotalWire.lean`); `encode_policies_total` (`TotalWireSet.lean`); `seed_lits_total`,
@@ -582,7 +582,7 @@ kernel, to `cedarz/verif/CedarzProofs/` for the cedarz kernel, and to
 - [SCHEMA-DEC] `decode_schema_correct` (`CheckedEndToEnd.lean`).
 - [SCHEMA-COMPLETE] `decode_schema_complete` (`CheckedEndToEnd.lean`), `decode_schema_enc_complete`
   (`SchemaDecode.lean`): `decode_schema` returns `Ok`, with tables related to the compiled schema,
-  on the bytes of `compileSchemaArtifact` for a schema with a request environment, and on the
+  on the bytes of `compileSchemaEncoded` for a schema with a request environment, and on the
   bytes of `encodeSchema` for any schema id and a compiled schema whose eid lists (those of the
   entity nodes and of the entity type entries) are strictly increasing. `decode_schema` rejects a
   `.cesc` with an eid list that is not strictly increasing (`SchemaError::Unsorted`);
@@ -608,7 +608,7 @@ kernel, to `cedarz/verif/CedarzProofs/` for the cedarz kernel, and to
   searched, and only it. `compileSchema_eids_sorted` (`CedarcSpec/Thm/SchemaSorted.lean`): for a
   schema with a request environment, every list of entity ids of `compileSchema` is strictly
   increasing; `decode_schema_complete` ([SCHEMA-COMPLETE]) uses it to show that `decode_schema`
-  accepts the bytes of `compileSchemaArtifact`, and the kernel's entity checks
+  accepts the bytes of `compileSchemaEncoded`, and the kernel's entity checks
   (`check_entities` and `check_entities_closed`, through `key_ok`) search each list by bisection.
   `checked_hier_matches_sound` (`SliceEnd.lean`): the per-request check of a sliced set on a
   checked store compares the ancestors of a fixed UID that is a schema action with those of the
@@ -631,7 +631,7 @@ kernel, to `cedarz/verif/CedarzProofs/` for the cedarz kernel, and to
   transitively closed canonical entities, `check_store` returns `Ok`, the `TooLarge` error of the
   packer, or the `Entities` error with the index unchanged, with no panic.
 - [DECODE] `decode_policy_set_correct` (`Artifact.lean`).
-- [ROUNDTRIP] `artifact_roundtrip` (`ArtifactComplete.lean`): on the bytes of `compileArtifact`,
+- [ROUNDTRIP] `artifact_roundtrip` (`ArtifactComplete.lean`): on the bytes of `compilePolicySetEncoded`,
   under the hypotheses of `decode_policy_set_complete`, `decode_policy_set` returns `Ok` with the
   set that [DECODE] describes (`DecodedArtifact`). `decodeSchema_encodeSchema`
   (`CedarcSpec/Thm/SchemaDecode.lean`) and `decode_schema_enc_complete` state the same of the

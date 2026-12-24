@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-//! `cedarc --relink` (`spec/CedarcSpec/Exec/Relink.lean:68-338`): reading the artifact
-//! (`splitArtifact`, `decodeLinkTypes`, with the readers of `read.rs`), the checks and the
+//! `cedarc relink` (`spec/CedarcSpec/Exec/Relink.lean:68-338`): reading the artifact
+//! (`splitPolicySet`, `decodeLinkTypes`, with the readers of `read.rs`), the checks and the
 //! writers. The recursive readers `rdSections` and `rdSigs` are loops, and `ts.mapM
 //! (rdTypesEntry s)` is the loop of `rd_types_entries`. `compileRelink` is split around `H`
-//! as `compileArtifactH` is (`authorizer.rs`): `compile_relink_1` returns the input of `H`,
+//! as `compilePolicySetEncodedH` is (`authorizer.rs`): `compile_relink_1` returns the input of `H`,
 //! `compile_relink_2` writes the artifact with the digest the glue computes.
 
 use crate::arena::{push_bytes, push_u8};
@@ -505,9 +505,9 @@ pub fn rd_split(b: &Vec<u8>, p: usize) -> Result<(Split, usize), ReadErr> {
     }
 }
 
-/// `splitArtifact` (`Relink.lean:203`).
+/// `splitPolicySet` (`Relink.lean:203`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn split_artifact(b: &Vec<u8>) -> Result<Split, ReadErr> {
+pub fn split_policy_set(b: &Vec<u8>) -> Result<Split, ReadErr> {
     match rd_split(b, 0) {
         Ok((s, _)) => Ok(s),
         Err(e) => Err(e),
@@ -723,7 +723,7 @@ pub fn removed_check(rows: &Vec<PLink>, rm: &Vec<Vec<u8>>) -> Result<(), RelinkE
     ))]
     while i < rm.len() {
         if !any_row_id(rows, &rm[i]) {
-            return Err(RelinkErr::NotInArtifact(clone_bytes(&rm[i])));
+            return Err(RelinkErr::NotInPolicySet(clone_bytes(&rm[i])));
         }
         i += 1;
     }
@@ -1224,7 +1224,7 @@ pub fn compile_relink_1(
     a: &Vec<TemplateLinkedPolicy>,
     rm: &Vec<Vec<u8>>,
 ) -> Result<(Split, Vec<PLink>, Vec<u8>), RelinkErr> {
-    match split_artifact(art) {
+    match split_policy_set(art) {
         Ok(sp) => match find_section(&sp.md.sections, SECTION_LINK_TYPES) {
             Some(k) => match decode_link_types(&sp.md.sections[k].1, &sp.links.templates) {
                 Ok(lt) => match compile_relink_rows(&sp, &lt, cesc, a, rm) {

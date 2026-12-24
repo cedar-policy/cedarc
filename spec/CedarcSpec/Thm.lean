@@ -54,7 +54,7 @@
     the uids of a link (`uidValidIn_iff`, `cesc_uidValid`).
   * `Thm/SchemaDecompile.lean`: on the tables of `compileSchema s`, `decompileSchema` returns
     `s`, so typing policies from a `.cesc` is typing them with `s` (`typePoliciesC_eq`,
-    `compileArtifactHC_eq`), under `FromCompileSchema` (`Exec/Provenance.lean`).
+    `compilePolicySetEncodedHC_eq`), under `FromCompileSchema` (`Exec/Provenance.lean`).
   * `Thm/Evaluation.lean`: the executable VM computes Cedar's `evaluate` on an
     expression compiled from its merged typing (`vm_correct`); the VM's input
     relation follows from schema conformance (`inputs_related`).
@@ -92,9 +92,9 @@
     tests hold is in an environment outside `failEnvs` (`live_not_failEnvs`).
   * Sets with templates (`TInput`, compiled by `compileSetT`): without templates
     and links the result and the artifact are those of `compilePolicySet` and
-    `compileArtifact` (`compileSetT_static`, `compileArtifactT_static`,
-    `compileArtifactH_static`); what `cedarc` writes, `compileArtifactH`, is
-    `compileArtifactT` with the link types section (`compileArtifactH_T`); the
+    `compilePolicySetEncoded` (`compileSetT_static`, `compilePolicySetEncodedT_static`,
+    `compilePolicySetEncodedH_static`); what `cedarc` writes, `compilePolicySetEncodedH`, is
+    `compilePolicySetEncodedT` with the link types section (`compilePolicySetEncodedH_T`); the
     main program is always that of the static policies (`compileSetT_main`);
     acceptance is `validatePolicies` on the static policies, `hasSlot` and
     `hasValidLink` on each template and `validatePolicy` on each linked policy
@@ -111,7 +111,7 @@
     - `compileRelink_collision`: it fails if an added id is not fresh;
     - `compileRelink_schemaId`: it fails on the compiled schema of another schema;
     - `compileRelink_noLinkTypes`: it fails on an artifact without section 2;
-    - `compileRelink_compiles`: its output is `compileArtifactT`'s, so the `_t`
+    - `compileRelink_compiles`: its output is `compilePolicySetEncodedT`'s, so the `_t`
       theorems apply.
   * `Thm/Union.lean`: Cedar's response on a concatenation of policy lists, the
     Cedar side of `MultiPolicySet` (docs/MULTI_POLICY_SET.md):

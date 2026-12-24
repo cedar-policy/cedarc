@@ -1253,7 +1253,7 @@ inductive err.RelinkErr where
 | Wire : err.WireErr → err.RelinkErr
 | NoLinkTypes : err.RelinkErr
 | OtherSchema : err.RelinkErr
-| NotInArtifact : alloc.vec.Vec Std.U8 → err.RelinkErr
+| NotInPolicySet : alloc.vec.Vec Std.U8 → err.RelinkErr
 | AddedTwice : alloc.vec.Vec Std.U8 → err.RelinkErr
 | IsStatic : alloc.vec.Vec Std.U8 → err.RelinkErr
 | IsTemplate : alloc.vec.Vec Std.U8 → err.RelinkErr

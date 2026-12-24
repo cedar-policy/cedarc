@@ -802,9 +802,9 @@ the initial state, which `compact_init` relates to the initial state of `c'` (al
     def LoadSliceProg (sp : slice.Sliced) (q : prog.Program) : Prop := q = sp.prog ∨ fuse_program sp.prog = ok q
 
     theorem end_to_end_sliced (hplat : System.Platform.numBits = 64)
-        {schema ps md bytes} (hc : Cedarc.compileArtifact ps schema .full md = .ok bytes)
+        {schema ps md bytes} (hc : Cedarc.compilePolicySetEncoded ps schema .full md = .ok bytes)
         (v) (hv : v.val.map toU8 = bytes.data.toList)
-        {kps} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+        {kps} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
         {fx rq0 vars0 req0 pin Pv} (hreq0 : MainCrateSliceRequest req0 rq0 vars0 pin Pv)
         {sp} (hsp : slice.slice_program kps.prog kps.effects rq0 vars0 pin fx = Result.ok (.Ok sp))
         {fp} (hload : LoadSliceProg sp fp) {fuel : Std.Usize} (hfuel : fuel.val = kps.prog.ops.length)
@@ -813,7 +813,7 @@ the initial state, which `compact_init` relates to the initial state of `c'` (al
         (hagree : Agrees fx req0 req) (hhier : pin.hier = true → HierAgrees fx Pv req es)
         {rq vars} (hreq : MainCrateRequest req rq vars) {bf fe ix} (hstore : MainCrateStore es bf fe)
         (hix : build_index.build_index fe = Result.ok (.Ok ix)) :
-        kps.kind = artifact.KIND_FULL ∧
+        kps.kind = cepa.KIND_FULL ∧
         (∀ lx wk stack refs fields res tres permits forbids erroring,
           authz.is_authorized_f Index.EI fp fuel kps.links lx sp.effects bf rq vars ix
               wk stack refs fields res tres permits forbids erroring ⦃ r =>
@@ -862,7 +862,7 @@ proved.
 `hmem`, `hwf`, `hagree` and `hhier`:
 
     theorem end_to_end_sliced_checked … (hmatch …) (hmatchH …) … :
-        kps.kind = artifact.KIND_FULL ∧
+        kps.kind = cepa.KIND_FULL ∧
         (∀ lx wk stack refs fields res tres permits forbids erroring,
           authz.is_authorized_f (WithActions.WAI Index.EI) fp fuel kps.links lx sp.effects bf' rq vars
               ⟨ix, ks, nbase, empty⟩ wk stack refs fields res tres permits forbids erroring ⦃ r =>
@@ -892,7 +892,7 @@ the API accepts.
 
     theorem end_to_end_sliced_t  (the hypotheses of end_to_end_t, up to hix) {fuel : Std.Usize}
         (hfuel : fuel.val = fp.ops.length) :
-        kps.kind = artifact.KIND_FULL ∧ ∃ lps, inp.linked = .ok lps ∧
+        kps.kind = cepa.KIND_FULL ∧ ∃ lps, inp.linked = .ok lps ∧
         (∀ wk stack refs fields res tres permits forbids erroring,
           authz.is_authorized_f Index.EI fp fuel flk lx kps.effects bf rq vars ix wk stack refs fields res
             tres permits forbids erroring ⦃ (the postcondition of end_to_end_t, with (inp.statics ++ lps)) ⦄)
@@ -1294,7 +1294,7 @@ kind parameter, so no existing call needs one):
 
 Theorem `CedarxProofs.SliceDecision.end_to_end_sliced_decision` (`cedarx/verif/CedarxProofs/SliceDecision.lean`, composed from
 `slice_run`, `progRun_sliced` and the decision path of `end_to_end_decision`). It takes the
-hypotheses of `end_to_end_sliced`, with `compileArtifact ps schema .decision md` and an effects vector `effs` of
+hypotheses of `end_to_end_sliced`, with `compilePolicySetEncoded ps schema .decision md` and an effects vector `effs` of
 length 1 in place of `kps.effects`.
 Its conclusion: the kind byte is `KIND_DECISION`, the decoded set has no template, and either `sp.keep` is empty and Cedar's
 decision is `deny`, or `sp.keep` has one entry and `FullProgOK_f` holds for the sliced program at the original fuel and

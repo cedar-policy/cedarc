@@ -265,9 +265,9 @@ set (`Wire.sectionCritical`, `0x8000_0000`) marks a section that a decoder must
 understand, because ignoring it would change the answers; a decoder rejects an
 artifact with a critical section it does not know. Version 1 defines one
 critical section, the links section `0x8000_0001` (`Wire.sectionLinks`,
-`artifact::SECTION_LINKS`, below), and `decode_policy_set` rejects every other
-id with that bit (`ArtifactError::Critical`). The ids start at 1 and increase
-(`ArtifactError::SectionOrder`), so a section appears at most once.
+`cepa::SECTION_LINKS`, below), and `decode_policy_set` rejects every other
+id with that bit (`CepaError::Critical`). The ids start at 1 and increase
+(`CepaError::SectionOrder`), so a section appears at most once.
 `Wire.encodePolicySet` fails if a section of the metadata it is given has the
 critical bit: it writes the links section itself, from the compiled set.
 
@@ -293,7 +293,7 @@ of sections).
 
 **The links section.** A set with templates (`DESIGN.md` §9) has the section
 `0x8000_0001`, and a set without templates does not, so its bytes are those of
-a `cedarc` without template support (`compileArtifactT_static`, and
+a `cedarc` without template support (`compilePolicySetEncodedT_static`, and
 `static_bytes_unchanged` in `cedarx-integration/tests/templates.rs`, which compares the bytes with
 those of the `cedarc` binary named by `CEDARC_BASELINE`). Its bytes (`Wire.encodeLinks`):
 
@@ -340,15 +340,15 @@ request's buckets in an index built at load time (`links::link_index`,
 `from_bytes_with` builds the same index, and `link_statuses` then tests
 only those links (§6.8).
 
-Both decoders reject (`ArtifactError::Links` with the position, `Cli/Decode.lean`
+Both decoders reject (`CepaError::Links` with the position, `Cli/Decode.lean`
 with a message): a section with no template, a test byte above 2, a template
 with both tests 0, a template index out of range, a type string that is not an
 `encName` image, more rows than header entries, header entries after the static
 policies that are not the rows' ids and their templates' effects, a block whose
 program does not end at its length, a row whose
 uids are beyond the limit of §4.5, and bytes after the section's content. A
-template or forbids program whose `nres` is not 1 is `ArtifactError::Slots`,
-and a template effect byte above 1 `ArtifactError::Effect`. The links section
+template or forbids program whose `nres` is not 1 is `CepaError::Slots`,
+and a template effect byte above 1 `CepaError::Effect`. The links section
 is not listed in `Metadata::sections` or in Lean's `Metadata.sections`.
 
 **The links digest** is the SHA-256 of `Wire.linksDigestInput` of the rows of
@@ -356,7 +356,7 @@ the links section: for each row in row order, `str` id, `str` id of its
 template, `u32 k` the number of its uids, then each uid as `str` type
 (`encName`) and `str` eid, principal first. Slot ids are not hashed, since a
 row's uids are in the order of its template's slots. The digest is computed
-from the compiled set (`compileArtifactH`), so it is the same function of the
+from the compiled set (`compilePolicySetEncodedH`), so it is the same function of the
 rows whatever produced them. It is input data: no byte of the artifact is
 hashed. The input hash of the metadata stays the SHA-256 of the file `cedarc`
 read, so the pair (input hash, links digest) identifies the policy set; a
@@ -392,7 +392,7 @@ loading after the runtime is updated. These rules are for every version from
   arena tags (§5.2), schema node codes and sections. It does not change the
   bytes or the meaning of what an older version defines. So a decoder of
   version `N` reads every version from its minimum (`Wire.minVersion`,
-  `ARTIFACT_MIN_VERSION`, 1) to `N` (`ArtifactError::Version` otherwise), and
+  `CEPA_MIN_VERSION`, 1) to `N` (`CepaError::Version` otherwise), and
   a runtime that is updated keeps loading the artifacts it loaded before. A
   change that cannot be made by adding (a new layout of the header, a new
   meaning of an opcode) raises the minimum, and is a new format. The links
@@ -487,8 +487,8 @@ The sections of version 1:
 
 | id | name | |
 |---|---|---|
-| 2 | link types (`Wire.sectionLinkTypes`, `artifact::SECTION_LINK_TYPES`) | not critical; written by `cedarc` iff the set has a template; layout below |
-| `0x8000_0001` | links (`Wire.sectionLinks`, `artifact::SECTION_LINKS`) | critical; present iff the set has a template; layout in §4.2 |
+| 2 | link types (`Wire.sectionLinkTypes`, `cepa::SECTION_LINK_TYPES`) | not critical; written by `cedarc` iff the set has a template; layout below |
+| `0x8000_0001` | links (`Wire.sectionLinks`, `cepa::SECTION_LINKS`) | critical; present iff the set has a template; layout in §4.2 |
 
 The link types section (`Wire.encodeLinkTypes`, `linkTypesSection`) holds, for
 each template, its slot ids and the entity types of the slot uids of its valid
@@ -535,18 +535,18 @@ in the arena layout (§5.2, `uidsBytes`).
 |---|---|---|---|
 | literal bytes of a program | at most `2^30` (`SEG_MAX`) | `decode_program`: `DecodeError::LitsTooLarge` | `litMax`: `runProgFull` returns `outOfMemory` (`withinLimits`), `Cli/Decode.lean` rejects |
 | instructions of a program | 1 to `2^32 - 2` | `verify`: `VerifyError::Size` | `instrMax`: `runProgFull` returns `outOfMemory` above it, `Cli/Decode.lean` rejects 0 and above it |
-| uid bytes of a link | at most `2^30 - 1` | `rd_rows`: `ArtifactError::Links` | `linkUidsMax`: `Cli/Decode.lean` rejects |
+| uid bytes of a link | at most `2^30 - 1` | `rd_rows`: `CepaError::Links` | `linkUidsMax`: `Cli/Decode.lean` rejects |
 | stack height | below `2^32 - 1` | `heights`: `VerifyError::TooHigh` | follows from the instruction limit: an instruction pushes at most one cell |
 | counts and lengths (policies, sections, templates, links, instructions, operands, strings) | `u32`, at most the bytes left | `rd_count`, `rd_word` | `Cli/Decode.lean` fails at the end of the input |
 
-`compileArtifact` does not check these limits. `Wire.encodePolicySet` fails only
+`compilePolicySetEncoded` does not check these limits. `Wire.encodePolicySet` fails only
 on what the encoding cannot express: a count or length beyond `u32`, a metadata
 section with the critical bit, a hash or schema id that is not 32 bytes, a
 `jmpact` on the context, an `errhlt` of a CST error, a link whose template index
 is out of range, and a decision set with templates and no forbids program. So
-`compileArtifact` can return bytes that a runtime rejects, and it can fail on
+`compilePolicySetEncoded` can return bytes that a runtime rejects, and it can fail on
 its own limits; `validated_compiles` (`DESIGN.md` §3.1) is about
-`compilePolicySet` and does not say that `compileArtifact` returns bytes. The
+`compilePolicySet` and does not say that `compilePolicySetEncoded` returns bytes. The
 `cedarc` executables apply the limits after it. The Lean `cedarc` decodes each
 artifact it compiles with `Cli/Decode.lean`, and the Rust `cedarc` runs
 `check_limits`, which calls the kernel's `decode_policy_set`; neither writes an
@@ -566,8 +566,8 @@ differently:
 | limit | cedarx | Lean VM |
 |---|---|---|
 | the working arena of a run | `2^30` bytes (`SEG_MAX`, `exec.rs`), else `VmFailure::OutOfMemory` | one arena for the literals, the copies of request and store values and the values built, up to `2^32 - 1` bytes (`Arena.fits`, §5.6), else `outOfMemory` |
-| the request and the store | `2^30` bytes each (`pack.rs`, `PackError::TooLarge`) | the store arena up to `2^32 - 1` bytes (`Store.ofEntities`) |
-| nesting of sets and records in request and entity values | 256 (`MAX_DEPTH`, `pack.rs`, `PackError::TooDeep`) | none |
+| the request and the store | `2^30` bytes each (`pack.rs`, `LayoutError::TooLarge`) | the store arena up to `2^32 - 1` bytes (`Store.ofEntities`) |
+| nesting of sets and records in request and entity values | 256 (`MAX_DEPTH`, `pack.rs`, `LayoutError::TooDeep`) | none |
 | nesting in the JSON and protobuf entity loaders | 128 (`MAX_NEST`, `src/load.rs`, `kernel/src/proto.rs`) | none |
 | the store index | fewer than `2^32 - 1` entities and `2^32 - 2` keys, at most `2^32 - 1` key bytes and ancestor ids (`build_index`, `IndexError::TooLarge`) | none |
 
@@ -885,7 +885,7 @@ slots; `authz::decide` runs a decision program.
   `fuse_program` under `from_bytes_with`, as the main program is. The links
   of an artifact are changed by `cedarc relink`, which writes a new artifact
   that `reload` loads. cedarz rejects an artifact with the links section
-  (`ArtifactLoadError::Templates`).
+  (`PolicySetLoadError::Templates`).
 - `Store::new(&schema, entities)`, `Store::from_json` and `Store::from_protobuf` (§6.4).
 - `LoadedRequest::new(&request)`, and `repack`, which reuses the buffers.
 - `Vm`, the scratch state of one thread; `Session`, a `Vm` and a request buffer
@@ -1038,9 +1038,9 @@ in place of conformance. The checks are proved sound from the bytes, and, on
 canonical inputs, to accept exactly what Cedar's `validateRequest` and
 `entitiesMatchEnvironment` accept (`check_request_iff`, `check_entities_iff`,
 §7.4). The decoder is proved to return `Ok` on the bytes of
-`compileSchemaArtifact` for a schema with a request environment (`decode_schema_complete`);
+`compileSchemaEncoded` for a schema with a request environment (`decode_schema_complete`);
 it rejects a compiled schema with an eid list that is not strictly increasing; the completeness of
-`decode_policy_set` on the bytes of `compileArtifact` is proved
+`decode_policy_set` on the bytes of `compilePolicySetEncoded` is proved
 (`decode_policy_set_complete`, §7.6). The unchecked path leaves conformance a
 precondition.
 
@@ -1067,7 +1067,7 @@ are a load error.
 | `index.rs` | `SortedIndex` and its `check` |
 | `build_index.rs` | the index from one `KEntities`: hash table of the distinct keys, merge sort of those, duplicate check, ancestor closure by DFS, checks against the input |
 | `proto.rs` | `load_entities`, the protobuf loader |
-| `artifact.rs` | the metadata, the policy table, the kind byte and the program (`decode_policy_set`, `rd_prog`) |
+| `cepa.rs` | the metadata, the policy table, the kind byte and the program (`decode_policy_set`, `rd_prog`) |
 | `schema.rs` | the compiled schema: `decode_schema`, `check_request`, `check_entities` |
 | `authz.rs` | `is_authorized` (the full program, then the slots), `decide` (the decision program) |
 
@@ -1677,7 +1677,7 @@ VM. The decoders and `end_to_end` assume `System.Platform.numBits = 64`.
   Cedar's `filterMap` over all the policies, read through `keep`. The load hypothesis is `LoadSliceProg`: the
   sliced program, or `fuse_program` of it. Each headline theorem has a guard in `Axioms.lean`.
 - **The artifact** (`Artifact.lean`, `decode_policy_set_correct`): on the bytes
-  `Cedarc.compileArtifact ps schema kind md` returns, the input holds the hash
+  `Cedarc.compilePolicySetEncoded ps schema kind md` returns, the input holds the hash
   of `md` at byte 8, and the decoded policy set has the version 1, the payload
   and the sections of `md` (by their positions in the input), the policies' ids
   and effects, the kind byte of `kind`, and a program that
@@ -1690,7 +1690,7 @@ VM. The decoders and `end_to_end` assume `System.Platform.numBits = 64`.
 - **Templates** (`Shift.lean`, `LinksDecode.lean`, `LinksIndex.lean`, `LinksRun.lean`,
   `LinksEnd.lean`, and the `_t` theorems of `EndToEnd.lean`,
   `CheckedEndToEnd.lean`, `ProtoLoad.lean`): `decode_policy_set_correct_t`,
-  the decoder on the bytes of `Cedarc.compileArtifactT`, links section
+  the decoder on the bytes of `Cedarc.compilePolicySetEncodedT`, links section
   included (each template block and the forbids program decoded as the main
   program is, `ProgFor`); `link_holds_spec`, `link_holds` against the slot
   tests `Cedarc.linkTests` under `StoreR`, reusing the `op_in`
@@ -1704,7 +1704,7 @@ VM. The decoders and `end_to_end` assume `System.Platform.numBits = 64`.
   links, as `LoadProg` does for the main program: the same digest and rows,
   each template's effect and tests, and each block and the forbids program
   related by `LoadProg`. `DESIGN.md` §3.1 states `end_to_end_t`.
-  On an artifact of `compileArtifact`, `decode_policy_set_correct` also states
+  On an artifact of `compilePolicySetEncoded`, `decode_policy_set_correct` also states
   that the decoded links are empty.
 - **The compiled schema** (`SchemaCheck.lean`, `SchemaDecode.lean`,
   `CheckedEndToEnd.lean`): `check_request_sound` and `check_entities_sound`
@@ -1712,7 +1712,7 @@ VM. The decoders and `end_to_end` assume `System.Platform.numBits = 64`.
   memory holds, through `check_value_sound`: a node accepts only instances of
   the type it denotes), `decode_schema_correct` (on `encodeSchema`'s output,
   the decoded tables are those of `compileSchema`), `decode_schema_complete` and
-  `decode_schema_enc_complete` (on the bytes of `compileSchemaArtifact` for a
+  `decode_schema_enc_complete` (on the bytes of `compileSchemaEncoded` for a
   schema with a request environment, and of `encodeSchema` for any schema id
   and a compiled schema whose eid lists are strictly increasing,
   `decode_schema` returns `Ok` with tables related to the compiled schema), and `end_to_end_checked`
@@ -1747,7 +1747,7 @@ VM. The decoders and `end_to_end` assume `System.Platform.numBits = 64`.
 | `Fuse.lean` | the superinstructions: `FusedRel`, `Fused3Rel`, `FProgSim`, `fused_sim`, `fused3_sim`, `fuse_spec`, `fuse_var_eq_spec`, `fuse_program_correct`, `LoadProg`, `loadProg_correct` |
 | `ProgRun.lean` | the program loop against `ProgSem`: `PHeight`, `prog_step_sim`, `prog_step_fused`, `prog_step_fused3`, `prog_step_setResLit`, `exec_prog_correct`, `resolved_storeR` |
 | `DecodeInstr.lean`, `DecodeLits.lean`, `Decode.lean` | the decoder inverts `CedarxSpec/Exec/Wire.lean` |
-| `DecodeComplete.lean`, `DecodeProgComplete.lean`, `ArtifactComplete.lean`, `JmpActSorted.lean`, `JmpActSortedOK.lean`, `NoJA.lean`, `JmpActAsm.lean` | the converse: each reader returns `Ok` on the bytes of the encoder (`rd_count_complete`, `rd_str_complete`, `rd_table_complete`, `scan_lits_complete`, `decode_instr_complete`), `decode_program_complete`, and `decode_policy_set_complete` on the bytes of `compileArtifact`; the `jmpact` tables of the assembled code are in the order the decoder checks (`sortOK_of_assembled`) |
+| `DecodeComplete.lean`, `DecodeProgComplete.lean`, `ArtifactComplete.lean`, `JmpActSorted.lean`, `JmpActSortedOK.lean`, `NoJA.lean`, `JmpActAsm.lean` | the converse: each reader returns `Ok` on the bytes of the encoder (`rd_count_complete`, `rd_str_complete`, `rd_table_complete`, `scan_lits_complete`, `decode_instr_complete`), `decode_program_complete`, and `decode_policy_set_complete` on the bytes of `compilePolicySetEncoded`; the `jmpact` tables of the assembled code are in the order the decoder checks (`sortOK_of_assembled`) |
 | `Utf8.lean` | `utf8::utf8_ok` returns `validateUTF8` of its bytes (`utf8_ok_eq`); the artifact decoder's form of it and `utf8_ok_enc` (it accepts the bytes of a `String`) |
 | `Pack.lean`, `Index.lean` | the request and store hypotheses from the packers and the index; `dedup_sum_spec` (equal values have equal `valueSum`); `find_hint_spec`, `entity_hint_spec`, `entity_hint_eq` |
 | `Authz.lean` | `isAuthorized` and the decision from the result slots; `zero8_spec`, `LoopPost.skip8` |
@@ -1903,7 +1903,7 @@ The gaps are listed once, with their size and where the detail is, in
   differential tests.
 - The `cedarc` executable. The Lean `cedarc` (`spec/Cli/Cedarc.lean`)
   decodes the `ValidationRequest` with cedar-spec's `CedarProto` and runs
-  `compileArtifact` or `compileSchemaArtifact` on the policies and schema it
+  `compilePolicySetEncoded` or `compileSchemaEncoded` on the policies and schema it
   decodes. The theorems are about those decoded values; that they are the
   policies and schema cedar-policy encoded is trusted, as are the Lean
   compiler and runtime that run `cedarc`. The Rust `cedarc` (`cedarc/src`),
@@ -1957,7 +1957,7 @@ The gaps are listed once, with their size and where the detail is, in
   complete from the decoded tables (§7.4), and `decode_schema` is proved to return `Ok` on the
   bytes `encodeSchema` writes. What is not proved is that the decoded `order` is `actionOrder`
   (the completeness of `check_request` takes it as `OrderR`).
-  For `decode_policy_set` we prove that it returns `Ok` on the bytes of `compileArtifact`
+  For `decode_policy_set` we prove that it returns `Ok` on the bytes of `compilePolicySetEncoded`
   (`decode_policy_set_complete`), and, under `CodeAr`, that `verify` accepts the compiler's programs
   (`verify_accepts`, `decisionCode_assembled`, `fullCode_assembled`); `CodeAr` itself is proved from
   the typing pass (`typeOfCall_arity`, `decisionProg_heights`, `fullProg_heights`). The hypotheses
@@ -2213,5 +2213,5 @@ Properties of the format against common practice for binary formats:
 | the binding to what the artifact depends on | the schema id |
 | stated limits that every runtime accepts | §4.5; the Lean VM and both decoders enforce them, and `cedarc` does not write an artifact beyond them |
 | the opcode table in one place | §4.4 |
-| completeness of the decoder: it accepts what the encoder writes | proved for the bytes of `compileArtifact` (`decode_policy_set_complete`); not proved for an artifact with templates ([`GUARANTEES.md`](../GUARANTEES.md) G12) |
+| completeness of the decoder: it accepts what the encoder writes | proved for the bytes of `compilePolicySetEncoded` (`decode_policy_set_complete`); not proved for an artifact with templates ([`GUARANTEES.md`](../GUARANTEES.md) G12) |
 | the hash algorithm named | not named: SHA-256 is fixed by the version. Another hash can be added as a section without a new version |

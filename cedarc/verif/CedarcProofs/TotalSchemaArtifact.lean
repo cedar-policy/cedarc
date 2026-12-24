@@ -16,11 +16,11 @@
 import CedarcProofs.TotalWellFormed
 
 /-!
-# Totality of `compile_schema_artifact`
+# Totality of `compile_schema_encoded`
 
 `compile_schema` is `schema_wf`, then `compile_tables`; `encode_schema` writes the header and the
 tables. The bounds on the node table follow from the bound on the bytes of
-`compileSchemaArtifact` (`encodeTables_fits`), as for `tables_of`.
+`compileSchemaEncoded` (`encodeTables_fits`), as for `tables_of`.
 -/
 open Aeneas Aeneas.Std Result
 open Cedar.Spec Cedar.Data
@@ -115,14 +115,14 @@ theorem encode_schema_total {id : alloc.vec.Vec Std.U8} {id' : ByteArray} (hid :
     exact ⟨r, by simp [hm, hr1, hv1, hr]⟩
   · simp at h
 
-/-- `compile_schema_artifact id s` returns the bytes of `compileSchemaArtifact id' s'` when they
+/-- `compile_schema_encoded id s` returns the bytes of `compileSchemaEncoded id' s'` when they
     fit in a `Vec` and the environments of the schema do. -/
-theorem compile_schema_artifact_total {id : alloc.vec.Vec Std.U8} {id' : ByteArray}
+theorem compile_schema_encoded_total {id : alloc.vec.Vec Std.U8} {id' : ByteArray}
     (hid : RBytes id id') {s : types.Schema} {s' : Schema} (hs : RSchema s s')
     (henv : s'.environments.length ≤ Usize.max) {y : ByteArray}
-    (h : Cedarc.Schema.compileSchemaArtifact id' s' = .ok y) (hy : y.size ≤ Usize.max) :
-    ∃ r, schema_check.compile_schema_artifact id s = ok (.Ok r) ∧ RBytes r y := by
-  unfold Cedarc.Schema.compileSchemaArtifact at h
+    (h : Cedarc.Schema.compileSchemaEncoded id' s' = .ok y) (hy : y.size ≤ Usize.max) :
+    ∃ r, schema_check.compile_schema_encoded id s = ok (.Ok r) ∧ RBytes r y := by
+  unfold Cedarc.Schema.compileSchemaEncoded at h
   obtain ⟨cs', hc, h⟩ := bind_ok_ex h
   have hF : cs'.nodes.size ≤ Usize.max ∧ ∀ n ∈ cs'.nodes.toList, NodeFits n := by
     have h' := h
@@ -135,7 +135,7 @@ theorem compile_schema_artifact_total {id : alloc.vec.Vec Std.U8} {id' : ByteArr
   obtain ⟨cs'', e, hrc⟩ := compile_schema_rel hs hcs
   rw [hc] at e; simp only [Except.ok.injEq] at e; subst e
   obtain ⟨r, hr⟩ := encode_schema_total hid hrc h hy
-  exact ⟨r, by simp [schema_check.compile_schema_artifact, hcs, hr],
+  exact ⟨r, by simp [schema_check.compile_schema_encoded, hcs, hr],
     wrel_of_total (encode_schema_rel hid hrc hr) h⟩
 
 
@@ -281,12 +281,12 @@ theorem encodeTables_shift {b y : ByteArray} {cs : Cedarc.Schema.CompiledSchema}
   obtain ⟨z4, hz4, e4⟩ := wlist_shift wu32_shift h z3
   exact ⟨z4, by simp only [Bind.bind, Except.bind, hz1, hz2, hz3, hz4], by omega⟩
 
-/-- The bytes of `tablesOf` are no longer than those of `compileSchemaArtifact`, which holds the
+/-- The bytes of `tablesOf` are no longer than those of `compileSchemaEncoded`, which holds the
     same tables after a header. -/
 theorem tablesOf_size_le {s : Schema} {id t b : ByteArray} (ht : Cedarc.Schema.tablesOf s = .ok t)
-    (hb : Cedarc.Schema.compileSchemaArtifact id s = .ok b) : t.size ≤ b.size := by
+    (hb : Cedarc.Schema.compileSchemaEncoded id s = .ok b) : t.size ≤ b.size := by
   unfold Cedarc.Schema.tablesOf at ht
-  unfold Cedarc.Schema.compileSchemaArtifact at hb
+  unfold Cedarc.Schema.compileSchemaEncoded at hb
   obtain ⟨cs, hc, ht⟩ := bind_ok_ex ht
   obtain ⟨cs', hc', hb⟩ := bind_ok_ex hb
   have : cs' = cs := by

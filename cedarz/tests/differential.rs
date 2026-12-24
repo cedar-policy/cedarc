@@ -233,7 +233,7 @@ fn differential() {
                 .unwrap_or_else(|| panic!("{}: cedarz accepts an artifact with templates", f.name));
             assert_eq!(e, "Templates", "{}", f.name);
             eprintln!(
-                "{}: templates, rejected by cedarz (ArtifactLoadError::Templates)",
+                "{}: templates, rejected by cedarz (PolicySetLoadError::Templates)",
                 f.name
             );
             continue;

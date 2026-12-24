@@ -54,7 +54,7 @@
     `PCompiledPolicySet`) and authorization (`decideProg`, `isAuthorizedP`,
     `decideP`).
   * `Exec/Wire.lean`: the byte format of a compiled set, which `cedarc` writes
-    and the Rust runtime reads (`cedarx/kernel/src/artifact.rs`).
+    and the Rust runtime reads (`cedarx/kernel/src/cepa.rs`).
   * `Exec/SchemaTables.lean`: the tables of a compiled schema and the request
     and entity checks on them; `cedarc --schema` writes them.
 -/

@@ -413,7 +413,7 @@ theorem relink_check_ok {sp : cedarc_kernel.relink.Split} {sp' : Split} (hs : RS
   unfold relinkCheck
   dsimp only
   rw [show (R.forM fun r => if sp'.links.rows.any (·.id == r) = true then Except.ok ()
-      else Except.error s!"link {r} is not in the artifact") = .ok () from
+      else Except.error s!"link {r} is not in the compiled policy set") = .ok () from
     forM_ok_of_all _ _ (fun x hx => by simp [hall x hx])]
   have ens : ns.val = sp'.policies.length - sp'.links.rows.length := by
     rw [nat_sub_ok hns]
@@ -1194,7 +1194,7 @@ theorem compile_relink_1_ok {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : Byte
     (ha : List.Forall₂ RLink a.val A) {rm : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
     {R : List PolicyID} (hR : List.Forall₂ RStr rm.val R) {sp rows di}
     (h : cedarc_kernel.relink.compile_relink_1 art cesc a rm = ok (.Ok (sp, rows, di))) :
-    ∃ sp' sec lt' sid' cs' added' drows' di', splitArtifact art' = .ok sp' ∧ RSplit sp sp' ∧
+    ∃ sp' sec lt' sid' cs' added' drows' di', splitPolicySet art' = .ok sp' ∧ RSplit sp sp' ∧
       sp'.md.sections.find? (·.1 == Wire.sectionLinkTypes) = some sec ∧
       decodeLinkTypes sec.2 sp'.links.templates = .ok lt' ∧
       decodeSchema cesc' = .ok (sid', cs') ∧
@@ -1210,7 +1210,7 @@ theorem compile_relink_1_ok {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : Byte
   | Err _ => simp at h
   | Ok sp0 =>
   dsimp only at h
-  obtain ⟨sp', hsp', hrs⟩ := split_artifact_rel hart hg
+  obtain ⟨sp', hsp', hrs⟩ := split_policy_set_rel hart hg
   obtain ⟨o, ho, h⟩ := bind_eq_ok h
   have eo := find_section_rel hrs.1.2.2.2 (id' := Wire.sectionLinkTypes)
     (by simp [cedarc_kernel.wire.SECTION_LINK_TYPES, Wire.sectionLinkTypes]) ho

@@ -142,7 +142,7 @@ pub fn relink_bytes(
     let b = cedarc::relink(artifact, compiled_schema, &lpb, remove)
         .map_err(|e| Error::Cedarc(e.to_string()))?;
     // The relinked artifact has the kind of the input artifact (as in `cedarc relink`).
-    let kind = match cedarc_kernel::relink::split_artifact(&artifact.to_vec()) {
+    let kind = match cedarc_kernel::relink::split_policy_set(&artifact.to_vec()) {
         Ok(sp) if matches!(sp.kind, cedarc::Kind::Full) => cedarc::Kind::Full,
         _ => cedarc::Kind::Decision,
     };

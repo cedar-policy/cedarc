@@ -30,8 +30,8 @@ says that the instance's writer refines the Lean writer `lw` on items related by
 `witems_rel` and `wlist_rel` are proved once for any such writer. `witems` is `foldE`
 (`witems_eq`), so the Rust loop is related to it by `loop_rel`.
 
-`compile_schema_artifact_rel` and `tables_of_rel` take the schema id as a parameter.
-`schema_artifact_h_rel` composes them as `cedarc --schema` does (`Cli/Cedarc.lean`), for
+`compile_schema_encoded_rel` and `tables_of_rel` take the schema id as a parameter.
+`compile_schema_encoded_h_rel` composes them as `cedarc --schema` does (`Cli/Cedarc.lean`), for
 any hash `H`: the glue hashes the bytes of `tables_of` and passes the hash as the id.
 -/
 
@@ -306,20 +306,20 @@ theorem encode_schema_rel {id r : alloc.vec.Vec Std.U8} {id' : ByteArray} (hid :
       fun y hy => encode_tables_rel (rbytes_push_bytes hy hid hv1) hc h
   · simp at h
 
-/-- `compile_schema_artifact id s` writes the bytes of `compileSchemaArtifact id' s'`
+/-- `compile_schema_encoded id s` writes the bytes of `compileSchemaEncoded id' s'`
     (`SchemaCheck.lean:333`), for any schema id. -/
-theorem compile_schema_artifact_rel {id r : alloc.vec.Vec Std.U8} {id' : ByteArray}
+theorem compile_schema_encoded_rel {id r : alloc.vec.Vec Std.U8} {id' : ByteArray}
     (hid : RBytes id id') {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema} (hs : RSchema s s')
-    (h : cedarc_kernel.schema_check.compile_schema_artifact id s = ok (.Ok r)) :
-    WRel r (compileSchemaArtifact id' s') := by
-  unfold cedarc_kernel.schema_check.compile_schema_artifact at h
+    (h : cedarc_kernel.schema_check.compile_schema_encoded id s = ok (.Ok r)) :
+    WRel r (compileSchemaEncoded id' s') := by
+  unfold cedarc_kernel.schema_check.compile_schema_encoded at h
   obtain ⟨g, hg, h⟩ := bind_eq_ok h
   cases g with
   | Err _ => simp at h
   | Ok cs =>
     dsimp only at h
     obtain ⟨cs', e1, e2⟩ := compile_schema_rel hs hg
-    unfold compileSchemaArtifact
+    unfold compileSchemaEncoded
     rw [e1]
     exact encode_schema_rel hid e2 h
 
@@ -339,15 +339,15 @@ theorem tables_of_rel {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Sc
     exact encode_tables_rel (b' := .empty) (by simp [RBytes, alloc.vec.Vec.new]) e2 h
 
 /-- `cedarc --schema` (`Cli/Cedarc.lean`) for any hash `H`: if `tables_of s` returns `t`,
-    the id `d` holds `H` of the bytes of `t`, and `compile_schema_artifact d s` writes `r`, then
-    the Lean `tablesOf s' >>= fun t => compileSchemaArtifact (H t) s'` returns the bytes of
+    the id `d` holds `H` of the bytes of `t`, and `compile_schema_encoded d s` writes `r`, then
+    the Lean `tablesOf s' >>= fun t => compileSchemaEncoded (H t) s'` returns the bytes of
     `r`. -/
-theorem schema_artifact_h_rel {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema} (hs : RSchema s s')
+theorem compile_schema_encoded_h_rel {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema} (hs : RSchema s s')
     (H : ByteArray → ByteArray) {t d r : alloc.vec.Vec Std.U8}
     (h1 : cedarc_kernel.schema_check.tables_of s = ok (.Ok t))
     (hd : ∀ y, RBytes t y → RBytes d (H y))
-    (h2 : cedarc_kernel.schema_check.compile_schema_artifact d s = ok (.Ok r)) :
-    WRel r (tablesOf s' >>= fun t => compileSchemaArtifact (H t) s') :=
-  wrel_bind (tables_of_rel hs h1) fun y hy => compile_schema_artifact_rel (hd y hy) hs h2
+    (h2 : cedarc_kernel.schema_check.compile_schema_encoded d s = ok (.Ok r)) :
+    WRel r (tablesOf s' >>= fun t => compileSchemaEncoded (H t) s') :=
+  wrel_bind (tables_of_rel hs h1) fun y hy => compile_schema_encoded_rel (hd y hy) hs h2
 
 end CedarcProofs

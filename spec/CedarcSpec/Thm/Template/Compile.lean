@@ -320,37 +320,37 @@ theorem compileSetT_static {inp : TInput} {schema : Schema} {kind : Kind} {mode 
     simp only
     cases compileTyped inp.statics ms schema kind mode <;> rfl
 
-/-- Without templates and links, `compileArtifactT` is `compileArtifact`. -/
-theorem compileArtifactT_static {inp : TInput} {schema : Schema} {kind : Kind}
+/-- Without templates and links, `compilePolicySetEncodedT` is `compilePolicySetEncoded`. -/
+theorem compilePolicySetEncodedT_static {inp : TInput} {schema : Schema} {kind : Kind}
     {md : Wire.Metadata} {ld : ByteArray} (ht : inp.templates = []) (hl : inp.links = []) :
-    compileArtifactT inp schema kind md ld = compileArtifact inp.statics schema kind md := by
-  unfold compileArtifactT compileArtifact
+    compilePolicySetEncodedT inp schema kind md ld = compilePolicySetEncoded inp.statics schema kind md := by
+  unfold compilePolicySetEncodedT compilePolicySetEncoded
   rw [compileSetT_static ht hl]
   simp only [bind, Except.bind]
   cases hc : compilePolicySet inp.statics schema kind with
   | error e => rfl
   | ok c => simp [compilePolicySet_templates hc]
 
-/-- Without templates and links, `compileArtifactH` is `compileArtifact`. -/
-theorem compileArtifactH_static {inp : TInput} {schema : Schema} {kind : Kind}
+/-- Without templates and links, `compilePolicySetEncodedH` is `compilePolicySetEncoded`. -/
+theorem compilePolicySetEncodedH_static {inp : TInput} {schema : Schema} {kind : Kind}
     {md : Wire.Metadata} {H : ByteArray → ByteArray} (ht : inp.templates = []) (hl : inp.links = []) :
-    compileArtifactH inp schema kind md H = compileArtifact inp.statics schema kind md := by
-  unfold compileArtifactH compileArtifact linkTypesSection
+    compilePolicySetEncodedH inp schema kind md H = compilePolicySetEncoded inp.statics schema kind md := by
+  unfold compilePolicySetEncodedH compilePolicySetEncoded linkTypesSection
   rw [compileSetT_static ht hl]
   simp only [ht, ↓reduceIte, List.append_nil, bind, Except.bind, pure, Except.pure]
   cases hc : compilePolicySet inp.statics schema kind with
   | error e => rfl
   | ok c => simp [compilePolicySet_templates hc]
 
-/-- `compileArtifactH` is `compileArtifactT` with the link types section added
+/-- `compilePolicySetEncodedH` is `compilePolicySetEncodedT` with the link types section added
     to the metadata, for some links digest. -/
-theorem compileArtifactH_T {inp : TInput} {schema : Schema} {kind : Kind}
+theorem compilePolicySetEncodedH_T {inp : TInput} {schema : Schema} {kind : Kind}
     {md : Wire.Metadata} {H : ByteArray → ByteArray} {b : ByteArray}
-    (h : compileArtifactH inp schema kind md H = .ok b) :
+    (h : compilePolicySetEncodedH inp schema kind md H = .ok b) :
     ∃ lt ld, linkTypesSection inp schema = .ok lt ∧
-      compileArtifactT inp schema kind { md with sections := md.sections ++ lt } ld = .ok b := by
-  unfold compileArtifactH at h
-  unfold compileArtifactT
+      compilePolicySetEncodedT inp schema kind { md with sections := md.sections ++ lt } ld = .ok b := by
+  unfold compilePolicySetEncodedH at h
+  unfold compilePolicySetEncodedT
   cases hc : compileSetT inp schema kind with
   | error e => rw [hc] at h; cases h
   | ok cps =>

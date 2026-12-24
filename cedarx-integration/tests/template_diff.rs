@@ -24,7 +24,7 @@
 //! - `compile`: for the set of the case and for its base (the set without the second half of
 //!   its links, as `cedarx/tests/relink.rs` builds it), both kinds and both inputs (`from_pb`,
 //!   `from_ast`): the artifact of the Lean `cedarc` (`--full`, `--decision`) against
-//!   `cedarc::compile_artifact`, with the schema id of `cedarc::schema_id`.
+//!   `cedarc::compile_policy_set_encoded`, with the schema id of `cedarc::schema_id`.
 //! - `relink`, with the Lean artifact of the base and the compiled schema of the Lean
 //!   `cedarc --schema`: the Lean `cedarc relink` against `cedarc::relink` on the inputs of
 //!   `cedarx/tests/relink.rs`: its random sequences (6 relinks per kind, each on the Lean
@@ -42,7 +42,7 @@ use std::path::Path;
 use std::str::FromStr;
 
 use cedar_policy::{PolicySet, Schema};
-use cedarc::{RelinkError, compile_artifact, from_ast, from_pb, metadata, relink};
+use cedarc::{RelinkError, compile_policy_set_encoded, from_ast, from_pb, metadata, relink};
 use cedarc_kernel::bytecode::Kind;
 use cedarx::cedar::validation_request;
 use fixture::PbInputs;
@@ -87,7 +87,9 @@ fn compile_both(
         for (src, inp) in &inputs {
             let rust = match inp {
                 Err(e) => Err(format!("input error: {e}")),
-                Ok(inp) => compile_artifact(inp, kind_of(k), &md).map_err(|e| e.to_string()),
+                Ok(inp) => {
+                    compile_policy_set_encoded(inp, kind_of(k), &md).map_err(|e| e.to_string())
+                }
             };
             match compare(&reference, &rust) {
                 None if reference.is_ok() => *same += 1,

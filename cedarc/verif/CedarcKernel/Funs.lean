@@ -27265,10 +27265,10 @@ def wire.encode_policy_set
       | core.result.Result.Err _ => ok r
     else wire.encode_set_body md cps
 
-/-- [cedarc_kernel::authorizer::compile_artifact]:
+/-- [cedarc_kernel::authorizer::compile_policy_set_encoded]:
     Source: 'kernel/src/authorizer.rs', lines 149:0-162:1
     Visibility: public -/
-def authorizer.compile_artifact
+def authorizer.compile_policy_set_encoded
   (ps : alloc.vec.Vec types.Policy) (schema : types.Schema)
   (kind : bytecode.Kind) (md : bytecode.Metadata) :
   Result (core.result.Result (alloc.vec.Vec Std.U8) err.PolicySetErr)
@@ -29816,10 +29816,10 @@ def wire.links_digest_input
   | core.result.Result.Ok rows => wire.links_digest_input_rows rows
   | core.result.Result.Err r1 => ok (core.result.Result.Err r1)
 
-/-- [cedarc_kernel::authorizer::compile_artifact_h_1]:
+/-- [cedarc_kernel::authorizer::compile_policy_set_encoded_h_1]:
     Source: 'kernel/src/authorizer.rs', lines 745:0-773:1
     Visibility: public -/
-def authorizer.compile_artifact_h_1
+def authorizer.compile_policy_set_encoded_h_1
   (inp : tinput.TInput) (schema : types.Schema) (kind : bytecode.Kind)
   (md : bytecode.Metadata) :
   Result (core.result.Result (bytecode.PCompiledPolicySet × bytecode.Metadata
@@ -29849,10 +29849,10 @@ def authorizer.compile_artifact_h_1
       ok (core.result.Result.Err (err.SetTErr.Wire r3))
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
-/-- [cedarc_kernel::authorizer::compile_artifact_h_2]:
+/-- [cedarc_kernel::authorizer::compile_policy_set_encoded_h_2]:
     Source: 'kernel/src/authorizer.rs', lines 778:0-791:1
     Visibility: public -/
-def authorizer.compile_artifact_h_2
+def authorizer.compile_policy_set_encoded_h_2
   (cps : bytecode.PCompiledPolicySet) (md : bytecode.Metadata)
   (d : alloc.vec.Vec Std.U8) :
   Result (core.result.Result (alloc.vec.Vec Std.U8) err.SetTErr)
@@ -31050,10 +31050,10 @@ def relink.rd_split
     else ok (core.result.Result.Err err.ReadErr.NotCepa)
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
-/-- [cedarc_kernel::relink::split_artifact]:
+/-- [cedarc_kernel::relink::split_policy_set]:
     Source: 'kernel/src/relink.rs', lines 510:0-515:1
     Visibility: public -/
-def relink.split_artifact
+def relink.split_policy_set
   (b : alloc.vec.Vec Std.U8) :
   Result (core.result.Result relink.Split err.ReadErr)
   := do
@@ -31421,7 +31421,7 @@ def relink.removed_check_loop
          relink.removed_check_loop rows rm i2
     else
       let v1 ← clone.clone_bytes v
-      ok (core.result.Result.Err (err.RelinkErr.NotInArtifact v1))
+      ok (core.result.Result.Err (err.RelinkErr.NotInPolicySet v1))
   else ok (core.result.Result.Ok ())
 partial_fixpoint
 
@@ -32925,7 +32925,7 @@ def relink.compile_relink_1
   Result (core.result.Result (relink.Split × (alloc.vec.Vec bytecode.PLink) ×
     (alloc.vec.Vec Std.U8)) err.RelinkErr)
   := do
-  let r ← relink.split_artifact art
+  let r ← relink.split_policy_set art
   match r with
   | core.result.Result.Ok sp =>
     let o ← relink.find_section sp.md.sections wire.SECTION_LINK_TYPES
@@ -34545,10 +34545,10 @@ def schema_check.encode_schema
     let i1 := alloc.vec.Vec.len id
     ok (core.result.Result.Err (err.SchemaErr.IdSize i1))
 
-/-- [cedarc_kernel::schema_check::compile_schema_artifact]:
+/-- [cedarc_kernel::schema_check::compile_schema_encoded]:
     Source: 'kernel/src/schema_check.rs', lines 984:0-989:1
     Visibility: public -/
-def schema_check.compile_schema_artifact
+def schema_check.compile_schema_encoded
   (id : alloc.vec.Vec Std.U8) (s : types.Schema) :
   Result (core.result.Result (alloc.vec.Vec Std.U8) err.SchemaErr)
   := do

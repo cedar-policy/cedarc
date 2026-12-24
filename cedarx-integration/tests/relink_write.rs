@@ -31,7 +31,7 @@ use std::process::Command;
 use cedar_policy::proto::models;
 use cedar_policy::proto::traits::Protobuf;
 use cedarc::{RelinkError, relink};
-use cedarc_kernel::relink::split_artifact;
+use cedarc_kernel::relink::split_policy_set;
 use fixture::PbInputs;
 use prost::Message;
 
@@ -126,7 +126,7 @@ fn relink_lean_artifacts() {
                 &rm[..1],
             ) {
                 Ok(b) => {
-                    let s = split_artifact(&b).ok().expect("split");
+                    let s = split_policy_set(&b).ok().expect("split");
                     let mut want = ids[1..].to_vec();
                     want.push(ids[0].clone());
                     let got: Vec<String> = s
@@ -153,7 +153,7 @@ fn relink_lean_artifacts() {
             expect(
                 "unknown removed id",
                 relink(&art, &cesc, &none, &["no such link"]),
-                "link no such link is not in the artifact",
+                "link no such link is not in the compiled policy set",
             );
             expect(
                 "a kept link added",

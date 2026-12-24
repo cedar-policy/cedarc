@@ -379,11 +379,11 @@ public def encodeSchema (id : ByteArray) (cs : CompiledSchema) : Except String B
   else .error s!"a schema id of {id.size} bytes, expected {idSize}"
 
 /-- `compileSchema`, then `encodeSchema id`: what `cedarc --schema` writes. -/
-public def compileSchemaArtifact (id : ByteArray) (s : Schema) : Except String ByteArray :=
+public def compileSchemaEncoded (id : ByteArray) (s : Schema) : Except String ByteArray :=
   compileSchema s >>= encodeSchema id
 
 /-- The tables of the compiled schema of `s` alone, the bytes whose hash `cedarc` writes as the
-    schema id: those `compileSchemaArtifact` writes after the header when `s` is well
+    schema id: those `compileSchemaEncoded` writes after the header when `s` is well
     formed. The check of well-formedness (`Schema.validateWellFormed`) is not repeated
     here: it is most of the time of `compileSchema` on large schemas, and
     `cedarc --full` runs Cedar's validator on the schema already. -/

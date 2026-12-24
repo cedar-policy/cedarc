@@ -152,21 +152,21 @@ structure exec.Vars where
   resource : Std.U32
   context : Std.U32
 
-/-- [cedarx_kernel::pack::PackError]
+/-- [cedarx_kernel::pack::LayoutError]
     Source: 'kernel/src/pack.rs', lines 71:0-78:1
     Visibility: public -/
 @[discriminant isize]
-inductive pack.PackError where
-| TooLarge : pack.PackError
-| TooDeep : pack.PackError
-| Unsorted : pack.PackError
+inductive pack.LayoutError where
+| TooLarge : pack.LayoutError
+| TooDeep : pack.LayoutError
+| Unsorted : pack.LayoutError
 
 /-- [cedarx_kernel::actions::StoreError]
     Source: 'kernel/src/actions.rs', lines 237:0-243:1
     Visibility: public -/
 @[discriminant isize]
 inductive actions.StoreError where
-| Pack : pack.PackError → actions.StoreError
+| Layout : pack.LayoutError → actions.StoreError
 | Entities : actions.StoreError
 
 /-- [cedarx_kernel::pack::PValue]
@@ -187,75 +187,26 @@ inductive pack.PValue where
   alloc.vec.Vec ((alloc.vec.Vec Std.U8) × pack.PValue) →
   pack.PValue
 
-/-- [cedarx_kernel::prog::VerifyError]
-    Source: 'kernel/src/prog.rs', lines 499:0-523:1
+/-- [cedarx_kernel::prog::CedarError]
+    Source: 'kernel/src/prog.rs', lines 43:0-50:1
     Visibility: public -/
 @[discriminant isize]
-inductive prog.VerifyError where
-| Size : prog.VerifyError
-| NoRange : Std.Usize → prog.VerifyError
-| Underflow : Std.Usize → prog.VerifyError
-| TooHigh : Std.Usize → prog.VerifyError
-| Successor : Std.Usize → prog.VerifyError
-| Height : Std.Usize → prog.VerifyError
-| Record : Std.Usize → prog.VerifyError
-| EmptyChain : Std.Usize → prog.VerifyError
-| Pick : Std.Usize → prog.VerifyError
-| Dup : Std.Usize → prog.VerifyError
-| Handler : Std.Usize → prog.VerifyError
+inductive prog.CedarError where
+| EntityDoesNotExist : prog.CedarError
+| AttrDoesNotExist : prog.CedarError
+| TagDoesNotExist : prog.CedarError
+| TypeError : prog.CedarError
+| ArithBoundsError : prog.CedarError
+| ExtensionError : prog.CedarError
 
-/-- [cedarx_kernel::decode::LitError]
-    Source: 'kernel/src/decode.rs', lines 53:0-70:1
+/-- [cedarx_kernel::exec::VmFailure]
+    Source: 'kernel/src/exec.rs', lines 83:0-90:1
     Visibility: public -/
 @[discriminant isize]
-inductive decode.LitError where
-| TruncatedStr : decode.LitError
-| Str : decode.LitError
-| TruncatedUid : decode.LitError
-| UidType : decode.LitError
-| UidEid : decode.LitError
-| TruncatedIp : decode.LitError
-| IpRange : decode.LitError
-| Tag : Std.U8 → decode.LitError
-
-/-- [cedarx_kernel::decode::DecodeError]
-    Source: 'kernel/src/decode.rs', lines 76:0-112:1
-    Visibility: public -/
-@[discriminant isize]
-inductive decode.DecodeError where
-| End : Std.Usize → decode.DecodeError
-| Bool : Std.Usize → Std.U8 → decode.DecodeError
-| Count : Std.Usize → Std.U32 → decode.DecodeError
-| NotUtf8 : Std.Usize → decode.DecodeError
-| LitsTooLarge : Std.Usize → decode.DecodeError
-| Lits : Std.Usize → decode.LitError → decode.DecodeError
-| PushRef : Std.Usize → Std.U8 → Std.U32 → decode.DecodeError
-| Var : Std.Usize → Std.U8 → decode.DecodeError
-| ErrorCode : Std.Usize → Std.U8 → decode.DecodeError
-| Char : Std.Usize → Std.U32 → decode.DecodeError
-| PatElem : Std.Usize → Std.U8 → decode.DecodeError
-| EmptyChain : Std.Usize → decode.DecodeError
-| KeyFlag : Std.Usize → Std.U8 → decode.DecodeError
-| Opcode : Std.Usize → Std.U8 → decode.DecodeError
-| NumTag : Std.Usize → Std.U8 → decode.DecodeError
-| Table : Std.Usize → decode.DecodeError
-| Verify : Std.Usize → prog.VerifyError → decode.DecodeError
-
-/-- [cedarx_kernel::artifact::ArtifactError]
-    Source: 'kernel/src/artifact.rs', lines 129:0-160:1
-    Visibility: public -/
-@[discriminant isize]
-inductive artifact.ArtifactError where
-| Decode : decode.DecodeError → artifact.ArtifactError
-| Magic : artifact.ArtifactError
-| Version : Std.Usize → Std.U32 → artifact.ArtifactError
-| Effect : Std.Usize → Std.U8 → artifact.ArtifactError
-| Kind : Std.Usize → Std.U8 → artifact.ArtifactError
-| Slots : Std.Usize → Std.U32 → artifact.ArtifactError
-| SectionOrder : Std.Usize → Std.U32 → artifact.ArtifactError
-| Critical : Std.Usize → Std.U32 → artifact.ArtifactError
-| Links : Std.Usize → artifact.ArtifactError
-| Trailing : Std.Usize → artifact.ArtifactError
+inductive exec.VmFailure where
+| Fault : exec.VmFailure
+| OutOfMemory : exec.VmFailure
+| OutOfFuel : exec.VmFailure
 
 /-- [cedarx_kernel::prog::MkRec]
     Source: 'kernel/src/prog.rs', lines 91:0-95:1
@@ -282,18 +233,6 @@ inductive prog.Var where
 | Action : prog.Var
 | Resource : prog.Var
 | Context : prog.Var
-
-/-- [cedarx_kernel::prog::CedarError]
-    Source: 'kernel/src/prog.rs', lines 43:0-50:1
-    Visibility: public -/
-@[discriminant isize]
-inductive prog.CedarError where
-| EntityDoesNotExist : prog.CedarError
-| AttrDoesNotExist : prog.CedarError
-| TagDoesNotExist : prog.CedarError
-| TypeError : prog.CedarError
-| ArithBoundsError : prog.CedarError
-| ExtensionError : prog.CedarError
 
 /-- [cedarx_kernel::prog::Op]
     Source: 'kernel/src/prog.rs', lines 100:0-205:1
@@ -390,6 +329,22 @@ structure prog.Program where
   find_principal : Bool
   find_resource : Bool
 
+/-- [cedarx_kernel::prog::Cell]
+    Source: 'kernel/src/prog.rs', lines 211:0-214:1
+    Visibility: public -/
+structure prog.Cell where
+  tag : Std.U8
+  pay : Std.U64
+
+/-- [cedarx_kernel::links::KLinkIndex]
+    Source: 'kernel/src/links.rs', lines 575:0-580:1
+    Visibility: public -/
+structure links.KLinkIndex where
+  bb : alloc.vec.Vec (alloc.vec.Vec Std.Usize)
+  pb : alloc.vec.Vec (alloc.vec.Vec Std.Usize)
+  rb : alloc.vec.Vec (alloc.vec.Vec Std.Usize)
+  rest : alloc.vec.Vec Std.Usize
+
 /-- [cedarx_kernel::links::KLink]
     Source: 'kernel/src/links.rs', lines 82:0-88:1
     Visibility: public -/
@@ -417,44 +372,6 @@ structure links.KLinks where
   templates : alloc.vec.Vec links.KTemplate
   links : alloc.vec.Vec links.KLink
   forbids : Option prog.Program
-
-/-- [cedarx_kernel::artifact::KPolicySet]
-    Source: 'kernel/src/artifact.rs', lines 169:0-194:1
-    Visibility: public -/
-structure artifact.KPolicySet where
-  version : Std.U32
-  payload : alloc.vec.Vec Std.U8
-  sections : alloc.vec.Vec (Std.U32 × Std.Usize × Std.Usize)
-  ids : alloc.vec.Vec (alloc.vec.Vec Std.U8)
-  effects : alloc.vec.Vec Std.U8
-  kind : Std.U8
-  prog : prog.Program
-  links : links.KLinks
-
-/-- [cedarx_kernel::exec::VmFailure]
-    Source: 'kernel/src/exec.rs', lines 83:0-90:1
-    Visibility: public -/
-@[discriminant isize]
-inductive exec.VmFailure where
-| Fault : exec.VmFailure
-| OutOfMemory : exec.VmFailure
-| OutOfFuel : exec.VmFailure
-
-/-- [cedarx_kernel::prog::Cell]
-    Source: 'kernel/src/prog.rs', lines 211:0-214:1
-    Visibility: public -/
-structure prog.Cell where
-  tag : Std.U8
-  pay : Std.U64
-
-/-- [cedarx_kernel::links::KLinkIndex]
-    Source: 'kernel/src/links.rs', lines 575:0-580:1
-    Visibility: public -/
-structure links.KLinkIndex where
-  bb : alloc.vec.Vec (alloc.vec.Vec Std.Usize)
-  pb : alloc.vec.Vec (alloc.vec.Vec Std.Usize)
-  rb : alloc.vec.Vec (alloc.vec.Vec Std.Usize)
-  rest : alloc.vec.Vec Std.Usize
 
 /-- [cedarx_kernel::exec::Resolved]
     Source: 'kernel/src/exec.rs', lines 2104:0-2110:1
@@ -565,6 +482,89 @@ structure build_index.KEntities where
   attrs : alloc.vec.Vec Std.U32
   tags : alloc.vec.Vec Std.U32
 
+/-- [cedarx_kernel::prog::VerifyError]
+    Source: 'kernel/src/prog.rs', lines 499:0-523:1
+    Visibility: public -/
+@[discriminant isize]
+inductive prog.VerifyError where
+| Size : prog.VerifyError
+| NoRange : Std.Usize → prog.VerifyError
+| Underflow : Std.Usize → prog.VerifyError
+| TooHigh : Std.Usize → prog.VerifyError
+| Successor : Std.Usize → prog.VerifyError
+| Height : Std.Usize → prog.VerifyError
+| Record : Std.Usize → prog.VerifyError
+| EmptyChain : Std.Usize → prog.VerifyError
+| Pick : Std.Usize → prog.VerifyError
+| Dup : Std.Usize → prog.VerifyError
+| Handler : Std.Usize → prog.VerifyError
+
+/-- [cedarx_kernel::decode::LitError]
+    Source: 'kernel/src/decode.rs', lines 53:0-70:1
+    Visibility: public -/
+@[discriminant isize]
+inductive decode.LitError where
+| TruncatedStr : decode.LitError
+| Str : decode.LitError
+| TruncatedUid : decode.LitError
+| UidType : decode.LitError
+| UidEid : decode.LitError
+| TruncatedIp : decode.LitError
+| IpRange : decode.LitError
+| Tag : Std.U8 → decode.LitError
+
+/-- [cedarx_kernel::decode::DecodeError]
+    Source: 'kernel/src/decode.rs', lines 76:0-112:1
+    Visibility: public -/
+@[discriminant isize]
+inductive decode.DecodeError where
+| End : Std.Usize → decode.DecodeError
+| Bool : Std.Usize → Std.U8 → decode.DecodeError
+| Count : Std.Usize → Std.U32 → decode.DecodeError
+| NotUtf8 : Std.Usize → decode.DecodeError
+| LitsTooLarge : Std.Usize → decode.DecodeError
+| Lits : Std.Usize → decode.LitError → decode.DecodeError
+| PushRef : Std.Usize → Std.U8 → Std.U32 → decode.DecodeError
+| Var : Std.Usize → Std.U8 → decode.DecodeError
+| ErrorCode : Std.Usize → Std.U8 → decode.DecodeError
+| Char : Std.Usize → Std.U32 → decode.DecodeError
+| PatElem : Std.Usize → Std.U8 → decode.DecodeError
+| EmptyChain : Std.Usize → decode.DecodeError
+| KeyFlag : Std.Usize → Std.U8 → decode.DecodeError
+| Opcode : Std.Usize → Std.U8 → decode.DecodeError
+| NumTag : Std.Usize → Std.U8 → decode.DecodeError
+| Table : Std.Usize → decode.DecodeError
+| Verify : Std.Usize → prog.VerifyError → decode.DecodeError
+
+/-- [cedarx_kernel::cepa::CepaError]
+    Source: 'kernel/src/cepa.rs', lines 129:0-160:1
+    Visibility: public -/
+@[discriminant isize]
+inductive cepa.CepaError where
+| Decode : decode.DecodeError → cepa.CepaError
+| Magic : cepa.CepaError
+| Version : Std.Usize → Std.U32 → cepa.CepaError
+| Effect : Std.Usize → Std.U8 → cepa.CepaError
+| Kind : Std.Usize → Std.U8 → cepa.CepaError
+| Slots : Std.Usize → Std.U32 → cepa.CepaError
+| SectionOrder : Std.Usize → Std.U32 → cepa.CepaError
+| Critical : Std.Usize → Std.U32 → cepa.CepaError
+| Links : Std.Usize → cepa.CepaError
+| Trailing : Std.Usize → cepa.CepaError
+
+/-- [cedarx_kernel::cepa::KPolicySet]
+    Source: 'kernel/src/cepa.rs', lines 169:0-194:1
+    Visibility: public -/
+structure cepa.KPolicySet where
+  version : Std.U32
+  payload : alloc.vec.Vec Std.U8
+  sections : alloc.vec.Vec (Std.U32 × Std.Usize × Std.Usize)
+  ids : alloc.vec.Vec (alloc.vec.Vec Std.U8)
+  effects : alloc.vec.Vec Std.U8
+  kind : Std.U8
+  prog : prog.Program
+  links : links.KLinks
+
 /-- [cedarx_kernel::overlay::Overlay]
     Source: 'kernel/src/overlay.rs', lines 64:0-71:1
     Visibility: public -/
@@ -615,7 +615,7 @@ inductive proto.ProtoError where
 | Ext : Std.Usize → proto.ProtoError
 | TooDeep : Std.Usize → proto.ProtoError
 | TooLarge : proto.ProtoError
-| Pack : Std.Usize → pack.PackError → proto.ProtoError
+| Layout : Std.Usize → pack.LayoutError → proto.ProtoError
 
 /-- [cedarx_kernel::proto::Ext]
     Source: 'kernel/src/proto.rs', lines 469:0-474:1 -/

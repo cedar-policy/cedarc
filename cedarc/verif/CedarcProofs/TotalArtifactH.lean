@@ -18,7 +18,7 @@ import CedarcProofs.TotalArena
 import CedarcProofs.ArtifactH
 
 /-!
-# Totality of the helpers of `compileArtifactH`
+# Totality of the helpers of `compilePolicySetEncodedH`
 
 `enc_names`, `enc_sigs`, `policy_heads` and `append_sections` (`authorizer.rs`). The name
 encoder is the only one of them with a bound beyond the length of its argument: each encoded

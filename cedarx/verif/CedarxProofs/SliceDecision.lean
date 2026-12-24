@@ -55,7 +55,7 @@ open CedarxProofs CedarxProofs.SliceRust CedarxProofs.SliceAbs CedarxProofs.Slic
 open CedarxProofs.SliceEnd
 
 /-- **End to end, sliced decision program.** The artifact `bytes` that
-    `Cedarc.compileArtifact ps schema .decision md` writes is decoded into `kps`; the main crate
+    `Cedarc.compilePolicySetEncoded ps schema .decision md` writes is decoded into `kps`; the main crate
     packed the fixed UIDs (and, with `pin.hier`, the pinned ancestors) into `req0`
     (`MainCrateSliceRequest`), and `slice_program` on the decoded program, a one-byte effects
     vector `effs`, `rq0`, `vars0` and the flags `fx` returned `sp`; `fp` is the program the sliced
@@ -76,9 +76,9 @@ open CedarxProofs.SliceEnd
     `cedarx/src/slice.rs`, not translated. -/
 theorem end_to_end_sliced_decision (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps schema .decision md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps schema .decision md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fx : slice.SliceFix} {rq0 : alloc.vec.Vec Std.U8} {vars0 : exec.Vars} {req0 : Request}
     {pin : slice.Pin} {Pv : prog.Var → List EntityUID}
     (hreq0 : MainCrateSliceRequest req0 rq0 vars0 pin Pv)
@@ -95,7 +95,7 @@ theorem end_to_end_sliced_decision (hplat : System.Platform.numBits = 64)
     {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
     {ix : index.SortedIndex} (hstore : EndToEnd.MainCrateStore es bf fe)
     (hix : build_index.build_index fe = Result.ok (.Ok ix)) :
-    kps.kind = artifact.KIND_DECISION ∧ kps.links.templates.val = [] ∧
+    kps.kind = cepa.KIND_DECISION ∧ kps.links.templates.val = [] ∧
     ((sp.keep.length = 0 ∧ (isAuthorized req es ps).decision = .deny) ∨
      (sp.keep.length = 1 ∧
       Authz.FullProgOK_f Index.EI fp fuel bf rq vars ix 1#usize
@@ -134,7 +134,7 @@ theorem end_to_end_sliced_decision (hplat : System.Platform.numBits = 64)
   rw [heff1] at hkeep hul
   obtain ⟨r', hr', hrs, hrs', hrj, hr0⟩ := hslice req es (agrees_fixP hagree) (anc_of_hier hhier) _ hrun'
   refine ⟨?_, hlt, ?_⟩
-  · apply UScalar.eq_of_val_eq; rw [hkind]; unfold artifact.KIND_DECISION; rfl
+  · apply UScalar.eq_of_val_eq; rw [hkind]; unfold cepa.KIND_DECISION; rfl
   by_cases hu : used[0]! = true
   · -- the permit survives: one slot
     right

@@ -208,7 +208,7 @@ pub fn decompile(e: &DecompileErr) -> String {
 
 /// Formats the error `e` of the schema compiler.
 ///
-/// The messages are those of `tablesOf` and `compileSchemaArtifact` (`SchemaCheck.lean:149-357`)
+/// The messages are those of `tablesOf` and `compileSchemaEncoded` (`SchemaCheck.lean:149-357`)
 /// in the Lean spec.
 pub fn schema(e: &SchemaErr) -> String {
     match e {
@@ -225,7 +225,7 @@ pub fn schema(e: &SchemaErr) -> String {
 
 /// Formats the error `e` of the compilation of the policies `ps` for `schema`.
 ///
-/// The messages are those of `compilePolicySet` and `compileArtifact` in the Lean spec.
+/// The messages are those of `compilePolicySet` and `compilePolicySetEncoded` in the Lean spec.
 pub fn set(e: &PolicySetErr, ps: &[Policy], schema: &Schema) -> String {
     match e {
         PolicySetErr::Typing(e) => type_policies(e, ps, schema),
@@ -248,7 +248,7 @@ pub fn link(e: &LinkErr) -> String {
 /// the block of a template names the id of the template and a request environment in which the
 /// template is typed.
 ///
-/// The messages are those of `compileSetT` and `compileArtifactH` (`Authorizer.lean:237-289`) in
+/// The messages are those of `compileSetT` and `compilePolicySetEncodedH` (`Authorizer.lean:237-289`) in
 /// the Lean spec, where the environment is one of `envsLive`.
 pub fn set_t(e: &SetTErr, inp: &TInput, schema: &Schema) -> String {
     let tid = |i: usize| inp.templates.get(i).map(|t| text(&t.0)).unwrap_or_default();
@@ -316,12 +316,14 @@ pub fn read(e: &ReadErr) -> String {
         }
         ReadErr::NoTemplate => "links section with no template".to_string(),
         ReadErr::TooManyLinks(nl, np) => format!("{nl} links and {np} policies in the header"),
-        ReadErr::NotCepa => "not a CEPA artifact (bad magic)".to_string(),
+        ReadErr::NotCepa => "not a CEPA compiled policy set (bad magic)".to_string(),
         ReadErr::CepaVersion(v) => format!(
             "format version {v}, expected {}",
             cedarc_kernel::wire::VERSION
         ),
-        ReadErr::NoLinksSection => "no templates: the artifact has no links section".to_string(),
+        ReadErr::NoLinksSection => {
+            "no templates: the compiled policy set has no links section".to_string()
+        }
         ReadErr::HeaderLinks => {
             "the last entries of the header are not the links' ids and template effects".to_string()
         }
@@ -340,10 +342,12 @@ pub fn relink(e: &RelinkErr) -> String {
         RelinkErr::Read(e) => read(e),
         RelinkErr::Wire(e) => wire(e),
         RelinkErr::NoLinkTypes => {
-            "no linkTypes section: the artifact cannot be relinked".to_string()
+            "no linkTypes section: the compiled policy set cannot be relinked".to_string()
         }
         RelinkErr::OtherSchema => "the compiled schema is for another schema".to_string(),
-        RelinkErr::NotInArtifact(r) => format!("link {} is not in the artifact", text(r)),
+        RelinkErr::NotInPolicySet(r) => {
+            format!("link {} is not in the compiled policy set", text(r))
+        }
         RelinkErr::AddedTwice(a) => format!("link {} is added twice", text(a)),
         RelinkErr::IsStatic(a) => format!("link {} is a static policy", text(a)),
         RelinkErr::IsTemplate(a) => format!("link {} is a template", text(a)),

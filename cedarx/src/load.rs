@@ -833,7 +833,7 @@ pub(crate) fn proto_error(
         E::Ext(p) => (p, "bad extension value".to_string()),
         E::TooDeep(p) => (p, "value nests too deep".to_string()),
         E::TooLarge => (len, "input too large".to_string()),
-        E::Pack(p, x) => (p, format!("{packing}: {x:?}")),
+        E::Layout(p, x) => (p, format!("{packing}: {x:?}")),
     }
 }
 

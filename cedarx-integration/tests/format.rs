@@ -55,7 +55,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use cedarx::{Program, UncheckedPolicySet, kind};
-use cedarx_kernel::{ArtifactError, DecodeError, VerifyError};
+use cedarx_kernel::{CepaError, DecodeError, VerifyError};
 use fixture::Rng;
 
 /// One mutant of `b`.
@@ -248,10 +248,10 @@ fn decoders_measure_the_same() {
 /// A decision artifact with no policy whose program has an arena of one
 /// string of `n` bytes and the instructions `ops`.
 fn one_program(n: usize, ops: &[u8], nops: u32) -> Vec<u8> {
-    use cedarx_kernel::{TAG_STR, artifact};
+    use cedarx_kernel::{TAG_STR, cepa};
     let mut b = b"CEPA".to_vec();
-    b.extend_from_slice(&artifact::ARTIFACT_VERSION.to_le_bytes());
-    b.extend_from_slice(&[0; 2 * artifact::HASH_LEN]);
+    b.extend_from_slice(&cepa::CEPA_VERSION.to_le_bytes());
+    b.extend_from_slice(&[0; 2 * cepa::HASH_LEN]);
     b.extend_from_slice(&[0; 12]); // payload, sections, policies
     b.push(cedarx_kernel::KIND_DECISION);
     b.extend_from_slice(&1u32.to_le_bytes());
@@ -290,8 +290,8 @@ fn limits_at_the_boundary() {
         drop(b);
         match (name, &rust) {
             ("at", Ok(s)) => assert_eq!(s.prog.lits.len(), max),
-            ("above", Err(ArtifactError::Decode(DecodeError::LitsTooLarge(_))))
-            | ("empty", Err(ArtifactError::Decode(DecodeError::Verify(_, VerifyError::Size)))) => {}
+            ("above", Err(CepaError::Decode(DecodeError::LitsTooLarge(_))))
+            | ("empty", Err(CepaError::Decode(DecodeError::Verify(_, VerifyError::Size)))) => {}
             _ => panic!("{name}: rust {:?}", rust.err()),
         }
         let o = Command::new(&spec)

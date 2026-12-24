@@ -8,25 +8,25 @@
   axioms: Classical.choice Quot.sound propext
   closure: 20bf763c00772cf8a9d0ad39edb00018e81177b2197e800676d364a1ebd46143 (96 repository constants, 7 implementation, 21 external)
 
-[RUST-CEDARC] CedarcProofs.rust_cedarc_artifact
+[RUST-CEDARC] CedarcProofs.rust_cedarc_policy_set_encoded
   axioms: Classical.choice Quot.sound propext
-  closure: 88c77b6604badbabf9aebb452f9b1848d18ce10e70ee2cd95f0ca6c206a576cc (485 repository constants, 70 implementation, 278 external)
+  closure: 57f209d476eb3b6daf237b7b81b69ec5b93591ab9e4b08458c8b2895e044391e (485 repository constants, 70 implementation, 278 external)
 
 [RUST-CEDARC] CedarcProofs.rust_cedarc_relink
   axioms: Classical.choice Quot.sound propext
-  closure: 1531a9dc3a5ada476b4d74abafcacfe8f0fdc66dd37f432390ecaa2ef2df6df0 (98 repository constants, 11 implementation, 44 external)
+  closure: 9f7af00904c70acb59fb4f9781bf5e2d6f41154c5a8f36709cb078901329ef11 (98 repository constants, 11 implementation, 44 external)
 
 [RUST-CEDARC] CedarcProofs.rust_cedarc_schema
   axioms: Classical.choice Quot.sound propext
-  closure: 597bdfd3854fda7cfdd863cdc3fcbe55ce2e18c3e367fcab8ef2d96ae9adc929 (132 repository constants, 27 implementation, 119 external)
+  closure: 2c88a75d3f256e4f3252c6444c15886536d386baa7d415e47313f267ce5e0e4f (132 repository constants, 27 implementation, 119 external)
 
 [RUST-TOTAL] CedarcProofs.compile_relink_total
   axioms: Classical.choice Quot.sound propext
-  closure: 73ec3749204d4bc54b970421b9dbce2d07ae7857f8348f007b94e68ffa83d340 (159 repository constants, 27 implementation, 103 external)
+  closure: 2dfee08e87d2da2aa2b4de35fa9a446fd51bba0b4b5f7bc045ac824b52db75a8 (159 repository constants, 27 implementation, 103 external)
 
 [RUST-TOTAL] CedarcProofs.rust_cedarc_schema_total
   axioms: Classical.choice Quot.sound propext
-  closure: effd1486a9df9614785bc131cef670b60c72876c41dc821c2d0aeae6903e06f3 (132 repository constants, 27 implementation, 127 external)
+  closure: e4e0dd1137efa8af775d3aca704693af7ed8b763a8a25bcb6b6d0523d8449dc1 (132 repository constants, 27 implementation, 127 external)
 
 [RUST-TOTAL] CedarcProofs.rust_tables_of_fails
   axioms: Classical.choice Quot.sound propext
@@ -124,13 +124,13 @@
   axioms: Classical.choice Quot.sound propext
   closure: e9e053f08b0f27ca83c72b2fc0638678bfefcac49fa0d17a1d99e8bab8efcd64 (363 repository constants, 31 implementation, 100 external)
 
-[TRUSTED-CESC] CedarcProofs.rust_cedarc_artifact_c
-  axioms: Classical.choice Quot.sound propext
-  closure: bf3684ce3c7dc3a213c13a6f65f3b5a1e5412b769a8caf2f2220c23b50d89dd7 (539 repository constants, 83 implementation, 224 external)
-
 [TRUSTED-CESC] CedarcProofs.rust_cedarc_decompile
   axioms: Classical.choice Quot.sound propext
   closure: f94a7223d54d6dc416528cd4b15b4bc41f7d38814db1a6b741072ed1a0cc53b2 (207 repository constants, 55 implementation, 119 external)
+
+[TRUSTED-CESC] CedarcProofs.rust_cedarc_policy_set_encoded_c
+  axioms: Classical.choice Quot.sound propext
+  closure: a7f6f27f7ff4858ee904f1527cf4e603467241b5ff857af4fd0b44f923bd3548 (539 repository constants, 83 implementation, 224 external)
 
 [TYPING-TOTAL] CedarcProofs.atype_all_c_spec
   axioms: Classical.choice Quot.sound propext
@@ -268,8 +268,8 @@ rec Cedarc.Schema.Node.rec 5001c92b684e3808 TRUSTED-CESC
 ctor Cedarc.Schema.Node.record ad898ca6468af5b9 RUST-TOTAL TRUSTED-CESC
 ctor Cedarc.Schema.Node.set d6680387da1c5361 RUST-TOTAL TRUSTED-CESC
 ctor Cedarc.Schema.Node.string 9ffb21270310d453 RUST-TOTAL TRUSTED-CESC
-impl Cedarc.Schema.compileArtifactHC 61fca8da563bd992 TRUSTED-CESC
-impl Cedarc.Schema.compileSchemaArtifact 6356e12a7dd97d1a RUST-CEDARC RUST-TOTAL
+impl Cedarc.Schema.compilePolicySetEncodedHC bad085bb1cb3cbca TRUSTED-CESC
+impl Cedarc.Schema.compileSchemaEncoded fed9ca95cefe5b6b RUST-CEDARC RUST-TOTAL
 impl Cedarc.Schema.decodeSchema b28abe98081df851 RUST-TOTAL
 impl Cedarc.Schema.decompileSchema a0128acdbd638f11 TRUSTED-CESC
 impl Cedarc.Schema.tablesOf aa26476007aed2fc RUST-CEDARC RUST-TOTAL
@@ -285,11 +285,11 @@ ctor Cedarc.TInput.mk 3796bf78f5f8a9fc RUST-CEDARC TRUSTED-CESC
 impl Cedarc.TInput.statics 2c9671b7d4fbbae1 RUST-CEDARC TRUSTED-CESC
 impl Cedarc.TInput.templates e0ec439b8b81e1ae RUST-CEDARC TRUSTED-CESC
 impl Cedarc.addedRow be01ff0e7bcc8531 RUST-TOTAL
-impl Cedarc.compileArtifactH 83b6f3d72a401c10 RUST-CEDARC
+impl Cedarc.compilePolicySetEncodedH a3fe1c698342534c RUST-CEDARC
 impl Cedarc.compileRelink a4619a8c298eaa39 RUST-CEDARC RUST-TOTAL
 impl Cedarc.decodeLinkTypes a1a81b4e502d0421 RUST-TOTAL
 impl Cedarc.relinkCheck 279e0e8434afd6b8 RUST-TOTAL
-impl Cedarc.splitArtifact 49f76dcafdbff6f6 RUST-TOTAL
+impl Cedarc.splitPolicySet 6287ef1a7d76e297 RUST-TOTAL
 impl Cedarc.typePolicies 6e9f92498490a803 TYPING-TOTAL
 def CedarcProofs.AllInCap eb16ec978ba4517f TYPING-TOTAL
 def CedarcProofs.AllOutLe daea304e3c8933c3 TYPING-TOTAL
@@ -681,7 +681,7 @@ def CedarcProofs.polStep 595675b399afa4d8 TOTAL-PARTS
 theorem CedarcProofs.prefix_counts_spec bae256d05ca79c08 TOTAL-PARTS
 def CedarcProofs.ptScope 6c5dbc7bfc2fbb43 RUST-CEDARC TRUSTED-CESC
 def CedarcProofs.ptScope.match_1 b62b1397988f41f5 RUST-CEDARC TRUSTED-CESC
-def CedarcProofs.relinkStage1 4b2153ab6696caaf RUST-TOTAL
+def CedarcProofs.relinkStage1 48e4185f9da7f6f3 RUST-TOTAL
 def CedarcProofs.relinkStage1._sparseCasesOn_5 f0f6203b6e0f2d0c RUST-TOTAL
 def CedarcProofs.relinkStage1.match_1 87750116e355a13f RUST-TOTAL
 def CedarcProofs.relinkStage1.match_3 bd9f7ab847cc52a9 RUST-TOTAL
@@ -690,12 +690,12 @@ def CedarcProofs.rlen 8c6252580b25caaa TYPING-TOTAL
 def CedarcProofs.rlen.match_1 d60d5ef333c74ea7 TYPING-TOTAL
 def CedarcProofs.rtScope d61e426a22d7e15b RUST-CEDARC TRUSTED-CESC
 def CedarcProofs.rtScope.match_1 e66ed6f1165bd83f RUST-CEDARC TRUSTED-CESC
-theorem CedarcProofs.rust_cedarc_artifact 1dfb5de0e7ce0bd4 RUST-CEDARC
-theorem CedarcProofs.rust_cedarc_artifact_c dea3bd62530699a6 TRUSTED-CESC
 theorem CedarcProofs.rust_cedarc_decompile 7aa7b69910bdb45b TRUSTED-CESC
+theorem CedarcProofs.rust_cedarc_policy_set_encoded 697f6f5c61da8afa RUST-CEDARC
+theorem CedarcProofs.rust_cedarc_policy_set_encoded_c ddbd8a167cbe5d28 TRUSTED-CESC
 theorem CedarcProofs.rust_cedarc_relink 9c8f04702e9be63b RUST-CEDARC
-theorem CedarcProofs.rust_cedarc_schema 215ad89d7d23d96f RUST-CEDARC
-theorem CedarcProofs.rust_cedarc_schema_total 80db36f2c890382c RUST-TOTAL
+theorem CedarcProofs.rust_cedarc_schema ba8a17601045003f RUST-CEDARC
+theorem CedarcProofs.rust_cedarc_schema_total ca7d56ad5cf9a5f2 RUST-TOTAL
 theorem CedarcProofs.rust_tables_of_fails 260979dd1bad57af RUST-TOTAL
 theorem CedarcProofs.rust_tables_of_ok_iff 9ce2dedd2c9c2a09 RUST-TOTAL
 theorem CedarcProofs.rust_tables_of_total 0012e281cd35a6a7 RUST-TOTAL
@@ -953,8 +953,8 @@ impl cedarc_kernel.assemble.canon_tbl 045a824f7927eee1 TOTAL-PARTS
 impl cedarc_kernel.assemble.sort_tbl f98a3483d2109192 TOTAL-PARTS
 impl cedarc_kernel.assemble.uid_key e2aedb6e83cce7a0 TOTAL-PARTS
 impl cedarc_kernel.authorizer.append_sections d43eb95dd7644c2b TOTAL-PARTS
-impl cedarc_kernel.authorizer.compile_artifact_h_1 7480b8b1b39d5445 RUST-CEDARC TRUSTED-CESC
-impl cedarc_kernel.authorizer.compile_artifact_h_2 415acba693755a87 RUST-CEDARC TRUSTED-CESC
+impl cedarc_kernel.authorizer.compile_policy_set_encoded_h_1 74f3d16e81b1a22d RUST-CEDARC TRUSTED-CESC
+impl cedarc_kernel.authorizer.compile_policy_set_encoded_h_2 df4c57d051cb14f4 RUST-CEDARC TRUSTED-CESC
 impl cedarc_kernel.authorizer.enc_names de1d3ad0b1487fcb TOTAL-PARTS
 impl cedarc_kernel.authorizer.enc_sigs 599eebe404febcce TOTAL-PARTS
 inductive cedarc_kernel.bytecode.Arena 02d28dda63d27c9a RUST-CEDARC TOTAL-PARTS TRUSTED-CESC
@@ -1188,7 +1188,7 @@ ctor cedarc_kernel.err.ReadErr.Truncated 80922e797950898d RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.ReadErr.TruncatedBytes 9507f9c1163bd03e RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.ReadErr.TruncatedU32 1a97af21b8c4864f RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.ReadErr.Version b3dbb3dec776d75a RUST-CEDARC RUST-TOTAL
-inductive cedarc_kernel.err.RelinkErr 16e17f94abf89052 RUST-CEDARC RUST-TOTAL
+inductive cedarc_kernel.err.RelinkErr 65c33669ee43ab80 RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.RelinkErr.AddedTwice 5fe4e865bbb25d33 RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.RelinkErr.InvalidUid 473e4e8a9a19f7d5 RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.RelinkErr.IsLink 748ce0ca3510b537 RUST-CEDARC RUST-TOTAL
@@ -1198,7 +1198,7 @@ ctor cedarc_kernel.err.RelinkErr.LinkNotValid 5540000c00d57289 RUST-CEDARC RUST-
 ctor cedarc_kernel.err.RelinkErr.MissingSlot 71de901064640bc0 RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.RelinkErr.NoLinkTypes 4dc2580244421345 RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.RelinkErr.NoLinkTypesFor ff19cbe663e14108 RUST-CEDARC RUST-TOTAL
-ctor cedarc_kernel.err.RelinkErr.NotInArtifact c6f92dac406c52fd RUST-CEDARC RUST-TOTAL
+ctor cedarc_kernel.err.RelinkErr.NotInPolicySet db17ebfd2da09c7a RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.RelinkErr.OtherSchema 1b98c787193a2db7 RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.RelinkErr.Read 80e37e9419380803 RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.RelinkErr.TemplateNotFound 979b6d1c0521df63 RUST-CEDARC RUST-TOTAL
@@ -1285,7 +1285,7 @@ ctor cedarc_kernel.relink.Split.mk f6192b409811b48a RUST-CEDARC RUST-TOTAL
 impl cedarc_kernel.relink.compile_relink_1 a0cad4c82b5baa32 RUST-CEDARC RUST-TOTAL
 impl cedarc_kernel.relink.compile_relink_2 042f054c6cf6bc81 RUST-CEDARC RUST-TOTAL
 impl cedarc_kernel.rewrite.dedup_conj 8ab4c11408ed67d4 STEPS
-impl cedarc_kernel.schema_check.compile_schema_artifact 8b684013adc4bdac RUST-CEDARC RUST-TOTAL
+impl cedarc_kernel.schema_check.compile_schema_encoded c1bda6d863092ef3 RUST-CEDARC RUST-TOTAL
 impl cedarc_kernel.schema_check.tables_of de91bd025a0f6d68 RUST-CEDARC RUST-TOTAL
 impl cedarc_kernel.schema_decompile.decompile_schema 039e312c0cc58238 TRUSTED-CESC
 inductive cedarc_kernel.schema_tables.ActionEntry c52394eec63bb245 TRUSTED-CESC

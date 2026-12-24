@@ -16,7 +16,7 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
           req store =
         Cedarx.Packed.isAuthorizedP c req store
 
-[RUST-CEDARC] CedarcProofs.rust_cedarc_artifact
+[RUST-CEDARC] CedarcProofs.rust_cedarc_policy_set_encoded
     ∀ {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput},
       CedarcProofs.RTInput inp inp' →
         ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
@@ -26,13 +26,13 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
               CedarcProofs.RMetadata md md' →
                 ∀ (H : ByteArray → ByteArray) {cps : cedarc_kernel.bytecode.PCompiledPolicySet}
                   {md2 : cedarc_kernel.bytecode.Metadata} {di d r : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                  cedarc_kernel.authorizer.compile_artifact_h_1 inp s kind md =
+                  cedarc_kernel.authorizer.compile_policy_set_encoded_h_1 inp s kind md =
                       Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok (cps, md2, di)) →
                     (∀ (y : ByteArray), CedarcProofs.RBytes di y → CedarcProofs.RBytes d (H y)) →
-                      cedarc_kernel.authorizer.compile_artifact_h_2 cps md2 d =
+                      cedarc_kernel.authorizer.compile_policy_set_encoded_h_2 cps md2 d =
                           Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok r) →
                         ∃ b,
-                          Cedarc.compileArtifactH inp' s' (CedarcProofs.absProgKind kind) md' H = Except.ok b ∧
+                          Cedarc.compilePolicySetEncodedH inp' s' (CedarcProofs.absProgKind kind) md' H = Except.ok b ∧
                             CedarcProofs.RBytes r b
 
 [RUST-CEDARC] CedarcProofs.rust_cedarc_relink
@@ -60,12 +60,12 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
         ∀ (H : ByteArray → ByteArray) {t d r : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
           cedarc_kernel.schema_check.tables_of s = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok t) →
             (∀ (y : ByteArray), CedarcProofs.RBytes t y → CedarcProofs.RBytes d (H y)) →
-              cedarc_kernel.schema_check.compile_schema_artifact d s =
+              cedarc_kernel.schema_check.compile_schema_encoded d s =
                   Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok r) →
                 ∃ b,
                   (do
                         let t ← Cedarc.Schema.tablesOf s'
-                        Cedarc.Schema.compileSchemaArtifact (H t) s') =
+                        Cedarc.Schema.compileSchemaEncoded (H t) s') =
                       Except.ok b ∧
                     CedarcProofs.RBytes r b
 
@@ -99,7 +99,7 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
         ∀ (H : ByteArray → ByteArray) {b : ByteArray},
           (do
                 let t ← Cedarc.Schema.tablesOf s'
-                Cedarc.Schema.compileSchemaArtifact (H t) s') =
+                Cedarc.Schema.compileSchemaEncoded (H t) s') =
               Except.ok b →
             b.size ≤ Aeneas.Std.Usize.max →
               s'.environments.length ≤ Aeneas.Std.Usize.max →
@@ -108,7 +108,7 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
                     ∀ (d : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                       (∀ (y : ByteArray), CedarcProofs.RBytes t y → CedarcProofs.RBytes d (H y)) →
                         ∃ r,
-                          cedarc_kernel.schema_check.compile_schema_artifact d s =
+                          cedarc_kernel.schema_check.compile_schema_encoded d s =
                               Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok r) ∧
                             CedarcProofs.RBytes r b
 
@@ -287,7 +287,14 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
               Cedarx.Instr.isType n' ∈ c'.instrs.toList → (Cedarx.Packed.encName n').toUTF8.size ≤ Aeneas.Std.Usize.max) →
             ∃ r, cedarc_kernel.load.to_packed_prog c = Aeneas.Std.Result.ok r
 
-[TRUSTED-CESC] CedarcProofs.rust_cedarc_artifact_c
+[TRUSTED-CESC] CedarcProofs.rust_cedarc_decompile
+    ∀ {cs : cedarc_kernel.schema_tables.CompiledSchema} {cs' : Cedarc.Schema.CompiledSchema},
+      CedarcProofs.RCompiledSchema cs cs' →
+        ∀ {s : cedarc_kernel.types.Schema},
+          cedarc_kernel.schema_decompile.decompile_schema cs = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok s) →
+            ∃ s', Cedarc.Schema.decompileSchema cs' = Except.ok s' ∧ CedarcProofs.RSchema s s'
+
+[TRUSTED-CESC] CedarcProofs.rust_cedarc_policy_set_encoded_c
     ∀ {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput},
       CedarcProofs.RTInput inp inp' →
         ∀ {cs : cedarc_kernel.schema_tables.CompiledSchema} {cs' : Cedarc.Schema.CompiledSchema},
@@ -300,21 +307,15 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
                   CedarcProofs.RMetadata md md' →
                     ∀ (H : ByteArray → ByteArray) {cps : cedarc_kernel.bytecode.PCompiledPolicySet}
                       {md2 : cedarc_kernel.bytecode.Metadata} {di d r : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                      cedarc_kernel.authorizer.compile_artifact_h_1 inp s kind md =
+                      cedarc_kernel.authorizer.compile_policy_set_encoded_h_1 inp s kind md =
                           Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok (cps, md2, di)) →
                         (∀ (y : ByteArray), CedarcProofs.RBytes di y → CedarcProofs.RBytes d (H y)) →
-                          cedarc_kernel.authorizer.compile_artifact_h_2 cps md2 d =
+                          cedarc_kernel.authorizer.compile_policy_set_encoded_h_2 cps md2 d =
                               Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok r) →
                             ∃ b,
-                              Cedarc.Schema.compileArtifactHC inp' cs' (CedarcProofs.absProgKind kind) md' H = Except.ok b ∧
+                              Cedarc.Schema.compilePolicySetEncodedHC inp' cs' (CedarcProofs.absProgKind kind) md' H =
+                                  Except.ok b ∧
                                 CedarcProofs.RBytes r b
-
-[TRUSTED-CESC] CedarcProofs.rust_cedarc_decompile
-    ∀ {cs : cedarc_kernel.schema_tables.CompiledSchema} {cs' : Cedarc.Schema.CompiledSchema},
-      CedarcProofs.RCompiledSchema cs cs' →
-        ∀ {s : cedarc_kernel.types.Schema},
-          cedarc_kernel.schema_decompile.decompile_schema cs = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok s) →
-            ∃ s', Cedarc.Schema.decompileSchema cs' = Except.ok s' ∧ CedarcProofs.RSchema s s'
 
 [TYPING-TOTAL] CedarcProofs.atype_all_c_spec
     ∀ (x : cedarc_kernel.types.Expr) (vt : cedarc_kernel.classes.VTree)

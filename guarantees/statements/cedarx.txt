@@ -192,7 +192,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                     (∃ empty, r.1 = Aeneas.Std.core.result.Result.Ok empty) ∨
                                       r.1 =
                                         Aeneas.Std.core.result.Result.Err
-                                          (cedarx_kernel.actions.StoreError.Pack cedarx_kernel.pack.PackError.TooLarge)
+                                          (cedarx_kernel.actions.StoreError.Layout cedarx_kernel.pack.LayoutError.TooLarge)
 
 [ACTIONS] CedarxProofs.StoreCheck.check_store_sound
     System.Platform.numBits = 64 →
@@ -260,7 +260,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                           (∃ empty, r.1 = Aeneas.Std.core.result.Result.Ok empty) ∨
                             r.1 =
                                 Aeneas.Std.core.result.Result.Err
-                                  (cedarx_kernel.actions.StoreError.Pack cedarx_kernel.pack.PackError.TooLarge) ∨
+                                  (cedarx_kernel.actions.StoreError.Layout cedarx_kernel.pack.LayoutError.TooLarge) ∨
                               r.1 = Aeneas.Std.core.result.Result.Err cedarx_kernel.actions.StoreError.Entities ∧
                                 r.2.2 = ix0
 
@@ -398,11 +398,11 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {kind : Cedarx.Packed.Kind}
         {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compileArtifact ps schema kind md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps schema kind md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              Aeneas.Std.WP.spec (cedarx_kernel.artifact.decode_policy_set v) fun r =>
-                ∀ (kps : cedarx_kernel.artifact.KPolicySet),
+              Aeneas.Std.WP.spec (cedarx_kernel.cepa.decode_policy_set v) fun r =>
+                ∀ (kps : cedarx_kernel.cepa.KPolicySet),
                   r = Aeneas.Std.core.result.Result.Ok kps →
                     List.map CedarxProofs.toU8 (List.take 32 (List.drop 8 ↑v)) = md.hash.data.toList ∧
                       List.map CedarxProofs.toU8 (List.take 32 (List.drop 40 ↑v)) = md.schemaId.data.toList ∧
@@ -421,12 +421,12 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {kind : Cedarx.Packed.Kind}
         {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compileArtifact ps schema kind md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps schema kind md = Except.ok bytes →
           CedarxProofs.ArtifactComplete.Incr 0 md.sections →
             ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
               List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
                 (↑v).length ≤ 2 ^ 30 →
-                  Aeneas.Std.WP.spec (cedarx_kernel.artifact.decode_policy_set v) fun r =>
+                  Aeneas.Std.WP.spec (cedarx_kernel.cepa.decode_policy_set v) fun r =>
                     ∃ kps, r = Aeneas.Std.core.result.Result.Ok kps
 
 [DECODE-COMPLETE] CedarxProofs.DecodeComplete.decode_instr_complete
@@ -545,11 +545,11 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata}
         {bytes : ByteArray},
-        Cedarc.compileArtifact ps schema Cedarx.Packed.Kind.full md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps schema Cedarx.Packed.Kind.full md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fp : cedarx_kernel.prog.Program},
                     CedarxProofs.LoadProg kps.prog fp →
                       ∀ {req : Cedar.Spec.Request} {es : Cedar.Spec.Entities} {env : Cedar.Validation.TypeEnv},
@@ -564,7 +564,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                       CedarxProofs.EndToEnd.MainCrateStore es bf fe →
                                         cedarx_kernel.build_index.build_index fe =
                                             Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix) →
-                                          kps.kind = cedarx_kernel.artifact.KIND_FULL ∧
+                                          kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
                                             ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                               (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
                                               (stack : Aeneas.Std.alloc.vec.Vec cedarx_kernel.prog.Cell)
@@ -601,11 +601,11 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata}
         {bytes : ByteArray},
-        Cedarc.compileArtifact ps schema Cedarx.Packed.Kind.decision md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps schema Cedarx.Packed.Kind.decision md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fp : cedarx_kernel.prog.Program},
                     CedarxProofs.LoadProg kps.prog fp →
                       ∀ {req : Cedar.Spec.Request} {es : Cedar.Spec.Entities} {env : Cedar.Validation.TypeEnv},
@@ -620,7 +620,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                       CedarxProofs.EndToEnd.MainCrateStore es bf fe →
                                         cedarx_kernel.build_index.build_index fe =
                                             Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix) →
-                                          kps.kind = cedarx_kernel.artifact.KIND_DECISION ∧
+                                          kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
                                             ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                               (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
                                               (stack : Aeneas.Std.alloc.vec.Vec cedarx_kernel.prog.Cell)
@@ -644,11 +644,11 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata}
         {bytes : ByteArray},
-        Cedarc.compileArtifact ps schema Cedarx.Packed.Kind.full md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps schema Cedarx.Packed.Kind.full md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fp : cedarx_kernel.prog.Program},
                     CedarxProofs.LoadProg kps.prog fp →
                       ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) {es : Cedar.Spec.Entities},
@@ -666,7 +666,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                               Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok (bf, fe)) →
                                             cedarx_kernel.build_index.build_index fe =
                                                 Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix) →
-                                              kps.kind = cedarx_kernel.artifact.KIND_FULL ∧
+                                              kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
                                                 ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                   (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
                                                   (stack : Aeneas.Std.alloc.vec.Vec cedarx_kernel.prog.Cell)
@@ -703,15 +703,15 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
 [E2E-CHECKED] CedarxProofs.CheckedEndToEnd.end_to_end_checked
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compileArtifact ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fp : cedarx_kernel.prog.Program},
                     CedarxProofs.LoadProg kps.prog fp →
                       ∀ {sid sbytes : ByteArray},
-                        Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok sbytes →
+                        Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
                           ∀ (sv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                             List.map CedarxProofs.toU8 ↑sv = sbytes.data.toList →
                               ∀ {ks : cedarx_kernel.schema.KSchema},
@@ -744,7 +744,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                 ∀ {nbase : Aeneas.Std.U32},
                                                                   CedarxProofs.Index.N ix ≤ ↑nbase →
                                                                     ↑nbase + (↑ks.acts).length < 2 ^ 32 →
-                                                                      kps.kind = cedarx_kernel.artifact.KIND_FULL ∧
+                                                                      kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
                                                                         ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                           (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
                                                                           (stack :
@@ -767,15 +767,15 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
 [E2E-CHECKED] CedarxProofs.ProtoLoad.end_to_end_proto_checked
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compileArtifact ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fp : cedarx_kernel.prog.Program},
                     CedarxProofs.LoadProg kps.prog fp →
                       ∀ {sid sbytes : ByteArray},
-                        Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok sbytes →
+                        Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
                           ∀ (sv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                             List.map CedarxProofs.toU8 ↑sv = sbytes.data.toList →
                               ∀ {ks : cedarx_kernel.schema.KSchema},
@@ -813,7 +813,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                     ∀ {nbase : Aeneas.Std.U32},
                                                                       CedarxProofs.Index.N ix ≤ ↑nbase →
                                                                         ↑nbase + (↑ks.acts).length < 2 ^ 32 →
-                                                                          kps.kind = cedarx_kernel.artifact.KIND_FULL ∧
+                                                                          kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
                                                                             ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                               (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
                                                                               (stack :
@@ -831,15 +831,15 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
 [E2E-PACKED] CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_packed
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compileArtifact ps sch Cedarx.Packed.Kind.decision md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps sch Cedarx.Packed.Kind.decision md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fp : cedarx_kernel.prog.Program},
                     CedarxProofs.LoadProg kps.prog fp →
                       ∀ {sid sbytes : ByteArray},
-                        Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok sbytes →
+                        Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
                           ∀ (sv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                             List.map CedarxProofs.toU8 ↑sv = sbytes.data.toList →
                               ∀ {ks : cedarx_kernel.schema.KSchema},
@@ -876,8 +876,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                           CedarxProofs.EndToEnd.MainCrateRequest req rq
                                                                               vars ∧
                                                                             CedarxProofs.EndToEnd.MainCrateStore es bf fe ∧
-                                                                              kps.kind =
-                                                                                  cedarx_kernel.artifact.KIND_DECISION ∧
+                                                                              kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
                                                                                 ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                                   (wk :
                                                                                     Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
@@ -894,15 +893,15 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
 [E2E-PACKED] CedarxProofs.CheckedEndToEnd.end_to_end_checked_packed
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compileArtifact ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fp : cedarx_kernel.prog.Program},
                     CedarxProofs.LoadProg kps.prog fp →
                       ∀ {sid sbytes : ByteArray},
-                        Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok sbytes →
+                        Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
                           ∀ (sv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                             List.map CedarxProofs.toU8 ↑sv = sbytes.data.toList →
                               ∀ {ks : cedarx_kernel.schema.KSchema},
@@ -939,7 +938,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                           CedarxProofs.EndToEnd.MainCrateRequest req rq
                                                                               vars ∧
                                                                             CedarxProofs.EndToEnd.MainCrateStore es bf fe ∧
-                                                                              kps.kind = cedarx_kernel.artifact.KIND_FULL ∧
+                                                                              kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
                                                                                 ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                                   (wk :
                                                                                     Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
@@ -956,15 +955,15 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
 [E2E-PACKED] CedarxProofs.ProtoLoad.end_to_end_proto_checked_packed
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compileArtifact ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fp : cedarx_kernel.prog.Program},
                     CedarxProofs.LoadProg kps.prog fp →
                       ∀ {sid sbytes : ByteArray},
-                        Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok sbytes →
+                        Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
                           ∀ (sv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                             List.map CedarxProofs.toU8 ↑sv = sbytes.data.toList →
                               ∀ {ks : cedarx_kernel.schema.KSchema},
@@ -1001,7 +1000,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                             (Cedar.Spec.Value.record req.context) ∧
                                                                           CedarxProofs.EndToEnd.MainCrateRequest req rq
                                                                               vars ∧
-                                                                            kps.kind = cedarx_kernel.artifact.KIND_FULL ∧
+                                                                            kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
                                                                               ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                                 (wk :
                                                                                   Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
@@ -1020,15 +1019,15 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
 [E2E-PROTO] CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_preq
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compileArtifact ps sch Cedarx.Packed.Kind.decision md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps sch Cedarx.Packed.Kind.decision md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fp : cedarx_kernel.prog.Program},
                     CedarxProofs.LoadProg kps.prog fp →
                       ∀ {sid sbytes : ByteArray},
-                        Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok sbytes →
+                        Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
                           ∀ (sv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                             List.map CedarxProofs.toU8 ↑sv = sbytes.data.toList →
                               ∀ {ks : cedarx_kernel.schema.KSchema},
@@ -1071,7 +1070,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                               CedarxProofs.EndToEnd.MainCrateStore es bf
                                                                                   fe ∧
                                                                                 kps.kind =
-                                                                                    cedarx_kernel.artifact.KIND_DECISION ∧
+                                                                                    cedarx_kernel.cepa.KIND_DECISION ∧
                                                                                   ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                                     (wk :
                                                                                       Aeneas.Std.alloc.vec.Vec
@@ -1084,15 +1083,15 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
 [E2E-PROTO] CedarxProofs.CheckedEndToEnd.end_to_end_checked_preq
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compileArtifact ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fp : cedarx_kernel.prog.Program},
                     CedarxProofs.LoadProg kps.prog fp →
                       ∀ {sid sbytes : ByteArray},
-                        Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok sbytes →
+                        Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
                           ∀ (sv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                             List.map CedarxProofs.toU8 ↑sv = sbytes.data.toList →
                               ∀ {ks : cedarx_kernel.schema.KSchema},
@@ -1134,8 +1133,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                                 vars ∧
                                                                               CedarxProofs.EndToEnd.MainCrateStore es bf
                                                                                   fe ∧
-                                                                                kps.kind =
-                                                                                    cedarx_kernel.artifact.KIND_FULL ∧
+                                                                                kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
                                                                                   ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                                     (wk :
                                                                                       Aeneas.Std.alloc.vec.Vec
@@ -1148,15 +1146,15 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
 [E2E-PROTO] CedarxProofs.ProtoLoad.end_to_end_proto_checked_ctx
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compileArtifact ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fp : cedarx_kernel.prog.Program},
                     CedarxProofs.LoadProg kps.prog fp →
                       ∀ {sid sbytes : ByteArray},
-                        Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok sbytes →
+                        Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
                           ∀ (sv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                             List.map CedarxProofs.toU8 ↑sv = sbytes.data.toList →
                               ∀ {ks : cedarx_kernel.schema.KSchema},
@@ -1190,7 +1188,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                   ∀ {nbase : Aeneas.Std.U32},
                                                                     CedarxProofs.Index.N ix ≤ ↑nbase →
                                                                       ↑nbase + (↑ks.acts).length < 2 ^ 32 →
-                                                                        kps.kind = cedarx_kernel.artifact.KIND_FULL ∧
+                                                                        kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
                                                                           ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                             (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
                                                                             (stack :
@@ -1209,15 +1207,15 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
 [E2E-PROTO] CedarxProofs.ProtoLoad.end_to_end_proto_checked_decision_preq
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compileArtifact ps sch Cedarx.Packed.Kind.decision md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps sch Cedarx.Packed.Kind.decision md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fp : cedarx_kernel.prog.Program},
                     CedarxProofs.LoadProg kps.prog fp →
                       ∀ {sid sbytes : ByteArray},
-                        Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok sbytes →
+                        Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
                           ∀ (sv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                             List.map CedarxProofs.toU8 ↑sv = sbytes.data.toList →
                               ∀ {ks : cedarx_kernel.schema.KSchema},
@@ -1258,8 +1256,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                               (Cedar.Spec.Value.record req.context) ∧
                                                                             CedarxProofs.EndToEnd.MainCrateRequest req rq
                                                                                 vars ∧
-                                                                              kps.kind =
-                                                                                  cedarx_kernel.artifact.KIND_DECISION ∧
+                                                                              kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
                                                                                 ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                                   (wk :
                                                                                     Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
@@ -1274,15 +1271,15 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
 [E2E-PROTO] CedarxProofs.ProtoLoad.end_to_end_proto_checked_preq
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compileArtifact ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fp : cedarx_kernel.prog.Program},
                     CedarxProofs.LoadProg kps.prog fp →
                       ∀ {sid sbytes : ByteArray},
-                        Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok sbytes →
+                        Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
                           ∀ (sv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                             List.map CedarxProofs.toU8 ↑sv = sbytes.data.toList →
                               ∀ {ks : cedarx_kernel.schema.KSchema},
@@ -1323,7 +1320,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                               (Cedar.Spec.Value.record req.context) ∧
                                                                             CedarxProofs.EndToEnd.MainCrateRequest req rq
                                                                                 vars ∧
-                                                                              kps.kind = cedarx_kernel.artifact.KIND_FULL ∧
+                                                                              kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
                                                                                 ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                                   (wk :
                                                                                     Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
@@ -1785,7 +1782,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
               List.Forall₂ (CedarxProofs.ManyEndToEnd.PartFrom sch) parts pss →
                 pss.flatten.length < 2 ^ 32 →
                   ∀ {sid sbytes : ByteArray},
-                    Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok sbytes →
+                    Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
                       ∀ (sv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                         List.map CedarxProofs.toU8 ↑sv = sbytes.data.toList →
                           ∀ {ks : cedarx_kernel.schema.KSchema},
@@ -1843,7 +1840,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
               List.Forall₂ (CedarxProofs.ManyEndToEnd.PartFrom sch) parts pss →
                 pss.flatten.length < 2 ^ 32 →
                   ∀ {sid sbytes : ByteArray},
-                    Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok sbytes →
+                    Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
                       ∀ (sv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                         List.map CedarxProofs.toU8 ↑sv = sbytes.data.toList →
                           ∀ {ks : cedarx_kernel.schema.KSchema},
@@ -1901,7 +1898,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
               List.Forall₂ (CedarxProofs.ManyEndToEnd.PartFrom sch) parts pss →
                 pss.flatten.length < 2 ^ 32 →
                   ∀ {sid sbytes : ByteArray},
-                    Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok sbytes →
+                    Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
                       ∀ (sv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                         List.map CedarxProofs.toU8 ↑sv = sbytes.data.toList →
                           ∀ {ks : cedarx_kernel.schema.KSchema},
@@ -1988,15 +1985,15 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
 [OVERLAY] CedarxProofs.Overlay.end_to_end_overlay_checked
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps_ : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compileArtifact ps_ sch Cedarx.Packed.Kind.full md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps_ sch Cedarx.Packed.Kind.full md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fp : cedarx_kernel.prog.Program},
                     CedarxProofs.LoadProg kps.prog fp →
                       ∀ {sid sbytes : ByteArray},
-                        Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok sbytes →
+                        Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
                           ∀ (sv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                             List.map CedarxProofs.toU8 ↑sv = sbytes.data.toList →
                               ∀ {ks : cedarx_kernel.schema.KSchema},
@@ -2022,7 +2019,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                         ∀ {nbase : Aeneas.Std.U32},
                                                           ↑ov.nbase + ↑ov.k ≤ ↑nbase →
                                                             ↑nbase + (↑ks.acts).length < 2 ^ 32 →
-                                                              kps.kind = cedarx_kernel.artifact.KIND_FULL ∧
+                                                              kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
                                                                 ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                   (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
                                                                   (stack : Aeneas.Std.alloc.vec.Vec cedarx_kernel.prog.Cell)
@@ -2054,11 +2051,11 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {ps_ : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata}
         {bytes : ByteArray},
-        Cedarc.compileArtifact ps_ schema Cedarx.Packed.Kind.full md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps_ schema Cedarx.Packed.Kind.full md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fp : cedarx_kernel.prog.Program},
                     CedarxProofs.LoadProg kps.prog fp →
                       ∀ {req : Cedar.Spec.Request} {es_b es_a es : Cedar.Spec.Entities} {env : Cedar.Validation.TypeEnv},
@@ -2670,26 +2667,25 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {kind : Cedarx.Packed.Kind}
         {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compileArtifact ps schema kind md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps schema kind md = Except.ok bytes →
           CedarxProofs.ArtifactComplete.Incr 0 md.sections →
             ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
               List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
                 (↑v).length ≤ 2 ^ 30 →
                   ∃ kps,
-                    cedarx_kernel.artifact.decode_policy_set v =
-                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
+                    cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
                       CedarxProofs.ArtifactComplete.DecodedArtifact schema ps kind md v kps
 
 [ROUNDTRIP] CedarxProofs.ArtifactComplete.decode_policy_set_complete
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {kind : Cedarx.Packed.Kind}
         {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compileArtifact ps schema kind md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps schema kind md = Except.ok bytes →
           CedarxProofs.ArtifactComplete.Incr 0 md.sections →
             ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
               List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
                 (↑v).length ≤ 2 ^ 30 →
-                  Aeneas.Std.WP.spec (cedarx_kernel.artifact.decode_policy_set v) fun r =>
+                  Aeneas.Std.WP.spec (cedarx_kernel.cepa.decode_policy_set v) fun r =>
                     ∃ kps, r = Aeneas.Std.core.result.Result.Ok kps
 
 [ROUNDTRIP] CedarxProofs.SchemaDecode.decode_schema_enc_complete
@@ -2708,7 +2704,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
 [SCHEMA-COMPLETE] CedarxProofs.CheckedEndToEnd.decode_schema_complete
     System.Platform.numBits = 64 →
       ∀ {sid : ByteArray} {sch : Cedar.Validation.Schema} {bytes : ByteArray},
-        Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok bytes →
+        Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
               ∀ {env : Cedar.Validation.TypeEnv},
@@ -2734,7 +2730,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
 [SCHEMA-DEC] CedarxProofs.CheckedEndToEnd.decode_schema_correct
     System.Platform.numBits = 64 →
       ∀ {sid : ByteArray} {sch : Cedar.Validation.Schema} {bytes : ByteArray},
-        Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok bytes →
+        Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
               ∀ {ks : cedarx_kernel.schema.KSchema},
@@ -2745,11 +2741,11 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata}
         {bytes : ByteArray},
-        Cedarc.compileArtifact ps schema Cedarx.Packed.Kind.decision md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps schema Cedarx.Packed.Kind.decision md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fx : cedarx_kernel.slice.SliceFix} {rq0 : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                     {vars0 : cedarx_kernel.exec.Vars} {req0 : Cedar.Spec.Request} {pin : cedarx_kernel.slice.Pin}
                     {Pv : cedarx_kernel.prog.Var → List Cedar.Spec.EntityUID},
@@ -2780,7 +2776,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                           CedarxProofs.EndToEnd.MainCrateStore es bf fe →
                                                             cedarx_kernel.build_index.build_index fe =
                                                                 Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix) →
-                                                              kps.kind = cedarx_kernel.artifact.KIND_DECISION ∧
+                                                              kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
                                                                 ↑kps.links.templates = [] ∧
                                                                   (sp.keep.length = 0 ∧
                                                                       (Cedar.Spec.isAuthorized req es ps).decision =
@@ -2798,11 +2794,11 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata}
         {bytes : ByteArray},
-        Cedarc.compileArtifact ps schema Cedarx.Packed.Kind.full md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps schema Cedarx.Packed.Kind.full md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fx : cedarx_kernel.slice.SliceFix} {rq0 : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                     {vars0 : cedarx_kernel.exec.Vars} {req0 : Cedar.Spec.Request} {pin : cedarx_kernel.slice.Pin}
                     {Pv : cedarx_kernel.prog.Var → List Cedar.Spec.EntityUID},
@@ -2830,7 +2826,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                       CedarxProofs.EndToEnd.MainCrateStore es bf fe →
                                                         cedarx_kernel.build_index.build_index fe =
                                                             Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix) →
-                                                          kps.kind = cedarx_kernel.artifact.KIND_FULL ∧
+                                                          kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
                                                             ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                               (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
                                                               (stack : Aeneas.Std.alloc.vec.Vec cedarx_kernel.prog.Cell)
@@ -2853,11 +2849,11 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
 [SLICE] CedarxProofs.SliceEnd.end_to_end_sliced_checked
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compileArtifact ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
+        Cedarc.compilePolicySetEncoded ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
           ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
             List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-              ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                cedarx_kernel.artifact.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+              ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                   ∀ {fx : cedarx_kernel.slice.SliceFix} {rq0 : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                     {vars0 : cedarx_kernel.exec.Vars} {req0 : Cedar.Spec.Request} {pin : cedarx_kernel.slice.Pin}
                     {Pv : cedarx_kernel.prog.Var → List Cedar.Spec.EntityUID},
@@ -2870,7 +2866,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                               ∀ {fuel : Aeneas.Std.Usize},
                                 ↑fuel = kps.prog.ops.length →
                                   ∀ {sid sbytes : ByteArray},
-                                    Cedarc.Schema.compileSchemaArtifact sid sch = Except.ok sbytes →
+                                    Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
                                       ∀ (sv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                                         List.map CedarxProofs.toU8 ↑sv = sbytes.data.toList →
                                           ∀ {ks : cedarx_kernel.schema.KSchema},

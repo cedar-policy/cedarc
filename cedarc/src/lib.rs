@@ -54,7 +54,7 @@ use cedarc_kernel::err::SetTErr;
 use cedarc_kernel::ir::Code;
 use cedarc_kernel::prog::compile_prog;
 use cedarc_kernel::relink::{compile_relink_1, compile_relink_2};
-use cedarc_kernel::schema_check::{MAX_DEPTH, compile_schema_artifact, encode_tables, tables_of};
+use cedarc_kernel::schema_check::{MAX_DEPTH, compile_schema_encoded, encode_tables, tables_of};
 use cedarc_kernel::schema_decode::decode_schema;
 use cedarc_kernel::schema_decompile::decompile_schema;
 use cedarc_kernel::schema_tables::Node;
@@ -74,7 +74,7 @@ use std::rc::Rc;
 /// for example [`input_hash`] of the protobuf encoding of `ps`.
 ///
 /// The conversion of `ps` and `schema` ([`from_ast`]) is tested, not proved. The compilation after
-/// it is [`compile_artifact`].
+/// it is [`compile_policy_set_encoded`].
 pub fn compile(
     ps: &cedar_policy::PolicySet,
     schema: &cedar_policy::Schema,
@@ -89,7 +89,7 @@ pub fn compile(
         sections: Vec::new(),
     };
     let full = matches!(kind, Kind::Full);
-    let b = compile_artifact(&input, kind, &md)?;
+    let b = compile_policy_set_encoded(&input, kind, &md)?;
     check_limits(&b, if full { &Kind::Full } else { &Kind::Decision })?;
     Ok(b)
 }
@@ -106,7 +106,7 @@ pub fn compile_schema_from(schema: &cedar_policy::Schema) -> Result<Vec<u8>, Com
 /// the limits of the format and verify, the decoded program is of the expected kind, the links
 /// are well formed and the strings (the payload, the ids and the uids of the links) are UTF-8.
 ///
-/// [`compile_artifact`] and [`relink`] can return an artifact that fails this check: the encoder
+/// [`compile_policy_set_encoded`] and [`relink`] can return an artifact that fails this check: the encoder
 /// fails only on what the format cannot express, and it can write a program beyond the limits
 /// that every runtime accepts (`docs/BYTECODE_DESIGN.md` §4.5). [`compile`] and the `cedarc`
 /// command line call `check_limits` before they return or write an artifact.
@@ -114,7 +114,9 @@ pub fn compile_schema_from(schema: &cedar_policy::Schema) -> Result<Vec<u8>, Com
 /// The Lean `cedarc` makes the same check with `Cli.Decode.decodeArtifact`
 /// (`spec/Cli/Decode.lean`), which does not verify the programs. Neither check is proved.
 pub fn check_limits(bytes: &[u8], kind: &Kind) -> Result<(), CompileError> {
-    let limits = |m: String| CompileError::Limits(format!("the artifact exceeds the limits: {m}"));
+    let limits = |m: String| {
+        CompileError::Limits(format!("the compiled policy set exceeds the limits: {m}"))
+    };
     let not_utf8 = || limits("string is not UTF-8".to_string());
     let t =
         cedarx_kernel::decode_policy_set(&bytes.to_vec()).map_err(|e| limits(format!("{e:?}")))?;
@@ -252,7 +254,7 @@ pub fn metadata(bytes: &[u8], schema: &Schema, payload: Vec<u8>) -> Metadata {
 ///
 /// In the Lean spec, the assumption is `FromCompileSchema`
 /// (`spec/CedarcSpec/Exec/Provenance.lean`), the check is `IdIsTablesHash`, and the compilation
-/// from a compiled schema is `compileArtifactHC` (`spec/CedarcSpec/Exec/SchemaDecompile.lean`).
+/// from a compiled schema is `compilePolicySetEncodedHC` (`spec/CedarcSpec/Exec/SchemaDecompile.lean`).
 pub fn schema_of_cesc(cesc: &[u8]) -> Result<(Schema, Vec<u8>), CompileError> {
     let bad = CompileError::Schema;
     let (id, cs) = decode_schema(&cesc.to_vec())
@@ -316,19 +318,23 @@ pub fn input_hash(policies: &[u8], links: Option<&[u8]>) -> Vec<u8> {
 /// For a policy set with templates, the artifact holds a links digest: the SHA-256 of the links
 /// and of the ids of their templates.
 ///
-/// In the Lean spec, it is `compileArtifactH input.tinput input.schema kind md H` with `H`
+/// In the Lean spec, it is `compilePolicySetEncodedH input.tinput input.schema kind md H` with `H`
 /// SHA-256 (`spec/CedarcSpec/Exec/Authorizer.lean:291`), which the Lean
-/// `cedarc --policies` writes (`spec/Cli/Cedarc.lean`). `rust_cedarc_artifact`
+/// `cedarc --policies` writes (`spec/Cli/Cedarc.lean`). `rust_cedarc_policy_set_encoded`
 /// (`cedarc/verif/CedarcProofs/EndToEnd.lean`) proves that, if this function returns bytes, they
-/// are the bytes of `compileArtifactH`.
-pub fn compile_artifact(input: &Input, kind: Kind, md: &Metadata) -> Result<Vec<u8>, CompileError> {
+/// are the bytes of `compilePolicySetEncodedH`.
+pub fn compile_policy_set_encoded(
+    input: &Input,
+    kind: Kind,
+    md: &Metadata,
+) -> Result<Vec<u8>, CompileError> {
     let md = Metadata {
         hash: md.hash.clone(),
         schema_id: md.schema_id.clone(),
         payload: md.payload.clone(),
         sections: md.sections.clone(),
     };
-    compile_artifact_h(&input.tinput, &input.schema, kind, md)
+    compile_policy_set_encoded_h(&input.tinput, &input.schema, kind, md)
         .map_err(|e| CompileError::Compile(error::set_t(&e, &input.tinput, &input.schema)))
 }
 
@@ -337,29 +343,29 @@ pub fn compile_artifact(input: &Input, kind: Kind, md: &Metadata) -> Result<Vec<
 /// of the Lean `cedarc`.
 ///
 /// The bytes are what the Lean `cedarc --schema` writes (`spec/Cli/Cedarc.lean`):
-/// `tablesOf schema >>= fun t => compileSchemaArtifact (H t) schema`, with `H` SHA-256.
+/// `tablesOf schema >>= fun t => compileSchemaEncoded (H t) schema`, with `H` SHA-256.
 /// `rust_cedarc_schema` (`cedarc/verif/CedarcProofs/EndToEnd.lean`) proves that, if this function
 /// returns bytes, they are those bytes.
 pub fn compile_schema(schema: &Schema) -> Result<Vec<u8>, CompileError> {
     let bad = |e| CompileError::Schema(error::schema(&e));
     let t = tables_of(schema).map_err(bad)?;
     let id = Sha256::digest(&t).to_vec();
-    compile_schema_artifact(&id, schema).map_err(bad)
+    compile_schema_encoded(&id, schema).map_err(bad)
 }
 
-/// [`compile_artifact`] with the kernel's error code. The kernel compiles in two stages. With
+/// [`compile_policy_set_encoded`] with the kernel's error code. The kernel compiles in two stages. With
 /// templates, the first stage returns the bytes the links digest is computed from, and the
 /// second stage writes their SHA-256 into the artifact.
 #[allow(clippy::result_large_err)]
-fn compile_artifact_h(
+fn compile_policy_set_encoded_h(
     inp: &TInput,
     schema: &Schema,
     kind: Kind,
     md: Metadata,
 ) -> Result<Vec<u8>, SetTErr> {
-    let (cps, md, di) = authorizer::compile_artifact_h_1(inp, schema, kind, md)?;
+    let (cps, md, di) = authorizer::compile_policy_set_encoded_h_1(inp, schema, kind, md)?;
     let d = Sha256::digest(&di).to_vec();
-    authorizer::compile_artifact_h_2(cps, &md, &d)
+    authorizer::compile_policy_set_encoded_h_2(cps, &md, &d)
 }
 
 /// The errors of [`relink`], [`relink_links`] and [`relink_links_json`]. The command line adds the
@@ -514,7 +520,7 @@ pub fn relink(
 /// returns bytes, they are the bytes of `compileRelink`. `compileRelink_eq`
 /// (`spec/CedarcSpec/Thm/Relink.lean`) relates the relink to a compile: if `art` was compiled
 /// from an input with templates, with metadata `md` without sections, and `cesc` from the same
-/// schema, the relink returns the bytes that [`compile_artifact`] returns on the input with the
+/// schema, the relink returns the bytes that [`compile_policy_set_encoded`] returns on the input with the
 /// links removed and added, and the same `md`. It assumes that every removed id is a link of `art`
 /// and that every added id is fresh.
 pub fn relink_with_links(

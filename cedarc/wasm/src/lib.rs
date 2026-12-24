@@ -27,8 +27,8 @@
 //! JavaScript `Error` whose message is the compiler's.
 
 use cedarc::{
-    Format, Kind, Metadata, check_limits, compile_artifact, compile_schema_from, from_ast,
-    input_hash, parse_policies, parse_schema, schema_id,
+    Format, Kind, Metadata, check_limits, compile_policy_set_encoded, compile_schema_from,
+    from_ast, input_hash, parse_policies, parse_schema, schema_id,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -83,7 +83,7 @@ pub fn compile_policies(policies: &str, schema: &str, kind: &str) -> Result<Vec<
         payload: Vec::new(),
         sections: Vec::new(),
     };
-    let b = compile_artifact(&input, k, &md).map_err(err)?;
+    let b = compile_policy_set_encoded(&input, k, &md).map_err(err)?;
     check_limits(&b, &check).map_err(err)?;
     Ok(b)
 }

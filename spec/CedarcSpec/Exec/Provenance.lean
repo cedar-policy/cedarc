@@ -16,7 +16,7 @@
 
 /-
   CedarcSpec.Exec.Provenance — what `cedarc` assumes about a compiled schema (`.cesc`)
-  that it types policies from (`typePoliciesC`, `compileArtifactHC`).
+  that it types policies from (`typePoliciesC`, `compilePolicySetEncodedHC`).
 
   The typing pass uses the tables to omit run-time checks, so tables that are not those
   of a well-formed schema can change decisions: if the entity hierarchy is not

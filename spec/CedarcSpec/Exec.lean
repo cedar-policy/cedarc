@@ -49,7 +49,7 @@
   environment of the schema; the compiled set keeps its kind and the id and
   effect of each position. `CedarxSpec.Exec` runs it.
 
-      compileArtifact ps schema kind md : Except String ByteArray   -- Exec/Authorizer.lean, `cedarc`
+      compilePolicySetEncoded ps schema kind md : Except String ByteArray   -- Exec/Authorizer.lean, `cedarc`
 
   is `compilePolicySet` followed by the byte encoding of the compiled set with
   the metadata `md` (`CedarxSpec/Exec/Wire.lean`), which both runtimes read.
@@ -94,13 +94,13 @@
   * `Exec/Steps.lean`: the fixed sequences of optimization passes the compiler runs, and the code they
     give to the two paths (`fullCode`, `decisionCode`).
   * `Exec/Authorizer.lean`: compiled policy sets (`compileDecision`,
-    `compilePolicySet`, `compileArtifact`), and with templates (`compileSetT`,
-    `compileArtifactT`: one block per template, one row per link).
+    `compilePolicySet`, `compilePolicySetEncoded`), and with templates (`compileSetT`,
+    `compilePolicySetEncodedT`: one block per template, one row per link).
   * `Exec/SchemaCheck.lean`: a schema compiled to tables that check requests
     and entities (`compileSchema`, `checkRequest`, `checkEntities`).
   * `Exec/SchemaDecompile.lean`: the schema of the tables of a compiled schema
     (`decompileSchema`), and the typing pass and the artifact from tables
-    (`typePoliciesC`, `compileArtifactHC`).
+    (`typePoliciesC`, `compilePolicySetEncodedHC`).
   * `Exec/Provenance.lean`: the assumptions under which tables are those of a schema
     (`ProvenanceHypotheses`).
   * `Exec/Read.lean`: a byte reader for the formats `cedarc` writes.

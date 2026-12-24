@@ -140,9 +140,9 @@ theorem ovI_large (ix : index.SortedIndex) (ov : overlay.Overlay) :
     that of `es` is proved (`overlay_transitive`). -/
 theorem end_to_end_overlay (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ schema .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ schema .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {req : Request} {es_b es_a es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env)
@@ -150,7 +150,7 @@ theorem end_to_end_overlay (hplat : System.Platform.numBits = 64)
     {bf rq0 rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
     {ix : index.SortedIndex} {ov : overlay.Overlay}
     (hrun : OverlayRun req es_b es_a es bf rq0 rq vars ix ov) :
-    kps.kind = artifact.KIND_FULL ∧
+    kps.kind = cepa.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -172,7 +172,7 @@ theorem end_to_end_overlay (hplat : System.Platform.numBits = 64)
   have heff : ∀ (k : Nat) (h : k < ps_.length),
       (kps.effects.val[k]! = authz.PERMIT ↔ ps_[k].effect = .permit) :=
     fun k h => by rw [hpermit]; exact heff0 k h
-  have hmax : ps_.length < 2^32 := (Artifact.compileArtifact_ok hc).choose_spec.choose_spec.2.1
+  have hmax : ps_.length < 2^32 := (Artifact.compilePolicySetEncoded_ok hc).choose_spec.choose_spec.2.1
   obtain ⟨hR, hsto, -⟩ := overlayRun_facts hplat htr_b hrun
   obtain ⟨hrunP, hn⟩ := LinksEnd.mainFull_prun hpath hmem hwf hin
   have hFull : Authz.FullProgOK (OvI Index.EI) fp bf rq vars ⟨ix, ov⟩ (alloc.vec.Vec.len kps.effects)
@@ -180,7 +180,7 @@ theorem end_to_end_overlay (hplat : System.Platform.numBits = 64)
     LinksEnd.progRunG hplat schema.ets hfull hload hR (OvI Index.EI) ⟨ix, ov⟩ (ovI_large ix ov) hsto
       hrunP _ (by rw [alloc.vec.Vec.len_val, hn]; exact helen)
   refine ⟨?_, fun lx wk stack refs fields res tres permits forbids erroring => ?_⟩
-  · apply UScalar.eq_of_val_eq; rw [hkind]; unfold artifact.KIND_FULL; rfl
+  · apply UScalar.eq_of_val_eq; rw [hkind]; unfold cepa.KIND_FULL; rfl
   have h1 := Authz.is_authorized_correct (OvI Index.EI) ps_ kps.links lx hlt hll kps.effects hFull helen
     hmax heff wk stack refs fields res tres permits forbids erroring
   have h2 := Authz.is_authorized_ordered (OvI Index.EI) ps_ kps.links lx hlt hll kps.effects hFull helen
@@ -194,9 +194,9 @@ theorem end_to_end_overlay (hplat : System.Platform.numBits = 64)
     a request with added entities (`OverlayRun`), against `isAuthorized req es`. -/
 theorem end_to_end_overlay_decision (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ schema .decision md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ schema .decision md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {req : Request} {es_b es_a es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env)
@@ -204,7 +204,7 @@ theorem end_to_end_overlay_decision (hplat : System.Platform.numBits = 64)
     {bf rq0 rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
     {ix : index.SortedIndex} {ov : overlay.Overlay}
     (hrun : OverlayRun req es_b es_a es bf rq0 rq vars ix ov) :
-    kps.kind = artifact.KIND_DECISION ∧
+    kps.kind = cepa.KIND_DECISION ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
         (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
@@ -224,6 +224,6 @@ theorem end_to_end_overlay_decision (hplat : System.Platform.numBits = 64)
       hrunP 1#usize (by rw [hn]; rfl)
   refine ⟨?_, fun lx wk stack refs fields res tres =>
     Authz.decide_correct (OvI Index.EI) ps_ kps.links lx hlt hDec wk stack refs fields res tres⟩
-  apply UScalar.eq_of_val_eq; rw [hkind]; unfold artifact.KIND_DECISION; rfl
+  apply UScalar.eq_of_val_eq; rw [hkind]; unfold cepa.KIND_DECISION; rfl
 
 end CedarxProofs.Overlay

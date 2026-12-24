@@ -229,7 +229,7 @@ def render(rows, skipped, date, cpu_name):
                 "mode (high-water mark above the live heap before the call). cedarc: what the `cedarc` tool "
                 "does at compile time, from the protobuf that `cedarc` reads: `decode_pb` and `from_ast` "
                 "(cedar-policy's schema and policy set decoded, then converted to the compiler's types; "
-                "*input*), then `compile_artifact` for the full program on that input (*compile*: it "
+                "*input*), then `compile_policy_set_encoded` for the full program on that input (*compile*: it "
                 "validates, types and compiles the policies, so it does more than `validate`), and "
                 "the two as one measurement (*total*). *compile / validate* divides the compile "
                 "high-water mark by the `Validator`'s live bytes plus the `validate` high-water mark, the "

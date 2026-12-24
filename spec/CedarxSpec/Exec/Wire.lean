@@ -16,7 +16,7 @@
 
 /-
   CedarxSpec.Exec.Wire — the byte format of a compiled policy set,
-  read by the Rust runtime, cedarx (`cedarx/kernel/src/artifact.rs`).
+  read by the Rust runtime, cedarx (`cedarx/kernel/src/cepa.rs`).
 
   A policy set is compiled once for a schema to one program
   (`Cedarc.compilePolicySet`, CedarcSpec/Exec/Authorizer.lean): the full program, whose result

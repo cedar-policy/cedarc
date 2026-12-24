@@ -620,7 +620,7 @@ fn checked_policy_set_without_schema_id() {
     let art = compile_bytes::<kind::FullProgram>(&schema, &policies).unwrap();
     let cesc = compile_schema_bytes(&schema).unwrap();
     let mut none = art.clone();
-    let at = cedarx_kernel::artifact::SCHEMA_ID_AT;
+    let at = cedarx_kernel::cepa::SCHEMA_ID_AT;
     none[at..at + cedarx_kernel::schema::SCHEMA_ID_LEN].fill(0);
     let p = cedarx::UncheckedPolicySet::<kind::FullProgram>::from_bytes(&none).unwrap();
     assert_eq!(p.metadata().schema_id, None);

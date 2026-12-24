@@ -109,7 +109,7 @@ pub use overlay::{
     check_overlay, overlaid_entity, prepare_overlay,
 };
 pub use pack::{
-    MAX_DEPTH, PValue, PackError, pack_record, pack_record_in, pack_set_in, pack_str, pack_uid,
+    LayoutError, MAX_DEPTH, PValue, pack_record, pack_record_in, pack_set_in, pack_str, pack_uid,
     pack_value, pack_value_in,
 };
 pub use prog::{CedarError, Cell, MkRec, Op, PatElem, Program, Var, VerifyError, effect, verify};
@@ -117,9 +117,9 @@ pub use slice::{
     Pin, SliceError, SliceFix, Sliced, slice_hier_matches, slice_matches, slice_program,
 };
 
-pub mod artifact;
-pub use artifact::{
-    ArtifactError, KIND_DECISION, KIND_FULL, KPolicySet, SECTION_LINK_TYPES, SECTION_LINKS,
+pub mod cepa;
+pub use cepa::{
+    CepaError, KIND_DECISION, KIND_FULL, KPolicySet, SECTION_LINK_TYPES, SECTION_LINKS,
     decode_policy_set,
 };
 

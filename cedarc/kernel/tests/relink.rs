@@ -377,7 +377,7 @@ fn checks() {
         vec![row("l1", 0), row("l2", 0)],
     );
     assert!(
-        matches!(relink_check(&sp, &Vec::new(), &ids(&["l3"])), Err(RelinkErr::NotInArtifact(r)) if r == b"l3")
+        matches!(relink_check(&sp, &Vec::new(), &ids(&["l3"])), Err(RelinkErr::NotInPolicySet(r)) if r == b"l3")
     );
     // The statics are the header entries before the rows: `s`, not `l1`.
     assert!(matches!(

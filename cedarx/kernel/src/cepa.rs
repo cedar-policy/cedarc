@@ -39,7 +39,7 @@
 //! ```
 //!
 //! The metadata is not read by the VM; [`decode_policy_set`] returns it. The
-//! decoder reads the versions [`ARTIFACT_MIN_VERSION`] to [`ARTIFACT_VERSION`],
+//! decoder reads the versions [`CEPA_MIN_VERSION`] to [`CEPA_VERSION`],
 //! returns every section but the links section, and rejects another id with the
 //! bit [`SECTION_CRITICAL`] (`docs/BYTECODE_DESIGN.md` §4.2).
 //!
@@ -73,13 +73,13 @@ use crate::prog::wf;
 
 /// The version `decode_policy_set` writes (`Wire.version`): the newest it reads.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub const ARTIFACT_VERSION: u32 = 1;
+pub const CEPA_VERSION: u32 = 1;
 
 /// The oldest version `decode_policy_set` reads (`Wire.minVersion`). A version
 /// adds opcodes, operands of new opcodes and sections, and never changes the
 /// meaning of the bytes of an older one (`docs/BYTECODE_DESIGN.md` §4.3).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub const ARTIFACT_MIN_VERSION: u32 = 1;
+pub const CEPA_MIN_VERSION: u32 = 1;
 
 /// The bit of a section id that marks a section the decoder must know
 /// (`Wire.sectionCritical`). Version 1 defines one critical section,
@@ -126,13 +126,13 @@ pub const KIND_DECISION: u8 = 1;
 /// in the artifact.
 #[derive(Clone, Copy)]
 #[cfg_attr(not(verus_keep_ghost), derive(Debug, PartialEq, Eq))]
-pub enum ArtifactError {
+pub enum CepaError {
     /// A read of the header or the table, or a program, failed.
     Decode(DecodeError),
     /// The first four bytes are not `CEPA`.
     Magic,
     /// The version (read before the position) is not from
-    /// `ARTIFACT_MIN_VERSION` to `ARTIFACT_VERSION`.
+    /// `CEPA_MIN_VERSION` to `CEPA_VERSION`.
     Version(usize, u32),
     /// An effect byte (read before the position) other than 0 and 1.
     Effect(usize, u8),
@@ -167,8 +167,8 @@ pub type Sections = Vec<(u32, usize, usize)>;
 #[derive(Clone)]
 #[cfg_attr(not(verus_keep_ghost), derive(Debug))]
 pub struct KPolicySet {
-    /// The version of the format, from `ARTIFACT_MIN_VERSION` to
-    /// `ARTIFACT_VERSION`. The hash of the compiler's input and the schema id
+    /// The version of the format, from `CEPA_MIN_VERSION` to
+    /// `CEPA_VERSION`. The hash of the compiler's input and the schema id
     /// are the `HASH_LEN` bytes at `HASH_AT` and at `SCHEMA_ID_AT` of the
     /// artifact.
     pub version: u32,
@@ -203,7 +203,7 @@ type PolicyTable = (Vec<Vec<u8>>, Vec<u8>, usize);
         ids.len() == n && effs.len() == n && q <= b.len() &&
         (forall|j: int| 0 <= j < effs.len() ==> #[trigger] effs[j] <= 1)
 ))]
-fn rd_policies(b: &Vec<u8>, pos: usize, n: usize) -> Result<PolicyTable, ArtifactError> {
+fn rd_policies(b: &Vec<u8>, pos: usize, n: usize) -> Result<PolicyTable, CepaError> {
     let mut ids: Vec<Vec<u8>> = Vec::with_capacity(n);
     let mut effs: Vec<u8> = Vec::with_capacity(n);
     let mut p = pos;
@@ -217,14 +217,14 @@ fn rd_policies(b: &Vec<u8>, pos: usize, n: usize) -> Result<PolicyTable, Artifac
     while i < n {
         let (id, q) = match rd_string(b, p) {
             Ok(x) => x,
-            Err(e) => return Err(ArtifactError::Decode(e)),
+            Err(e) => return Err(CepaError::Decode(e)),
         };
         let (e, q) = match rd_byte(b, q) {
             Ok(x) => x,
-            Err(e) => return Err(ArtifactError::Decode(e)),
+            Err(e) => return Err(CepaError::Decode(e)),
         };
         if e > 1 {
-            return Err(ArtifactError::Effect(q, e));
+            return Err(CepaError::Effect(q, e));
         }
         ids.push(id);
         effs.push(e);
@@ -248,7 +248,7 @@ type SectionsRead = (Sections, Option<(usize, usize)>, usize);
             ss[j].2 <= b.len() - ss[j].1) &&
         (ls matches Some((o, m)) ==> o <= b.len() && m <= b.len() - o)
 ))]
-fn rd_sections(b: &Vec<u8>, pos: usize, n: usize) -> Result<SectionsRead, ArtifactError> {
+fn rd_sections(b: &Vec<u8>, pos: usize, n: usize) -> Result<SectionsRead, CepaError> {
     let mut ss: Sections = Vec::new();
     let mut ls: Option<(usize, usize)> = None;
     let mut p = pos;
@@ -264,22 +264,22 @@ fn rd_sections(b: &Vec<u8>, pos: usize, n: usize) -> Result<SectionsRead, Artifa
     while i < n {
         let (id, q) = match rd_word(b, p) {
             Ok(x) => x,
-            Err(e) => return Err(ArtifactError::Decode(e)),
+            Err(e) => return Err(CepaError::Decode(e)),
         };
         // `last` starts at 0, so the first id is at least 1.
         if id <= last {
-            return Err(ArtifactError::SectionOrder(q, id));
+            return Err(CepaError::SectionOrder(q, id));
         }
         if id >= SECTION_CRITICAL && id != SECTION_LINKS {
-            return Err(ArtifactError::Critical(q, id));
+            return Err(CepaError::Critical(q, id));
         }
         let (len, q) = match rd_word(b, q) {
             Ok(x) => x,
-            Err(e) => return Err(ArtifactError::Decode(e)),
+            Err(e) => return Err(CepaError::Decode(e)),
         };
         let len = len as usize;
         if len > b.len() - q {
-            return Err(ArtifactError::Decode(DecodeError::End(q)));
+            return Err(CepaError::Decode(DecodeError::End(q)));
         }
         if id == SECTION_LINKS {
             ls = Some((q, len));
@@ -302,17 +302,17 @@ fn rd_sections(b: &Vec<u8>, pos: usize, n: usize) -> Result<SectionsRead, Artifa
     ensures r matches Ok((p, q)) ==> wf(&p) && q <= b.len()
 ))]
 #[inline(never)]
-fn rd_prog(b: &Vec<u8>, pos: usize, nres: usize) -> Result<(Program, usize), ArtifactError> {
+fn rd_prog(b: &Vec<u8>, pos: usize, nres: usize) -> Result<(Program, usize), CepaError> {
     let (k, p) = match rd_word(b, pos) {
         Ok(x) => x,
-        Err(e) => return Err(ArtifactError::Decode(e)),
+        Err(e) => return Err(CepaError::Decode(e)),
     };
     if k as usize != nres {
-        return Err(ArtifactError::Slots(p, k));
+        return Err(CepaError::Slots(p, k));
     }
     match decode_program(b, p) {
         Ok(x) => Ok(x),
-        Err(e) => Err(ArtifactError::Decode(e)),
+        Err(e) => Err(CepaError::Decode(e)),
     }
 }
 
@@ -350,17 +350,17 @@ fn enc_name_ok(b: &Vec<u8>, o: usize, n: usize) -> bool {
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     ensures r matches Ok(q) ==> q <= b.len()
 ))]
-fn rd_uid(b: &Vec<u8>, pos: usize, out: &mut Vec<u8>) -> Result<usize, ArtifactError> {
+fn rd_uid(b: &Vec<u8>, pos: usize, out: &mut Vec<u8>) -> Result<usize, CepaError> {
     let (to, tn, q) = match rd_str(b, pos) {
         Ok(x) => x,
-        Err(e) => return Err(ArtifactError::Decode(e)),
+        Err(e) => return Err(CepaError::Decode(e)),
     };
     if !enc_name_ok(b, to, tn) {
-        return Err(ArtifactError::Links(q));
+        return Err(CepaError::Links(q));
     }
     let (eo, en, q) = match rd_str(b, q) {
         Ok(x) => x,
-        Err(e) => return Err(ArtifactError::Decode(e)),
+        Err(e) => return Err(CepaError::Decode(e)),
     };
     out.push(TAG_UID);
     push_u32(out, tn as u32);
@@ -375,12 +375,7 @@ fn rd_uid(b: &Vec<u8>, pos: usize, out: &mut Vec<u8>) -> Result<usize, ArtifactE
     requires pos <= b.len()
     ensures r matches Ok(q) ==> q <= b.len()
 ))]
-fn rd_slot_uid(
-    b: &Vec<u8>,
-    pos: usize,
-    test: u8,
-    out: &mut Vec<u8>,
-) -> Result<usize, ArtifactError> {
+fn rd_slot_uid(b: &Vec<u8>, pos: usize, test: u8, out: &mut Vec<u8>) -> Result<usize, CepaError> {
     if test == TEST_NONE {
         Ok(pos)
     } else {
@@ -406,11 +401,7 @@ fn rtest_ok(ptest: u8, rtest: u8) -> bool {
     ensures r matches Ok((ts, q)) ==> q <= b.len() && ts.len() == n &&
         (forall|i: int| 0 <= i < ts.len() ==> wf(&(#[trigger] ts[i]).prog))
 ))]
-fn rd_templates(
-    b: &Vec<u8>,
-    pos: usize,
-    n: usize,
-) -> Result<(Vec<KTemplate>, usize), ArtifactError> {
+fn rd_templates(b: &Vec<u8>, pos: usize, n: usize) -> Result<(Vec<KTemplate>, usize), CepaError> {
     let mut ts: Vec<KTemplate> = Vec::new();
     let mut p = pos;
     let mut i: usize = 0;
@@ -423,39 +414,39 @@ fn rd_templates(
     while i < n {
         let (id, q) = match rd_string(b, p) {
             Ok(x) => x,
-            Err(e) => return Err(ArtifactError::Decode(e)),
+            Err(e) => return Err(CepaError::Decode(e)),
         };
         let (effect, q) = match rd_byte(b, q) {
             Ok(x) => x,
-            Err(e) => return Err(ArtifactError::Decode(e)),
+            Err(e) => return Err(CepaError::Decode(e)),
         };
         if effect > 1 {
-            return Err(ArtifactError::Effect(q, effect));
+            return Err(CepaError::Effect(q, effect));
         }
         let (ptest, q) = match rd_byte(b, q) {
             Ok(x) => x,
-            Err(e) => return Err(ArtifactError::Decode(e)),
+            Err(e) => return Err(CepaError::Decode(e)),
         };
         if ptest > TEST_IN {
-            return Err(ArtifactError::Links(q));
+            return Err(CepaError::Links(q));
         }
         let (rtest, q) = match rd_byte(b, q) {
             Ok(x) => x,
-            Err(e) => return Err(ArtifactError::Decode(e)),
+            Err(e) => return Err(CepaError::Decode(e)),
         };
         if !rtest_ok(ptest, rtest) {
-            return Err(ArtifactError::Links(q));
+            return Err(CepaError::Links(q));
         }
         let (blen, q) = match rd_word(b, q) {
             Ok(x) => x,
-            Err(e) => return Err(ArtifactError::Decode(e)),
+            Err(e) => return Err(CepaError::Decode(e)),
         };
         if blen as usize > b.len() - q {
-            return Err(ArtifactError::Links(q));
+            return Err(CepaError::Links(q));
         }
         let (prog, q2) = rd_prog(b, q, 1)?;
         if q2 != q + blen as usize {
-            return Err(ArtifactError::Links(q2));
+            return Err(CepaError::Links(q2));
         }
         ts.push(KTemplate {
             id,
@@ -490,7 +481,7 @@ fn rd_rows(
     ts: &Vec<KTemplate>,
     ids: &Vec<Vec<u8>>,
     effects: &Vec<u8>,
-) -> Result<(Vec<KLink>, usize), ArtifactError> {
+) -> Result<(Vec<KLink>, usize), CepaError> {
     let base = ids.len() - n;
     let mut ls: Vec<KLink> = Vec::new();
     let mut p = pos;
@@ -505,14 +496,14 @@ fn rd_rows(
     while k < n {
         let (id, q) = match rd_string(b, p) {
             Ok(x) => x,
-            Err(e) => return Err(ArtifactError::Decode(e)),
+            Err(e) => return Err(CepaError::Decode(e)),
         };
         let (tpl, q) = match rd_word(b, q) {
             Ok(x) => x,
-            Err(e) => return Err(ArtifactError::Decode(e)),
+            Err(e) => return Err(CepaError::Decode(e)),
         };
         if tpl as usize >= ts.len() {
-            return Err(ArtifactError::Links(q));
+            return Err(CepaError::Links(q));
         }
         let t = &ts[tpl as usize];
         let mut uids: Vec<u8> = Vec::new();
@@ -524,7 +515,7 @@ fn rd_rows(
         // The UIDs of a link are read at offsets below `SEG_MAX`, as those of
         // a segment (`links::link_holds`).
         if uids.len() >= SEG_MAX || !vec_eq(&ids[base + k], &id) || effects[base + k] != t.effect {
-            return Err(ArtifactError::Links(q));
+            return Err(CepaError::Links(q));
         }
         ls.push(KLink {
             tpl,
@@ -553,31 +544,31 @@ fn rd_links(
     kind: u8,
     ids: &Vec<Vec<u8>>,
     effects: &Vec<u8>,
-) -> Result<KLinks, ArtifactError> {
+) -> Result<KLinks, CepaError> {
     if n < HASH_LEN {
-        return Err(ArtifactError::Decode(DecodeError::End(o)));
+        return Err(CepaError::Decode(DecodeError::End(o)));
     }
     let mut digest: Vec<u8> = Vec::with_capacity(HASH_LEN);
     push_bytes(&mut digest, b, o, HASH_LEN);
     let (nt, p) = match rd_count(b, o + HASH_LEN) {
         Ok(x) => x,
-        Err(e) => return Err(ArtifactError::Decode(e)),
+        Err(e) => return Err(CepaError::Decode(e)),
     };
     if nt == 0 {
-        return Err(ArtifactError::Links(p));
+        return Err(CepaError::Links(p));
     }
     let (templates, p) = rd_templates(b, p, nt)?;
     let (nl, p) = match rd_count(b, p) {
         Ok(x) => x,
-        Err(e) => return Err(ArtifactError::Decode(e)),
+        Err(e) => return Err(CepaError::Decode(e)),
     };
     if nl > ids.len() {
-        return Err(ArtifactError::Links(p));
+        return Err(CepaError::Links(p));
     }
     let (lk, p) = rd_rows(b, p, nl, &templates, ids, effects)?;
     let (forbids, p) = rd_forbids(b, p, kind)?;
     if p != o + n {
-        return Err(ArtifactError::Links(p));
+        return Err(CepaError::Links(p));
     }
     Ok(KLinks {
         digest,
@@ -593,7 +584,7 @@ fn rd_links(
     requires p <= b.len()
     ensures r matches Ok((f, q)) ==> q <= b.len() && (f matches Some(g) ==> wf(&g))
 ))]
-fn rd_forbids(b: &Vec<u8>, p: usize, kind: u8) -> Result<(Option<Program>, usize), ArtifactError> {
+fn rd_forbids(b: &Vec<u8>, p: usize, kind: u8) -> Result<(Option<Program>, usize), CepaError> {
     if kind == KIND_DECISION {
         let (f, q) = rd_prog(b, p, 1)?;
         Ok((Some(f), q))
@@ -619,7 +610,7 @@ fn rd_links_at(
     kind: u8,
     ids: &Vec<Vec<u8>>,
     effects: &Vec<u8>,
-) -> Result<KLinks, ArtifactError> {
+) -> Result<KLinks, CepaError> {
     match lsec {
         Some((o, n)) => rd_links(b, o, n, kind, ids, effects),
         None => Ok(no_links()),
@@ -650,7 +641,7 @@ fn prog_slots(kind: u8, np: usize, nl: usize) -> usize {
 /// follow the program.
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     ensures r matches Ok(ps) ==>
-        ARTIFACT_MIN_VERSION <= ps.version && ps.version <= ARTIFACT_VERSION &&
+        CEPA_MIN_VERSION <= ps.version && ps.version <= CEPA_VERSION &&
         SCHEMA_ID_AT + HASH_LEN <= bytes.len() &&
         (forall|j: int| 0 <= j < ps.sections.len() ==> #[trigger] ps.sections[j].1 <= bytes.len() &&
             ps.sections[j].2 <= bytes.len() - ps.sections[j].1) &&
@@ -659,53 +650,53 @@ fn prog_slots(kind: u8, np: usize, nl: usize) -> usize {
         ps.kind <= 1 && wf(&ps.prog) &&
         links_wf(&ps.links) && ps.links.links.len() <= ps.ids.len()
 ))]
-pub fn decode_policy_set(bytes: &Vec<u8>) -> Result<KPolicySet, ArtifactError> {
+pub fn decode_policy_set(bytes: &Vec<u8>) -> Result<KPolicySet, CepaError> {
     if bytes.len() < 4 {
-        return Err(ArtifactError::Decode(DecodeError::End(0)));
+        return Err(CepaError::Decode(DecodeError::End(0)));
     }
     if bytes[0] != 0x43 || bytes[1] != 0x45 || bytes[2] != 0x50 || bytes[3] != 0x41 {
-        return Err(ArtifactError::Magic);
+        return Err(CepaError::Magic);
     }
     let (v, p) = match rd_word(bytes, 4) {
         Ok(x) => x,
-        Err(e) => return Err(ArtifactError::Decode(e)),
+        Err(e) => return Err(CepaError::Decode(e)),
     };
-    if v < ARTIFACT_MIN_VERSION || v > ARTIFACT_VERSION {
-        return Err(ArtifactError::Version(p, v));
+    if v < CEPA_MIN_VERSION || v > CEPA_VERSION {
+        return Err(CepaError::Version(p, v));
     }
     // The hash, at `HASH_AT` (`p`), and the schema id after it, which the
     // kernel does not read.
     if bytes.len() < SCHEMA_ID_AT + HASH_LEN {
-        return Err(ArtifactError::Decode(DecodeError::End(p)));
+        return Err(CepaError::Decode(DecodeError::End(p)));
     }
     let p = SCHEMA_ID_AT + HASH_LEN;
     let (payload, p) = match rd_string(bytes, p) {
         Ok(x) => x,
-        Err(e) => return Err(ArtifactError::Decode(e)),
+        Err(e) => return Err(CepaError::Decode(e)),
     };
     let (ns, p) = match rd_count(bytes, p) {
         Ok(x) => x,
-        Err(e) => return Err(ArtifactError::Decode(e)),
+        Err(e) => return Err(CepaError::Decode(e)),
     };
     let (sections, lsec, p) = rd_sections(bytes, p, ns)?;
     let (np, p) = match rd_count(bytes, p) {
         Ok(x) => x,
-        Err(e) => return Err(ArtifactError::Decode(e)),
+        Err(e) => return Err(CepaError::Decode(e)),
     };
     let (ids, effects, p) = rd_policies(bytes, p, np)?;
     let (kind, p) = match rd_byte(bytes, p) {
         Ok(x) => x,
-        Err(e) => return Err(ArtifactError::Decode(e)),
+        Err(e) => return Err(CepaError::Decode(e)),
     };
     if !kind_ok(kind) {
-        return Err(ArtifactError::Kind(p, kind));
+        return Err(CepaError::Kind(p, kind));
     }
     let lk = rd_links_at(bytes, lsec, kind, &ids, &effects)?;
     // the links are the last entries of the table (`rd_links`)
     let nres = prog_slots(kind, np, lk.links.len());
     let (prog, p) = rd_prog(bytes, p, nres)?;
     if p != bytes.len() {
-        return Err(ArtifactError::Trailing(p));
+        return Err(CepaError::Trailing(p));
     }
     Ok(KPolicySet {
         version: v,
@@ -740,7 +731,7 @@ mod tests {
     /// forbid).
     fn header_with(ss: &[(u32, &[u8])]) -> Vec<u8> {
         let mut b = b"CEPA".to_vec();
-        u32le(&mut b, ARTIFACT_VERSION);
+        u32le(&mut b, CEPA_VERSION);
         b.extend(0..2 * HASH_LEN as u8);
         str(&mut b, "md");
         u32le(&mut b, ss.len() as u32);
@@ -799,7 +790,7 @@ mod tests {
     #[test]
     fn decodes() {
         let ps = decode_policy_set(&full()).unwrap();
-        assert_eq!(ps.version, ARTIFACT_VERSION);
+        assert_eq!(ps.version, CEPA_VERSION);
         let b = full();
         assert_eq!(
             b[HASH_AT..HASH_AT + HASH_LEN],
@@ -903,7 +894,7 @@ mod tests {
     #[test]
     fn rejects_links() {
         let err = |sec: &[u8], kind: u8| decode_policy_set(&with_links(sec, kind)).unwrap_err();
-        let is_links = |e: ArtifactError| matches!(e, ArtifactError::Links(_));
+        let is_links = |e: CepaError| matches!(e, CepaError::Links(_));
         // the row's entry of the table is `p1`, forbid
         assert!(is_links(err(
             &links_section("px", 0, 1, KIND_FULL),
@@ -955,7 +946,7 @@ mod tests {
         b = full_after(b);
         assert_eq!(
             decode_policy_set(&b).unwrap_err(),
-            ArtifactError::Slots(b.len() - 23, 2)
+            CepaError::Slots(b.len() - 23, 2)
         );
     }
 
@@ -965,75 +956,75 @@ mod tests {
         let err = |b: &Vec<u8>| decode_policy_set(b).unwrap_err();
         assert_eq!(
             err(&b"CEP".to_vec()),
-            ArtifactError::Decode(DecodeError::End(0))
+            CepaError::Decode(DecodeError::End(0))
         );
-        assert_eq!(err(&b"XXXX".to_vec()), ArtifactError::Magic);
+        assert_eq!(err(&b"XXXX".to_vec()), CepaError::Magic);
         let mut v = b.clone();
         v[4] = 2;
-        assert_eq!(err(&v), ArtifactError::Version(8, 2));
+        assert_eq!(err(&v), CepaError::Version(8, 2));
         v[4] = 0;
-        assert_eq!(err(&v), ArtifactError::Version(8, 0));
+        assert_eq!(err(&v), CepaError::Version(8, 0));
         // the metadata ends early: a schema id of 31 bytes
         assert_eq!(
             err(&b[..71].to_vec()),
-            ArtifactError::Decode(DecodeError::End(8))
+            CepaError::Decode(DecodeError::End(8))
         );
         // a payload that is not UTF-8
         let mut v = b.clone();
         v[76] = 0xFF;
-        assert_eq!(err(&v), ArtifactError::Decode(DecodeError::NotUtf8(78)));
+        assert_eq!(err(&v), CepaError::Decode(DecodeError::NotUtf8(78)));
         // sections: the id 0, ids not increasing, a critical id, a length past
         // the end
         let ss: [(u32, &[u8]); 1] = [(0, b"")];
         assert_eq!(
             err(&full_after(header_with(&ss))),
-            ArtifactError::SectionOrder(86, 0)
+            CepaError::SectionOrder(86, 0)
         );
         let ss: [(u32, &[u8]); 2] = [(2, b""), (2, b"")];
         assert_eq!(
             err(&full_after(header_with(&ss))),
-            ArtifactError::SectionOrder(94, 2)
+            CepaError::SectionOrder(94, 2)
         );
         // a critical id other than `SECTION_LINKS`
         let ss: [(u32, &[u8]); 1] = [(SECTION_CRITICAL | 2, b"")];
         assert_eq!(
             err(&full_after(header_with(&ss))),
-            ArtifactError::Critical(86, SECTION_CRITICAL | 2)
+            CepaError::Critical(86, SECTION_CRITICAL | 2)
         );
         let mut v = b.clone();
         v[86] = 0xFF;
-        assert_eq!(err(&v), ArtifactError::Decode(DecodeError::End(90)));
+        assert_eq!(err(&v), CepaError::Decode(DecodeError::End(90)));
         let mut v = b.clone();
         v[102] = 2;
-        assert_eq!(err(&v), ArtifactError::Effect(103, 2));
+        assert_eq!(err(&v), CepaError::Effect(103, 2));
         let mut v = b.clone();
         v[110] = 2;
-        assert_eq!(err(&v), ArtifactError::Kind(111, 2));
+        assert_eq!(err(&v), CepaError::Kind(111, 2));
         // the full program's slot count is not the number of policies
         let mut v = b.clone();
         v[111] = 3;
-        assert_eq!(err(&v), ArtifactError::Slots(115, 3));
+        assert_eq!(err(&v), CepaError::Slots(115, 3));
         // a full program read as a decision program: 2 slots, not 1
         let mut v = b.clone();
         v[110] = KIND_DECISION;
-        assert_eq!(err(&v), ArtifactError::Slots(115, 2));
+        assert_eq!(err(&v), CepaError::Slots(115, 2));
         let mut v = b.clone();
         v.push(0);
-        assert_eq!(err(&v), ArtifactError::Trailing(b.len()));
+        assert_eq!(err(&v), CepaError::Trailing(b.len()));
         let mut v = b.clone();
         v.pop();
-        assert!(matches!(err(&v), ArtifactError::Decode(_)));
+        assert!(matches!(err(&v), CepaError::Decode(_)));
         // `pshbol 2`: a boolean other than 0 and 1
         let mut v = b.clone();
         v[124] = 2;
-        assert_eq!(err(&v), ArtifactError::Decode(DecodeError::Bool(125, 2)));
+        assert_eq!(err(&v), CepaError::Decode(DecodeError::Bool(125, 2)));
         // `setres 0` with an empty stack: the first `pshbol` becomes `tryend`
         let mut v = b.clone();
         v[123] = 51;
         v[124] = 51;
         assert!(matches!(
             err(&v),
-            ArtifactError::Decode(DecodeError::Verify(..))
+            CepaError::Decode(DecodeError::Verify(..))
         ));
     }
 }

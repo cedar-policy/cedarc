@@ -248,15 +248,15 @@ pub fn ip_net_fields(ip: &IpNet) -> (bool, u8, u64, u64) {
     (ip.is_v6(), ip.prefix(), (a >> 64) as u64, a as u64)
 }
 
-impl From<cedarx_kernel::PackError> for LayoutError {
+impl From<cedarx_kernel::LayoutError> for LayoutError {
     /// `Unsorted` does not arise from the callers in this crate, which lay out
     /// records from `BTreeMap`s (keys in byte order) or sort the fields first
     /// (`load.rs`, `sort_fields`); see `pack_record`. It maps to `LayoutError::Internal`.
-    fn from(e: cedarx_kernel::PackError) -> Self {
+    fn from(e: cedarx_kernel::LayoutError) -> Self {
         match e {
-            cedarx_kernel::PackError::TooLarge => LayoutError::TooLarge,
-            cedarx_kernel::PackError::TooDeep => LayoutError::TooDeep,
-            cedarx_kernel::PackError::Unsorted => LayoutError::Internal,
+            cedarx_kernel::LayoutError::TooLarge => LayoutError::TooLarge,
+            cedarx_kernel::LayoutError::TooDeep => LayoutError::TooDeep,
+            cedarx_kernel::LayoutError::Unsorted => LayoutError::Internal,
         }
     }
 }

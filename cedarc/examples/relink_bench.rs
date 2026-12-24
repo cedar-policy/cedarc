@@ -22,7 +22,7 @@
 //!
 //! `<input.pb>` is the `ValidationRequest` of the relinked set, `<art.cepa>` the artifact to
 //! relink, `<schema.cesc>` its compiled schema and `<links.pb>` the links to add, as
-//! `cedarc relink` takes them. It times `cedarc::relink` and `cedarc::compile_artifact`
+//! `cedarc relink` takes them. It times `cedarc::relink` and `cedarc::compile_policy_set_encoded`
 //! of `<input.pb>` (with `cedarc::metadata` of its bytes; the input conversion is not
 //! timed), each repeated for at least `<ms>` milliseconds, and prints
 //!
@@ -36,9 +36,9 @@ use std::hint::black_box;
 use std::process::ExitCode;
 use std::time::Instant;
 
-use cedarc::{compile_artifact, decode_pb, from_ast, metadata, relink};
+use cedarc::{compile_policy_set_encoded, decode_pb, from_ast, metadata, relink};
 use cedarc_kernel::bytecode::Kind;
-use cedarc_kernel::relink::split_artifact;
+use cedarc_kernel::relink::split_policy_set;
 
 // The allocator of the `cedarc` tool (`src/main.rs`).
 #[global_allocator]
@@ -86,7 +86,7 @@ fn run(args: &[String]) -> Result<bool, String> {
     let (s, p) = decode_pb(&ibytes).map_err(|e| format!("cannot parse {inp}: {e}"))?;
     let input = from_ast(&p, &s)?;
     let full = matches!(
-        split_artifact(&abytes)
+        split_policy_set(&abytes)
             .map_err(|_| format!("cannot split {art}"))?
             .kind,
         Kind::Full
@@ -95,7 +95,7 @@ fn run(args: &[String]) -> Result<bool, String> {
     let md = metadata(&ibytes, &input.schema, Vec::new());
     let kind = || if full { Kind::Full } else { Kind::Decision };
     let do_relink = || relink(&abytes, &sbytes, &lbytes, &rm);
-    let do_compile = || compile_artifact(&input, kind(), &md);
+    let do_compile = || compile_policy_set_encoded(&input, kind(), &md);
     let r = do_relink().map_err(|_| "relink failed".to_string())?;
     let c = do_compile().map_err(|_| "compile failed".to_string())?;
     // The relink keeps the input hash of `art`; the compile hashes `<input.pb>`.

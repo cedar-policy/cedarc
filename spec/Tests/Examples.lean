@@ -448,7 +448,7 @@ def compilePolicySetTests : TestSuite IO :=
                    (p.prog.filter fun | .trybeg .. => true | _ => false).size == 1
         | .error _ => false) true⟩,
     test "the artifact of a compiled set" ⟨fun _ =>
-      checkEq (match Cedarc.compileArtifact [readAdults, writeOrOld] sampleSchema .full
+      checkEq (match Cedarc.compilePolicySetEncoded [readAdults, writeOrOld] sampleSchema .full
           { hash := ByteArray.mk (Array.replicate 32 0) } with
         | .ok b => b.extract 0 8 == ByteArray.mk #[67, 69, 80, 65, 1, 0, 0, 0]
         | .error _ => false) true⟩

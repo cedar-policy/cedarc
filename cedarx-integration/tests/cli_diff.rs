@@ -23,7 +23,7 @@
 //!   (`fixture::PbInputs`), compiled to the full program, the decision program and the
 //!   compiled schema: same exit code, and the same output bytes or the same message.
 //! - The AST entry (`cedarc::from_ast` of the case's cedar-policy values, then
-//!   `cedarc::compile_artifact`) is compared with the Lean `cedarc`'s bytes by
+//!   `cedarc::compile_policy_set_encoded`) is compared with the Lean `cedarc`'s bytes by
 //!   `static_diff.rs` and `template_diff.rs`, on all cases and both kinds; it is not
 //!   repeated here.
 //! - The cases with templates: the relink inputs of `template_diff.rs`

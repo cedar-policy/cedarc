@@ -31,10 +31,10 @@
 
   A policy set with templates (`TInput`) is compiled by `compileSetT`. Without
   templates and links it is `compilePolicySet` on the static policies, and its
-  artifact is `compileArtifact`'s, byte for byte (`compileSetT_static`,
-  `compileArtifactT_static`); so is the artifact `cedarc` writes,
-  `compileArtifactH` (`compileArtifactH_static`), which is `compileArtifactT`
-  with the link types section in its metadata (`compileArtifactH_T`). With
+  artifact is `compilePolicySetEncoded`'s, byte for byte (`compileSetT_static`,
+  `compilePolicySetEncodedT_static`); so is the artifact `cedarc` writes,
+  `compilePolicySetEncodedH` (`compilePolicySetEncodedH_static`), which is `compilePolicySetEncodedT`
+  with the link types section in its metadata (`compilePolicySetEncodedH_T`). With
   templates its main program is that of
   `compilePolicySet` on the static policies (`compileSetT_main`). It compiles
   exactly when the schema is well formed, `validatePolicies` accepts the static
@@ -118,29 +118,29 @@ theorem compileSetT_static {inp : TInput} {schema : Schema} {kind : Kind} {mode 
     compileSetT inp schema kind mode = compilePolicySet inp.statics schema kind mode :=
   Proof.compileSetT_static ht hl
 
-/-- Without templates and links, the artifact of `compileArtifactT` is that of
-    `compileArtifact` on the static policies. -/
-theorem compileArtifactT_static {inp : TInput} {schema : Schema} {kind : Kind}
+/-- Without templates and links, the artifact of `compilePolicySetEncodedT` is that of
+    `compilePolicySetEncoded` on the static policies. -/
+theorem compilePolicySetEncodedT_static {inp : TInput} {schema : Schema} {kind : Kind}
     {md : Wire.Metadata} {ld : ByteArray} (ht : inp.templates = []) (hl : inp.links = []) :
-    compileArtifactT inp schema kind md ld = compileArtifact inp.statics schema kind md :=
-  Proof.compileArtifactT_static ht hl
+    compilePolicySetEncodedT inp schema kind md ld = compilePolicySetEncoded inp.statics schema kind md :=
+  Proof.compilePolicySetEncodedT_static ht hl
 
-/-- Without templates and links, the artifact `cedarc` writes (`compileArtifactH`)
-    is that of `compileArtifact` on the static policies. -/
-theorem compileArtifactH_static {inp : TInput} {schema : Schema} {kind : Kind}
+/-- Without templates and links, the artifact `cedarc` writes (`compilePolicySetEncodedH`)
+    is that of `compilePolicySetEncoded` on the static policies. -/
+theorem compilePolicySetEncodedH_static {inp : TInput} {schema : Schema} {kind : Kind}
     {md : Wire.Metadata} {H : ByteArray → ByteArray} (ht : inp.templates = []) (hl : inp.links = []) :
-    compileArtifactH inp schema kind md H = compileArtifact inp.statics schema kind md :=
-  Proof.compileArtifactH_static ht hl
+    compilePolicySetEncodedH inp schema kind md H = compilePolicySetEncoded inp.statics schema kind md :=
+  Proof.compilePolicySetEncodedH_static ht hl
 
-/-- The artifact `cedarc` writes (`compileArtifactH`) is that of `compileArtifactT`
+/-- The artifact `cedarc` writes (`compilePolicySetEncodedH`) is that of `compilePolicySetEncodedT`
     with the link types section added to the metadata, for some links digest, so
-    the theorems on `compileArtifactT` apply to it. -/
-theorem compileArtifactH_T {inp : TInput} {schema : Schema} {kind : Kind}
+    the theorems on `compilePolicySetEncodedT` apply to it. -/
+theorem compilePolicySetEncodedH_T {inp : TInput} {schema : Schema} {kind : Kind}
     {md : Wire.Metadata} {H : ByteArray → ByteArray} {b : ByteArray}
-    (h : compileArtifactH inp schema kind md H = .ok b) :
+    (h : compilePolicySetEncodedH inp schema kind md H = .ok b) :
     ∃ lt ld, linkTypesSection inp schema = .ok lt ∧
-      compileArtifactT inp schema kind { md with sections := md.sections ++ lt } ld = .ok b :=
-  Proof.compileArtifactH_T h
+      compilePolicySetEncodedT inp schema kind { md with sections := md.sections ++ lt } ld = .ok b :=
+  Proof.compilePolicySetEncodedH_T h
 
 /-- The main program of a set compiled with templates is the program
     `compilePolicySet` compiles from its static policies alone, of the same kind;

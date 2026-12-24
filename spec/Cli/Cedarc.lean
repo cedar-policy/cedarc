@@ -35,7 +35,7 @@
   (`TInput.ofProto`, `CedarxProto/TInput.lean`): a link whose id is its
   template's id is a static policy. The output is the artifact described in
   `CedarxSpec/Exec/Wire.lean`, with the full program (the default, or `--full`)
-  or the decision program (`--decision`), compiled by `compileArtifactH`. With
+  or the decision program (`--decision`), compiled by `compilePolicySetEncodedH`. With
   templates, it has the link types section (section 2) and the links section,
   whose links digest is the SHA-256 of `Wire.linksDigestInput` of the rows. A
   template without a valid link and an invalid link are compile errors. Its
@@ -44,7 +44,7 @@
   the schema id, the SHA-256 hash of the tables of the compiled schema
   (`tablesOf`), which is also written in the header of the compiled schema.
   `--out-schema` also writes the compiled schema of `CedarcSpec/Exec/SchemaCheck.lean`
-  (`compileSchemaArtifact`); without `--policies`, the compiled schema is the
+  (`compileSchemaEncoded`); without `--policies`, the compiled schema is the
   only output. An artifact beyond the limits of every runtime
   (`CedarxSpec/Exec/Limits.lean`) is not written: `cedarc` decodes it
   (`Cli/Decode.lean`) first. Exit code 0 on success, 1 on a usage, parse or
@@ -215,7 +215,7 @@ def schemaOfCesc (b : ByteArray) : Except String (Cedar.Validation.Schema × Byt
 
 /-- The compiled schema of `s`, with the SHA-256 of its tables as schema id. -/
 def compileSchemaBytes (s : Cedar.Validation.Schema) : Except String ByteArray :=
-  Cedarc.Schema.tablesOf s >>= fun t => Cedarc.Schema.compileSchemaArtifact (H t) s
+  Cedarc.Schema.tablesOf s >>= fun t => Cedarc.Schema.compileSchemaEncoded (H t) s
 
 /-! ### Modes -/
 
@@ -243,7 +243,7 @@ def relink (args : List String) : M Unit := do
     let A := p.links.toList.filter fun l => l.id != l.templateId
     let b ← liftE (Cedarc.compileRelink H art compiledSchema A rm)
     if let .error e := Cli.Decode.decodeArtifact b then
-      throw s!"the artifact exceeds the limits: {e}"
+      throw s!"the compiled policy set exceeds the limits: {e}"
     IO.FS.writeBinFile out b
 
 /-- `cedarc --schema <file> <output.cesc>`: the schema alone. The output is the
@@ -300,9 +300,9 @@ def compile (f : Flags) (pp : String) : M Unit := do
     | none => match Cedarc.Schema.tablesOf schema with
       | .ok t => { md0 with schemaId := H t }
       | .error _ => md0
-  let b ← liftE (Cedarc.TInput.ofProto p >>= fun ti => Cedarc.compileArtifactH ti schema kind md H)
+  let b ← liftE (Cedarc.TInput.ofProto p >>= fun ti => Cedarc.compilePolicySetEncodedH ti schema kind md H)
   if let .error e := Cli.Decode.decodeArtifact b then
-    throw s!"the artifact exceeds the limits: {e}"
+    throw s!"the compiled policy set exceeds the limits: {e}"
   let cesc ← match f.outSchema with
     | some o => do pure (some (o, ← liftE (compileSchemaBytes schema)))
     | none => pure none

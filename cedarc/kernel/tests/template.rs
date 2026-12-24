@@ -385,9 +385,9 @@ fn compiled_set_with_templates() {
             Kind::Full => Kind::Full,
             Kind::Decision => Kind::Decision,
         };
-        let (cps, md2, di) = match compile_artifact_h_1(&inp, &sc, kind, md()) {
+        let (cps, md2, di) = match compile_policy_set_encoded_h_1(&inp, &sc, kind, md()) {
             Ok(r) => r,
-            Err(_) => panic!("compile_artifact_h_1"),
+            Err(_) => panic!("compile_policy_set_encoded_h_1"),
         };
         assert_eq!(md2.sections.len(), 1);
         assert_eq!(md2.sections[0].0, 2);
@@ -402,18 +402,18 @@ fn compiled_set_with_templates() {
             matches!(link_types_section_with(&inp, &infos, &sc), Ok(lt) if lt.len() == 1 && lt[0].1 == md2.sections[0].1)
         );
         assert!(matches!(cedarc_kernel::wire::links_digest_input(&cps), Ok(x) if x == di));
-        let a = match compile_artifact_h_2(cps, &md2, &vec![1; 32]) {
+        let a = match compile_policy_set_encoded_h_2(cps, &md2, &vec![1; 32]) {
             Ok(b) => b,
-            Err(_) => panic!("compile_artifact_h_2"),
+            Err(_) => panic!("compile_policy_set_encoded_h_2"),
         };
-        let (cps2, md3, _) = match compile_artifact_h_1(&inp, &sc, k3, md()) {
+        let (cps2, md3, _) = match compile_policy_set_encoded_h_1(&inp, &sc, k3, md()) {
             Ok(r) => r,
-            Err(_) => panic!("compile_artifact_h_1"),
+            Err(_) => panic!("compile_policy_set_encoded_h_1"),
         };
         assert_eq!(md2.sections, md3.sections);
-        let c = match compile_artifact_h_2(cps2, &md3, &vec![2; 32]) {
+        let c = match compile_policy_set_encoded_h_2(cps2, &md3, &vec![2; 32]) {
             Ok(b) => b,
-            Err(_) => panic!("compile_artifact_h_2"),
+            Err(_) => panic!("compile_policy_set_encoded_h_2"),
         };
         assert_ne!(a, c);
     }
@@ -422,16 +422,16 @@ fn compiled_set_with_templates() {
         templates: Vec::new(),
         links: Vec::new(),
     };
-    let a = match compile_artifact(&statics.statics, &sc, Kind::Full, &md()) {
+    let a = match compile_policy_set_encoded(&statics.statics, &sc, Kind::Full, &md()) {
         Ok(b) => b,
-        Err(_) => panic!("compileArtifact"),
+        Err(_) => panic!("compilePolicySetEncoded"),
     };
-    let (cps, md2, di) = match compile_artifact_h_1(&statics, &sc, Kind::Full, md()) {
+    let (cps, md2, di) = match compile_policy_set_encoded_h_1(&statics, &sc, Kind::Full, md()) {
         Ok(r) => r,
-        Err(_) => panic!("compile_artifact_h_1 without templates"),
+        Err(_) => panic!("compile_policy_set_encoded_h_1 without templates"),
     };
     assert!(md2.sections.is_empty() && di.is_empty());
-    assert!(matches!(compile_artifact_h_2(cps, &md2, &Vec::new()), Ok(x) if x == a));
+    assert!(matches!(compile_policy_set_encoded_h_2(cps, &md2, &Vec::new()), Ok(x) if x == a));
 }
 
 #[test]

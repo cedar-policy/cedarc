@@ -23,10 +23,10 @@
   `FromCompileSchema cs` (`Exec/Provenance.lean`):
 
   * `typePoliciesC_eq`: `typePoliciesC ps cs` is `typePolicies ps s`, so every theorem
-    about `typePolicies` on `s` (and `compileArtifactH` on `s`, below) holds for the typing
+    about `typePolicies` on `s` (and `compilePolicySetEncodedH` on `s`, below) holds for the typing
     from `cs`;
-  * `compileArtifactHC_eq`: `compileArtifactHC inp cs kind md H` is
-    `compileArtifactH inp s kind md H`;
+  * `compilePolicySetEncodedHC_eq`: `compilePolicySetEncodedHC inp cs kind md H` is
+    `compilePolicySetEncodedH inp s kind md H`;
   * `idIsTablesHash_tablesOf`: `IdIsTablesHash H id cs` says `id` is `H` of `tablesOf s`,
     the schema id `cedarc --policies --schema` writes in the metadata, so an artifact
     compiled from `cs` and from the Cedar schema carry the same id.
@@ -53,11 +53,11 @@ theorem typePoliciesC_eq {s : Schema} {cs : CompiledSchema} (ps : Policies)
     (h : compileSchema s = .ok cs) : typePoliciesC ps cs = typePolicies ps s := by
   simp [typePoliciesC, decompileSchema_compileSchema h, bind, Except.bind]
 
-theorem compileArtifactHC_eq {s : Schema} {cs : CompiledSchema} (inp : TInput) (kind : Cedarx.Packed.Kind)
+theorem compilePolicySetEncodedHC_eq {s : Schema} {cs : CompiledSchema} (inp : TInput) (kind : Cedarx.Packed.Kind)
     (md : Cedarx.Packed.Wire.Metadata) (H : ByteArray → ByteArray)
     (h : compileSchema s = .ok cs) :
-    compileArtifactHC inp cs kind md H = compileArtifactH inp s kind md H := by
-  simp [compileArtifactHC, decompileSchema_compileSchema h, bind, Except.bind]
+    compilePolicySetEncodedHC inp cs kind md H = compilePolicySetEncodedH inp s kind md H := by
+  simp [compilePolicySetEncodedHC, decompileSchema_compileSchema h, bind, Except.bind]
 
 theorem typePoliciesC_ok {cs : CompiledSchema} {ps : Policies} {ms : List Merged.MTypedExpr}
     (h : typePoliciesC ps cs = .ok ms) :

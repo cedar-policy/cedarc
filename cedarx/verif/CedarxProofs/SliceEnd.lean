@@ -156,7 +156,7 @@ theorem PackPins.facts (hplat : System.Platform.numBits = 64) {buf bf : alloc.ve
       rw [hs'] at this; simpa using this
     | succ k => simpa using hH k (by simpa using hk)
 
-/-- `PackedRequest::repack` into a buffer that later grows: the four addresses hold the request
+/-- `LoadedRequest::repack` into a buffer that later grows: the four addresses hold the request
     in the grown buffer. -/
 theorem reqR_ext (hplat : System.Platform.numBits = 64) {req : Request} {rq rq' : alloc.vec.Vec Std.U8}
     {vars : exec.Vars} (h : EndToEnd.MainCrateRequest req rq vars) (he : BExt (toBytes rq) (toBytes rq')) :
@@ -429,9 +429,9 @@ theorem progRun_sliced_on (hplat : System.Platform.numBits = 64) {c' : Compiled}
 /-- `end_to_end_sliced` for any `Entities` instance that is a store of `es`. -/
 theorem end_to_end_sliced_on (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps schema .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps schema .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fx : slice.SliceFix} {rq0 : alloc.vec.Vec Std.U8} {vars0 : exec.Vars} {req0 : Request}
     {pin : slice.Pin} {Pv : prog.Var → List EntityUID}
     (hreq0 : MainCrateSliceRequest req0 rq0 vars0 pin Pv)
@@ -447,7 +447,7 @@ theorem end_to_end_sliced_on (hplat : System.Platform.numBits = 64)
     {bf : alloc.vec.Vec Std.U8} {E : Type} (EI : exec.Entities E) (ix : E)
     (hlarge : EI.large ix ⦃ _ => True ⦄)
     (hsto : ∀ li wk, StoreR (Mem.ofVecs bf rq li wk) EI ix es) :
-    kps.kind = artifact.KIND_FULL ∧
+    kps.kind = cepa.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -460,7 +460,7 @@ theorem end_to_end_sliced_on (hplat : System.Platform.numBits = 64)
   rw [hdec, WP.spec_ok] at H
   obtain ⟨-, -, -, -, -, -, heffs, hkind, ⟨cpF, hpath, hfull⟩, hlt, hll⟩ := H kps rfl
   obtain ⟨helen, heff0⟩ := EndToEnd.effects_of heffs
-  have hmax : ps.length < 2^32 := (Artifact.compileArtifact_ok hc).choose_spec.choose_spec.2.1
+  have hmax : ps.length < 2^32 := (Artifact.compilePolicySetEncoded_ok hc).choose_spec.choose_spec.2.1
   obtain ⟨nA, cA, hasm⟩ := hpath.assemble
   have hlk := Decode.resolveHints_litKind (ets := schema.ets) (Decode.assembleProg_litKind hasm)
   have hd : DecOK ⟨(resolveHints schema.ets cpF).instrs, (resolveHints schema.ets cpF).lits⟩ kps.prog
@@ -554,13 +554,13 @@ theorem end_to_end_sliced_on (hplat : System.Platform.numBits = 64)
     have hpermit : authz.PERMIT = 0#u8 := by simp [authz.PERMIT]
     rw [hpermit]; exact heff0 _ hkv
   refine ⟨?_, fun lx wk stack refs fields res tres permits forbids erroring => ?_⟩
-  · apply UScalar.eq_of_val_eq; rw [hkind]; unfold artifact.KIND_FULL; rfl
+  · apply UScalar.eq_of_val_eq; rw [hkind]; unfold cepa.KIND_FULL; rfl
   exact WP.spec_mono (Authz.is_authorized_run_f EI (keptPs ps used) kps.links lx hlt hll sp.effects
     hFull hel' hmax' heff' wk stack refs fields res tres permits forbids erroring)
     (sliced_of_run hmax hkeep h0)
 
 /-- **End to end, sliced full program.** The artifact `bytes` that
-    `Cedarc.compileArtifact ps schema .full md` writes is decoded into `kps`; the main crate packed
+    `Cedarc.compilePolicySetEncoded ps schema .full md` writes is decoded into `kps`; the main crate packed
     the fixed UIDs into a request `req0` (`MainCrateRequest`: `rq0`, `vars0`) and
     `slice_program` on the decoded program, the effect bytes, `rq0`, `vars0` and the flags `fx`
     returned `sp`; `fp` is the program the sliced set runs (`LoadSliceProg`) and the fuel is the
@@ -582,9 +582,9 @@ theorem end_to_end_sliced_on (hplat : System.Platform.numBits = 64)
     template here. -/
 theorem end_to_end_sliced (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps schema .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps schema .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fx : slice.SliceFix} {rq0 : alloc.vec.Vec Std.U8} {vars0 : exec.Vars} {req0 : Request}
     {pin : slice.Pin} {Pv : prog.Var → List EntityUID}
     (hreq0 : MainCrateSliceRequest req0 rq0 vars0 pin Pv)
@@ -600,7 +600,7 @@ theorem end_to_end_sliced (hplat : System.Platform.numBits = 64)
     {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
     {ix : index.SortedIndex} (hstore : EndToEnd.MainCrateStore es bf fe)
     (hix : build_index.build_index fe = Result.ok (.Ok ix)) :
-    kps.kind = artifact.KIND_FULL ∧
+    kps.kind = cepa.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -1963,9 +1963,9 @@ theorem checked_hier_matches_complete_store (hplat : System.Platform.numBits = 6
     `insertActions cs (dropActions cs es)` is `addActions cs es`. -/
 theorem end_to_end_sliced_checked (hplat : System.Platform.numBits = 64)
     {sch : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps sch .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps sch .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fx : slice.SliceFix} {rq0 : alloc.vec.Vec Std.U8} {vars0 : exec.Vars} {req0 : Request}
     {pin : slice.Pin} {Pv : prog.Var → List EntityUID}
     (hreq0 : MainCrateSliceRequest req0 rq0 vars0 pin Pv)
@@ -1973,7 +1973,7 @@ theorem end_to_end_sliced_checked (hplat : System.Platform.numBits = 64)
     (hsp : slice.slice_program kps.prog kps.effects rq0 vars0 pin fx = Result.ok (.Ok sp))
     {fp : prog.Program} (hload : LoadSliceProg sp fp) {fuel : Std.Usize}
     (hfuel : fuel.val = kps.prog.ops.length)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -1991,7 +1991,7 @@ theorem end_to_end_sliced_checked (hplat : System.Platform.numBits = 64)
     (hmatchH : pin.hier = true →
       actions.checked_hier_matches ks ix rq0 pin rq vars fx = Result.ok 0#u8)
     {nbase : Std.U32} (hnb : Index.N ix ≤ nbase.val) (hlen : nbase.val + ks.acts.val.length < 2^32) :
-    kps.kind = artifact.KIND_FULL ∧
+    kps.kind = cepa.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -2041,9 +2041,9 @@ theorem is_authorized_eq_f {E : Type} (EI : exec.Entities E) (p : prog.Program) 
     check only decides which requests the API accepts. -/
 theorem end_to_end_sliced_t (hplat : System.Platform.numBits = 64)
     {schema : Schema} {inp : TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
-    (hc : Cedarc.compileArtifactT inp schema .full md ld = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncodedT inp schema .full md ld = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {flk : links.KLinks} (hlinks : LinksEnd.LoadLinks kps.links flk)
     {lx : links.KLinkIndex} (hlx : LinksEnd.LoadIndex flk lx)
@@ -2055,7 +2055,7 @@ theorem end_to_end_sliced_t (hplat : System.Platform.numBits = 64)
     {ix : index.SortedIndex} (hstore : EndToEnd.MainCrateStore es bf fe)
     (hix : build_index.build_index fe = Result.ok (.Ok ix)) {fuel : Std.Usize}
     (hfuel : fuel.val = fp.ops.length) :
-    kps.kind = artifact.KIND_FULL ∧ ∃ lps, inp.linked = .ok lps ∧
+    kps.kind = cepa.KIND_FULL ∧ ∃ lps, inp.linked = .ok lps ∧
     (∀ (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)

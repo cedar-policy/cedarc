@@ -435,7 +435,7 @@ theorem room_false {buf : alloc.vec.Vec Std.U8} {n : Std.Usize} (h : 2^30 < buf.
     room for its 5 bytes. -/
 theorem pack_empty_total (hplat : System.Platform.numBits = 64) (bf : alloc.vec.Vec Std.U8) :
     pack.pack_record_in bf 0#u32 (alloc.vec.Vec.new _) 0#u32 (alloc.vec.Vec.new Std.U32) ⦃ r =>
-      (∃ a bf' st', r = (.Ok a, bf', st')) ∨ r.1 = .Err pack.PackError.TooLarge ⦄ := by
+      (∃ a bf' st', r = (.Ok a, bf', st')) ∨ r.1 = .Err pack.LayoutError.TooLarge ⦄ := by
   by_cases hsz : bf.length + 5 ≤ 2^30
   · have hm : Pack.Meas (.record Map.empty) (.Record (alloc.vec.Vec.new _)) 1 5 :=
       ⟨WithActions.vr_empty_record, by
@@ -448,7 +448,7 @@ theorem pack_empty_total (hplat : System.Platform.numBits = 64) (bf : alloc.vec.
       (by decide) (Or.inr (by decide)) hsz (by simp [alloc.vec.Vec.new, alloc.vec.Vec.length]; omega))
     rintro r ⟨a, buf', rfl, -⟩
     exact Or.inl ⟨a, buf', _, rfl⟩
-  · apply WP.spec_mono (P₀ := fun r => r.1 = .Err pack.PackError.TooLarge)
+  · apply WP.spec_mono (P₀ := fun r => r.1 = .Err pack.LayoutError.TooLarge)
     · rw [pack.pack_record_in]
       have hd : ¬ ((0#u32 : Std.U32) >= pack.MAX_DEPTH) := by simp [pack.MAX_DEPTH]
       rw [ite_eq_right hd]
@@ -2453,7 +2453,7 @@ theorem check_store_sound (hplat : System.Platform.numBits = 64) {sch : Schema}
     (`hstore`, `hix`) for transitively closed entities with canonical records, and the kernel
     tables of `cs` in the order that `cedarc` writes with distinct action UIDs, `check_store`
     returns (the Aeneas translation returns `ok`: no panic, no overflow, termination), with
-    `Ok`, with `Err(StoreError::Pack(PackError::TooLarge))`, or with `Err(StoreError::Entities)`
+    `Ok`, with `Err(StoreError::Layout(LayoutError::TooLarge))`, or with `Err(StoreError::Entities)`
     and the index it was given. -/
 theorem check_store_total (hplat : System.Platform.numBits = 64) {cs : CompiledSchema}
     {ks : schema.KSchema} (hK : KSR ks cs) (hO : OrderR ks cs) (hdist : ActsDistinct cs)
@@ -2462,7 +2462,7 @@ theorem check_store_total (hplat : System.Platform.numBits = 64) {cs : CompiledS
     (hix : build_index.build_index fe = Result.ok (.Ok ix0))
     (hcan : Cedarc.Compiler.EsCanonical es) (htr : es.Transitive) :
     actions.check_store ks bf ix0 ⦃ r =>
-      (∃ empty, r.1 = .Ok empty) ∨ r.1 = .Err (.Pack pack.PackError.TooLarge) ∨
+      (∃ empty, r.1 = .Ok empty) ∨ r.1 = .Err (.Layout pack.LayoutError.TooLarge) ∨
       (r.1 = .Err .Entities ∧ r.2.2 = ix0) ⦄ := by
   obtain ⟨ds, addrs, hok0, hS0, hkeys0, hmem⟩ := store_facts hplat hstore hix htr
   unfold actions.check_store
@@ -2485,7 +2485,7 @@ theorem check_store_total (hplat : System.Platform.numBits = 64) {cs : CompiledS
 
 /-- **Completeness of `check_store`.** With the hypotheses of `check_store_sound` (without the
     well-formedness of the ancestor sets): if `checkEntities` accepts `addActions cs es`, then
-    `check_store` returns `Ok`, or `Err(StoreError::Pack(PackError::TooLarge))` when the store
+    `check_store` returns `Ok`, or `Err(StoreError::Layout(LayoutError::TooLarge))` when the store
     segment has no room for the record with no fields; it does not return
     `Err(StoreError::Entities)`. -/
 theorem check_store_complete (hplat : System.Platform.numBits = 64) {sch : Schema}
@@ -2497,7 +2497,7 @@ theorem check_store_complete (hplat : System.Platform.numBits = 64) {sch : Schem
     (hcan : Cedarc.Compiler.EsCanonical es) (hwf : Map.WellFormed es) (htr : es.Transitive)
     (hchk : Cedarc.Schema.checkEntities cs (Cedarc.Schema.addActions cs es) = true) :
     actions.check_store ks bf ix0 ⦃ r =>
-      (∃ empty, r.1 = .Ok empty) ∨ r.1 = .Err (.Pack pack.PackError.TooLarge) ⦄ := by
+      (∃ empty, r.1 = .Ok empty) ∨ r.1 = .Err (.Layout pack.LayoutError.TooLarge) ⦄ := by
   have hdist := acts_distinct_env hcs henv
   obtain ⟨ds, addrs, hok0, hS0, hkeys0, hmem⟩ := store_facts hplat hstore hix htr
   unfold actions.check_store

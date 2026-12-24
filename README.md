@@ -163,8 +163,8 @@ conform to the schema the policies were compiled for and are canonical.
   parsers on that path are those of `cedar-common-kernel`, which we prove equal to Cedar's
   (`ext_agree`).
 - The cedarc kernel, if it returns bytes, returns the bytes of the Lean function of the same mode
-  (`compileArtifactH`, `compileSchemaArtifact` after `tablesOf`, `compileRelink`), for any hash
-  and on inputs related to the Lean ones (`CedarcProofs.EndToEnd.rust_cedarc_artifact`,
+  (`compilePolicySetEncodedH`, `compileSchemaEncoded` after `tablesOf`, `compileRelink`), for any hash
+  and on inputs related to the Lean ones (`CedarcProofs.EndToEnd.rust_cedarc_policy_set_encoded`,
   `rust_cedarc_schema`, `rust_cedarc_relink`, `cedarc/verif`). Both `cedarc` executables use
   SHA-256 as the hash (the `sha2` crate and `spec/Cli/Sha256.lean`), so the Rust `cedarc` writes
   the bytes the Lean `cedarc` writes, and the theorems above hold of them. No single theorem
@@ -197,7 +197,7 @@ cover it.
   it as hypotheses: the `MainCrate*` structures, `LoadProg`, the partial input of cedarz.
 - The completeness of `decode_policy_set` on artifacts with templates, and of the entity and request
   layers of the protobuf loader above the size bounds of `GUARANTEES.md` G12 (2).
-- That `cedarc-kernel` returns bytes whenever `compileArtifactH` does (the compilation of a
+- That `cedarc-kernel` returns bytes whenever `compilePolicySetEncodedH` does (the compilation of a
   policy set, with `--schema` or `--trusted-cesc`).
 - What the Rust `cedarc` does around its kernel: the decoding with cedar-policy, the conversion
   into the kernel's types, the SHA-256 and the limits check.

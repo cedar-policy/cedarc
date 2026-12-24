@@ -60,24 +60,24 @@ open CedarxProofs.Many (Part PartRun ManyOut toAuthzOut ManyPost)
 /-- The program `p` (with its links, the index of its links and its effect bytes) is loaded
     from an artifact `cedarc` compiled for `schema` and the policies `ps`.
 
-    * `static`: the hypotheses of `EndToEnd.end_to_end`: `Cedarc.compileArtifact ps schema .full
+    * `static`: the hypotheses of `EndToEnd.end_to_end`: `Cedarc.compilePolicySetEncoded ps schema .full
       md` wrote `bytes`, `decode_policy_set` decoded them into `kps`, `fp` is the program of
       either load path (`LoadProg`); the links are `kps.links`, and the index is any.
-    * `templates`: the hypotheses of `EndToEnd.end_to_end_t`: `Cedarc.compileArtifactT inp schema
+    * `templates`: the hypotheses of `EndToEnd.end_to_end_t`: `Cedarc.compilePolicySetEncodedT inp schema
       .full md ld` wrote `bytes`, the program, the links and the index are those of either load
       path (`LoadProg`, `LoadLinks`, `LoadIndex`), and the policies are the static policies of
       `inp` followed by its linked policies `lps`. -/
 inductive PartFrom (schema : Schema) : Part → Policies → Prop
   | static {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-      (hc : Cedarc.compileArtifact ps schema .full md = .ok bytes)
+      (hc : Cedarc.compilePolicySetEncoded ps schema .full md = .ok bytes)
       (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-      {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+      {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
       {fp : prog.Program} (hload : LoadProg kps.prog fp) (lx : links.KLinkIndex) :
       PartFrom schema (fp, kps.links, lx, kps.effects) ps
   | templates {inp : TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
-      (hc : Cedarc.compileArtifactT inp schema .full md ld = .ok bytes)
+      (hc : Cedarc.compilePolicySetEncodedT inp schema .full md ld = .ok bytes)
       (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-      {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+      {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
       {fp : prog.Program} (hload : LoadProg kps.prog fp)
       {flk : links.KLinks} (hlinks : LoadLinks kps.links flk)
       {lx : links.KLinkIndex} (hlx : LoadIndex flk lx)
@@ -107,7 +107,7 @@ theorem partRun_of_on (hplat : System.Platform.numBits = 64) {schema : Schema} {
     have heff : ∀ (k : Nat) (h : k < ps.length),
         (kps.effects.val[k]! = authz.PERMIT ↔ ps[k].effect = .permit) :=
       fun k h => by rw [hpermit]; exact heff0 k h
-    have hmax : ps.length < 2^32 := (Artifact.compileArtifact_ok hc).choose_spec.choose_spec.2.1
+    have hmax : ps.length < 2^32 := (Artifact.compilePolicySetEncoded_ok hc).choose_spec.choose_spec.2.1
     obtain ⟨hrun, hn⟩ := LinksEnd.mainFull_prun hpath hmem hwf hin
     have hFull : Authz.FullProgOK EI fp bf rq vars ix (alloc.vec.Vec.len kps.effects)
         (ps.map fun q => IR.stat q.toExpr req es).toArray :=
@@ -360,7 +360,7 @@ theorem end_to_end_many_union (hplat : System.Platform.numBits = 64) {schema : S
 /-- **End to end, several full programs, checked.** As `end_to_end_many`, with, in place of
     `env ∈ sch.environments` and `InstanceOfWellFormedEnvironment req es env`, the hypotheses of
     `CheckedEndToEnd.end_to_end_checked`: the compiled schema `sbytes` that
-    `compileSchemaArtifact sid sch` writes, decoded by `decode_schema` into `ks`,
+    `compileSchemaEncoded sid sch` writes, decoded by `decode_schema` into `ks`,
     `check_request` returning `true` on the packed request (`hcr`), and `check_store` returning
     `Ok(empty)` on the packed store and the index `ix0` that `build_index` returns, with the
     buffer `bf'` and the index `ix` (`hix0`, `hchk`). The responses are Cedar's on
@@ -374,7 +374,7 @@ theorem end_to_end_many_checked (hplat : System.Platform.numBits = 64) {sch : Sc
       PI.part s i = Result.ok (some parts[i.val]))
     (hfrom : List.Forall₂ (PartFrom sch) parts pss)
     (htot : pss.flatten.length < 2^32)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -417,7 +417,7 @@ theorem end_to_end_many_checked_packed (hplat : System.Platform.numBits = 64) {s
       PI.part s i = Result.ok (some parts[i.val]))
     (hfrom : List.Forall₂ (PartFrom sch) parts pss)
     (htot : pss.flatten.length < 2^32)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -464,7 +464,7 @@ theorem end_to_end_many_checked_preq (hplat : System.Platform.numBits = 64) {sch
       PI.part s i = Result.ok (some parts[i.val]))
     (hfrom : List.Forall₂ (PartFrom sch) parts pss)
     (htot : pss.flatten.length < 2^32)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)

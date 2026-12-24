@@ -80,7 +80,7 @@ fn verify_message(e: VerifyError) -> String {
 pub(crate) fn load_error(e: DecodeError) -> LoadError {
     use DecodeError as D;
     let (offset, msg) = match e {
-        D::End(o) => (o, "unexpected end of artifact".to_string()),
+        D::End(o) => (o, "unexpected end of the compiled policy set".to_string()),
         D::Bool(o, v) => (o, format!("pshbol {v}, not 0 or 1")),
         D::Count(o, n) => (o, format!("count {n} exceeds the remaining bytes")),
         D::NotUtf8(o) => (o, "string is not UTF-8".to_string()),
@@ -98,7 +98,9 @@ pub(crate) fn load_error(e: DecodeError) -> LoadError {
         D::KeyFlag(o, e) => (o, format!("bad record key flag {e}")),
         D::Opcode(o, op) => (
             o,
-            format!("unknown opcode {op} (an artifact of a later version, or not of cedarc)"),
+            format!(
+                "unknown opcode {op} (a compiled policy set of a later version, or not of cedarc)"
+            ),
         ),
         D::NumTag(o, t) => (o, format!("pshnum of tag {t}, not a number tag")),
         D::Table(o) => (o, "jmpact UIDs not strictly increasing".to_string()),

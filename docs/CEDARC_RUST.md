@@ -26,17 +26,17 @@ each pass.
 - A [**refinement theorem**](DESIGN.md#def-refinement) for each ported function states: if the translated
   function returns `ok y` on inputs related to the Lean inputs, then `y` is related to what the Lean
   function returns. It is an ordinary Lean proof about the translated code.
-- Composing the refinement theorems of the passes gives `rust_cedarc_artifact`,
-  `rust_cedarc_artifact_c`, `rust_cedarc_schema` and `rust_cedarc_relink`
+- Composing the refinement theorems of the passes gives `rust_cedarc_policy_set_encoded`,
+  `rust_cedarc_policy_set_encoded_c`, `rust_cedarc_schema` and `rust_cedarc_relink`
   (`cedarc/verif/CedarcProofs/EndToEnd.lean`; `rust_cedarc_decompile` is in `SchemaDecompile.lean`). Each
   holds for any hash `H`: if the inputs are related, the digest the main crate passes to the second kernel
   stage is `H` of the bytes the first stage returned (`hd`), and both stages return `ok`, then the bytes
-  returned are the bytes of the Lean function of that mode: `compileArtifactH` (`--policies` with
-  `--schema`), `compileArtifactHC` (`--policies` with `--trusted-cesc`), `tablesOf` followed by
-  `compileSchemaArtifact` (the compiled schema), and `compileRelink` (`cedarc relink`). With `H` the SHA-256 (`Cli.Sha256.hash`) they are the
+  returned are the bytes of the Lean function of that mode: `compilePolicySetEncodedH` (`--policies` with
+  `--schema`), `compilePolicySetEncodedHC` (`--policies` with `--trusted-cesc`), `tablesOf` followed by
+  `compileSchemaEncoded` (the compiled schema), and `compileRelink` (`cedarc relink`). With `H` the SHA-256 (`Cli.Sha256.hash`) they are the
   bytes the Lean `cedarc` writes, so every theorem stated over those bytes holds of the Rust output
   whenever the Rust tool returns one.
-- `compileArtifactHC_eq` gives `compileArtifactHC` as `compileArtifactH` on the schema the tables were
+- `compilePolicySetEncodedHC_eq` gives `compilePolicySetEncodedHC` as `compilePolicySetEncodedH` on the schema the tables were
   compiled from, given `FromCompileSchema`, which the Rust tool assumes and does not check.
   `rust_cedarc_relink` has no hypothesis on templates or ids; what `cedarc relink` writes equals the
   compilation of the relinked set only under the conditions of `compileRelink_eq` (templates, metadata
@@ -48,7 +48,7 @@ each pass.
   9](DESIGN.md#def-conform), and are canonical, [Definition 10](DESIGN.md#def-canonical)) and conclude, as
   they do, a response or decision equal to Cedar's, or `OutOfMemory`. `rust_cedarc_accepted_compiles`
   says that `compileSetT` succeeds on an accepted set and that any bytes the Rust stages return are those
-  of `compileArtifactH`; it does not say that the Rust stages return.
+  of `compilePolicySetEncodedH`; it does not say that the Rust stages return.
 - Each top-level theorem has a `#print axioms` check in `cedarc/verif/CedarcProofs/Axioms.lean`.
 
 The refinement theorems are partial: they say nothing when the Rust returns an error (Aeneas's
@@ -74,7 +74,7 @@ checked by the differential tests of `cedarx-integration/tests` and `cedarc/test
 - `cedarc/`: the [main crate](DESIGN.md#def-main-crate) and the command-line tool (`src/`): reading the
   input (`input.rs`, `convert.rs`), the metadata, the SHA-256, the limits check, the messages of the
   kernel's error codes (`error.rs`) and the command line (`main.rs`). It is trusted. The library entry points are
-  `compile_artifact`, `compile_schema` and `relink`.
+  `compile_policy_set_encoded`, `compile_schema` and `relink`.
 - `cedarc/tests`: `dump.rs` and `input.rs`. The differential tests against the Lean `cedarc` are in
   `cedarx-integration/tests` ([`DESIGN.md`](DESIGN.md) §5).
 
@@ -90,7 +90,7 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
   protobuf (cedar-policy's `decode_unchecked`) or takes cedar-policy's AST, and converts it into the
   kernel's types (`convert.rs`, `input.rs`). The theorems take the converted inputs as the
   hypotheses `RTInput` and `RSchema`.
-- **The hash.** `compileArtifactH` takes the hash `H` as a function; the kernel has no closures. The
+- **The hash.** `compilePolicySetEncodedH` takes the hash `H` as a function; the kernel has no closures. The
   kernel computes `Wire.linksDigestInput cps`, the main crate hashes it with the `sha2` crate, and the
   kernel encodes with the digest. The theorems quantify over `H` and assume that the digest the
   main crate passes is `H` of the bytes the kernel returned. The same split serves `compileRelink` and the
@@ -116,11 +116,11 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
 **Totality.** The files `Total*.lean` of `cedarc/verif/CedarcProofs` prove the converse of
 `rust_cedarc_schema` (`Totality.lean`, with the byte reader of `read.rs` in `TotalRead.lean`) and of
 `rust_cedarc_relink` (`TotalRelink*.lean`), and the totality of single functions below
-`compileArtifactH`.
+`compilePolicySetEncodedH`.
 
-- `rust_cedarc_schema_total`: for any hash `H`, if `tablesOf s'` followed by `compileSchemaArtifact` returns
+- `rust_cedarc_schema_total`: for any hash `H`, if `tablesOf s'` followed by `compileSchemaEncoded` returns
   the bytes `b`, then `tables_of` returns `ok (.Ok t)` with the bytes of `tablesOf s'`, and
-  `compile_schema_artifact`, given a digest that holds `H` of them, returns `ok (.Ok r)` with
+  `compile_schema_encoded`, given a digest that holds `H` of them, returns `ok (.Ok r)` with
   `RBytes r b`. It assumes `b.size ≤ Usize.max`, since a `Vec<u8>` has no more elements and the Lean
   `ByteArray` has no bound, and `s'.environments.length ≤ Usize.max`, since `schema_wf` builds the list
   of environments in a `Vec` and its length is not in the output. The bounds on the intermediate vectors
@@ -148,7 +148,7 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
   of rows (`new_rows_tot'`); the chain is `compile_relink_total` from `compile_relink_total_of_bound`
   (the action key bound, proved by `decodeSchema_acts_bound`), from `compile_relink_total_of_decode`
   (that `decode_schema` returns).
-- The totality of single functions below `compileArtifactH`, each of the form "if the Lean
+- The totality of single functions below `compilePolicySetEncodedH`, each of the form "if the Lean
   counterpart returns, the kernel function returns `ok`", or "returns `ok`" under a bound on the
   lengths of its arguments (`clone_loop_total` instead assumes that the element clone returns each
   element unchanged and that the loop satisfies its unfolding equation):
@@ -176,9 +176,9 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
   the arena bound. These theorems do not state a platform assumption: `usize_max_ge`, that
   `Usize.max ≥ 2^32 - 1`, comes from `Usize.bounds_eq`.
 
-We do not prove that `compileArtifactH` is total. The functions that it calls and that no theorem
+We do not prove that `compilePolicySetEncodedH` is total. The functions that it calls and that no theorem
 covers: `encode_metadata`, `encode_set_body`, `encode_policy_set`, `with_section`,
-`links_digest_input`; `compile_artifact_h_1` and `compile_artifact_h_2`; the template functions
+`links_digest_input`; `compile_policy_set_encoded_h_1` and `compile_policy_set_encoded_h_2`; the template functions
 (`link_types_entries_with`, `template_infos_live`, `slot_candidates`, `fresh_eid`, `valid_uids`,
 `candidate_envs`) and the typing pass they call (`check_entities`, `type_in`, `root_types`); the
 expression compiler (`compile_expr_acc`); the assembler recursion (`asm_*`); `steps.rs`;
@@ -187,7 +187,7 @@ the remaining `partial_fixpoint` definitions of `CedarcKernel/Funs.lean`.
 
 Not proved, besides: the relation between a kernel error code and the Lean message.
 `spec/CedarcSpec/Exec/Checked.lean` (`addActions`, `checkStore`, `isAuthorizedChecked`) is not ported: no path from
-`compileArtifactH`, `compileRelink` or `compileSchemaArtifact` reaches it. It is the semantics of the
+`compilePolicySetEncodedH`, `compileRelink` or `compileSchemaEncoded` reaches it. It is the semantics of the
 checked runtime, whose Rust is `cedarx/kernel/src/schema.rs`, proved in
 `cedarx/verif/CedarxProofs/CheckedEndToEnd.lean`.
 
@@ -252,9 +252,9 @@ diverge follows from the Verus proof only through Charon and Aeneas, which are t
 Lean takes a lemma per `partial_fixpoint` (576 in `CedarcKernel/Funs.lean`) that the function does not
 diverge, by induction on the measure above and bottom-up, since each needs the lemmas of its callees.
 `clone_expr_ok_n` (`CedarcProofs/Clone.lean`) has that shape for one group of three functions, and the
-`Total*.lean` files have it for the functions that `tables_of`, `compile_schema_artifact` and
+`Total*.lean` files have it for the functions that `tables_of`, `compile_schema_encoded` and
 `compile_relink_1`, `compile_relink_2` call, and for the functions at the bottom of the call graph
-of `compileArtifactH` (§3). The typing pass (`type_policies`, `typing.rs` and the functions it calls in
+of `compilePolicySetEncodedH` (§3). The typing pass (`type_policies`, `typing.rs` and the functions it calls in
 `walk.rs`, `walk_c.rs`, `classes.rs`, `comb*.rs`, `subst.rs`, `validate.rs`) has them too:
 `type_policies_total` states that it returns `ok` when `typingMeas ps s ≤ Usize.max`, the number of
 environments and the size of the expression of each policy, and `type_policies_complete` that it then

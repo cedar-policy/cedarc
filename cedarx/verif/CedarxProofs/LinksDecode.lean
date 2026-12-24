@@ -25,12 +25,12 @@ import CedarxProofs.Build
 `Wire.encodeLinks` writes the links section of a set compiled with templates: the links digest,
 the templates (each its id, effect, two slot test bytes and its block), the rows (each the link's
 id, the index of its template and the UIDs of the template's slot tests) and, on the decision
-kind, the forbids program. `artifact.rd_links` decodes it.
+kind, the forbids program. `cepa.rd_links` decodes it.
 
 * `encodeLinks_ok`: the section as recursive functions (`tplF`, `linkF`, `uidF`).
 * `rd_uid_enc`, `rd_templates_loop_enc`, `rd_rows_loop_enc`, `rd_links_enc`: the decoder on
   those bytes, after any prefix `X` of the artifact (`Shift`).
-* `decode_policy_set_correct_t`: `decode_policy_set` on the bytes of `compileArtifactT`.
+* `decode_policy_set_correct_t`: `decode_policy_set` on the bytes of `compilePolicySetEncodedT`.
 -/
 
 open Aeneas Aeneas.Std Aeneas.Std.WP Result
@@ -194,17 +194,17 @@ theorem forbF_ext {cps : PCompiledPolicySet} {b b' : ByteArray} (h : forbF cps b
 
 theorem enc_name_ok_loop_spec (b : alloc.vec.Vec Std.U8) (e : Std.Usize) (he : e.val ≤ b.length) :
     ∀ (m : Nat) (i : Std.Usize), e.val - i.val ≤ m →
-      artifact.enc_name_ok_loop b e i ⦃ _ => True ⦄ := by
+      cepa.enc_name_ok_loop b e i ⦃ _ => True ⦄ := by
   intro m
   induction m with
   | zero =>
     intro i hm
-    rw [artifact.enc_name_ok_loop]
+    rw [cepa.enc_name_ok_loop]
     have : ¬ (i < e) := by scalar_tac
     simp [this]
   | succ m ih =>
     intro i hm
-    rw [artifact.enc_name_ok_loop]
+    rw [cepa.enc_name_ok_loop]
     by_cases hlt : i < e
     swap
     · simp [hlt]
@@ -227,8 +227,8 @@ theorem enc_name_ok_loop_spec (b : alloc.vec.Vec Std.U8) (e : Std.Usize) (he : e
       exact ih j (by scalar_tac)
 
 theorem enc_name_ok_spec (b : alloc.vec.Vec Std.U8) (o n : Std.Usize)
-    (h : o.val + n.val ≤ b.length) : artifact.enc_name_ok b o n ⦃ _ => True ⦄ := by
-  unfold artifact.enc_name_ok
+    (h : o.val + n.val ≤ b.length) : cepa.enc_name_ok b o n ⦃ _ => True ⦄ := by
+  unfold cepa.enc_name_ok
   step as ⟨e, he⟩
   exact enc_name_ok_loop_spec b e (by scalar_tac) _ o (Nat.le_refl _)
 
@@ -238,7 +238,7 @@ theorem rd_uid_enc (hplat : System.Platform.numBits = 64) (u : EntityUID) {b b' 
     (h : uidF u b = .ok b') {v : alloc.vec.Vec Std.U8} (hpre : Pre b' v) (pos : Std.Usize)
     (hp : pos.val = b.size) (out : alloc.vec.Vec Std.U8)
     (hout : out.length + (b'.size - b.size) + 1 ≤ Usize.max) :
-    artifact.rd_uid v pos out ⦃ r => ∀ q, r.1 = .Ok q → q.val = b'.size ∧
+    cepa.rd_uid v pos out ⦃ r => ∀ q, r.1 = .Ok q → q.val = b'.size ∧
       (∃ xs, r.2.val = out.val ++ xs) ∧ r.2.val.length = out.val.length + (b'.size - b.size) + 1 ∧
       (out.val.length < 2^30 →
         Holds 2 (toBytes r.2) (.prim (.entityUID u)) (toU32 (uidAddr out.val.length))) ⦄ := by
@@ -246,7 +246,7 @@ theorem rd_uid_enc (hplat : System.Platform.numBits = 64) (u : EntityUID) {b b' 
   have e1 : BExt b1 b' := str_ext hb2
   obtain ⟨hsz1, -⟩ := str_ok hb1
   obtain ⟨hsz2, -⟩ := str_ok hb2
-  unfold artifact.rd_uid
+  unfold cepa.rd_uid
   apply WP.spec_bind (rd_str_enc hb1 (hpre.of_ext e1) pos hp)
   rintro r hr
   rcases r with ⟨to', tn, q⟩ | e
@@ -356,7 +356,7 @@ theorem rd_prog_src (hplat : System.Platform.numBits = 64) {ets : EntitySchema} 
     {b b' : ByteArray} (henc : Wire.encodeProg b p = .ok b') (hsrc : ProgSrc ets p)
     {v : alloc.vec.Vec Std.U8} (h : Pre b' v) (pos : Std.Usize) (hp : pos.val = b.size)
     (nresU : Std.Usize) (hnu : nresU.val = p.nres) :
-    artifact.rd_prog v pos nresU ⦃ r => ∀ rp q, r = .Ok (rp, q) →
+    cepa.rd_prog v pos nresU ⦃ r => ∀ rp q, r = .Ok (rp, q) →
       q.val = b'.size ∧ ProgFor ets p rp ⦄ := by
   obtain ⟨cp0, hcp0, hk0⟩ := hsrc
   have henc0 := henc
@@ -392,11 +392,11 @@ theorem rd_templates_loop_enc (hplat : System.Platform.numBits = 64) (ets : Enti
     foldEx tplF qs b = .ok b' → Pre b' v → pp.val = b.size →
     n.val = i.val + qs.length → ts.val.length = i.val →
     (∀ ct ∈ qs, ct.prog.nres = 1 ∧ ProgSrc ets ct.prog) →
-    artifact.rd_templates_loop v n ts pp i ⦃ r => ∀ ts' q, r = .Ok (ts', q) →
+    cepa.rd_templates_loop v n ts pp i ⦃ r => ∀ ts' q, r = .Ok (ts', q) →
       q.val = b'.size ∧ ∃ new, ts'.val = ts.val ++ new ∧ List.Forall₂ (TplR ets) qs new ⦄
   | [], b, b', ts, pp, i, henc, h, hp, hn, hts, _ => by
     cases henc
-    unfold artifact.rd_templates_loop
+    unfold cepa.rd_templates_loop
     ite_else
     simp only [WP.spec_ok]
     intro ts' q hq; cases hq
@@ -420,7 +420,7 @@ theorem rd_templates_loop_enc (hplat : System.Platform.numBits = 64) (ets : Enti
       (BExt.pushU32 _ _).trans (BExt.pushBytes _ _)
     simp at hn
     obtain ⟨hn1, hsrc1⟩ := hsrc ct (by simp)
-    unfold artifact.rd_templates_loop
+    unfold cepa.rd_templates_loop
     ite_then
     apply WP.spec_bind (rd_string_enc hb0 (h1.of_ext ((((BExt.pushU8 _ _).trans (BExt.pushU8 _ _)).trans
       (BExt.pushU8 _ _)).trans eP)) pp hp)
@@ -448,8 +448,8 @@ theorem rd_templates_loop_enc (hplat : System.Platform.numBits = 64) (ets : Enti
     rintro r ⟨y3, q4, rfl, hy3, hq4⟩
     rsimp
     have hy3v : y3.val = testNat ct.rtest := by rw [toU8_val hy3, slotTestCode_toNat]
-    have hrt : artifact.rtest_ok y2 y3 ⦃ _ => True ⦄ := by
-      unfold artifact.rtest_ok; split
+    have hrt : cepa.rtest_ok y2 y3 ⦃ _ => True ⦄ := by
+      unfold cepa.rtest_ok; split
       · split <;> simp
       · simp
     apply WP.spec_bind hrt
@@ -545,12 +545,12 @@ theorem rd_slot_uid_enc (hplat : System.Platform.numBits = 64) (T : SlotTest) (t
     {b b' : ByteArray} (h : foldEx uidF o.toList b = .ok b') {v : alloc.vec.Vec Std.U8}
     (hpre : Pre b' v) (pos : Std.Usize) (hp : pos.val = b.size) (out : alloc.vec.Vec Std.U8)
     (hout : out.length + (b'.size - b.size) + 1 ≤ Usize.max) :
-    artifact.rd_slot_uid v pos test out ⦃ r => ∀ q, r.1 = .Ok q → q.val = b'.size ∧
+    cepa.rd_slot_uid v pos test out ⦃ r => ∀ q, r.1 = .Ok q → q.val = b'.size ∧
       (∃ xs, r.2.val = out.val ++ xs) ∧
       r.2.val.length ≤ out.val.length + (b'.size - b.size) + 1 ∧
       (∀ u, o = some u → out.val.length < 2^30 →
         Holds 2 (toBytes r.2) (.prim (.entityUID u)) (toU32 (uidAddr out.val.length))) ⦄ := by
-  unfold artifact.rd_slot_uid
+  unfold cepa.rd_slot_uid
   cases o with
   | none =>
     have hT : T = .none := by simpa using ho
@@ -573,8 +573,8 @@ theorem rd_slot_uid_enc (hplat : System.Platform.numBits = 64) (T : SlotTest) (t
     obtain ⟨e1, e2, e3, e4⟩ := hr q hq
     exact ⟨e1, e2, by omega, fun u' hu' hl => by cases hu'; exact e4 hl⟩
 
-theorem vec_eq_spec (a b : alloc.vec.Vec Std.U8) : artifact.vec_eq a b ⦃ _ => True ⦄ := by
-  unfold artifact.vec_eq
+theorem vec_eq_spec (a b : alloc.vec.Vec Std.U8) : cepa.vec_eq a b ⦃ _ => True ⦄ := by
+  unfold cepa.vec_eq
   dsimp only
   split
   · exact WP.spec_mono (bytes_eq_spec a 0#usize b 0#usize _) (fun _ _ => True.intro)
@@ -589,11 +589,11 @@ theorem rd_rows_loop_enc (hplat : System.Platform.numBits = 64) (ets : EntitySch
     foldEx linkF qs b = .ok b' → Pre b' v → pp.val = b.size →
     n.val = k.val + qs.length → ls.val.length = k.val →
     (∀ row ∈ qs, ∃ ct, tps[row.tpl]? = some ct ∧ RowShape ct row) →
-    artifact.rd_rows_loop v n ts ids effects base ls pp k ⦃ r => ∀ ls' q, r = .Ok (ls', q) →
+    cepa.rd_rows_loop v n ts ids effects base ls pp k ⦃ r => ∀ ls' q, r = .Ok (ls', q) →
       q.val = b'.size ∧ ∃ new, ls'.val = ls.val ++ new ∧ List.Forall₂ (RowR tps) qs new ⦄
   | [], b, b', ls, pp, k, henc, h, hp, hn, hls, _ => by
     cases henc
-    unfold artifact.rd_rows_loop
+    unfold cepa.rd_rows_loop
     ite_else
     simp only [WP.spec_ok]
     intro ls' q hq; cases hq
@@ -610,7 +610,7 @@ theorem rd_rows_loop_enc (hplat : System.Platform.numBits = 64) (ets : EntitySch
     obtain ⟨ct, hct, pu, ru, hshape, hpu, hru⟩ := hrows row (by simp)
     obtain ⟨kt, hkt, hTR⟩ := Cedarc.Proof.forall₂_getElem? hts hct
     have hb0' := (str_ok hb0).2
-    unfold artifact.rd_rows_loop
+    unfold cepa.rd_rows_loop
     ite_then
     apply WP.spec_bind (rd_string_enc hb0 (h1.of_ext ((BExt.pushU32 _ _).trans eU)) pp hp)
     rintro r hr1
@@ -735,8 +735,8 @@ def LinksOK (ets : EntitySchema) (cps : PCompiledPolicySet) (lk : links.KLinks) 
    | .decision => ∃ f kf, cps.forbids = some f ∧ lk.forbids = some kf ∧ ProgFor ets f kf)
 
 theorem kind_byte_decision (k : Kind) :
-    (⟨BitVec.ofNat 8 (kindNat k)⟩ : Std.U8) = artifact.KIND_DECISION ↔ k = .decision := by
-  have hD : artifact.KIND_DECISION.val = 1 := by unfold artifact.KIND_DECISION; rfl
+    (⟨BitVec.ofNat 8 (kindNat k)⟩ : Std.U8) = cepa.KIND_DECISION ↔ k = .decision := by
+  have hD : cepa.KIND_DECISION.val = 1 := by unfold cepa.KIND_DECISION; rfl
   cases k
   · constructor
     · intro e; have := congrArg UScalar.val e; rw [hD] at this; exact absurd this (by decide)
@@ -749,17 +749,17 @@ theorem rd_forbids_enc (hplat : System.Platform.numBits = 64) (ets : EntitySchem
     {cps : PCompiledPolicySet} {b b' : ByteArray} (h : forbF cps b = .ok b')
     (hsrc : ∀ f, cps.forbids = some f → f.nres = 1 ∧ ProgSrc ets f)
     {v : alloc.vec.Vec Std.U8} (hpre : Pre b' v) (pos : Std.Usize) (hp : pos.val = b.size) :
-    artifact.rd_forbids v pos ⟨BitVec.ofNat 8 (kindNat cps.kind)⟩ ⦃ r => ∀ fo q, r = .Ok (fo, q) →
+    cepa.rd_forbids v pos ⟨BitVec.ofNat 8 (kindNat cps.kind)⟩ ⦃ r => ∀ fo q, r = .Ok (fo, q) →
       q.val = b'.size ∧
       (match cps.kind with
        | .full => fo = none
        | .decision => ∃ f kf, cps.forbids = some f ∧ fo = some kf ∧ ProgFor ets f kf) ⦄ := by
-  unfold artifact.rd_forbids
+  unfold cepa.rd_forbids
   unfold forbF at h
   cases hk : cps.kind with
   | full =>
     rw [hk] at h
-    have : ¬ ((⟨BitVec.ofNat 8 (kindNat .full)⟩ : Std.U8) = artifact.KIND_DECISION) :=
+    have : ¬ ((⟨BitVec.ofNat 8 (kindNat .full)⟩ : Std.U8) = cepa.KIND_DECISION) :=
       fun e => by have := (kind_byte_decision .full).1 e; cases this
     simp only at h; cases h
     simp only [this, ↓reduceIte, WP.spec_ok]
@@ -769,7 +769,7 @@ theorem rd_forbids_enc (hplat : System.Platform.numBits = 64) (ets : EntitySchem
     exact ⟨hp, rfl⟩
   | decision =>
     rw [hk] at h
-    have : (⟨BitVec.ofNat 8 (kindNat .decision)⟩ : Std.U8) = artifact.KIND_DECISION :=
+    have : (⟨BitVec.ofNat 8 (kindNat .decision)⟩ : Std.U8) = cepa.KIND_DECISION :=
       (kind_byte_decision .decision).2 rfl
     simp only [this, ↓reduceIte]
     cases hf : cps.forbids with
@@ -806,7 +806,7 @@ theorem rd_links_enc (hplat : System.Platform.numBits = 64) (ets : EntitySchema)
     (o n : Std.Usize) (ho : o.val = X.size) (hn : n.val = s.size)
     (ids : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (effs : alloc.vec.Vec Std.U8)
     (heffs : effs.val.length = ids.val.length) :
-    artifact.rd_links v o n ⟨BitVec.ofNat 8 (kindNat cps.kind)⟩ ids effs ⦃ r => ∀ lk, r = .Ok lk →
+    cepa.rd_links v o n ⟨BitVec.ofNat 8 (kindNat cps.kind)⟩ ids effs ⦃ r => ∀ lk, r = .Ok lk →
       LinksOK ets cps lk ∧ lk.links.val.length = cps.links.length ⦄ := by
   obtain ⟨hdg, b1, b2, b3, b4, hb1, hb2, hb3, hb4, hb5⟩ := encodeLinks_ok hs
   rw [empty_pushBytes] at hb1
@@ -833,11 +833,11 @@ theorem rd_links_enc (hplat : System.Platform.numBits = 64) (ets : EntitySchema)
     have := e2.size_le; rw [hb1', size_pushU32, ByteArray.size_append, hd32] at this
     rw [hXs] at this; omega
   have hvmax : v.val.length ≤ Usize.max := v.property
-  unfold artifact.rd_links
-  have hLn : artifact.HASH_LEN.val = 32 := by unfold artifact.HASH_LEN; rfl
+  unfold cepa.rd_links
+  have hLn : cepa.HASH_LEN.val = 32 := by unfold cepa.HASH_LEN; rfl
   ite_else
   simp only [with_capacity_eq_new]
-  step with push_bytes_spec (alloc.vec.Vec.new Std.U8) v o artifact.HASH_LEN
+  step with push_bytes_spec (alloc.vec.Vec.new Std.U8) v o cepa.HASH_LEN
     (by simp only [alloc.vec.Vec.length] at hsl ⊢; rw [hXs] at hsl; omega)
     (by have : (alloc.vec.Vec.new Std.U8).length = 0 := rfl
         rw [this, hLn]; scalar_tac) as ⟨dg, hdgv⟩
@@ -878,7 +878,7 @@ theorem rd_links_enc (hplat : System.Platform.numBits = 64) (ets : EntitySchema)
   split
   · simp only [WP.spec_ok]; intro lk h; cases h
   rename_i hnle
-  unfold artifact.rd_rows
+  unfold cepa.rd_rows
   have hle' : nl.val ≤ ids.val.length := by
     have := hnle; simp only [gt_iff_lt, not_lt] at this
     have h2 : (alloc.vec.Vec.len ids).val = ids.val.length := by simp
@@ -1059,16 +1059,16 @@ theorem filter_links_last (qs : List (UInt32 × ByteArray)) (s : ByteArray)
 -- cover it.
 set_option maxHeartbeats 1000000 in
 /-- **The decoder on a set with templates.** `decode_policy_set` on the bytes of
-    `compileArtifactT inp schema kind md ld` returns (no panic, no divergence), and if it returns
+    `compilePolicySetEncodedT inp schema kind md ld` returns (no panic, no divergence), and if it returns
     `kps`: the set `cps` that `compileSetT` compiled has the header `kps` reads (the static
     policies, then the links), its main program is the code of the static policies
     (`ArtifactOK`), and either it has no template and `kps` has no links, or `kps.links` holds its
     templates, rows and forbids program (`LinksOK`). -/
 theorem decode_policy_set_correct_t (hplat : System.Platform.numBits = 64) {schema : Schema}
     {inp : TInput} {kind : Kind} {md : Wire.Metadata} {ld bytes : ByteArray}
-    (h : Cedarc.compileArtifactT inp schema kind md ld = .ok bytes) (v : alloc.vec.Vec Std.U8)
+    (h : Cedarc.compilePolicySetEncodedT inp schema kind md ld = .ok bytes) (v : alloc.vec.Vec Std.U8)
     (hv : v.val.map toU8 = bytes.data.toList) :
-    artifact.decode_policy_set v ⦃ r => ∀ kps, r = .Ok kps → ∃ cps,
+    cepa.decode_policy_set v ⦃ r => ∀ kps, r = .Ok kps → ∃ cps,
       Cedarc.compileSetT inp schema kind = .ok cps ∧ cps.policies.length < 2^32 ∧
       ((v.val.drop 8).take 32).map toU8 = md.hash.data.toList ∧
       ((v.val.drop 40).take 32).map toU8 = md.schemaId.data.toList ∧
@@ -1081,22 +1081,22 @@ theorem decode_policy_set_correct_t (hplat : System.Platform.numBits = 64) {sche
       ArtifactOK schema inp.statics kind kps.prog ∧
       ((cps.templates = [] ∧ kps.links.templates.val = [] ∧ kps.links.links.val = []) ∨
        (cps.templates ≠ [] ∧ cps.templates.length < 2^32 ∧ LinksOK schema.ets cps kps.links)) ⦄ := by
-  unfold Cedarc.compileArtifactT at h
+  unfold Cedarc.compilePolicySetEncodedT at h
   obtain ⟨cps0, hcps0, h⟩ := except_bind_ok h
   obtain ⟨c, hc, -, ⟨lps, hlps⟩, hlv, hcases⟩ := Proof.compileSetT_inv hcps0
   obtain ⟨hk, hpol, -⟩ := Proof.compilePolicySet_inv hc
   rcases hcases with ⟨ht, hceq⟩ | ⟨hne, tps, rows, fb, hF1, hF2, hfb, hcpsEq⟩
-  · -- no template: the artifact of `compileArtifact`
+  · -- no template: the artifact of `compilePolicySetEncoded`
     rw [hceq] at h hcps0
     have hte : c.templates.isEmpty = true := by
       rw [Proof.compilePolicySet_templates hc]; rfl
     simp only [hte, ↓reduceIte] at h
-    have h' : Cedarc.compileArtifact inp.statics schema kind md = .ok bytes := by
-      unfold Cedarc.compileArtifact; rw [hc]; exact h
+    have h' : Cedarc.compilePolicySetEncoded inp.statics schema kind md = .ok bytes := by
+      unfold Cedarc.compilePolicySetEncoded; rw [hc]; exact h
     apply WP.spec_mono (decode_policy_set_correct hplat h' v hv)
     intro r hr kps hk'
     obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11⟩ := hr kps hk'
-    obtain ⟨-, -, -, hlen, -⟩ := compileArtifact_ok h'
+    obtain ⟨-, -, -, hlen, -⟩ := compilePolicySetEncoded_ok h'
     refine ⟨c, hcps0, by rw [hpol]; simpa using hlen, e1, e2, e3, e4, e5, ?_, ?_, e8, e9,
       .inl ⟨Proof.compilePolicySet_templates hc, e10, e11⟩⟩
     · rw [e6, hpol, List.map_map]; rfl
@@ -1190,7 +1190,7 @@ theorem decode_policy_set_correct_t (hplat : System.Platform.numBits = 64) {sche
         obtain ⟨o, n⟩ := x
         simp only [lsN, Option.map_some, Option.some.injEq, Prod.mk.injEq] at hls
         obtain ⟨ho, hn⟩ := hls
-        unfold artifact.rd_links_at
+        unfold cepa.rd_links_at
         simp only
         have heffl : effs.val.length = ids.val.length := by
           have a := congrArg List.length hids

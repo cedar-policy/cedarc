@@ -140,7 +140,7 @@ public def compilePolicySet (ps : Policies) (schema : Schema) (kind : Kind)
 
 /-- Compile a policy set for a schema to the program of `kind` and encode it
     with the metadata `md`: the artifact `cedarc` writes. -/
-public def compileArtifact (ps : Policies) (schema : Schema) (kind : Kind)
+public def compilePolicySetEncoded (ps : Policies) (schema : Schema) (kind : Kind)
     (md : Wire.Metadata) : Except String ByteArray :=
   compilePolicySet ps schema kind >>= Wire.encodePolicySet md
 
@@ -269,8 +269,8 @@ public def compileSetT (inp : TInput) (schema : Schema) (kind : Kind)
 /-- Compile a policy set with templates and encode it with the metadata `md`;
     with templates, `ld` is the links digest written in the links section
     (`Wire.linksDigestInput`). Without templates and links it is
-    `compileArtifact inp.statics schema kind md`. -/
-public def compileArtifactT (inp : TInput) (schema : Schema) (kind : Kind)
+    `compilePolicySetEncoded inp.statics schema kind md`. -/
+public def compilePolicySetEncodedT (inp : TInput) (schema : Schema) (kind : Kind)
     (md : Wire.Metadata) (ld : ByteArray) : Except String ByteArray := do
   let cps ← compileSetT inp schema kind
   Wire.encodePolicySet md (if cps.templates.isEmpty then cps else { cps with linksDigest := ld })
@@ -288,7 +288,7 @@ public def linkTypesSection (inp : TInput) (schema : Schema) :
     section added to the sections of `md`, and with templates the links digest
     `H (Wire.linksDigestInput cps)`. `H` is the hash of the links digest
     (SHA-256 in `cedarc`). -/
-public def compileArtifactH (inp : TInput) (schema : Schema) (kind : Kind)
+public def compilePolicySetEncodedH (inp : TInput) (schema : Schema) (kind : Kind)
     (md : Wire.Metadata) (H : ByteArray → ByteArray) : Except String ByteArray := do
   let cps ← compileSetT inp schema kind
   let lt ← linkTypesSection inp schema

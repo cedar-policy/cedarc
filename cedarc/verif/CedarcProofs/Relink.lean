@@ -23,7 +23,7 @@ import CedarcSpec.Exec.Relink
 Refinement of the readers of `kernel/src/relink.rs` against `CedarcSpec/Exec/Relink.lean:97-237`:
 `rd_effect`, `rd_test`, `rd_kind`, `rd_policy`, `rd_sections` (a loop against the recursion
 `rdSections`), `rd_template`, `rd_row`, `rd_rows`, `rd_links`, `header_links_ok`, `rd_split`,
-`split_artifact`, `extract_range`, `rd_sigs` (a loop against `rdSigs`), `rd_types_entry`,
+`split_policy_set`, `extract_range`, `rd_sigs` (a loop against `rdSigs`), `rd_types_entry`,
 `rd_types_entries` (against `mapM` in `R`) and `decode_link_types`.
 
 The readers of `Relink.lean` are private; `rl% f` names `f` and `rl_unfold f` unfolds it.
@@ -806,10 +806,10 @@ theorem rd_split_rel {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b 
     rfl
   · rw [hss]; simpa using hf
 
-theorem split_artifact_rel {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b')
-    {sp : cedarc_kernel.relink.Split} (h : cedarc_kernel.relink.split_artifact b = ok (.Ok sp)) :
-    ∃ sp', splitArtifact b' = .ok sp' ∧ RSplit sp sp' := by
-  unfold cedarc_kernel.relink.split_artifact at h
+theorem split_policy_set_rel {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b')
+    {sp : cedarc_kernel.relink.Split} (h : cedarc_kernel.relink.split_policy_set b = ok (.Ok sp)) :
+    ∃ sp', splitPolicySet b' = .ok sp' ∧ RSplit sp sp' := by
+  unfold cedarc_kernel.relink.split_policy_set at h
   rok h r q hr
   simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h
   subst h

@@ -80,7 +80,7 @@ Before an artifact is written, `cedarc::check_limits` decodes it with the decode
 kernel. The check rejects an artifact whose programs exceed the limits of the format
 (`../docs/BYTECODE_DESIGN.md` §4.5) or do not verify, whose program is not of the requested kind,
 or whose strings are not UTF-8. The compiler can write such an artifact, since its encoder fails only
-on what the format cannot express. A failure is reported as `the artifact exceeds the limits`, as in
+on what the format cannot express. A failure is reported as `the compiled policy set exceeds the limits`, as in
 the Lean tool.
 
 ## Library
@@ -100,7 +100,7 @@ let cesc: Vec<u8> = cedarc::compile_schema_from(&schema)?;
 - `compile_schema_from(&Schema)` returns the bytes that `cedarc --schema <s> <output.cesc>` writes.
 - `Format` (`Cedar`, `Json`, `Protobuf`; `FromStr` and `as_str` use the names `cedar`, `json`, `pb`), `parse_policies`
   and `parse_schema` read the formats of the command line.
-- `compile` is `from_ast`, then `compile_artifact`, then `check_limits`. `from_pb` replaces
+- `compile` is `from_ast`, then `compile_policy_set_encoded`, then `check_limits`. `from_pb` replaces
   `from_ast` for a protobuf `ValidationRequest` (the input of the Lean tools of `../spec`, not of
   the command line). `compile_schema` and `relink` are the other two modes of the command line. `relink` returns `RelinkError`; the other functions return
   `CompileError`, an enum of `Input`, `Schema`, `Compile`, `Limits` and `Relink`, whose `Display`

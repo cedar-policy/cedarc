@@ -55,12 +55,12 @@ The entry points are in `CedarcSpec/Exec/Authorizer.lean` (namespace `Cedarc`):
 ```
 compilePolicySet ps schema kind (mode := .dispatch) : Except String PCompiledPolicySet
 compileDecision ps schema : Except String PProg       -- the decision program, without the header
-compileArtifact ps schema kind md : Except String ByteArray   -- compilePolicySet, encoded with the metadata md
+compilePolicySetEncoded ps schema kind md : Except String ByteArray   -- compilePolicySet, encoded with the metadata md
 compileSetT inp schema kind (mode := .dispatch) : Except String PCompiledPolicySet
                                                        -- with templates and links (§1.4)
-compileArtifactT inp schema kind md ld : Except String ByteArray   -- compileSetT, encoded
-compileArtifactH inp schema kind md H : Except String ByteArray   -- what cedarc writes (§1.4)
-compileArtifactHC inp cs kind md H : Except String ByteArray      -- the same from a compiled schema cs (§1.4)
+compilePolicySetEncodedT inp schema kind md ld : Except String ByteArray   -- compileSetT, encoded
+compilePolicySetEncodedH inp schema kind md H : Except String ByteArray   -- what cedarc writes (§1.4)
+compilePolicySetEncodedHC inp cs kind md H : Except String ByteArray      -- the same from a compiled schema cs (§1.4)
 compileRelink H art cesc A R : Except String ByteArray -- cedarc relink (§1.4), Exec/Relink.lean
 compileSchema schema : Except String CompiledSchema    -- the compiled schema (§10)
 ```
@@ -70,21 +70,21 @@ Definition 3](BYTECODE_DESIGN.md#def-pcps)): the kind, one packed program and th
 list of the policies' ids and effects. The program refers to a policy by its
 position in `ps` only. The Lean `cedarc --full` and `cedarc --decision` write the
 artifact ([`BYTECODE_DESIGN.md` Definition 7](BYTECODE_DESIGN.md#def-artifact))
-that `compileArtifactH` returns with `H` the SHA-256 of `Cli/Sha256.lean`:
-`compileArtifact` on an input without templates and links
-(`compileArtifactH_static`), and otherwise `compileArtifactT` with section 2
+that `compilePolicySetEncodedH` returns with `H` the SHA-256 of `Cli/Sha256.lean`:
+`compilePolicySetEncoded` on an input without templates and links
+(`compilePolicySetEncodedH_static`), and otherwise `compilePolicySetEncodedT` with section 2
 added and the links digest `H (Wire.linksDigestInput cps)`
-(`compileArtifactH_T`). `cedarc --schema` writes the compiled schema
+(`compilePolicySetEncodedH_T`). `cedarc --schema` writes the compiled schema
 ([`DESIGN.md` Definition 7](DESIGN.md#def-cesc)), and
 `cedarc relink` changes the links of an artifact (§1.4).
-`compileArtifactHC` is `compileArtifactH` with the typing pass reading the
+`compilePolicySetEncodedHC` is `compilePolicySetEncodedH` with the typing pass reading the
 tables of a compiled schema `cs` in place of the schema (`cedarc --trusted-cesc`): when
-`compileSchema schema = .ok cs` it returns what `compileArtifactH` returns on `schema`
-(`compileArtifactHC_eq`, `Thm/SchemaDecompile.lean`; [`DESIGN.md`](DESIGN.md) §4.1). `cedarc` does not check
+`compileSchema schema = .ok cs` it returns what `compilePolicySetEncodedH` returns on `schema`
+(`compilePolicySetEncodedHC_eq`, `Thm/SchemaDecompile.lean`; [`DESIGN.md`](DESIGN.md) §4.1). `cedarc` does not check
 that `cs` comes from `compileSchema`: the theorem takes it as a hypothesis (`FromCompileSchema`,
 `Exec/Provenance.lean`, [`GUARANTEES.md`](../GUARANTEES.md)).
 `compilePolicySet` and `compileSetT` succeed on the policy sets of §1.3 and §1.4. The
-encoders (`compileArtifact`, `compileArtifactT`, `compileArtifactH`) can fail on
+encoders (`compilePolicySetEncoded`, `compilePolicySetEncodedT`, `compilePolicySetEncodedH`) can fail on
 top of that, on the limits of [`BYTECODE_DESIGN.md`](BYTECODE_DESIGN.md) §4.5.
 The runtimes do not read the schema or the policies: what they use of the schema is in
 the compiled schema and in the artifact.
@@ -217,13 +217,13 @@ hold.
 
 The static policies keep the per-environment pruning of §7 and §8 as without
 templates: their program is `compilePolicySet`'s (`compileSetT_main`), and an
-input without templates and links gives the bytes of `compileArtifact`
-(`compileArtifactT_static`). `compilesT_accepted` and `acceptedT_compiles`
+input without templates and links gives the bytes of `compilePolicySetEncoded`
+(`compilePolicySetEncodedT_static`). `compilesT_accepted` and `acceptedT_compiles`
 state which inputs `compileSetT` accepts: a well-formed schema, `validatePolicies` on the
 static policies, `hasSlot` and `hasValidLink` on every template, and every link linking to a
 policy that `validatePolicy` accepts.
 
-`compileArtifactH` adds the link types section, section 2
+`compilePolicySetEncodedH` adds the link types section, section 2
 (`linkTypesSection`, `BYTECODE_DESIGN.md` §4.4), to the metadata of a set with
 templates: per template its slot ids and `linkTypes t schema`, the slot-type
 signatures with which a link passes the type part of `linkValid`
@@ -231,7 +231,7 @@ signatures with which a link passes the type part of `linkValid`
 `typeCandidates`, one valid candidate uid per entity type.
 
 `compileRelink H art cesc A R` (`Exec/Relink.lean`, `cedarc relink`) reads
-the artifact apart (`splitArtifact`, with the reader of `Exec/Read.lean`) into
+the artifact apart (`splitPolicySet`, with the reader of `Exec/Read.lean`) into
 the metadata, the header, the kind, the main program as bytes, and the links
 section as the digest, the templates with their block bytes, the rows and the
 forbids program. It reads section 2 (`decodeLinkTypes`) and the compiled schema
@@ -240,8 +240,8 @@ removed ids and the added ids, checks each added link with section 2 and
 `uidValidIn` (`addedRow`), and writes the header, the links section and the
 digest of the new rows; the programs are copied. `compileRelink_eq`
 (`Thm/Relink.lean`, [`DESIGN.md`](DESIGN.md) §3.1) states that `compileRelink H art cesc A R`
-returns `out` exactly when `compileArtifactH` on the relinked input `I.relinked A R` returns `out`,
-under these hypotheses: `art` is what `compileArtifactH` wrote for an input `I` with
+returns `out` exactly when `compilePolicySetEncodedH` on the relinked input `I.relinked A R` returns `out`,
+under these hypotheses: `art` is what `compilePolicySetEncodedH` wrote for an input `I` with
 templates (`I.templates ≠ []`) and a metadata with no section (`md.sections = []`); `cesc`
 is the encoding, with the schema id of `md`, of the compiled schema of the same schema;
 every removed id is the id of a link of `I` (`RemovesLinks I R`); and the ids of the added
@@ -1494,8 +1494,8 @@ literal string that parses, and does not look at nodes dead everywhere
 `typePolicies_accepted` (`Thm/Compilation/Validated.lean`).
 
 These theorems are about `compilePolicySet`, `compileDecision` and `compileSetT`, which return a
-`PCompiledPolicySet` or a `PProg`. The functions that encode them to bytes (`compileArtifact`,
-`compileArtifactT`, `compileArtifactH`) can still return an error, on the limits of
+`PCompiledPolicySet` or a `PProg`. The functions that encode them to bytes (`compilePolicySetEncoded`,
+`compilePolicySetEncodedT`, `compilePolicySetEncodedH`) can still return an error, on the limits of
 [`BYTECODE_DESIGN.md`](BYTECODE_DESIGN.md) §4.5, and no theorem says that they succeed.
 
 `Good` passes from a node to the children `atype` keeps; a constructor node
@@ -1848,16 +1848,16 @@ typing of §2 and §3), `Tree.lean`, `Schedule.lean` and `Structure.lean` (the p
                              -- sharedPositions, splitFall, factoredTree, decisionTree, codeOf, code (§8)
         Assemble.lean        -- asm, assemble (§9)
         Authorizer.lean      -- fullProg, decisionProg, compilePolicySet, compileDecision,
-                             -- compileArtifact (§1.1); envsLive, templateBlock,
-                             -- templateDecisionBlock, forbidsProg, compileSetT, compileArtifactT,
-                             -- linkTypesSection, compileArtifactH (§1.4)
+                             -- compilePolicySetEncoded (§1.1); envsLive, templateBlock,
+                             -- templateDecisionBlock, forbidsProg, compileSetT, compilePolicySetEncodedT,
+                             -- linkTypesSection, compilePolicySetEncodedH (§1.4)
         TInput.lean          -- TInput, TInput.linked (§1.4)
         Read.lean            -- Read.R, the reader of compileRelink and decodeSchema
-        Relink.lean          -- TInput.relinked, FreshIds, splitArtifact, decodeLinkTypes,
+        Relink.lean          -- TInput.relinked, FreshIds, splitPolicySet, decodeLinkTypes,
                              -- addedRow, compileRelink (§1.4)
         SchemaCheck.lean     -- compileSchema, encodeSchema (§10)
         SchemaDecode.lean    -- decodeSchema, uidValidIn (§10)
-        SchemaDecompile.lean -- decompileSchema, typePoliciesC, compileArtifactHC (§1.1)
+        SchemaDecompile.lean -- decompileSchema, typePoliciesC, compilePolicySetEncodedHC (§1.1)
         Provenance.lean      -- FromCompileSchema, IdIsTablesHash, ProvenanceHypotheses (§1.1)
         Checked.lean         -- addActions, checkStore, isAuthorizedChecked, decideChecked (DESIGN.md §4)
         Template.lean        -- trueified, failEnvs, slotFF, linkValid, slotCandidates,
@@ -1900,5 +1900,5 @@ given with `--payload`; with templates, the links section holds the SHA-256 of
 With `--relink` it reads an artifact, a compiled schema and a protobuf
 `PolicySet` of links, and runs `compileRelink`. The Rust `cedarc`
 (`cedarc/src/main.rs`) has the same modes and exit codes. When its kernel returns, the bytes it
-writes are those of the Lean functions (`rust_cedarc_artifact`, `rust_cedarc_schema`,
+writes are those of the Lean functions (`rust_cedarc_policy_set_encoded`, `rust_cedarc_schema`,
 `rust_cedarc_relink`); [`CEDARC_RUST.md`](CEDARC_RUST.md) describes it and its proofs.

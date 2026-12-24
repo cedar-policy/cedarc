@@ -27,8 +27,8 @@ returns `Ok r`, the Lean function returns an `Ok` related to `r`. `dec_type` is 
 induction on the fuel `d`: at `d + 1` it calls `dec_type` at `d` for a set and `dec_fields` at
 `d`, which calls `dec_type` at `d` on each field (`dec_fields_loop_rel`).
 
-`rust_cedarc_decompile` is the relation of the schemas; `rust_cedarc_artifact_c`
-(`EndToEnd.lean`) composes it with `rust_cedarc_artifact`. The assumption that the tables come
+`rust_cedarc_decompile` is the relation of the schemas; `rust_cedarc_policy_set_encoded_c`
+(`EndToEnd.lean`) composes it with `rust_cedarc_policy_set_encoded`. The assumption that the tables come
 from `compileSchema` (`FromCompileSchema`, `CedarcSpec/Exec/Provenance.lean`) is not used here:
 the Rust function refines the Lean one on any tables.
 -/

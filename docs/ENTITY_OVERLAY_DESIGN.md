@@ -1183,9 +1183,9 @@ The headline for the full program, unchecked path:
 ```lean
 theorem end_to_end_overlay (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ schema .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ schema .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {req : Request} {es_b es_a es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env)
@@ -1193,7 +1193,7 @@ theorem end_to_end_overlay (hplat : System.Platform.numBits = 64)
     {bf rq0 rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
     {ix : index.SortedIndex} {ov : overlay.Overlay}
     (hrun : OverlayRun req es_b es_a es bf rq0 rq vars ix ov) :
-    kps.kind = artifact.KIND_FULL ∧
+    kps.kind = cepa.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -1229,9 +1229,9 @@ The decision-only program:
 ```lean
 theorem end_to_end_overlay_decision (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ schema .decision md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ schema .decision md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {req : Request} {es_b es_a es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env)
@@ -1239,7 +1239,7 @@ theorem end_to_end_overlay_decision (hplat : System.Platform.numBits = 64)
     {bf rq0 rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
     {ix : index.SortedIndex} {ov : overlay.Overlay}
     (hrun : OverlayRun req es_b es_a es bf rq0 rq vars ix ov) :
-    kps.kind = artifact.KIND_DECISION ∧
+    kps.kind = cepa.KIND_DECISION ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
         (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
@@ -1294,7 +1294,7 @@ ov` as `OverlayRun` on the checked base: the base `es_b` is packed into `bf` and
 `check_store ks bf ix0` returns `empty`, `bf'` and `ix`, and `prepare_overlay` runs on `ix`. In place of
 `hmem` and `hwf`, the theorems take the two checks of the request and the overlay (`hcr`, `hco`), the
 check of the base inside `hrun`, the compiled schema `cs` of `sch` (`hcs`), and the tables `ks` decoded
-from the bytes of `compileSchemaArtifact sid sch` (`hsc`, `hsdec`). `hnb` and `hlen` bound the first id
+from the bytes of `compileSchemaEncoded sid sch` (`hsc`, `hsdec`). `hnb` and `hlen` bound the first id
 that `WithActions` gives to an action of the table. They still take `hin`, `htr_b`, and `hanc_wf`: every
 ancestor set of the combined entities `es` is well formed (`d.ancestors.WellFormed`), which is not the
 closure A3. The run is on `WithActions` over the overlaid store, and the conclusion is on
@@ -1303,11 +1303,11 @@ closure A3. The run is on `WithActions` over the overlaid store, and the conclus
 ```lean
 theorem end_to_end_overlay_checked (hplat : System.Platform.numBits = 64)
     {sch : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ sch .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ sch .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : CompiledSchema} (hcs : compileSchema sch = .ok cs)
@@ -1322,7 +1322,7 @@ theorem end_to_end_overlay_checked (hplat : System.Platform.numBits = 64)
     (hco : overlay.check_overlay ks bf' rq ov = Result.ok true)
     {nbase : Std.U32} (hnb : ov.nbase.val + ov.k.val ≤ nbase.val)
     (hlen : nbase.val + ks.acts.val.length < 2^32) :
-    kps.kind = artifact.KIND_FULL ∧
+    kps.kind = cepa.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -1340,11 +1340,11 @@ theorem end_to_end_overlay_checked (hplat : System.Platform.numBits = 64)
 
 theorem end_to_end_overlay_checked_decision (hplat : System.Platform.numBits = 64)
     {sch : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ sch .decision md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ sch .decision md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : CompiledSchema} (hcs : compileSchema sch = .ok cs)
@@ -1359,7 +1359,7 @@ theorem end_to_end_overlay_checked_decision (hplat : System.Platform.numBits = 6
     (hco : overlay.check_overlay ks bf' rq ov = Result.ok true)
     {nbase : Std.U32} (hnb : ov.nbase.val + ov.k.val ≤ nbase.val)
     (hlen : nbase.val + ks.acts.val.length < 2^32) :
-    kps.kind = artifact.KIND_DECISION ∧
+    kps.kind = cepa.KIND_DECISION ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
         (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
@@ -1400,9 +1400,9 @@ structure RebuildRun (req : Request) (es : Entities) (bf' rq' : alloc.vec.Vec St
 ```lean
 theorem overlay_agrees_with_rebuild (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ schema .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ schema .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {req : Request} {es_b es_a es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env)
@@ -1426,9 +1426,9 @@ theorem overlay_agrees_with_rebuild (hplat : System.Platform.numBits = 64)
 
 theorem overlay_agrees_with_rebuild_decision (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ schema .decision md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ schema .decision md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {req : Request} {es_b es_a es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env)

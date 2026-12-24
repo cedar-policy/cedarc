@@ -40,7 +40,7 @@ theorem rd_policies_loop_complete (v : alloc.vec.Vec Std.U8) (n : Std.Usize) :
       (effs : alloc.vec.Vec Std.U8) (pp i : Std.Usize),
     foldEx pairF qs b = .ok b' → Pre b' v → pp.val = b.size →
     n.val = i.val + qs.length → ids.length = i.val → effs.length = i.val →
-    artifact.rd_policies_loop v n ids effs pp i ⦃ r => ∃ ids' effs' q,
+    cepa.rd_policies_loop v n ids effs pp i ⦃ r => ∃ ids' effs' q,
       r = .Ok (ids', effs', q) ∧
       ids'.val.map (fun x => x.val.map toU8) =
         ids.val.map (fun x => x.val.map toU8) ++ qs.map (fun p => utf8 p.1) ∧
@@ -48,7 +48,7 @@ theorem rd_policies_loop_complete (v : alloc.vec.Vec Std.U8) (n : Std.Usize) :
       q.val = b'.size ⦄
   | [], b, b', ids, effs, pp, i, henc, h, hp, hn, hids, heffs => by
     cases henc
-    unfold artifact.rd_policies_loop
+    unfold cepa.rd_policies_loop
     ite_else
     simp only [WP.spec_ok]
     exact ⟨_, _, _, rfl, by simp, by simp, hp⟩
@@ -59,7 +59,7 @@ theorem rd_policies_loop_complete (v : alloc.vec.Vec Std.U8) (n : Std.Usize) :
     obtain ⟨b0, hb0, hb1'⟩ := except_bind_ok hb1
     cases hb1'
     simp at hn
-    unfold artifact.rd_policies_loop
+    unfold cepa.rd_policies_loop
     ite_then
     apply WP.spec_bind (rd_string_complete hb0 (h1.of_ext (BExt.pushU8 _ _)) pp hp)
     rintro r ⟨bs, q, rfl, hbs, hq⟩
@@ -99,13 +99,13 @@ theorem rd_sections_loop_complete (v : alloc.vec.Vec Std.U8) (n : Std.Usize) :
     Wire.sectionsBody b qs = .ok b' → Pre b' v → pp.val = b.size →
     n.val = i.val + qs.length → ss.length ≤ i.val →
     Incr last.val qs → (∀ x ∈ qs, x.1 < Wire.sectionCritical ∨ x.1 = Wire.sectionLinks) →
-    artifact.rd_sections_loop v n ss ls pp last i ⦃ r => ∃ ss' ls' q, r = .Ok (ss', ls', q) ∧
+    cepa.rd_sections_loop v n ss ls pp last i ⦃ r => ∃ ss' ls' q, r = .Ok (ss', ls', q) ∧
       secL v ss' = secL v ss ++ secW (qs.filter (fun x => x.1 ≠ Wire.sectionLinks)) ∧
       q.val = b'.size ∧ lsN ls' = lsOf b qs (lsN ls) ⦄
   | [], b, b', ss, ls, pp, last, i, henc, h, hp, hn, hss, hinc, hcrit => by
     simp only [Wire.sectionsBody] at henc
     cases henc
-    unfold artifact.rd_sections_loop
+    unfold cepa.rd_sections_loop
     ite_else
     simp only [WP.spec_ok]
     exact ⟨_, _, _, rfl, by simp [secW], hp, rfl⟩
@@ -116,7 +116,7 @@ theorem rd_sections_loop_complete (v : alloc.vec.Vec Std.U8) (n : Std.Usize) :
       have h1 : Pre (pushBytes (pushU32 (pushU32 b id) s.size.toUInt32) s) v :=
         h.of_ext (sectionsBody_ext henc)
       simp only [List.length_cons] at hn
-      unfold artifact.rd_sections_loop
+      unfold cepa.rd_sections_loop
       ite_then
       apply WP.spec_bind (rd_word_enc (h1.of_ext ((BExt.pushU32 _ _).trans (BExt.pushBytes _ _)))
         pp hp)
@@ -125,8 +125,8 @@ theorem rd_sections_loop_complete (v : alloc.vec.Vec Std.U8) (n : Std.Usize) :
       have hlinks := section_links_iff hy
       have hyv : y.val = id.toNat := by rw [toU32_val hy]
       have hcr := hcrit (id, s) List.mem_cons_self
-      have hCR : artifact.SECTION_CRITICAL.val = 2147483648 := by
-        unfold artifact.SECTION_CRITICAL; rfl
+      have hCR : cepa.SECTION_CRITICAL.val = 2147483648 := by
+        unfold cepa.SECTION_CRITICAL; rfl
       have hinc1 : last.val < id.toNat := hinc.1
       have hno : ¬ y ≤ last := by scalar_tac
       simp only [hno, ↓reduceIte]
@@ -145,11 +145,11 @@ theorem rd_sections_loop_complete (v : alloc.vec.Vec Std.U8) (n : Std.Usize) :
               let i2 ← i1 - q1
               if len1 > i2
               then
-                ok (core.result.Result.Err (artifact.ArtifactError.Decode
+                ok (core.result.Result.Err (cepa.CepaError.Decode
                   (decode.DecodeError.End q1)))
               else
                 let (ss1, ls1) ←
-                  if y = artifact.SECTION_LINKS
+                  if y = cepa.SECTION_LINKS
                   then ok (ss, some (q1, len1))
                   else
                     do
@@ -157,9 +157,9 @@ theorem rd_sections_loop_complete (v : alloc.vec.Vec Std.U8) (n : Std.Usize) :
                     ok (ss2, ls)
                 let p1 ← q1 + len1
                 let i3 ← i + 1#usize
-                artifact.rd_sections_loop v n ss1 ls1 p1 y i3
+                cepa.rd_sections_loop v n ss1 ls1 p1 y i3
             | core.result.Result.Err e =>
-              ok (core.result.Result.Err (artifact.ArtifactError.Decode e))) ⦃ r =>
+              ok (core.result.Result.Err (cepa.CepaError.Decode e))) ⦃ r =>
             ∃ ss' ls' q, r = .Ok (ss', ls', q) ∧
               secL v ss' = secL v ss ++
                 secW (((id, s) :: qs).filter (fun x => x.1 ≠ Wire.sectionLinks)) ∧
@@ -184,7 +184,7 @@ theorem rd_sections_loop_complete (v : alloc.vec.Vec Std.U8) (n : Std.Usize) :
         simp only [hnot, ↓reduceIte]
         have hbs := h1.bytes_append
         have hinc' : Incr id.toNat qs := hinc.2
-        by_cases hyl : y = artifact.SECTION_LINKS
+        by_cases hyl : y = cepa.SECTION_LINKS
         · have hidl : id = Wire.sectionLinks := hlinks.1 hyl
           rw [if_pos hyl]
           simp only [Std.bind_ok]
@@ -222,7 +222,7 @@ theorem rd_sections_loop_complete (v : alloc.vec.Vec Std.U8) (n : Std.Usize) :
       · split
         · exfalso
           rename_i hc hne
-          have hne' : ¬ y = artifact.SECTION_LINKS := by simpa using hne
+          have hne' : ¬ y = cepa.SECTION_LINKS := by simpa using hne
           rcases hcr with hc2 | hc2
           · have : id.toNat < Wire.sectionCritical.toNat := hc2
             have h2 : Wire.sectionCritical.toNat = 2147483648 := by decide
@@ -246,8 +246,8 @@ theorem rd_prog_complete (hplat : System.Platform.numBits = 64) {cp : CompiledPr
       (toPacked ⟨cp.instrs, cp.lits⟩).2 = .ok b') (hn : nres < 2^32)
     {v : alloc.vec.Vec Std.U8} (h : Pre b' v) (hv : v.val.length ≤ 2^30) (pos : Std.Usize)
     (hp : pos.val = b.size) (nresU : Std.Usize) (hnu : nresU.val = nres) :
-    artifact.rd_prog v pos nresU ⦃ r => ∃ rp q, r = .Ok (rp, q) ∧ q.val = b'.size ⦄ := by
-  unfold artifact.rd_prog
+    cepa.rd_prog v pos nresU ⦃ r => ∃ rp q, r = .Ok (rp, q) ∧ q.val = b'.size ⦄ := by
+  unfold cepa.rd_prog
   apply WP.spec_bind (rd_word_enc (h.of_ext (encodeProgram_ext henc)) pos hp)
   rintro r ⟨y, q, rfl, hy, hq⟩
   rsimp
@@ -309,7 +309,7 @@ theorem decode_gen_complete (hplat : System.Platform.numBits = 64) {md : Wire.Me
     (hnres : nres = slotsOf hdr.length 0 kind)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
     (hvb : v.val.length ≤ 2^30) :
-    artifact.decode_policy_set v ⦃ r => ∃ kps, r = .Ok kps ⦄ := by
+    cepa.decode_policy_set v ⦃ r => ∃ kps, r = .Ok kps ⦄ := by
   obtain ⟨hhs, hsid, b1, hpay, hsl, hsec⟩ := encodeMetadata_ok hmd
   simp only at hhs hsid hpay hsl hsec
   have hpre : Pre bytes v := by rw [DecodeInstr.Pre, hv]
@@ -351,7 +351,7 @@ theorem decode_gen_complete (hplat : System.Platform.numBits = 64) {md : Wire.Me
   obtain ⟨_, h1⟩ := hbyte 1 69 (by omega) rfl
   obtain ⟨_, h2⟩ := hbyte 2 80 (by omega) rfl
   obtain ⟨_, h3⟩ := hbyte 3 65 (by omega) rfl
-  unfold artifact.decode_policy_set
+  unfold cepa.decode_policy_set
   dsimp only
   have hn4 : ¬ (alloc.vec.Vec.len v < 4#usize) := by scalar_tac
   rw [ite_eq_right_of_eq_false _ _ (eq_false hn4)]
@@ -385,8 +385,8 @@ theorem decode_gen_complete (hplat : System.Platform.numBits = 64) {md : Wire.Me
   rintro r ⟨y, q, rfl, hy, hq⟩
   rsimp
   have hy1 : y.val = 1 := by rw [toU32_val hy]; rfl
-  have hA : artifact.ARTIFACT_VERSION.val = 1 := by unfold artifact.ARTIFACT_VERSION; rfl
-  have hM : artifact.ARTIFACT_MIN_VERSION.val = 1 := by unfold artifact.ARTIFACT_MIN_VERSION; rfl
+  have hA : cepa.CEPA_VERSION.val = 1 := by unfold cepa.CEPA_VERSION; rfl
+  have hM : cepa.CEPA_MIN_VERSION.val = 1 := by unfold cepa.CEPA_MIN_VERSION; rfl
   split
   · exfalso; scalar_tac
   split
@@ -394,8 +394,8 @@ theorem decode_gen_complete (hplat : System.Platform.numBits = 64) {md : Wire.Me
   -- The hash and the payload.
   have hH : (pushU32 "CEPA".toUTF8 Wire.version).size = 8 := by
     rw [size_pushU32, cepa_size]
-  have hAt : artifact.SCHEMA_ID_AT.val = 40 := by unfold artifact.SCHEMA_ID_AT; rfl
-  have hLn : artifact.HASH_LEN.val = 32 := by unfold artifact.HASH_LEN; rfl
+  have hAt : cepa.SCHEMA_ID_AT.val = 40 := by unfold cepa.SCHEMA_ID_AT; rfl
+  have hLn : cepa.HASH_LEN.val = 32 := by unfold cepa.HASH_LEN; rfl
   have hhs' : md.hash.size = 32 := hhs
   have hsid' : md.schemaId.size = 32 := hsid
   have hhash : ((v.val.drop 8).take 32).map toU8 = md.hash.data.toList := by
@@ -459,18 +459,18 @@ theorem decode_gen_complete (hplat : System.Platform.numBits = 64) {md : Wire.Me
     rw [BitVec.toNat_ofNat]; cases kind <;> rfl
   have hp3' : p3.val = (pushU8 b2 (Wire.kindCode kind)).size := by
     rw [hp3, size_pushU8]
-  have hkok : artifact.kind_ok y = Result.ok true := by
-    unfold artifact.kind_ok
-    have hF : artifact.KIND_FULL.val = 0 := by unfold artifact.KIND_FULL; rfl
-    have hD : artifact.KIND_DECISION.val = 1 := by unfold artifact.KIND_DECISION; rfl
+  have hkok : cepa.kind_ok y = Result.ok true := by
+    unfold cepa.kind_ok
+    have hF : cepa.KIND_FULL.val = 0 := by unfold cepa.KIND_FULL; rfl
+    have hD : cepa.KIND_DECISION.val = 1 := by unfold cepa.KIND_DECISION; rfl
     cases kind with
     | full =>
-      have : y = artifact.KIND_FULL := UScalar.eq_of_val_eq (by rw [hyv, hF]; rfl)
+      have : y = cepa.KIND_FULL := UScalar.eq_of_val_eq (by rw [hyv, hF]; rfl)
       simp [this]
     | decision =>
-      have h1 : ¬ y = artifact.KIND_FULL := by
+      have h1 : ¬ y = cepa.KIND_FULL := by
         intro e; have := congrArg UScalar.val e; rw [hyv, hF] at this; simp [kindNat] at this
-      have h2 : y = artifact.KIND_DECISION := UScalar.eq_of_val_eq (by rw [hyv, hD]; rfl)
+      have h2 : y = cepa.KIND_DECISION := UScalar.eq_of_val_eq (by rw [hyv, hD]; rfl)
       simp [h1, h2]
   rw [hkok, Std.bind_ok]
   simp only [↓reduceIte]
@@ -481,22 +481,22 @@ theorem decode_gen_complete (hplat : System.Platform.numBits = 64) {md : Wire.Me
     rw [lsOf_noLinks _ _ _ hcrit'' ] at this
     simpa [lsN] using this
   subst hls0
-  have hlk0 : artifact.rd_links_at v none ⟨BitVec.ofNat 8 (kindNat kind)⟩ ids effs ⦃ r =>
+  have hlk0 : cepa.rd_links_at v none ⟨BitVec.ofNat 8 (kindNat kind)⟩ ids effs ⦃ r =>
       ∃ lk, r = .Ok lk ∧ lk.links.val = [] ⦄ := by
-    unfold artifact.rd_links_at links.no_links
+    unfold cepa.rd_links_at links.no_links
     simp only [Std.bind_ok, WP.spec_ok]
     exact ⟨_, rfl, rfl⟩
   apply WP.spec_bind hlk0
   rintro r ⟨lk, rfl, hnlk0⟩
   rsimp
   -- The number of result slots of the program.
-  have hslots : artifact.prog_slots ⟨BitVec.ofNat 8 (kindNat kind)⟩ n (alloc.vec.Vec.len lk.links)
+  have hslots : cepa.prog_slots ⟨BitVec.ofNat 8 (kindNat kind)⟩ n (alloc.vec.Vec.len lk.links)
       ⦃ r => r.val = nres ⦄ := by
-    unfold artifact.prog_slots
-    have hF : artifact.KIND_FULL.val = 0 := by unfold artifact.KIND_FULL; rfl
+    unfold cepa.prog_slots
+    have hF : cepa.KIND_FULL.val = 0 := by unfold cepa.KIND_FULL; rfl
     cases kind with
     | full =>
-      have : (⟨BitVec.ofNat 8 (kindNat .full)⟩ : Std.U8) = artifact.KIND_FULL :=
+      have : (⟨BitVec.ofNat 8 (kindNat .full)⟩ : Std.U8) = cepa.KIND_FULL :=
         UScalar.eq_of_val_eq (by rw [hF]; rfl)
       simp only [this, ↓reduceIte]
       have hz0 : lk.links.length = 0 := by simp [alloc.vec.Vec.length, hnlk0]
@@ -507,7 +507,7 @@ theorem decode_gen_complete (hplat : System.Platform.numBits = 64) {md : Wire.Me
       have : (lk.links.val).length = 0 := hz0
       omega
     | decision =>
-      have : ¬ (⟨BitVec.ofNat 8 (kindNat .decision)⟩ : Std.U8) = artifact.KIND_FULL := by
+      have : ¬ (⟨BitVec.ofNat 8 (kindNat .decision)⟩ : Std.U8) = cepa.KIND_FULL := by
         intro e; have := congrArg UScalar.val e; rw [hF] at this; exact absurd this (by decide)
       simp only [this, ↓reduceIte, WP.spec_ok]
       rw [hnres]; rfl
@@ -543,18 +543,18 @@ theorem pathOK_heights {schema : Schema} {ps : Policies} {kind : Kind} {cp : Com
     obtain ⟨ms, hms, ha⟩ := h
     exact HDischarge.decisionProg_heights hms ha
 
-/-- **`decode_policy_set` returns `Ok` on the bytes of `compileArtifact ps schema kind md`.**
+/-- **`decode_policy_set` returns `Ok` on the bytes of `compilePolicySetEncoded ps schema kind md`.**
     Hypotheses: the sections of `md` have strictly increasing ids (`hord`; the decoder rejects
     an artifact whose section ids do not increase, and `encodePolicySet` does not check it),
     and the input has at most `2^30` bytes (`hvb`; the kernel rejects a literal arena above
     `SEG_MAX`). The `jmpact` tables are sorted by construction (`JmpActAsm.sortOK_of_assembled`). -/
 theorem decode_policy_set_complete (hplat : System.Platform.numBits = 64) {schema : Schema}
     {ps : Policies} {kind : Kind} {md : Wire.Metadata} {bytes : ByteArray}
-    (h : Cedarc.compileArtifact ps schema kind md = .ok bytes) (hord : Incr 0 md.sections)
+    (h : Cedarc.compilePolicySetEncoded ps schema kind md = .ok bytes) (hord : Incr 0 md.sections)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
     (hvb : v.val.length ≤ 2^30) :
-    artifact.decode_policy_set v ⦃ r => ∃ kps, r = .Ok kps ⦄ := by
-  obtain ⟨cp, b2, hpath, hl1, ⟨b0, hmd, hb2⟩, hb3, hcrit⟩ := compileArtifact_ok h
+    cepa.decode_policy_set v ⦃ r => ∃ kps, r = .Ok kps ⦄ := by
+  obtain ⟨cp, b2, hpath, hl1, ⟨b0, hmd, hb2⟩, hb3, hcrit⟩ := compilePolicySetEncoded_ok h
   obtain ⟨_, _, hasm⟩ := hpath.assemble
   have hlk := Decode.resolveHints_litKind (ets := schema.ets) (Decode.assembleProg_litKind hasm)
   rw [← foldEx_pairF] at hb2
@@ -565,9 +565,9 @@ theorem decode_policy_set_complete (hplat : System.Platform.numBits = 64) {schem
     (by cases kind <;> simp [nresOf, slotsOf]) v hv hvb
 
 /-- What `decode_policy_set_correct` states of the set `kps` decoded from the bytes `v` of
-    `compileArtifact ps schema kind md`. -/
+    `compilePolicySetEncoded ps schema kind md`. -/
 abbrev DecodedArtifact (schema : Schema) (ps : Policies) (kind : Kind) (md : Wire.Metadata)
-    (v : alloc.vec.Vec Std.U8) (kps : artifact.KPolicySet) : Prop :=
+    (v : alloc.vec.Vec Std.U8) (kps : cepa.KPolicySet) : Prop :=
   ((v.val.drop 8).take 32).map toU8 = md.hash.data.toList ∧
   ((v.val.drop 40).take 32).map toU8 = md.schemaId.data.toList ∧
   kps.payload.val.map toU8 = utf8 md.payload ∧
@@ -579,15 +579,15 @@ abbrev DecodedArtifact (schema : Schema) (ps : Policies) (kind : Kind) (md : Wir
   ArtifactOK schema ps kind kps.prog ∧
   kps.links.templates.val = [] ∧ kps.links.links.val = []
 
-/-- **Artifact roundtrip.** The decoder returns `Ok` on the bytes of `compileArtifact`, and the
+/-- **Artifact roundtrip.** The decoder returns `Ok` on the bytes of `compilePolicySetEncoded`, and the
     decoded set is the compiled one (`DecodedArtifact`). The hypotheses are those of
     `decode_policy_set_complete`. -/
 theorem artifact_roundtrip (hplat : System.Platform.numBits = 64) {schema : Schema}
     {ps : Policies} {kind : Kind} {md : Wire.Metadata} {bytes : ByteArray}
-    (h : Cedarc.compileArtifact ps schema kind md = .ok bytes) (hord : Incr 0 md.sections)
+    (h : Cedarc.compilePolicySetEncoded ps schema kind md = .ok bytes) (hord : Incr 0 md.sections)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
     (hvb : v.val.length ≤ 2^30) :
-    ∃ kps, artifact.decode_policy_set v = Result.ok (.Ok kps) ∧ DecodedArtifact schema ps kind md v kps := by
+    ∃ kps, cepa.decode_policy_set v = Result.ok (.Ok kps) ∧ DecodedArtifact schema ps kind md v kps := by
   obtain ⟨r, hr, kps, rfl⟩ := of_spec (decode_policy_set_complete hplat h hord v hv hvb)
   exact ⟨kps, hr, ok_of_spec (decode_policy_set_correct hplat h v hv) hr kps rfl⟩
 

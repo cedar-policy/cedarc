@@ -15,7 +15,7 @@
 -/
 
 /-
-  CedarcSpec.Thm.Relink.Split — `splitArtifact` reads back what
+  CedarcSpec.Thm.Relink.Split — `splitPolicySet` reads back what
   `Wire.encodePolicySet` writes, and `compileRelink` writes again what
   `Wire.encodePolicySet` writes for the new rows.
 
@@ -25,7 +25,7 @@
   * `sections_iff`, `rdLinks_read`, `rdSplit_main`: the readers of
     `Exec/Relink.lean` on those bytes (with the `Reads` lemmas of
     `Thm/Read.lean`). The sections are read back iff their ids increase.
-  * `splitArtifact_encode`, `splitArtifact_md`: the split of an encoded set.
+  * `splitPolicySet_encode`, `splitPolicySet_md`: the split of an encoded set.
   * `relinkCheck_ok`: the id checks of a relink as a proposition.
   * `compileRelink_of_split`: `compileRelink` on such a split is the encoding
     of the set with the new rows.
@@ -903,12 +903,12 @@ theorem relinkCheck_ok {md : Wire.Metadata} {cps : PCompiledPolicySet} {ts : Lis
   unfold relinkCheck
   dsimp only
   cases h : R.forM (fun r => if cps.links.any (·.id == r) then Except.ok ()
-      else Except.error s!"link {r} is not in the artifact") with
+      else Except.error s!"link {r} is not in the compiled policy set") with
   | error e =>
     have : ¬ ∀ r ∈ R, ∃ row ∈ cps.links, row.id = r := by
       intro hR
       have hall : ∀ r ∈ R, (if cps.links.any (·.id == r) then (Except.ok () : Except String Unit)
-          else Except.error s!"link {r} is not in the artifact") = .ok () := fun r hr => by
+          else Except.error s!"link {r} is not in the compiled policy set") = .ok () := fun r hr => by
         obtain ⟨row, hrow, hid⟩ := hR r hr
         have : cps.links.any (·.id == r) = true := List.any_eq_true.2 ⟨row, hrow, by simp [hid]⟩
         simp only [this, ↓reduceIte]
@@ -986,14 +986,14 @@ theorem mapM_ext {α β : Type} {f g : α → Except String β} (h : ∀ x, f x 
   rw [funext h]
 
 /-- `compileRelink` on an artifact that splits into the parts of a compiled
-    set `cps` (`splitArtifact_encode`): it succeeds iff the link types section,
+    set `cps` (`splitPolicySet_encode`): it succeeds iff the link types section,
     the compiled schema, the ids, and the added rows check, and then its output
     is what `Wire.encodePolicySet` writes for `cps` with the new rows, header
     and links digest. -/
 public theorem compileRelink_of_split {art : ByteArray} {md : Wire.Metadata}
     {cps : PCompiledPolicySet} {ts : List RawTemplate} {fb P : ByteArray}
     {ps : List (PolicyID × Effect)}
-    (hs : splitArtifact art = .ok ⟨md, cps.policies, cps.kind, P, ⟨cps.linksDigest, ts, cps.links, fb⟩⟩)
+    (hs : splitPolicySet art = .ok ⟨md, cps.policies, cps.kind, P, ⟨cps.linksDigest, ts, cps.links, fb⟩⟩)
     (hts : List.Forall₂ RawOf cps.templates ts) (hfb : FbOf cps fb)
     (hP : Wire.encodeProg ByteArray.empty cps.prog = .ok P)
     (hcrit : ∀ x ∈ md.sections, x.1 < Wire.sectionCritical) (hne : cps.templates ≠ [])
@@ -1070,8 +1070,8 @@ public theorem compileRelink_of_split {art : ByteArray} {md : Wire.Metadata}
 /-! ### The split of an encoded set -/
 
 theorem split_ok_iff {b : ByteArray} {sp : Split} :
-    splitArtifact b = .ok sp ↔ ∃ q, (rdSplit b).run 0 = .ok (sp, q) := by
-  unfold splitArtifact
+    splitPolicySet b = .ok sp ↔ ∃ q, (rdSplit b).run 0 = .ok (sp, q) := by
+  unfold splitPolicySet
   show (Prod.fst <$> (rdSplit b).run 0) = _ ↔ _
   cases h : (rdSplit b).run 0 with
   | error e => simp [Functor.map, Except.map]
@@ -1086,9 +1086,9 @@ theorem testCount_eq (t : SlotTest) : testCount t = if t = .none then 0 else 1 :
 /-- An artifact that `Wire.encodePolicySet` writes for a set with templates
     splits into its parts: the metadata, the policy table, the kind, the main
     program's bytes, and the links section with the templates' blocks and the
-    forbids program as bytes, if `splitArtifact` succeeds. It succeeds when the
+    forbids program as bytes, if `splitPolicySet` succeeds. It succeeds when the
     only section of the metadata is the link types section. -/
-public theorem splitArtifact_encode {md : Wire.Metadata} {cps : PCompiledPolicySet}
+public theorem splitPolicySet_encode {md : Wire.Metadata} {cps : PCompiledPolicySet}
     {art : ByteArray} {ps : List (PolicyID × Effect)}
     (h : Wire.encodePolicySet md cps = .ok art) (hne : cps.templates ≠ [])
     (hslot : ∀ t ∈ cps.templates, t.ptest ≠ .none ∨ t.rtest ≠ .none)
@@ -1098,10 +1098,10 @@ public theorem splitArtifact_encode {md : Wire.Metadata} {cps : PCompiledPolicyS
       (r.id, (cps.templates[r.tpl]?.map (·.effect)).getD .permit))) :
     ∃ ts fb P, List.Forall₂ RawOf cps.templates ts ∧ FbOf cps fb ∧
       Wire.encodeProg ByteArray.empty cps.prog = .ok P ∧
-      (∀ sp, splitArtifact art = .ok sp →
+      (∀ sp, splitPolicySet art = .ok sp →
         sp = ⟨md, cps.policies, cps.kind, P, ⟨cps.linksDigest, ts, cps.links, fb⟩⟩) ∧
       (∀ ltb, md.sections = [(Wire.sectionLinkTypes, ltb)] →
-        splitArtifact art = .ok ⟨md, cps.policies, cps.kind, P, ⟨cps.linksDigest, ts, cps.links, fb⟩⟩) := by
+        splitPolicySet art = .ok ⟨md, cps.policies, cps.kind, P, ⟨cps.linksDigest, ts, cps.links, fb⟩⟩) := by
   obtain ⟨tl, htl, hN, hR⟩ := rdSplit_main h
   obtain ⟨-, -, -, P, -, -, -, hP, -⟩ := encodePolicySet_parts h
   obtain ⟨L, rfl, hL⟩ : ∃ L, tl = some L ∧ Wire.encodeLinks cps = .ok L := by
@@ -1143,8 +1143,8 @@ public theorem splitArtifact_encode {md : Wire.Metadata} {cps : PCompiledPolicyS
 /-- An artifact that `Wire.encodePolicySet` writes splits only if the set has
     templates, and then the metadata of the split is that of the encoder,
     without the links section. -/
-public theorem splitArtifact_md {md : Wire.Metadata} {cps : PCompiledPolicySet} {art : ByteArray}
-    (h : Wire.encodePolicySet md cps = .ok art) {sp : Split} (hs : splitArtifact art = .ok sp) :
+public theorem splitPolicySet_md {md : Wire.Metadata} {cps : PCompiledPolicySet} {art : ByteArray}
+    (h : Wire.encodePolicySet md cps = .ok art) {sp : Split} (hs : splitPolicySet art = .ok sp) :
     cps.templates ≠ [] ∧ sp.md = md := by
   obtain ⟨tl, htl, hN, -⟩ := rdSplit_main h
   obtain ⟨q, hq⟩ := split_ok_iff.1 hs

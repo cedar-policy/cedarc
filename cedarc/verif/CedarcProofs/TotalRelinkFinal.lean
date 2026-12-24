@@ -34,9 +34,9 @@ namespace CedarcProofs
 (`Relink.lean:316-330`). -/
 def relinkStage1 (art cesc : ByteArray) (A : Cedar.Spec.TemplateLinkedPolicies)
     (R : List Cedar.Spec.PolicyID) : Except String (Split × List PLink × ByteArray) := do
-  let sp ← splitArtifact art
+  let sp ← splitPolicySet art
   let some (_, lts) := sp.md.sections.find? (·.1 == Wire.sectionLinkTypes)
-    | throw "no linkTypes section: the artifact cannot be relinked"
+    | throw "no linkTypes section: the compiled policy set cannot be relinked"
   let lt ← decodeLinkTypes lts sp.links.templates
   let (sid, cs) ← Schema.decodeSchema cesc
   unless sid.data == sp.md.schemaId.data do throw "the compiled schema is for another schema"
@@ -72,7 +72,7 @@ theorem mapM_length_ok {α β : Type} {F : α → Except String β} :
 theorem relinkStage1_inv {art cesc : ByteArray} {A : Cedar.Spec.TemplateLinkedPolicies}
     {R : List Cedar.Spec.PolicyID} {sp1 : Split} {rows : List PLink} {di : ByteArray}
     (h : relinkStage1 art cesc A R = .ok (sp1, rows, di)) :
-    ∃ sec lt sid cs added drows, splitArtifact art = .ok sp1 ∧
+    ∃ sec lt sid cs added drows, splitPolicySet art = .ok sp1 ∧
       sp1.md.sections.find? (·.1 == Wire.sectionLinkTypes) = some sec ∧
       decodeLinkTypes sec.2 sp1.links.templates = .ok lt ∧ decodeSchema cesc = .ok (sid, cs) ∧
       (sid.data == sp1.md.schemaId.data) = true ∧ relinkCheck sp1 A R = .ok () ∧

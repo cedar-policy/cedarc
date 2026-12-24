@@ -34,7 +34,7 @@ use crate::index::SortedIndex;
 use crate::mem::{SEG_REQUEST, SEG_SHIFT, TAG_UID, off, tag_at, uid_key};
 #[cfg(verus_keep_ghost)]
 use crate::mem::{spec_off, spec_uid_len};
-use crate::pack::{PValue, PackError, pack_record_in};
+use crate::pack::{LayoutError, PValue, pack_record_in};
 use crate::schema::{KSchema, Span, check_entities_closed, find_action_sorted, key_in};
 #[cfg(verus_keep_ghost)]
 use crate::schema::{spec_key_in, spec_key_is};
@@ -236,7 +236,7 @@ fn pinned_in(bf: &Vec<u8>, rq0: &Vec<u8>, pinned: &Vec<u32>, ancs: &Vec<Span>) -
 #[cfg_attr(not(verus_keep_ghost), derive(Debug, PartialEq, Eq))]
 pub enum StoreError {
     /// The empty record does not fit in the store segment.
-    Pack(PackError),
+    Layout(LayoutError),
     /// An entry of the index with entity data fails
     /// [`check_entity_closed`](crate::schema::check_entity_closed).
     Entities,
@@ -245,7 +245,7 @@ pub enum StoreError {
 /// Packs a record with no fields at the end of the store segment `bf`, checks the store of the
 /// index `ix` with [`check_entities_closed`], and clears the data flag of every entry of `ix`
 /// whose key is an action of `ks` (`drop_actions`). Returns the address of the empty record.
-/// Returns `Err(StoreError::Pack)` if the record does not fit in `bf`, and
+/// Returns `Err(StoreError::Layout)` if the record does not fit in `bf`, and
 /// `Err(StoreError::Entities)` if the check fails; `ix` is then unchanged.
 ///
 /// After `check_store` returns `Ok(empty)`, no entry of `ix` with data is an action of `ks`, so
@@ -263,7 +263,7 @@ pub fn check_store(
     let mut st: Vec<u32> = Vec::new();
     let empty = match pack_record_in(bf, 0, &fs, 0, &mut st) {
         Ok(a) => a,
-        Err(e) => return Err(StoreError::Pack(e)),
+        Err(e) => return Err(StoreError::Layout(e)),
     };
     if !check_entities_closed(ks, bf, ix) {
         return Err(StoreError::Entities);

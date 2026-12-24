@@ -22,9 +22,9 @@
 //! They establish the invariants `mem` states for every segment: an element or
 //! field of a set or record is written before it; the elements of a set go
 //! through `mem::dedup_sum`; the fields of a record are checked to be sorted by key
-//! bytes with no duplicate key ([`PackError::Unsorted`]).
+//! bytes with no duplicate key ([`LayoutError::Unsorted`]).
 //!
-//! On failure ([`PackError`]) the segment holds a prefix of what would have been
+//! On failure ([`LayoutError`]) the segment holds a prefix of what would have been
 //! written; the callers discard it.
 
 use alloc::vec::Vec;
@@ -68,7 +68,7 @@ pub enum PValue {
 /// Why a packer failed.
 #[derive(Clone, Copy)]
 #[cfg_attr(not(verus_keep_ghost), derive(Debug, PartialEq, Eq))]
-pub enum PackError {
+pub enum LayoutError {
     /// The segment would exceed `SEG_MAX` bytes.
     TooLarge,
     /// Sets and records nest deeper than `MAX_DEPTH`.
@@ -177,9 +177,9 @@ fn key_lt(a: &Vec<u8>, b: &Vec<u8>) -> bool {
     ensures r matches Ok(_) ==> final(buf).len() <= SEG_MAX
 ))]
 #[inline(always)]
-fn pack_num(buf: &mut Vec<u8>, seg: u32, t: u8, i: i64) -> Result<u32, PackError> {
+fn pack_num(buf: &mut Vec<u8>, seg: u32, t: u8, i: i64) -> Result<u32, LayoutError> {
     if !room(buf, 9) {
-        return Err(PackError::TooLarge);
+        return Err(LayoutError::TooLarge);
     }
     let a = next_addr(buf, seg);
     buf.push(t);
@@ -191,10 +191,10 @@ fn pack_num(buf: &mut Vec<u8>, seg: u32, t: u8, i: i64) -> Result<u32, PackError
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     ensures r matches Ok(_) ==> final(buf).len() <= SEG_MAX
 ))]
-pub fn pack_str(buf: &mut Vec<u8>, seg: u32, s: &Vec<u8>) -> Result<u32, PackError> {
+pub fn pack_str(buf: &mut Vec<u8>, seg: u32, s: &Vec<u8>) -> Result<u32, LayoutError> {
     proof! { lemma_seg_max(); }
     if s.len() > SEG_MAX || !room(buf, 5 + s.len()) {
-        return Err(PackError::TooLarge);
+        return Err(LayoutError::TooLarge);
     }
     let a = next_addr(buf, seg);
     buf.push(TAG_STR);
@@ -211,10 +211,10 @@ pub fn pack_uid(
     seg: u32,
     ty: &Vec<u8>,
     eid: &Vec<u8>,
-) -> Result<u32, PackError> {
+) -> Result<u32, LayoutError> {
     proof! { lemma_seg_max(); }
     if ty.len() > SEG_MAX || eid.len() > SEG_MAX || !room(buf, 9 + ty.len() + eid.len()) {
-        return Err(PackError::TooLarge);
+        return Err(LayoutError::TooLarge);
     }
     let a = next_addr(buf, seg);
     buf.push(TAG_UID);
@@ -227,7 +227,7 @@ pub fn pack_uid(
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     ensures r matches Ok(_) ==> final(buf).len() <= SEG_MAX
 ))]
-pub fn pack_value(buf: &mut Vec<u8>, seg: u32, v: &PValue, depth: u32) -> Result<u32, PackError> {
+pub fn pack_value(buf: &mut Vec<u8>, seg: u32, v: &PValue, depth: u32) -> Result<u32, LayoutError> {
     let mut st: Vec<u32> = Vec::new();
     pack_value_in(buf, seg, v, depth, &mut st)
 }
@@ -241,7 +241,7 @@ pub fn pack_record(
     seg: u32,
     fs: &Vec<(Vec<u8>, PValue)>,
     depth: u32,
-) -> Result<u32, PackError> {
+) -> Result<u32, LayoutError> {
     let mut st: Vec<u32> = Vec::new();
     pack_record_in(buf, seg, fs, depth, &mut st)
 }
@@ -260,11 +260,11 @@ pub fn pack_value_in(
     v: &PValue,
     depth: u32,
     st: &mut Vec<u32>,
-) -> Result<u32, PackError> {
+) -> Result<u32, LayoutError> {
     match v {
         PValue::Bool(b) => {
             if !room(buf, 2) {
-                return Err(PackError::TooLarge);
+                return Err(LayoutError::TooLarge);
             }
             let a = next_addr(buf, seg);
             buf.push(TAG_BOOL);
@@ -279,7 +279,7 @@ pub fn pack_value_in(
         PValue::Uid(ty, eid) => pack_uid(buf, seg, ty, eid),
         PValue::Ip(v6, pre, hi, lo) => {
             if !room(buf, 19) {
-                return Err(PackError::TooLarge);
+                return Err(LayoutError::TooLarge);
             }
             let a = next_addr(buf, seg);
             buf.push(TAG_IP);
@@ -307,9 +307,9 @@ pub fn pack_set_in(
     vs: &Vec<PValue>,
     depth: u32,
     st: &mut Vec<u32>,
-) -> Result<u32, PackError> {
+) -> Result<u32, LayoutError> {
     if depth >= MAX_DEPTH {
-        return Err(PackError::TooDeep);
+        return Err(LayoutError::TooDeep);
     }
     let n = vs.len();
     let mut refs: Vec<u32> = Vec::with_capacity(n);
@@ -331,7 +331,7 @@ pub fn pack_set_in(
     }
     proof! { lemma_seg_max(); }
     if refs.len() > SEG_MAX / 4 || !room(buf, 5 + 4 * refs.len()) {
-        return Err(PackError::TooLarge);
+        return Err(LayoutError::TooLarge);
     }
     let a = next_addr(buf, seg);
     let o = grow(buf, 5 + 4 * refs.len());
@@ -355,9 +355,9 @@ pub fn pack_record_in(
     fs: &Vec<(Vec<u8>, PValue)>,
     depth: u32,
     st: &mut Vec<u32>,
-) -> Result<u32, PackError> {
+) -> Result<u32, LayoutError> {
     if depth >= MAX_DEPTH {
-        return Err(PackError::TooDeep);
+        return Err(LayoutError::TooDeep);
     }
     let base = st.len();
     let n = fs.len();
@@ -372,7 +372,7 @@ pub fn pack_record_in(
         if i > 0 {
             let p = &fs[i - 1].0;
             if !key_lt(p, k) {
-                return Err(PackError::Unsorted);
+                return Err(LayoutError::Unsorted);
             }
         }
         let ka = pack_str(buf, seg, k)?;
@@ -385,7 +385,7 @@ pub fn pack_record_in(
     proof! { lemma_seg_max(); }
     let m = st.len() - base;
     if m > SEG_MAX / 4 || !room(buf, 5 + 4 * m) {
-        return Err(PackError::TooLarge);
+        return Err(LayoutError::TooLarge);
     }
     let a = next_addr(buf, seg);
     let o = grow(buf, 5 + 4 * m);
@@ -416,7 +416,7 @@ mod tests {
         for keys in [&[&b"b"[..], b"a"][..], &[b"a", b"a"], &[b"ab", b"a"]] {
             assert_eq!(
                 pack_record(&mut buf, 1, &rec(keys), 0),
-                Err(PackError::Unsorted)
+                Err(LayoutError::Unsorted)
             );
         }
     }
@@ -439,7 +439,7 @@ mod tests {
         );
         assert_eq!(
             pack_value(&mut buf, 0, &v, MAX_DEPTH),
-            Err(PackError::TooDeep)
+            Err(LayoutError::TooDeep)
         );
     }
 }

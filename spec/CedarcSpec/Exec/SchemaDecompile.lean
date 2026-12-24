@@ -22,7 +22,7 @@
   standard or an enum entry, and each action entry as an action schema entry. On the
   tables of `compileSchema s` it returns `s` (`decompileSchema_compileSchema`,
   `Thm/SchemaDecompile.lean`). It is what lets the typing pass of `cedarc` start from a
-  `.cesc` (`typePoliciesC`, `compileArtifactHC`): the typer is `typePolicies` on the
+  `.cesc` (`typePoliciesC`, `compilePolicySetEncodedHC`): the typer is `typePolicies` on the
   decompiled schema, which is then well formed.
 
   A node refers only to nodes of a smaller index (`Node.below`); the reader checks it, so
@@ -144,9 +144,9 @@ public def typePoliciesC (ps : Policies) (cs : CompiledSchema) :
     Except String (List Merged.MTypedExpr) := do
   typePolicies ps (← decompileSchema cs)
 
-/-- `compileArtifactH` on the schema of the tables `cs`. -/
-public def compileArtifactHC (inp : TInput) (cs : CompiledSchema) (kind : Kind)
+/-- `compilePolicySetEncodedH` on the schema of the tables `cs`. -/
+public def compilePolicySetEncodedHC (inp : TInput) (cs : CompiledSchema) (kind : Kind)
     (md : Wire.Metadata) (H : ByteArray → ByteArray) : Except String ByteArray := do
-  compileArtifactH inp (← decompileSchema cs) kind md H
+  compilePolicySetEncodedH inp (← decompileSchema cs) kind md H
 
 end Cedarc.Schema

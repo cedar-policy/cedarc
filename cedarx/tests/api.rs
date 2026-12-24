@@ -27,14 +27,14 @@ struct W(Vec<u8>);
 impl W {
     /// The magic and the metadata: a hash of zeros and an empty payload.
     fn new() -> Self {
-        let z = [0; cedarx_kernel::artifact::HASH_LEN];
+        let z = [0; cedarx_kernel::cepa::HASH_LEN];
         Self::with_metadata(&z, &z, "", &[])
     }
     /// The magic and the metadata: `hash`, the schema id `sid`, `payload` and the
     /// sections `ss`.
     fn with_metadata(hash: &[u8], sid: &[u8], payload: &str, ss: &[(u32, &[u8])]) -> Self {
         let mut w = W(b"CEPA".to_vec());
-        w.u32(cedarx_kernel::artifact::ARTIFACT_VERSION);
+        w.u32(cedarx_kernel::cepa::CEPA_VERSION);
         w.0.extend_from_slice(hash);
         w.0.extend_from_slice(sid);
         w.str(payload);
@@ -520,7 +520,7 @@ fn metadata() {
         let mut b = art(&[]);
         b[4] = v;
         let e = UncheckedPolicySet::<kind::FullProgram>::from_bytes(&b).unwrap_err();
-        let want = format!("artifact version {v}, expected 1 to 1");
+        let want = format!("compiled policy set version {v}, expected 1 to 1");
         assert!(e.message().contains(&want), "{e}");
     }
 }
@@ -1019,7 +1019,7 @@ fn deny(w: &mut W) {
 /// `L0` (`T`, `Group::"top"`), `L1` (`T`, `Group::"other"`) and `L2` (`F`,
 /// `User::"bob"`).
 fn links_artifact(kind: u8) -> Vec<u8> {
-    let mut s = W(vec![9u8; cedarx_kernel::artifact::HASH_LEN]);
+    let mut s = W(vec![9u8; cedarx_kernel::cepa::HASH_LEN]);
     s.u32(2);
     // each block: its length, then its program
     let mut blk = W(Vec::new());
@@ -1042,7 +1042,7 @@ fn links_artifact(kind: u8) -> Vec<u8> {
         // the forbids program: no static forbid
         deny(&mut s);
     }
-    let z = [0; cedarx_kernel::artifact::HASH_LEN];
+    let z = [0; cedarx_kernel::cepa::HASH_LEN];
     let mut w = W::with_metadata(&z, &z, "", &[(cedarx_kernel::SECTION_LINKS, &s.0)]);
     w.u32(4)
         .str("s0")
@@ -1173,7 +1173,11 @@ fn display_of_answers_and_load_errors() {
     assert!(e.offset().is_some());
     assert_eq!(
         e.to_string(),
-        format!("artifact byte {}: {}", e.offset().unwrap(), e.message())
+        format!(
+            "byte {} of the compiled policy set: {}",
+            e.offset().unwrap(),
+            e.message()
+        )
     );
     let m = LoadError::Mismatch("different schemas".to_string());
     assert_eq!(m.offset(), None);

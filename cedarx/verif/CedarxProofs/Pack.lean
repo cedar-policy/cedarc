@@ -43,7 +43,7 @@ build the request segment and the store segment.
   `VR v pv` and `Canonical v`. By induction on `VR`, with the unfolding equations of the
   `partial_fixpoint` definitions; the loops by induction on the remaining iterations. These are
   partial-correctness statements: they say nothing when the packer fails or returns `Err`.
-* `request_spec`: the four calls of `PackedRequest::repack` give `ReqR`, the request fields of
+* `request_spec`: the four calls of `LoadedRequest::repack` give `ReqR`, the request fields of
   `EnvR` (`envR_of_reqR` adds the literal clause).
 * `pack_store_spec`, `storeR_of_pack`: the calls of `Store::new` give the attribute and tag
   part of `StoreR`; the index part (`entity`, `attrs`, `tags`, `is_ancestor`) is the
@@ -2022,7 +2022,7 @@ structure ReqArgs (req : Request) (pt pe at' ae rt re : alloc.vec.Vec Std.U8)
   ctx : VR (Cedarx.InstrSem.erase (.record req.context)) (.Record ctx)
   canon : Canonical (Cedarx.InstrSem.erase (.record req.context))
 
-/-- `PackedRequest::repack` (`src/request.rs`): `pack_uid` of the principal, the action and the
+/-- `LoadedRequest::repack` (`src/request.rs`): `pack_uid` of the principal, the action and the
     resource, then `pack_record_in` of the context, into one buffer of segment 1 (`SEG_REQUEST`)
     from empty. The four returned addresses hold the request. -/
 theorem request_spec (hplat : System.Platform.numBits = 64) {req : Request}

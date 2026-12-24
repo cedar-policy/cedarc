@@ -50,9 +50,9 @@ spec Cedarc.OptPasses.policiesAll_inv
 spec Cedarc.Thm.compileRelink_eq
 
 [TRUSTED-CESC]
-cedarc CedarcProofs.rust_cedarc_artifact_c
+cedarc CedarcProofs.rust_cedarc_policy_set_encoded_c
 cedarc CedarcProofs.rust_cedarc_decompile
-spec Cedarc.Thm.compileArtifactHC_eq
+spec Cedarc.Thm.compilePolicySetEncodedHC_eq
 spec Cedarc.Thm.typePoliciesC_eq
 
 [ARITY]
@@ -69,7 +69,7 @@ cedarx CedarxProofs.JmpActAsm.sortOK_of_assembled
 spec Cedarx.evaluate_error_isAst
 
 [RUST-CEDARC]
-cedarc CedarcProofs.rust_cedarc_artifact
+cedarc CedarcProofs.rust_cedarc_policy_set_encoded
 cedarc CedarcProofs.rust_cedarc_relink
 cedarc CedarcProofs.rust_cedarc_schema
 

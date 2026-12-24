@@ -63,7 +63,7 @@ pub mod tpe;
 use std::marker::PhantomData;
 
 use cedarx::kind::{self, Kind};
-use cedarx_kernel::{ArtifactError, KPolicySet, Program, TAG_INT, decode_policy_set};
+use cedarx_kernel::{CepaError, KPolicySet, Program, TAG_INT, decode_policy_set};
 use cedarz_kernel::term::as_lit;
 use cedarz_kernel::vm::run_sym;
 
@@ -78,21 +78,21 @@ use crate::term::{EMPTY, Segs};
 /// The errors of [`PolicySet::from_bytes`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum ArtifactLoadError {
-    /// The kernel's decoder rejected the artifact.
-    Artifact(ArtifactError),
+pub enum PolicySetLoadError {
+    /// The kernel's decoder rejected the compiled policy set.
+    Decode(CepaError),
     /// The program of the artifact is of the other kind: the kind byte of the artifact.
     WrongKind(u8),
-    /// The artifact has templates (the links section, `cedarx_kernel::artifact::SECTION_LINKS`),
+    /// The artifact has templates (the links section, `cedarx_kernel::cepa::SECTION_LINKS`),
     /// which cedarz does not run.
     Templates,
 }
 
-impl std::fmt::Display for ArtifactLoadError {
+impl std::fmt::Display for PolicySetLoadError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ArtifactLoadError::Artifact(e) => write!(f, "not a valid artifact: {e:?}"),
-            ArtifactLoadError::WrongKind(k) => {
+            PolicySetLoadError::Decode(e) => write!(f, "not a valid compiled policy set: {e:?}"),
+            PolicySetLoadError::WrongKind(k) => {
                 let name = if *k == cedarx_kernel::KIND_FULL {
                     "full"
                 } else {
@@ -100,17 +100,17 @@ impl std::fmt::Display for ArtifactLoadError {
                 };
                 write!(
                     f,
-                    "the artifact holds a {name} program, not the kind requested"
+                    "the compiled policy set holds a {name} program, not the kind requested"
                 )
             }
-            ArtifactLoadError::Templates => {
-                f.write_str("the artifact has templates, which cedarz does not run")
+            PolicySetLoadError::Templates => {
+                f.write_str("the compiled policy set has templates, which cedarz does not run")
             }
         }
     }
 }
 
-impl std::error::Error for ArtifactLoadError {}
+impl std::error::Error for PolicySetLoadError {}
 
 /// A policy set loaded from an artifact written by `cedarc`, whose program is of the kind `K`.
 /// [`PolicySet::full`] runs a full program symbolically, and [`PolicySet::decide`] a decision
@@ -124,16 +124,16 @@ pub struct PolicySet<K: Kind = kind::FullProgram> {
 impl<K: Kind> PolicySet<K> {
     /// Decodes the artifact `bytes`. Fails on an artifact of the other kind, and on one with
     /// templates.
-    pub fn from_bytes(bytes: &[u8]) -> Result<PolicySet<K>, ArtifactLoadError> {
-        let set = decode_policy_set(&bytes.to_vec()).map_err(ArtifactLoadError::Artifact)?;
+    pub fn from_bytes(bytes: &[u8]) -> Result<PolicySet<K>, PolicySetLoadError> {
+        let set = decode_policy_set(&bytes.to_vec()).map_err(PolicySetLoadError::Decode)?;
         if set.kind != K::CODE {
-            return Err(ArtifactLoadError::WrongKind(set.kind));
+            return Err(PolicySetLoadError::WrongKind(set.kind));
         }
         if !set.links.templates.is_empty() {
-            return Err(ArtifactLoadError::Templates);
+            return Err(PolicySetLoadError::Templates);
         }
         // `decode_policy_set` checked that the artifact holds the schema id
-        let at = cedarx_kernel::artifact::SCHEMA_ID_AT;
+        let at = cedarx_kernel::cepa::SCHEMA_ID_AT;
         let mut schema_id = [0; cedarx_kernel::schema::SCHEMA_ID_LEN];
         schema_id.copy_from_slice(&bytes[at..at + cedarx_kernel::schema::SCHEMA_ID_LEN]);
         Ok(PolicySet {

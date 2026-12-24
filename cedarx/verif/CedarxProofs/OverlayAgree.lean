@@ -61,9 +61,9 @@ theorem post_of {α : Type} {m : Std.Result α} {P : α → Prop} {x : α} (h : 
     lists (as policy ids, in order), when both return an answer. -/
 theorem overlay_agrees_with_rebuild (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ schema .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ schema .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {req : Request} {es_b es_a es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env)
@@ -107,9 +107,9 @@ theorem overlay_agrees_with_rebuild (hplat : System.Platform.numBits = 64)
 /-- **Agreement with a rebuilt store, decision program.** -/
 theorem overlay_agrees_with_rebuild_decision (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ schema .decision md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ schema .decision md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {req : Request} {es_b es_a es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env)
@@ -169,9 +169,9 @@ theorem OverlayRunProto.run {req : Request} {es_b es_a es : Entities}
 /-- `end_to_end_overlay` with the base from protobuf. -/
 theorem end_to_end_overlay_proto (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ schema .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ schema .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {req : Request} {es_b es_a es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env)
@@ -179,7 +179,7 @@ theorem end_to_end_overlay_proto (hplat : System.Platform.numBits = 64)
     {b : Slice Std.U8} {bf rq0 rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
     {ix : index.SortedIndex} {ov : overlay.Overlay}
     (hrun : OverlayRunProto req es_b es_a es b bf rq0 rq vars ix ov) :
-    kps.kind = artifact.KIND_FULL ∧
+    kps.kind = cepa.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -198,9 +198,9 @@ theorem end_to_end_overlay_proto (hplat : System.Platform.numBits = 64)
 /-- `end_to_end_overlay_decision` with the base from protobuf. -/
 theorem end_to_end_overlay_proto_decision (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ schema .decision md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ schema .decision md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {req : Request} {es_b es_a es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env)
@@ -208,7 +208,7 @@ theorem end_to_end_overlay_proto_decision (hplat : System.Platform.numBits = 64)
     {b : Slice Std.U8} {bf rq0 rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
     {ix : index.SortedIndex} {ov : overlay.Overlay}
     (hrun : OverlayRunProto req es_b es_a es b bf rq0 rq vars ix ov) :
-    kps.kind = artifact.KIND_DECISION ∧
+    kps.kind = cepa.KIND_DECISION ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
         (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
@@ -257,11 +257,11 @@ theorem OverlayRunProtoChecked.run {req : Request} {es_b es_a es : Entities} {ks
 /-- `end_to_end_overlay_checked` with the base from protobuf. -/
 theorem end_to_end_overlay_checked_proto (hplat : System.Platform.numBits = 64)
     {sch : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ sch .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ sch .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -276,7 +276,7 @@ theorem end_to_end_overlay_checked_proto (hplat : System.Platform.numBits = 64)
     (hco : overlay.check_overlay ks bf' rq ov = Result.ok true)
     {nbase : Std.U32} (hnb : ov.nbase.val + ov.k.val ≤ nbase.val)
     (hlen : nbase.val + ks.acts.val.length < 2^32) :
-    kps.kind = artifact.KIND_FULL ∧
+    kps.kind = cepa.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -297,11 +297,11 @@ theorem end_to_end_overlay_checked_proto (hplat : System.Platform.numBits = 64)
 /-- `end_to_end_overlay_checked_decision` with the base from protobuf. -/
 theorem end_to_end_overlay_checked_decision_proto (hplat : System.Platform.numBits = 64)
     {sch : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ sch .decision md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ sch .decision md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
@@ -316,7 +316,7 @@ theorem end_to_end_overlay_checked_decision_proto (hplat : System.Platform.numBi
     (hco : overlay.check_overlay ks bf' rq ov = Result.ok true)
     {nbase : Std.U32} (hnb : ov.nbase.val + ov.k.val ≤ nbase.val)
     (hlen : nbase.val + ks.acts.val.length < 2^32) :
-    kps.kind = artifact.KIND_DECISION ∧
+    kps.kind = cepa.KIND_DECISION ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
         (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))

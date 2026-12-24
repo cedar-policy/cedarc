@@ -362,7 +362,7 @@ starts=(
   cedarc_kernel::authorizer::kind_prog
   cedarc_kernel::authorizer::compile_typed
   cedarc_kernel::authorizer::compile_policy_set
-  cedarc_kernel::authorizer::compile_artifact
+  cedarc_kernel::authorizer::compile_policy_set_encoded
   cedarc_kernel::tinput::TInput
   cedarc_kernel::tinput::tinput_linked
   cedarc_kernel::tinput::tinput_of_lists
@@ -403,8 +403,8 @@ starts=(
   cedarc_kernel::wire::slot_test_code
   cedarc_kernel::wire::encode_links
   cedarc_kernel::wire::encode_set_body
-  cedarc_kernel::authorizer::compile_artifact_h_1
-  cedarc_kernel::authorizer::compile_artifact_h_2
+  cedarc_kernel::authorizer::compile_policy_set_encoded_h_1
+  cedarc_kernel::authorizer::compile_policy_set_encoded_h_2
   cedarc_kernel::read::u8
   cedarc_kernel::read::u32
   cedarc_kernel::read::bytes
@@ -422,7 +422,7 @@ starts=(
   cedarc_kernel::schema_check::intern
   cedarc_kernel::schema_check::keys_sorted
   cedarc_kernel::schema_check::compile_schema
-  cedarc_kernel::schema_check::compile_schema_artifact
+  cedarc_kernel::schema_check::compile_schema_encoded
   cedarc_kernel::schema_check::tables_of
   cedarc_kernel::schema_decode::dec_name
   cedarc_kernel::schema_decode::rd_name
@@ -448,7 +448,7 @@ starts=(
   cedarc_kernel::relink::rd_links
   cedarc_kernel::relink::row_effect
   cedarc_kernel::relink::rd_split
-  cedarc_kernel::relink::split_artifact
+  cedarc_kernel::relink::split_policy_set
   cedarc_kernel::relink::rd_sigs
   cedarc_kernel::relink::rd_types_entry
   cedarc_kernel::relink::decode_link_types

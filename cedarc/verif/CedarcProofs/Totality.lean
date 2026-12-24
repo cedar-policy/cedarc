@@ -56,20 +56,20 @@ theorem decideP_linksDigest (c : PCompiledPolicySet) (ld : ByteArray) (req : Req
   simp only [anyLinkSatIn_linksDigest]
 
 /-- `--schema`: on related schemas, for any hash `H` of the tables, if
-    `tablesOf s' >>= fun t => compileSchemaArtifact (H t) s'` returns bytes, `tables_of` returns
+    `tablesOf s' >>= fun t => compileSchemaEncoded (H t) s'` returns bytes, `tables_of` returns
     the bytes `t` of `tablesOf s'`, and for any digest `d` that holds `H` of them,
-    `compile_schema_artifact d s` returns the bytes of the Lean function. The hypotheses bound
+    `compile_schema_encoded d s` returns the bytes of the Lean function. The hypotheses bound
     these bytes and the number of environments of the schema by `Usize.max`. -/
 theorem rust_cedarc_schema_total {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema}
     (hs : RSchema s s') (H : ByteArray → ByteArray) {b : ByteArray}
-    (h : (Cedarc.Schema.tablesOf s' >>= fun t => Cedarc.Schema.compileSchemaArtifact (H t) s') = .ok b)
+    (h : (Cedarc.Schema.tablesOf s' >>= fun t => Cedarc.Schema.compileSchemaEncoded (H t) s') = .ok b)
     (hsize : b.size ≤ Usize.max) (henv : s'.environments.length ≤ Usize.max) :
     ∃ t, cedarc_kernel.schema_check.tables_of s = ok (.Ok t) ∧
       ∀ d : alloc.vec.Vec Std.U8, (∀ y, RBytes t y → RBytes d (H y)) →
-        ∃ r, cedarc_kernel.schema_check.compile_schema_artifact d s = ok (.Ok r) ∧ RBytes r b := by
+        ∃ r, cedarc_kernel.schema_check.compile_schema_encoded d s = ok (.Ok r) ∧ RBytes r b := by
   obtain ⟨t', ht, h2⟩ := bind_ok_ex h
   obtain ⟨t, h1, hr⟩ := tables_of_total hs ht (Nat.le_trans (tablesOf_size_le ht h2) hsize)
-  exact ⟨t, h1, fun d hd => compile_schema_artifact_total (hd t' hr) hs henv h2 hsize⟩
+  exact ⟨t, h1, fun d hd => compile_schema_encoded_total (hd t' hr) hs henv h2 hsize⟩
 
 /-- `tables_of` returns the bytes of `tablesOf` when they fit in a `Vec`. -/
 theorem rust_tables_of_total {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema}

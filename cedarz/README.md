@@ -4,7 +4,7 @@ cedarz is a symbolic VM for the artifacts of `cedarc`. It runs the programs that
 partial input, in which any part of the request or of the entity store may be unknown. A run ends
 with leaves; each leaf is a guard and an outcome, both terms over the unknowns. Artifacts with
 templates are not supported: `PolicySet::from_bytes` rejects them with
-`ArtifactLoadError::Templates`. The design is in `../docs/symbolic-vm-design.md`, and its
+`PolicySetLoadError::Templates`. The design is in `../docs/symbolic-vm-design.md`, and its
 verification in §12 of that document.
 
 **Guarantees.** The soundness theorems are `CedarzProofs.run_sym_full_sound` and
@@ -94,7 +94,7 @@ delete if Lake reports an incompatible `.olean` header.
 
 `tests/differential.rs` runs the fixtures of `cedarx-integration/tests/differential.rs`. A fixture
 with templates, such as `tax_preparer`, is checked to be rejected with
-`ArtifactLoadError::Templates` and is skipped. On each other fixture, the test checks three things:
+`PolicySetLoadError::Templates` and is skipped. On each other fixture, the test checks three things:
 on the concrete input, the run has one leaf, with the result slots of cedarx; on random partial
 inputs made from it (`CEDARZ_TRIALS`, `CEDARZ_P`), the invariant of
 `../docs/symbolic-vm-design.md` §10 holds on the concrete input; and the runs on the two indexes have

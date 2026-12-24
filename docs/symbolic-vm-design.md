@@ -193,7 +193,7 @@ The answers hold of every store that passes `checkEntities` with the tables
 that is the hypothesis the soundness theorems take (`StoreOK.schema`, a field of `Consistent`). The
 cedarx kernel's checker establishes it: `schema_side`
 (`CedarzProofs/Artifact.lean`) composes `decode_schema_correct` and
-`check_entities_sound`. For the bytes `compileSchemaArtifact sid sch` writes and the `ks` that
+`check_entities_sound`. For the bytes `compileSchemaEncoded sid sch` writes and the `ks` that
 `decode_schema` returns on them, it gives a `cs` with `SchemaR (some ks) (some cs)`, and
 `checkEntities cs es = true` whenever `check_entities ks st ix` returns `true` on a packed store related
 to `es` (`IxOK`, `IndexSem`, `EntAt`), with `es` canonical (`EsCanonical`), a well-formed map and with
@@ -710,7 +710,7 @@ Done, with no `sorry`. `cd cedarz/verif && lake build` checks it, and
    `run_sym_ok` composed with `runSym_sound`.
 11. `Artifact`: the program side from the artifact bytes. `artifact_prog`:
     if `decode_policy_set` returns `kps` on the bytes of
-    `compileArtifact ps schema kind`, the program of `kps` meets the program-side
+    `compilePolicySetEncoded ps schema kind`, the program of `kps` meets the program-side
     hypotheses of `run_sym_sound` (`ProgSide`: `ProgOK`, `LitKind`, the arena
     fits in a `u32` offset, at most `(usize::MAX - 16) / 4` instructions).
     The last two come from the encoder, which writes both sizes as `u32`.
@@ -762,7 +762,7 @@ on those runs. Nothing checks this mechanically.
 ### 12.5 What the theorems cover, and what they do not
 
 The top-level theorems are `run_sym_full_sound` and `run_sym_decision_sound`
-(`Artifact`, §12.4). They start from the bytes `compileArtifact ps schema kind md`
+(`Artifact`, §12.4). They start from the bytes `compilePolicySetEncoded ps schema kind md`
 writes (`.full` and `.decision`) and the program `decode_policy_set` returns on
 them, and end at
 Cedar: on a concrete input that conforms to the schema, is canonical and is
@@ -1053,7 +1053,7 @@ also prints the times of each step.
 
 The numbers below are of a run on 13 fixtures (1220 requests, 6100 TPE inputs)
 with `CEDARZ_FIXTURES` set to every fixture but `tax_preparer`: its policies
-have templates, which cedarz rejects (`ArtifactLoadError::Templates`), and the program
+have templates, which cedarz rejects (`PolicySetLoadError::Templates`), and the program
 does not skip it. Decided without the concrete input, totals over the 13
 fixtures:
 

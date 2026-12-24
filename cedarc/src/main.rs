@@ -31,11 +31,11 @@
 use std::process::ExitCode;
 
 use cedarc::{
-    Format, Kind, Metadata, RelinkError, check_limits, compile_artifact, compile_schema, from_ast,
-    from_ast_schema, input_hash, parse_policies, parse_schema, relink_links, relink_links_json,
-    relink_with_links, schema_id, schema_of_cesc,
+    Format, Kind, Metadata, RelinkError, check_limits, compile_policy_set_encoded, compile_schema,
+    from_ast, from_ast_schema, input_hash, parse_policies, parse_schema, relink_links,
+    relink_links_json, relink_with_links, schema_id, schema_of_cesc,
 };
-use cedarc_kernel::relink::split_artifact;
+use cedarc_kernel::relink::split_policy_set;
 
 #[cfg(not(target_arch = "wasm32"))]
 #[global_allocator]
@@ -100,7 +100,7 @@ fn run_relink(args: &[String]) -> Result<(), String> {
             RelinkError::Relink(e) => e,
         })?;
     // The relinked artifact has the kind of the input artifact, which `relink` split.
-    let kind = match split_artifact(&art) {
+    let kind = match split_policy_set(&art) {
         Ok(sp) if matches!(sp.kind, Kind::Full) => Kind::Full,
         _ => Kind::Decision,
     };
@@ -274,7 +274,7 @@ fn run_compile(f: Flags) -> Result<(), String> {
         payload: f.payload.unwrap_or("").as_bytes().to_vec(),
         sections: Vec::new(),
     };
-    let b = compile_artifact(&input, k, &md)?;
+    let b = compile_policy_set_encoded(&input, k, &md)?;
     check_limits(&b, &check)?;
     let cesc = match f.out_schema {
         Some(o) => Some((o, compile_schema(&input.schema)?)),

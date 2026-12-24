@@ -20,7 +20,7 @@ import CedarcProofs.TotalRelinkName
 # Totality of the links section and the header of `relink.rs`
 
 The converse of `Relink.lean` for `rd_row`, `rd_rows`, `rd_forbids`, `rd_links`, `header_links_ok`,
-`rd_split` and `split_artifact`: when the Lean reader returns, the kernel reader returns `Ok`.
+`rd_split` and `split_policy_set`: when the Lean reader returns, the kernel reader returns `Ok`.
 -/
 open Aeneas Aeneas.Std Result
 open CommonProofs (usub_ok uadd_ok)
@@ -506,11 +506,11 @@ theorem rd_split_tot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b 
     simp only [hm, Bool.false_eq_true, ↓reduceIte] at hA
     exact throw_bind_run _ _ _ _ hA
 
-theorem split_artifact_tot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b') {sp' : Split}
-    (h : splitArtifact b' = .ok sp') :
-    ∃ sp, cedarc_kernel.relink.split_artifact b = ok (.Ok sp) ∧ RSplit sp sp' := by
+theorem split_policy_set_tot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b') {sp' : Split}
+    (h : splitPolicySet b' = .ok sp') :
+    ∃ sp, cedarc_kernel.relink.split_policy_set b = ok (.Ok sp) ∧ RSplit sp sp' := by
   have h' : ∃ q, ((rl% rdSplit) b').run 0 = .ok (sp', q) := by
-    unfold splitArtifact at h
+    unfold splitPolicySet at h
     simp only [StateT.run'] at h
     show ∃ q, (rl% rdSplit) b' 0 = _
     cases hr : (rl% rdSplit) b' 0 with
@@ -522,6 +522,6 @@ theorem split_artifact_tot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBy
       exact ⟨q0, by rw [h]⟩
   obtain ⟨q, hq⟩ := h'
   obtain ⟨x, q', hx, hq', rx⟩ := tot_rel (rd_split_tot hb) (rd_split_rel hb) (p := 0#usize) (by simpa using hq)
-  exact ⟨x, by unfold cedarc_kernel.relink.split_artifact; simp only [hx, Std.bind_ok, Std.uncurry_apply_pair], rx⟩
+  exact ⟨x, by unfold cedarc_kernel.relink.split_policy_set; simp only [hx, Std.bind_ok, Std.uncurry_apply_pair], rx⟩
 
 end CedarcProofs

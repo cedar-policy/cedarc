@@ -1287,8 +1287,8 @@ import CedarcProofs.TotalTyping
 /-- info: 'CedarcProofs.link_types_section_with_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.link_types_section_with_rel
 
-/-- info: 'CedarcProofs.compile_artifact_h_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.compile_artifact_h_rel
+/-- info: 'CedarcProofs.compile_policy_set_encoded_h_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.compile_policy_set_encoded_h_rel
 
 /-- info: 'CedarcProofs.read_u32_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.read_u32_rel
@@ -1356,8 +1356,8 @@ import CedarcProofs.TotalTyping
 /-- info: 'CedarcProofs.rd_split_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rd_split_rel
 
-/-- info: 'CedarcProofs.split_artifact_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.split_artifact_rel
+/-- info: 'CedarcProofs.split_policy_set_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.split_policy_set_rel
 
 /-- info: 'CedarcProofs.extract_range_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.extract_range_ok
@@ -1479,23 +1479,23 @@ import CedarcProofs.TotalTyping
 /-- info: 'CedarcProofs.encode_schema_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.encode_schema_rel
 
-/-- info: 'CedarcProofs.compile_schema_artifact_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.compile_schema_artifact_rel
+/-- info: 'CedarcProofs.compile_schema_encoded_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.compile_schema_encoded_rel
 
 /-- info: 'CedarcProofs.tables_of_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.tables_of_rel
 
-/-- info: 'CedarcProofs.schema_artifact_h_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.schema_artifact_h_rel
+/-- info: 'CedarcProofs.compile_schema_encoded_h_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.compile_schema_encoded_h_rel
 
-/-- info: 'CedarcProofs.rust_cedarc_artifact' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.rust_cedarc_artifact
+/-- info: 'CedarcProofs.rust_cedarc_policy_set_encoded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_policy_set_encoded
 
 /-- info: 'CedarcProofs.rust_cedarc_decompile' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rust_cedarc_decompile
 
-/-- info: 'CedarcProofs.rust_cedarc_artifact_c' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.rust_cedarc_artifact_c
+/-- info: 'CedarcProofs.rust_cedarc_policy_set_encoded_c' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_policy_set_encoded_c
 
 /-- info: 'CedarcProofs.rust_cedarc_schema' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rust_cedarc_schema
@@ -1506,8 +1506,8 @@ import CedarcProofs.TotalTyping
 /-- info: 'CedarcProofs.rust_cedarc_relink' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rust_cedarc_relink
 
-/-- info: 'CedarcProofs.compileArtifactH_set' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.compileArtifactH_set
+/-- info: 'CedarcProofs.compilePolicySetEncodedH_set' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.compilePolicySetEncodedH_set
 
 /-- info: 'CedarcProofs.rust_cedarc_accepted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rust_cedarc_accepted
@@ -1878,8 +1878,8 @@ import CedarcProofs.TotalTyping
 /-- info: 'CedarcProofs.encode_schema_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.encode_schema_total
 
-/-- info: 'CedarcProofs.compile_schema_artifact_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.compile_schema_artifact_total
+/-- info: 'CedarcProofs.compile_schema_encoded_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.compile_schema_encoded_total
 
 /-- info: 'CedarcProofs.wu32_shift' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.wu32_shift
@@ -2460,8 +2460,8 @@ import CedarcProofs.TotalTyping
 /-- info: 'CedarcProofs.rd_split_tot' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rd_split_tot
 
-/-- info: 'CedarcProofs.split_artifact_tot' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.split_artifact_tot
+/-- info: 'CedarcProofs.split_policy_set_tot' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.split_policy_set_tot
 
 /-- info: 'CedarcProofs.usub_ex' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.usub_ex

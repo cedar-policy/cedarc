@@ -31,7 +31,7 @@
 //! slot (`nres = 1`).
 //!
 //! A set with templates has one section, the links section (id
-//! `0x8000_0001`, critical; layout in `cedarx_kernel::artifact`): the
+//! `0x8000_0001`, critical; layout in `cedarx_kernel::cepa`): the
 //! templates' blocks, the links and, on the decision kind, the program of the
 //! static forbids. The policy table then lists the static policies and then
 //! the links, and the full program has one result slot per static policy.
@@ -40,7 +40,7 @@
 
 use std::fmt;
 
-use cedarx_kernel::ArtifactError;
+use cedarx_kernel::CepaError;
 
 use crate::program::load_error;
 
@@ -92,7 +92,9 @@ impl LoadError {
 impl fmt::Display for LoadError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            LoadError::Decode { offset, msg } => write!(f, "artifact byte {offset}: {msg}"),
+            LoadError::Decode { offset, msg } => {
+                write!(f, "byte {offset} of the compiled policy set: {msg}")
+            }
             LoadError::Mismatch(msg) => f.write_str(msg),
         }
     }
@@ -101,31 +103,31 @@ impl fmt::Display for LoadError {
 impl std::error::Error for LoadError {}
 
 /// The artifact offset and message of a kernel artifact error.
-pub(crate) fn artifact_error(e: ArtifactError) -> LoadError {
+pub(crate) fn cepa_error(e: CepaError) -> LoadError {
     let (offset, msg) = match e {
-        ArtifactError::Decode(e) => return load_error(e),
-        ArtifactError::Magic => (4, "not a cedarc artifact".to_string()),
-        ArtifactError::Version(o, v) => (
+        CepaError::Decode(e) => return load_error(e),
+        CepaError::Magic => (4, "not a compiled policy set of cedarc".to_string()),
+        CepaError::Version(o, v) => (
             o,
             format!(
-                "artifact version {v}, expected {} to {}",
-                cedarx_kernel::artifact::ARTIFACT_MIN_VERSION,
-                cedarx_kernel::artifact::ARTIFACT_VERSION
+                "compiled policy set version {v}, expected {} to {}",
+                cedarx_kernel::cepa::CEPA_MIN_VERSION,
+                cedarx_kernel::cepa::CEPA_VERSION
             ),
         ),
-        ArtifactError::SectionOrder(o, id) => (
+        CepaError::SectionOrder(o, id) => (
             o,
             format!("section {id}: section ids start at 1 and increase"),
         ),
-        ArtifactError::Critical(o, id) => (
+        CepaError::Critical(o, id) => (
             o,
             format!("section {id:#x} is marked critical and is not known to this version"),
         ),
-        ArtifactError::Effect(o, e) => (o, format!("bad effect {e}")),
-        ArtifactError::Kind(o, k) => (o, format!("bad program kind {k}")),
-        ArtifactError::Slots(o, n) => (o, format!("program with {n} result slots")),
-        ArtifactError::Links(o) => (o, "malformed links section".to_string()),
-        ArtifactError::Trailing(o) => (o, "trailing bytes".to_string()),
+        CepaError::Effect(o, e) => (o, format!("bad effect {e}")),
+        CepaError::Kind(o, k) => (o, format!("bad program kind {k}")),
+        CepaError::Slots(o, n) => (o, format!("program with {n} result slots")),
+        CepaError::Links(o) => (o, "malformed links section".to_string()),
+        CepaError::Trailing(o) => (o, "trailing bytes".to_string()),
     };
     LoadError::decode(offset, msg)
 }

@@ -118,7 +118,7 @@ theorem compile_relink_1_tot {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : Byt
     {lt' : List (List Cedar.Spec.SlotID × List (List Cedar.Spec.EntityType))}
     {sid' : ByteArray} {cs' : Cedarc.Schema.CompiledSchema} {added' : List PLink}
     {drows' : List (String × String × List Cedar.Spec.EntityUID)} {di' : ByteArray}
-    (hsp : splitArtifact art' = .ok sp')
+    (hsp : splitPolicySet art' = .ok sp')
     (hsec : sp'.md.sections.find? (·.1 == Wire.sectionLinkTypes) = some sec)
     (hlt : decodeLinkTypes sec.2 sp'.links.templates = .ok lt')
     (hds : decodeSchema cesc' = .ok (sid', cs'))
@@ -130,7 +130,7 @@ theorem compile_relink_1_tot {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : Byt
     (hdi : Wire.linksDigestInputRows drows' = .ok di') (hdisz : di'.size ≤ Usize.max)
     (hsum : (sp'.links.rows.filter (fun x => !R.contains x.id)).length + added'.length ≤ Usize.max) :
     ∃ sp rows di, relink.compile_relink_1 art cesc a rm = ok (.Ok (sp, rows, di)) := by
-  obtain ⟨sp, hsp_r, hrs⟩ := split_artifact_tot hart hsp
+  obtain ⟨sp, hsp_r, hrs⟩ := split_policy_set_tot hart hsp
   obtain ⟨o, ho, -⟩ := spec_ok_exists (find_section_spec sp.md.sections wire.SECTION_LINK_TYPES)
   have eo := find_section_rel hrs.1.2.2.2 (id' := Wire.sectionLinkTypes)
     (by simp [cedarc_kernel.wire.SECTION_LINK_TYPES, Wire.sectionLinkTypes]) ho

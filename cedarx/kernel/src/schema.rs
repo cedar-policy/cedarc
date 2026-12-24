@@ -81,7 +81,7 @@ use crate::mem::{
 pub const SCHEMA_VERSION: u32 = 1;
 
 /// The oldest version `decode_schema` reads; the rule of the versions is that
-/// of the artifact (`artifact::ARTIFACT_MIN_VERSION`).
+/// of the artifact (`cepa::CEPA_MIN_VERSION`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const SCHEMA_MIN_VERSION: u32 = 1;
 
@@ -92,7 +92,7 @@ pub const SCHEMA_ID_AT: usize = 8;
 
 /// The size of the schema id (`Cedarc.Schema.idSize`): the SHA-256 hash of the
 /// tables, which `cedarc` also writes in the artifacts it compiles for the
-/// schema (`artifact::SCHEMA_ID_AT`). The kernel does not read it.
+/// schema (`cepa::SCHEMA_ID_AT`). The kernel does not read it.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const SCHEMA_ID_LEN: usize = 32;
 

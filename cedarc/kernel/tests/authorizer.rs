@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! `compile_policy_set` and `compile_artifact` on the schema of `tests/typing.rs` (an entity
+//! `compile_policy_set` and `compile_policy_set_encoded` on the schema of `tests/typing.rs` (an entity
 //! type `User`, actions `edit` and `view`, `view` with context `n: Long`).
 
 use cedarc_kernel::authorizer::*;
@@ -167,13 +167,13 @@ fn policy_sets() {
 fn artifacts() {
     let ps = policies();
     for kind in [Kind::Full, Kind::Decision] {
-        match compile_artifact(&ps, &schema(), kind, &md(32)) {
+        match compile_policy_set_encoded(&ps, &schema(), kind, &md(32)) {
             Ok(bytes) => assert_eq!(&bytes[..4], b"CEPA"),
             Err(_) => panic!("artifact"),
         }
     }
     assert!(matches!(
-        compile_artifact(&ps, &schema(), Kind::Full, &md(31)),
+        compile_policy_set_encoded(&ps, &schema(), Kind::Full, &md(31)),
         Err(PolicySetErr::Wire(WireErr::HashSize(31, 32)))
     ));
 }
