@@ -56,18 +56,21 @@ policies, full program), `cedarc_cedarx_end_to_end_decision` (static policies, d
 and `cedarc_cedarx_end_to_end_t` and `cedarc_cedarx_end_to_end_decision_t` (templates and links).
 They are stated in the package `verif/`, which requires `cedarc/verif` and `cedarx/verif`. Each
 takes the following hypotheses: the Rust inputs of `cedarc` (the policies, the schema and the
-metadata) are related to those that the Lean `cedarc` reads (`hinput`, G16); the hash returns 32
-bytes; the Rust `cedarc` returns the bytes `r` of a compiled policy set of the given kind
+metadata) are related to those that the Lean `cedarc` reads (`hinput`, G16); the platform has
+64-bit words (`hplat`, A4); the Rust `cedarc` returns the bytes `r` of a compiled policy set of the given kind
 (`RustCompilePolicySet`) and the bytes `rs` of the compiled schema (`RustCompileSchema`). For
 static policies, the input has no templates and no links, the metadata has no sections, and `r`
 has at most `2^30` bytes, the bound of the completeness of the decoder. For templates and links,
 the decoding of `r` by `decode_policy_set` is a hypothesis (`hdec`, G12 (1)). The conclusion: the
 cedarx kernel decodes `rs`, and for static policies `r`; `compileSchema` returns the compiled
 schema `cs`; and on every request and store that pass the checks of the compiled schema, under
-the hypotheses on the main crate of cedarx (A3, A5), `is_authorized` returns Cedar's response on
+the hypotheses on the main crate of cedarx (`hload`, `hreq`, `hstore` and, for templates,
+`hlinks` and `hlx`; A5) and closed ancestors (`htr`, A3), `is_authorized` returns Cedar's response on
 the policies and `addActions cs es`, and `decide` Cedar's decision, or the kernel fails with
 `OutOfMemory`. The schema need not be assumed non-vacuous: `RustCompileSchema` implies it, since
-the compilation of the schema rejects a schema with no request environment. Each theorem composes
+the compilation of the schema rejects a schema with no request environment. The theorems hold for
+every hash `H`: each also takes the hypothesis `hH` that `H` returns 32 bytes, which records the
+hash that `cedarc` uses (SHA-256), but no proof uses it. Each theorem composes
 `rust_cedarc_policy_set_encoded` and `rust_cedarc_schema` [RUST-CEDARC], `compilePolicySetEncodedH_static`
 or `compilePolicySetEncodedH_T` (`CedarcSpec/Thm/Compilation.lean`), `artifact_roundtrip`
 [ROUNDTRIP] for static policies, `decode_schema_complete` [SCHEMA-COMPLETE] and

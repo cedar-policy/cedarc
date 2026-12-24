@@ -1277,7 +1277,7 @@ What `UncheckedSlicedDecisionSet`, `SlicedDecisionSet` and `SlicedDecisionSessio
 kind parameter, so no existing call needs one):
 
 - The load is shared with the full kind (`load_core::<K>`). For the decision kind it skips the full-kind check
-  (`check_kind` for `K = Decision` passes a compiled policy set of kind decision and refuses a full one with `SlicingError::Load`), calls
+  (`check_kind` for `K = Decision` passes a compiled policy set of kind decision and rejects a full one with `SlicingError::Load`), calls
   `slice_program` with a one-byte effects vector (`[0]`: the decision is one result slot), and leaves `table.ids` and
   `table.effects` alone. `policies()` lists every policy of the compiled policy set, `len()` is the count of the compiled policy set and
   `SliceReport::dropped` is 0. Dropping the id strings is a separate memory choice and is not made here. The fuel is the

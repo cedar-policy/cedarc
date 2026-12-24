@@ -237,7 +237,7 @@ public def compileTables (s : Schema) : Except String CompiledSchema := do
 public def noEnvironmentError : String :=
   "schema has no request environment: no action applies to a principal type and a resource type"
 
-/-- Compile a well-formed, non-vacuous schema to its checking tables. -/
+/-- Compiles a well-formed, non-vacuous schema to its checking tables. -/
 public def compileSchema (s : Schema) : Except String CompiledSchema := do
   s.validateWellFormed.mapError (s!"schema is not well formed: {·}")
   if s.environments.isEmpty then throw noEnvironmentError

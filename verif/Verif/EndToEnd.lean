@@ -40,7 +40,11 @@ are stated on the bytes of the Lean compiler. The gaps that remain are hypothese
 the conversion of the inputs by the main crate of cedarc (`hinput`, `GUARANTEES.md` G16), the
 hypotheses on the main crate of cedarx (`hload`, `hlinks`, `hlx`, `hreq`, `hstore`, A5), the
 decoding of a compiled policy set with templates (`hdec`, G12) and the size bound of the decoder
-on static policy sets (`hsize`).
+on static policy sets (`hsize`). The other hypotheses are assumptions of every theorem of cedarx:
+a 64-bit platform (`hplat`, A4) and closed ancestors (`htr`, A3).
+
+The four theorems hold for every hash `H`: no proof uses the hypothesis `hH` that `H` returns 32
+bytes. `hH` is kept in the statements to record the hash that `cedarc` uses (SHA-256).
 -/
 
 open Aeneas Aeneas.Std Aeneas.Std.WP Result
@@ -81,9 +85,10 @@ theorem rbytes_toU8 {v : alloc.vec.Vec Std.U8} {b : ByteArray} (h : CedarcProofs
 
 /-- **The compiled schema of the Rust `cedarc`, decoded by the cedarx kernel.** If the Rust
     schema `s` is related to the Lean schema `sch` (`hs`) and the Rust `compile_schema` returns
-    the bytes `rs` with the hash `H` (`hrs`), then for the schema id `sid = H t` of the tables `t`
-    of `sch`, `rs` holds the bytes `sbytes` of `compileSchemaEncoded sid sch`, `compileSchema sch`
-    returns the compiled schema `cs`, and `decode_schema` returns the tables `ks` on `rs`. -/
+    the bytes `rs` with the hash `H` (`hrs`), then there is a schema id `sid` such that
+    `compileSchemaEncoded sid sch` returns bytes `sbytes` that `rs` holds, `compileSchema sch`
+    returns the compiled schema `cs`, and `decode_schema` returns the tables `ks` on `rs`. The
+    proof takes `sid = H t` for the tables `t` of `sch`; the statement does not record it. -/
 theorem cedarc_schema_decoded (hplat : System.Platform.numBits = 64)
     {s : cedarc_kernel.types.Schema} {sch : Schema} (hs : CedarcProofs.RSchema s sch)
     (H : ByteArray → ByteArray) {rs : alloc.vec.Vec Std.U8}
@@ -115,18 +120,20 @@ theorem cedarc_schema_decoded (hplat : System.Platform.numBits = 64)
     checks of the kernel, or fails with `OutOfMemory`.
 
     The hypotheses:
+    - `hplat`: the platform has 64-bit words (`GUARANTEES.md`, A4).
     - `hinput` (`CedarcInput`): the Rust input `inp`, schema `s` and metadata `md` are related to
       the Lean `inp'`, `sch` and `md'` (`GUARANTEES.md`, G16).
     - `hstatic`: `inp'` has no templates and no links. `hsec`: the metadata has no sections.
-    - `hH`: the hash `H` returns 32 bytes.
+    - `hH`: the hash `H` returns 32 bytes. No proof uses `hH`, so the theorem holds for every
+      `H`; `hH` records the hash that `cedarc` uses.
     - `hr` (`RustCompilePolicySet`): the Rust `cedarc` returns the bytes `r` of the compiled
       policy set of kind full with the hash `H`. `hrs` (`RustCompileSchema`): it returns the bytes
       `rs` of the compiled schema. `hsize`: `r` has at most `2^30` bytes; the decoder is not
       proved complete above this bound.
-    - For the run: `hload` (`LoadProg`: `fp` is the program that the policy set runs), `hin`,
+    - For the run: `hload` (`LoadProg`: `fp` is the program that the policy set runs; A5), `hin`,
       `hanc`, `htr` (the request `req` and the entities `es` are canonical, with well-formed and
-      transitively closed ancestors), `hreq` and `hstore` (`MainCrateRequest`,
-      `MainCrateStore`: the main crate of cedarx lays out `req` and `es`; `GUARANTEES.md`, A5),
+      transitively closed ancestors; `htr` is A3), `hreq` and `hstore` (`MainCrateRequest`,
+      `MainCrateStore`: the main crate of cedarx lays out `req` and `es`; A5),
       `hix0` (`build_index` returns `ix0`), `hchk` (`check_store` returns the store `bf'`, `ix`),
       `hcr` (`check_request` returns `true`), `hnb` and `hlen` (the first id `nbase` of the
       actions of the compiled schema).
@@ -271,8 +278,8 @@ theorem cedarc_cedarx_end_to_end_decision (hplat : System.Platform.numBits = 64)
     the checks of the kernel, or fails with `OutOfMemory`.
 
     The hypotheses are those of `cedarc_cedarx_end_to_end` without `hstatic`, `hsec` and
-    `hsize`, with two more for the main crate of cedarx, `hlinks` (`LoadLinks`: `flk` are the
-    decoded links) and `hlx` (`LinksEnd.LoadIndex`: `lx` is the index of the links), and with
+    `hsize`, with two more for the main crate of cedarx (A5), `hlinks` (`LoadLinks`: `flk` are
+    the decoded links) and `hlx` (`LinksEnd.LoadIndex`: `lx` is the index of the links), and with
     `hdec`: `decode_policy_set` returns `kps` on `r`. That the decoder returns `Ok` on a compiled
     policy set with templates is not proved (`GUARANTEES.md`, G12).
 

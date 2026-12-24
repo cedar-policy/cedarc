@@ -164,7 +164,7 @@ value.
 **The compiled schema's tables.** The store may carry the tables `cedarc
 --schema` writes (`CompiledSchema`, `CedarxSpec/Exec/SchemaTables.lean`;
 `KSchema` in the cedarx kernel, read by `decode_schema`; `PInput::set_schema(&set, cesc)`, which also
-refuses a `.cesc` whose schema id differs from that of the compiled policy set).
+rejects a `.cesc` whose schema id differs from that of the compiled policy set).
 They state what holds of every entity of a type, and the VM uses them where
 the store does not answer: an entry of an open table, an entity the open
 store does not list, and an entity whose UID is a `uidh`. For an entity of

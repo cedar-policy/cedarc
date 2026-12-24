@@ -3530,7 +3530,7 @@ link types section (section 2, `BYTECODE_DESIGN.md` §4.4); cedarx-spec and
 cedarx run them, and the theorems of §3.1 cover them. A template with no slot
 or no valid link is rejected at compile time (`hasSlot`, `hasValidLink`).
 `cedarc relink` changes the links of a compiled policy set without compiling the
-policies again. `compileRelink_eq` (§3.1) says that its output is the compiled policy set
+policies again. `compileRelink_eq` (§3.1) states that its output is the compiled policy set
 a compile of the relinked input writes, when the compiled policy set comes from an input
 with templates and metadata with no section, every removed id is a link and
 every added id is fresh. cedarz rejects a compiled policy set with templates.
