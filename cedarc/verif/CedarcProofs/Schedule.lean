@@ -94,10 +94,10 @@ theorem cut_loop_rel (hP : PhaseRel PI p allow stops) {l : alloc.vec.Vec cedarc_
       split at h4
       · rename_i hbt
         simp only [Result.ok.injEq] at h4; subst h4
-        rw [if_pos (by rw [← eb]; exact hbt)]
+        rw [ite_eq_left (by rw [← eb]; exact hbt)]
         exact ⟨[l.val[i.val]], push_eq_ok ho1, .cons e .nil⟩
       · rename_i hbt
-        rw [if_neg (by rw [← eb]; simpa using hbt)]
+        rw [ite_eq_right (by rw [← eb]; simpa using hbt)]
         obtain ⟨i4, hi4, h5⟩ := bind_eq_ok h4
         obtain ⟨ys, hr, hf⟩ := ih out1 i4 h5 (by have := add1_eq_ok hi4; omega)
         refine ⟨l.val[i.val] :: ys, by rw [hr, push_eq_ok ho1]; simp, ?_⟩
@@ -143,11 +143,11 @@ theorem with_effect_rel (hP : PhaseRel PI p allow stops) (a : Bool)
       obtain ⟨y, hy, h5⟩ := bind_eq_ok ho1
       rw [clone_item_ok _ hy] at h5
       refine Or.inr ⟨_, _, out1, ?_, e, push_eq_ok h5, h4⟩
-      rw [if_pos (by rw [← eb, hbt]; simp)]
+      rw [ite_eq_left (by rw [← eb, hbt]; simp)]
     · rename_i hbt
       simp only [Result.ok.injEq] at ho1; subst ho1
       refine Or.inl ⟨?_, h4⟩
-      rw [if_neg (by rw [← eb]; simpa using hbt)]
+      rw [ite_eq_right (by rw [← eb]; simpa using hbt)]
   · rename_i hi; rw [usize_lt_len] at hi
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩

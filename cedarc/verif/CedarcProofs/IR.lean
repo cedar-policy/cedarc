@@ -90,12 +90,12 @@ theorem seqs_loop_rel {cs' : List Code} : ∀ (n : Nat) (i : Usize) (cs1 : alloc
     cedarc_kernel.irhelp.seqs_loop cs1 out i = ok r → RCode r (seqs cs')
   | 0, i, cs1, out, r, hm, _, _, _, hr, h => by
     rw [cedarc_kernel.irhelp.seqs_loop.eq_1] at h
-    rw [if_neg (by rw [usize_pos]; omega)] at h
+    rw [ite_eq_right (by rw [usize_pos]; omega)] at h
     simp only [Result.ok.injEq] at h; subst h
     rw [hm] at hr; simpa using hr
   | n + 1, i, cs1, out, r, hm, hn, hl, hc, hr, h => by
     rw [cedarc_kernel.irhelp.seqs_loop.eq_1] at h
-    rw [if_pos ((usize_pos i).mpr (by omega))] at h
+    rw [ite_eq_left ((usize_pos i).mpr (by omega))] at h
     obtain ⟨i1, hi1, h1⟩ := bind_eq_ok h
     obtain ⟨⟨c, cs2⟩, hc1, h2⟩ := bind_eq_ok h1
     have ei1 : i1.val = i.val - 1 := by have := sub_ok hi1; simpa using this
@@ -142,12 +142,12 @@ theorem dispatch_in_loop_rel {cs' : List (List EntityUID × Code)} :
     cedarc_kernel.irhelp.dispatch_in_loop cs1 i out = ok r → RCode r (dispatchIn cs')
   | 0, i, cs1, out, r, hm, _, _, _, hr, h => by
     rw [cedarc_kernel.irhelp.dispatch_in_loop.eq_1] at h
-    rw [if_neg (by rw [usize_pos]; omega)] at h
+    rw [ite_eq_right (by rw [usize_pos]; omega)] at h
     simp only [Result.ok.injEq] at h; subst h
     rw [hm] at hr; simpa using hr
   | n + 1, i, cs1, out, r, hm, hn, hl, hc, hr, h => by
     rw [cedarc_kernel.irhelp.dispatch_in_loop.eq_1] at h
-    rw [if_pos ((usize_pos i).mpr (by omega))] at h
+    rw [ite_eq_left ((usize_pos i).mpr (by omega))] at h
     obtain ⟨i1, hi1, h1⟩ := bind_eq_ok h
     obtain ⟨⟨c, cs2⟩, hc1, h2⟩ := bind_eq_ok h1
     obtain ⟨p, hp, h3⟩ := bind_eq_ok h2
@@ -212,12 +212,12 @@ theorem uid_chain_loop_rel (v : cedarc_kernel.types.RequestVar) {gs' : List (Ent
     cedarc_kernel.irhelp.uid_chain_loop v gs1 out i = ok r → RCode r (uidChain (absVar v) gs')
   | 0, i, gs1, out, r, hm, _, _, _, hr, h => by
     rw [cedarc_kernel.irhelp.uid_chain_loop.eq_1] at h
-    rw [if_neg (by rw [usize_pos]; omega)] at h
+    rw [ite_eq_right (by rw [usize_pos]; omega)] at h
     simp only [Result.ok.injEq] at h; subst h
     rw [hm] at hr; simpa using hr
   | n + 1, i, gs1, out, r, hm, hn, hl, hc, hr, h => by
     rw [cedarc_kernel.irhelp.uid_chain_loop.eq_1] at h
-    rw [if_pos ((usize_pos i).mpr (by omega))] at h
+    rw [ite_eq_left ((usize_pos i).mpr (by omega))] at h
     obtain ⟨i1, hi1, h1⟩ := bind_eq_ok h
     obtain ⟨⟨c, gs2⟩, hc1, h2⟩ := bind_eq_ok h1
     obtain ⟨v1, hv1, h3⟩ := bind_eq_ok h2
@@ -269,12 +269,12 @@ theorem type_chain_loop_rel (v : cedarc_kernel.types.RequestVar) {cs' : List (En
     cedarc_kernel.irhelp.type_chain_loop v cs1 i out = ok r → RCode r (typeChain (absVar v) cs')
   | 0, i, cs1, out, r, hm, _, _, _, hr, h => by
     rw [cedarc_kernel.irhelp.type_chain_loop.eq_1] at h
-    rw [if_neg (by rw [usize_pos]; omega)] at h
+    rw [ite_eq_right (by rw [usize_pos]; omega)] at h
     simp only [Result.ok.injEq] at h; subst h
     rw [hm] at hr; simpa using hr
   | n + 1, i, cs1, out, r, hm, hn, hl, hc, hr, h => by
     rw [cedarc_kernel.irhelp.type_chain_loop.eq_1] at h
-    rw [if_pos ((usize_pos i).mpr (by omega))] at h
+    rw [ite_eq_left ((usize_pos i).mpr (by omega))] at h
     obtain ⟨i1, hi1, h1⟩ := bind_eq_ok h
     obtain ⟨⟨c, cs2⟩, hc1, h2⟩ := bind_eq_ok h1
     obtain ⟨v1, hv1, h3⟩ := bind_eq_ok h2
@@ -418,13 +418,13 @@ theorem sum_lens_rel {A B : Type} {gs : alloc.vec.Vec (cedarc_kernel.types.Uid �
   | zero =>
     intro n i r hm hi hn h
     rw [cedarc_kernel.irhelp.sum_lens_loop.eq_1] at h
-    rw [if_neg (by rw [usize_lt_len]; omega)] at h
+    rw [ite_eq_right (by rw [usize_lt_len]; omega)] at h
     simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h; subst h
     rw [hn, List.take_of_length_le (by omega)]
   | succ m ih =>
     intro n i r hm hi hn h
     rw [cedarc_kernel.irhelp.sum_lens_loop.eq_1] at h
-    rw [if_pos (by rw [usize_lt_len]; omega)] at h
+    rw [ite_eq_left (by rw [usize_lt_len]; omega)] at h
     obtain ⟨p, hp, h1⟩ := bind_eq_ok h
     obtain ⟨hil, rfl⟩ := index_eq_ok hp
     obtain ⟨a, ha, h2⟩ := bind_eq_ok h1
@@ -464,7 +464,7 @@ theorem all_far_rel {A B : Type} {gs : alloc.vec.Vec (cedarc_kernel.types.Uid ×
       simp only [alloc.vec.Vec.len_val, alloc.vec.Vec.length] at hgt
       simp only [Result.ok.injEq] at h1; subst h1
       refine Or.inl ⟨?_, rfl⟩
-      simp only [decide_eq_false_iff_not]; rw [← e]; simp only [alloc.vec.Vec.length] at *; omega
+      simp only [decide_eq_false_iff_not]; rw [← e]; simp only at *; omega
     · rename_i hgt; rw [gt_iff_lt, UScalar.lt_equiv] at hgt
       simp only [alloc.vec.Vec.len_val, alloc.vec.Vec.length] at hgt
       obtain ⟨d, hd, h2⟩ := bind_eq_ok h1
@@ -474,11 +474,11 @@ theorem all_far_rel {A B : Type} {gs : alloc.vec.Vec (cedarc_kernel.types.Uid ×
       · rename_i hlt; rw [UScalar.lt_equiv] at hlt
         simp only [Result.ok.injEq] at h2; subst h2
         refine Or.inl ⟨?_, rfl⟩
-        simp only [decide_eq_false_iff_not]; rw [← e]; simp at hlt; simp only [alloc.vec.Vec.length] at *; omega
+        simp only [decide_eq_false_iff_not]; rw [← e]; simp at hlt; simp only at *; omega
       · rename_i hlt; rw [UScalar.lt_equiv] at hlt
         obtain ⟨j1, hj1, h3⟩ := bind_eq_ok h2
         refine Or.inr ⟨?_, j1, add1_eq_ok hj1, h3⟩
-        simp only [decide_eq_true_eq]; rw [← e]; simp at hlt; simp only [alloc.vec.Vec.length] at *; omega
+        simp only [decide_eq_true_eq]; rw [← e]; simp at hlt; simp only at *; omega
   · rename_i hi; rw [usize_lt_len] at hi
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩
@@ -541,13 +541,13 @@ theorem filterMap_ite {U : Type} (l : List U) (p : U → Bool) :
     l.filterMap (fun x => if p x then some x else none) = l.filter p := by
   induction l with
   | nil => rfl
-  | cons x l ih => cases hp : p x <;> simp [List.filterMap_cons, List.filter_cons, hp, ih]
+  | cons x l ih => cases hp : p x <;> simp [hp, ih]
 
 theorem filterMap_some {U V : Type} (l : List U) (g : U → V) :
     l.filterMap (fun x => some (g x)) = l.map g := by
   induction l with
   | nil => rfl
-  | cons x l ih => simp [List.filterMap_cons, ih]
+  | cons x l ih => simp [ih]
 
 theorem eraseDups_take_succ {U : Type} [DecidableEq U] (l : List U) {i : Nat} (hi : i < l.length) :
     (l.take (i + 1)).eraseDups =
@@ -575,9 +575,9 @@ theorem dedup_loop {T U : Type} [DecidableEq U] (R : T → U → Prop) (l : List
   | succ m ih =>
     rcases step out _ i r ho h with ⟨hi, i1, hi1, ⟨he, h1⟩ | ⟨he, y, out1, hy, ho1, h1⟩⟩ | ⟨hi, rfl⟩
     · refine ih out i1 (by omega) ?_ h1 (by omega)
-      rw [hi1, eraseDups_take_succ l hi, if_pos he]; exact ho
+      rw [hi1, eraseDups_take_succ l hi, ite_eq_left he]; exact ho
     · refine ih out1 i1 (by omega) ?_ h1 (by omega)
-      rw [hi1, eraseDups_take_succ l hi, if_neg (by rw [he]; exact Bool.false_ne_true), ho1]
+      rw [hi1, eraseDups_take_succ l hi, ite_eq_right (by rw [he]; exact Bool.false_ne_true), ho1]
       exact List.rel_append ho (.cons hy .nil)
     · omega
 
@@ -697,10 +697,10 @@ theorem envs_of_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List
     · obtain ⟨e1, he2, h5⟩ := bind_eq_ok ho1
       rw [clone_env_ok _ _ he2] at h5
       refine Or.inr ⟨_, _, out1, ?_, ee, push_eq_ok h5, h4⟩
-      rw [if_pos (by simpa [eb] using ‹b = true›)]
+      rw [ite_eq_left (by simpa [eb] using ‹b = true›)]
     · simp only [Result.ok.injEq] at ho1; subst ho1
       refine Or.inl ⟨?_, h4⟩
-      rw [if_neg (by simpa [eb] using ‹¬ b = true›)]
+      rw [ite_eq_right (by simpa [eb] using ‹¬ b = true›)]
   · rename_i hi; rw [usize_lt_len] at hi
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩
@@ -736,10 +736,10 @@ theorem envs_of_type_rel (v : cedarc_kernel.types.RequestVar) {envs : alloc.vec.
     · obtain ⟨e1, he2, h6⟩ := bind_eq_ok ho1
       rw [clone_env_ok _ _ he2] at h6
       refine Or.inr ⟨_, _, out1, ?_, ee, push_eq_ok h6, h5⟩
-      rw [if_pos (by rw [beq_eq_decide, ← eb]; assumption)]
+      rw [ite_eq_left (by rw [beq_eq_decide, ← eb]; assumption)]
     · simp only [Result.ok.injEq] at ho1; subst ho1
       refine Or.inl ⟨?_, h5⟩
-      rw [if_neg (by rw [beq_eq_decide, ← eb]; assumption)]
+      rw [ite_eq_right (by rw [beq_eq_decide, ← eb]; assumption)]
   · rename_i hi; rw [usize_lt_len] at hi
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩
@@ -807,7 +807,7 @@ theorem largest_last_loop_rel (hs : SizeRel SI s R size) {xs : alloc.vec.Vec T} 
   | zero =>
     intro out acc cur j a o c' hm hj hc ha ho h
     rw [cedarc_kernel.irhelp.largest_last_loop.eq_1] at h
-    rw [if_neg (by rw [usize_lt_len]; omega)] at h
+    rw [ite_eq_right (by rw [usize_lt_len]; omega)] at h
     simp only [Result.ok.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     refine ⟨acc, a, ha, ho, ?_⟩
@@ -815,7 +815,7 @@ theorem largest_last_loop_rel (hs : SizeRel SI s R size) {xs : alloc.vec.Vec T} 
   | succ m ih =>
     intro out acc cur j a o c' hm hj hc ha ho h
     rw [cedarc_kernel.irhelp.largest_last_loop.eq_1] at h
-    rw [if_pos (by rw [usize_lt_len]; omega)] at h
+    rw [ite_eq_left (by rw [usize_lt_len]; omega)] at h
     have hjl : j.val < xl.length := by omega
     have hcl : cur.val < xl.length := by omega
     have ea : a = xl[cur.val] := by
@@ -844,7 +844,7 @@ theorem largest_last_loop_rel (hs : SizeRel SI s R size) {xs : alloc.vec.Vec T} 
       obtain ⟨rfl, rfl⟩ := h8
       have := ih _ (acc ++ [xl[j.val]]) cur j1 xl[cur.val] o c' (by omega) (by omega) (by omega)
         (List.getElem?_eq_getElem hcl) (by rw [push_eq_ok ho2]; exact List.rel_append ho (.cons (hs.2 _ _ _ ej ht2) .nil)) h6
-      rw [if_pos (by omega)]
+      rw [ite_eq_left (by omega)]
       obtain ⟨acc', a', h1', h2', h3'⟩ := this
       refine ⟨acc', a', h1', h2', ?_⟩
       rw [h3', ej1]; simp
@@ -855,7 +855,7 @@ theorem largest_last_loop_rel (hs : SizeRel SI s R size) {xs : alloc.vec.Vec T} 
       obtain ⟨rfl, rfl⟩ := h8
       have := ih _ (acc ++ [xl[cur.val]]) j j1 xl[j.val] o c' (by omega) (by omega) (by omega)
         (List.getElem?_eq_getElem hjl) (by rw [push_eq_ok ho2]; exact List.rel_append ho (.cons (hs.2 _ _ _ ec ht2) .nil)) h6
-      rw [if_neg (by omega)]
+      rw [ite_eq_right (by omega)]
       obtain ⟨acc', a', h1', h2', h3'⟩ := this
       refine ⟨acc', a', h1', h2', ?_⟩
       rw [h3', ej1]; simp
@@ -1025,13 +1025,13 @@ theorem group_by_key_rel (hc : ClassRel CI c RK RA) {keys : alloc.vec.Vec K}
   | zero =>
     intro gs i r hm hi hg h
     rw [cedarc_kernel.irhelp.group_by_key_loop.eq_1] at h
-    rw [if_neg (by rw [usize_lt_len]; omega)] at h
+    rw [ite_eq_right (by rw [usize_lt_len]; omega)] at h
     simp only [Result.ok.injEq] at h; subst h
     rwa [List.take_of_length_le (by omega)] at hg
   | succ m ih =>
     intro gs i r hm hi hg h
     rw [cedarc_kernel.irhelp.group_by_key_loop.eq_1] at h
-    rw [if_pos (by rw [usize_lt_len]; omega), if_pos (by rw [usize_lt_len]; omega)] at h
+    rw [ite_eq_left (by rw [usize_lt_len]; omega), ite_eq_left (by rw [usize_lt_len]; omega)] at h
     have hil : i.val < xl.length := by omega
     obtain ⟨t, ht, h1⟩ := bind_eq_ok h
     obtain ⟨htx, rfl⟩ := index_eq_ok ht
@@ -1083,7 +1083,7 @@ theorem with_key_rel {C A α : Type} {CI : cedarc_kernel.irhelp.Class C cedarc_k
   rw [cedarc_kernel.irhelp.with_key_loop.eq_1] at h
   split at h
   · rename_i hi; rw [usize_lt_len] at hi
-    rw [if_pos (by rw [usize_lt_len]; omega)] at h
+    rw [ite_eq_left (by rw [usize_lt_len]; omega)] at h
     have hil : i.val < xl.length := by omega
     obtain ⟨o, ho, h1⟩ := bind_eq_ok h
     obtain ⟨hox, rfl⟩ := index_eq_ok ho
@@ -1101,10 +1101,10 @@ theorem with_key_rel {C A α : Type} {CI : cedarc_kernel.irhelp.Class C cedarc_k
       have ex := hx.get htx hil
       simp only [List.get_eq_getElem] at ex
       refine Or.inr ⟨_, _, out1, ?_, hd _ _ _ ex ht1, push_eq_ok h6, h4⟩
-      rw [if_pos (by rw [← eb]; assumption)]
+      rw [ite_eq_left (by rw [← eb]; assumption)]
     · simp only [Result.ok.injEq] at ho1; subst ho1
       refine Or.inl ⟨?_, h4⟩
-      rw [if_neg (by rw [← eb]; assumption)]
+      rw [ite_eq_right (by rw [← eb]; assumption)]
   · rename_i hi; rw [usize_lt_len] at hi
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩

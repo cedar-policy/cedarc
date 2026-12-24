@@ -102,16 +102,16 @@ theorem insert_canonical_spec (x : types.Field) (xs : alloc.vec.Vec types.Field)
       rw [hk, Std.bind_ok]
       have := insert_canonical_loop1_tot xs _ out1 k rfl (by omega) (by rw [eout1]; simp; omega)
       obtain ⟨r, hr, er⟩ := spec_ok_exists this
-      rw [hr, WP.spec_ok]; simp only [eout1, eout] at er; simp at er; omega
+      rw [hr, WP.spec_ok]; simp only [eout1] at er; simp at er; omega
     · simp only [↓reduceIte, Std.bind_ok]
       have := insert_canonical_loop1_tot xs _ out1 j rfl (by omega) (by rw [eout1]; simp; omega)
       obtain ⟨r, hr, er⟩ := spec_ok_exists this
-      rw [hr, WP.spec_ok]; simp only [eout1, eout] at er; simp at er; omega
+      rw [hr, WP.spec_ok]; simp only [eout1] at er; simp at er; omega
   · have hjl' : ¬ j.val < xs.val.length := by rw [usize_lt_len] at hjl; exact hjl
     simp only [hjl, ↓reduceIte, Std.bind_ok]
     have := insert_canonical_loop1_tot xs _ out1 j rfl (by omega) (by rw [eout1]; simp; omega)
     obtain ⟨r, hr, er⟩ := spec_ok_exists this
-    rw [hr, WP.spec_ok]; simp only [eout1, eout] at er; simp at er; omega
+    rw [hr, WP.spec_ok]; simp only [eout1] at er; simp at er; omega
 
 theorem canonicalize_loop_tot (xs : alloc.vec.Vec types.Field) :
     ∀ (n : Nat) (acc : alloc.vec.Vec types.Field) (i : Usize), i.val = n → i.val ≤ xs.val.length →

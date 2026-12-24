@@ -176,11 +176,11 @@ theorem may_hold_positions_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {e
     split at ho1
     · rename_i hbt
       refine Or.inr ⟨_, _, out1, ?_, e.1, push_eq_ok ho1, h4⟩
-      rw [if_pos (by rw [← eb]; exact hbt)]
+      rw [ite_eq_left (by rw [← eb]; exact hbt)]
     · rename_i hbt
       simp only [Result.ok.injEq] at ho1; subst ho1
       refine Or.inl ⟨?_, h4⟩
-      rw [if_neg (by rw [← eb]; exact hbt)]
+      rw [ite_eq_right (by rw [← eb]; exact hbt)]
   · rename_i hi; rw [usize_lt_len] at hi
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩
@@ -215,11 +215,11 @@ theorem holds_positions_rel {A : alloc.vec.Vec cedarc_kernel.types.ActsEntry} {A
     split at ho1
     · rename_i hbt
       refine Or.inr ⟨_, _, out1, ?_, e.1, push_eq_ok ho1, h4⟩
-      rw [if_pos (by rw [← eb]; exact hbt)]
+      rw [ite_eq_left (by rw [← eb]; exact hbt)]
     · rename_i hbt
       simp only [Result.ok.injEq] at ho1; subst ho1
       refine Or.inl ⟨?_, h4⟩
-      rw [if_neg (by rw [← eb]; exact hbt)]
+      rw [ite_eq_right (by rw [← eb]; exact hbt)]
   · rename_i hi; rw [usize_lt_len] at hi
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩
@@ -408,11 +408,11 @@ theorem live_in_envs_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' :
       obtain ⟨y, hy, h5⟩ := bind_eq_ok ho1
       rw [clone_item_ok _ hy] at h5
       refine Or.inr ⟨_, _, out1, ?_, e, push_eq_ok h5, h4⟩
-      rw [if_pos (by rw [← eb]; exact hbt)]
+      rw [ite_eq_left (by rw [← eb]; exact hbt)]
     · rename_i hbt
       simp only [Result.ok.injEq] at ho1; subst ho1
       refine Or.inl ⟨?_, h4⟩
-      rw [if_neg (by rw [← eb]; exact hbt)]
+      rw [ite_eq_right (by rw [← eb]; exact hbt)]
   · rename_i hi; rw [usize_lt_len] at hi
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩
@@ -447,11 +447,11 @@ theorem live_acts_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : Li
       obtain ⟨y, hy, h5⟩ := bind_eq_ok ho1
       rw [clone_uid_ok _ _ hy] at h5
       refine Or.inr ⟨_, _, out1, ?_, e, push_eq_ok h5, h4⟩
-      rw [if_pos (by rw [← eb]; exact hbt)]
+      rw [ite_eq_left (by rw [← eb]; exact hbt)]
     · rename_i hbt
       simp only [Result.ok.injEq] at ho1; subst ho1
       refine Or.inl ⟨?_, h4⟩
-      rw [if_neg (by rw [← eb]; exact hbt)]
+      rw [ite_eq_right (by rw [← eb]; exact hbt)]
   · rename_i hi; rw [usize_lt_len] at hi
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩
@@ -519,11 +519,11 @@ theorem live_in_acts_rel {A : alloc.vec.Vec cedarc_kernel.types.ActsEntry} {A' :
       obtain ⟨y, hy, h5⟩ := bind_eq_ok ho1
       rw [clone_item_ok _ hy] at h5
       refine Or.inr ⟨_, _, out1, ?_, e, push_eq_ok h5, h4⟩
-      rw [if_pos (by rw [← eb]; exact hbt)]
+      rw [ite_eq_left (by rw [← eb]; exact hbt)]
     · rename_i hbt
       simp only [Result.ok.injEq] at ho1; subst ho1
       refine Or.inl ⟨?_, h4⟩
-      rw [if_neg (by rw [← eb]; exact hbt)]
+      rw [ite_eq_right (by rw [← eb]; exact hbt)]
   · rename_i hi; rw [usize_lt_len] at hi
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩
@@ -563,11 +563,11 @@ theorem live_refine_rel (keep : alloc.vec.Vec Bool) {genvs : alloc.vec.Vec cedar
   obtain ⟨b, hb, h1⟩ := bind_eq_ok h
   rw [live_for_rel he hi hb] at h1
   split at h1
-  · rename_i hL; rw [if_pos hL]
+  · rename_i hL; rw [ite_eq_left hL]
     obtain ⟨y, hy, h2⟩ := bind_eq_ok h1
     simp only [Result.ok.injEq] at h2; subst h2
     rw [clone_item_ok _ hy]; exact hi
-  · rename_i hL; rw [if_neg hL]
+  · rename_i hL; rw [ite_eq_right hL]
     simp only [Result.ok.injEq] at h1; subst h1
     trivial
 
@@ -710,11 +710,11 @@ theorem with_any_action_rel (b : Bool) {l : alloc.vec.Vec cedarc_kernel.tree.Ite
       obtain ⟨y, hy, h5⟩ := bind_eq_ok ho1
       rw [clone_item_ok _ hy] at h5
       refine Or.inr ⟨_, _, out1, ?_, e, push_eq_ok h5, h4⟩
-      rw [if_pos (by rw [← eb, hbt]; simp)]
+      rw [ite_eq_left (by rw [← eb, hbt]; simp)]
     · rename_i hbt
       simp only [Result.ok.injEq] at ho1; subst ho1
       refine Or.inl ⟨?_, h4⟩
-      rw [if_neg (by rw [← eb]; simpa using hbt)]
+      rw [ite_eq_right (by rw [← eb]; simpa using hbt)]
   · rename_i hi; rw [usize_lt_len] at hi
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩
@@ -827,12 +827,12 @@ theorem not_false_everywhere_rel {l : alloc.vec.Vec cedarc_kernel.tree.Item} {l'
     · rename_i hbt
       simp only [Result.ok.injEq] at ho1; subst ho1
       refine Or.inl ⟨?_, h4⟩
-      rw [if_neg (by rw [← eb, hbt]; simp)]
+      rw [ite_eq_right (by rw [← eb, hbt]; simp)]
     · rename_i hbt
       obtain ⟨y, hy, h5⟩ := bind_eq_ok ho1
       rw [clone_item_ok _ hy] at h5
       refine Or.inr ⟨_, _, out1, ?_, e, push_eq_ok h5, h4⟩
-      rw [if_pos (by rw [← eb]; simpa using hbt)]
+      rw [ite_eq_left (by rw [← eb]; simpa using hbt)]
   · rename_i hi; rw [usize_lt_len] at hi
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩

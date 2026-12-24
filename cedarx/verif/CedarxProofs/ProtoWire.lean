@@ -102,7 +102,7 @@ theorem varint_loop_spec (b : Slice Std.U8) (p e : Std.Usize) (he : e.val ≤ b.
     rw [hd, ← hn1, ← i1_post, show k.val + 1 = k1.val by scalar_tac]
     exact h3
 termination_by 10 - k.val
-decreasing_by all_goals scalar_tac
+decreasing_by scalar_tac
 
 /-- `varint` reads what `Proto.parse_uint64` reads. -/
 @[step]

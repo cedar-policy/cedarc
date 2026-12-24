@@ -102,7 +102,7 @@ theorem compose_mem_loop_tot (mem own : alloc.vec.Vec Usize) :
     simp only [hlt, ↓reduceIte]
     rw [usize_lt_len] at hlt
     step*
-    all_goals (simp_all; try omega)
+    (simp_all; try omega)
 
 @[step] theorem compose_mem_spec (mem own : alloc.vec.Vec Usize) :
     walk_c.compose_mem mem own ⦃ r => r.val.length = mem.val.length ⦄ := by
@@ -131,7 +131,7 @@ theorem anns_via_loop_tot (mem : alloc.vec.Vec Usize) (rs : alloc.vec.Vec types.
     rw [usize_lt_len] at hlt
     step*
     repeat' (first | step | split)
-    all_goals (simp_all; try omega)
+    all_goals (simp_all)
 
 @[step] theorem anns_via_spec (mem : alloc.vec.Vec Usize) (rs : alloc.vec.Vec types.Out) :
     walk_c.anns_via mem rs ⦃ r => r.val.length = mem.val.length ⦄ := by
@@ -237,7 +237,7 @@ theorem expand_outs_loop0_tot {n : Nat} (own reps : alloc.vec.Vec Usize) (rs : a
       fun k hk => hrs _ (List.getElem_mem hk)
     step*
     repeat' (first | step | split)
-    all_goals (simp_all [allOutLe_push_iff, usize_lt_len, OutLe_dead]; try omega)
+    all_goals (simp_all [allOutLe_push_iff, OutLe_dead])
 
 theorem expand_outs_loop1_tot {n : Nat} (reps : alloc.vec.Vec Usize) :
     ∀ (m : Nat) (rs out : alloc.vec.Vec types.Out) (c : Usize), rs.val.length - c.val = m →
@@ -567,7 +567,7 @@ theorem atype_node_c_of_ih (x : types.Expr) (ih : ∀ y, xsz y < xsz x → Atype
     exact ⟨hrl, hrb⟩
   | Ite a b c =>
     simp only [xsz] at ih hI ⊢
-    simp only [rc_deref_bind, Std.bind_ok]
+    simp only [rc_deref_bind]
     obtain ⟨k1, hk1, -⟩ := spec_ok_exists (vt_kid_spec vt 0#usize leaf)
     obtain ⟨v1, hv1, vl1, vc1⟩ := spec_ok_exists (down_le (I := I) 0#u8 sts hs)
     simp only [hk1, hv1, Std.bind_ok]
@@ -595,7 +595,7 @@ theorem atype_node_c_of_ih (x : types.Expr) (ih : ∀ y, xsz y < xsz x → Atype
     exact ⟨by omega, hrb⟩
   | And a b =>
     simp only [xsz] at ih hI ⊢
-    simp only [rc_deref_bind, Std.bind_ok]
+    simp only [rc_deref_bind]
     obtain ⟨k1, hk1, -⟩ := spec_ok_exists (vt_kid_spec vt 0#usize leaf)
     obtain ⟨v1, hv1, vl1, vc1⟩ := spec_ok_exists (down_le (I := I) 0#u8 sts hs)
     simp only [hk1, hv1, Std.bind_ok]
@@ -616,7 +616,7 @@ theorem atype_node_c_of_ih (x : types.Expr) (ih : ∀ y, xsz y < xsz x → Atype
     exact ⟨by omega, hrb⟩
   | Or a b =>
     simp only [xsz] at ih hI ⊢
-    simp only [rc_deref_bind, Std.bind_ok]
+    simp only [rc_deref_bind]
     obtain ⟨k1, hk1, -⟩ := spec_ok_exists (vt_kid_spec vt 0#usize leaf)
     obtain ⟨v1, hv1, vl1, vc1⟩ := spec_ok_exists (down_le (I := I) 0#u8 sts hs)
     simp only [hk1, hv1, Std.bind_ok]
@@ -637,7 +637,7 @@ theorem atype_node_c_of_ih (x : types.Expr) (ih : ∀ y, xsz y < xsz x → Atype
     exact ⟨by omega, hrb⟩
   | UnaryApp op a =>
     simp only [xsz] at ih hI ⊢
-    simp only [rc_deref_bind, Std.bind_ok]
+    simp only [rc_deref_bind]
     obtain ⟨k1, hk1, -⟩ := spec_ok_exists (vt_kid_spec vt 0#usize leaf)
     obtain ⟨v1, hv1, vl1, vc1⟩ := spec_ok_exists (down_le (I := I) 0#u8 sts hs)
     simp only [hk1, hv1, Std.bind_ok]
@@ -652,7 +652,7 @@ theorem atype_node_c_of_ih (x : types.Expr) (ih : ∀ y, xsz y < xsz x → Atype
     exact ⟨by omega, hrb⟩
   | BinaryApp op a b =>
     simp only [xsz] at ih hI ⊢
-    simp only [rc_deref_bind, Std.bind_ok]
+    simp only [rc_deref_bind]
     obtain ⟨k1, hk1, -⟩ := spec_ok_exists (vt_kid_spec vt 0#usize leaf)
     obtain ⟨v1, hv1, vl1, vc1⟩ := spec_ok_exists (down_le (I := I) 0#u8 sts hs)
     simp only [hk1, hv1, Std.bind_ok]
@@ -674,7 +674,7 @@ theorem atype_node_c_of_ih (x : types.Expr) (ih : ∀ y, xsz y < xsz x → Atype
     exact ⟨by omega, hrb⟩
   | GetAttr a nm =>
     simp only [xsz] at ih hI ⊢
-    simp only [rc_deref_bind, Std.bind_ok]
+    simp only [rc_deref_bind]
     obtain ⟨k1, hk1, -⟩ := spec_ok_exists (vt_kid_spec vt 0#usize leaf)
     obtain ⟨v1, hv1, vl1, vc1⟩ := spec_ok_exists (down_le (I := I) 0#u8 sts hs)
     simp only [hk1, hv1, Std.bind_ok]
@@ -689,7 +689,7 @@ theorem atype_node_c_of_ih (x : types.Expr) (ih : ∀ y, xsz y < xsz x → Atype
     exact ⟨by omega, hrb⟩
   | HasAttr a nm =>
     simp only [xsz] at ih hI ⊢
-    simp only [rc_deref_bind, Std.bind_ok]
+    simp only [rc_deref_bind]
     obtain ⟨k1, hk1, -⟩ := spec_ok_exists (vt_kid_spec vt 0#usize leaf)
     obtain ⟨v1, hv1, vl1, vc1⟩ := spec_ok_exists (down_le (I := I) 0#u8 sts hs)
     simp only [hk1, hv1, Std.bind_ok]
@@ -704,7 +704,7 @@ theorem atype_node_c_of_ih (x : types.Expr) (ih : ∀ y, xsz y < xsz x → Atype
     exact ⟨by omega, hrb⟩
   | ExtHasAttr a nm rest =>
     simp only [xsz] at ih hI ⊢
-    simp only [rc_deref_bind, Std.bind_ok]
+    simp only [rc_deref_bind]
     obtain ⟨k1, hk1, -⟩ := spec_ok_exists (vt_kid_spec vt 0#usize leaf)
     obtain ⟨v1, hv1, vl1, vc1⟩ := spec_ok_exists (down_le (I := I) 0#u8 sts hs)
     simp only [hk1, hv1, Std.bind_ok]

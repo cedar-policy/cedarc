@@ -266,7 +266,7 @@ theorem ext_arg_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U3
                   obtain ⟨rfl, rfl⟩ : o' = o1 ∧ q2' = q1 := by
                     simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
                   subst ho; subst hq2
-                  simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                  simp only [Std.bind_ok,
                     uncurry_apply_pair]
                   obtain ⟨hb1, hb2, hb3⟩ := len_bound (sub_some hs).2
                   by_cases hf1 : f = 1
@@ -281,7 +281,7 @@ theorem ext_arg_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U3
                       · obtain ⟨x1, y1, heq3, hx, hy⟩ := hv''
                         obtain ⟨rfl, rfl⟩ : x' = x1 ∧ y' = y1 := by
                           simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq3; exact heq3
-                        simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                        simp only [Std.bind_ok,
                           uncurry_apply_pair]
                         exact ih s _ (.str x y) true q2' r (by omega) ⟨hx, hy⟩ h
                       · exfalso; simp at hv''
@@ -301,7 +301,7 @@ theorem ext_arg_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U3
                         · obtain ⟨x1, heq3, hrel3⟩ := hv''
                           obtain rfl : x = x1 := by
                             simp only [core.result.Result.Ok.injEq] at heq3; exact heq3
-                          simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok]
+                          simp only [Std.bind_ok]
                           exact ih s _ (.ext v) true q2' r (by omega) hrel3 h
                         · exfalso; simp at hv''
                     · exfalso
@@ -319,7 +319,7 @@ theorem ext_arg_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U3
               · obtain ⟨p2, heq2, hp2⟩ := hv'
                 obtain rfl : p1 = p2 := by
                   simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                simp only [Std.bind_ok,
                   uncurry_apply_pair]
                 obtain ⟨hb1, hb2⟩ := skip_bound hs
                 rw [← hp2] at h
@@ -713,7 +713,7 @@ theorem ext_app_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U3
                   obtain ⟨rfl, rfl⟩ : o' = o1 ∧ q2' = q1 := by
                     simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
                   subst ho; subst hq2
-                  simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                  simp only [Std.bind_ok,
                     uncurry_apply_pair]
                   obtain ⟨hb1, hb2, hb3⟩ := len_bound (sub_some hs).2
                   rcases hc : extFn (sBytes b) o'.val q2'.val with _ | c
@@ -724,7 +724,7 @@ theorem ext_app_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U3
                     · obtain ⟨f3, heq3, hfv⟩ := hv''
                       obtain rfl : f2 = f3 := by
                         simp only [core.result.Result.Ok.injEq] at heq3; exact heq3
-                      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok]
+                      simp only [Std.bind_ok]
                       rw [← hfv] at h
                       exact ih s f2 nargs a1 a2 ma1 ma2 q2' v (by omega) hr1 hr2 hw1 hw2 hn h
                     · exfalso; simp at hv''
@@ -749,7 +749,7 @@ theorem ext_app_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U3
                   obtain ⟨rfl, rfl⟩ : o' = o1 ∧ q2' = q1 := by
                     simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
                   subst ho; subst hq2
-                  simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                  simp only [Std.bind_ok,
                     uncurry_apply_pair]
                   obtain ⟨hb1, hb2, hb3⟩ := len_bound (sub_some hs).2
                   by_cases hn2 : 2 ≤ nargs.val
@@ -771,7 +771,7 @@ theorem ext_app_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U3
                       · obtain ⟨x1, heq3, hrel3⟩ := hv''
                         obtain rfl : x = x1 := by
                           simp only [core.result.Result.Ok.injEq] at heq3; exact heq3
-                        simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok]
+                        simp only [Std.bind_ok]
                         have hwf' : v'.wf b := extArgGo_wf b q2'.val depth.val (by omega) _ _ _ _ _
                           (by simp only [MArg.wf]; omega) hx
                         by_cases hn0 : nargs.val = 0
@@ -800,7 +800,7 @@ theorem ext_app_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U3
                 · obtain ⟨p2, heq2, hp2⟩ := hv'
                   obtain rfl : p1 = p2 := by
                     simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                  simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                  simp only [Std.bind_ok,
                     uncurry_apply_pair]
                   obtain ⟨hb1, hb2⟩ := skip_bound hs
                   rw [← hp2] at h

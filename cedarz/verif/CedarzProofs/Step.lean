@@ -102,8 +102,8 @@ theorem top_n_ok {stack : alloc.vec.Vec Std.U32} {n : Std.Usize}
   obtain ⟨i, hi, hiv⟩ := usize_sub (alloc.vec.Vec.len stack) n (by simpa using hn)
   rw [hi, bind_ok] at h
   simp only [alloc.vec.Vec.len_val, alloc.vec.Vec.length] at hiv
-  have := top_n_loop_ok stack _ (by simp [alloc.vec.Vec.len_val, alloc.vec.Vec.length]) _ _ i rfl
-    (by simp [alloc.vec.Vec.len_val, alloc.vec.Vec.length]; omega) h
+  have := top_n_loop_ok stack _ (by simp) _ _ i rfl
+    (by simp; omega) h
   rw [this, hiv]; simp [alloc.vec.Vec.new]
 
 /-- The top `n` cells of a stack, in evaluation order. -/
@@ -1173,7 +1173,7 @@ theorem push_copy_spec {x : vm.Mach I} (hA : ArenaOK inst view m x.wk x.t) {s : 
     rw [List.getElem?_eq_getElem (by omega)]
     have hx := hs.stack.get hi' (by omega)
     simp only [List.get_eq_getElem] at hx
-    have := push_spec hA hs hpc (n := 0) (by simp at hl ⊢; simp [alloc.vec.Vec.len_val, hl]) hx h
+    have := push_spec hA hs hpc (n := 0) (by simp at hl ⊢; simp [hl]) hx h
     simpa using this
   · have hi' : ¬ i.val < s.stack.val.length := fun e => hi ((lt_len _ _).mpr e)
     simp only [hi, ↓reduceIte, ok.injEq] at h
@@ -1208,7 +1208,7 @@ theorem nip_stack {M : CedarxProofs.Mem} {nodes : List term.Node} {st : List Std
     have := hg.2 (st.length - 1) (by omega) (by simp; omega)
     simp only [List.get_eq_getElem] at this
     convert this using 1
-    simp only [List.reverse_cons, List.append_assoc, List.singleton_append, List.cons_append,
+    simp only [List.reverse_cons, List.append_assoc, List.cons_append,
       List.nil_append]
     rw [List.getElem_append_right (by simp; omega), List.getElem_append_right (by simp; omega)]
     simp [show st.length - 1 - rest.length = 1 by omega, show st.length - 2 - rest.length = 0 by omega]
@@ -1216,7 +1216,7 @@ theorem nip_stack {M : CedarxProofs.Mem} {nodes : List term.Node} {st : List Std
     have := hg.2 j (by omega) (by simp; omega)
     simp only [List.get_eq_getElem] at this
     convert this using 1
-    simp only [List.reverse_cons, List.append_assoc, List.singleton_append, List.cons_append,
+    simp only [List.reverse_cons, List.append_assoc, List.cons_append,
       List.nil_append]
     rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by simp; omega)]
 
@@ -1229,7 +1229,7 @@ theorem push_top {x : vm.Mach I} (hA : ArenaOK inst view m x.wk x.t) {s : vm.SSt
     SuccR (memOf m x.wk) x.t.nodes.val r (Cedarz.push S S.stack u) := by
   have hl := hs.stack.length_eq
   simp only [List.length_reverse] at hl
-  have := push_spec hA hs hpc (n := 0) (by simp [alloc.vec.Vec.len_val, hl]) hy h
+  have := push_spec hA hs hpc (n := 0) (by simp [hl]) hy h
   simpa using this
 
 omit hplat hS in
@@ -1240,7 +1240,7 @@ theorem push_top_built {x x1 : vm.Mach I} {s : vm.SState} {S : Cedarz.SState}
     SBuilt inst view m x x1 r (Cedarz.push S S.stack u) := by
   have hl := hs.stack.length_eq
   simp only [List.length_reverse] at hl
-  have := push_built hs hpc (n := 0) (by simp [alloc.vec.Vec.len_val, hl]) B h
+  have := push_built hs hpc (n := 0) (by simp [hl]) B h
   simpa using this
 
 set_option maxHeartbeats 4000000 in
@@ -1437,7 +1437,7 @@ theorem step_i_spec {c : vm.Ctx I} {C : Cedarz.Ctx} {x : vm.Mach I}
             { s with pc := p, hnd := some (UScalar.cast .Usize t, alloc.vec.Vec.len s.stack) }
             { S with pc := S.pc + 1, hnd := some (t.val, S.stack.length) } :=
           ⟨by simp [hpv, hs.pc], hs.facts, hs.rest, hs.stack, hs.res,
-            ⟨cast_u32_usize t, by simp [alloc.vec.Vec.len_val, hl]⟩, hs.err⟩
+            ⟨cast_u32_usize t, by simp [hl]⟩, hs.err⟩
         exact Emits.one (SBuilt.next hA hsr) hout1
     | some q =>
       rw [hsh] at h hh
@@ -1451,7 +1451,7 @@ theorem step_i_spec {c : vm.Ctx I} {C : Cedarz.Ctx} {x : vm.Mach I}
     simp only [vm.step_i, lift, bind_ok] at h
     obtain ⟨s1, hs1, h⟩ := bind_eq_ok.mp h
     out_ok
-    have := set_slot_spec hs hpc (n := 0) (by simp [alloc.vec.Vec.len_val, hl]) hs.err hs1
+    have := set_slot_spec hs hpc (n := 0) (by simp [hl]) hs.err hs1
     rw [cast_u32_usize] at this
     simp only [List.drop_zero] at this
     exact Emits.one (SBuilt.of_succ hA this) hout1
@@ -1482,16 +1482,16 @@ theorem step_i_spec {c : vm.Ctx I} {C : Cedarz.Ctx} {x : vm.Mach I}
         simp only [alloc.vec.Vec.length] at hk; omega
       simp only [hk, ↓reduceIte] at h
       obtain ⟨i, hi, hiv⟩ := usize_pred (alloc.vec.Vec.len s.stack) (by
-        simp [alloc.vec.Vec.len_val, alloc.vec.Vec.length]; omega)
+        simp; omega)
       rw [hi, bind_ok] at h
       obtain ⟨i1, hi1, hi1v⟩ := usize_sub i (UScalar.cast .Usize k) (by
-        rw [hiv, cast_u32_usize]; simp [alloc.vec.Vec.len_val, alloc.vec.Vec.length]; omega)
+        rw [hiv, cast_u32_usize]; simp; omega)
       rw [hi1, bind_ok] at h
       obtain ⟨s1, hs1, h⟩ := bind_eq_ok.mp h
       out_ok
       have := push_copy_spec hA hs hpc hs1
       have hi1e : i1.val = S.stack.length - 1 - k.val := by
-        rw [hi1v, hiv, cast_u32_usize]; simp [alloc.vec.Vec.len_val, alloc.vec.Vec.length]; omega
+        rw [hi1v, hiv, cast_u32_usize]; simp; omega
       have hlt : i1.val < S.stack.reverse.length := by simp; omega
       have e : S.stack.reverse[i1.val]? = S.stack[k.val]? := by
         rw [List.getElem?_eq_getElem hlt, List.getElem?_eq_getElem hk', List.getElem_reverse]
@@ -1508,13 +1508,13 @@ theorem step_i_spec {c : vm.Ctx I} {C : Cedarz.Ctx} {x : vm.Mach I}
       rw [List.getElem?_eq_none (by omega)]
       exact Emits.drop hA hout1
   case nipcel =>
-    simp only [vm.step_i, Cedarz.stepI]
+    simp only [Cedarz.stepI]
     by_cases h2 : alloc.vec.Vec.len s.stack >= 2#usize
     · have h2' : 2 ≤ s.stack.val.length := by
         rw [ge_iff_le, UScalar.le_equiv, alloc.vec.Vec.len_val] at h2; simpa using h2
       simp only [vm.step_i, h2, ↓reduceIte] at h
       obtain ⟨i, hi, hiv⟩ := usize_pred (alloc.vec.Vec.len s.stack) (by
-        simp [alloc.vec.Vec.len_val, alloc.vec.Vec.length]; omega)
+        simp; omega)
       rw [hi, bind_ok] at h
       simp only [alloc.vec.Vec.len_val, alloc.vec.Vec.length] at hiv
       have hil : i.val < s.stack.val.length := by omega

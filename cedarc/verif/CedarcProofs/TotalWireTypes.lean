@@ -115,7 +115,7 @@ theorem mem_dedupAdj : ∀ (l : List (List UInt8)) (x : List UInt8), x ∈ l →
       rcases List.mem_cons.mp h with rfl | hx
       · exact mem_dedupAdj (b :: r) _ (by simp [e])
       · exact mem_dedupAdj (b :: r) x hx
-    · simp only [hab, ↓reduceIte]
+    · simp only [hab]
       rcases List.mem_cons.mp h with rfl | hx
       · exact List.mem_cons_self
       · exact List.mem_cons_of_mem _ (mem_dedupAdj (b :: r) x hx)
@@ -193,7 +193,7 @@ theorem push_all_total {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes 
       intro b i b' hi y z hb hy hz hzs
       rw [cedarc_kernel.wire.push_all_loop.eq_1]
       have hlt : i < alloc.vec.Vec.len xs := by rw [usize_lt_len]; exact hi
-      rw [if_pos hlt, index_ok _ _ hi, Std.bind_ok]
+      rw [ite_eq_left hlt, index_ok _ _ hi, Std.bind_ok]
       simp only [Except.ok.injEq] at hz; subst hz
       rw [size_pushBytes] at hzs
       have hbs := rbytes_size hb
@@ -322,7 +322,7 @@ theorem encode_link_types_total
       intro b i b' hi y z hb hy hz hzs
       rw [cedarc_kernel.wire.encode_link_types_loop.eq_1]
       have hlt : i < alloc.vec.Vec.len es := by rw [usize_lt_len]; exact hi
-      rw [if_pos hlt, index_ok _ _ hi, Std.bind_ok]
+      rw [ite_eq_left hlt, index_ok _ _ hi, Std.bind_ok]
       obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by have := vec_len_le es; omega)
       generalize es.val[i.val] = x at hy ⊢
       obtain ⟨sl, sg⟩ := x

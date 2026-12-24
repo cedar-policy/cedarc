@@ -52,13 +52,13 @@ theorem map_push_loop_total {α β : Type} (a : alloc.vec.Vec α) (g : α → St
       rw [hL]
       have : ¬ i < alloc.vec.Vec.len a := by
         rw [usize_lt_len]; omega
-      rw [if_neg this]
+      rw [ite_eq_right this]
       exact ⟨_, rfl⟩
     | succ k ih =>
       intro out i hk ho hi
       rw [hL]
       have hlt : i < alloc.vec.Vec.len a := by rw [usize_lt_len]; omega
-      rw [if_pos hlt]
+      rw [ite_eq_left hlt]
       have hlt' : i.val < a.val.length := by rw [usize_lt_len] at hlt; exact hlt
       rw [index_ok _ _ hlt', Std.bind_ok]
       obtain ⟨y, hy⟩ := hg i.val hlt'

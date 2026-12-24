@@ -89,7 +89,7 @@ theorem cost_e_rel_n : ∀ (n : Nat) (x : cedarc_kernel.types.Expr), esz x < n �
           simp [absVar, Normalize.costE]
       | _ =>
         rw [h1 _ _ _ hs ha h]
-        cases a' <;> simp only [RExpr] at ha <;> simp [Normalize.costE] <;> omega
+        cases a' <;> simp only [RExpr] at ha; simp [Normalize.costE] <;> omega
     have hlist : ∀ (xs : alloc.vec.Vec cedarc_kernel.types.Expr) (xs' : List Expr),
         evsz xs < n → RExprs xs.val xs' → ∀ {r}, cost_e_list xs = ok (.Ok r) →
         r.val = Normalize.costEList xs' := by
@@ -184,7 +184,7 @@ theorem cost_e_rel_n : ∀ (n : Nat) (x : cedarc_kernel.types.Expr), esz x < n �
       simp [Normalize.costE]
     | Ite a b c =>
       cases x' <;> simp only [RExpr] at hx
-      try simp only [deref_bind] at h
+      simp only [deref_bind] at h
       simp only [esz] at hn
       obtain ⟨r1, hr1, h4⟩ := bind_eq_ok h
       cases r1 with
@@ -194,42 +194,42 @@ theorem cost_e_rel_n : ∀ (n : Nat) (x : cedarc_kernel.types.Expr), esz x < n �
       | Err _ => simp at h4
     | And a b =>
       cases x' <;> simp only [RExpr] at hx
-      try simp only [deref_bind] at h
+      simp only [deref_bind] at h
       simp only [esz] at hn
       rw [h2 _ _ _ _ _ (by omega) (by omega) hx.1 hx.2 h]
       simp only [Normalize.costE, one_val]
     | Or a b =>
       cases x' <;> simp only [RExpr] at hx
-      try simp only [deref_bind] at h
+      simp only [deref_bind] at h
       simp only [esz] at hn
       rw [h2 _ _ _ _ _ (by omega) (by omega) hx.1 hx.2 h]
       simp only [Normalize.costE, one_val]
     | BinaryApp o a b =>
       cases x' <;> simp only [RExpr] at hx
-      try simp only [deref_bind] at h
+      simp only [deref_bind] at h
       simp only [esz] at hn
       rw [h2 _ _ _ _ _ (by omega) (by omega) hx.2.1 hx.2.2 h]
       simp only [Normalize.costE, one_val]
     | UnaryApp o a =>
       cases x' <;> simp only [RExpr] at hx
-      try simp only [deref_bind] at h
+      simp only [deref_bind] at h
       simp only [esz] at hn
       rw [h1 _ _ _ (by omega) hx.2 h]
       simp only [Normalize.costE, one_val]
     | GetAttr a s =>
       cases x' <;> simp only [RExpr] at hx
-      try simp only [deref_bind] at h
+      simp only [deref_bind] at h
       simp only [esz] at hn
       exact hga _ _ _ (by omega) hx.1 h
     | HasAttr a s =>
       cases x' <;> simp only [RExpr] at hx
-      try simp only [deref_bind] at h
+      simp only [deref_bind] at h
       simp only [esz] at hn
       rw [h1 _ _ _ (by omega) hx.1 h]
       simp only [Normalize.costE, two_val]; omega
     | ExtHasAttr a s l =>
       cases x' <;> simp only [RExpr] at hx
-      try simp only [deref_bind] at h
+      simp only [deref_bind] at h
       simp only [esz] at hn
       rw [h1 _ _ _ (by omega) hx.1 h]
       simp only [Normalize.costE, two_val]; omega
@@ -297,49 +297,49 @@ theorem left_child_e_rel {x : cedarc_kernel.types.Expr} {x' : Expr} (hx : RExpr 
     simp only [Result.ok.injEq] at h; subst h; left; exact ⟨rfl, by simp [Normalize.leftPathE]⟩
   | Ite a b c =>
     dsimp only [left_child_e] at h
-    try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h
+    simp only [deref_bind] at h
     cases x' <;> simp only [RExpr] at hx
     simp only [Result.ok.injEq] at h; subst h
     right; exact ⟨_, _, rfl, by simp only [esz]; omega, hx.1, by simp [Normalize.leftPathE]⟩
   | And a b =>
     dsimp only [left_child_e] at h
-    try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h
+    simp only [deref_bind] at h
     cases x' <;> simp only [RExpr] at hx
     simp only [Result.ok.injEq] at h; subst h
     right; exact ⟨_, _, rfl, by simp only [esz]; omega, hx.1, by simp [Normalize.leftPathE]⟩
   | Or a b =>
     dsimp only [left_child_e] at h
-    try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h
+    simp only [deref_bind] at h
     cases x' <;> simp only [RExpr] at hx
     simp only [Result.ok.injEq] at h; subst h
     right; exact ⟨_, _, rfl, by simp only [esz]; omega, hx.1, by simp [Normalize.leftPathE]⟩
   | UnaryApp o a =>
     dsimp only [left_child_e] at h
-    try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h
+    simp only [deref_bind] at h
     cases x' <;> simp only [RExpr] at hx
     simp only [Result.ok.injEq] at h; subst h
     right; exact ⟨_, _, rfl, by simp only [esz]; omega, hx.2, by simp [Normalize.leftPathE]⟩
   | BinaryApp o a b =>
     dsimp only [left_child_e] at h
-    try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h
+    simp only [deref_bind] at h
     cases x' <;> simp only [RExpr] at hx
     simp only [Result.ok.injEq] at h; subst h
     right; exact ⟨_, _, rfl, by simp only [esz]; omega, hx.2.1, by simp [Normalize.leftPathE]⟩
   | GetAttr a s =>
     dsimp only [left_child_e] at h
-    try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h
+    simp only [deref_bind] at h
     cases x' <;> simp only [RExpr] at hx
     simp only [Result.ok.injEq] at h; subst h
     right; exact ⟨_, _, rfl, by simp only [esz]; omega, hx.1, by simp [Normalize.leftPathE]⟩
   | HasAttr a s =>
     dsimp only [left_child_e] at h
-    try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h
+    simp only [deref_bind] at h
     cases x' <;> simp only [RExpr] at hx
     simp only [Result.ok.injEq] at h; subst h
     right; exact ⟨_, _, rfl, by simp only [esz]; omega, hx.1, by simp [Normalize.leftPathE]⟩
   | ExtHasAttr a s l =>
     dsimp only [left_child_e] at h
-    try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h
+    simp only [deref_bind] at h
     cases x' <;> simp only [RExpr] at hx
     simp only [Result.ok.injEq] at h; subst h
     right; exact ⟨_, _, rfl, by simp only [esz]; omega, hx.1, by simp [Normalize.leftPathE]⟩
@@ -598,7 +598,7 @@ theorem spine_list_rel : ∀ (n : Nat) (b : cedarc_kernel.types.Expr), esz b < n
     | And a c =>
       cases b' <;> simp only [RExpr] at hb
       simp only [esz] at hn
-      try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h
+      simp only [deref_bind] at h
       obtain ⟨l, hl, h1⟩ := bind_eq_ok h
       obtain ⟨e, he, h2⟩ := bind_eq_ok h1
       rw [push_eq_ok h2, clone_expr_ok _ _ he]
@@ -609,8 +609,8 @@ theorem spine_list_rel : ∀ (n : Nat) (b : cedarc_kernel.types.Expr), esz b < n
     | _ =>
       obtain ⟨e, he, h1⟩ := bind_eq_ok h
       rw [push_eq_ok h1, clone_expr_ok _ _ he]
-      cases b' <;> simp only [RExpr] at hb <;>
-        simp only [spineL, Normalize.spineE, alloc.vec.Vec.new] <;>
+      cases b' <;> simp only [RExpr] at hb;
+        simp only [spineL, Normalize.spineE, alloc.vec.Vec.new];
         exact List.Forall₂.cons (by simp only [RExpr]; exact hb) List.Forall₂.nil
 
 theorem spine_list_rel' {b : cedarc_kernel.types.Expr} {b' : Expr} (hb : RExpr b b') {v}
@@ -634,7 +634,7 @@ theorem fold_and_loop_rel {l : alloc.vec.Vec cedarc_kernel.types.Expr} {L : List
     rw [fold_and_loop.eq_1] at h
     split at h
     · rename_i hj; have hj' := (UScalar.lt_equiv j hi).mp hj
-      try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h
+      simp only [rc_new_bind] at h
       obtain ⟨y, hy, h2⟩ := bind_eq_ok h
       obtain ⟨hyl, rfl⟩ := index_eq_ok hy
       obtain ⟨e1, he1, h3⟩ := bind_eq_ok h2
@@ -691,7 +691,7 @@ theorem conj_any_loop_rel {l : alloc.vec.Vec cedarc_kernel.types.Expr} {L : List
         rw [hj1] at this; have h' := this.2.1; simp at h'; omega
       obtain ⟨y, hy, h3⟩ := bind_eq_ok h2
       obtain ⟨hyl, rfl⟩ := index_eq_ok hy
-      try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h3
+      simp only [rc_new_bind] at h3
       obtain ⟨e1, he1, h4⟩ := bind_eq_ok h3
       rw [clone_expr_ok _ _ he1] at h4
       have hil : j1.val < L.length := by omega
@@ -742,7 +742,7 @@ theorem rassoc_at_rel {b : cedarc_kernel.types.Expr} {b' : Expr} (hb : RExpr b b
       simpa using this
     · rename_i hi0
       have hi0' : i.val ≠ 0 := fun h' => hi0 (UScalar.eq_of_val_eq (by simpa using h'))
-      try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h1
+      simp only [rc_new_bind] at h1
       obtain ⟨e1, he1, h2⟩ := bind_eq_ok h1
       obtain ⟨e2, he2, h3⟩ := bind_eq_ok h2
       simp only [Result.ok.injEq] at h3; subst h3

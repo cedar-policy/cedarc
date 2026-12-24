@@ -547,7 +547,7 @@ theorem environments_loop0_loop0_total (ets_s : alloc.rc.Rc (alloc.vec.Vec types
       rw [index_ok _ _ h, Std.bind_ok]
       obtain ⟨o1, ho1, eo1⟩ := push_ok out ({ ets := ets_s, acts := acts_s, reqty := rts.val[j.val] } : types.Env) (by omega)
       obtain ⟨j1, hj1, ej1⟩ := add1_ok j (by omega)
-      simp only [Std.bind_ok, rc_new_bind, rc_clone_bind, ho1, hj1]
+      simp only [Std.bind_ok, ho1, hj1]
       refine WP.spec_mono (ih o1 j1 (by rw [eo1]; simp; omega) (by omega)) ?_
       intro r hr; rw [hr, eo1]; simp; omega
     · rename_i h; rw [usize_lt_len] at h; omega

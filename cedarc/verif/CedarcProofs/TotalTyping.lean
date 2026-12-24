@@ -199,7 +199,7 @@ theorem root_expr_spec (envs : alloc.vec.Vec types.Env) (x : types.Expr) (vt : c
     typing.root_expr envs x vt r a slot ⦃ _ => True ⦄ := by
   unfold typing.root_expr
   by_cases h : a.val < slot.val.length
-  · simp only [h, ↓reduceIte]
+  · simp only
     rw [index_ok slot a h]
     simp only [Std.bind_ok]
     rcases slot.val[a.val]'h with _ | e
@@ -207,7 +207,7 @@ theorem root_expr_spec (envs : alloc.vec.Vec types.Env) (x : types.Expr) (vt : c
       step*
     · simp only [Std.bind_ok, clone_expr_total]
       step*
-  · simp only [h, ↓reduceIte]
+  · simp only
     step*
 
 theorem root_ins_c_loop0_tot (nenv : Usize) :
@@ -407,7 +407,7 @@ theorem merged_in_c_loop_spec (i : Usize) (m : types.MTypedExpr) (rs : alloc.vec
         exact ih e1 (by omega) (by omega)
       · simp
     · rw [usize_lt_len] at hk
-      simp [usize_lt_len, hk]
+      simp [hk]
 
 theorem check_names_all_loop_spec (schema : types.Schema) (ps : alloc.vec.Vec types.Policy) :
     ∀ (n : Nat) (i : Usize), ps.val.length - i.val = n → i.val ≤ ps.val.length →

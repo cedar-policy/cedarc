@@ -176,9 +176,9 @@ theorem raise_ok {s : SState} {cs : PState} (hh : Holds σ es s) (hr : Rep σ es
     by_cases hle : h ≤ s.stack.length
     · simp only [hle, ite_true]
       refine stepOK_next hh ⟨rfl, ?_, ?_, hr.res, rfl, ?_, ?_⟩
-      · simp only [hr.stack, List.map_drop, List.length_map]
+      · simp only [hr.stack, List.map_drop]
       · intro x hx; exact hr.stackWF x (List.mem_of_mem_drop hx)
-      · simp [status, Term.int, Term.eval, slotV]
+      · simp [status, Term.int, slotV]
       · intro v hv; exact hr.erased v (List.mem_of_mem_drop hv)
     · simp [hle] at hnf
   | none =>
@@ -537,7 +537,7 @@ public theorem find_keepFirst {β : Type} (k : String) :
       by_cases hk : k₀ = k
       · subst hk; simp_all
       · have hb : (k₀ == k) = false := by simpa using hk
-        simp [hb, List.contains_cons, Ne.symm hk]
+        simp [hb, Ne.symm hk]
 
 /-- A record literal with its repeated keys dropped, as `keepFirst` drops them,
     is the same record. -/
@@ -713,7 +713,7 @@ theorem instr_ok {c : CompiledProg} {req : Request} {ctx : Ctx}
         · exact List.mem_cons_self ..
         · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hx)
       · intro v hv
-        simp only [List.map_cons, List.mem_cons] at hv
+        simp only [List.mem_cons] at hv
         apply hr.erased; rw [hr.stack, hs]
         rcases hv with rfl | hv
         · exact List.mem_cons_self ..
@@ -782,7 +782,7 @@ theorem instr_ok {c : CompiledProg} {req : Request} {ctx : Ctx}
         next b' hb' =>
           rw [asBool?_eval hb'] at hn
           simp only [Value.prim.injEq, Prim.bool.injEq] at hn; subst hn
-          cases b' <;> simp [Term.int, Term.eval, slotV]
+          cases b' <;> simp [Term.int, slotV]
         next => cases b <;> simp [Term.eval, hn, Term.int, slotV]
       unfold setSlot
       rw [← res_size hr.res] at hnf ⊢
@@ -889,7 +889,7 @@ theorem instr_ok {c : CompiledProg} {req : Request} {ctx : Ctx}
       cases ht : actTarget c.lits a tbl d with
       | none => simp [hv, ht, lift] at hnf
       | some t =>
-        simp only [lift, hctx.arena, hv, ht]
+        simp only [lift, hctx.arena, ht]
         have hA : (norm s.facts (ctx.req.var v)).eval σ es = .prim (.entityUID a) := by
           rw [eval_norm hh.1, hctx.cons.req v]
           cases v <;> simp_all [varUid, varValue]

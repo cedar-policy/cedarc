@@ -252,7 +252,7 @@ theorem value_ok (hx : ExtAgree) (s e : Std.Usize) (hse : s.val ≤ e.val) (he :
       (fun _ => rfl) (fun h => by cases h) h
 termination_by (129 - depth.val, 4, 0)
 decreasing_by
-  all_goals simp_wf
+  simp_wf
 
 theorem set_value_loop_ok (hx : ExtAgree) (s e : Std.Usize) (he : e.val ≤ b.length) (m : Nat)
     (depth : Std.U32) (hd : depth.val < 128) :
@@ -344,7 +344,7 @@ theorem set_value_ok (hx : ExtAgree) (s e : Std.Usize) (hse : s.val ≤ e.val) (
     ⟨[], rfl, by simp [alloc.vec.Vec.new]⟩ h
 termination_by (129 - depth.val, 2, 0)
 decreasing_by
-  all_goals simp_wf
+  simp_wf
 
 theorem record_value_loop_ok (hx : ExtAgree) (s e : Std.Usize) (he : e.val ≤ b.length) (m : Nat)
     (depth : Std.U32) (hd : depth.val < 128) :
@@ -453,7 +453,7 @@ theorem record_value_ok (hx : ExtAgree) (s e : Std.Usize) (hse : s.val ≤ e.val
     ⟨[], [], rfl, List.Perm.refl _, List.Pairwise.nil, by simp [alloc.vec.Vec.new]⟩ h
 termination_by (129 - depth.val, 2, 0)
 decreasing_by
-  all_goals simp_wf
+  simp_wf
 
 theorem map_entry_loop_ok (hx : ExtAgree) (s e : Std.Usize) (hse : s.val ≤ e.val)
     (he : e.val ≤ b.length) (m : Nat) (depth : Std.U32) (hd : depth.val ≤ 128)
@@ -571,7 +571,7 @@ theorem map_entry_ok (hx : ExtAgree) (s e : Std.Usize) (hse : s.val ≤ e.val) (
     (le_refl _) hse (fun _ => ⟨rfl, rfl⟩) (fun h => by cases h) (fun _ => rfl) (fun h => by cases h) h
 termination_by (129 - depth.val, 6, 0)
 decreasing_by
-  all_goals simp_wf
+  simp_wf
 
 end
 

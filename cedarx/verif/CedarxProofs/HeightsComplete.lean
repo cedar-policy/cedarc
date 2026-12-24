@@ -50,7 +50,7 @@ theorem join_ok (hs : alloc.vec.Vec Std.U32) (n pc t : Std.Usize) (h : Std.U32)
   unfold prog.join
   have hn1 : ¬ (t ≤ pc) := by scalar_tac
   have hn2 : ¬ (t ≥ n) := by scalar_tac
-  simp only [hn1, hn2, ↓reduceIte, Bool.false_eq_true]
+  simp only [hn1, hn2, ↓reduceIte]
   step as ⟨cur, hcur⟩
   have hcur' : hgt hs.val t.val = cur.val := by rw [hgt_of_lt _ _ (by scalar_tac), hcur]
   split
@@ -192,7 +192,7 @@ theorem mkrec_ok_ok (m : prog.MkRec) (hm : MkRecWf m) : prog.mkrec_ok m ⦃ b =>
   have : alloc.vec.Vec.len m.keys = alloc.vec.Vec.len m.idx := by
     obtain ⟨h1, _⟩ := hm
     apply UScalar.eq_of_val_eq; simpa [alloc.vec.Vec.len, alloc.vec.Vec.length] using h1
-  simp only [this, ne_eq, not_true_eq_false, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
+  simp only [this, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
   exact mkrec_ok_loop_ok m.n m.idx 0#usize hm.2
 
 /-- The checks of `pre` pass when `OpOk` holds. -/
@@ -441,7 +441,7 @@ theorem body_ok (H : Nat → Option Nat) (ops : alloc.vec.Vec prog.Op) (hs : all
     step with join_agree H hs0 n pc i2 h21 hl0' ag0 a1 (by omega) a3 hnoh21 as
       ⟨r, hs1, hr, hl1, ag1, ho1, c1, hk1⟩
     subst hr
-    simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
+    simp only [bind_ok]
     have c01 : Chg (SuccOf op pc.val) h21.val hs.val hs1.val :=
       Chg.trans c0 (c1.mono fun k hk => by rw [hk]; exact hs2)
     split
@@ -453,7 +453,7 @@ theorem body_ok (H : Nat → Option Nat) (ops : alloc.vec.Vec prog.Op) (hs : all
       step with join_agree H hs1 n pc i3 h21 hl1 ag1 (by omega) (by omega) (by rw [hi3v]; exact b3)
         hnoh21 as ⟨r1, hs2', hr1, hl2, ag2, ho2, c2, hk2⟩
       subst hr1
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
+      simp only [bind_ok]
       step with cap_spec h21 cap as ⟨cap1, hc1⟩
       refine fin hs2' i3 cap1 hi3 hl2 ag2
         (Chg.trans c01 (c2.mono fun k hk => by rw [hk, hi3v]; exact hfs)) ?_
@@ -488,7 +488,7 @@ theorem body_ok (H : Nat → Option Nat) (ops : alloc.vec.Vec prog.Op) (hs : all
       step with join_agree H hs0 n pc i2 h21 hl0' ag0 (by omega) (by omega) (by rw [hi2v]; exact b3)
         hnoh21 as ⟨r, hs1, hr, hl1, ag1, ho1, c1, hk1⟩
       subst hr
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
+      simp only [bind_ok]
       step with cap_spec h21 cap as ⟨cap1, hc1⟩
       refine fin hs1 i2 cap1 hi2 hl1 ag1
         (Chg.trans c0 (c1.mono fun k hk => by rw [hk, hi2v]; exact hfs)) ?_

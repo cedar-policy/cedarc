@@ -46,13 +46,13 @@ theorem idx_below_loop_ok (mr : prog.MkRec) (h : ∀ i (hi : i < mr.idx.val.leng
     intro i hk hi
     rw [fold.idx_below_loop]
     have : ¬ i < alloc.vec.Vec.len mr.idx := by rw [lt_len]; omega
-    rw [if_neg this]
+    rw [ite_eq_right this]
   | succ k ih =>
     intro i hk hi
     rw [fold.idx_below_loop]
     have hil : i.val < mr.idx.val.length := by omega
     have hlt : i < alloc.vec.Vec.len mr.idx := (lt_len _ _).mpr hil
-    rw [if_pos hlt, index_ok mr.idx i hil, bind_ok]
+    rw [ite_eq_left hlt, index_ok mr.idx i hil, bind_ok]
     have : ¬ mr.idx.val[i.val] ≥ mr.n := by
       rw [ge_iff_le, UScalar.le_equiv]; have := h i.val hil; omega
     split
@@ -75,7 +75,7 @@ theorem key_at_loop_ok (mr : prog.MkRec) (hlen : mr.idx.val.length = mr.keys.val
     intro j r hk hj h
     rw [vm.key_at_loop] at h
     have : ¬ j < alloc.vec.Vec.len mr.idx := by rw [lt_len]; omega
-    rw [if_neg this] at h
+    rw [ite_eq_right this] at h
     simp only [ok.injEq] at h; subst h
     intro i hi h1; omega
   | succ k ih =>
@@ -83,13 +83,13 @@ theorem key_at_loop_ok (mr : prog.MkRec) (hlen : mr.idx.val.length = mr.keys.val
     rw [vm.key_at_loop] at h
     have hjl : j.val < mr.idx.val.length := by omega
     have hlt : j < alloc.vec.Vec.len mr.idx := (lt_len _ _).mpr hjl
-    rw [if_pos hlt, index_ok mr.idx j hjl, bind_ok] at h
+    rw [ite_eq_left hlt, index_ok mr.idx j hjl, bind_ok] at h
     obtain ⟨j2, hj2, hjv⟩ := usize_succ j (by have := mr.idx.property; omega)
     by_cases he : mr.idx.val[j.val] = p
     · split at h
       swap; · contradiction
       have hjk : j < alloc.vec.Vec.len mr.keys := (lt_len _ _).mpr (by omega)
-      rw [if_pos hjk, index_ok mr.keys j (by omega), bind_ok] at h
+      rw [ite_eq_left hjk, index_ok mr.keys j (by omega), bind_ok] at h
       simp only [ok.injEq] at h; subst h
       exact ⟨j.val, hjl, he, rfl⟩
     · split at h
@@ -141,7 +141,7 @@ theorem recKeys_of_mkRecW (hplat : System.Platform.numBits = 64) {m : term.Mem} 
     have : alloc.vec.Vec.len mk.keys = alloc.vec.Vec.len mk.idx := by
       rw [UScalar.eq_equiv, alloc.vec.Vec.len_val, alloc.vec.Vec.len_val]
       simp [alloc.vec.Vec.length, hlen]
-    rw [if_pos this]
+    rw [ite_eq_left this]
     exact idx_below_loop_ok mk (fun i hi => by rw [hn]; exact hR0.lt i hi) _ 0#usize rfl (by simp)
   · intro p hp r hr
     have hp' : p.val < ks.length := by omega

@@ -118,9 +118,9 @@ attribute [step] maybe_descendent_of_loop_spec
   unfold classes.vt_at
   dsimp only
   by_cases h : k < alloc.vec.Vec.len vts
-  · rw [if_pos h]; rw [usize_lt_len] at h
+  · rw [ite_eq_left h]; rw [usize_lt_len] at h
     rw [index_ok _ _ h, WP.spec_ok]; trivial
-  · rw [if_neg h]; simp
+  · rw [ite_eq_right h]; simp
 
 @[step] theorem vt_kid_spec (vt : classes.VTree) (k : Usize) (leaf : classes.VTree) :
     classes.vt_kid vt k leaf ⦃ _ => True ⦄ := by

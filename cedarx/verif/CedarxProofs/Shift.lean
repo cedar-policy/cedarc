@@ -64,7 +64,7 @@ theorem str_shift (X b : ByteArray) (s : String) :
   dsimp only
   rw [u32_shift]
   cases (wire% u32) b s.toUTF8.size <;> simp [Functor.map, Except.map, Bind.bind, Except.bind,
-    pushBytes_shift, pure, Except.pure]
+    pushBytes_shift]
 
 theorem map_bind_except {α β γ : Type} (x : Except String α) (f : α → Except String β)
     (g : β → γ) : g <$> (x.bind f) = x.bind (fun a => g <$> f a) := by

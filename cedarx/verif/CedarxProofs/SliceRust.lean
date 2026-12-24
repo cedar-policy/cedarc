@@ -159,7 +159,7 @@ theorem window_at_ps (a b c d : prog.Op) (lits rq0 : alloc.vec.Vec Std.U8) (vars
   split at hw
   all_goals try (simp at hw; done)
   split at hw
-  all_goals try (simp at hw; done)
+  all_goals try (simp at hw)
   rename_i t'
   rw [fixed_var_eq] at hw
   simp only [bind_ok] at hw
@@ -173,7 +173,7 @@ theorem window_at_ps (a b c d : prog.Op) (lits rq0 : alloc.vec.Vec Std.U8) (vars
       obtain ⟨c2, h2, hw⟩ := bind_eq_ok.1 hw
       obtain ⟨sm, h3, hw⟩ := bind_eq_ok.1 hw
       cases sm
-      · simp only [Bool.false_eq_true, ↓reduceIte, Option.some.injEq] at hw
+      · simp only [Bool.false_eq_true, ↓reduceIte] at hw
         have := ok_inj hw
         cases this
         exact ⟨v, r, rfl, hfx, by rw [htag], rfl, rfl, c1, c2, h1, h2, h3⟩
@@ -198,7 +198,7 @@ theorem table_target_ps (op : prog.Op) (lits rq0 : alloc.vec.Vec Std.U8) (vars0 
   subst ht
   unfold slice.table_target at hw
   split at hw
-  all_goals try (simp at hw; done)
+  all_goals try (simp at hw)
   · rename_i tbl d
     split at hw
     · rename_i ha
@@ -249,7 +249,7 @@ theorem may_hold_loop_ps (rq0 lits : alloc.vec.Vec Std.U8) (pins : alloc.vec.Vec
     (adm_fun _) ?_
   intro f ih i r hr hrf k hik hk
   beta_reduce at hr
-  try dsimp only at hr
+  dsimp only at hr
   split at hr
   case isFalse hge => exfalso; scalar_tac
   obtain ⟨x, hx, hr⟩ := bind_eq_ok.1 hr
@@ -329,9 +329,9 @@ theorem ref_run_loop_ps (ops : alloc.vec.Vec prog.Op) (s : Std.Usize) (lits rq0 
     subst htag
     first
       | (rw [← ei]; exact hop)
-      | (rw [← ei]; exact hop')
-      | (rw [← ei]; exact hop.symm)
-      | (rw [← ei]; exact hop'.symm)
+
+
+
 
 theorem ref_run_ps (ops : alloc.vec.Vec prog.Op) (s : Std.Usize) (lits rq0 : alloc.vec.Vec Std.U8)
     (u : Std.U32) (pins : alloc.vec.Vec Std.U32) (hs : s.val ≤ ops.length) :
@@ -498,7 +498,7 @@ theorem skip_pair_ps (pc : Std.Usize) :
     cases hu
     simp only [lift] at hi3
     rw [← ok_inj hi3, Authz.cast_u32_eq i2 (by scalar_tac)]
-    simp only [UScalar.val, BitVec.toNat_ofNat]
+    simp only [UScalar.val]
     exact (Nat.mod_eq_of_lt (by scalar_tac)).trans (by simpa using e2)
   · exact PS.ok' (fun u h => by cases h)
 
@@ -815,11 +815,11 @@ theorem marks_succ (s : List Bool) (k : Nat) :
   simp only [marks, List.range_succ, List.filter_append]
   congr 1
   simp only [List.filter]
-  split <;> (try simp_all)
+  split <;> (simp_all)
 
 theorem cnt_succ (s : List Bool) (k : Nat) : cnt s (k + 1) = cnt s k + (if s[k]! then 1 else 0) := by
   simp only [cnt, marks_succ, List.length_append]
-  split <;> (try simp_all)
+  split <;> (simp_all)
 
 theorem marks_prefix (s : List Bool) {k n : Nat} (h : k ≤ n) : marks s k <+: marks s n := by
   induction n with
@@ -839,11 +839,11 @@ theorem cnt_le (s : List Bool) (k : Nat) : cnt s k ≤ k := by
 
 theorem cnt_lt {s : List Bool} {k t : Nat} (hk : s[k]! = true) (h : k < t) : cnt s k < cnt s t := by
   have := cnt_mono s (show k + 1 ≤ t by omega)
-  rw [cnt_succ, if_pos hk] at this
+  rw [cnt_succ, ite_eq_left hk] at this
   omega
 
 theorem cnt_next {s : List Bool} {k : Nat} (hk : s[k]! = true) : cnt s (k + 1) = cnt s k + 1 := by
-  rw [cnt_succ, if_pos hk]
+  rw [cnt_succ, ite_eq_left hk]
 
 theorem mem_marks {s : List Bool} {n x : Nat} : x ∈ marks s n ↔ x < n ∧ s[x]! = true := by
   simp [marks]
@@ -851,7 +851,7 @@ theorem mem_marks {s : List Bool} {n x : Nat} : x ∈ marks s n ↔ x < n ∧ s[
 theorem marks_get {s : List Bool} {k n : Nat} (hk : s[k]! = true) (hn : k < n) :
     (marks s n)[cnt s k]? = some k := by
   have hp := marks_prefix s (show k + 1 ≤ n by omega)
-  rw [marks_succ, if_pos hk] at hp
+  rw [marks_succ, ite_eq_left hk] at hp
   obtain ⟨l, hl⟩ := hp
   rw [← hl, cnt]
   simp
@@ -897,8 +897,8 @@ theorem prefix_counts_loop_ps (s : alloc.vec.Vec Bool) (n : Std.Usize) (hn : n.v
     have ec : c1.val = cnt s.val (i.val + 1) := by
       rw [cnt_succ]
       split at hc1
-      · rename_i hbt; rw [add_ok hc1, hc, if_pos hbt]; rfl
-      · rename_i hbf; rw [← ok_inj hc1, hc, if_neg hbf]; rfl
+      · rename_i hbt; rw [add_ok hc1, hc, ite_eq_left hbt]; rfl
+      · rename_i hbf; rw [← ok_inj hc1, hc, ite_eq_right hbf]; rfl
     apply PS.bind; intro i1 hi1
     have e2 : i1.val = i.val + 1 := by have := add_ok hi1; simpa using this
     refine prefix_counts_loop_ps s n hn out1 c1 i1 ?_ (by rw [ec, e2]) (by scalar_tac)
@@ -909,7 +909,7 @@ theorem prefix_counts_loop_ps (s : alloc.vec.Vec Bool) (n : Std.Usize) (hn : n.v
     have : i.val = n.val := by scalar_tac
     rw [← this]; exact ⟨ho, hc⟩
 termination_by n.val - i.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 theorem prefix_counts_ps (s : alloc.vec.Vec Bool) :
     PS (slice.prefix_counts s) (fun r =>
@@ -942,7 +942,7 @@ theorem keep_loop_ps (used : alloc.vec.Vec Bool) (effects : alloc.vec.Vec Std.U8
         have hiv : i.val = k.val := by
           simp only [lift] at hi
           rw [← ok_inj hi, Authz.cast_u32_eq k (by scalar_tac)]
-          simp only [UScalar.val, BitVec.toNat_ofNat]
+          simp only [UScalar.val]
           exact Nat.mod_eq_of_lt (by scalar_tac)
         obtain ⟨keep2, hk2, hx⟩ := bind_eq_ok.1 hx
         obtain ⟨i1, hi1, hx⟩ := bind_eq_ok.1 hx
@@ -951,12 +951,12 @@ theorem keep_loop_ps (used : alloc.vec.Vec Bool) (effects : alloc.vec.Vec Std.U8
         have h2 := ps_push _ _ eff2 he2
         cases ok_inj hx
         obtain ⟨-, rfl⟩ := ps_index _ _ i1 hi1
-        rw [h1, h2, if_pos hbt]
+        rw [h1, h2, ite_eq_left hbt]
         simp only [List.map_append, hk, he, List.map_cons, List.map_nil, hiv]
         simp
       · rename_i hbf
         cases ok_inj hx
-        rw [if_neg hbf]
+        rw [ite_eq_right hbf]
         simp [hk, he]
     apply PS.bind; intro k1 hk1
     have e2 : k1.val = k.val + 1 := by have := add_ok hk1; simpa using this
@@ -966,7 +966,7 @@ theorem keep_loop_ps (used : alloc.vec.Vec Bool) (effects : alloc.vec.Vec Std.U8
     have : k.val = n.val := by scalar_tac
     rw [← this]; exact ⟨hk, he⟩
 termination_by n.val - k.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 theorem keep_policies_ps (used : alloc.vec.Vec Bool) (effects : alloc.vec.Vec Std.U8)
     (hmax : used.length < 2^32) :
@@ -1102,7 +1102,7 @@ theorem closed_table_loop_ps (tbl : alloc.vec.Vec (Std.U32 × Std.U32 × Std.U32
       refine ⟨fun j hj => hi j hj (by scalar_tac), h1, hbt⟩
     · intro b hb hbt; cases ok_inj hb; cases hbt
 termination_by tbl.length - i.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 theorem closed_table_ps (tbl : alloc.vec.Vec (Std.U32 × Std.U32 × Std.U32)) (d : Std.U32)
     (reach : alloc.vec.Vec Bool) :
@@ -1258,7 +1258,7 @@ theorem retarget_table_loop_ps (newpc : alloc.vec.Vec Std.U32)
     rw [alloc.vec.Vec.set_val_eq, e, ht]
     rw [cast_usize_val] at h1 ⊢
     have hx0 : tbl0.val[i.val]! = (a, t, f) := by rw [← hti, ← hxe]
-    rw [List.take_succ, List.getElem?_eq_getElem hil]
+    rw [List.take_add_one, List.getElem?_eq_getElem hil]
     simp only [Option.toList_some, List.map_append, List.map_cons, List.map_nil, List.append_assoc]
     have hL : ((tbl0.val.take i.val).map (retE newpc.val)).length = i.val := by simp; omega
     rw [List.set_append_right _ _ (by omega), hL, Nat.sub_self]
@@ -1273,7 +1273,7 @@ theorem retarget_table_loop_ps (newpc : alloc.vec.Vec Std.U32)
     simp only [retT, alloc.vec.Vec.from_val]
     rw [ht, this, List.take_length, List.drop_length, List.append_nil]
 termination_by tbl.length - i.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 theorem retarget_table_ps (tbl : alloc.vec.Vec (Std.U32 × Std.U32 × Std.U32))
     (newpc : alloc.vec.Vec Std.U32) :
@@ -1458,8 +1458,8 @@ theorem emit_loop_ps (ops1 : List prog.Op) (heights : alloc.vec.Vec Std.U32)
           refine emit_loop_ps ops1 heights reach kept newpc rank used m n hn ops2 oo2 hh2 pc1 (by omega)
             (h1.trans hlen) (fun q hq => ?_) ?_ ?_ (fun k hk hkk => ?_) (fun k hk hkr => ?_)
           · rw [h2 q (by omega)]; exact hhi q (by omega)
-          · rw [h3, ho, e, marks_succ, if_pos hkt, hg]; simp
-          · rw [h4, hh, e, marks_succ, if_pos hkt]; simp
+          · rw [h3, ho, e, marks_succ, ite_eq_left hkt, hg]; simp
+          · rw [h4, hh, e, marks_succ, ite_eq_left hkt]; simp
           · rcases Nat.lt_or_ge k pc.val with h | h
             · exact hsub k h hkk
             · have : k = pc.val := by omega
@@ -1488,8 +1488,8 @@ theorem emit_loop_ps (ops1 : List prog.Op) (heights : alloc.vec.Vec Std.U32)
           have hkf' : kept.val[pc.val]! = false := by simpa using hkf
           refine emit_loop_ps ops1 heights reach kept newpc rank used m n hn ops out_ops out_hs pc1
             (by omega) hlen (fun q hq => hhi q (by omega)) ?_ ?_ (fun k hk hkk => ?_) (fun k hk hkr => ?_)
-          · rw [ho, e, marks_succ, if_neg (by simpa using hkf)]; simp
-          · rw [hh, e, marks_succ, if_neg (by simpa using hkf)]; simp
+          · rw [ho, e, marks_succ, ite_eq_right (by simpa using hkf)]; simp
+          · rw [hh, e, marks_succ, ite_eq_right (by simpa using hkf)]; simp
           · rcases Nat.lt_or_ge k pc.val with h | h
             · exact hsub k h hkk
             · have : k = pc.val := by omega
@@ -1512,8 +1512,8 @@ theorem emit_loop_ps (ops1 : List prog.Op) (heights : alloc.vec.Vec Std.U32)
         have hkf' : kept.val[pc.val]! = false := by simpa using hkf
         refine emit_loop_ps ops1 heights reach kept newpc rank used m n hn ops out_ops out_hs pc1
           (by omega) hlen (fun q hq => hhi q (by omega)) ?_ ?_ (fun k hk hkk => ?_) (fun k hk hkr => ?_)
-        · rw [ho, e, marks_succ, if_neg (by simpa using hkf)]; simp
-        · rw [hh, e, marks_succ, if_neg (by simpa using hkf)]; simp
+        · rw [ho, e, marks_succ, ite_eq_right (by simpa using hkf)]; simp
+        · rw [hh, e, marks_succ, ite_eq_right (by simpa using hkf)]; simp
         · rcases Nat.lt_or_ge k pc.val with h | h
           · exact hsub k h hkk
           · have : k = pc.val := by omega
@@ -1603,7 +1603,7 @@ theorem check_pin_list_loop_ps (rq0 : alloc.vec.Vec Std.U8) (l : alloc.vec.Vec S
     (adm_fun _) ?_
   intro f ih i r hr hrf k hik hk
   beta_reduce at hr
-  try dsimp only at hr
+  dsimp only at hr
   split at hr
   case isFalse hge => exfalso; scalar_tac
   obtain ⟨x, hx, hr⟩ := bind_eq_ok.1 hr
@@ -1733,7 +1733,7 @@ theorem slice_program_facts {p : prog.Program} {effects rq0 : alloc.vec.Vec Std.
   | Ok u =>
   simp only [core.result.Result.Insts.CoreOpsTry.branch] at hcf
   cases ok_inj hcf
-  try simp only at h
+  simp only at h
   obtain ⟨rp, hrp, h⟩ := bind_eq_ok.1 h
   obtain ⟨cfp, hcfp, h⟩ := bind_eq_ok.1 h
   cases rp with
@@ -1745,7 +1745,7 @@ theorem slice_program_facts {p : prog.Program} {effects rq0 : alloc.vec.Vec Std.
   | Ok up =>
   simp only [core.result.Result.Insts.CoreOpsTry.branch] at hcfp
   cases ok_inj hcfp
-  try simp only at h
+  simp only at h
   have hpinok := check_pin_ok hrp
   obtain ⟨reach0, hreach0, h⟩ := bind_eq_ok.1 h
   have hr0 := from_elem_ok (by rfl) hreach0
@@ -1773,7 +1773,7 @@ theorem slice_program_facts {p : prog.Program} {effects rq0 : alloc.vec.Vec Std.
   | Ok u1 =>
   simp only [core.result.Result.Insts.CoreOpsTry.branch] at hcf1
   cases ok_inj hcf1
-  try simp only at h
+  simp only at h
   obtain ⟨hl1, hrw, hrl, hul⟩ := hp1 rfl
   obtain ⟨kept, hkept, h⟩ := bind_eq_ok.1 h
   try simp only at h
@@ -1808,15 +1808,15 @@ theorem slice_program_facts {p : prog.Program} {effects rq0 : alloc.vec.Vec Std.
   cases ok_inj hcf2
   obtain ⟨ops2, hs2⟩ := val
   obtain ⟨e0, eo, eh, esub, eok⟩ := hemit ops2 hs2 rfl
-  try simp only at h
+  simp only at h
   obtain ⟨x6, -, h⟩ := bind_eq_ok.1 h
   obtain ⟨fp, fr⟩ := x6
   try simp only at h
   have hsp := ok_inj h
   have hsp' : core.result.Result.Ok sp = core.result.Result.Ok _ := hsp.symm
   cases hsp'
-  have hrl' : reach2.length = p.ops.length := by rw [hrl]; try simp [hr0]
-  have hul' : used1.length = effects.length := by rw [hul]; try simp [hu0]
+  have hrl' : reach2.length = p.ops.length := by rw [hrl]
+  have hul' : used1.length = effects.length := by rw [hul]
   have hmv : (UScalar.cast .Usize m : Std.Usize).val = cnt kept.val p.ops.length := by
     rw [cast_usize_val, hm, hkl]
   refine ⟨ops1, reach2, used1, kept, newpc, rank, ⟨hn', he', hl1, hrw, hpinok, hrl', hul', hkl, ?_, ?_,

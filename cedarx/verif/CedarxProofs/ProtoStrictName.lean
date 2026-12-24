@@ -252,7 +252,7 @@ theorem name_into_loop_complete (b : Slice Std.U8) (e : Std.Usize) (he : e.val �
                 · obtain ⟨o1, q1, heq2, ho, hq2⟩ := hv
                   obtain ⟨rfl, rfl⟩ : o' = o1 ∧ q2' = q1 := by
                     simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
-                  simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                  simp only [Std.bind_ok,
                     uncurry_apply_pair]
                   obtain ⟨hb1, hb2, hb3⟩ := string_bound hs
                   rw [← ho, ← hq2] at h
@@ -278,7 +278,7 @@ theorem name_into_loop_complete (b : Slice Std.U8) (e : Std.Usize) (he : e.val �
                 · obtain ⟨o1, q1, heq2, ho, hq2⟩ := hv
                   obtain ⟨rfl, rfl⟩ : o' = o1 ∧ q2' = q1 := by
                     simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
-                  simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                  simp only [Std.bind_ok,
                     uncurry_apply_pair]
                   subst ho; subst hq2
                   obtain ⟨hb1, hb2, hb3⟩ := string_bound hs
@@ -316,7 +316,7 @@ theorem name_into_loop_complete (b : Slice Std.U8) (e : Std.Usize) (he : e.val �
                 · obtain ⟨p2, heq2, hp2⟩ := hv
                   obtain rfl : p1 = p2 := by
                     simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                  simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                  simp only [Std.bind_ok,
                     uncurry_apply_pair]
                   obtain ⟨hb1, hb2⟩ := skip_bound hs
                   rw [← hp2] at h

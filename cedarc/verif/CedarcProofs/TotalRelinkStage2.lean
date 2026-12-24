@@ -339,9 +339,9 @@ theorem linkStep_ge : ∀ b l z, linkStep b l = .ok z → b.size + 8 ≤ z.size 
   | ok z1 =>
     rw [h1] at h; simp only [Except.bind] at h
     cases h2 : (wire% u32) z1 l.tpl with
-    | error e => rw [h2] at h; simp [Except.bind] at h
+    | error e => rw [h2] at h; simp at h
     | ok z2 =>
-      rw [h2] at h; simp only [Except.bind] at h
+      rw [h2] at h; simp only at h
       have := str_eq_size h1
       have g3 := foldE_grows uidStep uidStep_grows _ _ _ h
       wire_unfold_at u32 at h2
@@ -361,9 +361,9 @@ theorem encode_link_total_w {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RB
   | ok z1 =>
     rw [e1] at h; simp only [Except.bind] at h
     cases e2 : (wire% u32) z1 l'.tpl with
-    | error e => rw [e2] at h; simp [Except.bind] at h
+    | error e => rw [e2] at h; simp at h
     | ok z2 =>
-      rw [e2] at h; simp only [Except.bind] at h
+      rw [e2] at h; simp only at h
       have g1 := str_grows _ _ _ e1
       have g2 := u32_grows _ _ _ e2
       have g3 := foldE_grows uidStep uidStep_grows _ _ _ h
@@ -585,7 +585,7 @@ theorem secStep_ge8 : ∀ b x z, secStep b x = .ok z → b.size + 8 ≤ z.size :
   simp only [secStep] at h
   split at h
   · simp only [Except.ok.injEq] at h; subst h
-    simp [size_pushBytes, size_pushU32] <;> omega
+    simp [size_pushBytes, size_pushU32]
   · simp at h
 
 theorem encodeMetadata_sections_le {b : ByteArray} {md : Wire.Metadata} {y : ByteArray}

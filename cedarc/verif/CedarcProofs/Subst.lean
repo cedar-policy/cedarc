@@ -67,7 +67,7 @@ theorem clone_exprs_ok (xs : alloc.vec.Vec cedarc_kernel.types.Expr) (r) (h : cl
 theorem var_eq_entity_uid_rel {v : cedarc_kernel.types.RequestVar} {uid : cedarc_kernel.types.Uid} {u : EntityUID}
     (hu : RUid uid u) {e} (h : var_eq_entity_uid v uid = ok e) : RExpr e ((absVar v).eqEntityUID u) := by
   unfold var_eq_entity_uid at h
-  try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
+  simp only [rc_new_bind] at h
   obtain ⟨v1, hv, h1⟩ := bind_eq_ok h
   obtain ⟨u1, hu1, h2⟩ := bind_eq_ok h1
   simp only [Result.ok.injEq] at h2; subst h2
@@ -77,7 +77,7 @@ theorem var_eq_entity_uid_rel {v : cedarc_kernel.types.RequestVar} {uid : cedarc
 theorem var_in_entity_uid_rel {v : cedarc_kernel.types.RequestVar} {uid : cedarc_kernel.types.Uid} {u : EntityUID}
     (hu : RUid uid u) {e} (h : var_in_entity_uid v uid = ok e) : RExpr e ((absVar v).inEntityUID u) := by
   unfold var_in_entity_uid at h
-  try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
+  simp only [rc_new_bind] at h
   obtain ⟨v1, hv, h1⟩ := bind_eq_ok h
   obtain ⟨u1, hu1, h2⟩ := bind_eq_ok h1
   simp only [Result.ok.injEq] at h2; subst h2
@@ -87,7 +87,7 @@ theorem var_in_entity_uid_rel {v : cedarc_kernel.types.RequestVar} {uid : cedarc
 theorem var_is_entity_type_rel {v : cedarc_kernel.types.RequestVar} {n : cedarc_kernel.types.Name} {n' : Name}
     (hn : RName n n') {e} (h : var_is_entity_type v n = ok e) : RExpr e ((absVar v).isEntityType n') := by
   unfold var_is_entity_type at h
-  try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
+  simp only [rc_new_bind] at h
   obtain ⟨n1, hn1, h1⟩ := bind_eq_ok h
   obtain ⟨v1, hv, h2⟩ := bind_eq_ok h1
   simp only [Result.ok.injEq] at h2; subst h2
@@ -102,7 +102,7 @@ theorem scope_to_expr_rel {s : cedarc_kernel.types.Scope} {s' : Scope} (hs : RSc
   · simpa [Scope.toExpr] using var_eq_entity_uid_rel hs h
   · simpa [Scope.toExpr] using var_in_entity_uid_rel hs h
   · simpa [Scope.toExpr] using var_is_entity_type_rel hs h
-  · try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
+  · simp only [rc_new_bind] at h
     obtain ⟨e1, he1, h1⟩ := bind_eq_ok h
     obtain ⟨e2, he2, h2⟩ := bind_eq_ok h1
     simp only [Result.ok.injEq] at h2; subst h2
@@ -135,7 +135,7 @@ theorem action_scope_to_expr_rel {s : cedarc_kernel.types.ActionScope} {s' : Act
   unfold action_scope_to_expr at h
   cases s <;> cases s' <;> simp only [RActionScope] at hs
   · simpa [ActionScope.toExpr, absVar] using scope_to_expr_rel hs _ h
-  · try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
+  · simp only [rc_new_bind] at h
     obtain ⟨v, hv, h1⟩ := bind_eq_ok h
     simp only [Result.ok.injEq] at h1; subst h1
     simp only [ActionScope.toExpr, RExpr, absBinOp, absVar, true_and]
@@ -148,7 +148,7 @@ theorem condition_to_expr_rel {c : cedarc_kernel.types.Condition} {c' : Conditio
   unfold Condition.toExpr
   cases hck : c.kind <;> rw [hck] at h hk <;> simp only [absKind] at hk <;> rw [← hk]
   · rw [clone_expr_ok _ _ h]; exact hb
-  · try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
+  · simp only [rc_new_bind] at h
     obtain ⟨e1, he1, h1⟩ := bind_eq_ok h
     simp only [Result.ok.injEq] at h1; subst h1
     rw [clone_expr_ok _ _ he1]; exact ⟨trivial, hb⟩
@@ -175,7 +175,7 @@ theorem conditions_to_expr_loop_rel {cs : alloc.vec.Vec cedarc_kernel.types.Cond
   | succ m ih =>
     rw [conditions_to_expr_loop.eq_1] at h
     split at h
-    · try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
+    · simp only [rc_new_bind] at h
       obtain ⟨i1, hi1, h1⟩ := bind_eq_ok h
       have hi1' : i.val = i1.val + 1 := by
         have := UScalar.sub_equiv (x := i) (y := 1#usize); rw [hi1] at this; simpa using this.2.1
@@ -240,7 +240,7 @@ theorem policy_to_expr_rel {p : cedarc_kernel.types.Policy} {p' : Policy} (hp : 
     (h : policy_to_expr p = ok e) : RExpr e p'.toExpr := by
   obtain ⟨_, _, hps, has, hrs, hcs⟩ := hp
   unfold policy_to_expr at h
-  try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
+  simp only [rc_new_bind] at h
   obtain ⟨e0, he0, h1⟩ := bind_eq_ok h
   obtain ⟨e1, he1, h2⟩ := bind_eq_ok h1
   obtain ⟨e2, he2, h3⟩ := bind_eq_ok h2
@@ -354,7 +354,7 @@ theorem sub_action_list_rel {uid : cedarc_kernel.types.Uid} {u : EntityUID} (n :
         · simpa using hmain
         · simpa using h4
       | some e1 =>
-        simp only [Result.ok.injEq, Prod.mk.injEq] at hm
+        simp only at hm
         obtain ⟨out3, ho3, hm3⟩ := bind_eq_ok hm
         simp only [Result.ok.injEq, Prod.mk.injEq] at hm3
         obtain ⟨rfl, rfl⟩ := hm3
@@ -367,10 +367,10 @@ theorem sub_action_list_rel {uid : cedarc_kernel.types.Uid} {u : EntityUID} (n :
   simp only at hF hA
   change (if any = true then ok (some out1) else ok none) = ok _ at h1
   by_cases hany : any = true
-  · rw [if_pos hany] at h1
+  · rw [ite_eq_left hany] at h1
     simp only [Result.ok.injEq] at h1; subst h1
     exact hF
-  · rw [if_neg hany] at h1
+  · rw [ite_eq_right hany] at h1
     simp only [Result.ok.injEq] at h1; subst h1
     obtain rfl : out1 = xs := hA (by simpa using hany)
     exact hF
@@ -430,10 +430,10 @@ theorem sub_action_rec_rel {uid : cedarc_kernel.types.Uid} {u : EntityUID} (n : 
   simp only at hF hA
   change (if any = true then ok (some out1) else ok none) = ok _ at h1
   by_cases hany : any = true
-  · rw [if_pos hany] at h1
+  · rw [ite_eq_left hany] at h1
     simp only [Result.ok.injEq] at h1; subst h1
     exact hF
-  · rw [if_neg hany] at h1
+  · rw [ite_eq_right hany] at h1
     simp only [Result.ok.injEq] at h1; subst h1
     obtain rfl : out1 = axs := hA (by simpa using hany)
     exact hF
@@ -567,7 +567,7 @@ theorem sub_action_rel_n {uid : cedarc_kernel.types.Uid} {u : EntityUID} (hu : R
       simp only [deref_bind] at h
       obtain ⟨ra, hra, h1⟩ := bind_eq_ok h
       have ea := sub_action_rel_n hu n a (by omega) hx.2 _ hra
-      simp only [mapOnVars, RExpr]
+      simp only [mapOnVars]
       cases ra with
       | none =>
         simp only [Result.ok.injEq] at h1; subst h1; exact ⟨hx.1, ea⟩
@@ -605,7 +605,7 @@ theorem sub_action_rel_n {uid : cedarc_kernel.types.Uid} {u : EntityUID} (hu : R
       simp only [deref_bind] at h
       obtain ⟨ra, hra, h1⟩ := bind_eq_ok h
       have ea := sub_action_rel_n hu n a (by omega) hx.1 _ hra
-      simp only [mapOnVars, RExpr]
+      simp only [mapOnVars]
       cases ra with
       | none => simp only [Result.ok.injEq] at h1; subst h1; exact ⟨ea, hx.2⟩
       | some e1 =>
@@ -617,7 +617,7 @@ theorem sub_action_rel_n {uid : cedarc_kernel.types.Uid} {u : EntityUID} (hu : R
       simp only [deref_bind] at h
       obtain ⟨ra, hra, h1⟩ := bind_eq_ok h
       have ea := sub_action_rel_n hu n a (by omega) hx.1 _ hra
-      simp only [mapOnVars, RExpr]
+      simp only [mapOnVars]
       cases ra with
       | none => simp only [Result.ok.injEq] at h1; subst h1; exact ⟨ea, hx.2⟩
       | some e1 =>
@@ -629,7 +629,7 @@ theorem sub_action_rel_n {uid : cedarc_kernel.types.Uid} {u : EntityUID} (hu : R
       simp only [deref_bind] at h
       obtain ⟨ra, hra, h1⟩ := bind_eq_ok h
       have ea := sub_action_rel_n hu n a (by omega) hx.1 _ hra
-      simp only [mapOnVars, RExpr]
+      simp only [mapOnVars]
       cases ra with
       | none => simp only [Result.ok.injEq] at h1; subst h1; exact ⟨ea, hx.2.1, hx.2.2⟩
       | some e1 =>
@@ -641,21 +641,21 @@ theorem sub_action_rel_n {uid : cedarc_kernel.types.Uid} {u : EntityUID} (hu : R
     case Set.set xs xs' =>
       obtain ⟨ro, hro, h1⟩ := bind_eq_ok h
       have el := sub_action_list_rel n (sub_action_rel_n hu n) xs (by omega) hx ro hro
-      simp only [mapOnVars, List.map₁_eq_map (mapOnVars (substF u)), RExpr]
+      simp only [mapOnVars, List.map₁_eq_map (mapOnVars (substF u))]
       cases ro with
       | none => simp only [Result.ok.injEq] at h1; subst h1; exact el
       | some v => simp only [Result.ok.injEq] at h1; subst h1; exact el
     case Record.record axs axs' =>
       obtain ⟨ro, hro, h1⟩ := bind_eq_ok h
       have el := sub_action_rec_rel n (sub_action_rel_n hu n) axs (by omega) hx ro hro
-      simp only [mapOnVars, List.map₂_eq_map_snd (mapOnVars (substF u)), RExpr]
+      simp only [mapOnVars, List.map₂_eq_map_snd (mapOnVars (substF u))]
       cases ro with
       | none => simp only [Result.ok.injEq] at h1; subst h1; exact el
       | some v => simp only [Result.ok.injEq] at h1; subst h1; exact el
     case Call.call f xs f' xs' =>
       obtain ⟨ro, hro, h1⟩ := bind_eq_ok h
       have el := sub_action_list_rel n (sub_action_rel_n hu n) xs (by omega) hx.2 ro hro
-      simp only [mapOnVars, List.map₁_eq_map (mapOnVars (substF u)), RExpr]
+      simp only [mapOnVars, List.map₁_eq_map (mapOnVars (substF u))]
       cases ro with
       | none => simp only [Result.ok.injEq] at h1; subst h1; exact ⟨hx.1, el⟩
       | some v =>

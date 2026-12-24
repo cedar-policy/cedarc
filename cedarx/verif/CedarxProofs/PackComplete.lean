@@ -77,7 +77,7 @@ theorem key_lt_loop_spec (a b : alloc.vec.Vec Std.U8) (n i : Std.Usize)
       apply WP.spec_mono (key_lt_loop_spec a b n i3 hn (by scalar_tac))
       intro r hr
       rw [hr, hi3, hxy]
-      simp only [lt_self_iff_false, true_and, false_or]
+      simp only [true_and]
       rw [show i.val + 1 = i.val + 1 from rfl, ← List.drop_drop]
       simp [List.drop_drop]
   · rename_i hge
@@ -104,11 +104,11 @@ theorem key_lt_spec (a b : alloc.vec.Vec Std.U8) :
   unfold pack.key_lt
   simp only []
   by_cases hlt : a.len < b.len
-  · rw [if_pos hlt]
+  · rw [ite_eq_left hlt]
     simp only [bind_ok]
     apply WP.spec_mono (key_lt_loop_spec a b _ 0#usize (by simp [alloc.vec.Vec.len]; scalar_tac) (by simp))
     intro r hr; simpa using hr
-  · rw [if_neg hlt]
+  · rw [ite_eq_right hlt]
     simp only [bind_ok]
     apply WP.spec_mono (key_lt_loop_spec a b _ 0#usize (by simp [alloc.vec.Vec.len]; scalar_tac) (by simp))
     intro r hr; simpa using hr
@@ -121,10 +121,10 @@ theorem room_spec (buf : alloc.vec.Vec Std.U8) (n : Std.Usize) (h : buf.length +
   rw [seg_max_eq]
   simp only [bind_ok]
   have hl : (alloc.vec.Vec.len buf).val = buf.length := rfl
-  rw [if_pos (by simp only [UScalar.le_equiv, hl, UScalar.ofNatCore_val_eq]; omega)]
+  rw [ite_eq_left (by simp only [UScalar.le_equiv, hl, UScalar.ofNatCore_val_eq]; omega)]
   step as ⟨i3, hi3⟩
-  simp only [UScalar.ofNatCore_val_eq, hl] at hi3
-  simp only [WP.spec_ok, decide_eq_true_eq]
+  simp only [hl] at hi3
+  simp only [decide_eq_true_eq]
   scalar_tac
 
 theorem next_addr_spec {buf : alloc.vec.Vec Std.U8} {seg : Std.U32} (hs : seg.val < 4)
@@ -144,7 +144,7 @@ theorem pack_num_spec (hplat : System.Platform.numBits = 64) (buf : alloc.vec.Ve
   unfold pack.pack_num
   step with room_spec buf 9#usize (by simpa using hsz) as ⟨b, hb⟩
   subst hb
-  simp only [if_true]
+  simp only [ite_true]
   step with next_addr_spec (buf := buf) hs (by omega) as ⟨a, ha⟩
   step as ⟨buf1, h1⟩
   step as ⟨i1, hi1⟩
@@ -162,11 +162,11 @@ theorem pack_str_spec (hplat : System.Platform.numBits = 64) (buf s : alloc.vec.
   rw [seg_max_eq]
   simp only [bind_ok]
   have hl : (alloc.vec.Vec.len s).val = s.length := rfl
-  rw [if_neg (by simp only [UScalar.lt_equiv, hl, UScalar.ofNatCore_val_eq]; omega)]
+  rw [ite_eq_right (by simp only [UScalar.lt_equiv, hl, UScalar.ofNatCore_val_eq]; omega)]
   step as ⟨i3, hi3⟩
-  step with room_spec buf i3 (by simp only [UScalar.ofNatCore_val_eq, hl] at hi3; omega) as ⟨b, hb⟩
+  step with room_spec buf i3 (by simp only [hl] at hi3; omega) as ⟨b, hb⟩
   subst hb
-  simp only [if_true]
+  simp only [ite_true]
   step with next_addr_spec (buf := buf) hs (by omega) as ⟨a, ha⟩
   step as ⟨buf1, h1⟩
   step with push_lstr_spec buf1 s (by vomega) (by simp [alloc.vec.Vec.length, h1] at *; omega) as
@@ -187,14 +187,14 @@ theorem pack_uid_spec' (hplat : System.Platform.numBits = 64) (buf ty eid : allo
   simp only [bind_ok]
   have hl1 : (alloc.vec.Vec.len ty).val = ty.length := rfl
   have hl2 : (alloc.vec.Vec.len eid).val = eid.length := rfl
-  rw [if_neg (by simp only [UScalar.lt_equiv, hl1, UScalar.ofNatCore_val_eq]; omega)]
-  rw [if_neg (by simp only [UScalar.lt_equiv, hl2, UScalar.ofNatCore_val_eq]; omega)]
+  rw [ite_eq_right (by simp only [UScalar.lt_equiv, hl1, UScalar.ofNatCore_val_eq]; omega)]
+  rw [ite_eq_right (by simp only [UScalar.lt_equiv, hl2, UScalar.ofNatCore_val_eq]; omega)]
   step as ⟨i4, hi4⟩
   step as ⟨i6, hi6⟩
   step with room_spec buf i6 (by
-    simp only [UScalar.ofNatCore_val_eq, hl1, hl2] at hi4 hi6; omega) as ⟨b, hb⟩
+    simp only [hl1, hl2] at hi4 hi6; omega) as ⟨b, hb⟩
   subst hb
-  simp only [if_true]
+  simp only [ite_true]
   step with next_addr_spec (buf := buf) hs (by omega) as ⟨a, ha⟩
   step as ⟨buf1, h1⟩
   step with push_lstr_spec buf1 ty (by vomega) (by simp [alloc.vec.Vec.length, h1] at *; omega) as
@@ -318,7 +318,7 @@ theorem tot_bool (hplat : System.Platform.numBits = 64) (b : Bool) : TotOK (.Boo
   rw [pack.pack_value_in]
   step with room_spec buf 2#usize (by simpa using hsz) as ⟨b1, hb1⟩
   subst hb1
-  simp only [if_true]
+  simp only [ite_true]
   step with next_addr_spec (buf := buf) hs (by omega) as ⟨a, ha⟩
   step as ⟨buf1, h1⟩
   have l1 : buf1.length = buf.length + 1 := by simp [alloc.vec.Vec.length, h1]
@@ -362,7 +362,7 @@ theorem tot_ip (hplat : System.Platform.numBits = 64) (v6 : Bool) (pre : Std.U8)
   rw [pack.pack_value_in]
   step with room_spec buf 19#usize (by simpa using hsz) as ⟨b1, hb1⟩
   subst hb1
-  simp only [if_true]
+  simp only [ite_true]
   step with next_addr_spec (buf := buf) hs (by omega) as ⟨a, ha⟩
   step as ⟨buf1, h1⟩
   have l1 : buf1.length = buf.length + 1 := by simp [alloc.vec.Vec.length, h1]
@@ -478,17 +478,17 @@ theorem pack_set_loop_complete (hplat : System.Platform.numBits = 64) {ws : List
     step as ⟨i3, hi3⟩
     try simp only [UScalar.ofNatCore_val_eq] at hi3
     have hr1l' : refs1.length ≤ 2^28 := by omega
-    rw [if_neg (by simp only [GT.gt, UScalar.lt_equiv, hlen1]; omega)]
+    rw [ite_eq_right (by simp only [GT.gt, UScalar.lt_equiv, hlen1]; omega)]
     step as ⟨i5, hi5⟩
     step as ⟨i6, hi6⟩
-    try simp only [UScalar.ofNatCore_val_eq, hlen1] at hi5 hi6
+    simp only [hlen1] at hi5 hi6
     step with room_spec buf i6 (by omega) as ⟨b, hb⟩
     subst hb
-    simp only [if_true]
+    simp only [ite_true]
     step with next_addr_spec (buf := buf) hs (by omega) as ⟨a, ha⟩
     step as ⟨i8, hi8⟩
     step as ⟨i9, hi9⟩
-    try simp only [UScalar.ofNatCore_val_eq, hlen1] at hi8 hi9
+    simp only [hlen1] at hi8 hi9
     step with grow_spec buf i9 (by omega) as ⟨o, buf1, ho, hb1⟩
     have hl1 : buf1.length = buf.length + i9.val := by simp [alloc.vec.Vec.length, hb1]
     step as ⟨y, back, hy, hback⟩
@@ -585,7 +585,7 @@ theorem tot_set (hplat : System.Platform.numBits = 64) {vs ws : List Value}
   rw [pack.pack_value_in, pack.pack_set_in]
   have hmd : ¬ depth >= pack.MAX_DEPTH := by
     simp only [ge_iff_le, UScalar.le_equiv, max_depth_val]; omega
-  rw [if_neg hmd]
+  rw [ite_eq_right hmd]
   have h0 : (0#usize).val = 0 := rfl
   apply WP.spec_mono (pack_set_loop_complete hplat ms hl hml hv hcw depth hs (by omega)
     (fun i h => Or.inr (by have := le_foldr_max ms i h; omega)) st
@@ -649,13 +649,13 @@ theorem pack_record_loop_complete (hplat : System.Platform.numBits = 64)
     simp only [bind_ok]
     step as ⟨i3, hi3⟩
     try simp only [UScalar.ofNatCore_val_eq] at hi3
-    rw [if_neg (by simp only [GT.gt, UScalar.lt_equiv]; omega)]
+    rw [ite_eq_right (by simp only [GT.gt, UScalar.lt_equiv]; omega)]
     step as ⟨i4, hi4⟩
     step as ⟨i5, hi5⟩
     try simp only [UScalar.ofNatCore_val_eq] at hi4 hi5
     step with room_spec buf i5 (by omega) as ⟨b, hb⟩
     subst hb
-    simp only [if_true]
+    simp only [ite_true]
     step with next_addr_spec (buf := buf) hs (by omega) as ⟨a, ha⟩
     step as ⟨i6, hi6⟩
     step with grow_spec buf i6 (by omega) as ⟨o, buf1, ho, hb1⟩
@@ -718,7 +718,7 @@ theorem pack_record_loop_complete (hplat : System.Platform.numBits = 64)
         rw [e1, e2, h1, h2]
         exact utf8_lt_iff.mp (hsortab i1.val i.val (by omega) hik (by omega))
       subst hbt
-      simp only [if_true]
+      simp only [ite_true]
     all_goals
       have hkl : fs.val[i.val].1.length = k.length := by rw [hkp]
       have hvi := hv i.val hif hik him
@@ -737,7 +737,7 @@ theorem pack_record_loop_complete (hplat : System.Platform.numBits = 64)
       obtain ⟨y, hres, va, buf2, rfl, hpk, hlen⟩ :=
         of_spec (hvi buf1 seg i2 st hs hd2 (by omega) (by omega))
       rw [hres]
-      simp only [bind_ok, core.result.Result.Insts.CoreOpsTry.branch]
+      simp only [bind_ok]
       have hp1 : st.length + 2 ≤ Usize.max := by omega
       step as ⟨st2, h2⟩
       have l2 : st2.length = st.length + 1 := by simp [alloc.vec.Vec.length, h2]
@@ -768,7 +768,7 @@ theorem tot_record (hplat : System.Platform.numBits = 64) {kvs : List (Attr × V
   rw [pack.pack_value_in, pack.pack_record_in]
   have hmd : ¬ depth >= pack.MAX_DEPTH := by
     simp only [ge_iff_le, UScalar.le_equiv, max_depth_val]; omega
-  rw [if_neg hmd]
+  rw [ite_eq_right hmd]
   have h0 : (0#usize).val = 0 := rfl
   apply WP.spec_mono (pack_record_loop_complete hplat ms hl hml hk hsort hv depth hs (by omega)
     (fun i h => Or.inr (by have := le_foldr_max ms i h; omega)) st (by omega) _ _ rfl rfl

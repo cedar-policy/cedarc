@@ -54,7 +54,7 @@ theorem encode_policies_total {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : 
       intro b i b' hi y z hb hy hz hzs
       rw [cedarc_kernel.wire.encode_policies_loop.eq_1]
       have hlt : i < alloc.vec.Vec.len ps := by rw [usize_lt_len]; exact hi
-      rw [if_pos hlt, index_ok _ _ hi, Std.bind_ok]
+      rw [ite_eq_left hlt, index_ok _ _ hi, Std.bind_ok]
       obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by have := vec_len_le ps; omega)
       generalize ps.val[i.val] = x at hy ⊢
       obtain ⟨v, e⟩ := x
@@ -161,7 +161,7 @@ theorem encode_templates_total {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb :
       intro b i b' hi y z hb hy hz hzs
       rw [cedarc_kernel.wire.encode_templates_loop.eq_1]
       have hlt : i < alloc.vec.Vec.len ts := by rw [usize_lt_len]; exact hi
-      rw [if_pos hlt, index_ok _ _ hi, Std.bind_ok]
+      rw [ite_eq_left hlt, index_ok _ _ hi, Std.bind_ok]
       obtain ⟨r1, hr1⟩ := encode_template_total hb hy hz hzs
       obtain ⟨_, he, hr⟩ := encode_template_wrel hb hy hr1
       rw [hz] at he

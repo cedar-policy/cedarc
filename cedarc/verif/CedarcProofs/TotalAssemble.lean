@@ -84,8 +84,8 @@ theorem key_view_spec (l : alloc.vec.Vec Std.U8) : assemble.key_view l ⦃ _ => 
   clear key_view_spec
   unfold assemble.key_view
   by_cases h8 : 8 ≤ l.val.length
-  · simp only [h8, ↓reduceIte]; tot3
-  · simp only [h8, ↓reduceIte]; tot3
+  · simp only; tot3
+  · simp only; tot3
 
 theorem nats_le_loop_tot (a b : alloc.vec.Vec Std.U64) :
     ∀ (n : Nat) (i : Usize), a.val.length - i.val = n →

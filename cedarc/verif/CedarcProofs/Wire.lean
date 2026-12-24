@@ -583,7 +583,7 @@ theorem encode_instr_wrel {b r : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RB
     obtain ⟨v2, hv2, h3⟩ := bind_eq_ok h2
     have := okOk_inj h3; subst this
     have hast : Cedarx.isAstError (absError e) = true := by cases e <;> rfl
-    simp only [Wire.encodeInstr, hast, if_true]
+    simp only [Wire.encodeInstr, hast, ite_true]
     exact wrel_ok (push_u8_lit (push_u8_lit hb hv1 _ rfl) hv2 _ (err_code_rel hc))
   case Pshref.pshref t x t' x' =>
     obtain ⟨v1, hv1, h1⟩ := bind_eq_ok h

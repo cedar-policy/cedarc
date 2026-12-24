@@ -93,7 +93,7 @@ theorem union_idx {α} [BEq α] [LawfulBEq α] (l1 l2 : List α) :
     have hc : (List.filterMap (l1[·]?) (List.filter (unionKeep l1 l2) (List.range' (i + 1) m)) ++
         l2).contains l1[i] = ((l1.drop (i + 1)).elem l1[i] || l2.elem l1[i]) := by
       rw [ih (i + 1) (by omega)]
-      simp only [List.contains_eq_mem, List.mem_union_iff, List.elem_eq_mem, Bool.decide_or]
+      simp only [List.contains_eq_mem, List.mem_union_iff, Bool.decide_or]
     rw [hc]
     cases (l1.drop (i + 1)).elem l1[i] <;> cases l2.elem l1[i] <;>
       simp [List.getElem?_eq_getElem (show i < l1.length by omega)]
@@ -178,7 +178,7 @@ theorem caps_union_rel {c1 c2 : alloc.vec.Vec cedarc_kernel.types.Cap} {l1 l2 : 
         rw [hi2'] at eb
         have hk : unionKeep l1 l2 i.val =
             (!decide (l1[i.val] ∈ l1.drop (i.val + 1)) && !decide (l1[i.val] ∈ l2)) := by
-          simp [unionKeep, List.getElem?_eq_getElem (show i.val < l1.length by omega), List.elem_eq_mem]
+          simp [unionKeep, List.getElem?_eq_getElem (show i.val < l1.length by omega)]
         refine Or.inl ⟨hi, ?_⟩
         split at ho1
         · simp only [Result.ok.injEq] at ho1; subst ho1
@@ -219,7 +219,7 @@ theorem caps_union_rel {c1 c2 : alloc.vec.Vec cedarc_kernel.types.Cap} {l1 l2 : 
   have e2 := forall₂_of_range l2 (by simpa [show (0#usize : Usize).val = 0 from rfl, hl2] using hg)
   unfold RCaps
   rw [hzs, hys, ← union_range l1 l2]
-  simp only [List.nil_append, show (0#usize : Usize).val = 0 from rfl, Nat.sub_zero] at e1 ⊢
+  simp only [show (0#usize : Usize).val = 0 from rfl, Nat.sub_zero] at e1 ⊢
   rw [← hl1]
   exact List.rel_append e1 e2
 
@@ -307,7 +307,7 @@ theorem cap_is_attr_rel {c : cedarc_kernel.types.Cap} {c' : Expr × Key} (hc : R
     · have e2 := bytes_eq_rel hk ha h1
       subst e1 e2; simp_all
     · simp only [Result.ok.injEq] at h1; subst h1 e1; simp_all
-  all_goals (simp only [Result.ok.injEq] at h; subst h; simp)
+  (simp only [Result.ok.injEq] at h; subst h; simp)
 
 theorem caps_has_attr_rel {cs : alloc.vec.Vec cedarc_kernel.types.Cap} {l : Capabilities} (hl : RCaps cs l)
     {x : cedarc_kernel.types.Expr} {x' : Expr} (hx : RExpr x x') {a : alloc.vec.Vec Std.U8} {a' : Attr}

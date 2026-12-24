@@ -331,11 +331,11 @@ theorem cond_seen_rel {c : cedarc_kernel.types.Condition} {c' : Condition} (hc :
     obtain ⟨hv1, _⟩ := append_eq_ok ho1
     have := spine_list_rel' hb hsp
     rw [hv1, hov]
-    simp only [alloc.vec.Vec.new, List.nil_append]
+    simp only [alloc.vec.Vec.new]
     exact List.Forall₂.cons e0 this
   · simp only [Result.ok.injEq] at h2; subst h2
     rw [hov]
-    simp only [alloc.vec.Vec.new, List.nil_append]
+    simp only [alloc.vec.Vec.new]
     exact List.Forall₂.cons e0 List.Forall₂.nil
 
 theorem dedup_cond_rel {seen : alloc.vec.Vec cedarc_kernel.types.Expr} {S : List Expr}
@@ -430,7 +430,7 @@ theorem dedup_policy_rel {p : cedarc_kernel.types.Policy} {p' : Policy} (hp : RP
   have hsr : SeenRel seen2 [p'.principalScope.toExpr, p'.actionScope.toExpr, p'.resourceScope.toExpr] := by
     refine ⟨_, ?_, fun y => Iff.rfl⟩
     rw [push_eq_ok hs2, push_eq_ok hs1, push_eq_ok hs]
-    simp only [alloc.vec.Vec.new, List.nil_append]
+    simp only [alloc.vec.Vec.new]
     exact List.Forall₂.cons r0 (List.Forall₂.cons r1 (List.Forall₂.cons r2 List.Forall₂.nil))
   exact with_conditions_rel ⟨‹_›, ‹_›, hps, has, hrs, hcs⟩ (dedup_conds_rel hsr hcs hv) h7
 

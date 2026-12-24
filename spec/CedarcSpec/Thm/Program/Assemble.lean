@@ -693,7 +693,7 @@ public theorem asmX_correct {E : Env} :
     cases hx : evaluate m.untyped E.req E.es with
     | error e =>
       by_cases he : e = .typeError
-      · subst he; simp only [hx]; trivial
+      · subst he; simp only; trivial
       · obtain ⟨n, hn, hst⟩ := herr e hx he
         obtain ⟨m', hm, s', A, h₁, h₂', h₃, h₄⟩ :=
           lift_err (env := E) f.stack (f.state base H) rfl (by simp [Frame.state]) hst
@@ -702,9 +702,9 @@ public theorem asmX_correct {E : Env} :
       obtain ⟨n, hn, hst⟩ := hok v hx
       have s0 := lift_next (env := E) f.stack (f.state base H) rfl (by simp [Frame.state]) hst
       rcases v with ⟨⟨b⟩ | _ | _ | _⟩ | _ | _ | _
-      all_goals try (simp only [hx]; trivial)
+      all_goals try (simp only; trivial)
       cases b
-      · simp only [hx]
+      · simp only
         have s1 : pstepsTo E 1 ((f.push (.prim (.bool false))).state (base + ci.length) H) =
             .next (f.state (base + ci.length + 1 + ti.length) H) := by
           rw [step1 (s := (f.push (.prim (.bool false))).state (base + ci.length) H) hj0 rfl]
@@ -714,7 +714,7 @@ public theorem asmX_correct {E : Env} :
         refine ⟨n + 1, by omega, ?_⟩
         rw [pstepsTo_trans s0' s1]
         simp only [Nat.add_assoc, Nat.zero_add]
-      · simp only [hx]
+      · simp only
         have s1 : pstepsTo E 1 ((f.push (.prim (.bool true))).state (base + ci.length) H) =
             .next (f.state (base + ci.length + 1) H) := by
           rw [step1 (s := (f.push (.prim (.bool true))).state (base + ci.length) H) hj0 rfl]

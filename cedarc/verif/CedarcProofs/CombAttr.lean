@@ -654,7 +654,7 @@ theorem type_of_ext_has_attr_rel {env : cedarc_kernel.types.Env} {env' : TypeEnv
           simp only [RTyE] at eg <;> dsimp only at h7
         · simp only [Result.ok.injEq] at h7; subst h7; trivial
         · obtain ⟨ex, hex, h8⟩ := bind_eq_ok h7
-          try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h8
+          simp only [rc_new_bind] at h8
           obtain ⟨vb, hvb, h9⟩ := bind_eq_ok h8
           obtain ⟨i3, hi3, h10⟩ := bind_eq_ok h9
           obtain ⟨o3, ho3, h11⟩ := bind_eq_ok h10

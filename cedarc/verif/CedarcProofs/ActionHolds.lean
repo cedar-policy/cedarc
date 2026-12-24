@@ -88,9 +88,9 @@ theorem may_hold_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : Lis
       have eb1 := action_holds_rel ee.2.1 hu hp.2.2.2.1 hb1
       split at h3
       · simp only [Result.ok.injEq] at h3; subst h3
-        exact Or.inl ⟨by simp_all [beq_eq_decide], rfl⟩
+        exact Or.inl ⟨by simp_all, rfl⟩
       · obtain ⟨i1, hi1, h4⟩ := bind_eq_ok h3
-        exact Or.inr ⟨by simp_all [beq_eq_decide], i1, add1_eq_ok hi1, h4⟩
+        exact Or.inr ⟨by simp_all, i1, add1_eq_ok hi1, h4⟩
     · rename_i hbt
       obtain ⟨i1, hi1, h3⟩ := bind_eq_ok h2
       exact Or.inr ⟨by simp_all [beq_eq_decide], i1, add1_eq_ok hi1, h3⟩
@@ -169,9 +169,9 @@ theorem must_hold_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : Li
       have eb1 := action_holds_rel ee.2.1 hu hp.2.2.2.1 hb1
       split at h3
       · obtain ⟨i1, hi1, h4⟩ := bind_eq_ok h3
-        exact Or.inr ⟨by simp_all [bne_iff_ne], i1, add1_eq_ok hi1, h4⟩
+        exact Or.inr ⟨by simp_all, i1, add1_eq_ok hi1, h4⟩
       · simp only [Result.ok.injEq] at h3; subst h3
-        exact Or.inl ⟨by simp_all [bne_iff_ne], rfl⟩
+        exact Or.inl ⟨by simp_all, rfl⟩
     · rename_i hbt
       obtain ⟨i1, hi1, h3⟩ := bind_eq_ok h2
       exact Or.inr ⟨by simp_all [bne_iff_ne], i1, add1_eq_ok hi1, h3⟩

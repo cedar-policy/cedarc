@@ -75,9 +75,9 @@ theorem reach_keys (hrel : KRel fe es ds addrs us) (htr : es.Transitive)
     have hyl := hlt _ _ hR'
     have hy := D.ent_val y (by rw [← D.ent_len]; exact hyl)
     have hk'rep : gv rep y < fe.attrs.length := by
-      by_contra hc; rw [if_neg hc] at hy
+      by_contra hc; rw [ite_eq_right hc] at hy
       have := h.small; omega
-    rw [if_pos hk'rep] at hy
+    rw [ite_eq_left hk'rep] at hy
     have hk' : gv ent y < fe.attrs.length := h1
     have hentk : gv ent y = gv rep y := hy
     have hkey' : ib ks.buf ks.off (gv rep y) = ukb (us[gv ent y]'(by rw [hrel.len_us]; exact hk')) := by
@@ -107,13 +107,13 @@ theorem reachSet_card_le (hrel : KRel fe es ds addrs us) (htr : es.Transitive)
   refine le_trans (Finset.card_le_card_of_injOn (fun x => ib ks.buf ks.off (gv rep x))
     (t := (((ds[k]'(by rw [hrel.len_ds]; exact hk)).ancestors.elts).map ukb).toFinset) ?_ ?_) ?_
   · intro x hx
-    simp only [reachSet, Finset.coe_filter, Finset.mem_range, Set.mem_setOf_eq] at hx
+    simp only [reachSet, Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq] at hx
     obtain ⟨-, -, hR⟩ := hx
     obtain ⟨u, hu, hub⟩ := reach_keys hrel htr hbuf hoff h hf D hne hR k hk hid.2
     simp only [Finset.mem_coe, List.mem_toFinset, List.mem_map]
     exact ⟨u, hu, hub.symm⟩
   · intro x hx y hy hxy
-    simp only [reachSet, Finset.coe_filter, Finset.mem_range, Set.mem_setOf_eq] at hx hy
+    simp only [reachSet, Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq] at hx hy
     have hx' : x < rep.length := by rw [← hn]; exact hx.1
     have hy' : y < rep.length := by rw [← hn]; exact hy.1
     simp only at hxy
@@ -142,8 +142,8 @@ theorem reach_sum_le (hrel : KRel fe es ds addrs us) (htr : es.Transitive)
     intro j hj hlt
     have := D.ent_val j hj
     by_cases hc : gv rep j < fe.attrs.length
-    · rw [if_pos hc] at this; exact this
-    · rw [if_neg hc] at this; omega
+    · rw [ite_eq_left hc] at this; exact this
+    · rw [ite_eq_right hc] at this; omega
   have hfilter : (Finset.range ent.length).filter (fun j => gv ent j < fe.attrs.length) =
       (Finset.range fe.attrs.length).image (gv item_id) := by
     ext j

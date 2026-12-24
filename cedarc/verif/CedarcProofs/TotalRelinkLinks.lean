@@ -330,8 +330,8 @@ theorem header_links_ok_tot
   have hle : ls'.rows.length ≤ P'.length := by omega
   unfold cedarc_kernel.relink.header_links_ok
   obtain ⟨ns, hns, ens⟩ := nat_sub_ex (alloc.vec.Vec.len P) (alloc.vec.Vec.len ls.rows)
-  have e1 : (alloc.vec.Vec.len P).val = P.val.length := by simp [len_val]
-  have e2 : (alloc.vec.Vec.len ls.rows).val = ls.rows.val.length := by simp [len_val]
+  have e1 : (alloc.vec.Vec.len P).val = P.val.length := by simp
+  have e2 : (alloc.vec.Vec.len ls.rows).val = ls.rows.val.length := by simp
   obtain ⟨i3, hi3, ei3⟩ := usub_ex (alloc.vec.Vec.len P) ns (by omega)
   have hne : (i3 != alloc.vec.Vec.len ls.rows) = false := by
     rw [bne_eq_false_iff_eq]

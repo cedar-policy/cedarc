@@ -402,7 +402,7 @@ theorem scan_lits_loop_ok (lits : alloc.vec.Vec Std.U8) : ∀ tags o r,
         · rw [List.getElem_set_ne (Ne.symm hjo)]
           exact hT j hj
       obtain ⟨h1, h2⟩ := ih _ val r hr tags' hr' hT1
-      exact ⟨h1, by rw [h2]; try simp⟩
+      exact ⟨h1, by rw [h2]; simp⟩
   · obtain rfl := ok_inj hr; cases hr'
     exact ⟨hT, rfl⟩
 
@@ -1778,7 +1778,7 @@ theorem sort_keys_loop_term (b : alloc.vec.Vec Std.U8) : ∀ keys j,
     intro r hr; rw [hr, hk1']
   · simp
 termination_by keys j => keys.val.length - j.val
-decreasing_by all_goals scalar_tac
+decreasing_by scalar_tac
 
 theorem push_bytes_term (dst src : alloc.vec.Vec Std.U8) (o n : Std.Usize)
     (h : dst.val.length + src.val.length ≤ Usize.max) :

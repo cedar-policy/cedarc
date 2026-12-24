@@ -52,7 +52,7 @@ theorem clone_loop_total {α : Type} (a : alloc.vec.Vec α) (g : α → Result �
       rw [hL]
       have : ¬ i < alloc.vec.Vec.len a := by
         rw [usize_lt_len]; omega
-      rw [if_neg this]
+      rw [ite_eq_right this]
       apply congrArg
       apply alloc.vec.Vec.ext
       rw [ho]; simp [List.take_of_length_le (by omega : a.val.length ≤ i.val)]
@@ -60,7 +60,7 @@ theorem clone_loop_total {α : Type} (a : alloc.vec.Vec α) (g : α → Result �
       intro out i hk ho hi
       rw [hL]
       have hlt : i < alloc.vec.Vec.len a := by rw [usize_lt_len]; omega
-      rw [if_pos hlt]
+      rw [ite_eq_left hlt]
       have hlt' : i.val < a.val.length := by rw [usize_lt_len] at hlt; exact hlt
       rw [index_ok _ _ hlt', Std.bind_ok, hg _ hlt', Std.bind_ok]
       have hol : out.val.length < Usize.max := by
@@ -81,13 +81,13 @@ theorem clone_bytes_total (a : alloc.vec.Vec Std.U8) : clone_bytes a = ok a := b
       obtain ⟨s', hs, -⟩ := spec_ok_exists hsp
       rw [hs]
       first
-        | exact ⟨_, by rfl⟩
+
         | exact ⟨_, Std.bind_ok _ _⟩
-        | (refine ⟨_, ?_⟩; simp only [Std.bind_ok]; done)
+
         | (refine ⟨alloc.vec.Vec.from _ ?_, ?_⟩ <;> [skip; skip]; done)
     · rename_i hn
       exfalso; apply hn
-      simp [alloc.vec.Vec.with_capacity, alloc.vec.Vec.len, vec_len_le a]
+      simp [alloc.vec.Vec.with_capacity]
   obtain ⟨r, hr⟩ := this
   rw [hr, clone_bytes_ok _ _ hr]
 

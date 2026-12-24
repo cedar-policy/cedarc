@@ -41,7 +41,7 @@ variable {I : Type} {inst : index.Index I} {view : I → Std.U64 → List Std.U3
 theorem next_pc_ok {pc : Std.Usize} (h : pc.val < Usize.max) :
     ∃ p : Std.Usize, vm.next_pc pc = ok p ∧ p.val = pc.val + 1 := by
   have hM : core.num.Usize.MAX.val = Usize.max := by
-    simp [core.num.Usize.MAX, UScalar.max_USize_eq]
+    simp [core.num.Usize.MAX]
   obtain ⟨p, hp, hpv⟩ := usize_succ pc (by omega)
   refine ⟨p, ?_, hpv⟩
   unfold vm.next_pc
@@ -87,7 +87,7 @@ theorem lit_spec {wk : alloc.vec.Vec Std.U8} {t : term.Terms I} (hA : ArenaOK in
       have := spec_ok_imp (cbool_ocorr (memOf m wk) (cell.pay != 0#u64) b ?_) hc2
       · exact this
       · simp only [CellO, CellR] at hc
-        cases b <;> simp_all <;> exact UScalar.eq_of_val_eq (by simpa using hc.2)
+        cases b <;> simp_all; exact UScalar.eq_of_val_eq (by simpa using hc.2)
     · simp only [ok.injEq] at hc2; subst hc2; exact hc
   exact hA.intern hplat hS (.lit c2 v hc2' hv) h
 
@@ -546,7 +546,7 @@ theorem finish_go_spec {c : vm.Ctx I} (hc : c.m = m) {t : Std.U32} {lt : Term}
       · simp only [↓reduceIte] at h ⊢
         obtain ⟨⟨s1, x1⟩, hs1, h⟩ := bind_eq_ok.mp h
         obtain ⟨out1, hout1, h⟩ := bind_eq_ok.mp h
-        simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at h
+        simp only [ok.injEq, Prod.mk.injEq] at h
         obtain ⟨rfl, rfl⟩ := h
         exact Emits.one (raise_spec hplat hS hc hA hs2 e hs1) hout1
     | Two st sf =>
@@ -591,7 +591,7 @@ theorem finish_op_spec {c : vm.Ctx I} (hc : c.m = m) {x : vm.Mach I}
     simp only at h
     obtain ⟨⟨s1, x1⟩, hs1, h⟩ := bind_eq_ok.mp h
     obtain ⟨out1, hout1, h⟩ := bind_eq_ok.mp h
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at h
+    simp only [ok.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     subst hr
     exact Emits.one (raise_spec hplat hS hc hA hs e hs1) hout1

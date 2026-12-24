@@ -230,7 +230,7 @@ theorem pstep_mkSet {E : Env} {s : PState} {vs rest : List Value}
     (h : E.prog[s.pc]? = some (.mkSet vs.length)) (hs : s.stack = vs.reverse ++ rest) :
     pstep E s = .next { s with pc := s.pc + 1, stack := .set (Cedar.Data.Set.make vs) :: rest } := by
   have hp : popN vs.length s.stack = some (vs, rest) := by
-    simp [popN, hs, List.take_append_of_le_length, List.drop_append_of_le_length]
+    simp [popN, hs]
   simp [pstep, h, pstepI, lift, exec1, hp]
 
 /-- `inₑ a u` is false when `u` is not `a` and not an ancestor of `a`. -/
@@ -306,7 +306,7 @@ theorem inWin_steps {E : Env} {s : PState} {v : Var} {a0 : EntityUID} {us : List
     let s3 : PState := { s2 with pc := s2.pc + 1, stack := .prim (.bool false) :: s.stack }
     have e2 : Steps E s2 1 s3 := Steps.one (pstep_mem_false (a := a0) (v2 := uidV g)
       (by simpa [s2, s1, pushed, Nat.add_assoc] using h2) (by simp [s2, s1, pushed])
-      (by simp [Cedar.Spec.apply₂, uidV, hg]))
+      (by simp [Cedar.Spec.apply₂, hg]))
     have e3 : Steps E s3 1 { s with pc := t } := by
       have := pstep_jmpIfFalse (E := E) (s := s3) (rest := s.stack)
         (by simpa [s3, s2, s1, pushed, Nat.add_assoc] using h3) rfl
@@ -553,7 +553,7 @@ theorem exec1_shift (env env' : Env) (hl : env'.lits = env.lits) (hr : env'.req 
   all_goals first
     | (simp [Shift]; done)
     | (split <;> simp [Shift]; done)
-    | (split <;> first | exact finish_shift .. | simp [Shift]; done)
+    | (split <;> first | exact finish_shift .. | simp [Shift])
     | skip
 
 section
@@ -577,7 +577,7 @@ theorem raise_rel {s s' : PState} (hs : CRel R nc U keepL nres s s') (e : Error)
     obtain ⟨t, h⟩ := x
     simp only [Option.map_some, hs.stack]
     split
-    · exact ⟨hs.hndR t h hh, rfl, rfl, by simp [hs.err], rfl, by simp, hs.res⟩
+    · exact ⟨hs.hndR t h hh, rfl, rfl, by simp, rfl, by simp, hs.res⟩
     · simp [SRel, ORel]
 
 theorem set_res_rel {r r' : Array UInt8} (hr : ResRel U keepL nres r r') (hk : CompactHyp E1 E' R Z nc rk U keepL nres)
@@ -784,7 +784,7 @@ theorem compact_sim (hk : CompactHyp E1 E' R Z nc rk U keepL nres) :
       simp only [pexec] at hn ⊢
       cases h1 : pstep E1 s <;> cases h2 : pstep E' s' <;> rw [h1, h2] at hst <;>
         simp only [h1] at hn <;> simp only [SRel] at hst
-      all_goals first | exact ih _ _ hst hn | exact hst | exact hst.elim
+      all_goals first | exact ih _ _ hst hn | exact hst
 
 /-- The initial states are related. -/
 theorem compact_init (hk : CompactHyp E1 E' R Z nc rk U keepL nres) :

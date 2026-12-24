@@ -142,8 +142,8 @@ theorem code_same_rel (a : cedarc_kernel.ir.Code) :
     cases a' <;> simp only [RCode] at ha
     unfold cedarc_kernel.simplify.code_same at h
     cases b <;> cases b' <;> simp only [RCode] at hb <;> dsimp only at h <;>
-      simp only [Result.ok.injEq] at h <;> subst h <;> simp [Code.same] <;>
-      subst_vars <;> simp [UScalar.eq_equiv]
+      simp only [Result.ok.injEq] at h <;> subst h <;> simp [Code.same];
+      subst_vars; simp [UScalar.eq_equiv]
   | Seq x y ihx ihy | Cond x y ihx ihy | Handle x y ihx ihy =>
     intro b a' b' ha hb r h
     cases a' <;> simp only [RCode] at ha
@@ -243,7 +243,7 @@ theorem chain_into_rel (c : cedarc_kernel.ir.Code) :
     rw [cedarc_kernel.simplify.chain_into.eq_def] at h
     dsimp only at h
     simp only [Result.ok.injEq] at h; subst h
-    cases c' <;> simp only [RCode] at hc <;> simpa [chainOf] using ⟨ho, hc0⟩
+    cases c' <;> simp only [RCode] at hc; simpa [chainOf] using ⟨ho, hc0⟩
 
 theorem chain_of_rel {c : cedarc_kernel.ir.Code} {c' : Code} (hc : RCode c c') {r}
     (h : cedarc_kernel.simplify.chain_of c = ok r) :
@@ -279,12 +279,12 @@ theorem chain_build_rel {bs : alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.types.U
   induction m with
   | zero =>
     intro bs1 out i r hm _ _ ho h
-    rw [cedarc_kernel.simplify.chain_build_loop.eq_1, if_neg (by rw [usize_pos]; omega)] at h
+    rw [cedarc_kernel.simplify.chain_build_loop.eq_1, ite_eq_right (by rw [usize_pos]; omega)] at h
     simp only [Result.ok.injEq] at h; subst h
     simpa [hm] using ho
   | succ m ih =>
     intro bs1 out i r hm hi ht ho h
-    rw [cedarc_kernel.simplify.chain_build_loop.eq_1, if_pos ((usize_pos i).mpr (by omega))] at h
+    rw [cedarc_kernel.simplify.chain_build_loop.eq_1, ite_eq_left ((usize_pos i).mpr (by omega))] at h
     obtain ⟨i1, hi1, h1⟩ := bind_eq_ok h
     obtain ⟨⟨⟨v, c⟩, bs2⟩, hp, h2⟩ := bind_eq_ok h1
     have ei1 : i1.val = i.val - 1 := by have := sub_ok hi1; simpa using this
@@ -473,14 +473,14 @@ theorem merge_step_loop_rel {bl : List (List EntityUID × Code)} (h0 : 0 < bl.le
   | zero =>
     intro bs us nots j accU accN r hm hb hu hn' h
     rw [cedarc_kernel.simplify.merge_step_loop0.eq_1] at h
-    rw [if_neg (by rw [usize_lt]; omega)] at h
+    rw [ite_eq_right (by rw [usize_lt]; omega)] at h
     simp only [Result.ok.injEq] at h; subst h
     rw [List.drop_eq_nil_of_le (by omega)]; simpa using ⟨hu, hn'⟩
   | succ m ih =>
     intro bs us nots j accU accN r hm hb hu hn' h
     have hl := hb.1
     rw [cedarc_kernel.simplify.merge_step_loop0.eq_1] at h
-    rw [if_pos (by rw [usize_lt]; omega)] at h
+    rw [ite_eq_left (by rw [usize_lt]; omega)] at h
     have hjl : j.val < bl.length := by omega
     obtain ⟨pj, hpj, h2⟩ := bind_eq_ok h
     obtain ⟨hjx, rfl⟩ := index_eq_ok hpj
@@ -607,13 +607,13 @@ theorem drop_same_rel {bs : alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.types.Uid
   induction m with
   | zero =>
     intro bs1 out i acc r hm _ ho h
-    rw [cedarc_kernel.simplify.drop_same_loop.eq_1, if_neg (by rw [usize_lt]; omega)] at h
+    rw [cedarc_kernel.simplify.drop_same_loop.eq_1, ite_eq_right (by rw [usize_lt]; omega)] at h
     simp only [Result.ok.injEq] at h; subst h
     rw [List.drop_eq_nil_of_le (by omega)]; simpa using ho
   | succ m ih =>
     intro bs1 out i acc r hm ht ho h
     have hl1 := ht.1
-    rw [cedarc_kernel.simplify.drop_same_loop.eq_1, if_pos (by rw [usize_lt]; omega)] at h
+    rw [cedarc_kernel.simplify.drop_same_loop.eq_1, ite_eq_left (by rw [usize_lt]; omega)] at h
     have hil : i.val < bl.length := by omega
     obtain ⟨p, hp, h1⟩ := bind_eq_ok h
     obtain ⟨hpx, rfl⟩ := index_eq_ok hp
@@ -654,12 +654,12 @@ theorem merge_chain_rel {c : cedarc_kernel.ir.Code} {c' : Code} (hc : RCode c c'
   rw [← eb]
   split at h2
   · rename_i hbt
-    rw [if_pos hbt]
+    rw [ite_eq_left hbt]
     obtain ⟨v1, hv1, h3⟩ := bind_eq_ok h2
     obtain ⟨bs, hbs, h4⟩ := bind_eq_ok h3
     exact chain_build_rel (merge_eq_rel (drop_same_rel e1 e2 hv1) hbs) e2 h4
   · rename_i hbt
-    rw [if_neg hbt]
+    rw [ite_eq_right hbt]
     have := chain_build_rel e1 e2 h2
     rwa [chainBuild_chainOf] at this
 
@@ -695,6 +695,6 @@ theorem merge_action_rel (c : cedarc_kernel.ir.Code) :
     have hc0 := hc
     unfold cedarc_kernel.simplify.merge_action at h
     simp only [Result.ok.injEq] at h; subst h
-    cases c' <;> simp only [RCode] at hc <;> simpa [mergeAction] using hc0
+    cases c' <;> simp only [RCode] at hc; simpa [mergeAction] using hc0
 
 end CedarcProofs

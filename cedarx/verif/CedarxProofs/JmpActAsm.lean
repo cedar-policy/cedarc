@@ -237,7 +237,7 @@ theorem deleteAt_canon {del : Nat → Bool} {cp : CompiledProg}
   · cases hpi
     apply remapInstr_canon
     apply h
-    simp [Array.getD, hp]
+    simp
   · cases hpi
 
 theorem assembleProg_canon {c : IR.Code} {nres : Nat} {cp : CompiledProg}

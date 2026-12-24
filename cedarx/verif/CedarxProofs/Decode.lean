@@ -855,7 +855,7 @@ theorem deleteAt_litKind {del : Nat → Bool} {cp : CompiledProg}
   · cases hpi
     apply remapInstr_litKind
     apply h
-    simp [Array.getD, hp]
+    simp
   · cases hpi
 
 /-- Every literal instruction of the program of `compileProg` names a literal of its kind. -/

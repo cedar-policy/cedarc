@@ -204,7 +204,7 @@ theorem canonTbl_sorted (lits : Array Lit) (tbl : List (Nat × Nat))
     (IR.canonTbl lits tbl).Pairwise
       (fun x y => kview (IR.entryKey lits x) < kview (IR.entryKey lits y)) := by
   unfold IR.canonTbl
-  rw [if_pos (by simpa using hall)]
+  rw [ite_eq_left (by simpa using hall)]
   have hle := List.pairwise_mergeSort (l := IR.firstEntries lits [] tbl)
     (le := fun x y => IR.natsLe (IR.keyView (IR.entryKey lits x)) (IR.keyView (IR.entryKey lits y)))
     (fun a b c h1 h2 => by simpa using natsLe_trans (by simpa using h1) (by simpa using h2))

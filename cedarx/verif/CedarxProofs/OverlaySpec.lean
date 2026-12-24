@@ -60,7 +60,7 @@ theorem prepare_overlay_facts (hplat : System.Platform.numBits = 64) (base : ind
   have hum := usize_max_of hplat
   step with fe_shape_ok_spec fe as ⟨b, hbs⟩
   by_cases hbt : b = true
-  · rw [if_pos hbt]
+  · rw [ite_eq_left hbt]
     have hs := hbs hbt
     have hs' := hs
     obtain ⟨hl0, hbig, -, -, htl, hane, -⟩ := hs'
@@ -69,13 +69,13 @@ theorem prepare_overlay_facts (hplat : System.Platform.numBits = 64) (base : ind
     step with validate_spec base hb fe hs (alloc.vec.Vec.len fe.attrs) (le_refl _) as ⟨r, hr⟩
     cases r with
     | Ok u =>
-      try simp only
+      simp only
       obtain ⟨hne16, hval⟩ := hr rfl
       have hnev : (alloc.vec.Vec.len fe.attrs).val = fe.attrs.length := rfl
       rw [hnev] at hne16 hval
       by_cases h1 : alloc.vec.Vec.len base.has_data >= overlay.U32MAX
-      · rw [if_pos h1]; fin_err
-      · rw [if_neg h1]
+      · rw [ite_eq_left h1]; fin_err
+      · rw [ite_eq_right h1]
         have hNv : (alloc.vec.Vec.len base.has_data).val = N base := rfl
         have hnil : ni.val < 2^32 := by omega
         have hnel : (alloc.vec.Vec.len fe.attrs).val ≤ 16 := by rw [hnev]; exact hne16
@@ -121,7 +121,7 @@ theorem prepare_overlay_facts (hplat : System.Platform.numBits = 64) (base : ind
               as ⟨r1, v7, v8, tot1, hr1⟩
             cases r1 with
             | Ok u1 =>
-              try simp only
+              simp only
               have hC := hr1 rfl
               rw [hnev, hniv] at hC
               step with build_spec base hb fe hs ni hniv (alloc.vec.Vec.len fe.attrs) (by rw [hnev]; exact hne16)
@@ -133,15 +133,15 @@ theorem prepare_overlay_facts (hplat : System.Platform.numBits = 64) (base : ind
               rw [hnev, hniv] at hB
               exact ⟨hs, hne16, hval, hsmall, v7, v8, hC, hB⟩
             | Err e =>
-              try simp only
-              try simp only [WP.spec_ok]
+              simp only
+              simp only [WP.spec_ok]
               intro h; exact absurd h (by simp)
     | Err e =>
-      try simp only
-      try simp only [WP.spec_ok]
+      simp only
+      simp only [WP.spec_ok]
       intro h; exact absurd h (by simp)
-  · rw [if_neg hbt]
-    try simp only [WP.spec_ok]
+  · rw [ite_eq_right hbt]
+    simp only [WP.spec_ok]
     intro h; exact absurd h (by simp)
 
 /-! ### From bytes to UIDs -/
@@ -298,7 +298,7 @@ theorem prepare_overlay_spec (hplat : System.Platform.numBits = 64)
       · intro hw
         refine ⟨ukb w, hw, ?_⟩
         have hex : ∃ u, ukb u = ukb w := ⟨w, rfl⟩
-        simp only [f, dif_pos hex]
+        simp only [f, dite_eq_left hex]
         congr 1
         exact ukb_inj (by
           have := List.getElem_of_mem hw

@@ -809,7 +809,7 @@ theorem ancs_have_loop_ps (ix : index.SortedIndex) (id : Std.U32) (rq0 : alloc.v
     (adm_fun _) ?_
   intro f ih i r hr hrt m him hm
   beta_reduce at hr
-  try dsimp only at hr
+  dsimp only at hr
   split at hr
   case isFalse hge => exfalso; scalar_tac
   obtain ⟨x, hx, hr⟩ := bind_eq_ok.1 hr
@@ -1092,7 +1092,7 @@ theorem pinned_in_loop_ps (bf rq0 : alloc.vec.Vec Std.U8) (pins : alloc.vec.Vec 
     (adm_fun _) ?_
   intro f ih i r hr hrt m him hm
   beta_reduce at hr
-  try dsimp only at hr
+  dsimp only at hr
   split at hr
   case isFalse hge => exfalso; scalar_tac
   obtain ⟨x, hx, hr⟩ := bind_eq_ok.1 hr

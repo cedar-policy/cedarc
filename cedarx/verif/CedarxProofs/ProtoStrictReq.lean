@@ -263,7 +263,7 @@ theorem request_uid_complete (hplat : System.Platform.numBits = 64) (b : Slice S
   simp only [Prod.mk.injEq] at heq
   obtain ⟨rfl, rfl⟩ := heq
   rw [hr2]
-  simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair,
+  simp only [Std.bind_ok, uncurry_apply_pair,
     WP.spec_ok]
   exact ⟨a, c, q2', rfl, ha, hc, hq2, by rw [ho, hq2] at hlen; exact hlen⟩
 
@@ -342,7 +342,7 @@ theorem request_loop_complete (hplat : System.Platform.numBits = 64) (b : Slice 
       rintro ⟨r2, ty1'⟩ ⟨eo', eq', q2'', hr2, heo, heq, hq2', hl⟩
       dsimp only at hr2 hl
       subst hr2
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair]
+      simp only [Std.bind_ok, uncurry_apply_pair]
       have e2 : q2'' = q2' := UScalar.eq_of_val_eq (by rw [hq2', hq2])
       subst e2
       exact ih ty1' ty2 ty3 eo' eq' i2 i3 i4 i5 true s2 s3 ctx ks q2'' a (by omega)
@@ -376,7 +376,7 @@ theorem request_loop_complete (hplat : System.Platform.numBits = 64) (b : Slice 
       rintro ⟨r2, ty2'⟩ ⟨eo', eq', q2'', hr2, heo, heq, hq2', hl⟩
       dsimp only at hr2 hl
       subst hr2
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair]
+      simp only [Std.bind_ok, uncurry_apply_pair]
       have e2 : q2'' = q2' := UScalar.eq_of_val_eq (by rw [hq2', hq2])
       subst e2
       exact ih ty1 ty2' ty3 i i1 eo' eq' i4 i5 s1 true s3 ctx ks q2'' a (by omega)
@@ -410,7 +410,7 @@ theorem request_loop_complete (hplat : System.Platform.numBits = 64) (b : Slice 
       rintro ⟨r2, ty3'⟩ ⟨eo', eq', q2'', hr2, heo, heq, hq2', hl⟩
       dsimp only at hr2 hl
       subst hr2
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair]
+      simp only [Std.bind_ok, uncurry_apply_pair]
       have e2 : q2'' = q2' := UScalar.eq_of_val_eq (by rw [hq2', hq2])
       subst e2
       exact ih ty1 ty2 ty3' i i1 i2 i3 eo' eq' s1 s2 true ctx ks q2'' a (by omega)
@@ -436,11 +436,11 @@ theorem request_loop_complete (hplat : System.Platform.numBits = 64) (b : Slice 
       obtain ⟨r1, hr1, o', q2', rfl, ho, hq2⟩ :=
         of_spec (sub_complete b q' e wt' (by omega) (by rw [hq, hwt]; exact hs))
       rw [hr1]
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair]
+      simp only [Std.bind_ok, uncurry_apply_pair]
       obtain ⟨r2, hr2, kv, rfl, hkv⟩ := of_spec (hME o' q2' 0#u32 k rfl (by omega) (by omega)
         (by rw [ho, hq2]; exact hme))
       rw [hr2]
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair]
+      simp only [Std.bind_ok]
       have hnew : kb kv.1 ∉ keysOf ctx := by rw [hkv, ← hks]; exact hka
       obtain ⟨⟨b1, ctx1⟩, hr3, hb1t, hl1, hs1, hm1⟩ :=
         of_spec (insert_field_complete ctx kv hsc hnew (by omega))
@@ -465,7 +465,7 @@ theorem request_loop_complete (hplat : System.Platform.numBits = 64) (b : Slice 
     obtain ⟨r1, hr1, p'', rfl, hp''⟩ :=
       of_spec (skip_complete b q' e wt' (by omega) (by omega) (by rw [hq, hwt]; exact hs))
     rw [hr1]
-    simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok]
+    simp only [Std.bind_ok]
     exact ih ty1 ty2 ty3 i i1 i2 i3 i4 i5 s1 s2 s3 ctx ks p'' a (by omega)
       (by rw [hp'']; exact hm) ⟨h1, h2, h3, h4, h5, h6, by omega⟩ hks hsc (by omega) hc
       (fun fc hcr => hfit fc (.skip hp hr0 hk1 hk2 hk3 hk4 hr1 hcr))
@@ -486,7 +486,7 @@ theorem load_request_complete (hplat : System.Platform.numBits = 64) (b : Slice 
   exact request_loop_complete hplat b (Slice.len b) hlb hbl b.length _ _ _ _ _ _ _ _ _
     false false false (alloc.vec.Vec.new Fld) [] 0#usize #[] (by simp)
     (by rw [hlb]; unfold requestS at hm; rw [sBytes_size] at hm; exact hm)
-    ⟨le_rfl, by simp, le_rfl, by simp, le_rfl, by simp, by simp [hnl]⟩
+    ⟨le_rfl, by simp, le_rfl, by simp, le_rfl, by simp, by simp⟩
     (by simp [hk0]) (by simp [hk0]) (by simp [alloc.vec.Vec.new, alloc.vec.Vec.length])
     (ProtoEntity.fieldsOf_empty rfl) hfit
 

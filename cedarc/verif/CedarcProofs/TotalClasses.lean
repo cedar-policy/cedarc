@@ -269,7 +269,7 @@ theorem vtree_of_total_n : ∀ (n : Nat) (x : types.Expr), xsz x < n →
 
 @[step] theorem ids_agree_one_spec (ids : alloc.vec.Vec Usize) (on : Bool) (i j : Usize) :
     classes.ids_agree_one ids on i j ⦃ _ => True ⦄ := by
-  unfold classes.ids_agree_one; cases on <;> simp <;> step*
+  unfold classes.ids_agree_one; cases on <;> simp; step*
 
 @[step] theorem ids_agree_spec (ids : classes.EnvIds) (vs : classes.VarSet) (i j : Usize) :
     classes.ids_agree ids vs i j ⦃ _ => True ⦄ := by
@@ -356,7 +356,7 @@ theorem env_ids_loop_tot (envs : alloc.vec.Vec types.Env) :
     simp only [hlt, ↓reduceIte]
     rw [usize_lt_len] at hlt
     step*
-    all_goals (simp_all; try omega)
+    all_goals (simp_all)
 
 @[step] theorem env_ids_spec (envs : alloc.vec.Vec types.Env) :
     classes.env_ids envs ⦃ r => r.principal.val.length = envs.val.length ∧
@@ -412,7 +412,7 @@ theorem canon_row_loop_tot (ids : classes.EnvIds) (n : Usize) (vs : classes.VarS
     have := vec_len_le row
     step*
     repeat' (first | step | split)
-    all_goals (simp_all; try omega)
+    all_goals (simp_all)
 
 @[step] theorem canon_row_spec (ids : classes.EnvIds) (code n : Usize) :
     classes.canon_row ids code n ⦃ r => r.val.length = n.val ⦄ := by
@@ -440,7 +440,7 @@ theorem canon_tab_loop_tot (ids : classes.EnvIds) (n : Usize) :
     have hlt : c < 16#usize := by scalar_tac
     simp only [hlt, ↓reduceIte]
     step*
-    all_goals (simp_all; try omega)
+    (simp_all; try omega)
 
 @[step] theorem canon_tab_spec (ids : classes.EnvIds) (n : Usize) :
     classes.canon_tab ids n ⦃ r => r.val.length = 16 ⦄ := by
@@ -487,7 +487,7 @@ theorem caps_eq_loop_tot (a b : alloc.vec.Vec types.Cap) (hab : a.val.length = b
   by_cases h : a.val.length = b.val.length
   · have : ¬ (alloc.vec.Vec.len a != alloc.vec.Vec.len b) = true := by
       simp [alloc.vec.Vec.len, h]
-    simp only [this, ↓reduceIte]
+    simp only [this]
     exact caps_eq_loop_tot a b h _ 0#usize rfl
   · have : (alloc.vec.Vec.len a != alloc.vec.Vec.len b) = true := by
       simp [alloc.vec.Vec.len]
@@ -568,7 +568,7 @@ theorem scan_classes_loop_tot (canon : alloc.vec.Vec (alloc.vec.Vec Usize)) (cod
       simp only
       by_cases hh : h < alloc.vec.Vec.len reps
       · rw [usize_lt_len] at hh
-        simp only [usize_lt_len, hh, ↓reduceIte]
+        simp only [hh, ↓reduceIte]
         rw [index_ok _ _ hh, Std.bind_ok]
         obtain ⟨b, hb, -⟩ := spec_ok_exists (same_key_tot canon code idx sts reps.val[h.val] n c)
         rw [hb, Std.bind_ok]
@@ -630,7 +630,7 @@ theorem group_first_fit_loop0_tot (ns : Usize) :
     have hlt : s < ns := by scalar_tac
     simp only [hlt, ↓reduceIte]
     step*
-    all_goals (simp_all; try omega)
+    (simp_all; try omega)
 
 theorem group_first_fit_loop1_tot (canon : alloc.vec.Vec (alloc.vec.Vec Usize))
     (idx : alloc.vec.Vec Usize) (sts : alloc.vec.Vec types.In) (code : Usize) :

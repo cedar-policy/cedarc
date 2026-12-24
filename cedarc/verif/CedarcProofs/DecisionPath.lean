@@ -61,9 +61,9 @@ theorem restrict_item_rel (keep : alloc.vec.Vec Bool) {it : cedarc_kernel.tree.I
   obtain ⟨b, hb, h3⟩ := bind_eq_ok h2
   rw [all_ann_ff_rel (pick_rel (anns_rel hi.2.2 hv) hv1) hb] at h3
   split at h3
-  · rename_i hA; rw [if_pos hA]
+  · rename_i hA; rw [ite_eq_left hA]
     simp only [Result.ok.injEq] at h3; subst h3; trivial
-  · rename_i hA; rw [if_neg hA]
+  · rename_i hA; rw [ite_eq_right hA]
     obtain ⟨m, hm, h4⟩ := bind_eq_ok h3
     simp only [Result.ok.injEq] at h4; subst h4
     exact ⟨hi.1, hi.2.1, restrict_rel hi.2.2 hm⟩
@@ -300,7 +300,7 @@ theorem saved_nil_left (ks : List Bool) : saved [] ks = 0 := by simp [saved]
 theorem saved_nil_right (ko : List Bool) : saved ko [] = 0 := by simp [saved]
 theorem saved_cons (a b : Bool) (ko ks : List Bool) :
     saved (a :: ko) (b :: ks) = if b then 0 else (if a then 1 else 0) + saved ko ks := by
-  cases a <;> cases b <;> simp [saved] <;> omega
+  cases a <;> cases b <;> simp [saved]; omega
 
 theorem saved_loop_rel (ko ks : alloc.vec.Vec Bool) : ∀ (m : Nat) (n i : Usize) r,
     ko.val.length - i.val = m → cedarc_kernel.decision_path.saved_loop ko ks n i = ok r →
@@ -441,11 +441,11 @@ theorem exec_with_effect_rel (a : Bool) {ll : alloc.vec.Vec cedarc_kernel.tree.I
         rw [clone_item_ok _ hy, clone_opt_item_ok _ ho1'] at h9
         refine Or.inr ⟨(some L[i.val], l'[i.val]), (some ll.val[i.val], l.val[i.val]), out1, ?_,
           ⟨(e : ROpt RItem (some _) (some _)), e2⟩, push_eq_ok h9, h6⟩
-        rw [if_pos (by rw [← eb, hba]; simp)]
+        rw [ite_eq_left (by rw [← eb, hba]; simp)]
       · rename_i hba
         simp only [Result.ok.injEq] at ho1; subst ho1
         refine Or.inl ⟨?_, h6⟩
-        rw [if_neg (by rw [← eb]; simpa using hba)]
+        rw [ite_eq_right (by rw [← eb]; simpa using hba)]
     · rename_i hk; rw [usize_lt_len] at hk
       simp only [Result.ok.injEq] at h
       exact Or.inr ⟨by simp; omega, h.symm⟩
@@ -767,7 +767,7 @@ theorem branch_tree_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : 
       simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h5; subst h5
       have ef := phase_tree_rel he v (run_forbids_rel decision_phase_rel hl hv1) hrf
       have ep := phase_tree_rel he v (run_permits_rel decision_phase_rel hl hv2) hrp
-      simp only [pin_vars_rel hv, show (0#usize : Usize).val = 0 from rfl, List.drop_zero] at ef ep
+      simp only [pin_vars_rel hv] at ef ep
       exact ⟨ef, ep, trivial⟩
     | Err _ => simp at h5
   | Err _ => simp at h3
@@ -792,7 +792,7 @@ theorem branch_fall_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : 
       simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h5; subst h5
       have ef := phase_tree_rel he v (run_forbids_rel decision_phase_rel hl hv1) hrf
       have ep := phase_tree_rel he v (run_permits_rel decision_phase_rel hl hv2) hrp
-      simp only [pin_vars_rel hv, show (0#usize : Usize).val = 0 from rfl, List.drop_zero] at ef ep
+      simp only [pin_vars_rel hv] at ef ep
       exact ⟨ef, ep⟩
     | Err _ => simp at h5
   | Err _ => simp at h3
@@ -895,11 +895,11 @@ theorem at_positions_rel (b : Bool) {s : alloc.vec.Vec Usize} {S : List Nat} (hs
       obtain ⟨y, hy, h5⟩ := bind_eq_ok ho1
       rw [clone_item_ok _ hy] at h5
       refine Or.inr ⟨_, _, out1, ?_, e, push_eq_ok h5, h4⟩
-      rw [if_pos (by rw [← eb, hbt]; simp)]
+      rw [ite_eq_left (by rw [← eb, hbt]; simp)]
     · rename_i hbt
       simp only [Result.ok.injEq] at ho1; subst ho1
       refine Or.inl ⟨?_, h4⟩
-      rw [if_neg (by rw [← eb]; simpa using hbt)]
+      rw [ite_eq_right (by rw [← eb]; simpa using hbt)]
   · rename_i hi; rw [usize_lt_len] at hi
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩
@@ -1690,12 +1690,12 @@ theorem shared_in_rel {leaves : alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.tree.
       split at h5
       · rename_i hie
         refine Or.inr ⟨_, _, out1, ?_, e.1, push_eq_ok h5, h4⟩
-        rw [if_pos (by rw [← eb, ← e1, hbt, hie]; rfl)]
+        rw [ite_eq_left (by rw [← eb, ← e1, hbt, hie]; rfl)]
       · rename_i hie
         simp only [Result.ok.injEq] at h5; subst h5
         refine Or.inl ⟨?_, h4⟩
         simp only [Bool.not_eq_true] at hie
-        rw [if_neg (by rw [← e1, hie]; simp)]
+        rw [ite_eq_right (by rw [← e1, hie]; simp)]
     · rename_i hbt
       obtain ⟨b1, hb1, h5⟩ := bind_eq_ok ho1
       have el := hoistable_last_rel hL e hb1
@@ -1706,16 +1706,16 @@ theorem shared_in_rel {leaves : alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.tree.
         split at h6
         · rename_i hie
           refine Or.inr ⟨_, _, out1, ?_, e.1, push_eq_ok h6, h4⟩
-          rw [if_pos (by rw [← el, ← e1, hlt, hie]; simp)]
+          rw [ite_eq_left (by rw [← el, ← e1, hlt, hie]; simp)]
         · rename_i hie
           simp only [Result.ok.injEq] at h6; subst h6
           refine Or.inl ⟨?_, h4⟩
           simp only [Bool.not_eq_true] at hie
-          rw [if_neg (by rw [← e1, hie]; simp)]
+          rw [ite_eq_right (by rw [← e1, hie]; simp)]
       · rename_i hlt
         simp only [Result.ok.injEq] at h5; subst h5
         refine Or.inl ⟨?_, h4⟩
-        rw [if_neg (by rw [← eb, ← el]; simp at hbt hlt; simp [hbt, hlt])]
+        rw [ite_eq_right (by rw [← eb, ← el]; simp at hbt hlt; simp [hbt, hlt])]
   · rename_i hi; rw [usize_lt_len] at hi
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩
@@ -1794,13 +1794,13 @@ theorem shared_positions_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {env
   split at h
   · rename_i h2
     have h2' : cs'.length < 2 := by rw [← hn]; have := h2; rw [UScalar.lt_equiv] at this; simpa using this
-    rw [if_pos h2']
+    rw [ite_eq_left h2']
     simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h; subst h
     simp [RPos, alloc.vec.Vec.new]
   · rename_i h2
     have h2' : ¬ cs'.length < 2 := by
       rw [← hn]; intro c; apply h2; rw [UScalar.lt_equiv]; simpa using c
-    rw [if_neg h2']
+    rw [ite_eq_right h2']
     obtain ⟨rl, hrl, h1⟩ := bind_eq_ok h
     cases rl with
     | Ok leaves =>
@@ -1921,7 +1921,7 @@ theorem factored_tree_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' 
         simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h8; subst h8
         have ef := phase_tree_rel he v1 (run_forbids_rel decision_phase_rel eH hv2) hrf
         have ep := phase_tree_rel he v1 (run_permits_rel decision_phase_rel eH hv3) hrp
-        simp only [pin_vars_rel hv1, show (0#usize : Usize).val = 0 from rfl, List.drop_zero] at ef ep
+        simp only [pin_vars_rel hv1] at ef ep
         have ec := fall_classes_rel he hl { s := s } hs hc hrc
         refine ⟨ef, ?_, ep, trivial⟩
         simp only [RTree]; rw [RTClasses_iff]; exact ec
@@ -1949,7 +1949,7 @@ theorem decision_tree_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' 
     split at h2
     · rename_i h0
       rw [len_eq_zero] at h0
-      rw [if_pos (by rw [List.isEmpty_iff, ← List.length_eq_zero_iff]; omega)]
+      rw [ite_eq_left (by rw [List.isEmpty_iff, ← List.length_eq_zero_iff]; omega)]
       obtain ⟨rt, hrt, h3⟩ := bind_eq_ok h2
       cases rt with
       | Ok ts =>
@@ -1958,7 +1958,7 @@ theorem decision_tree_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' 
       | Err _ => simp at h3
     · rename_i h0
       rw [len_eq_zero] at h0
-      rw [if_neg (by rw [List.isEmpty_iff, ← List.length_eq_zero_iff]; omega)]
+      rw [ite_eq_right (by rw [List.isEmpty_iff, ← List.length_eq_zero_iff]; omega)]
       exact factored_tree_rel he hl es ec h2
   | Err _ => simp at h2
 

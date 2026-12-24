@@ -163,7 +163,7 @@ theorem added_row_tot {ts : alloc.vec.Vec relink.RawTemplate} {ts' : List RawTem
     simp [hne] at this
   have hc : sigs'.contains (List.map (fun x => x.ty) uids) = true := by
     by_contra hne
-    rw [if_neg hne] at h
+    rw [ite_eq_right hne] at h
     cases h
   have hfind : ∀ s ∈ slots', ∃ u, a'.slotEnv.find? s = some u := by
     intro s hs

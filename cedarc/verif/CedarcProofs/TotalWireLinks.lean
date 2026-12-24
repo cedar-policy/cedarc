@@ -64,7 +64,7 @@ theorem encode_uids_wtot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RByte
       intro b i b' hi y z hb hy hz hzs
       rw [cedarc_kernel.wire.encode_uids_loop.eq_1]
       have hlt : i < alloc.vec.Vec.len us := by rw [usize_lt_len]; exact hi
-      rw [if_pos hlt, index_ok _ _ hi, Std.bind_ok]
+      rw [ite_eq_left hlt, index_ok _ _ hi, Std.bind_ok]
       obtain ⟨r1, hr1⟩ := encode_uid_wtot hb hy hz hzs
       obtain ⟨_, he, hr⟩ := encode_uid_wrel hb hy hr1
       rw [hz] at he
@@ -124,7 +124,7 @@ theorem encode_link_rows_wtot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : 
       intro b i b' hi y z hb hy hz hzs
       rw [cedarc_kernel.wire.encode_link_rows_loop.eq_1]
       have hlt : i < alloc.vec.Vec.len ls := by rw [usize_lt_len]; exact hi
-      rw [if_pos hlt, index_ok _ _ hi, Std.bind_ok]
+      rw [ite_eq_left hlt, index_ok _ _ hi, Std.bind_ok]
       obtain ⟨r1, hr1⟩ := encode_link_wtot hb hy hz hzs
       obtain ⟨_, he, hr⟩ := encode_link_wrel hb hy hr1
       rw [hz] at he

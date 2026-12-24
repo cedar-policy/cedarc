@@ -427,7 +427,7 @@ theorem root_expr_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {E : List T
         simp only [↓reduceIte, Option.some.injEq] at he'
         subst he'
         exact ⟨r.val, hr, ha.symm, hsub⟩
-      · rw [if_neg hab] at he'
+      · rw [ite_eq_right hab] at he'
         exact hs b hb' e' he'
   · obtain ⟨en, hen, h3⟩ := bind_eq_ok h
     obtain ⟨_, rfl⟩ := index_eq_ok hen
@@ -485,7 +485,7 @@ theorem root_ins_c_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {E : List 
     obtain ⟨_, rfl⟩ := index_eq_ok hrr
     have hrE : (reps.val[j.val]).val < E.length := hR _ (by simp [nats]; exact ⟨_, List.getElem_mem hj, rfl⟩)
     dsimp only at h2
-    rw [if_pos (by rw [usize_lt_len, he.length_eq]; exact hrE)] at h2
+    rw [ite_eq_left (by rw [usize_lt_len, he.length_eq]; exact hrE)] at h2
     obtain ⟨⟨slot2, out2⟩, hp, h3⟩ := bind_eq_ok h2
     obtain ⟨a, ha, h4⟩ := bind_eq_ok hp
     obtain ⟨⟨e, slot3⟩, hre, h5⟩ := bind_eq_ok h4
@@ -716,7 +716,7 @@ theorem merged_in_c_rel {i : Usize} {p : cedarc_kernel.types.Policy} {p' : Polic
           simp; omega
         obtain ⟨hkl, hkr⟩ := forall₂_get hrr e.val hi (by omega)
         dsimp only at h1
-        rw [if_pos (by rw [usize_lt_len]; exact hkl)] at h1
+        rw [ite_eq_left (by rw [usize_lt_len]; exact hkl)] at h1
         obtain ⟨o, hoi, h2⟩ := bind_eq_ok h1
         obtain ⟨_, rfl⟩ := index_eq_ok hoi
         obtain ⟨r0, hr0, h3⟩ := bind_eq_ok h2
@@ -796,14 +796,14 @@ theorem type_policies_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' :
       obtain ⟨v, hv, h3⟩ := bind_eq_ok h2
       have he := environments_rel hs hv
       by_cases h0 : alloc.vec.Vec.len v = 0#usize
-      · rw [if_pos h0] at h3
+      · rw [ite_eq_left h0] at h3
         simp only [Result.ok.injEq] at h3; subst h3
         have hl0 : v.val.length = 0 := by
           have := congrArg UScalar.val h0; simpa [alloc.vec.Vec.len] using this
         have hnil : s'.environments = [] :=
           List.length_eq_zero_iff.mp (he.length_eq.symm.trans hl0)
         simp [hnil, RExc, throw, throwThe, MonadExceptOf.throw, Bind.bind, Except.bind]
-      rw [if_neg h0] at h3
+      rw [ite_eq_right h0] at h3
       have hne : s'.environments.isEmpty = false := by
         cases hl : s'.environments with
         | nil =>
@@ -814,7 +814,7 @@ theorem type_policies_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' :
       refine merged_in_all_c_rel hp he (fun hgt => ?_) h4
       have hgt' : 1#usize < alloc.vec.Vec.len v := by
         rw [UScalar.lt_equiv]; simp [alloc.vec.Vec.len, he.length_eq]; omega
-      rw [if_pos hgt'] at hcn
+      rw [ite_eq_left hgt'] at hcn
       exact canon_of_envs_rel he hcn
     · simp only [Result.ok.injEq] at h2; subst h2
       exact exc_err e1 _

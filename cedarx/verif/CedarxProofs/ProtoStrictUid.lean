@@ -133,12 +133,12 @@ theorem uid_parts_loop_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val
                     obtain ⟨rfl, rfl⟩ : o' = o1 ∧ q2' = q1 := by
                       simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
                     subst ho; subst hq2
-                    simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                    simp only [Std.bind_ok,
                       uncurry_apply_pair]
                     obtain ⟨hb1, hb2, hb3⟩ := len_bound (sub_some hs).2
                     apply WP.spec_bind (name_into_complete b o' q2' (by omega) hb2 out (by omega) hn)
                     rintro x ⟨out2, rfl, ho2, hl2⟩
-                    simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                    simp only [Std.bind_ok,
                       uncurry_apply_pair]
                     refine WP.spec_mono (ih out2 eo eq q2' true eid base (acc ++ r1) r eo' eq' (by omega) heo heq
                       (by rw [ho2, hout]; simp) (by simp only [alloc.vec.Vec.length] at hl2 hl ⊢; omega) h) ?_
@@ -164,7 +164,7 @@ theorem uid_parts_loop_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val
                     obtain ⟨rfl, rfl⟩ : o' = o1 ∧ q2' = q1 := by
                       simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
                     subst ho; subst hq2
-                    simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                    simp only [Std.bind_ok,
                       uncurry_apply_pair]
                     obtain ⟨hb1, hb2, hb3⟩ := string_bound hs
                     refine WP.spec_mono (ih out o' q2' q2' ty true base acc r eo' eq' (by omega)
@@ -184,7 +184,7 @@ theorem uid_parts_loop_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val
                 · obtain ⟨p2, heq2, hp2⟩ := hv
                   obtain rfl : p1 = p2 := by
                     simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                  simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                  simp only [Std.bind_ok,
                     uncurry_apply_pair]
                   obtain ⟨hb1, hb2⟩ := skip_bound hs
                   rw [← hp2] at h
@@ -287,7 +287,7 @@ theorem toU32_cast_usize (x : Std.Usize) (n : Nat) (hx : x.val = n) :
   apply UInt32.toNat_inj.mp
   have h1 : (toU32 (UScalar.cast .U32 x)).toNat = (UScalar.cast .U32 x).val := rfl
   rw [h1, UScalar.cast_val_eq, hx]
-  simp [UScalarTy.numBits, Nat.toUInt32, UInt32.toNat_ofNat]
+  simp [UScalarTy.numBits, Nat.toUInt32]
 
 theorem uid_key_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val ≤ b.length)
     (hse : s.val ≤ e.val) (key tmp : alloc.vec.Vec Std.U8) {kb : List UInt8}

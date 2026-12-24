@@ -416,7 +416,7 @@ theorem check_entities_rel_n : ∀ (n : Nat) (x : cedarc_kernel.types.Expr), esz
       simp only [Result.ok.injEq] at h; subst h; simp [checkEntities, RChk]
     | Ite a b c =>
       cases x' <;> simp only [RExpr] at hx
-      try simp only [deref_bind] at h
+      simp only [deref_bind] at h
       rename_i a' b' c'
       simp only [esz] at hn
       try dsimp only at h
@@ -434,25 +434,25 @@ theorem check_entities_rel_n : ∀ (n : Nat) (x : cedarc_kernel.types.Expr), esz
       · simp only [Result.ok.injEq] at h1; subst h1; exact chk_err e1 _
     | And a b =>
       cases x' <;> simp only [RExpr] at hx
-      try simp only [deref_bind] at h
+      simp only [deref_bind] at h
       simp only [esz] at hn
       simp only [checkEntities]
       exact ih2 a b _ _ (by omega) (by omega) hx.1 hx.2 h
     | Or a b =>
       cases x' <;> simp only [RExpr] at hx
-      try simp only [deref_bind] at h
+      simp only [deref_bind] at h
       simp only [esz] at hn
       simp only [checkEntities]
       exact ih2 a b _ _ (by omega) (by omega) hx.1 hx.2 h
     | BinaryApp o a b =>
       cases x' <;> simp only [RExpr] at hx
-      try simp only [deref_bind] at h
+      simp only [deref_bind] at h
       simp only [esz] at hn
       simp only [checkEntities]
       exact ih2 a b _ _ (by omega) (by omega) hx.2.1 hx.2.2 h
     | UnaryApp o a =>
       cases x' <;> simp only [RExpr] at hx
-      try simp only [deref_bind] at h
+      simp only [deref_bind] at h
       rename_i o' a'
       simp only [esz] at hn
       obtain ⟨ho, ha⟩ := hx
@@ -480,19 +480,19 @@ theorem check_entities_rel_n : ∀ (n : Nat) (x : cedarc_kernel.types.Expr), esz
           simp [hv, hc, RChk, ho]
     | GetAttr a t =>
       cases x' <;> simp only [RExpr] at hx
-      try simp only [deref_bind] at h
+      simp only [deref_bind] at h
       simp only [esz] at hn
       simp only [checkEntities]
       exact check_entities_rel_n n a (by omega) _ hs hx.1 r h
     | HasAttr a t =>
       cases x' <;> simp only [RExpr] at hx
-      try simp only [deref_bind] at h
+      simp only [deref_bind] at h
       simp only [esz] at hn
       simp only [checkEntities]
       exact check_entities_rel_n n a (by omega) _ hs hx.1 r h
     | ExtHasAttr a t l =>
       cases x' <;> simp only [RExpr] at hx
-      try simp only [deref_bind] at h
+      simp only [deref_bind] at h
       simp only [esz] at hn
       simp only [checkEntities]
       exact check_entities_rel_n n a (by omega) _ hs hx.1 r h

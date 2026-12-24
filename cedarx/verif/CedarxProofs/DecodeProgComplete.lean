@@ -69,7 +69,7 @@ theorem tag_at {lits : alloc.vec.Vec Std.U8} {ls : List Cedarx.Lit}
   have hb' : lits.val.map toU8 = (ls.take l).flatMap litBytes ++ (litTag lit :: r ++
       (ls.drop (l + 1)).flatMap litBytes) := by
     rw [hb]; conv_lhs => rw [hls]
-    simp [List.flatMap_append, hr, List.append_assoc]
+    simp [List.flatMap_append, hr]
   have h1 : (lits.val.map toU8)[((ls.take l).flatMap litBytes).length]? = some (litTag lit) := by
     rw [hb', List.getElem?_append_right (Nat.le_refl _)]
     simp

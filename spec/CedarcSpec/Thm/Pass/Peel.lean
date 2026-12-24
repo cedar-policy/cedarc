@@ -346,13 +346,13 @@ theorem eval_and_of_true {l r : Expr} {req : Request} {es : Entities}
     all_goals
       exfalso
       have := h₂ .typeError (by simp [evaluate, hl, hr, Result.as, Coe.coe, Value.asBool, bind,
-        Except.bind, pure, Except.pure])
+        Except.bind])
       exact this rfl
 
 theorem eval_and_of_false {l r : Expr} {req : Request} {es : Entities}
     (hl : evaluate l req es = .ok (.prim (.bool false))) :
     evaluate (.and l r) req es = .ok (.prim (.bool false)) := by
-  simp [evaluate, hl, Result.as, Coe.coe, Value.asBool, bind, Except.bind, pure, Except.pure]
+  simp [evaluate, hl, Result.as, Coe.coe, Value.asBool, bind, Except.bind]
 
 theorem OkE.and_right {l r : Expr} {req : Request} {es : Entities}
     (hl : evaluate l req es = .ok (.prim (.bool true))) (h : OkE req es (.and l r)) :

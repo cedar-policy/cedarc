@@ -463,13 +463,13 @@ theorem entity_loop_complete (hplat : System.Platform.numBits = 64) (b : Slice S
       obtain ⟨r1, hr1, o', q2', rfl, ho, hq2⟩ :=
         of_spec (sub_complete b q' e wt' he (by rw [hq, hwt]; exact hs))
       rw [hr1]
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair]
+      simp only [Std.bind_ok, uncurry_apply_pair]
       have hu' : uidKey (sBytes b) o'.val q2'.val = some kb0 := by rw [ho, hq2]; exact hu
       have hkl := uidKey_length b o' q2' (by omega) (by omega) hplat (by omega) hu'
       obtain ⟨r2, hr2, key', tmp', rfl, hk1', hk2'⟩ := of_spec (uid_key_complete b o' q2'
         (by omega) (by omega) bd.ekeys bd.tmp (by omega) hu')
       rw [hr2]
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair]
+      simp only [Std.bind_ok, uncurry_apply_pair]
       have hkey : key'.length ≤ 4294967295 := by omega
       simp only [len_not_gt key' hkey, ↓reduceIte, lift, Std.bind_ok]
       obtain ⟨v2, hv2, hv2e⟩ := of_spec (alloc.vec.Vec.push_spec bd.eoff
@@ -511,11 +511,11 @@ theorem entity_loop_complete (hplat : System.Platform.numBits = 64) (b : Slice S
       obtain ⟨r1, hr1, o', q2', rfl, ho, hq2⟩ :=
         of_spec (sub_complete b q' e wt' he (by rw [hq, hwt]; exact hs))
       rw [hr1]
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair]
+      simp only [Std.bind_ok, uncurry_apply_pair]
       obtain ⟨r2, hr2, kv, rfl, hkv⟩ := of_spec (hME o' q2' 0#u32 k rfl (by omega) (by omega)
         (by rw [ho, hq2]; exact hme))
       rw [hr2]
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair]
+      simp only [Std.bind_ok]
       have hnew : kb kv.1 ∉ keysOf attrs := by rw [hkv, ← hak]; exact hka
       obtain ⟨⟨b1, attrs1⟩, hr3, hb1t, hl1, hs1, hm1⟩ :=
         of_spec (insert_field_complete attrs kv hsa hnew (by omega))
@@ -552,11 +552,11 @@ theorem entity_loop_complete (hplat : System.Platform.numBits = 64) (b : Slice S
       obtain ⟨r1, hr1, o', q2', rfl, ho, hq2⟩ :=
         of_spec (sub_complete b q' e wt' he (by rw [hq, hwt]; exact hs))
       rw [hr1]
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair]
+      simp only [Std.bind_ok, uncurry_apply_pair]
       obtain ⟨r2, hr2, kv, rfl, hkv⟩ := of_spec (hME o' q2' 0#u32 k rfl (by omega) (by omega)
         (by rw [ho, hq2]; exact hme))
       rw [hr2]
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair]
+      simp only [Std.bind_ok]
       have hnew : kb kv.1 ∉ keysOf tags := by rw [hkv, ← htk]; exact hka
       obtain ⟨⟨b1, tags1⟩, hr3, hb1t, hl1, hs1, hm1⟩ :=
         of_spec (insert_field_complete tags kv hst hnew (by omega))
@@ -590,13 +590,13 @@ theorem entity_loop_complete (hplat : System.Platform.numBits = 64) (b : Slice S
       obtain ⟨r1, hr1, o', q2', rfl, ho, hq2⟩ :=
         of_spec (sub_complete b q' e wt' he (by rw [hq, hwt]; exact hs))
       rw [hr1]
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair]
+      simp only [Std.bind_ok, uncurry_apply_pair]
       have hu' : uidKey (sBytes b) o'.val q2'.val = some kb0 := by rw [ho, hq2]; exact hu
       have hkl := uidKey_length b o' q2' (by omega) (by omega) hplat (by omega) hu'
       obtain ⟨r2, hr2, key', tmp', rfl, hk1', hk2'⟩ := of_spec (uid_key_complete b o' q2'
         (by omega) (by omega) bd.pkeys bd.tmp (by omega) hu')
       rw [hr2]
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair]
+      simp only [Std.bind_ok, uncurry_apply_pair]
       have hkey : key'.length ≤ 4294967295 := by omega
       simp only [len_not_gt key' hkey, ↓reduceIte, lift, Std.bind_ok]
       obtain ⟨v2, hv2, hv2e⟩ := of_spec (alloc.vec.Vec.push_spec bd.poff
@@ -640,7 +640,7 @@ theorem entity_loop_complete (hplat : System.Platform.numBits = 64) (b : Slice S
     obtain ⟨r1, hr1, p'', rfl, hp''⟩ :=
       of_spec (skip_complete b q' e wt' he (by omega) (by rw [hq, hwt]; exact hs))
     rw [hr1]
-    simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok]
+    simp only [Std.bind_ok]
     exact ih bd attrs tags uid ak tk p'' a t L (by omega) (by omega) (by rw [hp'']; exact hm)
       hak hsa htk hst (by omega) ha ht
       (BI.mk (by have := hI.keys; omega) (by have := hI.cnt; omega) hI.poff1 hI.eoff hI.pc
@@ -818,7 +818,7 @@ theorem entities_loop_complete (hplat : System.Platform.numBits = 64) (b : Slice
       obtain ⟨r1, hr1, o', q2', rfl, ho, hq2⟩ :=
         of_spec (sub_complete b q' e wt' he (by rw [hq, hwt]; exact hs))
       rw [hr1]
-      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair]
+      simp only [Std.bind_ok, uncurry_apply_pair]
       -- the limits of this entity
       have hfE : ∀ fa ft, CollE b q2' o' (alloc.vec.Vec.new Fld) (alloc.vec.Vec.new Fld) fa ft →
           ∀ na la nt lt, MeasP (.Record fa) na la → MeasP (.Record ft) nt lt →
@@ -846,7 +846,7 @@ theorem entities_loop_complete (hplat : System.Platform.numBits = 64) (b : Slice
     obtain ⟨r1, hr1, p'', rfl, hp''⟩ :=
       of_spec (skip_complete b q' e wt' he (by omega) (by rw [hq, hwt]; exact hs))
     rw [hr1]
-    simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok]
+    simp only [Std.bind_ok]
     have hfS : 10 * (e.val - p''.val) ≤ L := by omega
     exact ih bd attrs tags p'' L (by omega) (by rw [hp'']; exact hm) (bi_mono hI (by omega)) hfS
 
@@ -965,7 +965,7 @@ theorem load_entities_complete (hplat : System.Platform.numBits = 64) (b : Slice
   rw [hbuf]
   simp only [Std.bind_ok, lift]
   have hsv : (UScalar.cast .U32 (alloc.vec.Vec.len bd.ekeys) : Std.U32).val = bd.ekeys.length := by
-    rw [cast_u32_of (by simp [alloc.vec.Vec.len, alloc.vec.Vec.length]; omega)]
+    rw [cast_u32_of (by simp [alloc.vec.Vec.len]; omega)]
     simp [alloc.vec.Vec.len, alloc.vec.Vec.length]
   have hpo := hI.po
   obtain ⟨⟨b1, off⟩, hoff, hb1, hoffl⟩ := of_spec (push_shifted_loop_total bd.poff
@@ -978,7 +978,7 @@ theorem load_entities_complete (hplat : System.Platform.numBits = 64) (b : Slice
   rw [hoff]
   simp only [Std.bind_ok, uncurry_apply_pair, ↓reduceIte]
   have hnv : (UScalar.cast .U32 (alloc.vec.Vec.len bd.attrs) : Std.U32).val = bd.attrs.length := by
-    rw [cast_u32_of (by simp [alloc.vec.Vec.len, alloc.vec.Vec.length]; omega)]
+    rw [cast_u32_of (by simp [alloc.vec.Vec.len]; omega)]
     simp [alloc.vec.Vec.len, alloc.vec.Vec.length]
   have hpcv := hI.pcv
   obtain ⟨⟨b2, pst⟩, hpst, hb2, -⟩ := of_spec (push_shifted_loop_total bd.pcount

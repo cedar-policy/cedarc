@@ -479,7 +479,7 @@ theorem by_schema_of {st : input.PStore I} {S : Cedarz.PStore} (hR : SchemaR st.
     {r : Option Bool} (h : input.by_schema st k tb nm = ok r) : r = S.schema.bind f := by
   unfold input.by_schema at h
   revert hR h
-  cases st.schema <;> cases S.schema <;> simp only [SchemaR, false_imp_iff, imp_self, true_imp_iff]
+  cases st.schema <;> cases S.schema <;> simp only [SchemaR, false_imp_iff, true_imp_iff]
   · intro h; simp only [ok.injEq] at h; exact h.symm
   · intro hK h; exact hsome _ _ hK _ (by cases tb <;> exact h)
 

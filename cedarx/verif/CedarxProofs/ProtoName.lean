@@ -279,7 +279,7 @@ theorem name_into_loop_ok (b : Slice Std.U8) (e : Std.Usize) (he : e.val ≤ b.l
         simp only [hf1] at h
         cases seen
         all_goals simp only [Bool.false_eq_true, ↓reduceIte] at h
-        all_goals try simp at h
+        all_goals simp at h
         obtain ⟨r1, hr1, h⟩ := bind_eq_ok.mp h
         rcases r1 with ⟨o, q2⟩ | err
         · obtain ⟨hw2, hqo, hoq2, hq2e, x, hx, hxb⟩ :=

@@ -486,11 +486,11 @@ theorem expand_loop0_spec {own reps : alloc.vec.Vec Usize} {rs : alloc.vec.Vec c
       have hcl : c.val < rs.val.length := by
         rw [← hO]; exact h1 _ (Cedarc.Proof.Merged.getD_mem _ _ _ (by rw [nats_len]; exact hi))
       refine Or.inl ⟨hi, ?_⟩
-      rw [if_pos (by rw [usize_lt_len]; exact hcl)] at ho
+      rw [ite_eq_left (by rw [usize_lt_len]; exact hcl)] at ho
       obtain ⟨p, hp, h5⟩ := bind_eq_ok ho
       have hpv := get0_nats hp
       by_cases hne : p ≠ i
-      · rw [if_pos (by simpa using hne)] at h5
+      · rw [ite_eq_left (by simpa using hne)] at h5
         obtain ⟨o, hoi, h6⟩ := bind_eq_ok h5
         obtain ⟨_, rfl⟩ := index_eq_ok hoi
         obtain ⟨o1, ho1, h7⟩ := bind_eq_ok h6
@@ -498,12 +498,12 @@ theorem expand_loop0_spec {own reps : alloc.vec.Vec Usize} {rs : alloc.vec.Vec c
         refine ⟨_, out1, i3, ?_, push_eq_ok h7, add1_eq_ok hi3, h4⟩
         have : (nats reps).getD c.val 0 ≠ i.val := by
           rw [← hpv]; intro e; exact hne (UScalar.eq_of_val_eq e)
-        rw [hO, if_pos this, List.getD_eq_getElem _ _ hcl]
-      · rw [if_neg (by simpa using hne)] at h5
+        rw [hO, ite_eq_left this, List.getD_eq_getElem _ _ hcl]
+      · rw [ite_eq_right (by simpa using hne)] at h5
         refine ⟨_, out1, i3, ?_, push_eq_ok h5, add1_eq_ok hi3, h4⟩
         have : (nats reps).getD c.val 0 = i.val := by
           rw [← hpv]; simp at hne; rw [hne]
-        rw [hO, if_neg (by simpa using this)]
+        rw [hO, ite_eq_right (by simpa using this)]
     · rename_i hi; rw [usize_lt_len] at hi
       simp only [Result.ok.injEq] at h
       exact Or.inr ⟨by omega, h.symm⟩) _ _ r h
@@ -545,7 +545,7 @@ theorem expand_loop1_spec {own reps : alloc.vec.Vec Usize} {rs0 : alloc.vec.Vec 
     rw [List.getD_eq_getElem _ _ hcR] at hp0v
     obtain ⟨hp0l, hOp0⟩ := h3 c.val hcR
     dsimp only at h1
-    rw [if_pos (by rw [usize_lt_len]; omega)] at h1
+    rw [ite_eq_left (by rw [usize_lt_len]; omega)] at h1
     obtain ⟨⟨rs1, out1⟩, hpair, h2⟩ := bind_eq_ok h1
     obtain ⟨⟨o, rs2⟩, hto, h4⟩ := bind_eq_ok hpair
     obtain ⟨⟨_, back⟩, hm', h5⟩ := bind_eq_ok h4
@@ -564,15 +564,15 @@ theorem expand_loop1_spec {own reps : alloc.vec.Vec Usize} {rs0 : alloc.vec.Vec 
     simp only [hback, List.getElem_set]
     by_cases hpp : p0.val = p
     · subst hpp
-      rw [if_pos rfl, if_pos ((mem_take_succ hcR).2 (Or.inr hp0v))]
+      rw [ite_eq_left rfl, ite_eq_left ((mem_take_succ hcR).2 (Or.inr hp0v))]
       rw [hp0v, hOp0, List.getD_eq_getElem _ _ hcl0]
-    · rw [if_neg hpp, hout p hpl]
+    · rw [ite_eq_right hpp, hout p hpl]
       have : ¬ p = (nats reps)[c.val] := by rw [← hp0v]; exact fun e => hpp e.symm
       have hiff : p ∈ (nats reps).take (c.val + 1) ↔ p ∈ (nats reps).take c.val := by
         rw [mem_take_succ hcR]; simp [this]
       by_cases hm2 : p ∈ (nats reps).take c.val
-      · rw [if_pos hm2, if_pos (hiff.2 hm2)]
-      · rw [if_neg hm2, if_neg (fun h' => hm2 (hiff.1 h'))]
+      · rw [ite_eq_left hm2, ite_eq_left (hiff.2 hm2)]
+      · rw [ite_eq_right hm2, ite_eq_right (fun h' => hm2 (hiff.1 h'))]
   · rename_i hcl; rw [usize_lt_len] at hcl
     simp only [Result.ok.injEq] at h; subst h
     have hce : c.val = (nats reps).length := by have := hrf.1; omega
@@ -610,7 +610,7 @@ theorem expand_outs_eq {own reps : alloc.vec.Vec Usize} {rs : alloc.vec.Vec ceda
     have hne : (nats reps).getD ((nats own).getD p 0) 0 ≠ p := by
       rw [hOp, List.getD_eq_getElem _ _ (by omega)]
       intro e; exact hnm (e ▸ List.getElem_mem _)
-    rw [if_pos hne, hOp]
+    rw [ite_eq_left hne, hOp]
 
 theorem classRes_rel {rs : alloc.vec.Vec cedarc_kernel.types.Out} {rs' : List (Option ResultType)}
     (hr : List.Forall₂ ROut rs.val rs') (own : List Nat) (h1 : ∀ k ∈ own, k < rs.val.length) :

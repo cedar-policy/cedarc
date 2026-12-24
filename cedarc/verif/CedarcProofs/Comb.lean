@@ -55,7 +55,7 @@ theorem as_bool_rel {t : cedarc_kernel.types.CedarType} {t' : CedarType} (ht : R
   unfold cedarc_kernel.lub.as_bool at h
   cases t <;> cases t' <;> simp only [RTy] at ht <;> dsimp only at h <;>
     (try (simp only [Result.ok.injEq] at h; subst h; rfl))
-  all_goals try (simp only [Result.ok.injEq] at h; subst h; simp [boolOf])
+  try (simp only [Result.ok.injEq] at h; subst h; simp [boolOf])
   obtain ⟨b, hb, h1⟩ := bind_eq_ok h
   simp only [Result.ok.injEq] at h1; subst h1
   rw [clone_bt_ok _ _ hb]; simp [ht, boolOf]
@@ -119,7 +119,7 @@ theorem type_of_lit_rel {p : cedarc_kernel.types.Prim} {p' : Prim} (hp : RPrim p
       RPrim]
     exact ⟨leaf_slim_rel (t' := .string) (by simp [RTy]) hs, hp, RCaps_nil⟩
   · rename_i u u'
-    simp only [deref_bind] at h
+    simp only at h
     obtain ⟨b, hb, h1⟩ := bind_eq_ok h
     have eb := valid_uid_rel he.1 hp hb
     have hok : ∀ o, (do
@@ -212,7 +212,7 @@ theorem ite_slim_rel {s1 s2 s3 : cedarc_kernel.types.Slim} {a b c : TypedExpr}
   unfold cedarc_kernel.comb.ite_slim at h
   obtain ⟨t, ht', h4⟩ := bind_eq_ok h
   have e : t = (s2, s3, s1.safe && s2.safe && s3.safe) := by
-    revert ht'; cases s1.safe <;> cases s2.safe <;> simp <;> try (intro h; exact h.symm)
+    revert ht'; cases s1.safe <;> cases s2.safe <;> simp <;> (intro h; exact h.symm)
   subst e
   try dsimp only at h4
   obtain ⟨o, ho, h5⟩ := bind_eq_ok h4
@@ -231,7 +231,7 @@ theorem ite_slim_tt_rel {s1 s2 : cedarc_kernel.types.Slim} {a b : TypedExpr}
   unfold cedarc_kernel.comb.ite_slim_tt at h
   obtain ⟨t, ht', h4⟩ := bind_eq_ok h
   have e : t = (s2, s1.safe && s2.safe) := by
-    revert ht'; cases s1.safe <;> cases s2.safe <;> simp <;> try (intro h; exact h.symm)
+    revert ht'; cases s1.safe <;> cases s2.safe <;> simp <;> (intro h; exact h.symm)
   subst e
   try dsimp only at h4
   obtain ⟨o, ho, h5⟩ := bind_eq_ok h4
@@ -248,7 +248,7 @@ theorem ite_slim_ff_rel {s1 s3 : cedarc_kernel.types.Slim} {a c : TypedExpr}
   unfold cedarc_kernel.comb.ite_slim_ff at h
   obtain ⟨t, ht', h4⟩ := bind_eq_ok h
   have e : t = (s3, s1.safe && s3.safe) := by
-    revert ht'; cases s1.safe <;> cases s3.safe <;> simp <;> try (intro h; exact h.symm)
+    revert ht'; cases s1.safe <;> cases s3.safe <;> simp <;> (intro h; exact h.symm)
   subst e
   try dsimp only at h4
   obtain ⟨o, ho, h5⟩ := bind_eq_ok h4
@@ -264,7 +264,7 @@ theorem and_slim_rel {s1 s2 : cedarc_kernel.types.Slim} {a b : TypedExpr}
   unfold cedarc_kernel.comb.and_slim at h
   obtain ⟨t, ht', h4⟩ := bind_eq_ok h
   have e : t = (s2, s1.safe && s2.safe) := by
-    revert ht'; cases s1.safe <;> simp <;> try (intro h; exact h.symm)
+    revert ht'; cases s1.safe <;> simp <;> (intro h; exact h.symm)
   subst e
   try dsimp only at h4
   obtain ⟨o, ho, h5⟩ := bind_eq_ok h4
@@ -313,11 +313,11 @@ theorem type_of_if_rel {s1 : cedarc_kernel.types.Slim} {e1 : cedarc_kernel.types
     cases bt <;> simp only [absBT] <;> dsimp only at h1
     · -- anyBool
       cases r2 <;> cases r₂ <;> simp only [RRes] at h2 <;> dsimp only at h1 <;>
-        (try (simp only [Result.ok.injEq] at h1; subst h1; simp [ROut]; done))
+        (try (simp only [Result.ok.injEq] at h1; subst h1; simp [ROut]))
       rename_i s2 e2 cs2 p2
       obtain ⟨tx2, c₂⟩ := p2
       cases r3 <;> cases r₃ <;> simp only [RRes] at h3 <;> dsimp only at h1 <;>
-        (try (simp only [Result.ok.injEq] at h1; subst h1; simp [ROut]; done))
+        (try (simp only [Result.ok.injEq] at h1; subst h1; simp [ROut]))
       rename_i s3 e3 cs3 p3
       obtain ⟨tx3, c₃⟩ := p3
       obtain ⟨o1, ho1, h4⟩ := bind_eq_ok h1
@@ -338,7 +338,7 @@ theorem type_of_if_rel {s1 : cedarc_kernel.types.Slim} {e1 : cedarc_kernel.types
           caps_inter_rel (caps_union_rel hc h2.2.2 hv) h3.2.2 hv1⟩
     · -- tt
       cases r2 <;> cases r₂ <;> simp only [RRes] at h2 <;> dsimp only at h1 <;>
-        (try (simp only [Result.ok.injEq] at h1; subst h1; simp [ROut, Bind.bind, Except.bind]; done))
+        (try (simp only [Result.ok.injEq] at h1; subst h1; simp [ROut, Bind.bind, Except.bind]))
       rename_i s2 e2 cs2 p2
       obtain ⟨tx2, c₂⟩ := p2
       obtain ⟨ct, hct, h4⟩ := bind_eq_ok h1
@@ -354,7 +354,7 @@ theorem type_of_if_rel {s1 : cedarc_kernel.types.Slim} {e1 : cedarc_kernel.types
         caps_union_rel hc h2.2.2 hv⟩
     · -- ff
       cases r3 <;> cases r₃ <;> simp only [RRes] at h3 <;> dsimp only at h1 <;>
-        (try (simp only [Result.ok.injEq] at h1; subst h1; simp [ROut, Bind.bind, Except.bind]; done))
+        (try (simp only [Result.ok.injEq] at h1; subst h1; simp [ROut, Bind.bind, Except.bind]))
       rename_i s3 e3 cs3 p3
       obtain ⟨tx3, c₃⟩ := p3
       obtain ⟨ct, hct, h4⟩ := bind_eq_ok h1
@@ -390,14 +390,14 @@ theorem type_of_and_rel {s1 : cedarc_kernel.types.Slim} {e1 : cedarc_kernel.type
     cases t <;> simp [boolOf] at eb
     rename_i bt'
     subst eb
-    cases bt <;> simp only [absBT] <;> (try dsimp only at h1)
+    cases bt <;> simp only [absBT] <;> (dsimp only at h1)
     case FF =>
       simp only [Result.ok.injEq] at h1; subst h1
       simp only [Cedar.Validation.ok, ROut]
       exact ⟨hs, he, RCaps_nil⟩
     all_goals
-      cases r2 <;> cases r₂ <;> simp only [RRes] at h2 <;> (try dsimp only at h1) <;>
-        (try (simp only [Result.ok.injEq] at h1; subst h1; simp [ROut, Bind.bind, Except.bind]; done))
+      cases r2 <;> cases r₂ <;> simp only [RRes] at h2 <;> (dsimp only at h1) <;>
+        (try (simp only [Result.ok.injEq] at h1; subst h1; simp [ROut, Bind.bind, Except.bind]))
       rename_i s2 e2 cs2 p2
       obtain ⟨tx2, c₂⟩ := p2
       obtain ⟨ob2, hob2, h3⟩ := bind_eq_ok h1
@@ -412,7 +412,7 @@ theorem type_of_and_rel {s1 : cedarc_kernel.types.Slim} {e1 : cedarc_kernel.type
       | some bt2 =>
         cases t2 <;> simp [boolOf] at eb2
         subst eb2
-        cases bt2 <;> simp only [absBT] <;> (try dsimp only at h3)
+        cases bt2 <;> simp only [absBT] <;> (dsimp only at h3)
         all_goals
           obtain ⟨s, hs', h4⟩ := bind_eq_ok h3
           obtain ⟨e, he', h5⟩ := bind_eq_ok h4
@@ -449,7 +449,7 @@ theorem get_attr_slim_rel {s1 : cedarc_kernel.types.Slim} {e1 : cedarc_kernel.ty
   revert h1
   revert hreads
   cases s1.reads <;> cases readsT tx1 <;> intro hreads h1 <;> simp only [ROptReads] at hreads <;>
-    (try dsimp only at h1)
+    (dsimp only at h1)
   · obtain ⟨b, hb', h2⟩ := bind_eq_ok h1
     simp only [Result.ok.injEq] at h2; subst h2
     exact ⟨ht, hb b hb', trivial, RReads_nil⟩
@@ -580,8 +580,8 @@ theorem type_of_get_attr_rel {s1 : cedarc_kernel.types.Slim} {e1 : cedarc_kernel
   generalize s1.ty = t
   generalize tx1.typeOf = t'
   intro hty h
-  cases t <;> cases t' <;> simp only [RTy] at hty <;> (try dsimp only at h) <;> (try dsimp only) <;>
-    (try (simp only [Result.ok.injEq] at h; subst h; simp [Cedar.Validation.err, ROut]; done))
+  cases t <;> cases t' <;> simp only [RTy] at hty <;> (dsimp only at h) <;> (dsimp only) <;>
+    (try (simp only [Result.ok.injEq] at h; subst h; simp [Cedar.Validation.err, ROut]))
   · -- entity
     rename_i ety ety'
     simp only [deref_bind] at h
@@ -600,7 +600,7 @@ theorem type_of_get_attr_rel {s1 : cedarc_kernel.types.Slim} {e1 : cedarc_kernel
       simp only [Option.map_some]
       revert h2 hen
       cases env.ets.val[i.val].entry <;> cases env'.ets.toList[i.val].2 <;> intro h2 hen <;>
-        simp only [REntry] at hen <;> (try dsimp only at h2)
+        simp only [REntry] at hen <;> (dsimp only at h2)
       · rename_i rty sty
         simp only [EntitySchemaEntry.attrs]
         rcases get_attr_in_record_rel hs he hen.2.1 hx ha hc (.entity ety') h2 with

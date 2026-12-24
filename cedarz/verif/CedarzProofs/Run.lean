@@ -143,13 +143,13 @@ theorem insertByPc_append {s : Cedarz.SState} :
   | [], _, _ => rfl
   | t :: l, r, h => by
     simp only [List.cons_append, Cedarz.insertByPc]
-    rw [if_neg (h t (by simp)), insertByPc_append r (fun t' ht' => h t' (by simp [ht']))]
+    rw [ite_eq_right (h t (by simp)), insertByPc_append r (fun t' ht' => h t' (by simp [ht']))]
 
 theorem insertByPc_front {s : Cedarz.SState} {r : List Cedarz.SState} (h : ∀ t ∈ r, s.pc < t.pc) :
     Cedarz.insertByPc s r = s :: r := by
   cases r with
   | nil => rfl
-  | cons t r => simp only [Cedarz.insertByPc]; rw [if_pos (h t (by simp))]
+  | cons t r => simp only [Cedarz.insertByPc]; rw [ite_eq_left (h t (by simp))]
 
 theorem insertByPc_flat (s : Cedarz.SState) :
     ∀ (gs : List (Nat × List Cedarz.SState)), GroupsOK gs →
@@ -160,18 +160,18 @@ theorem insertByPc_flat (s : Cedarz.SState) :
     have hlater := h.later
     simp only [insertG, flat_cons]
     by_cases h1 : s.pc < p
-    · rw [if_pos h1]
+    · rw [ite_eq_left h1]
       obtain ⟨t, l', rfl⟩ := List.exists_cons_of_ne_nil hl.1
       simp only [List.cons_append, Cedarz.insertByPc]
-      rw [if_pos (by rw [hl.2 t (by simp)]; exact h1)]
+      rw [ite_eq_left (by rw [hl.2 t (by simp)]; exact h1)]
       rfl
-    · rw [if_neg h1]
+    · rw [ite_eq_right h1]
       have hn : ∀ t ∈ l, ¬ s.pc < t.pc := fun t ht => by rw [hl.2 t ht]; exact h1
       rw [insertByPc_append _ hn]
       by_cases h2 : s.pc = p
-      · rw [if_pos h2, insertByPc_front (fun t ht => by rw [h2]; exact hlater t ht)]
+      · rw [ite_eq_left h2, insertByPc_front (fun t ht => by rw [h2]; exact hlater t ht)]
         simp [flat_cons]
-      · rw [if_neg h2, insertByPc_flat s gs h.tail]
+      · rw [ite_eq_right h2, insertByPc_flat s gs h.tail]
         rfl
 
 theorem insertG_keys (s : Cedarz.SState) :
@@ -281,7 +281,7 @@ theorem insertG_skip (s : Cedarz.SState) :
   | (p, l) :: pre, post, h => by
     have hp := h (p, l) (by simp)
     simp only [List.cons_append, insertG]
-    rw [if_neg (by simp at hp ⊢; omega), if_neg (by simp at hp ⊢; omega),
+    rw [ite_eq_right (by simp at hp ⊢; omega), ite_eq_right (by simp at hp ⊢; omega),
       insertG_skip s pre post (fun g hg => h g (by simp [hg]))]
 
 theorem vec_insert_ok {α : Type} {v : alloc.vec.Vec α} {i : Std.Usize} {x : α} {w}
@@ -316,7 +316,7 @@ theorem insert_by_pc_loop_ok (wl : alloc.vec.Vec (Std.Usize × alloc.vec.Vec vm.
     intro s' j' hj h
     rw [vm.insert_by_pc_loop] at h
     have : ¬ j > 0#usize := by simp [UScalar.lt_equiv]; omega
-    rw [if_neg this] at h
+    rw [ite_eq_right this] at h
     simp only [ok.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     refine ⟨rfl, by omega, fun i _ h1 h2 => by omega, fun h0 _ => by omega⟩
@@ -324,7 +324,7 @@ theorem insert_by_pc_loop_ok (wl : alloc.vec.Vec (Std.Usize × alloc.vec.Vec vm.
     intro s' j' hj h
     rw [vm.insert_by_pc_loop] at h
     have : j > 0#usize := by simp [UScalar.lt_equiv]; omega
-    rw [if_pos this] at h
+    rw [ite_eq_left this] at h
     obtain ⟨i, hi, hiv⟩ := usize_pred j (by omega)
     rw [hi, bind_ok] at h
     have hil : i.val < wl.val.length := by omega
@@ -382,7 +382,7 @@ theorem insert_by_pc_ok {M : CedarxProofs.Mem} {nodes : List term.Node}
     fun v hv => .cons ⟨hpc, by rw [hv]; exact .cons hs .nil⟩ .nil
   by_cases h0 : j1 > 0#usize
   · have h0' : 0 < j1.val := by simpa [UScalar.lt_equiv] using h0
-    rw [if_pos h0] at h
+    rw [ite_eq_left h0] at h
     obtain ⟨i, hi, hiv⟩ := usize_pred j1 h0'
     rw [hi, bind_ok] at h
     have hil : i.val < wl.val.length := by omega
@@ -414,7 +414,7 @@ theorem insert_by_pc_ok {M : CedarxProofs.Mem} {nodes : List term.Node}
     obtain ⟨Gp, Gl⟩ := G
     dsimp only at hG1 hGge
     by_cases heq : i1 = s.pc
-    · rw [if_pos heq] at h
+    · rw [ite_eq_left heq] at h
       obtain ⟨⟨⟨i2, v⟩, back⟩, hb, h⟩ := bind_eq_ok.mp h
       simp only [uncurry_apply_pair] at h
       obtain ⟨v1, hv1, h⟩ := bind_eq_ok.mp h
@@ -426,26 +426,26 @@ theorem insert_by_pc_ok {M : CedarxProofs.Mem} {nodes : List term.Node}
       obtain ⟨rfl, rfl⟩ := hfst
       have hGe : S.pc = Gp := by rw [← hG1, ← hpc, heq]
       simp only [insertG]
-      rw [if_neg (by omega), if_pos hGe]
+      rw [ite_eq_right (by omega), ite_eq_left hGe]
       unfold WR
-      rw [hback, List.set_eq_take_append_cons_drop, if_pos hil]
+      rw [hback, List.set_eq_take_append_cons_drop, ite_eq_left hil]
       simp only [List.reverse_append, List.reverse_cons, List.append_assoc, List.singleton_append]
       rw [show i.val + 1 = j1.val by omega]
       refine List.rel_append hA (.cons ⟨hG1, ?_⟩ hC)
       rw [push_ok hv1]
       exact List.rel_append hG.2 (.cons hs .nil)
     · have hne := heq
-      rw [if_neg hne] at h
+      rw [ite_eq_right hne] at h
       have hGlt : S.pc < Gp := by
         have hv : i1.val ≠ s.pc.val := fun e => hne (UScalar.eq_of_val_eq e)
         rw [← hG1, ← hpc]; omega
       simp only [insertG]
-      rw [if_pos hGlt]
+      rw [ite_eq_left hGlt]
       obtain ⟨v, hv, h⟩ := bind_eq_ok.mp h
       have hvv : v.val = [s] := by rw [push_ok hv]; rfl
       unfold WR
       by_cases hlen : j1 = alloc.vec.Vec.len wl
-      · rw [if_pos hlen] at h
+      · rw [ite_eq_left hlen] at h
         have hl : j1.val = wl.val.length := by
           have := congrArg UScalar.val hlen; simpa using this
         rw [push_ok h]
@@ -458,7 +458,7 @@ theorem insert_by_pc_ok {M : CedarxProofs.Mem} {nodes : List term.Node}
           rw [List.take_of_length_le (by omega)]
         rw [hr, ht, hwi]
         exact .cons ⟨hpc, by rw [hvv]; exact .cons hs .nil⟩ (.cons ⟨hG1, hG.2⟩ hC)
-      · rw [if_neg hlen] at h
+      · rw [ite_eq_right hlen] at h
         have hl : j1.val < wl.val.length := by
           have : j1.val ≠ wl.val.length := fun e => hlen (UScalar.eq_of_val_eq (by simp [e]))
           omega
@@ -468,7 +468,7 @@ theorem insert_by_pc_ok {M : CedarxProofs.Mem} {nodes : List term.Node}
         exact List.rel_append hA (.cons ⟨hpc, by rw [hvv]; exact .cons hs .nil⟩
           (.cons ⟨hG1, hG.2⟩ hC))
   · have hj0 : j1.val = 0 := by simp [UScalar.lt_equiv] at h0; omega
-    rw [if_neg h0] at h
+    rw [ite_eq_right h0] at h
     rw [hj0, List.take_zero, List.reverse_nil] at hB
     obtain rfl : gsB = [] := by cases hB; rfl
     simp only [insertG]
@@ -476,7 +476,7 @@ theorem insert_by_pc_ok {M : CedarxProofs.Mem} {nodes : List term.Node}
     have hvv : v.val = [s] := by rw [push_ok hv]; rfl
     unfold WR
     by_cases hlen : j1 = alloc.vec.Vec.len wl
-    · rw [if_pos hlen] at h
+    · rw [ite_eq_left hlen] at h
       rw [push_ok h]
       simp only [List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
         List.singleton_append]
@@ -486,7 +486,7 @@ theorem insert_by_pc_ok {M : CedarxProofs.Mem} {nodes : List term.Node}
       rw [hw0] at hA ⊢
       obtain rfl : gsA = [] := by simp at hA; cases hA; rfl
       exact .cons ⟨hpc, by rw [hvv]; exact .cons hs .nil⟩ .nil
-    · rw [if_neg hlen] at h
+    · rw [ite_eq_right hlen] at h
       have hl : 0 < wl.val.length := by
         have : 0 ≠ wl.val.length := fun e => hlen (UScalar.eq_of_val_eq (by simp [hj0, e]))
         omega
@@ -525,7 +525,7 @@ theorem round_inner_ok {M : CedarxProofs.Mem} {nodes : List term.Node} :
     intro wl leaves st rs p L wl' leaves' st' hk hR hL h
     rw [vm.round_loop0_loop0] at h
     have : ¬ alloc.vec.Vec.len rs > 0#usize := by simp [hk]
-    rw [if_neg this] at h
+    rw [ite_eq_right this] at h
     simp only [ok.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl, rfl⟩ := h
     rw [List.eq_nil_of_length_eq_zero hk] at hL
@@ -535,7 +535,7 @@ theorem round_inner_ok {M : CedarxProofs.Mem} {nodes : List term.Node} :
     intro wl leaves st rs p L wl' leaves' st' hk hR hL h
     rw [vm.round_loop0_loop0] at h
     have : alloc.vec.Vec.len rs > 0#usize := by simp [hk]
-    rw [if_pos this] at h
+    rw [ite_eq_left this] at h
     obtain ⟨⟨o, rs1⟩, hp, h⟩ := bind_eq_ok.mp h
     have hP := spec_ok_imp (alloc.vec.Vec.pop_spec alloc.alloc.Global rs) hp
     simp only [WP.uncurry'] at hP
@@ -614,7 +614,7 @@ theorem round_loop_ok {c : vm.Ctx I} {C : Cedarz.Ctx} (hP : ProgR m C c.prog) :
     intro x wl leaves st todo MS p x' wl' leaves' st' hk hA hctx hT hR h
     rw [vm.round_loop0] at h
     have : ¬ alloc.vec.Vec.len todo > 0#usize := by simp [hk]
-    rw [if_neg this] at h
+    rw [ite_eq_right this] at h
     simp only [ok.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl, rfl, rfl⟩ := h
     rw [List.eq_nil_of_length_eq_zero hk] at hT
@@ -624,7 +624,7 @@ theorem round_loop_ok {c : vm.Ctx I} {C : Cedarz.Ctx} (hP : ProgR m C c.prog) :
     intro x wl leaves st todo MS p x' wl' leaves' st' hk hA hctx hT hR h
     rw [vm.round_loop0] at h
     have : alloc.vec.Vec.len todo > 0#usize := by simp [hk]
-    rw [if_pos this] at h
+    rw [ite_eq_left this] at h
     obtain ⟨⟨o, todo1⟩, hp, h⟩ := bind_eq_ok.mp h
     have hPp := spec_ok_imp (alloc.vec.Vec.pop_spec alloc.alloc.Global todo) hp
     simp only [WP.uncurry'] at hPp
@@ -648,7 +648,7 @@ theorem round_loop_ok {c : vm.Ctx I} {C : Cedarz.Ctx} (hP : ProgR m C c.prog) :
     have E := step_spec hplat hS (c := ⟨c.prog, ⟨c.m.st, c.m.rq, c.m.li⟩, c.store, c.req⟩)
       hctx hP hA hm hst
     obtain ⟨rs0, hrs0, L', hL', eL'⟩ := E.new
-    simp only [alloc.vec.Vec.new, List.nil_append] at hrs0
+    simp only [alloc.vec.Vec.new] at hrs0
     have hR1 := round_inner_ok _ wl leaves st rs p L' rfl (hR.mono E.grows.tr_fun)
       (by rw [reversed_ok hrs, List.reverse_reverse, hrs0]; exact hL') hin
     have := ih x1 wl1 leaves1 st1 todo1 MS1 _ hlen1 E.grows.ok (hctx.mono E.grows.tr_fun)
@@ -710,7 +710,7 @@ theorem run_loop_ok {c : vm.Ctx I} {C : Cedarz.Ctx} (hP : ProgR m C c.prog) :
     intro x wl leaves st fuel p x' leaves' st' done' hk hA hctx hR h
     rw [vm.run_sym_loop1] at h
     have : ¬ fuel > 0#usize := by simp [UScalar.lt_equiv]; omega
-    rw [if_neg this] at h
+    rw [ite_eq_right this] at h
     simp only [ok.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl, rfl, rfl⟩ := h
     exact ⟨MGrows.refl hA, fun _ h => by cases h⟩
@@ -718,7 +718,7 @@ theorem run_loop_ok {c : vm.Ctx I} {C : Cedarz.Ctx} (hP : ProgR m C c.prog) :
     intro x wl leaves st fuel p x' leaves' st' done' hk hA hctx hR h
     rw [vm.run_sym_loop1] at h
     have : fuel > 0#usize := by simp [UScalar.lt_equiv]; omega
-    rw [if_pos this] at h
+    rw [ite_eq_left this] at h
     simp only [Bool.false_eq_true, ↓reduceIte] at h
     by_cases hoom : x.oom = true
     · simp only [hoom, ↓reduceIte, ok.injEq, Prod.mk.injEq] at h
@@ -793,7 +793,7 @@ theorem run_loop_ok {c : vm.Ctx I} {C : Cedarz.Ctx} (hP : ProgR m C c.prog) :
       obtain ⟨i4, hi4, h3⟩ := bind_eq_ok.mp h2
       obtain ⟨i5, hi5, h4⟩ := bind_eq_ok.mp h3
       obtain ⟨⟨x3, wl2, leaves1, st1⟩, hrd, h⟩ := bind_eq_ok.mp h4
-      try simp only [uncurry_apply_pair] at h
+      simp only [uncurry_apply_pair] at h
       -- merging and the round
       have hM := merge_all_spec hplat hS (c := ⟨c.prog, ⟨c.m.st, c.m.rq, c.m.li⟩, c.store, c.req⟩)
         hctx.mem hA hhere hm
@@ -845,14 +845,14 @@ theorem run_sym_loop0_ok (nres : Std.Usize) (zero : Std.U32) :
     intro res i r hk hi hres h
     rw [vm.run_sym_loop0] at h
     have : ¬ i < nres := by rw [UScalar.lt_equiv]; omega
-    rw [if_neg this] at h
+    rw [ite_eq_right this] at h
     simp only [ok.injEq] at h; subst h
     rw [hres, show i.val = nres.val by omega]
   | succ k ih =>
     intro res i r hk hi hres h
     rw [vm.run_sym_loop0] at h
     have : i < nres := by rw [UScalar.lt_equiv]; omega
-    rw [if_pos this] at h
+    rw [ite_eq_left this] at h
     obtain ⟨res1, hres1, h⟩ := bind_eq_ok.mp h
     obtain ⟨i1, hi1, hiv⟩ := usize_succ i (by have := nres.hBounds; scalar_tac)
     rw [hi1, bind_ok] at h
@@ -918,7 +918,7 @@ theorem run_sym_ok {prog : prog.Program} {nres : Std.Usize} {store : input.PStor
     refine ⟨[(0, [S0])], rfl, ?_, ⟨by simp [S0], by simp⟩, .nil⟩
     unfold WR
     rw [push_ok hwl]
-    simp only [alloc.vec.Vec.new, List.nil_append, List.reverse_cons, List.reverse_nil]
+    simp only [alloc.vec.Vec.new]
     refine .cons ⟨rfl, ?_⟩ .nil
     rw [push_ok hb0]
     exact .cons hs0 .nil
@@ -926,7 +926,7 @@ theorem run_sym_ok {prog : prog.Program} {nres : Std.Usize} {store : input.PStor
   have hfv : fuel.val = C.prog.size * 4 + 16 := by
     have hiv : i.val = Usize.max - 16 := by
       have := spec_ok_imp (UScalar.sub_spec (x := core.num.Usize.MAX) (y := 16#usize)
-        (by simp [core.num.Usize.MAX, UScalar.max_USize_eq]; scalar_tac)) hi
+        (by simp [core.num.Usize.MAX]; scalar_tac)) hi
       simpa [core.num.Usize.MAX, UScalar.max_USize_eq] using this.1
     have hi1v : i1.val = (Usize.max - 16) / 4 := by
       obtain ⟨z, hz, hzv⟩ := UScalar.div_spec i (y := 4#usize) (by simp)
@@ -934,7 +934,7 @@ theorem run_sym_ok {prog : prog.Program} {nres : Std.Usize} {store : input.PStor
       rw [hzv, hiv]; simp
     have hle : alloc.vec.Vec.len prog.ops ≤ i1 := by
       rw [UScalar.le_equiv, alloc.vec.Vec.len_val, hi1v]; simpa using hlen
-    rw [if_pos hle] at hfuel
+    rw [ite_eq_left hle] at hfuel
     obtain ⟨i2, hi2, hfuel⟩ := bind_eq_ok.mp hfuel
     have hi2v := spec_ok_imp (UScalar.mul_spec (x := alloc.vec.Vec.len prog.ops) (y := 4#usize)
       (by simp; scalar_tac)) hi2

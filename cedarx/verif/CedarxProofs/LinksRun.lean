@@ -521,7 +521,7 @@ theorem loop0_spec (dg : alloc.vec.Vec Std.U8) (ts : alloc.vec.Vec links.KTempla
         have a1 : ¬ (ns.val + nl.val + tp k.val < ns.val) := by omega
         have a2 : ¬ (ns.val + nl.val + tp k.val < ns.val + nl.val) := by omega
         have a3 : ns.val + nl.val + tp k.val - ns.val - nl.val = tp k.val := by omega
-        simp [a1, a2, a3, flag, hh]
+        simp [a1, a2, a3, flag]
       · simp only [h1, ↓reduceIte]
         by_cases h2 : j = ns.val + k.val
         · subst h2
@@ -1299,7 +1299,7 @@ theorem link_statuses_spec (hplat : System.Platform.numBits = 64) (lk : links.KL
         apply List.map_congr_left
         intro j _
         simp only [F0]
-        split_ifs <;> simp [anyHolds, flag, List.any_eq_false])
+        split_ifs <;> simp [anyHolds, flag])
     apply WP.spec_bind hm
     rintro ⟨r, res2⟩ ⟨hr, hres2⟩
     simp only at hr hres2
@@ -1687,12 +1687,12 @@ theorem any_link_sat_spec (hplat : System.Platform.numBits = 64) (lk : links.KLi
   rcases h2' with ⟨c2, hc2, hs4, hi2⟩ | hoom2
   swap
   · simp only at hoom2; subst hoom2
-    simp [core.result.Result.Insts.CoreOpsTry.branch,
+    simp [
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual,
       core.convert.FromSame.from]
   simp only at hc2 hs4 hi2; subst hc2
   have hi2' := hconv _ c2 hi2
-  simp only [uncurry_apply_pair, core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok]
+  simp only [uncurry_apply_pair, Std.bind_ok]
   split
   · rename_i hc
     rw [WP.spec_ok]
@@ -1708,12 +1708,12 @@ theorem any_link_sat_spec (hplat : System.Platform.numBits = 64) (lk : links.KLi
   rcases h3 with ⟨c3, hc3, hs5, hi3'⟩ | hoom3
   swap
   · simp only at hoom3; subst hoom3
-    simp [core.result.Result.Insts.CoreOpsTry.branch,
+    simp [
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual,
       core.convert.FromSame.from]
   simp only at hc3 hs5 hi3'; subst hc3
   have hi3'' := hconv _ c3 hi3'
-  simp only [uncurry_apply_pair, core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok]
+  simp only [uncurry_apply_pair, Std.bind_ok]
   split
   · rename_i hc
     rw [WP.spec_ok]
@@ -1794,7 +1794,7 @@ theorem is_authorized_run_t {E : Type} (EI : exec.Entities E) {p : prog.Program}
     rintro ⟨r2, wk2, stack2, refs2, fields2, res2, tres2⟩ h2
     rcases h2 with ⟨hr2, hst2⟩ | hoom2
     · simp only at hr2; subst hr2
-      simp only [uncurry_apply_pair, core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok]
+      simp only [uncurry_apply_pair, Std.bind_ok]
       obtain ⟨x, hx, hpost⟩ := of_spec (Authz.scan_spec effects res2 hst2 helen hmax heff
         (Authz.empty _) (Authz.empty _) (Authz.empty _) rfl rfl rfl)
       obtain ⟨r', P, F, Er⟩ := x
@@ -1802,7 +1802,7 @@ theorem is_authorized_run_t {E : Type} (EI : exec.Entities E) {p : prog.Program}
       rw [WP.spec_ok]
       exact Authz.runPost_of_scan hpost _ _ _ _ _ _
     · simp only at hoom2; subst hoom2
-      simp [core.result.Result.Insts.CoreOpsTry.branch,
+      simp [
         core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual,
         core.convert.FromSame.from, Authz.RunPost]
   · simp only at hoom; subst hoom

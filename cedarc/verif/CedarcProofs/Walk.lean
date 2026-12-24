@@ -71,9 +71,9 @@ theorem kid_ref_rel {k : Std.U8} {n : Nat} (hk : k = 0#u8 ∧ n = 0 ∨ k = 1#u8
     RExpr z (kidE n y') := by
   unfold cedarc_kernel.walk.kid_ref at h
   rcases hk with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-    cases y <;> cases y' <;> simp only [RExpr] at hy <;> (try dsimp only at h) <;> (try simp only [deref_bind] at h) <;>
+    cases y <;> cases y' <;> simp only [RExpr] at hy <;> (dsimp only at h) <;> (try simp only at h) <;>
     (try simp (config := { decide := true }) only [↓reduceIte] at h) <;>
-    (try simp only [alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref, Result.ok.injEq] at h) <;> subst h <;> simp_all [kidE, kid0E, kid1E, kid2E, RExpr]
+    (simp only [alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref, Result.ok.injEq] at h) <;> subst h <;> simp_all [kidE, kid0E, kid1E, kid2E, RExpr]
 
 theorem kid_rel {k : Std.U8} {n : Nat} (hk : k = 0#u8 ∧ n = 0 ∨ k = 1#u8 ∧ n = 1 ∨ k = 2#u8 ∧ n = 2)
     {y : cedarc_kernel.types.Expr} {y' : Expr} (hy : RExpr y y') {z} (h : cedarc_kernel.walk.kid k y = ok z) :
@@ -114,7 +114,7 @@ theorem down_rel {k : Std.U8} {n : Nat} (hk : k = 0#u8 ∧ n = 0 ∨ k = 1#u8 �
       simp only [downE, List.map_map, List.getElem_map, Function.comp_def]
       revert est; cases sts'[i.val].2 <;> simp only [RIn] <;> intro est
       · exact est.elim
-      · simp only [Option.map_some, RIn]
+      · simp only [Option.map_some]
         exact ⟨kid_rel hk est.1 he, est.2⟩
   · rename_i hi; rw [usize_lt_len] at hi
     simp only [Result.ok.injEq] at h
@@ -137,7 +137,7 @@ theorem ff_in_rel {k : Std.U8} {n : Nat} (hk : k = 0#u8 ∧ n = 0 ∨ k = 1#u8 �
     generalize resOf r₁ = q
     intro hres h
     cases r1 <;> cases q <;> simp only [RRes] at hres <;> dsimp only at h <;>
-      (try (simp only [Result.ok.injEq] at h; subst h; simp [RIn]; done))
+      (try (simp only [Result.ok.injEq] at h; subst h; simp [RIn]))
     rename_i s1 _ c1 p1
     obtain ⟨tx1, c₁⟩ := p1
     obtain ⟨ob, hob, h1⟩ := bind_eq_ok h
@@ -183,7 +183,7 @@ theorem tt_in_rel {k : Std.U8} {n : Nat} (hk : k = 0#u8 ∧ n = 0 ∨ k = 1#u8 �
     generalize resOf r₁ = q
     intro hres h
     cases r1 <;> cases q <;> simp only [RRes] at hres <;> dsimp only at h <;>
-      (try (simp only [Result.ok.injEq] at h; subst h; simp [RIn]; done))
+      (try (simp only [Result.ok.injEq] at h; subst h; simp [RIn]))
     rename_i s1 _ c1 p1
     obtain ⟨tx1, c₁⟩ := p1
     obtain ⟨ob, hob, h1⟩ := bind_eq_ok h
@@ -408,7 +408,7 @@ theorem and_out_rel {st : cedarc_kernel.types.In} {s : AIn Expr} (hst : RIn st s
     generalize resOf r₁ = q
     intro e1 h
     cases r1 <;> cases q <;> simp only [RRes] at e1 <;> dsimp only at h <;>
-      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut]; done))
+      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut]))
     rename_i s1 e c1 p1
     obtain ⟨tx1, c₁⟩ := p1
     exact type_of_and_rel e1.1 e1.2.1 e1.2.2 e2 h
@@ -430,7 +430,7 @@ theorem ite_out_rel {st : cedarc_kernel.types.In} {s : AIn Expr} (hst : RIn st s
     generalize resOf r₁ = q
     intro e1 h
     cases r1 <;> cases q <;> simp only [RRes] at e1 <;> dsimp only at h <;>
-      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut]; done))
+      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut]))
     rename_i s1 e c1 p1
     obtain ⟨tx1, c₁⟩ := p1
     exact type_of_if_rel e1.1 e1.2.1 e1.2.2 e2 e3 h
@@ -452,7 +452,7 @@ theorem get_attr_out_rel {a : alloc.vec.Vec Std.U8} {a' : Attr} (ha : RStr a a')
     generalize resOf r₁ = q
     intro e1 h
     cases r1 <;> cases q <;> simp only [RRes] at e1 <;> dsimp only at h <;>
-      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut, Bind.bind, Except.bind]; done))
+      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut, Bind.bind, Except.bind]))
     rename_i s1 e c1 p1
     obtain ⟨tx1, c₁⟩ := p1
     obtain ⟨x, hx, h2⟩ := bind_eq_ok h
@@ -585,7 +585,7 @@ theorem or_out_rel {st : cedarc_kernel.types.In} {s : AIn Expr} (hst : RIn st s.
     generalize resOf r₁ = q
     intro e1 h
     cases r1 <;> cases q <;> simp only [RRes] at e1 <;> dsimp only at h <;>
-      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut]; done))
+      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut]))
     rename_i s1 e c1 p1
     obtain ⟨tx1, c₁⟩ := p1
     exact type_of_or_rel e1.1 e1.2.1 e1.2.2 e2 h
@@ -605,7 +605,7 @@ theorem unary_out_rel {op : cedarc_kernel.types.UnaryOp} {op' : UnaryOp} (hop : 
     generalize resOf r₁ = q
     intro e1 h
     cases r1 <;> cases q <;> simp only [RRes] at e1 <;> dsimp only at h <;>
-      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut, Bind.bind, Except.bind]; done))
+      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut, Bind.bind, Except.bind]))
     rename_i s1 e c1 p1
     obtain ⟨tx1, c₁⟩ := p1
     simp only [Bind.bind, Except.bind]
@@ -632,11 +632,11 @@ theorem binary_out_rel (op : cedarc_kernel.types.BinaryOp)
     generalize resOf r₂ = q2
     intro e1 e2 h
     cases r1 <;> cases q1 <;> simp only [RRes] at e1 <;> dsimp only at h <;>
-      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut, Bind.bind, Except.bind]; done))
+      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut, Bind.bind, Except.bind]))
     rename_i s1 e c1 p1
     obtain ⟨tx1, c₁⟩ := p1
     cases r2 <;> cases q2 <;> simp only [RRes] at e2 <;> dsimp only at h <;>
-      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut, Bind.bind, Except.bind]; done))
+      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut, Bind.bind, Except.bind]))
     rename_i s2 e' c2 p2
     obtain ⟨tx2, c₂⟩ := p2
     obtain ⟨x1, hx1, h3⟩ := bind_eq_ok h
@@ -663,7 +663,7 @@ theorem has_attr_out_rel {a : alloc.vec.Vec Std.U8} {a' : Attr} (ha : RStr a a')
     generalize resOf r₁ = q
     intro e1 h
     cases r1 <;> cases q <;> simp only [RRes] at e1 <;> dsimp only at h <;>
-      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut, Bind.bind, Except.bind]; done))
+      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut, Bind.bind, Except.bind]))
     rename_i s1 e c1 p1
     obtain ⟨tx1, c₁⟩ := p1
     obtain ⟨x, hx, h2⟩ := bind_eq_ok h
@@ -690,7 +690,7 @@ theorem ext_has_attr_out_rel {a : alloc.vec.Vec Std.U8} {a' : Attr} (ha : RStr a
     generalize resOf r₁ = q
     intro e1 h
     cases r1 <;> cases q <;> simp only [RRes] at e1 <;> dsimp only at h <;>
-      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut, Bind.bind, Except.bind]; done))
+      (try (simp only [Result.ok.injEq] at h; subst h; simp [ROut, Bind.bind, Except.bind]))
     rename_i s1 e c1 p1
     obtain ⟨tx1, c₁⟩ := p1
     obtain ⟨x, hx, h2⟩ := bind_eq_ok h
@@ -735,7 +735,7 @@ theorem call_out_rel (f : cedarc_kernel.types.ExtFun) {st : cedarc_kernel.types.
   obtain ⟨env, st'⟩ := s
   cases r <;> cases r' <;> simp only [ROptRes] at hr <;>
     cases st <;> cases st' <;> simp only [RIn] at hst <;> dsimp only at h <;>
-    (try (simp only [Result.ok.injEq] at h; subst h; simp [callOut, ROut]; done))
+    (try (simp only [Result.ok.injEq] at h; subst h; simp [callOut, ROut]))
   rename_i rs rs' y c p
   obtain ⟨y', c'⟩ := p
   obtain ⟨v, hv, h1⟩ := bind_eq_ok h

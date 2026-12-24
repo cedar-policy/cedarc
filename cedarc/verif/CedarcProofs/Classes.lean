@@ -626,7 +626,7 @@ theorem intern_loop_spec {envs : alloc.vec.Vec cedarc_kernel.types.Env} {E : Lis
   · rename_i hj; rw [usize_lt_len] at hj
     obtain ⟨reps1, hp, h1⟩ := bind_eq_ok h
     obtain ⟨j1, hj1, h2⟩ := bind_eq_ok h1
-    simp only [Result.ok.injEq, Prod.mk.injEq] at h2
+    simp only [Result.ok.injEq] at h2
     obtain ⟨rfl, rfl⟩ := h2
     have e1 := push_eq_ok hp
     have e2 := usize_sub_ok hj1
@@ -1338,7 +1338,7 @@ theorem ffFold_inv (K : List CKey) : ∀ i, i ≤ K.length →
           have hp' := List.mem_range.1 hp
           have hlt' : List.findIdx (fun x => x == lf K p) (ffFold K i).1 < (ffFold K i).1.length :=
             List.findIdx_lt_length.2 ⟨lf K p, hlfR p hp', by simp⟩
-          rw [List.findIdx_append, if_pos hlt']
+          rw [List.findIdx_append, ite_eq_left hlt']
         rw [this, ← hO]
       · simp only [List.map_cons, List.map_nil, heq]
         have hnot : ¬ List.findIdx (fun x => x == i) (ffFold K i).1 < (ffFold K i).1.length := by
@@ -1346,10 +1346,10 @@ theorem ffFold_inv (K : List CKey) : ∀ i, i ≤ K.length →
           rintro ⟨x, hx, hxe⟩
           have := ((hmemR x).1 hx).1
           simp at hxe; omega
-        rw [List.findIdx_append, if_neg hnot]
+        rw [List.findIdx_append, ite_eq_right hnot]
         have := (List.findIdx_eq_length (p := fun x => x == i) (xs := (ffFold K i).1)).2 (by
           intro x hx; have := ((hmemR x).1 hx).1; simp only [beq_eq_false_iff_ne, ne_eq]; omega)
-        simp [this]
+        simp
 
 theorem ffFold_eq (K : List CKey) : ffFold K K.length = groupFirstFit K := by
   obtain ⟨hR, hO⟩ := ffFold_inv K K.length (Nat.le_refl _)
@@ -1407,7 +1407,7 @@ theorem keysI_getD (row : List Nat) (ins : List (Option (Expr × Capabilities)))
   have e1 : (keysI row ins idx).getD r none = (keysI row ins idx)[r]'(by rw [keysI_len row ins idx h]; exact hr) :=
     List.getD_eq_getElem _ _ _
   rw [e1]
-  simp [keysI, List.getD_eq_getElem _ _ hr, List.getD_eq_getElem _ _ (by omega : r < idx.length),
+  simp [keysI,
     List.getElem?_eq_getElem hr, List.getElem?_eq_getElem (by omega : r < idx.length)]
 
 theorem canon_getD {canon : alloc.vec.Vec (alloc.vec.Vec Usize)} {canon' : List (List Nat)}
@@ -1650,7 +1650,7 @@ theorem slotInv_set {K : List CKey} {R : List Nat} {sl : List (Option Nat)} (i n
     by_cases hm : m = n ∧ m < sl.length
     · obtain ⟨rfl, hm2⟩ := hm
       simp [List.getD_eq_getElem?_getD, hm2]
-    · rw [if_neg hm]
+    · rw [ite_eq_right hm]
       simp only [List.getD_eq_getElem?_getD, List.getElem?_set]
       by_cases e : n = m
       · subst e; simp at hm
@@ -1660,8 +1660,8 @@ theorem slotInv_set {K : List CKey} {R : List Nat} {sl : List (Option Nat)} (i n
   · rw [hlen] at hm
     rw [hget] at hmn
     have hmne : ¬ (m = n ∧ m < sl.length) := by
-      intro hh; rw [if_pos hh] at hmn; simp at hmn
-    rw [if_neg hmne] at hmn
+      intro hh; rw [ite_eq_left hh] at hmn; simp at hmn
+    rw [ite_eq_right hmne] at hmn
     rw [List.length_append, List.length_singleton] at hj
     by_cases hjl : j < R.length
     · rw [getD_snoc_lt _ _ _ _ hjl]; exact hA m hm hmn j hjl c
@@ -1672,14 +1672,14 @@ theorem slotInv_set {K : List CKey} {R : List Nat} {sl : List (Option Nat)} (i n
       exact hmne ⟨e.1.symm, hm⟩
   · rw [hget] at hh
     by_cases hmm : m = n ∧ m < sl.length
-    · rw [if_pos hmm] at hh
+    · rw [ite_eq_left hmm] at hh
       simp only [Option.some.injEq] at hh
       subst hh
       obtain ⟨rfl, _⟩ := hmm
       refine ⟨by omega, by simp, ⟨c0, ?_⟩, fun j hj c => ?_⟩
       · rw [getD_snoc, hc0]
       · rw [getD_snoc_lt _ _ _ _ hj]; exact hA m hn hnone j hj c
-    · rw [if_neg hmm] at hh
+    · rw [ite_eq_right hmm] at hh
       obtain ⟨h1, h2, ⟨c, h3⟩, h4⟩ := hB m h hh
       refine ⟨by omega, by simp; omega, ⟨c, by rw [getD_snoc_lt _ _ _ _ h2]; exact h3⟩, fun j hj c' => ?_⟩
       rw [getD_snoc_lt _ _ _ _ (by omega)]; exact h4 j hj c'
@@ -1834,7 +1834,7 @@ theorem class_of_spec {canon canon' code idx idx' sts ins} (g : GC canon code id
           rw [hf] at hs1
           simp only [↓reduceIte] at hs1
           have hn1' : n.val < slot.val.length := by simpa [slotL] using hn1
-          rw [if_pos (by rw [usize_lt_len]; exact hn1')] at hs1
+          rw [ite_eq_left (by rw [usize_lt_len]; exact hn1')] at hs1
           obtain ⟨⟨_, back⟩, hm, h6⟩ := bind_eq_ok hs1
           change ok (back (some (alloc.vec.Vec.len reps))) = ok slot1' at h6
           simp only [Result.ok.injEq] at h6
@@ -1908,7 +1908,7 @@ theorem gff_loop_spec {canon canon' code idx idx' sts ins} (g : GC canon code id
         have := (List.findIdx?_eq_some_iff_findIdx_eq.1 hf).1; simpa using this
       have hne : ¬ k = alloc.vec.Vec.len reps := by
         intro e; have := congrArg UScalar.val e; rw [len_val] at this; omega
-      rw [if_neg hne] at hr1
+      rw [ite_eq_right hne] at hr1
       simp only [Result.ok.injEq] at hr1; subst hr1
       refine ihm (ins.length - i3.val) (by omega) i3 slot1 reps own1 dead1 r rfl (by omega) ?_ ?_ hslot hdead h4
       · rw [hi3v, hst]; exact hreps
@@ -1922,7 +1922,7 @@ theorem gff_loop_spec {canon canon' code idx idx' sts ins} (g : GC canon code id
         show ffStep _ _ _ = _; unfold ffStep; rw [hf']
       have heq : k = alloc.vec.Vec.len reps := by
         apply UScalar.eq_of_val_eq; rw [hk, len_val]
-      rw [if_pos heq] at hr1
+      rw [ite_eq_left heq] at hr1
       refine ihm (ins.length - i3.val) (by omega) i3 slot1 reps1 own1 dead1 r rfl (by omega) ?_ ?_ ?_ ?_ h4
       · rw [hi3v, hst, push_eq_ok hr1, List.map_append, hreps]; rfl
       · rw [hi3v, hst, push_eq_ok ho1, List.map_append, hown, ← hreps, hlenR, ← hk]; rfl
@@ -2115,7 +2115,7 @@ theorem vt_at_eq {vts : alloc.vec.Vec cedarc_kernel.classes.VTree} {k : Usize}
     (h : cedarc_kernel.classes.vt_at vts k leaf = ok r) : r = vts.val[k.val] := by
   unfold cedarc_kernel.classes.vt_at at h
   dsimp only at h
-  rw [if_pos (by rw [usize_lt_len]; exact hk)] at h
+  rw [ite_eq_left (by rw [usize_lt_len]; exact hk)] at h
   obtain ⟨_, rfl⟩ := index_eq_ok h; rfl
 
 theorem vt_kid_eq {vt : cedarc_kernel.classes.VTree} {l : List cedarc_kernel.classes.VTree}
@@ -2171,7 +2171,7 @@ theorem sub_action_list_vt_rel {uid : cedarc_kernel.types.Uid} {u : EntityUID} (
         · simpa using hmain
         · simpa using h4
       | some e1 =>
-        simp only [Result.ok.injEq, Prod.mk.injEq] at hm
+        simp only at hm
         obtain ⟨out3, ho3, hm3⟩ := bind_eq_ok hm
         simp only [Result.ok.injEq, Prod.mk.injEq] at hm3
         obtain ⟨rfl, rfl⟩ := hm3
@@ -2184,10 +2184,10 @@ theorem sub_action_list_vt_rel {uid : cedarc_kernel.types.Uid} {u : EntityUID} (
   simp only at hF hA
   change (if any = true then ok (some out1) else ok none) = ok _ at h1
   by_cases hany : any = true
-  · rw [if_pos hany] at h1
+  · rw [ite_eq_left hany] at h1
     simp only [Result.ok.injEq] at h1; subst h1
     exact hF
-  · rw [if_neg hany] at h1
+  · rw [ite_eq_right hany] at h1
     simp only [Result.ok.injEq] at h1; subst h1
     obtain rfl : out1 = xs := hA (by simpa using hany)
     exact hF
@@ -2253,10 +2253,10 @@ theorem sub_action_rec_vt_rel {uid : cedarc_kernel.types.Uid} {u : EntityUID} (n
   simp only at hF hA
   change (if any = true then ok (some out1) else ok none) = ok _ at h1
   by_cases hany : any = true
-  · rw [if_pos hany] at h1
+  · rw [ite_eq_left hany] at h1
     simp only [Result.ok.injEq] at h1; subst h1
     exact hF
-  · rw [if_neg hany] at h1
+  · rw [ite_eq_right hany] at h1
     simp only [Result.ok.injEq] at h1; subst h1
     obtain rfl : out1 = axs := hA (by simpa using hany)
     exact hF
@@ -2394,7 +2394,7 @@ theorem sub_action_vt_rel_n {uid : cedarc_kernel.types.Uid} {u : EntityUID} (hu 
       obtain ⟨ra, hra, h1⟩ := bind_eq_ok h0
       obtain rfl := vt_kid0 hk hva
       have ea := sub_action_vt_rel_n hu n a (by omega) hx.2 _ rka _ hra
-      simp only [mapOnVars, RExpr]
+      simp only [mapOnVars]
       cases ra with
       | none =>
         simp only [Result.ok.injEq] at h1; subst h1; exact ⟨hx.1, ea⟩
@@ -2440,7 +2440,7 @@ theorem sub_action_vt_rel_n {uid : cedarc_kernel.types.Uid} {u : EntityUID} (hu 
       obtain ⟨ra, hra, h1⟩ := bind_eq_ok h0
       obtain rfl := vt_kid0 hk hva
       have ea := sub_action_vt_rel_n hu n a (by omega) hx.1 _ rka _ hra
-      simp only [mapOnVars, RExpr]
+      simp only [mapOnVars]
       cases ra with
       | none => simp only [Result.ok.injEq] at h1; subst h1; exact ⟨ea, hx.2⟩
       | some e1 =>
@@ -2455,7 +2455,7 @@ theorem sub_action_vt_rel_n {uid : cedarc_kernel.types.Uid} {u : EntityUID} (hu 
       obtain ⟨ra, hra, h1⟩ := bind_eq_ok h0
       obtain rfl := vt_kid0 hk hva
       have ea := sub_action_vt_rel_n hu n a (by omega) hx.1 _ rka _ hra
-      simp only [mapOnVars, RExpr]
+      simp only [mapOnVars]
       cases ra with
       | none => simp only [Result.ok.injEq] at h1; subst h1; exact ⟨ea, hx.2⟩
       | some e1 =>
@@ -2470,7 +2470,7 @@ theorem sub_action_vt_rel_n {uid : cedarc_kernel.types.Uid} {u : EntityUID} (hu 
       obtain ⟨ra, hra, h1⟩ := bind_eq_ok h0
       obtain rfl := vt_kid0 hk hva
       have ea := sub_action_vt_rel_n hu n a (by omega) hx.1 _ rka _ hra
-      simp only [mapOnVars, RExpr]
+      simp only [mapOnVars]
       cases ra with
       | none => simp only [Result.ok.injEq] at h1; subst h1; exact ⟨ea, hx.2.1, hx.2.2⟩
       | some e1 =>
@@ -2484,7 +2484,7 @@ theorem sub_action_vt_rel_n {uid : cedarc_kernel.types.Uid} {u : EntityUID} (hu 
       obtain ⟨ro, hro, h1⟩ := bind_eq_ok h
       have el := sub_action_list_vt_rel n (sub_action_vt_rel_n hu n) xs (by omega) hx
         ((RVTs_iff _ _).1 hk) ro hro
-      simp only [mapOnVars, List.map₁_eq_map (mapOnVars (substF u)), RExpr]
+      simp only [mapOnVars, List.map₁_eq_map (mapOnVars (substF u))]
       cases ro with
       | none => simp only [Result.ok.injEq] at h1; subst h1; exact el
       | some v => simp only [Result.ok.injEq] at h1; subst h1; exact el
@@ -2493,7 +2493,7 @@ theorem sub_action_vt_rel_n {uid : cedarc_kernel.types.Uid} {u : EntityUID} (hu 
       obtain ⟨ro, hro, h1⟩ := bind_eq_ok h
       have el := sub_action_rec_vt_rel n (sub_action_vt_rel_n hu n) axs (by omega) hx
         ((RVTr_iff _ _).1 hk) ro hro
-      simp only [mapOnVars, List.map₂_eq_map_snd (mapOnVars (substF u)), RExpr]
+      simp only [mapOnVars, List.map₂_eq_map_snd (mapOnVars (substF u))]
       cases ro with
       | none => simp only [Result.ok.injEq] at h1; subst h1; exact el
       | some v => simp only [Result.ok.injEq] at h1; subst h1; exact el
@@ -2502,7 +2502,7 @@ theorem sub_action_vt_rel_n {uid : cedarc_kernel.types.Uid} {u : EntityUID} (hu 
       obtain ⟨ro, hro, h1⟩ := bind_eq_ok h
       have el := sub_action_list_vt_rel n (sub_action_vt_rel_n hu n) xs (by omega) hx.2
         ((RVTs_iff _ _).1 hk) ro hro
-      simp only [mapOnVars, List.map₁_eq_map (mapOnVars (substF u)), RExpr]
+      simp only [mapOnVars, List.map₁_eq_map (mapOnVars (substF u))]
       cases ro with
       | none => simp only [Result.ok.injEq] at h1; subst h1; exact ⟨hx.1, el⟩
       | some v =>

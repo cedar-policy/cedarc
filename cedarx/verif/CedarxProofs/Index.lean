@@ -978,7 +978,7 @@ theorem run_sorted_loop_spec (v : alloc.vec.Vec Std.U32) (lo hi n j : Std.Usize)
   · simp only [WP.spec_ok]
     intro _ k hk1 hk2; exfalso; scalar_tac
 termination_by hi.val - j.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 theorem run_sorted_spec (v : alloc.vec.Vec Std.U32) (lo hi n : Std.Usize) :
     index.run_sorted v lo hi n ⦃ b => b = true → hi.val ≤ v.length ∧
@@ -1061,7 +1061,7 @@ theorem keys_sorted_loop_spec (ix : index.SortedIndex) (hsm : N ix + 1 < 2^32)
   · simp only [WP.spec_ok]
     intro _ k hk1 hk2; exfalso; scalar_tac
 termination_by N ix - i.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 theorem ancs_sorted_loop_spec (ix : index.SortedIndex) (hsm : N ix + 1 < 2^32) (n i : Std.Usize)
     (hn : n.val = N ix) :
@@ -1097,7 +1097,7 @@ theorem ancs_sorted_loop_spec (ix : index.SortedIndex) (hsm : N ix + 1 < 2^32) (
   · simp only [WP.spec_ok]
     intro _ k hk1 hk2; exfalso; scalar_tac
 termination_by N ix - i.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 /-- `check` decides the invariant `IxOK` (one direction: `true` means it holds). -/
 theorem check_spec (ix : index.SortedIndex) :

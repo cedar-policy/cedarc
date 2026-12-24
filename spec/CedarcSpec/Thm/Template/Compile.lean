@@ -337,7 +337,7 @@ theorem compilePolicySetEncodedH_static {inp : TInput} {schema : Schema} {kind :
     compilePolicySetEncodedH inp schema kind md H = compilePolicySetEncoded inp.statics schema kind md := by
   unfold compilePolicySetEncodedH compilePolicySetEncoded linkTypesSection
   rw [compileSetT_static ht hl]
-  simp only [ht, ↓reduceIte, List.append_nil, bind, Except.bind, pure, Except.pure]
+  simp only [ht, ↓reduceIte, List.append_nil, bind, Except.bind]
   cases hc : compilePolicySet inp.statics schema kind with
   | error e => rfl
   | ok c => simp [compilePolicySet_templates hc]

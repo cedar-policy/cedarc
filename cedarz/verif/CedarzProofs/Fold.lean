@@ -64,11 +64,11 @@ theorem of_cell_resO {R : Cedar.Spec.Result Value} {r : core.result.Result prog.
     exact ⟨h1, h2⟩
   · rcases R with e | v
     · simp only [ResO] at h
-      cases e <;> cases e' <;> simp [fold.of_stop] at hf <;> (try subst hf) <;>
+      cases e <;> cases e' <;> simp [fold.of_stop] at hf <;> (subst hf) <;>
         simp_all [FoldR, toCedarError, Except.map]
     · simp [ResO] at h
   · rcases R with e | v
-    · cases e <;> cases vf <;> simp [fold.of_stop] at hf <;> (try subst hf) <;>
+    · cases e <;> cases vf <;> simp [fold.of_stop] at hf <;> (subst hf) <;>
         simp_all [ResO, FoldR, Except.map]
     · simp [ResO] at h
 
@@ -728,14 +728,14 @@ theorem fold_spec (hplat : System.Platform.numBits = 64) {o : term.SOp} {lo : Ce
               Map.toList]
         have := of_cell_resO (hR.resO hne) h
         simpa [Cedarz.evalOp] using this
-      · push_neg at hv
+      · push Not at hv
         have e : exec.op_get_attr fold.NoEntities.Insts.Cedarx_kernelExecEntities m.st m.rq m.li
             wk () c bs core.num.U32.MAX = ok (.Err (.Cedar .TypeError)) := by
           unfold exec.op_get_attr
           simp only [exec.addr_of, bind_ok,
             attr_record_other _ m.st m.rq m.li wk () hc hv.1 hv.2, branch_err,
             core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
-          simp [core.convert.FromSame]
+          simp
         rw [e] at hr; obtain rfl := ok_inj' hr
         simp only [fold.of_cell, fold.of_stop, ok.injEq] at h; subst h
         simp only [Cedarz.evalOp, getAttr, attrsOf_other hv.1 hv.2]; trivial
@@ -765,14 +765,14 @@ theorem fold_spec (hplat : System.Platform.numBits = 64) {o : term.SOp} {lo : Ce
           · obtain ⟨u, rfl⟩ := valTag_uid hv; simp [hasAttr, attrsOf]
         have := bool_cell_fold (M := memOf m wk) (hR.boolR hne) hr1 h
         simpa [Cedarz.evalOp] using this
-      · push_neg at hv
+      · push Not at hv
         have e : exec.op_has_attr fold.NoEntities.Insts.Cedarx_kernelExecEntities m.st m.rq m.li
             wk () c bs = ok (.Err (.Cedar .TypeError)) := by
           unfold exec.op_has_attr
           simp only [exec.addr_of, bind_ok,
             attr_record_other _ m.st m.rq m.li wk () hc hv.1 hv.2, branch_err,
             core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual]
-          simp [core.convert.FromSame]
+          simp
         rw [e] at hr; obtain rfl := ok_inj' hr
         simp only [exec.bool_res, ok.injEq] at hr1; subst hr1
         simp only [fold.of_cell, fold.of_stop, ok.injEq] at h; subst h
@@ -825,7 +825,7 @@ theorem fold_spec (hplat : System.Platform.numBits = 64) {o : term.SOp} {lo : Ce
       simp only [Cedarz.evalOp, this]; rfl
     · intro vs hv
       rcases list_shapes vs with rfl | ⟨a, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, c, r, rfl⟩ <;>
-        simp_all [Cedarz.evalOp, InstrSem.extCall, Except.map]
+        simp_all [Cedarz.evalOp]
   case like pat p hp =>
     simp only [fold.fold] at h
     refine fold_val1 mem.TAG_STR (by rw [toU8_TAG_STR]; decide) (by rw [toU8_TAG_STR]; decide)
@@ -839,10 +839,10 @@ theorem fold_spec (hplat : System.Platform.numBits = 64) {o : term.SOp} {lo : Ce
         by_cases hc : (alloc.vec.Vec.len cs != 1#usize) = true <;> simp only [hc, ↓reduceIte]
         refine bind_ext' fun c => bind_ext' fun r => ?_
         rcases r with ⟨s, o⟩ | e
-        · simp only [uncurry_apply_pair, Std.bind_assoc, bind_ok, fold.of_cell]
+        · simp only [uncurry_apply_pair, Std.bind_assoc, fold.of_cell]
           refine bind_ext' fun p => ?_
           rcases p with ⟨q, n⟩
-          simp only [uncurry_apply_pair, Std.bind_assoc, bind_ok, fold.of_cell]
+          simp only [uncurry_apply_pair, Std.bind_assoc, bind_ok]
         · rfl) ?_ ?_ ?_ hcs h
     · intro v x o hvt hm ho
       obtain ⟨t, rfl⟩ := valTag_str (by rw [hvt, toU8_TAG_STR])
@@ -864,7 +864,7 @@ theorem fold_spec (hplat : System.Platform.numBits = 64) {o : term.SOp} {lo : Ce
       simp only [Cedarz.evalOp, apply₁_like_err hvt]; rfl
     · intro vs hv
       rcases list_shapes vs with rfl | ⟨a, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, c, r, rfl⟩ <;>
-        simp_all [Cedarz.evalOp, InstrSem.extCall, Except.map]
+        simp_all [Cedarz.evalOp]
   case isType bs str hb =>
     simp only [fold.fold] at h
     refine fold_val1 mem.TAG_UID (by rw [toU8_TAG_UID]; decide) (by rw [toU8_TAG_UID]; decide)
@@ -878,10 +878,10 @@ theorem fold_spec (hplat : System.Platform.numBits = 64) {o : term.SOp} {lo : Ce
         by_cases hc : (alloc.vec.Vec.len cs != 1#usize) = true <;> simp only [hc, ↓reduceIte]
         refine bind_ext' fun c => bind_ext' fun r => ?_
         rcases r with ⟨s, o⟩ | e
-        · simp only [uncurry_apply_pair, Std.bind_assoc, bind_ok, fold.of_cell]
+        · simp only [uncurry_apply_pair, Std.bind_assoc, fold.of_cell]
           refine bind_ext' fun p => ?_
           rcases p with ⟨q, n⟩
-          simp only [uncurry_apply_pair, Std.bind_assoc, bind_ok, fold.of_cell]
+          simp only [uncurry_apply_pair, Std.bind_assoc, bind_ok]
         · rfl) ?_ ?_ ?_ hcs h
     · intro v x o hvt hm ho
       obtain ⟨u, rfl⟩ := valTag_uid (by rw [hvt, toU8_TAG_UID])
@@ -938,7 +938,7 @@ theorem fold_spec (hplat : System.Platform.numBits = 64) {o : term.SOp} {lo : Ce
       rcases v with ⟨_ | _ | _ | u⟩ | _ | _ | _ <;> simp_all [valTag, Cedarz.evalOp]
     · intro vs hv
       rcases list_shapes vs with rfl | ⟨a, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, c, r, rfl⟩ <;>
-        simp_all [Cedarz.evalOp, InstrSem.extCall, Except.map]
+        simp_all [Cedarz.evalOp]
   case ipV4 =>
     simp only [fold.fold] at h
     refine fold_val1 mem.TAG_IP (by rw [toU8_TAG_IP]; decide) (by rw [toU8_TAG_IP]; decide)
@@ -955,7 +955,7 @@ theorem fold_spec (hplat : System.Platform.numBits = 64) {o : term.SOp} {lo : Ce
         · simp only [uncurry_apply_pair, Std.bind_assoc, bind_ok, fold.of_cell]
           refine bind_ext' fun t => ?_
           rcases t with ⟨b1, p1, h1, l1⟩
-          simp [uncurry_apply_pair, Std.bind_assoc, bind_ok, fold.of_cell]
+          simp [uncurry_apply_pair, bind_ok]
         · rfl) ?_ ?_ ?_ hcs h
     · intro v x o hvt hm ho
       obtain ⟨ip, rfl⟩ := valTag_ip (by rw [hvt, toU8_TAG_IP])
@@ -991,7 +991,7 @@ theorem fold_spec (hplat : System.Platform.numBits = 64) {o : term.SOp} {lo : Ce
         · simp only [uncurry_apply_pair, Std.bind_assoc, bind_ok, fold.of_cell]
           refine bind_ext' fun t => ?_
           rcases t with ⟨b1, p1, h1, l1⟩
-          simp [uncurry_apply_pair, Std.bind_assoc, bind_ok, fold.of_cell]
+          simp [uncurry_apply_pair, bind_ok]
         · rfl) ?_ ?_ ?_ hcs h
     · intro v x o hvt hm ho
       obtain ⟨ip, rfl⟩ := valTag_ip (by rw [hvt, toU8_TAG_IP])
@@ -1027,7 +1027,7 @@ theorem fold_spec (hplat : System.Platform.numBits = 64) {o : term.SOp} {lo : Ce
         · simp only [uncurry_apply_pair, Std.bind_assoc, bind_ok, fold.of_cell]
           refine bind_ext' fun t => ?_
           rcases t with ⟨b1, p1, h1, l1⟩
-          simp [uncurry_apply_pair, Std.bind_assoc, bind_ok, fold.of_cell]
+          simp
         · rfl) ?_ ?_ ?_ hcs h
     · intro v x o hvt hm ho
       obtain ⟨ip, rfl⟩ := valTag_ip (by rw [hvt, toU8_TAG_IP])
@@ -1058,7 +1058,7 @@ theorem fold_spec (hplat : System.Platform.numBits = 64) {o : term.SOp} {lo : Ce
         · simp only [uncurry_apply_pair, Std.bind_assoc, bind_ok, fold.of_cell]
           refine bind_ext' fun t => ?_
           rcases t with ⟨b1, p1, h1, l1⟩
-          simp [uncurry_apply_pair, Std.bind_assoc, bind_ok, fold.of_cell]
+          simp
         · rfl) ?_ ?_ ?_ hcs h
     · intro v x o hvt hm ho
       obtain ⟨ip, rfl⟩ := valTag_ip (by rw [hvt, toU8_TAG_IP])
@@ -1102,7 +1102,7 @@ theorem fold_spec (hplat : System.Platform.numBits = 64) {o : term.SOp} {lo : Ce
       obtain ⟨r, hr, h⟩ := bind_eq_ok.mp h
       obtain ⟨r1, hr1, h⟩ := bind_eq_ok.mp h
       have hB := spec_ok_imp (op_ip_range_bool m.st m.rq m.li wk cs 0#usize (alloc.vec.Vec.len cs)
-        (by simp) (by simp) (by simp [alloc.vec.Vec.length]; omega)
+        (by simp) (by simp) (by simp; omega)
         (by simp only [CellsO, alloc.vec.Vec.len_val]; simpa using hcs)) hr
       exact bool_cell_fold hB hr1 h
 

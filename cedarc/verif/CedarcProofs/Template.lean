@@ -52,7 +52,7 @@ theorem trueify_scope_rel {s : cedarc_kernel.tinput.ScopeTemplate} {s' : ScopeTe
   unfold cedarc_kernel.template.trueify_scope at h
   rcases s with _ | (u | x) | (u | x) | n | ⟨n, u | x⟩ <;>
     rcases s' with _ | (u' | x') | (u' | x') | n' | ⟨n', u' | x'⟩ <;>
-    (try simp only [RScopeTemplate, RUidOrSlot, and_false] at hs) <;> (try simp only [trueifyScope])
+    (simp only [RScopeTemplate, RUidOrSlot, and_false] at hs) <;> (simp only [trueifyScope])
   all_goals first
     | (simp only [Result.ok.injEq] at h; subst h; trivial)
     | (obtain ⟨v, hv, h1⟩ := bind_eq_ok h
@@ -112,7 +112,7 @@ theorem scope_slot_rel {st : cedarc_kernel.tinput.ScopeTemplate} {st' : ScopeTem
   unfold cedarc_kernel.template.scope_slot at h
   rcases st with _ | (u | x) | (u | x) | n | ⟨n, u | x⟩ <;>
     rcases st' with _ | (u' | x') | (u' | x') | n' | ⟨n', u' | x'⟩ <;>
-    (try simp only [RScopeTemplate, RUidOrSlot, and_false] at hs) <;> (try simp only [scopeSlot])
+    (simp only [RScopeTemplate, RUidOrSlot, and_false] at hs) <;> (simp only [scopeSlot])
   all_goals first
     | (simp only [Result.ok.injEq] at h; subst h; trivial)
     | (obtain ⟨v, hv, h1⟩ := bind_eq_ok h
@@ -164,7 +164,7 @@ theorem slot_test_rel (v : cedarc_kernel.types.RequestVar)
   unfold cedarc_kernel.template.slot_test at h
   rcases st with _ | (u | x) | (u | x) | n | ⟨n, u | x⟩ <;>
     rcases st' with _ | (u' | x') | (u' | x') | n' | ⟨n', u' | x'⟩ <;>
-    (try simp only [RScopeTemplate, RUidOrSlot, and_false] at hst) <;> (try simp only [slotTest])
+    (simp only [RScopeTemplate, RUidOrSlot, and_false] at hst) <;> (simp only [slotTest])
   all_goals try (simp only [Result.ok.injEq] at h; subst h; trivial)
   all_goals
     obtain ⟨o, ho, h1⟩ := bind_eq_ok h
@@ -215,7 +215,7 @@ theorem slot_ff_rel {env : cedarc_kernel.types.Env} {env' : TypeEnv} (he : REnv 
       simp only [absVar] at hb3
       rw [hb3, Bool.true_and]
       obtain ⟨s1, hs1, h5⟩ := bind_eq_ok h4
-      simp only [rc_new_bind, deref_bind] at h5
+      simp only [rc_new_bind] at h5
       obtain ⟨e1, he1, h6⟩ := bind_eq_ok h5
       obtain ⟨e2, he2, h7⟩ := bind_eq_ok h6
       obtain ⟨o2, ho2, h8⟩ := bind_eq_ok h7

@@ -258,7 +258,7 @@ theorem set_value_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.
                 obtain ⟨rfl, rfl⟩ : x' = o1 ∧ y' = q1 := by
                   simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
                 subst ho; subst hq2
-                simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                simp only [Std.bind_ok,
                   uncurry_apply_pair]
                 obtain ⟨hb1, hb2, hb3⟩ := len_bound (sub_some hs).2
                 rcases hx : value (sBytes b) x'.val y'.val (depth.val + 1) with _ | u
@@ -270,7 +270,7 @@ theorem set_value_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.
                   · obtain ⟨pv1, heq3⟩ := hv''
                     obtain rfl : pv = pv1 := by
                       simp only [core.result.Result.Ok.injEq] at heq3; exact heq3
-                    simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok]
+                    simp only [Std.bind_ok]
                     step with alloc.vec.Vec.push_spec vs pv (by simp only [alloc.vec.Vec.length] at hvs; omega) as ⟨vs1, hvs1⟩
                     exact ih vs1 y' (by omega)
                       (by simp only [alloc.vec.Vec.length, hvs1, List.length_append] at hvs ⊢; simp; omega) h
@@ -287,7 +287,7 @@ theorem set_value_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.
               · obtain ⟨p2, heq2, hp2⟩ := hv'
                 obtain rfl : p1 = p2 := by
                   simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                simp only [Std.bind_ok,
                   uncurry_apply_pair]
                 obtain ⟨hb1, hb2⟩ := skip_bound hs
                 rw [← hp2] at h
@@ -369,7 +369,7 @@ theorem map_entry_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.
                   obtain ⟨rfl, rfl⟩ : i' = o1 ∧ p1' = q1 := by
                     simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
                   subst ho; subst hq2
-                  simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                  simp only [Std.bind_ok,
                     uncurry_apply_pair]
                   obtain ⟨hb1, hb2, hb3⟩ := string_bound hs
                   exact ih s i' p1' p1' true vseen v k (by omega) (by omega) (by omega) h
@@ -393,7 +393,7 @@ theorem map_entry_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.
                     obtain ⟨rfl, rfl⟩ : o' = o1 ∧ q2' = q1 := by
                       simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
                     subst ho; subst hq2
-                    simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                    simp only [Std.bind_ok,
                       uncurry_apply_pair]
                     obtain ⟨hb1, hb2, hb3⟩ := len_bound (sub_some hs).2
                     rcases hx : value (sBytes b) o'.val q2'.val depth.val with _ | u
@@ -404,7 +404,7 @@ theorem map_entry_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.
                       · obtain ⟨pv1, heq3⟩ := hv''
                         obtain rfl : pv = pv1 := by
                           simp only [core.result.Result.Ok.injEq] at heq3; exact heq3
-                        simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok]
+                        simp only [Std.bind_ok]
                         exact ih s s1 s2 q2' kseen true pv k (by omega) h12 h2e h
                       · exfalso; simp at hv''
                   · exfalso; simp at hv'
@@ -483,7 +483,7 @@ theorem record_value_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : S
                 obtain ⟨rfl, rfl⟩ : x' = o1 ∧ y' = q1 := by
                   simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
                 subst ho; subst hq2
-                simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                simp only [Std.bind_ok,
                   uncurry_apply_pair]
                 obtain ⟨hb1, hb2, hb3⟩ := len_bound (sub_some hs).2
                 rcases hx : mapEntry (sBytes b) x'.val y'.val (depth.val + 1) with _ | k
@@ -498,13 +498,13 @@ theorem record_value_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : S
                     · obtain ⟨kv1, heq3, hkv⟩ := hv''
                       obtain rfl : kv = kv1 := by
                         simp only [core.result.Result.Ok.injEq] at heq3; exact heq3
-                      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok]
+                      simp only [Std.bind_ok]
                       have hnew : kb kv.1 ∉ keysOf fs := by
                         rw [hkv, hmem]; exact hkm
                       apply WP.spec_bind (insert_field_complete fs kv hsort hnew (by
                         simp only [alloc.vec.Vec.length] at hfs ⊢; omega))
                       rintro ⟨b1, fs1⟩ ⟨hb1', hl1, hs1, hm1⟩
-                      try simp only at hb1' hl1
+                      simp only at hb1' hl1
                       subst hb1'
                       try simp only [↓reduceIte]
                       exact ih fs1 (k :: keys) y' (by omega)
@@ -523,7 +523,7 @@ theorem record_value_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : S
               · obtain ⟨p2, heq2, hp2⟩ := hv'
                 obtain rfl : p1 = p2 := by
                   simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                simp only [Std.bind_ok,
                   uncurry_apply_pair]
                 obtain ⟨hb1, hb2⟩ := skip_bound hs
                 rw [← hp2] at h
@@ -629,7 +629,7 @@ theorem value_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U32)
                     obtain ⟨rfl, rfl⟩ : o' = o1 ∧ q2' = q1 := by
                       simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
                     subst ho; subst hq2
-                    simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                    simp only [Std.bind_ok,
                       uncurry_apply_pair]
                     obtain ⟨hb1, hb2, hb3⟩ := len_bound (sub_some hs).2
                     by_cases hf1 : f = 1
@@ -644,7 +644,7 @@ theorem value_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U32)
                         · obtain ⟨pv1, heq3⟩ := hv''
                           obtain rfl : pv = pv1 := by
                             simp only [core.result.Result.Ok.injEq] at heq3; exact heq3
-                          simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok]
+                          simp only [Std.bind_ok]
                           exact ih s pv true q2' (by omega) h
                         · exfalso; simp at hv''
                     · have hk1 : ¬ f' = 1#u32 := fun hh => hf1 (by rw [← hf, hh]; rfl)
@@ -662,7 +662,7 @@ theorem value_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U32)
                           · obtain ⟨x1, heq3, hrel3⟩ := hv''
                             obtain rfl : x = x1 := by
                               simp only [core.result.Result.Ok.injEq] at heq3; exact heq3
-                            simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok]
+                            simp only [Std.bind_ok]
                             rcases x with _ | _ | _ | _ <;> exact ih s _ true q2' (by omega) h
                           · exfalso; simp at hv''
                       · have hk9 : ¬ f' = 9#u32 := fun hh => hf9 (by rw [← hf, hh]; rfl)
@@ -680,7 +680,7 @@ theorem value_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U32)
                             · obtain ⟨x1, heq3⟩ := hv''
                               obtain rfl : x = x1 := by
                                 simp only [core.result.Result.Ok.injEq] at heq3; exact heq3
-                              simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok]
+                              simp only [Std.bind_ok]
                               exact ih s _ true q2' (by omega) h
                             · exfalso; simp at hv''
                         · have hk14 : ¬ f' = 14#u32 := fun hh => hf14 (by rw [← hf, hh]; rfl)
@@ -694,7 +694,7 @@ theorem value_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U32)
                             · obtain ⟨x1, heq3⟩ := hv''
                               obtain rfl : x = x1 := by
                                 simp only [core.result.Result.Ok.injEq] at heq3; exact heq3
-                              simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok]
+                              simp only [Std.bind_ok]
                               exact ih s _ true q2' (by omega) h
                             · exfalso; simp at hv''
                   · exfalso; simp at hv'
@@ -713,7 +713,7 @@ theorem value_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U32)
               · obtain ⟨p2, heq2, hp2⟩ := hv'
                 obtain rfl : p1 = p2 := by
                   simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                simp only [Std.bind_ok,
                   uncurry_apply_pair]
                 obtain ⟨hb1, hb2⟩ := skip_bound hs
                 rw [← hp2] at h

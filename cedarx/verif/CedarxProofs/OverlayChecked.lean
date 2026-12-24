@@ -64,17 +64,17 @@ theorem check_overlay_loop_true {ks : schema.KSchema} {st rq : alloc.vec.Vec Std
     intro j hd h i h1 h2
     rw [overlay.check_overlay_loop.eq_1] at h
     have hlt : j < k := by scalar_tac
-    rw [if_pos hlt] at h
+    rw [ite_eq_left hlt] at h
     obtain ⟨b, hb, h⟩ := bind_eq_ok.mp h
     by_cases hbt : b = true
-    · rw [if_pos hbt] at h
+    · rw [ite_eq_left hbt] at h
       obtain ⟨j1, hj1, h⟩ := bind_eq_ok.mp h
       have ej1 : j1.val = j.val + 1 := by have := add_ok hj1; simpa using this
       rcases Nat.eq_or_lt_of_le h1 with e | e
       · have : i = j := by apply UScalar.eq_of_val_eq; omega
         rw [this, hb, hbt]
       · exact ih j1 (by omega) h i (by omega) h2
-    · rw [if_neg hbt] at h; exact absurd (ok_inj h) (by simp)
+    · rw [ite_eq_right hbt] at h; exact absurd (ok_inj h) (by simp)
 
 /-- **The overlay check is sound.** If `check_overlay` accepts the overlay that holds the added
     entities `us ↦ ds` (`OvSem`), with their records in the request buffer `rq`, the Lean

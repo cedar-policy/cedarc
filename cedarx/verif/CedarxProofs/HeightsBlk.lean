@@ -392,7 +392,7 @@ theorem HwC.seq_end {base l1 l2 : Nat} {c1 c2 : List Instr} {ht1 ht2 h m e : Opt
   refine ⟨fun pc => if pc = l2 then ht2 else if pc < base + c1.length then H1 pc else
     if pc = l1 then ht1.or e else H2 pc, ?_, ?_, by simp, ?_⟩
   · simp only [show base ≠ l2 by omega, show base < base + c1.length by omega, ↓reduceIte]; exact a1
-  · simp only [List.length_append, show base + (c1.length + c2.length) ≠ l2 by omega,
+  · simp only [List.length_append,
       show ¬ (base + (c1.length + c2.length) < base + c1.length) by omega,
       show base + (c1.length + c2.length) = l1 by omega, show l1 ≠ l2 by omega,
       show ¬ (l1 < base + c1.length) by omega, ↓reduceIte]

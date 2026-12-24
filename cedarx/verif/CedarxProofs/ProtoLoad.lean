@@ -295,7 +295,7 @@ theorem load_entities_canonical (b : Slice Std.U8) {bf : alloc.vec.Vec Std.U8}
     intro u d hf
     have h1 := Cedar.Data.Map.find?_mem_toList hf
     have h2 := Cedarx.Proto.Thm.mem_mapOfArray _ u d h1
-    simp only [List.toList_toArray, pairs, List.mem_map, Prod.mk.injEq] at h2
+    simp only [pairs, List.mem_map, Prod.mk.injEq] at h2
     obtain ⟨y, hy, -, rfl⟩ := h2
     exact ⟨y, hy, rfl⟩
   refine ⟨fun u d hf => ?_, Cedarx.Proto.Thm.mapOfArray_wf_uid _, fun u d hf => ?_⟩

@@ -164,7 +164,7 @@ macro "rrw " hx:ident : tactic =>
 theorem lift_error_bind_run {α β : Type} (e : String) (f : α → R β) (p : Nat) (y : β × Nat) :
     ¬ ((StateT.lift (Except.error e : Except String α) >>= f : R β).run p = .ok y) := by
   intro h
-  simp only [StateT.run, StateT.bind, StateT.lift, Except.bind] at h
+  simp only [StateT.run] at h
   cases h
 
 theorem rd_sections_loop_tot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b') (n : Usize) :
@@ -206,7 +206,7 @@ theorem rd_sections_loop_tot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : R
     by_cases hle : id ≤ last.val
     · exfalso
       simp only [hle, ↓reduceIte] at h
-      simp [StateT.run_bind, throw, throwThe, MonadExcept.throw, MonadExceptOf.throw, StateT.run] at h
+      simp [throw, throwThe, MonadExcept.throw, MonadExceptOf.throw, StateT.run] at h
       exact lift_error_bind_run _ _ _ _ h
     simp only [hle, ↓reduceIte] at h
     have hle' : ¬ id' ≤ last := by rw [UScalar.le_equiv]; omega

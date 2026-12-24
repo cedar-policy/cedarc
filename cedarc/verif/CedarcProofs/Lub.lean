@@ -108,7 +108,7 @@ theorem lub_fields_loop_rel (x y : alloc.vec.Vec cedarc_kernel.types.Field) (l1 
       obtain ⟨k1, q1⟩ := p1
       obtain ⟨k2, q2⟩ := p2
       rw [lubRecordType_cons]
-      try simp only at e1 hq ea eb
+      simp only at e1 hq ea eb
       subst e1
       split at h3
       · rename_i hk

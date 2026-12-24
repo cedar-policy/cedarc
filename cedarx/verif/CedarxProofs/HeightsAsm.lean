@@ -134,7 +134,7 @@ theorem withHead_hw {lits : Array Lit} {c : Code} {tbl : List (Nat × Nat)} {d :
     · obtain ⟨H, ⟨h1, h2, h3⟩, hl⟩ := hw
       refine ⟨fun pc => if pc = base then e0 else H pc, by simp, ?_, ?_⟩
       · simp only [List.length_append, List.length_singleton]
-        rw [if_neg (by omega)]
+        rw [ite_eq_right (by omega)]
         rw [show base + (1 + body.length) = base + 1 + body.length by omega]; exact h2
       · rw [HOk_append]
         constructor
@@ -149,7 +149,7 @@ theorem withHead_hw {lits : Array Lit} {c : Code} {tbl : List (Nat × Nat)} {d :
           · have := hsucc s (by simpa using hs); omega
           · have h1 := hsucc s (by simpa using hs)
             show (if s = base then e0 else H s) = _
-            rw [if_neg (by omega)]
+            rw [ite_eq_right (by omega)]
             have hs' : H s = e0 := by
               have hs0 : s ∈ succs base (Instr.jmpAct v (canonTbl lits tbl) d) := by simpa using hs
               simp only [succs, List.mem_cons, List.mem_map] at hs0
@@ -159,9 +159,9 @@ theorem withHead_hw {lits : Array Lit} {c : Code} {tbl : List (Nat × Nat)} {d :
             rw [hs', hk']; try rfl
         · refine h3.congr (fun idx hidx => ?_) (fun idx j hj s hs hlt k' hk' => ?_)
           · show (if base + 1 + idx = base then e0 else H (base + 1 + idx)) = _
-            rw [if_neg (by omega)]
+            rw [ite_eq_right (by omega)]
           · show (if s = base then e0 else H s) = _
-            rw [if_neg (by omega)]; exact hk'
+            rw [ite_eq_right (by omega)]; exact hk'
   | expr _ | actionEq _ | typeIs _ _ _ _ | lit _ | pick _ | setRes _ | setErr _ | seq _ _ | cond _ _
   | handle _ _ | guard _ _ | halt | skip =>
     simp only [withHead, headLen, Nat.add_zero] at sh hw ⊢
@@ -180,23 +180,23 @@ def dmH (b n m : Nat) (H1 H2 : Nat → Option Nat) (e1 e2 : Option Nat) : Nat �
 
 theorem dmH_arm1 {b n m : Nat} {H1 H2 : Nat → Option Nat} {e1 e2 : Option Nat} {pc : Nat}
     (h : pc < b + n) : dmH b n m H1 H2 e1 e2 pc = H1 pc := by
-  unfold dmH; rw [if_pos h]
+  unfold dmH; rw [ite_eq_left h]
 
 theorem dmH_jmp {b n m : Nat} {H1 H2 : Nat → Option Nat} {e1 e2 : Option Nat} :
     dmH b n m H1 H2 e1 e2 (b + n) = e1 := by
-  unfold dmH; rw [if_neg (Nat.lt_irrefl _), if_pos rfl]
+  unfold dmH; rw [ite_eq_right (Nat.lt_irrefl _), ite_eq_left rfl]
 
 theorem dmH_arm2 {b n m : Nat} {H1 H2 : Nat → Option Nat} {e1 e2 : Option Nat} {pc : Nat}
     (h1 : b + n + 1 ≤ pc) (h2 : pc < b + n + 1 + m) : dmH b n m H1 H2 e1 e2 pc = H2 pc := by
   unfold dmH
-  rw [if_neg (show ¬ pc < b + n by omega), if_neg (show pc ≠ b + n by omega), if_pos h2]
+  rw [ite_eq_right (show ¬ pc < b + n by omega), ite_eq_right (show pc ≠ b + n by omega), ite_eq_left h2]
 
 theorem dmH_end {b n m : Nat} {H1 H2 : Nat → Option Nat} {e1 e2 : Option Nat} :
     dmH b n m H1 H2 e1 e2 (b + n + 1 + m) = e1.or e2 := by
   unfold dmH
-  rw [if_neg (show ¬ (b + n + 1 + m < b + n) by omega),
-    if_neg (show b + n + 1 + m ≠ b + n by omega),
-    if_neg (show ¬ (b + n + 1 + m < b + n + 1 + m) by omega), if_pos rfl]
+  rw [ite_eq_right (show ¬ (b + n + 1 + m < b + n) by omega),
+    ite_eq_right (show b + n + 1 + m ≠ b + n by omega),
+    ite_eq_right (show ¬ (b + n + 1 + m < b + n + 1 + m) by omega), ite_eq_left rfl]
 
 /-- The body of a branch with no test in front: the first arm, a jump over the second, and the
     second, which is entered at the same height as the first. -/

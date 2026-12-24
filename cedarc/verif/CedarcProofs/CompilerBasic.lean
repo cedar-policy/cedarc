@@ -734,7 +734,7 @@ theorem untyped_rel_n : ∀ (n : Nat) (m : cedarc_kernel.types.MTypedExpr), msz 
     | Ite x y z a =>
       cases m' <;> simp only [RMExpr] at hm
       simp only [msz] at hn
-      try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
+      simp only [rc_new_bind] at h
       obtain ⟨e, he, h1⟩ := bind_eq_ok h
       obtain ⟨e1, he1, h2⟩ := bind_eq_ok h1
       obtain ⟨e2, he2, h3⟩ := bind_eq_ok h2
@@ -744,7 +744,7 @@ theorem untyped_rel_n : ∀ (n : Nat) (m : cedarc_kernel.types.MTypedExpr), msz 
     | And x y a =>
       cases m' <;> simp only [RMExpr] at hm
       simp only [msz] at hn
-      try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
+      simp only [rc_new_bind] at h
       obtain ⟨e, he, h1⟩ := bind_eq_ok h
       obtain ⟨e1, he1, h2⟩ := bind_eq_ok h1
       simp only [Result.ok.injEq] at h2; subst h2
@@ -752,7 +752,7 @@ theorem untyped_rel_n : ∀ (n : Nat) (m : cedarc_kernel.types.MTypedExpr), msz 
     | Or x y a =>
       cases m' <;> simp only [RMExpr] at hm
       simp only [msz] at hn
-      try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
+      simp only [rc_new_bind] at h
       obtain ⟨e, he, h1⟩ := bind_eq_ok h
       obtain ⟨e1, he1, h2⟩ := bind_eq_ok h1
       simp only [Result.ok.injEq] at h2; subst h2
@@ -760,7 +760,7 @@ theorem untyped_rel_n : ∀ (n : Nat) (m : cedarc_kernel.types.MTypedExpr), msz 
     | UnaryApp o x a =>
       cases m' <;> simp only [RMExpr] at hm
       simp only [msz] at hn
-      try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
+      simp only [rc_new_bind] at h
       obtain ⟨o1, ho, h1⟩ := bind_eq_ok h
       obtain ⟨e, he, h2⟩ := bind_eq_ok h1
       simp only [Result.ok.injEq] at h2; subst h2
@@ -769,7 +769,7 @@ theorem untyped_rel_n : ∀ (n : Nat) (m : cedarc_kernel.types.MTypedExpr), msz 
     | BinaryApp o x y a =>
       cases m' <;> simp only [RMExpr] at hm
       simp only [msz] at hn
-      try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
+      simp only [rc_new_bind] at h
       obtain ⟨o1, ho, h1⟩ := bind_eq_ok h
       obtain ⟨e, he, h2⟩ := bind_eq_ok h1
       obtain ⟨e1, he1, h3⟩ := bind_eq_ok h2
@@ -779,7 +779,7 @@ theorem untyped_rel_n : ∀ (n : Nat) (m : cedarc_kernel.types.MTypedExpr), msz 
     | GetAttr x s a =>
       cases m' <;> simp only [RMExpr] at hm
       simp only [msz] at hn
-      try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
+      simp only [rc_new_bind] at h
       obtain ⟨e, he, h1⟩ := bind_eq_ok h
       obtain ⟨v, hv, h2⟩ := bind_eq_ok h1
       simp only [Result.ok.injEq] at h2; subst h2
@@ -788,7 +788,7 @@ theorem untyped_rel_n : ∀ (n : Nat) (m : cedarc_kernel.types.MTypedExpr), msz 
     | HasAttr x s a =>
       cases m' <;> simp only [RMExpr] at hm
       simp only [msz] at hn
-      try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
+      simp only [rc_new_bind] at h
       obtain ⟨e, he, h1⟩ := bind_eq_ok h
       obtain ⟨v, hv, h2⟩ := bind_eq_ok h1
       simp only [Result.ok.injEq] at h2; subst h2
@@ -797,7 +797,7 @@ theorem untyped_rel_n : ∀ (n : Nat) (m : cedarc_kernel.types.MTypedExpr), msz 
     | ExtHasAttr x s l a =>
       cases m' <;> simp only [RMExpr] at hm
       simp only [msz] at hn
-      try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
+      simp only [rc_new_bind] at h
       obtain ⟨e, he, h1⟩ := bind_eq_ok h
       obtain ⟨v, hv, h2⟩ := bind_eq_ok h1
       obtain ⟨v1, hv1, h3⟩ := bind_eq_ok h2
@@ -1456,7 +1456,7 @@ theorem occ_e_rel_n {e : cedarc_kernel.types.Expr} {e' : Expr} (he : RExpr e e')
     have e0 := occ_self_rel he hx hn0
     cases x <;> cases x' <;> simp only [RExpr] at hx <;> simp only [esz] at hn <;>
       simp only [Compiler.occE]
-    all_goals (try simp only [deref_bind] at h3)
+    all_goals (simp only [deref_bind] at h3)
     · simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h3; subst h3; exact e0
     · simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h3; subst h3; exact e0
     · obtain ⟨r1, hr1, h4⟩ := bind_eq_ok h3

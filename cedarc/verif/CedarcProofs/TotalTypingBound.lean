@@ -282,8 +282,8 @@ theorem xsz_rel_n : ∀ (n : Nat) (x : types.Expr) (x' : Cedar.Spec.Expr), xsz x
   | n + 1, x, x', hn, h => by
     have IH : ∀ y y', xsz y < n → RExpr y y' → xsz y = exprMeas y' := fun y y' => xsz_rel_n n y y'
     cases x with
-    | Lit p => cases x' <;> simp only [RExpr] at h <;> rfl
-    | Var v => cases x' <;> simp only [RExpr] at h <;> rfl
+    | Lit p => cases x' <;> simp only [RExpr] at h; rfl
+    | Var v => cases x' <;> simp only [RExpr] at h; rfl
     | Ite a b c =>
       cases x' <;> simp only [RExpr] at h
       simp only [xsz, exprMeas] at hn ⊢
@@ -444,7 +444,7 @@ theorem uid_lits_loop_spec (es : alloc.vec.Vec types.Uid) :
 @[step] theorem condition_to_expr_spec (c : types.Condition) :
     policy.condition_to_expr c ⦃ r => xsz r = condSz c ⦄ := by
   unfold policy.condition_to_expr condSz
-  cases c.kind <;> step* <;> simp [xsz, *]
+  cases c.kind <;> step*; simp [xsz, *]
 
 theorem csum_append_last (cs : List types.Condition) (c : types.Condition) :
     csum (cs ++ [c]) = csum cs + condSz c + 1 := by

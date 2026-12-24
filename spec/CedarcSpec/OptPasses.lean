@@ -426,7 +426,7 @@ theorem asB_and (a b : Expr) (req : Request) (es : Entities) :
   simp only [evaluate]
   rcases ha : (evaluate a req es).as Bool with e | (_ | _) <;>
     rcases hb : (evaluate b req es).as Bool with e' | (_ | _) <;>
-    simp [ha, hb, Result.as, Coe.coe, Value.asBool, bind, Except.bind, pure, Except.pure]
+    simp [Result.as, Coe.coe, Value.asBool, bind, Except.bind, pure, Except.pure]
 
 theorem eval_and_of (a b : Expr) (req : Request) (es : Entities) :
     evaluate (.and a b) req es = match asB a req es with
@@ -437,7 +437,7 @@ theorem eval_and_of (a b : Expr) (req : Request) (es : Entities) :
   simp only [evaluate]
   rcases ha : (evaluate a req es).as Bool with e | (_ | _) <;>
     rcases hb : (evaluate b req es).as Bool with e' | (_ | _) <;>
-    simp [ha, hb, Result.as, Coe.coe, Value.asBool, bind, Except.bind, pure, Except.pure, Functor.map,
+    simp [bind, Except.bind, pure, Except.pure,
       Except.map]
 
 /-- If `a` and `a'` agree, and `b` and `b'` agree when `a` is `true`, then `a && b` and `a' && b'`
@@ -489,7 +489,7 @@ theorem asB_foldAnd (req : Request) (es : Entities) (xs : List Expr) :
 
 theorem asB_foldL (req : Request) (es : Entities) :
     ∀ xs : List Expr, asB (foldL xs) req es = chain req es xs
-  | [] => by simp [foldL, chain, asB, evaluate, Result.as, Coe.coe, Value.asBool, pure, Except.pure]
+  | [] => by simp [foldL, chain, asB, evaluate, Result.as, Coe.coe, Value.asBool]
   | h :: t => by
     show asB (Normalize.foldAnd h t) req es = _
     rw [asB_foldAnd]
@@ -497,11 +497,11 @@ theorem asB_foldL (req : Request) (es : Entities) :
 
 theorem asB_conds (req : Request) (es : Entities) :
     ∀ cs : Conditions, asB cs.toExpr req es = chain req es (cs.map Condition.toExpr)
-  | [] => by simp [Conditions.toExpr, chain, asB, evaluate, Result.as, Coe.coe, Value.asBool, pure, Except.pure]
+  | [] => by simp [Conditions.toExpr, chain, asB, evaluate, Result.as, Coe.coe, Value.asBool]
   | [c] => by
     rw [Proof.toExpr_single]
     simp only [List.map_cons, List.map_nil, chain]
-    rcases asB c.toExpr req es with e | (_ | _) <;> simp [chain]
+    rcases asB c.toExpr req es with e | (_ | _) <;> simp
   | c :: d :: cs => by
     rw [Proof.toExpr_cons_cons, asB_and, asB_conds req es (d :: cs)]
     simp only [List.map_cons, chain]
@@ -651,7 +651,7 @@ theorem dedupList_sublist (seen : List Expr) : ∀ xs : List Expr, (dedupList se
     unfold dedupList
     split
     · exact (dedupList_sublist seen xs).cons _
-    · exact (dedupList_sublist (x :: seen) xs).cons₂ _
+    · exact (dedupList_sublist (x :: seen) xs).cons_cons _
 
 theorem nodes_dedupBody (seen : List Expr) (b : Expr) :
     Compiler.exprNodes (dedupBody seen b) ≤ Compiler.exprNodes b := by
@@ -747,7 +747,7 @@ theorem asB_true_iff (e : Expr) (req : Request) (es : Entities) :
   rcases h : evaluate e req es with err | v
   · simp [Result.as]
   · rcases v with pv | _ | _ | _ <;>
-      simp [Result.as, Coe.coe, Value.asBool, bind, Except.bind, pure, Except.pure]
+      simp [Result.as, Coe.coe, Value.asBool]
     rcases pv with b | _ | _ | _ | _ <;> simp
 
 /-- If `P` is satisfied, a policy that dominates it is. -/
@@ -794,7 +794,7 @@ theorem dropDom_sublist : ∀ (rest before : List Item), (dropDom before rest).S
     unfold dropDom
     split
     · simpa using (dropDom_sublist rest (x :: before)).cons x
-    · simpa using (dropDom_sublist rest (x :: before)).cons₂ x
+    · simpa using (dropDom_sublist rest (x :: before)).cons_cons x
 
 /-- Each item of the list is dominated by an item that is kept, because a dropped item is
     dominated by an earlier one, which is kept or dominated by an earlier one, and `Dominates`

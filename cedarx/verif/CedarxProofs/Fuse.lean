@@ -499,7 +499,7 @@ theorem FusedRel.first {li : alloc.vec.Vec Std.U8} {la : Array UInt32} {pc : Nat
   cases h <;> simp only [InstrSem.exec1, InstrSem.push, InstrSem.pushLit] at h1
   all_goals first
     | (cases h1; simp)
-    | (split at h1 <;> simp_all [InstrSem.push]; (try (cases h1; simp)))
+    | (split at h1 <;> simp_all; ((cases h1; simp)))
     | skip
 
 /-- The first instruction of a pair stops only by a fault (a bad literal index). -/
@@ -510,7 +510,7 @@ theorem FusedRel.first_halt {li : alloc.vec.Vec Std.U8} {la : Array UInt32} {pc 
   cases h <;> simp only [InstrSem.exec1, InstrSem.push, InstrSem.pushLit] at h1
   all_goals first
     | cases h1
-    | (split at h1 <;> simp_all [InstrSem.push])
+    | (split at h1 <;> simp_all)
 
 /-- The pair continues at the jump target of the superinstruction, with the stack height of its
     effect. -/
@@ -526,7 +526,7 @@ theorem FusedRel.second {li : alloc.vec.Vec Std.U8} {la : Array UInt32} {pc : Na
     simp only [InstrSem.exec1, InstrSem.push, InstrSem.StepResult.next.injEq] at h1
     subst h1
     simp only [InstrSem.exec1, InstrSem.finish] at h2
-    split at h2 <;> (try split at h2) <;> simp_all [Heights.effN, Heights.succN] <;> (subst h2; simp)
+    split at h2 <;> (try split at h2) <;> simp_all [Heights.effN, Heights.succN]; (subst h2; simp)
   | ltInt k t ht | leInt k t ht =>
     simp only [InstrSem.exec1, InstrSem.push, InstrSem.StepResult.next.injEq] at h1
     subst h1
@@ -534,7 +534,7 @@ theorem FusedRel.second {li : alloc.vec.Vec Std.U8} {la : Array UInt32} {pc : Na
     rcases hs : s.stack with _ | ⟨v1, rest⟩ <;> simp only [hs] at h2
     · cases h2
     · simp only [InstrSem.finish] at h2
-      split at h2 <;> (try split at h2) <;> simp_all [Heights.effN, Heights.succN] <;>
+      split at h2 <;> (try split at h2) <;> simp_all [Heights.effN, Heights.succN];
         (subst h2; simp)
   | eqStr l a t _ ht | eqUid l a t _ ht | eqIp l a t _ ht =>
     simp only [InstrSem.exec1, InstrSem.pushLit] at h1
@@ -545,7 +545,7 @@ theorem FusedRel.second {li : alloc.vec.Vec Std.U8} {la : Array UInt32} {pc : Na
       rcases hs : s.stack with _ | ⟨v1, rest⟩ <;> simp only [hs] at h2
       · cases h2
       · simp only [InstrSem.finish] at h2
-        split at h2 <;> (try split at h2) <;> simp_all [Heights.effN, Heights.succN] <;>
+        split at h2 <;> (try split at h2) <;> simp_all [Heights.effN, Heights.succN];
           (subst h2; simp)
     · cases h1
   | setResLit k b t _ => simp [InstrSem.exec1] at h2
@@ -741,7 +741,7 @@ theorem fuse_loop_spec (ops0 : alloc.vec.Vec prog.Op) (n : Std.Usize) (hn : n.va
     · exact hlo q h
     · exact .inl (hhi q h)
 termination_by n.val - pc.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 theorem fuse_spec (ops : alloc.vec.Vec prog.Op) :
     prog.fuse ops ⦃ r => r.length = ops.length ∧ ∀ q, FuseOK ops.val q r.val[q]? ⦄ := by
@@ -925,7 +925,7 @@ theorem fuse_var_eq_loop_spec (ops1 : alloc.vec.Vec prog.Op) (n : Std.Usize)
     · exact hlo q h
     · exact .inl (hhi q h)
 termination_by n.val - pc.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 theorem fuse_var_eq_spec (ops : alloc.vec.Vec prog.Op) :
     prog.fuse_var_eq ops ⦃ r => r.length = ops.length ∧ ∀ q, VarEqOK ops.val q r.val[q]? ⦄ := by

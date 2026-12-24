@@ -93,7 +93,7 @@ theorem or_mask (y k : UInt64) (hk : k.toNat < 64) (hy : y.toNat % 2^k.toNat = 0
   rw [← hq]; omega
 
 theorem and_not_ones (x : UInt64) : x &&& ~~~0xFFFFFFFFFFFFFFFF = 0 := by
-  apply UInt64.toNat_inj.mp; simp [UInt64.toNat_and, UInt64.toNat_not]
+  apply UInt64.toNat_inj.mp; simp
 
 theorem or_ones (x : UInt64) : x ||| 0xFFFFFFFFFFFFFFFF = 0xFFFFFFFFFFFFFFFF := by
   apply UInt64.toBitVec_inj.mp

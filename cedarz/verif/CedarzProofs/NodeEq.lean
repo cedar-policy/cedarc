@@ -313,7 +313,7 @@ theorem OpR.inj {o o' : term.SOp} {lo : Cedarz.Op} (h : OpR o lo) (h' : OpR o' l
     cases h' <;> simp at hlo
     rename_i m
     rw [UScalar.eq_of_val_eq hlo]
-  all_goals cases h' <;> first
+  all_goals cases h'; first
     | rfl
     | (rename_i h1 _ h2; rw [BytesR.inj h1 h2])
     | (rename_i h1 _ h2; rw [PatCorr.inj h1 h2])

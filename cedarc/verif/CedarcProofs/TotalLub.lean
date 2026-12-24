@@ -121,7 +121,7 @@ theorem lub_tot (n : Nat) : ∀ (a b : types.CedarType), tsz a < n → lub.lub a
       rw [ho, Std.bind_ok]
       cases o with
       | none => simp
-      | some fs => simp [rc_new_spec]
+      | some fs => simp
 
 @[step] theorem lub_spec (a b : types.CedarType) : lub.lub a b ⦃ _ => True ⦄ :=
   lub_tot (tsz a + 1) a b (by omega)

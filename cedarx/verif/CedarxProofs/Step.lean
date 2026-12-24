@@ -1056,7 +1056,7 @@ theorem int2Sem_scalar (es : Entities) (op : prog.Op) (t1 t2 : UInt8) (ht : Tags
     Ext.Datetime.offset, Ext.Datetime.durationSince] at h)
   all_goals (try split at h)
   all_goals (try simp at h)
-  all_goals (try subst h)
+  all_goals (subst h)
   all_goals (simp [Cedarx.InstrSem.erase, IsScalar, numOf])
 
 /-- The results of the one-operand number instructions are numbers. -/
@@ -1065,7 +1065,7 @@ theorem int1Sem_scalar (op : prog.Op) (a : Int64) :
   intro v h
   cases op <;> simp [int1Sem, tag1, apply₁, intOrErr, Cedarx.InstrSem.extCall, Cedarx.ExtOp.fn,
     call, res] at h <;>
-    (try split at h) <;> (try simp at h) <;> (try subst h) <;>
+    (try split at h) <;> (try simp at h) <;> (subst h) <;>
     simp [Cedarx.InstrSem.erase, IsScalar, numOf]
 
 /-- The simulation of a two-operand number instruction, given what the abstract instruction

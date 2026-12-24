@@ -186,7 +186,7 @@ theorem rd_sections_loop_complete (v : alloc.vec.Vec Std.U8) (n : Std.Usize) :
         have hinc' : Incr id.toNat qs := hinc.2
         by_cases hyl : y = cepa.SECTION_LINKS
         · have hidl : id = Wire.sectionLinks := hlinks.1 hyl
-          rw [if_pos hyl]
+          rw [ite_eq_left hyl]
           simp only [Std.bind_ok]
           step as ⟨p1, hp1⟩
           step as ⟨i3, hi3⟩
@@ -471,7 +471,7 @@ theorem decode_gen_complete (hplat : System.Platform.numBits = 64) {md : Wire.Me
       have h1 : ¬ y = cepa.KIND_FULL := by
         intro e; have := congrArg UScalar.val e; rw [hyv, hF] at this; simp [kindNat] at this
       have h2 : y = cepa.KIND_DECISION := UScalar.eq_of_val_eq (by rw [hyv, hD]; rfl)
-      simp [h1, h2]
+      simp [h2]
   rw [hkok, Std.bind_ok]
   simp only [↓reduceIte]
   -- The links section.

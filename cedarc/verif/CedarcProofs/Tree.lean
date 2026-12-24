@@ -876,7 +876,7 @@ theorem unpinned_rel (v : cedarc_kernel.types.RequestVar) {l : alloc.vec.Vec ced
     have eb : b = (pinOf (absVar v) l'[i.val].2.1).isNone := by
       unfold cedarc_kernel.tree.is_none_uid at hb
       revert hb; revert eo
-      cases o <;> cases pinOf (absVar v) l'[i.val].2.1 <;> intro eo hb <;> try simp only [ROpt] at eo
+      cases o <;> cases pinOf (absVar v) l'[i.val].2.1 <;> intro eo hb <;> simp only [ROpt] at eo
       all_goals simpa using hb.symm
     refine Or.inl ⟨by omega, i3, add1_eq_ok hi3, ?_⟩
     split at ho1
@@ -884,11 +884,11 @@ theorem unpinned_rel (v : cedarc_kernel.types.RequestVar) {l : alloc.vec.Vec ced
       obtain ⟨y, hy, h6⟩ := bind_eq_ok ho1
       rw [clone_item_ok _ hy] at h6
       refine Or.inr ⟨_, _, out1, ?_, e, push_eq_ok h6, h5⟩
-      rw [if_pos (by rw [← eb]; exact hbt)]
+      rw [ite_eq_left (by rw [← eb]; exact hbt)]
     · rename_i hbt
       simp only [Result.ok.injEq] at ho1; subst ho1
       refine Or.inl ⟨?_, h5⟩
-      rw [if_neg (by rw [← eb]; exact hbt)]
+      rw [ite_eq_right (by rw [← eb]; exact hbt)]
   · rename_i hi; rw [usize_lt_len] at hi
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩
@@ -983,7 +983,7 @@ theorem index_tree_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : L
         dsimp only at h4
         split at h4
         · rename_i hb
-          rw [if_pos (by rw [← eb]; exact hb)]
+          rw [ite_eq_left (by rw [← eb]; exact hb)]
           obtain ⟨i2, hi2, h5⟩ := bind_eq_ok h4
           obtain ⟨u, hu, h6⟩ := bind_eq_ok h5
           obtain ⟨rr, hrr, h7⟩ := bind_eq_ok h6
@@ -1001,7 +1001,7 @@ theorem index_tree_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : L
             rw [RTGroups_iff]; exact pinned_leaves_rel he eg hv3
           | Err _ => simp at h7
         · rename_i hb
-          rw [if_neg (by rw [← eb]; simpa using hb)]
+          rw [ite_eq_right (by rw [← eb]; simpa using hb)]
           obtain ⟨i2, hi2, h5⟩ := bind_eq_ok h4
           have := ih i2 (by have := add1_eq_ok hi2; omega) hl h5
           rwa [add1_eq_ok hi2] at this
@@ -1203,13 +1203,13 @@ theorem split_tree_rel (hS : SplitRel SI s base refine pays) (vs : alloc.vec.Vec
       split at h2
       · rename_i hle
         rw [UScalar.le_equiv] at hle; simp at hle
-        rw [if_pos (by omega)]
+        rw [ite_eq_left (by omega)]
         obtain ⟨i3, hi3, h3⟩ := bind_eq_ok h2
         have := ih i3 (by have := add1_eq_ok hi3; omega) he hl h3
         rwa [add1_eq_ok hi3] at this
       · rename_i hle
         rw [UScalar.le_equiv] at hle; simp at hle
-        rw [if_neg (by omega)]
+        rw [ite_eq_right (by omega)]
         obtain ⟨rg, hrg, h3⟩ := bind_eq_ok h2
         cases rg with
         | Ok grp =>
@@ -1222,7 +1222,7 @@ theorem split_tree_rel (hS : SplitRel SI s base refine pays) (vs : alloc.vec.Vec
             dsimp only at h4
             split at h4
             · rename_i hb
-              rw [if_pos (by rw [← eb]; exact hb)]
+              rw [ite_eq_left (by rw [← eb]; exact hb)]
               obtain ⟨i3, hi3, h5⟩ := bind_eq_ok h4
               have ei3 := add1_eq_ok hi3
               obtain ⟨rc, hrc, h6⟩ := bind_eq_ok h5
@@ -1269,7 +1269,7 @@ theorem split_tree_rel (hS : SplitRel SI s base refine pays) (vs : alloc.vec.Vec
                   exact Or.inr ⟨by simp only [List.length_map] at hgn ⊢; omega, h.symm⟩
               | Err _ => simp at h6
             · rename_i hb
-              rw [if_neg (by rw [← eb]; simpa using hb)]
+              rw [ite_eq_right (by rw [← eb]; simpa using hb)]
               obtain ⟨i3, hi3, h5⟩ := bind_eq_ok h4
               have := ih i3 (by have := add1_eq_ok hi3; omega) he hl h5
               rwa [add1_eq_ok hi3] at this

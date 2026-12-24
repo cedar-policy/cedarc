@@ -784,7 +784,7 @@ theorem compileSchema_nonVacuous {s : Schema} {cs : CompiledSchema}
 theorem compileSchema_of_nonVacuous {s : Schema} (hwf : s.validateWellFormed = .ok ())
     (hnv : NonVacuous s) : compileSchema s = compileTables s := by
   have he : s.environments.isEmpty = false := by simpa [NonVacuous, List.isEmpty_iff] using hnv
-  simp [compileSchema, hwf, he, bind, Except.bind, Except.mapError, pure, Except.pure]
+  simp [compileSchema, hwf, he, bind, Except.bind, Except.mapError]
 
 /-- What `compileSchema` returns. -/
 theorem compileSchema_ok {s : Schema} {cs : CompiledSchema} (h : compileSchema s = .ok cs) :

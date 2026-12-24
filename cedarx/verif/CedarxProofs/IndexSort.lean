@@ -403,7 +403,7 @@ theorem merge_mid_spec (ks : build_index.Keys) (by_key : Bool) (κ : Std.U32 →
     have : lo.val = src.val.length := by scalar_tac
     rw [this, List.drop_length, mpass_nil, List.append_nil]
 termination_by n.val - lo.val
-decreasing_by all_goals omega
+decreasing_by omega
 
 /-- The outer loop of `merge_sort`: from chunks of width `w` sorted, it returns a permutation that
     is sorted. -/
@@ -588,7 +588,7 @@ theorem sort_inner_spec (A R : List Std.U32) (x : Std.U32) (j : Std.Usize)
     refine ⟨j.val, s, le_refl _, rfl, hv, fun h => ?_, fun k hk h1 h2 => by omega⟩
     exfalso; scalar_tac
 termination_by j.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 theorem insert_sorted (S : List Std.U32) (x : Std.U32) (j : Nat)
     (hS : List.Pairwise (fun a b => a.val ≤ b.val) S) (hj : j ≤ S.length)

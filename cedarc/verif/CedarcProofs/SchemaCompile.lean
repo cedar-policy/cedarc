@@ -741,8 +741,8 @@ theorem compile_schema_rel {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : 
   · obtain ⟨v, hv, h2⟩ := bind_eq_ok h1
     have he := environments_rel hs hv
     by_cases h0 : alloc.vec.Vec.len v = 0#usize
-    · rw [if_pos h0] at h2; simp at h2
-    rw [if_neg h0] at h2
+    · rw [ite_eq_left h0] at h2; simp at h2
+    rw [ite_eq_right h0] at h2
     have hne : s'.environments.isEmpty = false := by
       cases hl : s'.environments with
       | nil =>

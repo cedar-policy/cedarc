@@ -105,7 +105,7 @@ theorem find_loop_spec (ix : index.SortedIndex) (h : IxOK0 ix) (s : alloc.vec.Ve
     intro i hi
     exact hL i (by scalar_tac)
 termination_by k.val - j.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 /-- `Overlay::find`: a key of the query's bytes among the first `k` entries. -/
 theorem find_spec0 (ov : overlay.Overlay) (h : IxOK0 ov.ix) (hk : ov.k.val ≤ N ov.ix)
@@ -200,7 +200,7 @@ theorem is_ancestor_loop_spec (ix : index.SortedIndex) (h : IxOK0 ix) (s : alloc
     intro j hj1 hj2
     scalar_tac
 termination_by hi.val - t.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 /-- `Overlay::is_ancestor` on entry `j < k`. -/
 theorem is_ancestor_spec0 (ov : overlay.Overlay) (h : IxOK0 ov.ix) (j : Std.Usize)

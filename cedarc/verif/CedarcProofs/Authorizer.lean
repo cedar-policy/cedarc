@@ -380,7 +380,7 @@ theorem filterMap_ite_eq {α β : Type} (K : α → Bool) (g : α → β) : ∀ 
     l.filterMap (fun p => if K p = true then some (g p) else none) = (l.filter K).map g
   | [] => rfl
   | x :: l => by
-    by_cases hk : K x = true <;> simp [List.filter_cons, hk, filterMap_ite_eq K g l]
+    by_cases hk : K x = true <;> simp [hk, filterMap_ite_eq K g l]
 
 /-- `drop_nop_jumps` is `Steps.dropNopJumps`. -/
 theorem drop_nop_jumps_rel {c : cedarc_kernel.bytecode.CompiledProg} {c' : Cedarx.CompiledProg}

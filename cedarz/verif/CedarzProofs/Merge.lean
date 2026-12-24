@@ -128,7 +128,7 @@ theorem filter_facts_loop_ok {M : CedarxProofs.Mem} {nodes : List term.Node}
     simp only [List.get_eq_getElem] at hx
     have hmem := (fact_in_ok hb1).trans (hb.mem_iff hC hx)
     have hcont : lb.contains (la[i.val]'(by omega)) = b1 := by
-      cases b1 <;> simp_all [List.contains_iff_mem]
+      cases b1 <;> simp_all
     refine ih v1 i2 (by omega) (by omega) ?_ h
     rw [hiv, List.take_add_one, List.getElem?_eq_getElem (by omega), Option.toList_some,
       List.filter_append]
@@ -391,7 +391,7 @@ theorem merge_into_spec {c : vm.Ctx I} (hc : c.m = m) {x : vm.Mach I}
   · have hg5 := hg2.mono (fun i u h => T5 _ _ (T3 _ _ h))
     refine ⟨hg5.pc, ?_, hw5, hg5.stack, ?_, hg5.hnd, B5.grows.tr hw4⟩
     · exact hCm.monoT (fun i u h => T5 _ _ (T3 _ _ (B2.grows.tr (B1.grows.tr h))))
-    · simp only [List.toList_toArray]; exact hRs.monoT T5
+    · simp only; exact hRs.monoT T5
   · have f5 : t1.full = false := hok.1
     have f4 := B5.grows.not_full f5
     have f3 := B4.grows.not_full f4
@@ -418,7 +418,7 @@ theorem reversed_loop_ok {T : Type} :
     intro a r out hk h
     rw [vm.reversed_loop] at h
     have : ¬ alloc.vec.Vec.len a > 0#usize := by
-      simp [alloc.vec.Vec.length, hk]
+      simp [hk]
     simp only [this, ↓reduceIte, ok.injEq] at h
     subst h
     have : a.val = [] := List.eq_nil_of_length_eq_zero hk
@@ -427,7 +427,7 @@ theorem reversed_loop_ok {T : Type} :
     intro a r out hk h
     rw [vm.reversed_loop] at h
     have : alloc.vec.Vec.len a > 0#usize := by
-      simp [alloc.vec.Vec.length, hk]
+      simp [hk]
     simp only [this, ↓reduceIte] at h
     obtain ⟨⟨o, a1⟩, hp, h⟩ := bind_eq_ok.mp h
     have hP := spec_ok_imp (alloc.vec.Vec.pop_spec alloc.alloc.Global a) hp
@@ -483,7 +483,7 @@ theorem find_group_loop_ok {M : CedarxProofs.Mem} {nodes : List term.Node}
     simp only [this, ↓reduceIte, ok.injEq] at h
     subst h
     right
-    refine ⟨by simp [alloc.vec.Vec.len_val, alloc.vec.Vec.length], ?_⟩
+    refine ⟨by simp, ?_⟩
     rw [List.findIdx?_eq_none_iff]
     intro g hg
     obtain ⟨i', hi', rfl⟩ := List.getElem_of_mem hg
@@ -569,7 +569,7 @@ theorem merge_all_loop_ok {c : vm.Ctx I} (hc : c.m = m) :
     intro x todo groups TS GS merged x' hk hA hT hG h
     rw [vm.merge_all_loop] at h
     have : ¬ alloc.vec.Vec.len todo > 0#usize := by
-      simp [alloc.vec.Vec.length, hk]
+      simp [hk]
     simp only [this, ↓reduceIte, ok.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     have : TS = [] := by
@@ -580,7 +580,7 @@ theorem merge_all_loop_ok {c : vm.Ctx I} (hc : c.m = m) :
     intro x todo groups TS GS merged x' hk hA hT hG h
     rw [vm.merge_all_loop] at h
     have : alloc.vec.Vec.len todo > 0#usize := by
-      simp [alloc.vec.Vec.length, hk]
+      simp [hk]
     simp only [this, ↓reduceIte] at h
     obtain ⟨⟨o, todo1⟩, hp, h⟩ := bind_eq_ok.mp h
     have hP := spec_ok_imp (alloc.vec.Vec.pop_spec alloc.alloc.Global todo) hp
@@ -606,7 +606,7 @@ theorem merge_all_loop_ok {c : vm.Ctx I} (hc : c.m = m) :
     have hGl := hG.length_eq
     rcases hF with ⟨hjl, hjf⟩ | ⟨hjl, hjf⟩
     · have hjlt : j < alloc.vec.Vec.len groups := (lt_len _ _).mpr hjl
-      rw [if_pos hjlt] at hstep
+      rw [ite_eq_left hjlt] at hstep
       obtain ⟨⟨x2, groups2⟩, hm, hstep⟩ := bind_eq_ok.mp hstep
       simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at hstep
       obtain ⟨rfl, rfl, rfl⟩ := hstep
@@ -636,12 +636,12 @@ theorem merge_all_loop_ok {c : vm.Ctx I} (hc : c.m = m) :
       rfl
     · have hjlt : ¬ j < alloc.vec.Vec.len groups := fun e => by
         have := (lt_len _ _).mp e; omega
-      rw [if_neg hjlt] at hstep
+      rw [ite_eq_right hjlt] at hstep
       obtain ⟨⟨x2, groups2⟩, hm, hstep⟩ := bind_eq_ok.mp hstep
       simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at hstep
       obtain ⟨rfl, rfl, rfl⟩ := hstep
       obtain ⟨g2, hg2, hm⟩ := bind_eq_ok.mp hm
-      simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at hm
+      simp only [ok.injEq, Prod.mk.injEq] at hm
       obtain ⟨rfl, rfl⟩ := hm
       have := ih _ todo1 _ TS1 (GS ++ [SL]) hlen1 hA hT1'
         (by rw [push_ok hg2]; exact List.rel_append hG (.cons hsl .nil)) h

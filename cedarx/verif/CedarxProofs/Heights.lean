@@ -777,7 +777,7 @@ theorem uses_entities_loop_ok (ops : alloc.vec.Vec prog.Op) (a b c : Bool)
     have e2 : ∀ v, ∃ l, prog.loads_var o v = ok l := by
       intro v
       unfold prog.loads_var
-      split <;> try simp
+      split <;> simp
       all_goals first
         | (rename_i w _ _ _; cases w <;> cases v <;> simp [prog.var_eq])
         | (rename_i w; cases w <;> cases v <;> simp [prog.var_eq])
@@ -791,7 +791,7 @@ theorem uses_entities_loop_ok (ops : alloc.vec.Vec prog.Op) (a b c : Bool)
     exact uses_entities_loop_ok ops _ _ _ i2
   · simp
 termination_by ops.length - i.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 theorem uses_entities_ok (ops : alloc.vec.Vec prog.Op) :
     prog.uses_entities ops ⦃ _ => True ⦄ := by

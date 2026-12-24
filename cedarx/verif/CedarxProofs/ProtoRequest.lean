@@ -142,7 +142,7 @@ theorem map_entry_expr_loop_ok (hx : ExtAgree) (s e : Std.Usize) (hse : s.val �
           rw [h1, h2, bs_empty]; rfl
         · exact (hkt rfl).symm
 termination_by _ _ _ _ _ p => (0, e.val - p.val)
-decreasing_by all_goals simp_wf; all_goals omega
+decreasing_by all_goals simp_wf; omega
 
 theorem map_entry_expr_ok (hx : ExtAgree) (s e : Std.Usize) (hse : s.val ≤ e.val)
     (he : e.val ≤ b.length) (m : Nat) (hm : e.val - s.val ≤ m + 1) (kv : Fld)
@@ -186,7 +186,7 @@ theorem request_uid_ok (p q e : Std.Usize) (wt : Std.U8) (seen : Bool)
       obtain ⟨⟨r2, ty1⟩, hr2, h⟩ := bind_eq_ok.mp h
       rcases r2 with ⟨eo', eq'⟩ | err
       · obtain ⟨u, hu, htm, hid, heo, heq⟩ := uid_parts_ok b o q3 hoq2 (by omega) ty ty1 eo' eq' hr2
-        simp only [uncurry_apply_pair, core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok] at h
+        simp only [uncurry_apply_pair, Std.bind_ok] at h
         have := ok_inj h
         simp only [Prod.mk.injEq, core.result.Result.Ok.injEq] at this
         obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := this

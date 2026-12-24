@@ -139,7 +139,7 @@ theorem map_entry_val_loop_ok (hx : ExtAgree) (s e : Std.Usize) (hse : s.val ≤
           rw [h1, h2, bs_empty]; rfl
         · exact (hkt rfl).symm
 termination_by _ _ _ _ _ p => (0, e.val - p.val)
-decreasing_by all_goals simp_wf; all_goals omega
+decreasing_by all_goals simp_wf; omega
 
 theorem map_entry_val_ok (hx : ExtAgree) (s e : Std.Usize) (hse : s.val ≤ e.val)
     (he : e.val ≤ b.length) (m : Nat) (hm : e.val - s.val ≤ m + 1) (kv : Fld)

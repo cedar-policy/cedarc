@@ -96,7 +96,7 @@ theorem find_fact_ok (hC : Canon (TR M nodes)) {facts : alloc.vec.Vec (Std.U32 �
     (hx : TR M nodes x.val u) {r} (h : reduce.find_fact facts x = ok r) :
     r = ((lf.reverse.find? (·.1 == u)).map (·.2)) := by
   unfold reduce.find_fact at h
-  have := find_fact_loop_ok hC facts hF hx _ _ rfl (by simp [alloc.vec.Vec.len_val]) h
+  have := find_fact_loop_ok hC facts hF hx _ _ rfl (by simp) h
   rw [this, alloc.vec.Vec.len_val, show alloc.vec.Vec.length facts = lf.length from hF.length_eq,
     List.take_length]
 
@@ -222,7 +222,7 @@ theorem find_eq_lit_ok (hC : Canon (TR M nodes)) {t : term.Terms I} (ht : t.node
     (hx : TR M nodes x.val u) {r} (h : reduce.find_eq_lit t facts x = ok r) :
     OptTR M nodes r (lf.reverse.findSome? (Cedarz.eqLit? u)) := by
   unfold reduce.find_eq_lit at h
-  have := find_eq_lit_loop_ok hC ht facts hF hx _ _ rfl (by simp [alloc.vec.Vec.len_val]) h
+  have := find_eq_lit_loop_ok hC ht facts hF hx _ _ rfl (by simp) h
   rwa [alloc.vec.Vec.len_val, show alloc.vec.Vec.length facts = lf.length from hF.length_eq,
     List.take_length] at this
 

@@ -35,14 +35,14 @@ namespace CedarxProofs.IndexBuild
 open CedarxProofs.Index
 
 theorem usize_max_ge : 2^32 - 1 ≤ Std.Usize.max := by
-  rcases Std.Usize.bounds_eq with h | h <;> rw [h] <;> simp [Std.U32.max, Std.U64.max, Std.UScalar.max, Std.U32.numBits, Std.U64.numBits]
+  rcases Std.Usize.bounds_eq with h | h <;> rw [h] <;> simp [Std.U32.max, Std.U64.max, Std.U32.numBits, Std.U64.numBits]
 
 @[step]
 theorem item_off_spec (ks : build_index.Keys) (t : Std.U32) :
     build_index.item_off ks t ⦃ o => o.val = gv ks.off t.val ⦄ := by
   unfold build_index.item_off
   step*
-  simp [i1_post, i_post, gv, U32.cast_Usize_val_eq]
+  simp [i1_post, i_post, gv]
 
 @[step]
 theorem item_len_spec (ks : build_index.Keys) (t : Std.U32) (ht : t.val + 1 < 2^32) :
@@ -51,10 +51,10 @@ theorem item_len_spec (ks : build_index.Keys) (t : Std.U32) (ht : t.val + 1 < 2^
   step*
   all_goals (
     have ea : a.val = gv ks.off t.val := by
-      simp [a_post, i1_post, i_post, gv, U32.cast_Usize_val_eq]
+      simp [a_post, i1_post, i_post, gv]
     have eb : b.val = gv ks.off (t.val + 1) := by
-      have : i3.val = t.val + 1 := by rw [i3_post, i2_post]; simp [U32.cast_Usize_val_eq]
-      simp [b_post, i4_post, this, gv, U32.cast_Usize_val_eq]
+      have : i3.val = t.val + 1 := by rw [i3_post, i2_post]; simp
+      simp [b_post, i4_post, this, gv]
     simp only [il]; scalar_tac)
 
 theorem ent_ok_complete {ix : index.SortedIndex} (h : IxOK ix) {i : Std.Usize} (hi : i.val < N ix)
@@ -91,7 +91,7 @@ theorem ent_ok_complete {ix : index.SortedIndex} (h : IxOK ix) {i : Std.Usize} (
               split
               · rename_i hae
                 step as ⟨i7, hi7⟩
-                simp only [WP.spec_ok, decide_eq_true_eq]
+                simp only [decide_eq_true_eq]
                 rw [hi7]; exact E.tags
               · rename_i hae; exfalso; apply hae; rw [hi6]; exact E.attrs
             · rename_i hbt; exfalso; apply hbt; rw [hb]; exact E.data
@@ -135,8 +135,8 @@ theorem check_ents_loop_complete {ix : index.SortedIndex} (h : IxOK ix)
     have hil : i.val < ent.val.length := by have : ent.length = ent.val.length := rfl; omega
     step as ⟨i1, hi1⟩
     have hgv : i1.val = gv ent i.val := by rw [hi1]; exact (gv_eq_getElem _ _ _).symm
-    try simp only [lift, bind_ok]
-    have hcast : (UScalar.cast .Usize i1 : Std.Usize).val = i1.val := by simp [U32.cast_Usize_val_eq]
+    simp only [lift, bind_ok]
+    have hcast : (UScalar.cast .Usize i1 : Std.Usize).val = i1.val := by simp
     have hcont : ∀ ok2 : Bool, ok2 = true →
         (do let i2 ← i + 1#usize
             build_index.check_ents_loop ix.keys ix.starts ix.fps ix.has_data ix.attrs ix.tags
@@ -220,7 +220,7 @@ theorem check_ids_loop_complete (ent item_id : alloc.vec.Vec Std.U32) (ne n : St
     have hlt' : i.val < ne.val := by simpa [UScalar.lt_equiv] using hlt
     have hj := h i.val hlt'
     step as ⟨i0, hi0⟩
-    try simp only [lift, bind_ok]
+    simp only [lift, bind_ok]
     have e1 : (UScalar.cast .Usize i0 : Std.Usize).val = gv item_id i.val := by
       rw [U32.cast_Usize_val_eq, hi0]; rfl
     split
@@ -271,7 +271,7 @@ theorem par_ok_complete {ix : index.SortedIndex} (h : IxOK ix) {ks : build_index
   step as ⟨i1, hi1⟩
   step as ⟨q, hq'⟩
   have hqv : q.val = gv item_id t.val := by
-    rw [hq', U32.cast_Usize_val_eq, hi1, hi]; simp [U32.cast_Usize_val_eq, gv]
+    rw [hq', U32.cast_Usize_val_eq, hi1, hi]; simp [gv]
   have h8' : 8 ≤ m.val := by rw [hm]; exact h8
   have hob : o.val + m.val ≤ ks.buf.length := by rw [ho, hm]; exact hin
   split

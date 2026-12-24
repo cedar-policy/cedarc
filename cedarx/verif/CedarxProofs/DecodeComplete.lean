@@ -149,7 +149,7 @@ theorem rd_pattern_loop_complete (v : alloc.vec.Vec Std.U8) : ∀ (p : Pattern) 
     apply WP.spec_bind (hcw' ▸ is_scalar_char c)
     intro sc hsc
     subst hsc
-    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+    simp only [↓reduceIte]
     have hl : acc.length < Usize.max := by scalar_tac
     step with alloc.vec.Vec.push_spec acc _ hl as ⟨acc1, hacc1⟩
     step as ⟨i1, hi1⟩
@@ -1524,7 +1524,7 @@ theorem lit_end_ip (hplat : System.Platform.numBits = 64) (lits : alloc.vec.Vec 
     have hle : ¬ v6' > 1#u8 := by scalar_tac
     have hp32 : pre.toNat ≤ 32 := by rcases hrange with ⟨_, h⟩ | ⟨h, _⟩ <;> simp_all
     simp only [hne, ↓reduceIte, hle]
-    simp only [bind_ok, lift]
+    simp only [bind_ok]
     have hpm : ¬ pre' > 32#u8 := by scalar_tac
     simp only [hpm, ↓reduceIte]
     step as ⟨i3, hi3⟩
@@ -1534,9 +1534,9 @@ theorem lit_end_ip (hplat : System.Platform.numBits = 64) (lits : alloc.vec.Vec 
     have he : v6' = 1#u8 := by apply (UScalar.eq_equiv _ _).mpr; simpa using h1
     have hle : ¬ v6' > 1#u8 := by scalar_tac
     have hp128 : pre.toNat ≤ 128 := by rcases hrange with ⟨h, _⟩ | ⟨_, h⟩ <;> simp_all
-    simp only [he, ↓reduceIte, hle]
+    simp only [he, ↓reduceIte]
     have hle' : ¬ (1#u8) > 1#u8 := by decide
-    simp only [hle', ↓reduceIte, bind_ok, lift]
+    simp only [hle', ↓reduceIte, bind_ok]
     have hpm : ¬ pre' > 128#u8 := by scalar_tac
     simp only [hpm, ↓reduceIte]
     step as ⟨i3, hi3⟩
@@ -1615,7 +1615,7 @@ theorem scan_lits_loop_complete (hplat : System.Platform.numBits = 64) (lits : a
           apply hj
           exact ⟨l :: ls₁, l', ls₂, by simp [h1], by simp [h2]; omega⟩
         rw [H1 j hj']
-        simp [alloc.vec.Vec.set_val_eq, List.getElem?_set, Ne.symm hjn]
+        simp [alloc.vec.Vec.set_val_eq, Ne.symm hjn]
       · intro ls₁ l' ls₂ hls
         cases ls₁ with
         | nil =>
@@ -1687,7 +1687,7 @@ theorem encodeInstr_pos {b b' : ByteArray} {pi : PInstr} (h : Wire.encodeInstr b
     · cases h
   all_goals simp only [Wire.encodeInstr, Except.ok.injEq] at h
   all_goals first
-    | (subst h; simp [size_pushU8, size_pushU32, pushI64, size_pushU64]; try omega)
+    | (subst h; simp [size_pushU8, size_pushU32, pushI64, size_pushU64])
     | exact grow (u32_ext h)
     | exact grow (str_ext h)
     | exact grow (pattern_ext h)

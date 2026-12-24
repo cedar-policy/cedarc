@@ -121,7 +121,7 @@ attribute [step] bytes_lt_loop_spec
   have : ∃ r, clone.clone_bytes a = ok r := by
     unfold clone.clone_bytes alloc.vec.Vec.extend_from_slice
     dsimp only
-    rw [dif_pos (by simp [alloc.vec.Vec.with_capacity, alloc.vec.Vec.deref])]
+    rw [dite_eq_left (by simp [alloc.vec.Vec.with_capacity, alloc.vec.Vec.deref])]
     have hsp := List.clone_spec (clone := core.clone.CloneU8.clone) (l := (alloc.vec.Vec.deref a).val) (fun _ _ => rfl)
     obtain ⟨v, hv, -⟩ := spec_ok_exists hsp
     rw [hv]; exact ⟨_, Std.bind_ok _ _⟩

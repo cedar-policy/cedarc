@@ -180,7 +180,7 @@ theorem ov_attrs_added (id : Std.U32) (j : Nat) (hid : id.val = ov.nbase.val + j
     (OvI EI).attrs ⟨ents, ov⟩ id ⦃ r => r = ov.ix.attrs.val.getD j 0#u32 ⦄ := by
   show overlay.Overlaid.Insts.Cedarx_kernelExecEntities.attrs EI ⟨ents, ov⟩ id ⦃ _ ⦄
   unfold overlay.Overlaid.Insts.Cedarx_kernelExecEntities.attrs
-  rw [if_neg (by scalar_tac)]
+  rw [ite_eq_right (by scalar_tac)]
   step as ⟨i, hi⟩
   step as ⟨i1, hi1⟩
   step as ⟨r, hr⟩
@@ -190,7 +190,7 @@ theorem ov_tags_added (id : Std.U32) (j : Nat) (hid : id.val = ov.nbase.val + j)
     (OvI EI).tags ⟨ents, ov⟩ id ⦃ r => r = ov.ix.tags.val.getD j 0#u32 ⦄ := by
   show overlay.Overlaid.Insts.Cedarx_kernelExecEntities.tags EI ⟨ents, ov⟩ id ⦃ _ ⦄
   unfold overlay.Overlaid.Insts.Cedarx_kernelExecEntities.tags
-  rw [if_neg (by scalar_tac)]
+  rw [ite_eq_right (by scalar_tac)]
   step as ⟨i, hi⟩
   step as ⟨i1, hi1⟩
   step as ⟨r, hr⟩
@@ -204,7 +204,7 @@ theorem ov_anc_added {es_a : Entities} {ds : List EntityData} {addrs : List (Std
       b = true ↔ ∃ t, ast ov.ix j ≤ t ∧ t < ast ov.ix (j + 1) ∧ kb ov.ix (anc ov.ix t) = qb s o n ⦄ := by
   show overlay.Overlaid.Insts.Cedarx_kernelExecEntities.is_ancestor EI ⟨ents, ov⟩ id s o n ⦃ _ ⦄
   unfold overlay.Overlaid.Insts.Cedarx_kernelExecEntities.is_ancestor
-  rw [if_neg (by scalar_tac)]
+  rw [ite_eq_right (by scalar_tac)]
   step as ⟨i, hi⟩
   step as ⟨i1, hi1⟩
   have e : i1.val = j := by scalar_tac

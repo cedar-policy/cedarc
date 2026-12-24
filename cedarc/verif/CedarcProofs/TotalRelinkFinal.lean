@@ -100,8 +100,8 @@ theorem relinkStage1_inv {art cesc : ByteArray} {A : Cedar.Spec.TemplateLinkedPo
   dsimp only at h
   by_cases hsid : (sid.data == sp.md.schemaId.data) = true
   swap
-  · rw [if_neg hsid] at h; simp [throw, throwThe, MonadExceptOf.throw] at h
-  rw [if_pos hsid] at h
+  · rw [ite_eq_right hsid] at h; simp [throw, throwThe, MonadExceptOf.throw] at h
+  rw [ite_eq_left hsid] at h
   rcases hchk : relinkCheck sp A R with _ | u
   · rw [hchk] at h; simp at h
   rw [hchk] at h
@@ -179,8 +179,8 @@ theorem compileRelink_ok_inv {H : ByteArray → ByteArray} {art cesc : ByteArray
   dsimp only at h
   by_cases hsid : (sid.data == sp.md.schemaId.data) = true
   swap
-  · rw [if_neg hsid] at h; simp [throw, throwThe, MonadExceptOf.throw] at h
-  rw [if_pos hsid] at h
+  · rw [ite_eq_right hsid] at h; simp [throw, throwThe, MonadExceptOf.throw] at h
+  rw [ite_eq_left hsid] at h
   rcases hchk : relinkCheck sp A R with _ | u
   · rw [hchk] at h; simp at h
   rw [hchk] at h

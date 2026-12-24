@@ -197,7 +197,7 @@ theorem keys_sorted_loop_true (ix : index.SortedIndex) (hsm : N ix + 1 < 2^32)
   · simp
 
 termination_by N ix - i.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 theorem ancs_sorted_loop_true (ix : index.SortedIndex) (hsm : N ix + 1 < 2^32) (n i : Std.Usize)
     (hn : n.val = N ix)
@@ -232,7 +232,7 @@ theorem ancs_sorted_loop_true (ix : index.SortedIndex) (hsm : N ix + 1 < 2^32) (
   · simp
 
 termination_by N ix - i.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 /-- `check` returns `true` on an index that satisfies `IxOK`: the converse of `check_spec`. -/
 theorem check_complete (ix : index.SortedIndex) (h : IxOK ix) :

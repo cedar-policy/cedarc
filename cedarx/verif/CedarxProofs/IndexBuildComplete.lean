@@ -75,7 +75,7 @@ theorem flat_drop_take {α : Type} (f : Nat → List α) (j n : Nat) (hj : j < n
 theorem getD32 {v : List Std.U32} {f : Nat → Nat} {n : Nat}
     (h : v.map (·.val) = (List.range n).map f) {i : Nat} (hi : i < n) : (v.getD i 0#u32).val = f i := by
   have := congrArg (fun l => l[i]?) h
-  simp only [List.getElem?_map, List.getElem?_range, hi, if_true] at this
+  simp only [List.getElem?_map, List.getElem?_range, hi, ite_true] at this
   rw [List.getD_eq_getElem?_getD]
   cases hv : v[i]? with
   | none => simp [hv] at this
@@ -84,7 +84,7 @@ theorem getD32 {v : List Std.U32} {f : Nat → Nat} {n : Nat}
 theorem getD64 {v : List Std.U64} {f : Nat → Nat} {n : Nat}
     (h : v.map (·.val) = (List.range n).map f) {i : Nat} (hi : i < n) : (v.getD i 0#u64).val = f i := by
   have := congrArg (fun l => l[i]?) h
-  simp only [List.getElem?_map, List.getElem?_range, hi, if_true] at this
+  simp only [List.getElem?_map, List.getElem?_range, hi, ite_true] at this
   rw [List.getD_eq_getElem?_getD]
   cases hv : v[i]? with
   | none => simp [hv] at this
@@ -253,19 +253,19 @@ theorem ent_rows_of_parts {ks : build_index.Keys} (h : KeysOK ks) {first : alloc
   have hsm := h.small
   refine ⟨fun he => ?_, fun hge => ?_⟩
   · have h1 : gv rep j < attrs.length := by
-      by_contra hc; rw [if_neg hc] at hev; omega
-    rw [if_pos h1] at hev
+      by_contra hc; rw [ite_eq_right hc] at hev; omega
+    rw [ite_eq_left h1] at hev
     have hlt : gv ent j < ni ks := by omega
     refine ⟨h.key8 _ hlt, h.range hlt, ?_, ?_, ?_, ?_⟩
     · rw [hev]; exact K.kb_eq h hr hj
     · rw [K.hasData_eq hj]; simpa using he
     · apply UScalar.eq_of_val_eq
       have := K.attrs_eq hj
-      rw [if_pos he] at this
+      rw [ite_eq_left he] at this
       rw [this, gv_eq_getElem _ _ (by scalar_tac)]
     · apply UScalar.eq_of_val_eq
       have := K.tags_eq hj
-      rw [if_pos he] at this
+      rw [ite_eq_left he] at this
       rw [this]; rfl
   · rw [K.hasData_eq hj]; simp only [decide_eq_false_iff_not, not_lt]; simpa using hge
 
@@ -284,7 +284,7 @@ theorem ids_of_parts {ks : build_index.Keys} (h : KeysOK ks) {first : alloc.vec.
     exact hdist _ _ (by omega) hk a2
   rw [hfk] at h2
   refine ⟨h1, ?_⟩
-  rw [D.ent_val _ h1, h2, if_pos hk]
+  rw [D.ent_val _ h1, h2, ite_eq_left hk]
 
 theorem par_rows_of_parts {ks : build_index.Keys} (h : KeysOK ks) {first : alloc.vec.Vec Std.U32}
     (hf : IsFirst ks first) {item_id rep ent attrs tags pst : alloc.vec.Vec Std.U32}
@@ -512,7 +512,7 @@ theorem build_index_complete (hplat : System.Platform.numBits = 64)
     have hs := hsz.2
     simp only at this
     omega
-  simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
+  simp only [bind_ok]
   have hnl : D.ent_len = D.ent_len := rfl
   step with closure_complete hplat ent item_id pst { buf := kbuf, off := koff, fp := kfp }
     (alloc.vec.Vec.len attrs) (by rw [D.ent_len]; omega) (by rw [hne_eq]; omega) as ⟨r3, hr3⟩
@@ -525,10 +525,10 @@ theorem build_index_complete (hplat : System.Platform.numBits = 64)
       have h2 := (show ClosureFacts ent item_id pst attrs.length ent.length sa an by simpa using F).le_last hi
       have h3 := F.small
       omega
-    · simp [core.result.Result.Insts.CoreOpsTry.branch,
+    · simp [
         core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual,
         core.convert.FromSame.from, hfit]
-  simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok]
+  simp only [bind_ok]
   rw [hne_eq] at C
   have K2f : KIFields { buf := kbuf, off := koff, fp := kfp } attrs tags rep ent attrs.length rep.length
       ({ ix2 with anc_start := sa, ancs := an } : index.SortedIndex) := K2.fields

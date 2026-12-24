@@ -46,7 +46,7 @@ theorem AllInCap.push {I : Nat} {l : List types.In} {s : types.In} (h : AllInCap
 
 theorem AllInCap.mono {I J : Nat} {l : List types.In} (h : AllInCap I l) (hIJ : I ≤ J) :
     AllInCap J l := by
-  intro s hs; have := h s hs; cases s <;> simp only [InCap] at this ⊢ <;> omega
+  intro s hs; have := h s hs; cases s <;> simp only [InCap] at this ⊢; omega
 
 /-- `take_out` moves `rs[i]` out and leaves `Dead`: the bound on all the entries is kept. -/
 theorem take_out_le (rs : alloc.vec.Vec types.Out) (i : Usize) {n : Nat}
@@ -669,12 +669,12 @@ theorem lit_outs_loop_le (p : types.Prim) (envs : alloc.vec.Vec types.Env) (sts 
     rw [index_ok sts i hlt']
     obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by omega)
     rcases hst : sts.val[i.val]'hlt' with _ | ⟨y, c⟩
-    · simp only [hst, Std.bind_ok]
+    · simp only [Std.bind_ok]
       obtain ⟨o1, ho1, eo1⟩ := push_ok out types.Out.Dead (by omega)
       simp only [ho1, hi1, Std.bind_ok]
       exact ih o1 i1 (by omega) (by omega) (by rw [eo1]; simp; omega)
         (by rw [eo1]; exact ao.push (by simp [OutLe]))
-    · simp only [hst, Std.bind_ok]
+    · simp only [Std.bind_ok]
       rw [index_ok envs i (by omega)]
       obtain ⟨o, hoo, hO⟩ := spec_ok_exists (lit_out_le p (envs.val[i.val]'(by omega)))
       simp only [hoo, Std.bind_ok]
@@ -717,12 +717,12 @@ theorem var_outs_loop_le (v : types.RequestVar) (envs : alloc.vec.Vec types.Env)
     rw [index_ok sts i hlt']
     obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by omega)
     rcases hst : sts.val[i.val]'hlt' with _ | ⟨y, c⟩
-    · simp only [hst, Std.bind_ok]
+    · simp only [Std.bind_ok]
       obtain ⟨o1, ho1, eo1⟩ := push_ok out types.Out.Dead (by omega)
       simp only [ho1, hi1, Std.bind_ok]
       exact ih o1 i1 (by omega) (by omega) (by rw [eo1]; simp; omega)
         (by rw [eo1]; exact ao.push (by simp [OutLe]))
-    · simp only [hst, Std.bind_ok]
+    · simp only [Std.bind_ok]
       rw [index_ok envs i (by omega)]
       obtain ⟨o, hoo, hO⟩ := spec_ok_exists (var_out_le v (envs.val[i.val]'(by omega)))
       simp only [hoo, Std.bind_ok]
@@ -764,14 +764,14 @@ theorem down_loop_le (k : U8) (sts : alloc.vec.Vec types.In) {I : Nat} (hs : All
     obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by omega)
     rw [index_ok sts i hlt']
     rcases hst : sts.val[i.val]'hlt' with _ | ⟨y, c⟩
-    · simp only [hst, Std.bind_ok]
+    · simp only [Std.bind_ok]
       obtain ⟨o1, ho1, eo1⟩ := push_ok out types.In.Dead (by omega)
       simp only [ho1, hi1, Std.bind_ok]
       exact ih o1 i1 (by omega) (by omega) (by rw [eo1]; simp; omega)
         (by rw [eo1]; exact ao.push (by simp [InCap]))
     · have hc : InCap I (types.In.Live y c) := hs (types.In.Live y c) (by rw [← hst]; exact List.getElem_mem _)
       simp only [InCap] at hc
-      simp only [hst, Std.bind_ok]
+      simp only [Std.bind_ok]
       obtain ⟨e, he, -⟩ := spec_ok_exists (kid_spec k y)
       obtain ⟨v, hv, hveq⟩ := spec_ok_exists (clone_caps_spec c)
       subst hveq
@@ -1043,7 +1043,7 @@ theorem column_loop_le (i : Usize) (L : Nat) (ns : List Nat) (hiL : i.val < L) :
     have hO' : outSz o1 ≤ ns.getD k.val 0 := hO
     have : ns[k.val]? = some (ns.getD k.val 0) := by
       have : k.val < ns.length := by have := hc.1; omega
-      simp [List.getD_eq_getElem _ _ this, this]
+      simp [this]
     simp only [this, Option.toList, List.sum_append, List.sum_cons, List.sum_nil, outsSz]
     omega
 
@@ -1113,7 +1113,7 @@ theorem rec_column_loop_le (i : Usize) (axs : alloc.vec.Vec (alloc.vec.Vec U8 ×
     have hO' : outSz o1 ≤ ns.getD k.val 0 := hO
     have : ns[k.val]? = some (ns.getD k.val 0) := by
       have : k.val < ns.length := by have := hc.1; omega
-      simp [List.getD_eq_getElem _ _ this, this]
+      simp [this]
     simp only [this, Option.toList, List.sum_append, List.sum_cons, List.sum_nil, outsSz,
       List.map_cons, List.map_nil]
     omega
@@ -1156,12 +1156,12 @@ theorem list_rss_loop_le (sts : alloc.vec.Vec types.In) (ns : List Nat) :
     rw [index_ok sts i hlt']
     obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by omega)
     rcases hst : sts.val[i.val]'hlt' with _ | ⟨y, c⟩
-    · simp only [hst, Std.bind_ok]
+    · simp only [Std.bind_ok]
       obtain ⟨o1, ho1, eo1⟩ := push_ok out none (by omega)
       simp only [ho1, hi1, Std.bind_ok]
       exact ih cols o1 i1 (by omega) (by omega) hc (by rw [eo1]; simp; omega)
         (by rw [eo1]; exact ao.push (by simp))
-    · simp only [hst, Std.bind_ok]
+    · simp only [Std.bind_ok]
       obtain ⟨⟨v, cols2⟩, hcol, hc2, hv⟩ := spec_ok_exists (column_le i cols sts.val.length ns hlt' hc)
       dsimp only at hc2 hv
       simp only [hcol, Std.bind_ok, uncurry_apply_pair]
@@ -1207,12 +1207,12 @@ theorem rec_rss_loop_le (sts : alloc.vec.Vec types.In)
     rw [index_ok sts i hlt']
     obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by omega)
     rcases hst : sts.val[i.val]'hlt' with _ | ⟨y, c⟩
-    · simp only [hst, Std.bind_ok]
+    · simp only [Std.bind_ok]
       obtain ⟨o1, ho1, eo1⟩ := push_ok out none (by omega)
       simp only [ho1, hi1, Std.bind_ok]
       exact ih cols o1 i1 (by omega) (by omega) hc (by rw [eo1]; simp; omega)
         (by rw [eo1]; exact ao.push (by simp))
-    · simp only [hst, Std.bind_ok]
+    · simp only [Std.bind_ok]
       obtain ⟨⟨v, cols2⟩, hcol, hc2, hv⟩ :=
         spec_ok_exists (rec_column_le i axs cols sts.val.length ns hlt' haxs hc)
       dsimp only at hc2 hv

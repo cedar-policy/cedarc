@@ -60,7 +60,7 @@ theorem and_slim_rel' {s1 s2 : cedarc_kernel.types.Slim} {s1' s2' : Merged.Slim}
   unfold cedarc_kernel.comb.and_slim at h
   obtain ⟨t, ht', h4⟩ := bind_eq_ok h
   have e : t = (s2, s1.safe && s2.safe) := by
-    revert ht'; cases s1.safe <;> simp <;> try (intro h; exact h.symm)
+    revert ht'; cases s1.safe <;> simp <;> (intro h; exact h.symm)
   subst e
   try dsimp only at h4
   obtain ⟨o, ho, h5⟩ := bind_eq_ok h4
@@ -139,7 +139,7 @@ theorem merged_not_slim_rel {s : cedarc_kernel.types.Slim} {s' : Merged.Slim} (h
 theorem ann_res_rel {a : cedarc_kernel.types.Ann} {a' : Merged.Ann} (ha : RAnn a a') {o}
     (h : ann_res a = ok o) : ROSlim o (annRes a') := by
   unfold ann_res at h
-  simp only [deref_bind, rc_new_bind] at h
+  simp only [deref_bind] at h
   cases a <;> cases a' <;> simp only [RAnn] at ha <;> simp only [Result.ok.injEq] at h <;> subst h
   all_goals (try rename_i r; cases r) <;> simp_all [ROSlim, annRes]
 
@@ -565,7 +565,7 @@ theorem norm_merged_share_rel {p : cedarc_kernel.types.Policy} {p' : Policy} (hp
 theorem ann_safe_rel {a : cedarc_kernel.types.Ann} {a' : Merged.Ann} (ha : RAnn a a') {b}
     (h : cedarc_kernel.structure.ann_safe a = ok b) : b = Pass.annSafe a' := by
   unfold cedarc_kernel.structure.ann_safe at h
-  simp only [deref_bind, rc_new_bind] at h
+  simp only [deref_bind] at h
   rcases a' with _ | (_ | s') <;> cases a <;> simp only [RAnn] at ha <;> dsimp only at h <;>
     try (simp only [Result.ok.injEq] at h; subst h; rfl)
   rename_i s
@@ -577,8 +577,8 @@ theorem ann_safe_rel {a : cedarc_kernel.types.Ann} {a' : Merged.Ann} (ha : RAnn 
   · rename_i r l
     have hl := hr.length_eq
     cases l with
-    | nil => simp [usize_eq_iff, len_val, hl]
-    | cons _ _ => simp [usize_eq_iff, len_val, hl]
+    | nil => simp [usize_eq_iff, hl]
+    | cons _ _ => simp [hl]
 
 theorem safe_anns_rel {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr} (hm : RMExpr m m') {b}
     (h : cedarc_kernel.structure.safe_anns m = ok b) : b = Pass.safeAnns m' := by
@@ -713,9 +713,9 @@ theorem firstBodyM_eq (p : Policy) (m : Merged.MTypedExpr) :
       Option.bind (((andRight m).bind andRight).bind andRight) (firstBodyOf p.condition.length) := by
   cases m <;> simp only [andRight, Option.bind] <;> try rfl
   rename_i x _
-  cases x <;> simp only [andRight, Option.bind] <;> try rfl
+  cases x <;> simp only [andRight] <;> try rfl
   rename_i y _
-  cases y <;> simp only [andRight, Option.bind] <;> try rfl
+  cases y <;> simp only <;> try rfl
   rename_i mc _
   unfold firstBodyM firstBodyOf
   rcases p.condition with _ | ⟨_, _ | ⟨_, _⟩⟩ <;> simp
@@ -725,7 +725,7 @@ theorem and_right_rel {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedEx
     (h : and_right m = ok o) : ROptM o (andRight m') := by
   unfold and_right at h
   cases m <;> cases m' <;> simp only [RMExpr] at hm <;> simp only [Result.ok.injEq] at h <;>
-    subst h <;> simp only [ROptM, andRight] <;> first | trivial | exact hm.2.1
+    subst h <;> simp only [ROptM, andRight]; first | trivial | exact hm.2.1
 
 theorem first_body_of_rel (n : Usize) {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr}
     (hm : RMExpr m m') {o} (h : first_body_of n m = ok o) : ROptM o (firstBodyOf n.val m') := by
@@ -739,10 +739,10 @@ theorem first_body_of_rel (n : Usize) {m : cedarc_kernel.types.MTypedExpr} {m' :
     · rename_i h2; rw [ge_iff_le, UScalar.le_equiv] at h2; simp at h2
       simp only [h1, h2, ↓reduceIte]
       cases m <;> cases m' <;> simp only [RMExpr] at hm <;> simp only [Result.ok.injEq] at h <;>
-        subst h <;> simp only [ROptM, andLeft] <;> first | trivial | exact hm.1
+        subst h <;> simp only [ROptM, andLeft]; first | trivial | exact hm.1
     · rename_i h2; rw [ge_iff_le, UScalar.le_equiv] at h2; simp at h2
       simp only [Result.ok.injEq] at h; subst h
-      rw [if_neg h1, if_neg (by omega)]; trivial
+      rw [ite_eq_right h1, ite_eq_right (by omega)]; trivial
 
 theorem first_body_m_rel {p : cedarc_kernel.types.Policy} {p' : Policy} (hp : RPolicy p p')
     {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr} (hm : RMExpr m m') {o}
@@ -769,7 +769,7 @@ theorem first_body_m_rel {p : cedarc_kernel.types.Policy} {p' : Policy} (hp : RP
     dsimp only at h3
   · simp only [Result.ok.injEq] at h3; subst h3; simp [ROptM, hr3]
   have := first_body_of_rel _ e3 h3
-  simp only [Option.bind, hr3]
+  simp only [hr3]
   simpa [hlen] using this
 
 theorem policy_cut_rel {p : cedarc_kernel.types.Policy} {p' : Policy} (hp : RPolicy p p')

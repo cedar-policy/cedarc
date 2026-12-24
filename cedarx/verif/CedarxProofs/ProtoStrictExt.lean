@@ -88,7 +88,7 @@ theorem is_word_iff (v : alloc.vec.Vec Std.U8) (k : Std.Usize) (a : Array Std.U8
       (r = true ↔ v.val.map toU8 = (a.val.take k.val).map toU8) ⦄ := by
   have hal : a.val.length = 8 := a.property
   have hdv : (alloc.vec.Vec.deref v).val = v.val := by simp [alloc.vec.Vec.deref]
-  have hlv : (alloc.vec.Vec.len v).val = v.val.length := by simp [alloc.vec.Vec.len, alloc.vec.Vec.length]
+  have hlv : (alloc.vec.Vec.len v).val = v.val.length := by simp [alloc.vec.Vec.len]
   unfold proto.is_word
   simp only [uncurry_apply_pair]
   by_cases h1 : (alloc.vec.Vec.len v != k) = true
@@ -133,7 +133,7 @@ theorem is_word_iff (v : alloc.vec.Vec Std.U8) (k : Std.Usize) (a : Array Std.U8
       have := congrArg (fun l => l[j]?) hh
       simp only [List.getElem?_map, List.getElem?_take] at this
       have hjk : j < k.val := by omega
-      rw [if_pos hjk, List.getElem?_eq_getElem hj2', List.getElem?_eq_getElem (by omega : j < a.val.length)] at this
+      rw [ite_eq_left hjk, List.getElem?_eq_getElem hj2', List.getElem?_eq_getElem (by omega : j < a.val.length)] at this
       simp only [Option.map_some, Option.some.injEq] at this
       exact toU8_inj this
 
@@ -218,7 +218,7 @@ theorem ext_fn_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val ≤ b.l
       WP.spec_mono (is_word_iff nm' k a hk) (fun r hr => by rw [hr, hmap'])
     apply WP.spec_bind (isw 7#usize (Array.make 8#usize [100#u8, 101#u8, 99#u8, 105#u8, 109#u8, 97#u8, 108#u8, 0#u8]) (by omega))
     intro b0 hb0
-    simp only [u2, u6, u7, u8] at hb0
+    simp only [u7] at hb0
     rw [wd] at hb0
     by_cases h0 : nm = wDecimal
     · have e : b0 = true := hb0.mpr h0
@@ -226,14 +226,14 @@ theorem ext_fn_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val ≤ b.l
       show (ok (core.result.Result.Ok proto.FN_DECIMAL) : Result _) ⦃ _ ⦄
       rw [WP.spec_ok]
       refine ⟨_, rfl, ?_⟩
-      rw [if_pos h0] at h
+      rw [ite_eq_left h0] at h
       simp only [Option.some.injEq] at h
       rw [← h]; simp [proto.FN_DECIMAL]
     · have e : ¬ b0 = true := fun hh => h0 (hb0.mp hh)
       simp only [e, Bool.false_eq_true, ↓reduceIte]
       apply WP.spec_bind (isw 2#usize (Array.make 8#usize [105#u8, 112#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8]) (by omega))
       intro b1 hb1
-      simp only [u2, u6, u7, u8] at hb1
+      simp only [u2] at hb1
       rw [wi] at hb1
       by_cases h1 : nm = wIp
       · have e : b1 = true := hb1.mpr h1
@@ -241,14 +241,14 @@ theorem ext_fn_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val ≤ b.l
         show (ok (core.result.Result.Ok proto.FN_IP) : Result _) ⦃ _ ⦄
         rw [WP.spec_ok]
         refine ⟨_, rfl, ?_⟩
-        rw [if_neg h0, if_pos h1] at h
+        rw [ite_eq_right h0, ite_eq_left h1] at h
         simp only [Option.some.injEq] at h
         rw [← h]; simp [proto.FN_IP]
       · have e : ¬ b1 = true := fun hh => h1 (hb1.mp hh)
         simp only [e, Bool.false_eq_true, ↓reduceIte]
         apply WP.spec_bind (isw 8#usize (Array.make 8#usize [100#u8, 97#u8, 116#u8, 101#u8, 116#u8, 105#u8, 109#u8, 101#u8]) (by omega))
         intro b2 hb2
-        simp only [u2, u6, u7, u8] at hb2
+        simp only [u8] at hb2
         rw [wt] at hb2
         by_cases h2 : nm = wDatetime
         · have e : b2 = true := hb2.mpr h2
@@ -256,14 +256,14 @@ theorem ext_fn_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val ≤ b.l
           show (ok (core.result.Result.Ok proto.FN_DATETIME) : Result _) ⦃ _ ⦄
           rw [WP.spec_ok]
           refine ⟨_, rfl, ?_⟩
-          rw [if_neg h0, if_neg h1, if_pos h2] at h
+          rw [ite_eq_right h0, ite_eq_right h1, ite_eq_left h2] at h
           simp only [Option.some.injEq] at h
           rw [← h]; simp [proto.FN_DATETIME]
         · have e : ¬ b2 = true := fun hh => h2 (hb2.mp hh)
           simp only [e, Bool.false_eq_true, ↓reduceIte]
           apply WP.spec_bind (isw 8#usize (Array.make 8#usize [100#u8, 117#u8, 114#u8, 97#u8, 116#u8, 105#u8, 111#u8, 110#u8]) (by omega))
           intro b3 hb3
-          simp only [u2, u6, u7, u8] at hb3
+          simp only [u8] at hb3
           rw [wu] at hb3
           by_cases h3 : nm = wDuration
           · have e : b3 = true := hb3.mpr h3
@@ -271,14 +271,14 @@ theorem ext_fn_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val ≤ b.l
             show (ok (core.result.Result.Ok proto.FN_DURATION) : Result _) ⦃ _ ⦄
             rw [WP.spec_ok]
             refine ⟨_, rfl, ?_⟩
-            rw [if_neg h0, if_neg h1, if_neg h2, if_pos h3] at h
+            rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_left h3] at h
             simp only [Option.some.injEq] at h
             rw [← h]; simp [proto.FN_DURATION]
           · have e : ¬ b3 = true := fun hh => h3 (hb3.mp hh)
             simp only [e, Bool.false_eq_true, ↓reduceIte]
             apply WP.spec_bind (isw 6#usize (Array.make 8#usize [111#u8, 102#u8, 102#u8, 115#u8, 101#u8, 116#u8, 0#u8, 0#u8]) (by omega))
             intro b4 hb4
-            simp only [u2, u6, u7, u8] at hb4
+            simp only [u6] at hb4
             rw [wo] at hb4
             by_cases h4 : nm = wOffset
             · have e : b4 = true := hb4.mpr h4
@@ -286,13 +286,13 @@ theorem ext_fn_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val ≤ b.l
               show (ok (core.result.Result.Ok proto.FN_OFFSET) : Result _) ⦃ _ ⦄
               rw [WP.spec_ok]
               refine ⟨_, rfl, ?_⟩
-              rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_pos h4] at h
+              rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_left h4] at h
               simp only [Option.some.injEq] at h
               rw [← h]; simp [proto.FN_OFFSET]
             · have e : ¬ b4 = true := fun hh => h4 (hb4.mp hh)
               simp only [e, Bool.false_eq_true, ↓reduceIte]
               exfalso
-              rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4] at h
+              rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h4] at h
               simp at h
 
 end CedarxProofs.ProtoStrict

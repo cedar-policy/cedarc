@@ -163,7 +163,7 @@ theorem ent_ok_true {ix : index.SortedIndex} (h : IxOK ix) {i : Std.Usize} (hi :
     {ks : build_index.Keys} {e a g : Std.U32} (hr : build_index.ent_ok ix i ks e a g = ok true) :
     EntOK ix i.val ks e.val a g := by
   unfold build_index.ent_ok at hr
-  try simp only at hr
+  simp only at hr
   obtain ⟨o, ho, hr⟩ := bind_eq_ok.mp hr
   obtain ⟨m, hm, hr⟩ := bind_eq_ok.mp hr
   have eo := item_off_eq ho
@@ -377,7 +377,7 @@ theorem par_ok_true {ix : index.SortedIndex} (h : IxOK ix) {ks : build_index.Key
     {item_id : alloc.vec.Vec Std.U32} {t id : Std.U32} (hid : id.val < N ix)
     (hr : build_index.par_ok ix ks item_id t id = ok true) : ParRow ix ks item_id id.val t.val := by
   unfold build_index.par_ok at hr
-  try simp only at hr
+  simp only at hr
   obtain ⟨o, ho, hr⟩ := bind_eq_ok.mp hr
   obtain ⟨m, hm, hr⟩ := bind_eq_ok.mp hr
   have eo := item_off_eq ho

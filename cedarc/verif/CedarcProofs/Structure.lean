@@ -85,7 +85,7 @@ theorem scope_only_rel {p : cedarc_kernel.types.Policy} {p' : Policy} (hp : RPol
   unfold scopeOnly
   dsimp only at h
   by_cases h0 : p.condition.len = 0#usize
-  · rw [if_pos h0] at h
+  · rw [ite_eq_left h0] at h
     rw [usize_eq_iff, len_val] at h0
     have hc : p'.condition = [] := List.eq_nil_of_length_eq_zero
       (by have : (0#usize : Usize).val = 0 := rfl; omega)
@@ -93,7 +93,7 @@ theorem scope_only_rel {p : cedarc_kernel.types.Policy} {p' : Policy} (hp : RPol
     cases hs : p.action_scope <;> cases hs' : p'.actionScope <;> rw [hs, hs'] at has <;>
       simp only [RActionScope] at has <;> rw [hs] at h <;> simp only [Result.ok.injEq] at h <;>
       subst h <;> simp
-  · rw [if_neg h0] at h
+  · rw [ite_eq_right h0] at h
     rw [usize_eq_iff, len_val] at h0
     simp only [Result.ok.injEq] at h; subst h
     cases hc : p'.condition with
@@ -202,20 +202,20 @@ theorem peel_rel_n (t : cedarc_kernel.structure.Tail) : ∀ (n : Nat) (m : cedar
     obtain ⟨b, hb, h1⟩ := bind_eq_ok h
     rw [is_true_rel hml hb] at h1
     split at h1
-    · rename_i hT; rw [if_pos hT]
+    · rename_i hT; rw [ite_eq_left hT]
       exact peel_rel_n t n mr (by omega) mr' c hmr h1
-    · rename_i hT; rw [if_neg hT]
+    · rename_i hT; rw [ite_eq_right hT]
       obtain ⟨b1, hb1, h2⟩ := bind_eq_ok h1
       rw [safe_anns_rel hml hb1] at h2
       split at h2
-      · rename_i hS; rw [if_pos hS]
+      · rename_i hS; rw [ite_eq_left hS]
         simp only [rc_new_bind] at h2
         obtain ⟨m1, hm1, h4⟩ := bind_eq_ok h2
         obtain ⟨c1, hc1, h5⟩ := bind_eq_ok h4
         simp only [Result.ok.injEq] at h5; subst h5
         rw [clone_mexpr_ok _ _ hm1]
         exact ⟨hml, peel_rel_n t n mr (by omega) mr' c1 hmr hc1⟩
-      · rename_i hS; rw [if_neg hS]
+      · rename_i hS; rw [ite_eq_right hS]
         exact apply_tail_rel t hm0 h2
 
 /-- `peel` refines `Pass.peel` at the tail `LTail t`. -/
@@ -247,11 +247,11 @@ theorem block_rel (decided : Bool) {it : cedarc_kernel.tree.Item} {it' : Item} (
     obtain ⟨b1, hb1, h2⟩ := bind_eq_ok h1
     rw [safe_anns_rel hm hb1] at h2
     split at h2
-    · rename_i hS; rw [if_neg (by simp [hN, hS])]; exact expr_set_res_rel hi hm h2
-    · rename_i hS; rw [if_pos (by simp [hN, hS])]
+    · rename_i hS; rw [ite_eq_right (by simp [hN, hS])]; exact expr_set_res_rel hi hm h2
+    · rename_i hS; rw [ite_eq_left (by simp [hN, hS])]
       have := peel_rel (.Res it.pos) hm h2
       simpa [LTail, hi.1] using this
-  · rename_i hN; rw [if_neg (by simp [hN])]; exact expr_set_res_rel hi hm h1
+  · rename_i hN; rw [ite_eq_right (by simp [hN])]; exact expr_set_res_rel hi hm h1
 
 /-- `full_block` refines `Pass.fullBlock`. -/
 theorem full_block_rel {it : cedarc_kernel.tree.Item} {it' : Item} (hi : RItem it it') {c}
@@ -325,11 +325,11 @@ theorem class_block_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : 
   obtain ⟨b, hb, h1⟩ := bind_eq_ok h
   rw [all_must_hold_rel he hu it' hi.2.1 hb] at h1
   split at h1
-  · rename_i hA; rw [if_pos hA]
+  · rename_i hA; rw [ite_eq_left hA]
     obtain ⟨m, hm, h2⟩ := bind_eq_ok h1
     simp only [rc_new_bind] at h2
     exact block_rel true hi (class_typing_rel he hu hi.2.2 hm) h2
-  · rename_i hA; rw [if_neg hA]; exact full_block_rel hi h1
+  · rename_i hA; rw [ite_eq_right hA]; exact full_block_rel hi h1
 
 /-! ### Blocks of the decision program -/
 
@@ -400,21 +400,21 @@ theorem decision_block_rel {it : cedarc_kernel.tree.Item} {it' : Item} (hi : RIt
   obtain ⟨b, hb, h1⟩ := bind_eq_ok h
   rw [stops_rel hi hb] at h1
   split at h1
-  · rename_i hT; rw [if_pos hT]
+  · rename_i hT; rw [ite_eq_left hT]
     obtain ⟨b1, hb1, h2⟩ := bind_eq_ok h1
     rw [allow_of_rel hi hb1] at h2
     exact stop_rel _ h2
-  · rename_i hT; rw [if_neg hT]
+  · rename_i hT; rw [ite_eq_right hT]
     obtain ⟨b1, hb1, h2⟩ := bind_eq_ok h1
     rw [safe_item_rel hi hb1] at h2
     split at h2
-    · rename_i hS; rw [if_pos hS]
+    · rename_i hS; rw [ite_eq_left hS]
       obtain ⟨b2, hb2, h5⟩ := bind_eq_ok h2
       obtain ⟨c1, hc1, h6⟩ := bind_eq_ok h5
       simp only [Result.ok.injEq] at h6; subst h6
       rw [allow_of_rel hi hb2] at hc1
       exact ⟨hi.2.2, stop_rel _ hc1, trivial⟩
-    · rename_i hS; rw [if_neg hS]
+    · rename_i hS; rw [ite_eq_right hS]
       obtain ⟨b2, hb2, h3⟩ := bind_eq_ok h2
       rw [allow_of_rel hi hb2] at h3
       have := peel_rel (.Stop _) hi.2.2 h3

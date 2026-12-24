@@ -150,8 +150,8 @@ theorem literal_loop_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val �
                     · obtain ⟨n1, q3, heq2, h1, h2⟩ := hv'
                       obtain ⟨rfl, rfl⟩ : n' = n1 ∧ q2' = q3 := by
                         simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
-                      simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
-                        uncurry_apply_pair, hk, ↓reduceIte]
+                      simp only [Std.bind_ok,
+                        uncurry_apply_pair]
                       step as ⟨w, hw2⟩
                       have hwv := lit_cast_u32 hw2
                       rw [h1] at hwv
@@ -161,7 +161,7 @@ theorem literal_loop_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val �
                         refine ih _ true q2' (by omega) ?_
                         rw [h2]; split at h <;> simp_all
                       · by_cases hw0 : w = 0#u32
-                        · simp only [hw1, hw0, ↓reduceIte]
+                        · simp only [hw0, ↓reduceIte]
                           refine ih _ true q2' (by omega) ?_
                           rw [h2]; split at h <;> simp_all
                         · exfalso
@@ -192,8 +192,8 @@ theorem literal_loop_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val �
                       · obtain ⟨n1, q3, heq2, h1, h2⟩ := hv'
                         obtain ⟨rfl, rfl⟩ : n' = n1 ∧ q2' = q3 := by
                           simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
-                        simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
-                          uncurry_apply_pair, hk1, ↓reduceIte]
+                        simp only [Std.bind_ok,
+                          uncurry_apply_pair]
                         step as ⟨w, hw2⟩
                         obtain ⟨hb1, hb2⟩ := (varint_bound hvi)
                         refine ih _ true q2' (by omega) ?_
@@ -216,11 +216,11 @@ theorem literal_loop_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val �
                         obtain ⟨rfl, rfl⟩ : o' = o1 ∧ q2' = q1 := by
                           simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
                         subst ho; subst hq2
-                        simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                        simp only [Std.bind_ok,
                           uncurry_apply_pair]
                         obtain ⟨hb1, hb2, hb3⟩ := string_bound hs
                         step*
-                        all_goals first
+                        first
                           | exact ih _ true q2' (by omega) h
                           | (simp [alloc.vec.Vec.length, alloc.vec.Vec.with_capacity]; omega)
                       · exfalso; simp at hv'
@@ -239,7 +239,7 @@ theorem literal_loop_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val �
                           obtain ⟨rfl, rfl⟩ : o' = o1 ∧ q2' = q1 := by
                             simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
                           subst ho; subst hq2
-                          simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                          simp only [Std.bind_ok,
                             uncurry_apply_pair]
                           obtain ⟨hb1, hb2, hb3⟩ := len_bound (sub_some hs).2
                           apply WP.spec_bind (uid_parts_complete b o' q2' (by omega) hb2
@@ -247,11 +247,11 @@ theorem literal_loop_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val �
                           rintro ⟨r2, ty⟩ ⟨a, c, ty', heq3, ha, hc, hout, hlen⟩
                           obtain ⟨rfl, rfl⟩ : r2 = .Ok (a, c) ∧ ty = ty' := by
                             simp only [Prod.mk.injEq] at heq3; exact heq3
-                          simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                          simp only [Std.bind_ok,
                             uncurry_apply_pair]
                           have hb := uidGo_bound (sBytes b) q2'.val (q2'.val - o'.val) [] o'.val o'.val false false o'.val t eo eq le_rfl hb2 hu
                           step*
-                          all_goals first
+                          first
                             | exact ih _ true q2' (by omega) h
                             | (simp [alloc.vec.Vec.length, alloc.vec.Vec.with_capacity]; omega)
                         · exfalso; simp at hv'
@@ -270,7 +270,7 @@ theorem literal_loop_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val �
                 · obtain ⟨p2, heq2, hp2⟩ := hv
                   obtain rfl : p1 = p2 := by
                     simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                  simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                  simp only [Std.bind_ok,
                     uncurry_apply_pair]
                   obtain ⟨hb1, hb2⟩ := skip_bound hs
                   rw [← hp2] at h
@@ -282,7 +282,7 @@ theorem literal_loop_complete (b : Slice Std.U8) (s e : Std.Usize) (he : e.val �
                 · obtain ⟨p2, heq2, hp2⟩ := hv
                   obtain rfl : p1 = p2 := by
                     simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                  simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                  simp only [Std.bind_ok,
                     uncurry_apply_pair]
                   obtain ⟨hb1, hb2⟩ := skip_bound hs
                   rw [← hp2] at h
@@ -397,7 +397,7 @@ theorem lit_str_loop_complete (b : Slice Std.U8) (o q : Std.Usize) (he : q.val �
                     obtain ⟨rfl, rfl⟩ : x' = o3 ∧ y' = q3 := by
                       simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at heq2; exact heq2
                     subst ho; subst hq2
-                    simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                    simp only [Std.bind_ok,
                       uncurry_apply_pair]
                     obtain ⟨hb1, hb2, hb3⟩ := string_bound hs
                     exact ih x' y' y' true x y (by omega) h
@@ -421,7 +421,7 @@ theorem lit_str_loop_complete (b : Slice Std.U8) (o q : Std.Usize) (he : q.val �
                 · obtain ⟨p2, heq2, hp2⟩ := hv'
                   obtain rfl : p3 = p2 := by
                     simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                  simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                  simp only [Std.bind_ok,
                     uncurry_apply_pair]
                   obtain ⟨hb1, hb2⟩ := skip_bound hs
                   rw [← hp2] at h
@@ -433,7 +433,7 @@ theorem lit_str_loop_complete (b : Slice Std.U8) (o q : Std.Usize) (he : q.val �
                 · obtain ⟨p2, heq2, hp2⟩ := hv'
                   obtain rfl : p3 = p2 := by
                     simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                  simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok,
+                  simp only [Std.bind_ok,
                     uncurry_apply_pair]
                   obtain ⟨hb1, hb2⟩ := skip_bound hs
                   rw [← hp2] at h

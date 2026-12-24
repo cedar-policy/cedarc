@@ -145,7 +145,7 @@ theorem strs_body_total {b : alloc.vec.Vec Std.U8} {b' : ByteArray}
       intro b i b' hi y z hb hy hz hzs
       rw [cedarc_kernel.wire.strs_body_loop.eq_1]
       have hlt : i < alloc.vec.Vec.len ss := by rw [usize_lt_len]; exact hi
-      rw [if_pos hlt, index_ok _ _ hi, Std.bind_ok]
+      rw [ite_eq_left hlt, index_ok _ _ hi, Std.bind_ok]
       obtain ⟨r1, hr1⟩ := wire_str_total hb hy hz hzs
       obtain ⟨_, he, hr⟩ := str_wrel hb hy hr1
       rw [hz] at he
@@ -250,7 +250,7 @@ theorem pattern_total {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b
       intro b i b' hi y z hb hy hz hzs
       rw [cedarc_kernel.wire.pattern_loop.eq_1]
       have hlt : i < alloc.vec.Vec.len p := by rw [usize_lt_len]; exact hi
-      rw [if_pos hlt, index_ok _ _ hi, Std.bind_ok]
+      rw [ite_eq_left hlt, index_ok _ _ hi, Std.bind_ok]
       obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by have := vec_len_le p; omega)
       have hbs := rbytes_size hb
       generalize p.val[i.val] = e at hy ⊢
@@ -311,7 +311,7 @@ theorem opt_strs_total {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes 
       intro b i b' hi y z hb hy hz hzs
       rw [cedarc_kernel.wire.opt_strs_body_loop.eq_1]
       have hlt : i < alloc.vec.Vec.len ks := by rw [usize_lt_len]; exact hi
-      rw [if_pos hlt, index_ok _ _ hi, Std.bind_ok]
+      rw [ite_eq_left hlt, index_ok _ _ hi, Std.bind_ok]
       obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by have := vec_len_le ks; omega)
       have hbs := rbytes_size hb
       generalize ks.val[i.val] = o at hy ⊢
@@ -361,7 +361,7 @@ theorem entries_total {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b
       intro b i b' hi y z hb hy hz hzs
       rw [cedarc_kernel.wire.entries_loop.eq_1]
       have hlt : i < alloc.vec.Vec.len tbl := by rw [usize_lt_len]; exact hi
-      rw [if_pos hlt, index_ok _ _ hi, Std.bind_ok]
+      rw [ite_eq_left hlt, index_ok _ _ hi, Std.bind_ok]
       obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by have := vec_len_le tbl; omega)
       have hbs := rbytes_size hb
       generalize tbl.val[i.val] = x at hy ⊢
@@ -535,12 +535,12 @@ theorem encodeInstr_size {b : ByteArray} {i : PInstr} {y : ByteArray}
     · simp at h
   | jmpact v tbl d =>
     cases v <;> simp only [Wire.encodeInstr] at h <;> first
-      | (simp at h; done)
+      | (simp at h)
       | (have := jmpact_ops_size h; simp only [size_pushU8] at this ⊢; omega)
   | _ =>
-    simp only [Wire.encodeInstr] at h <;>
+    simp only [Wire.encodeInstr] at h;
     first
-    | (simp only [Except.ok.injEq] at h; subst h; simp [size_pushU8, size_pushI64, size_pushU32]; done)
+    | (simp only [Except.ok.injEq] at h; subst h; simp [size_pushU8, size_pushI64, size_pushU32])
     | (have := wire_u32_grows _ _ _ h; rw [size_pushU8] at this; omega)
     | (have := wire_str_grows _ _ _ h; rw [size_pushU8] at this; omega)
     | (have := wire_pattern_grows _ _ _ h; rw [size_pushU8] at this; omega)
@@ -571,7 +571,7 @@ theorem encode_instr_total {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBy
   have hlt : b.val.length < Usize.max := by omega
   unfold cedarc_kernel.wire.encode_instr
   cases i <;> cases i' <;> simp only [RPInstr] at hi
-  all_goals try (refine tot_push_then b hlt _ _ (fun v hv => ⟨v, rfl⟩); done)
+  all_goals try (refine tot_push_then b hlt _ _ (fun v hv => ⟨v, rfl⟩))
   all_goals try (
     refine tot_push_then b hlt _ _ (fun v hv => ?_)
     simp only [Wire.encodeInstr] at h
@@ -582,7 +582,7 @@ theorem encode_instr_total {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBy
     | exact getatr_ops_total (push_u8_lit hb hv _ rfl) hi.1 hi.2 h hy
     | exact strs_cons_total (push_u8_lit hb hv _ rfl) hi.1 hi.2 h hy
     | exact opt_strs_total (push_u8_lit hb hv _ rfl) hi h hy
-    | fail)
+)
   case Pshbol.pshbol v v' =>
     subst hi
     simp only [Wire.encodeInstr, Except.ok.injEq] at h; subst h
@@ -621,7 +621,7 @@ theorem encode_instr_total {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBy
   case Errhlt.errhlt e e' =>
     subst hi
     have hast : Cedarx.isAstError (absError e) = true := by cases e <;> rfl
-    simp only [Wire.encodeInstr, hast, if_true, Except.ok.injEq] at h; subst h
+    simp only [Wire.encodeInstr, hast, ite_true, Except.ok.injEq] at h; subst h
     rw [size_pushU8, size_pushU8] at hy
     obtain ⟨v1, hv1, e1⟩ := spec_ok_exists (push_u8_spec b 47#u8 (by omega))
     obtain ⟨c, hc⟩ := err_code_total e
@@ -645,7 +645,7 @@ theorem encode_instrs_total {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RB
       intro b i b' hi y z hb hy hz hzs
       rw [cedarc_kernel.wire.encode_instrs_loop.eq_1]
       have hlt : i < alloc.vec.Vec.len prog := by rw [usize_lt_len]; exact hi
-      rw [if_pos hlt, index_ok _ _ hi, Std.bind_ok]
+      rw [ite_eq_left hlt, index_ok _ _ hi, Std.bind_ok]
       obtain ⟨r1, hr1⟩ := encode_instr_total hb hy hz hzs
       obtain ⟨_, he, hr⟩ := encode_instr_wrel hb hy hr1
       rw [hz] at he

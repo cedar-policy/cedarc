@@ -158,7 +158,7 @@ theorem key_index_loop_spec (hplat : System.Platform.numBits = 64) {ks : build_i
         exact ih (n.val - i2.val) (by scalar_tac) i2 _ _ _ _ _ _ true rfl (by scalar_tac)
           (fun _ => hbig') (Or.inl rfl)
       · dsimp only
-        simp only [hbg, ↓reduceIte, bind_ok]
+        simp only [hbg, ↓reduceIte]
         simp only [Aeneas.Std.bind_assoc]
         have hiN : i.val < rep.length := by scalar_tac
         have hrt := hrep i.val hiN
@@ -219,9 +219,9 @@ theorem key_index_loop_spec (hplat : System.Platform.numBits = 64) {ks : build_i
           rw [e, hlen3]; apply Nat.mod_eq_of_lt; omega
         have h5 : v17.val = v5.val ++ [i5] := hv17
         have hx5 : i5.val = (ks.fp.val.getD (gv rep i.val) 0#u64).val := by
-          rw [hi5, ← htv]; simp [U32.cast_Usize_val_eq]
+          rw [hi5, ← htv]; simp
         have hent' : gv ent i.val = i6.val := by rw [hi6]; rfl
-        have hecast : (UScalar.cast .Usize i6 : Std.Usize).val = i6.val := by simp [U32.cast_Usize_val_eq]
+        have hecast : (UScalar.cast .Usize i6 : Std.Usize).val = i6.val := by simp
         have hentne : (gv ent i.val < ne.val) ↔ (UScalar.cast .Usize i6 < ne) := by
           rw [hent', UScalar.lt_equiv, hecast]
         split
@@ -237,11 +237,11 @@ theorem key_index_loop_spec (hplat : System.Platform.numBits = 64) {ks : build_i
           refine hcont _ _ _ _ _ _ (KI.succ hinv' (x4 := UScalar.cast .U32 v3.len) (x5 := i5)
             (x7 := i7) (x8 := i8) h3 h4 hx4 h5 hx5 (by rw [hv21]) ?_ hv22 ?_ hv23 ?_)
           · simp only [hentne.mpr hlt2]; simp
-          · rw [if_pos (hentne.mpr hlt2), hent']
+          · rw [ite_eq_left (hentne.mpr hlt2), hent']
             have : i7 = attrs.val[i6.val]'(by scalar_tac) := by
               rw [hi7]; simp only [hecast]
             rw [this]; exact (gv_eq_getElem _ _ _).symm
-          · rw [if_pos (hentne.mpr hlt2), hent', hi8]
+          · rw [ite_eq_left (hentne.mpr hlt2), hent', hi8]
             simp only [hecast, gv]
         · rename_i hlt2
           simp only [Aeneas.Std.bind_assoc]

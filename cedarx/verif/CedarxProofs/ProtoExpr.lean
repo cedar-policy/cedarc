@@ -562,7 +562,7 @@ theorem ext_arg_ok (hx : ExtAgree) (s e : Std.Usize) (hse : s.val ≤ e.val) (he
       (fun _ => rfl) (fun h => by cases h) h
 termination_by (128 - depth.val, 2, 0)
 decreasing_by
-  all_goals simp_wf
+  simp_wf
   
 
 theorem ext_app_loop_ok (hx : ExtAgree) (s e : Std.Usize) (he : e.val ≤ b.length) (m : Nat) (depth : Std.U32)
@@ -718,7 +718,7 @@ theorem ext_app_ok (hx : ExtAgree) (s e : Std.Usize) (hse : s.val ≤ e.val) (m 
       ⟨Or.inl rfl, rfl, by simp, fun h => absurd h (by decide), fun h => absurd h (by decide)⟩ h
 termination_by (128 - depth.val, 4, 0)
 decreasing_by
-  all_goals simp_wf
+  simp_wf
   
 
 end

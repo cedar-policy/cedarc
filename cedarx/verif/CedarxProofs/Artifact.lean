@@ -844,7 +844,7 @@ theorem decode_gen (hplat : System.Platform.numBits = 64) {md : Wire.Metadata}
       have h1 : ¬ y = cepa.KIND_FULL := by
         intro e; have := congrArg UScalar.val e; rw [hyv, hF] at this; simp [kindNat] at this
       have h2 : y = cepa.KIND_DECISION := UScalar.eq_of_val_eq (by rw [hyv, hD]; rfl)
-      simp [h1, h2]
+      simp [h2]
   rw [hkok, Std.bind_ok]
   simp only [↓reduceIte]
   -- The links section.

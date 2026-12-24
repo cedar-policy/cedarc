@@ -1245,11 +1245,11 @@ theorem inSetK_char (st : Cedarz.PStore) (u : EntityUID) :
     have hw : isUid (.prim (.entityUID w)) := trivial
     simp only [Cedarz.inSetK, ih, List.mem_cons, forall_eq_or_imp, List.map_cons, charAns_cons]
     by_cases hall : ∀ v ∈ vs, isUid v
-    · rw [if_pos hall, if_pos ⟨hw, hall⟩]
+    · rw [ite_eq_left hall, ite_eq_left ⟨hw, hall⟩]
       simp only [Option.map_some, Option.some.injEq, ansOf]
       rcases ((st.inT u w).asBool?) with _ | _ | _ <;>
         rcases charAns (List.map (ansOf st u) vs) with _ | _ | _ <;> rfl
-    · rw [if_neg hall, if_neg (fun h => hall h.2)]; rfl
+    · rw [ite_eq_right hall, ite_eq_right (fun h => hall h.2)]; rfl
 
 /-- `charAns` depends only on the members. -/
 theorem charAns_congr {l1 l2 : List (Option Bool)} (h : ∀ r, r ∈ l1 ↔ r ∈ l2) :
@@ -1291,7 +1291,7 @@ theorem in_set_k_loop_ok {m0 : term.Mem} {wk0 : alloc.vec.Vec Std.U8} {t0 : term
     simp only [this, ↓reduceIte, ok.injEq] at h
     subst h
     rw [List.take_of_length_le (by omega)] at hu hacc
-    rw [if_pos hu, hacc, charAns_cons_false]
+    rw [ite_eq_left hu, hacc, charAns_cons_false]
   | succ kk ih =>
     intro i acc r hk' hi hu hacc h
     rw [vm.in_set_k_loop] at h
@@ -1368,7 +1368,7 @@ theorem in_set_k_loop_ok {m0 : term.Mem} {wk0 : alloc.vec.Vec Std.U8} {t0 : term
         intro hu2
         apply hu1; apply toU8_inj; rw [htag, toU8_TAG_UID]
         exact isUid_tag hu2
-      rw [if_neg (fun hall => hnu (hall _ (List.getElem_mem _)))]
+      rw [ite_eq_right (fun hall => hnu (hall _ (List.getElem_mem _)))]
 
 omit hplat hS in
 theorem forall₂_choose {α β : Type} {P : α → β → Prop} :
@@ -1451,8 +1451,8 @@ theorem in_set_k_spec {c : vm.Ctx I} {x : vm.Mach I} {S : Cedarz.PStore} {m : te
   have hm : ∀ q, q ∈ ws.map (ansOf S u) ↔ q ∈ vs.map (ansOf S u) := by
     intro q; simp only [List.mem_map, hmem]
   by_cases hU : ∀ v ∈ vs, isUid v
-  · rw [if_pos (hu.mpr hU), if_pos hU, charAns_congr hm]
-  · rw [if_neg (fun h => hU (hu.mp h)), if_neg hU]
+  · rw [ite_eq_left (hu.mpr hU), ite_eq_left hU, charAns_congr hm]
+  · rw [ite_eq_right (fun h => hU (hu.mp h)), ite_eq_right hU]
 
 end InSet
 
@@ -2505,7 +2505,7 @@ theorem eq_t_spec {c : vm.Ctx I} (hc : c.m = m) {x : vm.Mach I}
     refine ⟨w, hw, fun hok => ?_⟩
     have e1 := eR (B2.grows.ok_back hok)
     cases R' <;> simp only [OpResR] at hR'
-    all_goals (rw [← e1, ew hok])
+    (rw [← e1, ew hok])
 
 theorem uidh_in_spec {c : vm.Ctx I} {C : Cedarz.Ctx} {x : vm.Mach I}
     (hctx : CtxR view m c C (memOf m x.wk) x.t.nodes.val) (hA : ArenaOK inst view m x.wk x.t)
@@ -2588,7 +2588,7 @@ theorem symIn_tail (st : Cedarz.PStore) {a b : Term}
   rcases h with h | h
   · unfold Cedarz.symIn
     simp only [h]
-    split <;> (try split) <;> simp_all
+    split <;> (split) <;> simp_all
   · cases b <;> simp_all [Cedarz.symIn]
 
 /-- The part of `sym_in` that runs when the first operand is not an entity literal or the

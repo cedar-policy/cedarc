@@ -128,7 +128,7 @@ theorem insertActions_of_contains {cs : CompiledSchema} {es : Entities}
   | cons a l ih =>
     simp only [List.foldl_cons]
     have h1 : insStep es a = es := by
-      unfold insStep; rw [if_pos (h a List.mem_cons_self)]
+      unfold insStep; rw [ite_eq_left (h a List.mem_cons_self)]
     rw [h1]
     exact ih (fun b hb => h b (List.mem_cons_of_mem _ hb))
 

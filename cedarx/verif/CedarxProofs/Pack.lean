@@ -1186,7 +1186,7 @@ theorem pack_bool_ok (b : Bool) : PackOK (.prim (.bool b)) (.Bool b) := by
   have h1 := push_ok hb1
   cases b
   all_goals
-    try simp only [Bool.false_eq_true, ↓reduceIte] at h
+    simp only [Bool.false_eq_true, ↓reduceIte] at h
     obtain ⟨buf2, hb2, h⟩ := bind_eq_ok.mp h
     have h2 := push_ok hb2
     simp only [ok.injEq, Prod.mk.injEq, core.result.Result.Ok.injEq] at h
@@ -1283,7 +1283,7 @@ theorem pack_ip_ok (hplat : System.Platform.numBits = 64) (ip : IPAddr) (v6 : Bo
   have h1 := push_ok hb1
   cases v6
   all_goals
-    try simp only [Bool.false_eq_true, ↓reduceIte] at h
+    simp only [Bool.false_eq_true, ↓reduceIte] at h
     obtain ⟨buf2, hb2, h⟩ := bind_eq_ok.mp h
     have h2 := push_ok hb2
     obtain ⟨buf3, hb3, h⟩ := bind_eq_ok.mp h

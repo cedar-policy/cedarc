@@ -126,8 +126,8 @@ theorem dec_name_loop_tot (s : alloc.vec.Vec Std.U8) : ∀ (n : Nat) (cur : allo
           by_contra hh
           have : (vbs s).drop (i.val + 1) = [] := List.drop_eq_nil_of_le (by simp [vbs]; omega)
           rw [this] at hd; simp [decB] at hd
-        obtain ⟨i4, hi4, e4⟩ := usub_ex (alloc.vec.Vec.len s) i (by simp [len_val]; omega)
-        have hgt : (1#usize) < i4 := by rw [UScalar.lt_equiv]; simp [len_val] at e4 ⊢; omega
+        obtain ⟨i4, hi4, e4⟩ := usub_ex (alloc.vec.Vec.len s) i (by simp; omega)
+        have hgt : (1#usize) < i4 := by rw [UScalar.lt_equiv]; simp at e4 ⊢; omega
         obtain ⟨i5, hi5, e5⟩ := add1_ok i (by omega)
         have hi5' : i5.val < s.val.length := by omega
         rw [bs_drop_cons hl1] at hd
@@ -160,7 +160,7 @@ theorem dec_name_loop_tot (s : alloc.vec.Vec Std.U8) : ∀ (n : Nat) (cur : allo
                 rw [show i10.val = i.val + 1 + 1 by omega, ea1]
                 simpa [vbs] using hd⟩
             have n4758 : ¬ ((47#u8 : Std.U8) = 58#u8) := by decide
-            exact ⟨r', by simp only [h58', ↓reduceIte, hi4, Std.bind_ok, gt_iff_lt, hgt, h47, ha1,
+            exact ⟨r', by simp only [↓reduceIte, Std.bind_ok, h47, ha1,
               hi10, hr', n4758]⟩
           · exfalso
             have n58 : toU8 s.val[i.val + 1] ≠ 58 := by
@@ -176,7 +176,7 @@ theorem dec_name_loop_tot (s : alloc.vec.Vec Std.U8) : ∀ (n : Nat) (cur : allo
         obtain ⟨i3, hi3, e3⟩ := add1_ok i (by omega)
         obtain ⟨r', hr'⟩ := ih cur1 acc i3 (by omega) (by omega) (by rw [ec1]; simp; omega)
           (by omega) ⟨r, by rw [e3, vbs_push ec1]; exact hd⟩
-        exact ⟨r', by simp only [h58, ↓reduceIte, hc1, hi3, Std.bind_ok, hr']⟩
+        exact ⟨r', by simp only [hc1, hi3, Std.bind_ok, hr']⟩
     · exact ⟨{ id := cur, path := acc }, by simp only [rc_new_bind]⟩
 
 theorem dec_name_tot {s : alloc.vec.Vec Std.U8} {str : String} (hs : RStr s str) {n' : Name}

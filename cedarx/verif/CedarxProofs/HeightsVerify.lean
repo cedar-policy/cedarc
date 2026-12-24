@@ -54,7 +54,7 @@ theorem opOk_of_oprel {li : alloc.vec.Vec Std.U8} {la : Array UInt32} {i : Instr
     refine ⟨?_, fun j hj => ?_⟩
     · have := hR'.len; simpa [alloc.vec.Vec.length] using this.symm
     · have := hR'.lt j hj; omega
-  all_goals first | trivial | exact hk
+  all_goals first | trivial
 
 /-- A height assignment of the instructions gives one of the Rust instructions that pair with
     them. -/

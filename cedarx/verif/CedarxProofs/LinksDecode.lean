@@ -278,7 +278,7 @@ theorem rd_uid_enc (hplat : System.Platform.numBits = 64) (u : EntityUID) {b b' 
   step as ⟨w1, hw1⟩
   step with push_u32_spec o1 w1 (by simp only [alloc.vec.Vec.length]; omega) as ⟨o2, xs1, ho2, hxs1⟩
   have hxl1 : xs1.length = 4 := by have := congrArg List.length hxs1; simpa [le32] using this
-  have l2 : o2.val.length = out.val.length + 5 := by rw [ho2]; simp [l1, hxl1] <;> omega
+  have l2 : o2.val.length = out.val.length + 5 := by rw [ho2]; simp [l1, hxl1]
   step with push_bytes_spec o2 v to' tn (by simp only [alloc.vec.Vec.length]; omega)
     (by simp only [alloc.vec.Vec.length]; omega) as ⟨o3, ho3⟩
   have l3 : o3.val.length = out.val.length + 5 + tn.val := by
@@ -287,7 +287,7 @@ theorem rd_uid_enc (hplat : System.Platform.numBits = 64) (u : EntityUID) {b b' 
   step as ⟨w2, hw2⟩
   step with push_u32_spec o3 w2 (by simp only [alloc.vec.Vec.length]; omega) as ⟨o4, xs2, ho4, hxs2⟩
   have hxl2 : xs2.length = 4 := by have := congrArg List.length hxs2; simpa [le32] using this
-  have l4 : o4.val.length = out.val.length + 9 + tn.val := by rw [ho4]; simp [l3, hxl2] <;> omega
+  have l4 : o4.val.length = out.val.length + 9 + tn.val := by rw [ho4]; simp [l3, hxl2]; omega
   step with push_bytes_spec o4 v eo en (by simp only [alloc.vec.Vec.length]; omega)
     (by simp only [alloc.vec.Vec.length]; omega) as ⟨o5, ho5⟩
   intro q' hq'
@@ -317,7 +317,7 @@ theorem rd_uid_enc (hplat : System.Platform.numBits = 64) (u : EntityUID) {b b' 
     (w2 := toU32 w2) (uidAddr_val hl) hl ?_ hxs1 hw1v hxs2 hw2v ?_ ?_
   · rw [ho5, ho4, ho3, ho2, ho1]
     simp only [ty, ei, alloc.vec.Vec.from_val, List.append_assoc, List.cons_append,
-      List.nil_append, List.singleton_append]
+      List.nil_append]
   · simp only [ty, alloc.vec.Vec.from_val]; exact hbytes
   · simp only [ei, alloc.vec.Vec.from_val]; exact hbytes2
 
@@ -654,11 +654,11 @@ theorem rd_rows_loop_enc (hplat : System.Platform.numBits = 64) (ets : EntitySch
     rintro ⟨r2, uidsA⟩ hr2
     rcases r2 with qA | e
     swap
-    · simp [core.result.Result.Insts.CoreOpsTry.branch,
-        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual,
+    · simp [
+
         core.convert.FromSame.from]
     obtain ⟨eqA, ⟨xsA, hxsA⟩, hlenA, hholdA⟩ := hr2 qA rfl
-    simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair]
+    simp only [Std.bind_ok, uncurry_apply_pair]
     have hnew : (alloc.vec.Vec.new Std.U8).val = [] := rfl
     simp only [hnew, List.nil_append, List.length_nil, Nat.zero_add] at hxsA hlenA hholdA
     have hres : ∃ rs : Std.Usize, (if t.rtest != links.TEST_NONE then
@@ -677,11 +677,11 @@ theorem rd_rows_loop_enc (hplat : System.Platform.numBits = 64) (ets : EntitySch
     rintro ⟨r3, uids1⟩ hr3
     rcases r3 with qB | e
     swap
-    · simp [core.result.Result.Insts.CoreOpsTry.branch,
-        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual,
+    · simp [
+
         core.convert.FromSame.from]
     obtain ⟨eqB, ⟨xsB, hxsB⟩, hlenB, hholdB⟩ := hr3 qB rfl
-    simp only [core.result.Result.Insts.CoreOpsTry.branch, Std.bind_ok, uncurry_apply_pair]
+    simp only [Std.bind_ok, uncurry_apply_pair]
     rw [seg_max_eq, Std.bind_ok]
     split
     · simp only [WP.spec_ok]; intro ls' q h; cases h
@@ -793,7 +793,7 @@ theorem rd_forbids_enc (hplat : System.Platform.numBits = 64) (ets : EntitySchem
           core.convert.FromSame.from]
 
 theorem empty_pushBytes (d : ByteArray) : pushBytes ByteArray.empty d = d := by
-  apply ByteArray.ext; simp [pushBytes, ByteArray.data_append]
+  apply ByteArray.ext; simp [pushBytes]
 
 /-- **The links section.** `rd_links` on the bytes `encodeLinks cps` writes, after the bytes `X` of
     the compiled policy set before them, returns the links of `cps` (`LinksOK`), if it returns. -/
@@ -864,7 +864,7 @@ theorem rd_links_enc (hplat : System.Platform.numBits = 64) (ets : EntitySchema)
   swap
   · rsimp; intro lk h; cases h
   obtain ⟨hp1, newT, hts, hFT⟩ := hr _ _ rfl
-  simp only [alloc.vec.Vec.new, List.nil_append] at hts
+  simp only [alloc.vec.Vec.new] at hts
   rsimp
   rw [hb3'] at e4
   apply WP.spec_bind (rd_count_enc (hpre.of_ext e4) p1 hp1)
@@ -898,7 +898,7 @@ theorem rd_links_enc (hplat : System.Platform.numBits = 64) (ets : EntitySchema)
   swap
   · rsimp; intro lk h; cases h
   obtain ⟨hp3, newL, hls, hFL⟩ := hr _ _ rfl
-  simp only [alloc.vec.Vec.new, List.nil_append] at hls
+  simp only [alloc.vec.Vec.new] at hls
   rsimp
   apply WP.spec_bind (rd_forbids_enc hplat ets a5 hsrcF hpre p3 hp3)
   rintro r hr

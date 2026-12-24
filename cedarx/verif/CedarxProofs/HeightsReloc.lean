@@ -110,7 +110,7 @@ theorem reloc_hw {del : Nat → Bool} {c c' : List Instr} {n : Nat} (hn : c.leng
   have H'_eq : ∀ p, p ≤ n → del p = false → H' (posMap del p) = H p := by
     intro p hp kp
     have hex : ∃ p', p' ≤ n ∧ del p' = false ∧ posMap del p' = posMap del p := ⟨p, hp, kp, rfl⟩
-    simp only [H', dif_pos hex]
+    simp only [H', dite_eq_left hex]
     obtain ⟨a, b, c1⟩ := Classical.choose_spec hex
     have := kept_inj (keep := fun p => !del p) (n := n) a hp (by simp [b]) (by simp [kp]) c1
     rw [this]

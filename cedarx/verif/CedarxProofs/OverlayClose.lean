@@ -74,22 +74,22 @@ theorem ref_span_spec (base : index.SortedIndex) (hb : IxOK base) (fe : build_in
   have hsm := hb.small
   unfold overlay.ref_span
   by_cases hlt : r < ni
-  · rw [if_pos hlt]
+  · rw [ite_eq_left hlt]
     step with item_at fe hs r (by scalar_tac) as ⟨o, n, ho, hn, hbb⟩
     try simp only [WP.spec_ok]
     refine ⟨by simpa [SpanOK] using ho, hn, ?_⟩
-    simp only [spanBytes, refk, if_neg, Bool.false_eq_true, ite_false]
-    rw [if_pos (by scalar_tac)]
+    simp only [spanBytes, refk, ite_eq_right, Bool.false_eq_true, ite_false]
+    rw [ite_eq_left (by scalar_tac)]
     exact hbb
-  · rw [if_neg hlt]
+  · rw [ite_eq_right hlt]
     step as ⟨i, hi⟩
     have hiN : i.val < N base := by scalar_tac
     step with key_spec base i (by scalar_tac) as ⟨o, n, ho, hn⟩
     try simp only [WP.spec_ok]
     have hk := hb.key_in hiN
-    refine ⟨by simp only [SpanOK, if_true]; rw [ho, hn]; scalar_tac, by rw [hn]; have := hb.key8 _ hiN; scalar_tac, ?_⟩
-    simp only [spanBytes, refk, if_true]
-    rw [if_neg (by scalar_tac)]
+    refine ⟨by simp only [SpanOK, ite_true]; rw [ho, hn]; scalar_tac, by rw [hn]; have := hb.key8 _ hiN; scalar_tac, ?_⟩
+    simp only [spanBytes, refk, ite_true]
+    rw [ite_eq_right (by scalar_tac)]
     have : r.val - ni.val = i.val := by scalar_tac
     rw [this, ho, hn]; rfl
 
@@ -100,7 +100,7 @@ theorem span_eq_spec (base : index.SortedIndex) (fe : build_index.KEntities)
     overlay.span_eq base fe ba oa na bb ob nb ⦃ e =>
       e = true ↔ spanBytes base fe ba oa.val na.val = spanBytes base fe bb ob.val nb.val ⦄ := by
   unfold overlay.span_eq
-  cases ba <;> cases bb <;> simp only [SpanOK, spanBytes, if_true, Bool.false_eq_true, ite_false] at ha hb ⊢
+  cases ba <;> cases bb <;> simp only [SpanOK, spanBytes, ite_true, Bool.false_eq_true, ite_false] at ha hb ⊢
   · step with key_cmp_eq_iff fe.buf oa na fe.buf ob nb ha ha8 hb hb8 as ⟨c, hc⟩
     try simp only [WP.spec_ok]
     simpa using hc
@@ -126,11 +126,11 @@ theorem contains_ref_loop_spec (base : index.SortedIndex) (hb : IxOK base)
   rw [overlay.contains_ref_loop.eq_1]
   have hbig := hs.2.1
   by_cases hlt : t < c
-  · rw [if_pos hlt]
+  · rw [ite_eq_left hlt]
     have h64 : t < overlay.OVERLAY_MAX_ANCS := by
       have : overlay.OVERLAY_MAX_ANCS.val = 64 := by simp [overlay.OVERLAY_MAX_ANCS]
       scalar_tac
-    rw [if_pos h64]
+    rw [ite_eq_left h64]
     have hm64 : overlay.OVERLAY_MAX_ANCS.val = 64 := by simp [overlay.OVERLAY_MAX_ANCS]
     step as ⟨i, hi⟩
     step as ⟨i1, hi1⟩
@@ -145,10 +145,10 @@ theorem contains_ref_loop_spec (base : index.SortedIndex) (hb : IxOK base)
     step with ref_span_spec base hb fe hs ni x hni hxr as ⟨bx, ox, nx, hxk, hx8, hxb⟩
     step with span_eq_spec base fe bx ox nx br or nr hxk hx8 hq hq8 as ⟨e, he⟩
     by_cases het : e = true
-    · rw [if_pos het]
+    · rw [ite_eq_left het]
       simp only [WP.spec_ok, true_iff]
       exact ⟨t.val, le_refl _, by scalar_tac, by rw [← ex, ← hxb]; exact he.mp het⟩
-    · rw [if_neg het]
+    · rw [ite_eq_right het]
       step as ⟨t1, ht1⟩
       apply WP.spec_mono (contains_ref_loop_spec base hb fe hs ni hni a j br or nr c t1 hj hlen hc hsl
         hq hq8 (by scalar_tac))
@@ -161,11 +161,11 @@ theorem contains_ref_loop_spec (base : index.SortedIndex) (hb : IxOK base)
         rcases Nat.eq_or_lt_of_le h1 with e' | e'
         · exfalso; apply het; apply he.mpr; rw [hxb, ex, e']; exact h3
         · exact ⟨s', by scalar_tac, h2, h3⟩
-  · rw [if_neg hlt]
+  · rw [ite_eq_right hlt]
     simp only [WP.spec_ok, Bool.false_eq_true, false_iff, not_exists, not_and]
     intro s hs1 hs2; scalar_tac
 termination_by c.val - t.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 theorem gv_set (v : alloc.vec.Vec Std.U32) (k : Std.Usize) (x : Std.U32) (i : Nat)
     (hk : k.val < v.length) :
@@ -233,12 +233,12 @@ theorem add_unique_spec (base : index.SortedIndex) (hb : IxOK base) (fe : build_
   have hcl : j.val < cnt.val.length := by have := hw.clen; scalar_tac
   step with contains_ref_spec base hb fe hs ni hni a cnt ne hw hne hA j r hj hr as ⟨b, hbb⟩
   by_cases hbt : b = true
-  · rw [if_pos hbt]
+  · rw [ite_eq_left hbt]
     simp only [WP.spec_ok]
     intro _
     refine ⟨hw, hA, fun _ _ _ => ⟨rfl, fun _ _ => rfl⟩, ?_⟩
-    rw [if_pos (hbb.mp hbt)]
-  · rw [if_neg hbt]
+    rw [ite_eq_left (hbb.mp hbt)]
+  · rw [ite_eq_right hbt]
     have hbf : refk base fe ni.val r.val ∉ Akeys base fe ni.val a cnt j.val :=
       fun h => hbt (hbb.mpr h)
     step as ⟨i, hi⟩
@@ -247,18 +247,18 @@ theorem add_unique_spec (base : index.SortedIndex) (hb : IxOK base) (fe : build_
     have hle := hw.cle j.val hj
     have hm64 : overlay.OVERLAY_MAX_ANCS.val = 64 := by simp [overlay.OVERLAY_MAX_ANCS]
     by_cases hcf : c >= overlay.OVERLAY_MAX_ANCS
-    · rw [if_pos hcf]; step as ⟨i1, hi1⟩; fin_err
-    · rw [if_neg hcf]
+    · rw [ite_eq_left hcf]; step as ⟨i1, hi1⟩; fin_err
+    · rw [ite_eq_right hcf]
       have hc63 : c.val < 64 := by scalar_tac
       step with ref_span_spec base hb fe hs ni r hni hr as ⟨br, or, nr, hxk, hx8, hxb⟩
       have hm := U32MAX_val
       by_cases ht1 : tot >= overlay.U32MAX
-      · rw [if_pos ht1]; fin_err
-      · rw [if_neg ht1]
+      · rw [ite_eq_left ht1]; fin_err
+      · rw [ite_eq_right ht1]
         step as ⟨i1, hi1⟩
         by_cases ht2 : nr >= i1
-        · rw [if_pos ht2]; fin_err
-        · rw [if_neg ht2]
+        · rw [ite_eq_left ht2]; fin_err
+        · rw [ite_eq_right ht2]
           step as ⟨tot1, htot1⟩
           step as ⟨i2, hi2⟩
           step as ⟨slot, hslot⟩
@@ -266,9 +266,9 @@ theorem add_unique_spec (base : index.SortedIndex) (hb : IxOK base) (fe : build_
           have hal := hw.alen
           have hslt : slot < alloc.vec.Vec.len a := by
             simp only [alloc.vec.Vec.len]; scalar_tac
-          rw [if_pos hslt]
+          rw [ite_eq_left hslt]
           have hjc : j < alloc.vec.Vec.len cnt := by simp only [alloc.vec.Vec.len]; scalar_tac
-          rw [if_pos hjc]
+          rw [ite_eq_left hjc]
           have hslv : slot.val < a.length := by scalar_tac
           step with alloc.vec.Vec.index_mut_usize_spec a slot hslv as ⟨y, back, hyb, hback⟩
           step as ⟨i5, hi5⟩
@@ -306,25 +306,25 @@ theorem add_unique_spec (base : index.SortedIndex) (hb : IxOK base) (fe : build_
               · subst ht'
                 simp [hsl]
                 omega
-              · rw [if_neg (by omega)]
+              · rw [ite_eq_right (by omega)]
                 exact hA _ hj' t (by omega)
             · simp [h] at ht
-              rw [ga, if_neg (hnew j' hj' h t (by have := hw.cle j' hj'; omega))]
+              rw [ga, ite_eq_right (hnew j' hj' h t (by have := hw.cle j' hj'; omega))]
               exact hA j' hj' t ht
           · intro j' hj' hne'
             refine ⟨?_, fun s hs' => ?_⟩
-            · rw [gc, if_neg hne']
-            · rw [ga, if_neg (hnew j' hj' hne' s hs')]
-          · rw [if_neg hbf]
+            · rw [gc, ite_eq_right hne']
+            · rw [ga, ite_eq_right (hnew j' hj' hne' s hs')]
+          · rw [ite_eq_right hbf]
             simp only [Akeys]
-            rw [gc, if_pos rfl, List.range_succ, List.map_append, ← ec]
+            rw [gc, ite_eq_left rfl, List.range_succ, List.map_append, ← ec]
             congr 1
             · apply List.map_congr_left
               intro t ht
               rw [List.mem_range] at ht
-              rw [ga, if_neg (by omega)]
+              rw [ga, ite_eq_right (by omega)]
             · simp only [List.map_cons, List.map_nil]
-              rw [ga, if_pos hsl.symm]
+              rw [ga, ite_eq_left hsl.symm]
 
 /-- A successful run of some closure code on entity `j`: the key list of `j` gains exactly the keys
     `S`, stays duplicate-free, and the lists of the other entities are unchanged. -/
@@ -398,9 +398,9 @@ theorem add_run_loop_spec (base : index.SortedIndex) (hb : IxOK base) (fe : buil
           (fun w => ∃ t, x.val ≤ t ∧ t < hi.val ∧ kb base (anc base t) = w)) ⦄ := by
   rw [overlay.add_run_loop.eq_1]
   by_cases hlt : x < hi
-  · rw [if_pos hlt]
+  · rw [ite_eq_left hlt]
     by_cases hok1 : ok1 = true
-    · rw [if_pos hok1]
+    · rw [ite_eq_left hok1]
       have hw' := hw hok1
       have hA' := hA hok1
       have hxl : x.val < base.ancs.val.length := by scalar_tac
@@ -430,7 +430,7 @@ theorem add_run_loop_spec (base : index.SortedIndex) (hb : IxOK base) (fe : buil
         refine (hext.trans h3).congr (fun w => ?_)
         have hrk : refk base fe ni.val r.val = kb base (anc base x.val) := by
           simp only [refk]
-          rw [if_neg (by scalar_tac)]
+          rw [ite_eq_right (by scalar_tac)]
           have : r.val - ni.val = anc base x.val := by scalar_tac
           rw [this]
         constructor
@@ -451,11 +451,11 @@ theorem add_run_loop_spec (base : index.SortedIndex) (hb : IxOK base) (fe : buil
         intro y hy hy0
         obtain ⟨h1, -⟩ := hy hy0
         cases h1
-    · rw [if_neg hok1]
+    · rw [ite_eq_right hok1]
       simp only [WP.spec_ok]
       intro h
       exact ⟨h, fun h' => absurd h' hok1⟩
-  · rw [if_neg hlt]
+  · rw [ite_eq_right hlt]
     simp only [WP.spec_ok]
     intro h
     exact ⟨h, fun hok1 => (ExtOK.refl (hw hok1) (hA hok1)).congr (fun w => by
@@ -505,13 +505,13 @@ theorem add_base_ancestors_spec (base : index.SortedIndex) (hb : IxOK base)
     step as ⟨i4, hi4⟩
     step as ⟨hi0, hhi0⟩
     have elo : lo.val = ast base b.val := by
-      simp only [ast, ← hi1]; scalar_tac
+      simp only [ast]; scalar_tac
     have ehi : hi0.val = ast base (b.val + 1) := by
       have : i3.val = b.val + 1 := by scalar_tac
-      simp only [ast, ← hi4, this]; scalar_tac
+      simp only [ast]; scalar_tac
     have hle : hi0 ≤ alloc.vec.Vec.len base.ancs := by
       simp only [alloc.vec.Vec.len]; scalar_tac
-    rw [if_pos hle]
+    rw [ite_eq_left hle]
     simp only [bind_ok]
     unfold overlay.add_run
     have hid : ∀ t, lo.val ≤ t → t < hi0.val → anc base t < N base := fun t h1 h2 =>
@@ -550,9 +550,9 @@ theorem close_one_loop_spec (base : index.SortedIndex) (hb : IxOK base) (fe : bu
           (fun w => ∃ p, t.val ≤ p ∧ p < pe.val ∧ ParentKeys base fe p w)) ⦄ := by
   rw [overlay.close_one_loop.eq_1]
   by_cases hlt : t < pe
-  · rw [if_pos hlt]
+  · rw [ite_eq_left hlt]
     by_cases hok1 : ok1 = true
-    · rw [if_pos hok1]
+    · rw [ite_eq_left hok1]
       have hw' := hw hok1
       have hA' := hA hok1
       have htni : t.val < ni.val := by scalar_tac
@@ -581,7 +581,7 @@ theorem close_one_loop_spec (base : index.SortedIndex) (hb : IxOK base) (fe : bu
           have hext := hao.ext
           refine ((hext.trans hbao).trans (h2 hok1)).congr (fun w => ?_)
           have hrk : refk base fe ni.val t.val = ib fe.buf fe.off t.val := by
-            simp only [refk]; rw [if_pos htni]
+            simp only [refk]; rw [ite_eq_left htni]
           rw [hbb] at *
           constructor
           · rintro ((h | h) | ⟨p, hp1, hp2, hp3⟩)
@@ -613,11 +613,11 @@ theorem close_one_loop_spec (base : index.SortedIndex) (hb : IxOK base) (fe : bu
         intro y hy hy0
         obtain ⟨h1, -⟩ := hy hy0
         cases h1
-    · rw [if_neg hok1]
+    · rw [ite_eq_right hok1]
       simp only [WP.spec_ok]
       intro h
       exact ⟨h, fun h' => absurd h' hok1⟩
-  · rw [if_neg hlt]
+  · rw [ite_eq_right hlt]
     simp only [WP.spec_ok]
     intro h
     exact ⟨h, fun hok1 => (ExtOK.refl (hw hok1) (hA hok1)).congr (fun w => by
@@ -703,15 +703,15 @@ theorem close_direct_loop_spec (base : index.SortedIndex) (hb : IxOK base)
         (ok1 = true → ClosedUpTo base fe ni.val y.2.1 y.2.2.1 ne.val ne.val) ⦄ := by
   rw [overlay.close_direct_loop.eq_1]
   by_cases hlt : j < ne
-  · rw [if_pos hlt]
+  · rw [ite_eq_left hlt]
     by_cases hok1 : ok1 = true
-    · rw [if_pos hok1]
+    · rw [ite_eq_left hok1]
       have hI := hinv hok1
       step with close_one_spec base hb fe hs ni hni hrange a cnt ne.val hI.wf hne hI.refs hne' j tot
         (by scalar_tac) as ⟨r, a1, cnt1, tot1, hy1⟩
       cases r with
       | Ok u =>
-        try simp only
+        simp only
         step as ⟨j1, hj1⟩
         have he := hy1 rfl
         have hI1 : ClosedUpTo base fe ni.val a1 cnt1 ne.val j1.val := by
@@ -734,18 +734,18 @@ theorem close_direct_loop_spec (base : index.SortedIndex) (hb : IxOK base)
         intro y hy hy0
         exact hy hy0
       | Err e =>
-        try simp only
+        simp only
         step as ⟨j1, hj1⟩
         apply WP.spec_mono (close_direct_loop_spec base hb fe hs ni hni hrange ne hne hne' a1 cnt1 tot1
           _ false j1 (by scalar_tac) (fun h => by cases h) (fun h => by cases h))
         intro y hy hy0
         obtain ⟨h1, -⟩ := hy hy0
         cases h1
-    · rw [if_neg hok1]
+    · rw [ite_eq_right hok1]
       simp only [WP.spec_ok]
       intro h
       exact ⟨h, fun h' => absurd h' hok1⟩
-  · rw [if_neg hlt]
+  · rw [ite_eq_right hlt]
     simp only [WP.spec_ok]
     intro h
     refine ⟨h, fun hok1 => ?_⟩

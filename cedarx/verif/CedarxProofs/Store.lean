@@ -527,7 +527,7 @@ theorem op_in_loop_spec (hplat : System.Platform.numBits = 64) {E : Type}
     simp only [Bool.false_eq_true, false_iff, not_exists, not_and]
     intro j' h1 h2; scalar_tac
 termination_by n.val - j.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 /-- `op_in` is Cedar's `in` (`inₑ` on two UIDs, `inₛ` on a UID and a set). -/
 theorem op_in_corr (hplat : System.Platform.numBits = 64) {E : Type}

@@ -210,13 +210,13 @@ theorem rowStep_grows : Grows rowStep := by
   | ok z1 =>
     rw [h1] at h; simp only [Except.bind] at h
     cases h2 : (wire% str) z1 tid with
-    | error e => rw [h2] at h; simp [Except.bind] at h
+    | error e => rw [h2] at h; simp at h
     | ok z2 =>
-      rw [h2] at h; simp only [Except.bind] at h
+      rw [h2] at h; simp only at h
       cases h3 : (wire% u32) z2 uids.length with
-      | error e => rw [h3] at h; simp [Except.bind] at h
+      | error e => rw [h3] at h; simp at h
       | ok z3 =>
-        rw [h3] at h; simp only [Except.bind] at h
+        rw [h3] at h; simp only at h
         have := foldE_grows uidStep uidStep_grows _ _ _ h
         have := str_grows _ _ _ h1
         have := str_grows _ _ _ h2
@@ -236,13 +236,13 @@ theorem digest_row_total_w {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBy
   | ok z1 =>
     rw [e1] at h; simp only [Except.bind] at h
     cases e2 : (wire% str) z1 tid' with
-    | error e => rw [e2] at h; simp [Except.bind] at h
+    | error e => rw [e2] at h; simp at h
     | ok z2 =>
-      rw [e2] at h; simp only [Except.bind] at h
+      rw [e2] at h; simp only at h
       cases e3 : (wire% u32) z2 uids'.length with
-      | error e => rw [e3] at h; simp [Except.bind] at h
+      | error e => rw [e3] at h; simp at h
       | ok z3 =>
-        rw [e3] at h; simp only [Except.bind] at h
+        rw [e3] at h; simp only at h
         have g1 := str_grows _ _ _ e1
         have g2 := str_grows _ _ _ e2
         have g3 := u32_grows _ _ _ e3
