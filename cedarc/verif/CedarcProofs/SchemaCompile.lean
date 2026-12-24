@@ -738,13 +738,23 @@ theorem compile_schema_rel {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : 
   obtain ⟨w, hw, h1⟩ := bind_eq_ok h
   have ew := schema_wf_rel hs hw
   rcases w with u | x
-  · obtain ⟨cs', hc, hr⟩ := compile_tables_rel hs h1
+  · obtain ⟨v, hv, h2⟩ := bind_eq_ok h1
+    have he := environments_rel hs hv
+    by_cases h0 : alloc.vec.Vec.len v = 0#usize
+    · rw [if_pos h0] at h2; simp at h2
+    rw [if_neg h0] at h2
+    have hne : s'.environments.isEmpty = false := by
+      cases hl : s'.environments with
+      | nil =>
+        exact absurd (UScalar.eq_of_val_eq (by simp [alloc.vec.Vec.len, he.length_eq, hl])) h0
+      | cons _ _ => rfl
+    obtain ⟨cs', hc, hr⟩ := compile_tables_rel hs h2
     refine ⟨cs', ?_, hr⟩
     unfold compileSchema
     revert ew
     cases s'.validateWellFormed with
     | error e => intro ew; simp [RWf] at ew
-    | ok _ => intro _; simpa [Except.mapError, Bind.bind, Except.bind] using hc
+    | ok _ => intro _; simpa [Except.mapError, Bind.bind, Except.bind, hne] using hc
   · simp at h1
 
 end CedarcProofs

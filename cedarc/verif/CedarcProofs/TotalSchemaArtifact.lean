@@ -69,7 +69,8 @@ theorem compile_schema_total {s : types.Schema} {s' : Schema} (hs : RSchema s s'
     (hF : cs'.nodes.size ≤ Usize.max ∧ ∀ n ∈ cs'.nodes.toList, NodeFits n) :
     ∃ cs, schema_check.compile_schema s = ok (.Ok cs) := by
   unfold schema_check.compile_schema
-  obtain ⟨w, hw, -⟩ := spec_ok_exists (schema_wf_total s (by rw [envCount_eq hs]; exact henv))
+  have hb : envCount s.acts.val ≤ Usize.max := by rw [envCount_eq hs]; exact henv
+  obtain ⟨w, hw, -⟩ := spec_ok_exists (schema_wf_total s hb)
   have ew := schema_wf_rel hs hw
   unfold Cedarc.Schema.compileSchema at h
   cases hv : s'.validateWellFormed with
@@ -80,8 +81,18 @@ theorem compile_schema_total {s : types.Schema} {s' : Schema} (hs : RSchema s s'
     cases w with
     | Err e => simp [RWf] at ew
     | Ok u' =>
-      obtain ⟨cs, hcs⟩ := compile_tables_total hs h hF
-      exact ⟨cs, by simp [hw, hcs]⟩
+      obtain ⟨v, hv', -⟩ := spec_ok_exists (environments_total s hb)
+      have he := environments_rel hs hv'
+      cases hl : s'.environments with
+      | nil => simp [hl, throw, throwThe, MonadExceptOf.throw] at h
+      | cons _ _ =>
+        simp only [hl, List.isEmpty_cons, Bool.false_eq_true, ↓reduceIte] at h
+        have h0 : ¬ alloc.vec.Vec.len v = 0#usize := by
+          intro h0
+          have := congrArg UScalar.val h0
+          simp [alloc.vec.Vec.len, he.length_eq, hl] at this
+        obtain ⟨cs, hcs⟩ := compile_tables_total hs h hF
+        exact ⟨cs, by simp [hw, hv', h0, hcs]⟩
 
 theorem encode_schema_total {id : alloc.vec.Vec Std.U8} {id' : ByteArray} (hid : RBytes id id')
     {cs : schema_tables.CompiledSchema} {cs' : Cedarc.Schema.CompiledSchema} (hc : RCompiledSchema cs cs')
@@ -295,6 +306,9 @@ theorem tablesOf_size_le {s : Schema} {id t b : ByteArray} (ht : Cedarc.Schema.t
     | error e => simp [hv, Except.mapError, Bind.bind, Except.bind] at hc'
     | ok u =>
       simp only [hv, Except.mapError, Bind.bind, Except.bind] at hc'
+      by_cases he : s.environments.isEmpty
+      · simp [he, throw, throwThe, MonadExceptOf.throw] at hc'
+      simp only [he, Bool.false_eq_true, ↓reduceIte] at hc'
       rw [hc] at hc'; simp only [Except.ok.injEq] at hc'; exact hc'.symm
   subst this
   unfold Cedarc.Schema.encodeSchema at hb

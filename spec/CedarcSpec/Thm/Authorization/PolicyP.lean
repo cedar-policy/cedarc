@@ -88,12 +88,32 @@ public theorem typePolicies_inv {ps : Policies} {schema : Schema} {ms : List Mer
     | error e => rw [he] at h; cases h
     | ok u =>
       rw [he] at h
+      by_cases hne : schema.environments.isEmpty
+      · simp [hne, throw, throwThe, MonadExceptOf.throw] at h
+      simp only [hne, Bool.false_eq_true, ↓reduceIte] at h
       refine ⟨rfl, fun p hp => ?_, List.mapM_ok_iff_forall₂.1 h⟩
       have hp' := forM_mem_ok he p hp
       unfold checkNames at hp'
       cases hc : Cedar.Validation.checkEntities schema p.toExpr with
       | error e => simp [hc, Except.mapError] at hp'
       | ok u => cases u; rfl
+
+/-- **A schema that types a policy set is non-vacuous.** If `typePolicies ps schema = .ok ms`,
+    then `schema` is non-vacuous. -/
+public theorem typePolicies_nonVacuous {ps : Policies} {schema : Schema}
+    {ms : List Merged.MTypedExpr} (h : typePolicies ps schema = .ok ms) :
+    Cedarc.Schema.NonVacuous schema := by
+  show schema.environments ≠ []
+  intro hnil
+  rw [typePolicies_eq_ref] at h
+  simp only [bind, Except.bind] at h
+  cases hw : schema.validateWellFormed with
+  | error e => simp [hw, Except.mapError] at h
+  | ok u =>
+    simp only [hw, Except.mapError] at h
+    cases he : ps.forM (checkNames schema) with
+    | error e => rw [he] at h; cases h
+    | ok u => simp [he, hnil, throw, throwThe, MonadExceptOf.throw] at h
 
 /-- `compileProg` succeeds only by assembling the code, running the level 4 steps
     (`assembleProg`) and packing it. -/

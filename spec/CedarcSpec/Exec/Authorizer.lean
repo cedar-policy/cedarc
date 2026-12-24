@@ -104,7 +104,8 @@ public def decisionProg (ps : Policies) (ms : List Merged.MTypedExpr) (schema : 
     (Steps.decisionCode schema.environments ps ms)
 
 /-- Compile a policy set once for a schema, for its decision only. Fails if the typing pass
-    rejects the set (`typePolicies`: the schema is not well formed, a policy names an unknown
+    rejects the set (`typePolicies`: the schema is not well formed or has no request
+    environment, a policy names an unknown
     entity type or action or does not typecheck as a boolean in some environment, a policy
     typed `false` in every environment (`impossiblePolicy`) being accepted); the code construction
     and the assembler then succeed (`accepted_compiles_decision`). -/

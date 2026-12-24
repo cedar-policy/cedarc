@@ -36,6 +36,12 @@ use cedarc_kernel::tinput::TInput;
 use cedarc_kernel::types::{Env, Name, Policy, Schema, Uid};
 use cedarc_kernel::validate::environments;
 
+/// The message of the rejection of a schema with no request environment.
+///
+/// In the Lean spec, it is `Cedarc.Schema.noEnvironmentError` (`SchemaCheck.lean`).
+const NO_ENVIRONMENT: &str =
+    "schema has no request environment: no action applies to a principal type and a resource type";
+
 fn text(b: &[u8]) -> String {
     String::from_utf8_lossy(b).into_owned()
 }
@@ -147,6 +153,7 @@ fn typing(e: &Err, id: &dyn Fn(usize) -> String, envs: &[Env]) -> String {
             id(*p),
             repr_name(n)
         ),
+        Err::NoEnvironment => NO_ENVIRONMENT.to_string(),
         Err::NotBoolean(p, i) => format!("policy {} is not boolean under {}", id(*p), under(*i)),
         Err::TypeError(p, i) => format!("policy {} does not typecheck under {}", id(*p), under(*i)),
     }
@@ -213,6 +220,7 @@ pub fn decompile(e: &DecompileErr) -> String {
 pub fn schema(e: &SchemaErr) -> String {
     match e {
         SchemaErr::NotWellFormed(w) => format!("schema is not well formed: type error: {}", wf(w)),
+        SchemaErr::NoEnvironment => NO_ENVIRONMENT.to_string(),
         SchemaErr::TooDeep => "schema: type nested too deeply".to_string(),
         SchemaErr::UnsortedKeys => "schema: record type with unsorted keys".to_string(),
         SchemaErr::ActionAncestors => {
@@ -267,7 +275,7 @@ pub fn set_t(e: &SetTErr, inp: &TInput, schema: &Schema) -> String {
         SetTErr::TemplateTyping(e) => {
             let p = match e {
                 Err::NotBoolean(p, _) | Err::TypeError(p, _) | Err::UndeclaredName(p, _) => *p,
-                Err::SchemaNotWellFormed(_) => 0,
+                Err::SchemaNotWellFormed(_) | Err::NoEnvironment => 0,
             };
             let envs = match inp.templates.get(p) {
                 Some(t) => envs_live(&t.1, schema),

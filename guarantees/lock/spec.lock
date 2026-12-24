@@ -58,7 +58,7 @@
 
 [COMPILES] Cedarc.Thm.validated_compiles
   axioms: Classical.choice Quot.sound propext
-  closure: a4ed3c40a2f48272cd0209759117c2b42401f52cf6f8f3b9e9499d8fde44a8fd (84 repository constants, 1 implementation, 32 external)
+  closure: f33a04219aa82e97269bc2baeff1c84c7b7edd5c3c9e7f4a9a0e95357f25921e (85 repository constants, 2 implementation, 32 external)
 
 [PROTO-AGREE] Cedarx.Proto.requestMsgWith_cedarProto
   axioms: Classical.choice Quot.sound propext
@@ -303,6 +303,7 @@ ctor Cedarc.Schema.Node.long 3ea5704bbd9d484d ACTIONS CHECK-IFF RELINK ROUNDTRIP
 ctor Cedarc.Schema.Node.record ad898ca6468af5b9 ACTIONS CHECK-IFF RELINK ROUNDTRIP SYM TRUSTED-CESC
 ctor Cedarc.Schema.Node.set d6680387da1c5361 ACTIONS CHECK-IFF RELINK ROUNDTRIP SYM TRUSTED-CESC
 ctor Cedarc.Schema.Node.string 9ffb21270310d453 ACTIONS CHECK-IFF RELINK ROUNDTRIP SYM TRUSTED-CESC
+impl Cedarc.Schema.NonVacuous 024b083425e4401b COMPILES
 def Cedarc.Schema.Thm.AgreeOffActions 0fa297622c0fb443 ACTIONS
 def Cedarc.Schema.Thm.EidsSorted 3bc1a020439ebeae ACTIONS
 def Cedarc.Schema.Thm.EidsSorted.match_1 a224c929be00047b ACTIONS
@@ -348,7 +349,7 @@ theorem Cedarc.Thm.decision_correct b49cec6c499ed4fa AUTHZ
 theorem Cedarc.Thm.decision_correct_t bec6a5a18c3587f5 AUTHZ
 theorem Cedarc.Thm.decodeSchema_encodeSchema a9db36ccce816a4e ROUNDTRIP
 theorem Cedarc.Thm.typePoliciesC_eq e171c005bf8911a2 TRUSTED-CESC
-theorem Cedarc.Thm.validated_compiles 73291230e2107de9 COMPILES
+theorem Cedarc.Thm.validated_compiles 7249272acde2fea5 COMPILES
 impl Cedarc.compilePolicySet 76af9ca871f8ae41 ACTIONS AUTHZ COMPILES
 impl Cedarc.compilePolicySetEncodedH a3fe1c698342534c RELINK TRUSTED-CESC
 impl Cedarc.compileRelink a4619a8c298eaa39 RELINK

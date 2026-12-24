@@ -27,8 +27,8 @@
     request fields its subtree names (`mergedInC_eq`);
   * `typePolicies ps schema`: the one pass that checks the policies of a set. The
     schema is well formed, every policy names only declared entity types and actions
-    (`checkEntities`), and every policy typechecks as a boolean in every request
-    environment of the schema (`mergedInC`, which is `mergedIn p schema.environments`). It returns
+    (`checkEntities`), the schema has a request environment (`Cedarc.Schema.NonVacuous`), and
+    every policy typechecks as a boolean in every request environment of the schema (`mergedInC`, which is `mergedIn p schema.environments`). It returns
     the merged typing of each policy, which every later pass takes as its input. A policy typed
     `false` in every environment (`impossiblePolicy`) is accepted.
 
@@ -38,6 +38,7 @@
 module
 
 public import CedarcSpec.Exec.Compiler
+public import CedarcSpec.Exec.SchemaCheck
 public import Cedar.Spec.Policy
 public import Cedar.Spec.Response
 public import Cedar.Validation.Validator
@@ -123,18 +124,20 @@ public def checkNames (schema : Cedar.Validation.Schema) (p : Policy) : Except S
     (s!"policy {p.id} names an undeclared entity type or action: {repr ·}")
 
 /-- The typing pass: the schema is well formed, every policy names only declared entity types
-    and actions (`checkEntities`, which `typeOf` does not see in a branch it never visits), and
-    every policy typechecks as a boolean in every environment of the schema (`mergedInC`), with
+    and actions (`checkEntities`, which `typeOf` does not see in a branch it never visits), the
+    schema is non-vacuous (`Cedarc.Schema.NonVacuous`), and every policy typechecks as a boolean in every environment of the schema (`mergedInC`), with
     its merged typing returned in the order of `ps`. A policy typed `false` in every environment
     (`impossiblePolicy`) is accepted, as cedar-policy does (it only warns): such a policy is
     still evaluated as Cedar evaluates it, since `a && false` is typed `false` even when `a` can
     raise an error. `compilePolicySet` and `compileDecision` call it once, and the passes after
     it do not check typing again. It succeeds exactly when the schema is well formed and
-    `validatePolicies` accepts the set (`accepted_compiles`, `compiles_accepted`). -/
+    non-vacuous and `validatePolicies` accepts the set (`accepted_compiles`,
+    `compiles_accepted`). -/
 public def typePolicies (ps : Policies) (schema : Cedar.Validation.Schema) :
     Except String (List Merged.MTypedExpr) := do
   schema.validateWellFormed.mapError (s!"schema is not well formed: {·}")
   ps.forM (checkNames schema)
+  if schema.environments.isEmpty then throw Cedarc.Schema.noEnvironmentError
   let canon := Merged.canonTab schema.environments
   ps.mapM (mergedInC canon · schema)
 

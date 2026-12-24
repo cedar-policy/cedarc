@@ -485,7 +485,7 @@ inductive ir.Code where
 | Skip : ir.Code
 
 /-- [cedarc_kernel::err::CompileErr]
-    Source: 'kernel/src/err.rs', lines 81:0-97:1
+    Source: 'kernel/src/err.rs', lines 83:0-99:1
     Visibility: public -/
 @[discriminant isize]
 inductive err.CompileErr where
@@ -699,7 +699,7 @@ inductive types.Out where
   types.Out
 
 /-- [cedarc_kernel::err::WfErr]
-    Source: 'kernel/src/err.rs', lines 38:0-77:1
+    Source: 'kernel/src/err.rs', lines 40:0-79:1
     Visibility: public -/
 @[discriminant isize]
 inductive err.WfErr where
@@ -724,12 +724,13 @@ inductive err.WfErr where
 | UndefinedAction : types.Uid → err.WfErr
 
 /-- [cedarc_kernel::err::Err]
-    Source: 'kernel/src/err.rs', lines 25:0-34:1
+    Source: 'kernel/src/err.rs', lines 25:0-36:1
     Visibility: public -/
 @[discriminant isize]
 inductive err.Err where
 | SchemaNotWellFormed : err.WfErr → err.Err
 | UndeclaredName : Std.Usize → types.Name → err.Err
+| NoEnvironment : err.Err
 | NotBoolean : Std.Usize → Std.Usize → err.Err
 | TypeError : Std.Usize → Std.Usize → err.Err
 
@@ -1059,7 +1060,7 @@ structure classes.EnvIds where
   context : alloc.vec.Vec Std.Usize
 
 /-- [cedarc_kernel::err::WireErr]
-    Source: 'kernel/src/err.rs', lines 125:0-142:1
+    Source: 'kernel/src/err.rs', lines 129:0-146:1
     Visibility: public -/
 @[discriminant isize]
 inductive err.WireErr where
@@ -1073,7 +1074,7 @@ inductive err.WireErr where
 | NoForbids : err.WireErr
 
 /-- [cedarc_kernel::err::PolicySetErr]
-    Source: 'kernel/src/err.rs', lines 147:0-151:1
+    Source: 'kernel/src/err.rs', lines 151:0-155:1
     Visibility: public -/
 @[discriminant isize]
 inductive err.PolicySetErr where
@@ -1127,7 +1128,7 @@ structure template.TemplateInfo where
   fail_envs : alloc.vec.Vec types.Env
 
 /-- [cedarc_kernel::err::LinkErr]
-    Source: 'kernel/src/err.rs', lines 182:0-187:1
+    Source: 'kernel/src/err.rs', lines 186:0-191:1
     Visibility: public -/
 @[discriminant isize]
 inductive err.LinkErr where
@@ -1135,7 +1136,7 @@ inductive err.LinkErr where
 | MissingSlot : alloc.vec.Vec Std.U8 → err.LinkErr
 
 /-- [cedarc_kernel::err::SetTErr]
-    Source: 'kernel/src/err.rs', lines 156:0-179:1
+    Source: 'kernel/src/err.rs', lines 160:0-183:1
     Visibility: public -/
 @[discriminant isize]
 inductive err.SetTErr where
@@ -1188,11 +1189,12 @@ structure compiler.St where
   ctx : alloc.vec.Vec compiler.Shared
 
 /-- [cedarc_kernel::err::SchemaErr]
-    Source: 'kernel/src/err.rs', lines 101:0-114:1
+    Source: 'kernel/src/err.rs', lines 103:0-118:1
     Visibility: public -/
 @[discriminant isize]
 inductive err.SchemaErr where
 | NotWellFormed : err.WfErr → err.SchemaErr
+| NoEnvironment : err.SchemaErr
 | TooDeep : err.SchemaErr
 | UnsortedKeys : err.SchemaErr
 | ActionAncestors : err.SchemaErr
@@ -1200,14 +1202,14 @@ inductive err.SchemaErr where
 | IdSize : Std.Usize → err.SchemaErr
 
 /-- [cedarc_kernel::err::DecompileErr]
-    Source: 'kernel/src/err.rs', lines 119:0-121:1
+    Source: 'kernel/src/err.rs', lines 123:0-125:1
     Visibility: public -/
 @[discriminant isize]
 inductive err.DecompileErr where
 | Malformed : err.DecompileErr
 
 /-- [cedarc_kernel::err::ReadErr]
-    Source: 'kernel/src/err.rs', lines 191:0-248:1
+    Source: 'kernel/src/err.rs', lines 195:0-252:1
     Visibility: public -/
 @[discriminant isize]
 inductive err.ReadErr where
@@ -1245,7 +1247,7 @@ inductive err.ReadErr where
 | LinkTypesCount : Std.Usize → Std.Usize → err.ReadErr
 
 /-- [cedarc_kernel::err::RelinkErr]
-    Source: 'kernel/src/err.rs', lines 253:0-283:1
+    Source: 'kernel/src/err.rs', lines 257:0-287:1
     Visibility: public -/
 @[discriminant isize]
 inductive err.RelinkErr where
@@ -1417,64 +1419,64 @@ def schema_decode.RdNode := Unit
 def schema_decode.RdField := Unit
 
 /-- [cedarc_kernel::schema_check::OrderLe]
-    Source: 'kernel/src/schema_check.rs', lines 685:0-688:1
+    Source: 'kernel/src/schema_check.rs', lines 690:0-693:1
     Visibility: public -/
 structure schema_check.OrderLe where
   ks : alloc.vec.Vec (alloc.vec.Vec Std.U8)
   empty : alloc.vec.Vec Std.U8
 
 /-- [cedarc_kernel::schema_check::Tbl]
-    Source: 'kernel/src/schema_check.rs', lines 123:0-126:1
+    Source: 'kernel/src/schema_check.rs', lines 124:0-127:1
     Visibility: public -/
 structure schema_check.Tbl where
   nodes : alloc.vec.Vec schema_tables.Node
   buckets : alloc.vec.Vec (alloc.vec.Vec Std.Usize)
 
 /-- Trait declaration: [cedarc_kernel::schema_check::Wr]
-    Source: 'kernel/src/schema_check.rs', lines 763:0-765:1
+    Source: 'kernel/src/schema_check.rs', lines 768:0-770:1
     Visibility: public -/
 structure schema_check.Wr (Self : Type _) (T : Type _) where
   w : Self → alloc.vec.Vec Std.U8 → T → Result (core.result.Result
     (alloc.vec.Vec Std.U8) err.SchemaErr)
 
 /-- [cedarc_kernel::schema_check::WStr]
-    Source: 'kernel/src/schema_check.rs', lines 796:0-796:16
+    Source: 'kernel/src/schema_check.rs', lines 801:0-801:16
     Visibility: public -/
 @[reducible]
 def schema_check.WStr := Unit
 
 /-- [cedarc_kernel::schema_check::WU32]
-    Source: 'kernel/src/schema_check.rs', lines 805:0-805:16
+    Source: 'kernel/src/schema_check.rs', lines 810:0-810:16
     Visibility: public -/
 @[reducible]
 def schema_check.WU32 := Unit
 
 /-- [cedarc_kernel::schema_check::WField]
-    Source: 'kernel/src/schema_check.rs', lines 832:0-832:18
+    Source: 'kernel/src/schema_check.rs', lines 837:0-837:18
     Visibility: public -/
 @[reducible]
 def schema_check.WField := Unit
 
 /-- [cedarc_kernel::schema_check::WNode]
-    Source: 'kernel/src/schema_check.rs', lines 863:0-863:17
+    Source: 'kernel/src/schema_check.rs', lines 868:0-868:17
     Visibility: public -/
 @[reducible]
 def schema_check.WNode := Unit
 
 /-- [cedarc_kernel::schema_check::WEntry]
-    Source: 'kernel/src/schema_check.rs', lines 899:0-899:18
+    Source: 'kernel/src/schema_check.rs', lines 904:0-904:18
     Visibility: public -/
 @[reducible]
 def schema_check.WEntry := Unit
 
 /-- [cedarc_kernel::schema_check::WUid]
-    Source: 'kernel/src/schema_check.rs', lines 917:0-917:16
+    Source: 'kernel/src/schema_check.rs', lines 922:0-922:16
     Visibility: public -/
 @[reducible]
 def schema_check.WUid := Unit
 
 /-- [cedarc_kernel::schema_check::WAction]
-    Source: 'kernel/src/schema_check.rs', lines 944:0-944:19
+    Source: 'kernel/src/schema_check.rs', lines 949:0-949:19
     Visibility: public -/
 @[reducible]
 def schema_check.WAction := Unit

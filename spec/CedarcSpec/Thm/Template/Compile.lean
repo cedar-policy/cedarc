@@ -574,18 +574,18 @@ theorem linkRow_total {ts : List (TemplateID × Template)} {l : TemplateLinkedPo
   · exact ⟨_, rfl⟩
 
 /-- A set compiles with templates, to either kind and in every mode, if its
-    schema is well formed, its static policies pass `validatePolicies`, every
+    schema is well formed and non-vacuous, its static policies pass `validatePolicies`, every
     template has a slot and a valid link, and every link links to a policy that passes
     `validatePolicy`. -/
 theorem compileSetT_ok_of_accepted {inp : TInput} {schema : Schema} {kind : Kind}
     {mode : FullPath.Mode} {lps : Policies} (hw : schema.validateWellFormed = .ok ())
-    (hs : validatePolicies inp.statics schema = .ok ())
+    (hnv : Cedarc.Schema.NonVacuous schema) (hs : validatePolicies inp.statics schema = .ok ())
     (ht : ∀ x ∈ inp.templates, hasSlot x.2 = true ∧ hasValidLink x.2 schema = true)
     (hl : inp.linked = .ok lps)
     (hv : ∀ p ∈ lps, validatePolicy p schema = .ok ()) :
     ∃ cps, compileSetT inp schema kind mode = .ok cps := by
-  obtain ⟨ms, hms⟩ := typePolicies_ok_of_accepted hw hs
-  obtain ⟨c, hc⟩ := compilePolicySet_ok_of_accepted (kind := kind) (mode := mode) hw hs
+  obtain ⟨ms, hms⟩ := typePolicies_ok_of_accepted hw hnv hs
+  obtain ⟨c, hc⟩ := compilePolicySet_ok_of_accepted (kind := kind) (mode := mode) hw hnv hs
   have hc' : compileTyped inp.statics ms schema kind mode = .ok c := by
     unfold compilePolicySet at hc
     simp only [hms, bind, Except.bind] at hc

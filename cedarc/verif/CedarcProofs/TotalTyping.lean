@@ -552,6 +552,8 @@ theorem type_policies_total (ps : alloc.vec.Vec types.Policy) (s : types.Schema)
     · dsimp only
       obtain ⟨envs, he, -⟩ := spec_ok_exists (environments_total s hb)
       rw [he, Std.bind_ok]
+      split
+      · simp
       obtain ⟨canon, hc, -⟩ : ∃ canon, (if alloc.vec.Vec.len envs > 1#usize
           then classes.canon_of_envs envs
           else ok (alloc.vec.Vec.new (alloc.vec.Vec Usize))) = ok canon ∧ True := by

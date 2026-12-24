@@ -228,9 +228,19 @@ public def compileTables (s : Schema) : Except String CompiledSchema := do
   let (ns, acts) ← compileActions s ns s.acts.toList
   .ok { nodes := ns.nodes, ets, acts }
 
-/-- Compile a well-formed schema to its checking tables. -/
+/-- A schema is *non-vacuous* when it has at least one request environment: some action of the
+    schema applies to some principal type and some resource type. `compileSchema` and the policy
+    compilers reject a schema that is not non-vacuous. -/
+@[expose] public def NonVacuous (s : Schema) : Prop := s.environments ≠ []
+
+/-- The message of the rejection of a schema with no request environment. -/
+public def noEnvironmentError : String :=
+  "schema has no request environment: no action applies to a principal type and a resource type"
+
+/-- Compile a well-formed, non-vacuous schema to its checking tables. -/
 public def compileSchema (s : Schema) : Except String CompiledSchema := do
   s.validateWellFormed.mapError (s!"schema is not well formed: {·}")
+  if s.environments.isEmpty then throw noEnvironmentError
   compileTables s
 
 /-! ### The schema's action entities

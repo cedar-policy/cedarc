@@ -753,29 +753,57 @@ theorem compileActions_ok (s : Schema) : ∀ (ns : Tbl) (l : List (EntityUID × 
         obtain ⟨g₂, e₂⟩ := compileActions_ok s _ l r₂ h₂
         exact ⟨g₁.trans g₂, List.Forall₂.cons (e₁.mono g₂) e₂⟩
 
-/-- What `compileSchema` returns. -/
-theorem compileSchema_ok {s : Schema} {cs : CompiledSchema} (h : compileSchema s = .ok cs) :
-    s.validateWellFormed = .ok () ∧
-    List.Forall₂ (EntryRel s cs.nodes) cs.ets s.ets.toList ∧
-    List.Forall₂ (ActRel s cs.nodes) cs.acts s.acts.toList := by
-  simp only [compileSchema, compileTables, bind, Except.bind, Except.mapError] at h
+/-- **A schema is non-vacuous iff it has a request environment.** -/
+theorem nonVacuous_iff {s : Schema} : NonVacuous s ↔ ∃ env, env ∈ s.environments :=
+  ⟨fun h => List.exists_mem_of_ne_nil _ h, fun ⟨_, he⟩ h => by simp [h] at he⟩
+
+/-- **The checks of `compileSchema`.** If `compileSchema s = .ok cs`, then `s` is well formed,
+    `s` is non-vacuous, and `cs` is the tables of `s`. -/
+theorem compileSchema_eq {s : Schema} {cs : CompiledSchema} (h : compileSchema s = .ok cs) :
+    s.validateWellFormed = .ok () ∧ NonVacuous s ∧ compileTables s = .ok cs := by
+  simp only [compileSchema, bind, Except.bind, Except.mapError] at h
   split at h
   · cases h
   · rename_i hwf
     split at hwf
     · cases hwf
     · rename_i u hv
-      split at h
-      · cases h
-      · rename_i r₁ h₁
-        split at h
-        · cases h
-        · rename_i r₂ h₂
-          simp only [Except.ok.injEq] at h
-          subst h
-          obtain ⟨_, e₁⟩ := compileEntries_ok s _ _ _ h₁
-          obtain ⟨g₂, e₂⟩ := compileActions_ok s _ _ _ h₂
-          exact ⟨hv, forall₂_imp (fun _ _ h => h.mono g₂) e₁, e₂⟩
+      cases u
+      by_cases he : s.environments.isEmpty
+      · simp [he, throw, throwThe, MonadExceptOf.throw] at h
+      · simp only [he, Bool.false_eq_true, ↓reduceIte] at h
+        exact ⟨hv, by simpa [NonVacuous, List.isEmpty_iff] using he, h⟩
+
+/-- **A compiled schema is non-vacuous.** If `compileSchema s = .ok cs`, then `s` is
+    non-vacuous. -/
+theorem compileSchema_nonVacuous {s : Schema} {cs : CompiledSchema}
+    (h : compileSchema s = .ok cs) : NonVacuous s :=
+  (compileSchema_eq h).2.1
+
+/-- `compileSchema` on a well-formed, non-vacuous schema is `compileTables`. -/
+theorem compileSchema_of_nonVacuous {s : Schema} (hwf : s.validateWellFormed = .ok ())
+    (hnv : NonVacuous s) : compileSchema s = compileTables s := by
+  have he : s.environments.isEmpty = false := by simpa [NonVacuous, List.isEmpty_iff] using hnv
+  simp [compileSchema, hwf, he, bind, Except.bind, Except.mapError, pure, Except.pure]
+
+/-- What `compileSchema` returns. -/
+theorem compileSchema_ok {s : Schema} {cs : CompiledSchema} (h : compileSchema s = .ok cs) :
+    s.validateWellFormed = .ok () ∧
+    List.Forall₂ (EntryRel s cs.nodes) cs.ets s.ets.toList ∧
+    List.Forall₂ (ActRel s cs.nodes) cs.acts s.acts.toList := by
+  obtain ⟨hv, _, h⟩ := compileSchema_eq h
+  simp only [compileTables, bind, Except.bind] at h
+  split at h
+  · cases h
+  · rename_i r₁ h₁
+    split at h
+    · cases h
+    · rename_i r₂ h₂
+      simp only [Except.ok.injEq] at h
+      subst h
+      obtain ⟨_, e₁⟩ := compileEntries_ok s _ _ _ h₁
+      obtain ⟨g₂, e₂⟩ := compileActions_ok s _ _ _ h₂
+      exact ⟨hv, forall₂_imp (fun _ _ h => h.mono g₂) e₁, e₂⟩
 
 /-! ### Requests -/
 

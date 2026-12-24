@@ -27,6 +27,8 @@ pub enum Err {
     SchemaNotWellFormed(WfErr),
     /// `checkEntities` failed on policy `p` with the undeclared entity type.
     UndeclaredName(usize, Name),
+    /// The schema has no request environment (`noEnvironmentError`).
+    NoEnvironment,
     /// Policy `p` is typed, but not as a boolean, in environment `e` (`checkRoot`).
     NotBoolean(usize, usize),
     /// Policy `p` does not typecheck in environment `e` (`checkRoot`).
@@ -101,6 +103,8 @@ pub enum CompileErr {
 pub enum SchemaErr {
     /// `schema is not well formed: {·}` (217).
     NotWellFormed(WfErr),
+    /// The schema has no request environment (`noEnvironmentError`).
+    NoEnvironment,
     /// `schema: type nested too deeply` (133).
     TooDeep,
     /// `schema: record type with unsorted keys` (151).

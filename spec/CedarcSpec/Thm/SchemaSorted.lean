@@ -227,20 +227,19 @@ theorem compileActions_inv (s : Schema) : ∀ (ns : Tbl) (l : List (EntityUID ×
 /-- Every entity node of `compileSchema s` lists `eidsOf s` of its type. -/
 theorem compileSchema_entInv {s : Schema} {cs : CompiledSchema} (h : compileSchema s = .ok cs) :
     EntInv s cs.nodes := by
-  simp only [compileSchema, compileTables, bind, Except.bind, Except.mapError] at h
+  have h := (compileSchema_eq h).2.2
+  simp only [compileTables, bind, Except.bind] at h
   split at h
   · cases h
-  · split at h
+  · rename_i r₁ h₁
+    split at h
     · cases h
-    · rename_i r₁ h₁
-      split at h
-      · cases h
-      · rename_i r₂ h₂
-        simp only [Except.ok.injEq] at h
-        subst h
-        have i₀ : EntInv s ({} : Tbl).nodes := by
-          intro i t e hi; simp at hi
-        exact compileActions_inv s _ _ _ (compileEntries_inv s _ _ _ i₀ h₁) h₂
+    · rename_i r₂ h₂
+      simp only [Except.ok.injEq] at h
+      subst h
+      have i₀ : EntInv s ({} : Tbl).nodes := by
+        intro i t e hi; simp at hi
+      exact compileActions_inv s _ _ _ (compileEntries_inv s _ _ _ i₀ h₁) h₂
 
 /-! ### The eids are sorted -/
 

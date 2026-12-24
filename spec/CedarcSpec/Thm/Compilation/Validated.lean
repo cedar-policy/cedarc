@@ -322,9 +322,11 @@ theorem validatePolicy_ok_iff_typechecks (p : Policy) (schema : Schema) :
     subst hr
     by_cases ha : allFalse txs = true <;> simp [ha]
 
-/-- The typing pass accepts a set `validatePolicies` accepts, with a well-formed schema. -/
+/-- The typing pass accepts a set `validatePolicies` accepts, with a well-formed, non-vacuous
+    schema. -/
 theorem typePolicies_ok_of_accepted {ps : Policies} {schema : Schema}
-    (hw : schema.validateWellFormed = .ok ()) (h : validatePolicies ps schema = .ok ()) :
+    (hw : schema.validateWellFormed = .ok ()) (hnv : Cedarc.Schema.NonVacuous schema)
+    (h : validatePolicies ps schema = .ok ()) :
     ∃ ms, typePolicies ps schema = .ok ms := by
   have hv : ∀ p ∈ ps, validatePolicy p schema = .ok () := Merged.forM_ok_mem h
   have hm : ∀ p ∈ ps, ∃ m, mergedIn p schema.environments = .ok m := fun p hp => by
@@ -337,6 +339,9 @@ theorem typePolicies_ok_of_accepted {ps : Policies} {schema : Schema}
   rw [forM_ok_of_all (fun p hp => by
     unfold checkNames
     rw [((validatePolicy_ok_iff_typechecks p schema).1 (hv p hp)).1]; rfl)]
+  have hne : schema.environments.isEmpty = false := by
+    simpa [Cedarc.Schema.NonVacuous, List.isEmpty_iff] using hnv
+  simp only [hne, Bool.false_eq_true, ↓reduceIte]
   exact hms
 
 /-- The typing pass accepts a set only if the schema is well formed and `validatePolicies`
@@ -409,28 +414,31 @@ theorem fullProg_total {ps : Policies} {ms : List MTypedExpr} {schema : Schema} 
   rw [← h3, ← simLength h1] at hfull
   exact ⟨full, hfull⟩
 
-/-- A policy set `validatePolicies` accepts, with a well-formed schema,
-    compiles for its decision. -/
+/-- A policy set `validatePolicies` accepts, with a well-formed, non-vacuous
+    schema, compiles for its decision. -/
 theorem compileDecision_ok_of_accepted {ps : Policies} {schema : Schema}
-    (hw : schema.validateWellFormed = .ok ()) (h : validatePolicies ps schema = .ok ()) :
+    (hw : schema.validateWellFormed = .ok ())
+    (hnv : Cedarc.Schema.NonVacuous schema) (h : validatePolicies ps schema = .ok ()) :
     ∃ d, compileDecision ps schema = .ok d := by
-  obtain ⟨ms, hms⟩ := typePolicies_ok_of_accepted hw h
+  obtain ⟨ms, hms⟩ := typePolicies_ok_of_accepted hw hnv h
   obtain ⟨d, hd⟩ := decisionProg_total (typePolicies_inv hms).2.2
   exact ⟨d, by unfold compileDecision; rw [hms]; exact hd⟩
 
-/-- A policy set the Cedar validator accepts, with a well-formed schema,
-    compiles for its decision. -/
+/-- A policy set the Cedar validator accepts, with a well-formed, non-vacuous
+    schema, compiles for its decision. -/
 theorem compileDecision_ok_of_validate {ps : Policies} {schema : Schema}
-    (hw : schema.validateWellFormed = .ok ()) (h : validate ps schema = .ok ()) :
+    (hw : schema.validateWellFormed = .ok ())
+    (hnv : Cedarc.Schema.NonVacuous schema) (h : validate ps schema = .ok ()) :
     ∃ d, compileDecision ps schema = .ok d :=
-  compileDecision_ok_of_accepted hw (validatePolicies_of_validate h)
+  compileDecision_ok_of_accepted hw hnv (validatePolicies_of_validate h)
 
-/-- A policy set `validatePolicies` accepts, with a well-formed schema,
-    compiles, to either kind, in every mode. -/
+/-- A policy set `validatePolicies` accepts, with a well-formed, non-vacuous
+    schema, compiles, to either kind, in every mode. -/
 theorem compilePolicySet_ok_of_accepted {ps : Policies} {schema : Schema} {kind : Kind}
-    {mode : Mode} (hw : schema.validateWellFormed = .ok ()) (h : validatePolicies ps schema = .ok ()) :
+    {mode : Mode} (hw : schema.validateWellFormed = .ok ())
+    (hnv : Cedarc.Schema.NonVacuous schema) (h : validatePolicies ps schema = .ok ()) :
     ∃ cps, compilePolicySet ps schema kind mode = .ok cps := by
-  obtain ⟨ms, hms⟩ := typePolicies_ok_of_accepted hw h
+  obtain ⟨ms, hms⟩ := typePolicies_ok_of_accepted hw hnv h
   have hF := (typePolicies_inv hms).2.2
   unfold compilePolicySet compileTyped
   simp only [hms, bind, Except.bind]
@@ -444,12 +452,13 @@ theorem compilePolicySet_ok_of_accepted {ps : Policies} {schema : Schema} {kind 
     simp only [hp]
     exact ⟨_, rfl⟩
 
-/-- A policy set the Cedar validator accepts, with a well-formed schema,
-    compiles, to either kind, in every mode. -/
+/-- A policy set the Cedar validator accepts, with a well-formed, non-vacuous
+    schema, compiles, to either kind, in every mode. -/
 theorem compilePolicySet_ok_of_validate {ps : Policies} {schema : Schema} {kind : Kind}
-    {mode : Mode} (hw : schema.validateWellFormed = .ok ()) (h : validate ps schema = .ok ()) :
+    {mode : Mode} (hw : schema.validateWellFormed = .ok ())
+    (hnv : Cedarc.Schema.NonVacuous schema) (h : validate ps schema = .ok ()) :
     ∃ cps, compilePolicySet ps schema kind mode = .ok cps :=
-  compilePolicySet_ok_of_accepted hw (validatePolicies_of_validate h)
+  compilePolicySet_ok_of_accepted hw hnv (validatePolicies_of_validate h)
 
 /-- A policy set compiles only if its schema is well formed and `validatePolicies`
     accepts it. -/

@@ -784,7 +784,10 @@ theorem type_policies_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' :
   generalize s'.validateWellFormed = w at e0
   rcases r0 with _ | x <;> rcases w with _ | _ <;> simp only [RWf] at e0
   · change RExc RMExprVec r (ps'.forM (checkNames s') >>= fun _ =>
-      ps'.mapM (mergedInC (canonTab s'.environments) · s'))
+      if s'.environments.isEmpty = true then
+        (throw Cedarc.Schema.noEnvironmentError : Except String Unit) >>= fun _ =>
+          ps'.mapM (mergedInC (canonTab s'.environments) · s')
+      else ps'.mapM (mergedInC (canonTab s'.environments) · s'))
     dsimp only at h1
     obtain ⟨r1, hr1, h2⟩ := bind_eq_ok h1
     have e1 := check_names_all_rel hs hp hr1
@@ -792,6 +795,21 @@ theorem type_policies_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' :
     · rw [exc_ok e1]
       obtain ⟨v, hv, h3⟩ := bind_eq_ok h2
       have he := environments_rel hs hv
+      by_cases h0 : alloc.vec.Vec.len v = 0#usize
+      · rw [if_pos h0] at h3
+        simp only [Result.ok.injEq] at h3; subst h3
+        have hl0 : v.val.length = 0 := by
+          have := congrArg UScalar.val h0; simpa [alloc.vec.Vec.len] using this
+        have hnil : s'.environments = [] :=
+          List.length_eq_zero_iff.mp (he.length_eq.symm.trans hl0)
+        simp [hnil, RExc, throw, throwThe, MonadExceptOf.throw, Bind.bind, Except.bind]
+      rw [if_neg h0] at h3
+      have hne : s'.environments.isEmpty = false := by
+        cases hl : s'.environments with
+        | nil =>
+          exact absurd (UScalar.eq_of_val_eq (by simp [alloc.vec.Vec.len, he.length_eq, hl])) h0
+        | cons _ _ => rfl
+      simp only [hne, Bool.false_eq_true, ↓reduceIte]
       obtain ⟨canon, hcn, h4⟩ := bind_eq_ok h3
       refine merged_in_all_c_rel hp he (fun hgt => ?_) h4
       have hgt' : 1#usize < alloc.vec.Vec.len v := by

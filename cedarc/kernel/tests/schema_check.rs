@@ -218,6 +218,7 @@ fn is_err<T>(r: Result<T, cedarc_kernel::err::SchemaErr>) -> &'static str {
     match r {
         Ok(_) => "ok",
         Err(NotWellFormed(_)) => "wf",
+        Err(NoEnvironment) => "no environment",
         Err(TooDeep) => "deep",
         Err(UnsortedKeys) => "unsorted",
         Err(ActionAncestors) => "ancestors",
@@ -358,6 +359,24 @@ fn errors() {
     s.ets = vec![std_entry("User", &["Nope"], Vec::new(), None)];
     assert_eq!(is_err(compile_schema(&s)), "wf");
     assert_eq!(is_err(compile_tables(&s)), "ok");
+}
+
+#[test]
+fn no_environment() {
+    // The only action applies to no principal type, so the schema has no request environment.
+    let mut a = act("Action", "view");
+    a.entry.applies_to_resource = vec![name("User")];
+    let s = Schema {
+        ets: vec![std_entry("User", &[], Vec::new(), None)],
+        acts: vec![a],
+    };
+    assert_eq!(is_err(compile_schema(&s)), "no environment");
+    assert_eq!(is_err(compile_tables(&s)), "ok");
+    let empty = Schema {
+        ets: Vec::new(),
+        acts: Vec::new(),
+    };
+    assert_eq!(is_err(compile_schema(&empty)), "no environment");
 }
 
 fn u32le(b: &mut Vec<u8>, n: u32) {

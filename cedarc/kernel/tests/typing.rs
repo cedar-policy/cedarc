@@ -127,6 +127,7 @@ fn code(r: Result<Vec<MTypedExpr>, Err>) -> String {
                 String::from_utf8(n.id.to_vec()).unwrap()
             )
         }
+        Err(Err::NoEnvironment) => "no environment".to_string(),
         Err(Err::NotBoolean(p, e)) => format!("not boolean {} {}", p, e),
         Err(Err::TypeError(p, e)) => format!("type error {} {}", p, e),
     }
@@ -170,6 +171,28 @@ fn rejected() {
     bad.acts.swap(0, 1);
     let ps = vec![on_any(Expr::Lit(Prim::Bool(true)))];
     assert_eq!(code(type_policies(&ps, &bad)), "schema");
+}
+
+#[test]
+fn no_environment() {
+    // The only action applies to no principal type, so the schema has no request environment.
+    let mut sc = schema();
+    sc.acts.truncate(1);
+    sc.acts[0].entry.applies_to_principal = Vec::new();
+    let ps = vec![on_any(Expr::Lit(Prim::Bool(true)))];
+    assert_eq!(code(type_policies(&ps, &sc)), "no environment");
+    // The names are checked first.
+    let foo = Expr::BinaryApp(
+        BinaryOp::Eq,
+        b(Expr::Var(Var::Principal)),
+        b(Expr::Lit(Prim::Uid(uid("Foo", "x")))),
+    );
+    assert_eq!(
+        code(type_policies(&vec![on_any(foo)], &sc)),
+        "undeclared 0 Foo"
+    );
+    // An empty policy set is rejected too.
+    assert_eq!(code(type_policies(&Vec::new(), &sc)), "no environment");
 }
 
 fn typed(ty: CedarType) -> Out {

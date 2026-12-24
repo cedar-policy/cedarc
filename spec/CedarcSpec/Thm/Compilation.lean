@@ -22,7 +22,8 @@
   each policy is compiled from its typing in every environment of the schema
   merged into one tree. The merged typing compiles whenever the expression
   typechecks in each of the environments (`compile_total`). A policy set
-  compiles, with a well-formed schema, exactly when `validatePolicies` accepts
+  compiles, with a well-formed, non-vacuous schema (`Cedarc.Schema.NonVacuous`: the
+  schema has a request environment), exactly when `validatePolicies` accepts
   it (`accepted_compiles`, `accepted_compiles_decision`, `compiles_accepted`,
   `compileDecision_accepted`): Cedar's validator, except that a policy typed
   `false` in every environment (`impossiblePolicy`) is accepted
@@ -37,7 +38,7 @@
   with the link types section in its metadata (`compilePolicySetEncodedH_T`). With
   templates its main program is that of
   `compilePolicySet` on the static policies (`compileSetT_main`). It compiles
-  exactly when the schema is well formed, `validatePolicies` accepts the static
+  exactly when the schema is well formed and non-vacuous, `validatePolicies` accepts the static
   policies, every template has a slot (`hasSlot`) and a valid link
   (`hasValidLink`) and every link
   links to a policy `validatePolicy` accepts, which is what `linkValid` decides
@@ -60,35 +61,39 @@ theorem compile_total {x : Expr} {envs : List TypeEnv}
     ∃ c, compile (merge x (envs.map fun env => atype env x ∅)) = .ok c :=
   Cedarc.Compiler.compile_total h
 
-/-- Every policy set the Cedar validator accepts, with a well-formed schema,
-    compiles, to either kind and in every mode
+/-- Every policy set the Cedar validator accepts, with a well-formed, non-vacuous
+    schema, compiles, to either kind and in every mode
     (`Thm/Compilation/Validated.lean`). -/
 theorem validated_compiles {ps : Policies} {schema : Schema} {kind : Kind} {mode : FullPath.Mode}
-    (hw : schema.validateWellFormed = .ok ()) (h : validate ps schema = .ok ()) :
+    (hw : schema.validateWellFormed = .ok ())
+    (hnv : Cedarc.Schema.NonVacuous schema) (h : validate ps schema = .ok ()) :
     ∃ cps, compilePolicySet ps schema kind mode = .ok cps :=
-  Proof.compilePolicySet_ok_of_validate hw h
+  Proof.compilePolicySet_ok_of_validate hw hnv h
 
-/-- Every policy set the Cedar validator accepts, with a well-formed schema,
-    compiles for its decision (`Thm/Compilation/Validated.lean`). -/
+/-- Every policy set the Cedar validator accepts, with a well-formed, non-vacuous
+    schema, compiles for its decision (`Thm/Compilation/Validated.lean`). -/
 theorem validated_compiles_decision {ps : Policies} {schema : Schema}
-    (hw : schema.validateWellFormed = .ok ()) (h : validate ps schema = .ok ()) :
+    (hw : schema.validateWellFormed = .ok ())
+    (hnv : Cedarc.Schema.NonVacuous schema) (h : validate ps schema = .ok ()) :
     ∃ p, compileDecision ps schema = .ok p :=
-  Proof.compileDecision_ok_of_validate hw h
+  Proof.compileDecision_ok_of_validate hw hnv h
 
 /-- Every policy set `validatePolicies` accepts (Cedar's validator, with
-    `impossiblePolicy` accepted), with a well-formed schema, compiles, to either
+    `impossiblePolicy` accepted), with a well-formed, non-vacuous schema, compiles, to either
     kind and in every mode (`Thm/Compilation/Validated.lean`). -/
 theorem accepted_compiles {ps : Policies} {schema : Schema} {kind : Kind} {mode : FullPath.Mode}
-    (hw : schema.validateWellFormed = .ok ()) (h : validatePolicies ps schema = .ok ()) :
+    (hw : schema.validateWellFormed = .ok ())
+    (hnv : Cedarc.Schema.NonVacuous schema) (h : validatePolicies ps schema = .ok ()) :
     ∃ cps, compilePolicySet ps schema kind mode = .ok cps :=
-  Proof.compilePolicySet_ok_of_accepted hw h
+  Proof.compilePolicySet_ok_of_accepted hw hnv h
 
-/-- Every policy set `validatePolicies` accepts, with a well-formed schema,
-    compiles for its decision (`Thm/Compilation/Validated.lean`). -/
+/-- Every policy set `validatePolicies` accepts, with a well-formed, non-vacuous
+    schema, compiles for its decision (`Thm/Compilation/Validated.lean`). -/
 theorem accepted_compiles_decision {ps : Policies} {schema : Schema}
-    (hw : schema.validateWellFormed = .ok ()) (h : validatePolicies ps schema = .ok ()) :
+    (hw : schema.validateWellFormed = .ok ())
+    (hnv : Cedarc.Schema.NonVacuous schema) (h : validatePolicies ps schema = .ok ()) :
     ∃ p, compileDecision ps schema = .ok p :=
-  Proof.compileDecision_ok_of_accepted hw h
+  Proof.compileDecision_ok_of_accepted hw hnv h
 
 /-- A policy set compiles only if its schema is well formed and `validatePolicies`
     accepts it. -/
@@ -164,15 +169,15 @@ theorem compilesT_accepted {inp : TInput} {schema : Schema} {kind : Kind} {mode 
   Proof.compileSetT_accepted h
 
 /-- A set with templates compiles, to either kind and in every mode, if
-    its schema is well formed, `validatePolicies` accepts its static policies,
+    its schema is well formed and non-vacuous, `validatePolicies` accepts its static policies,
     every template has a slot and a valid link, and every link links to a policy
     that `validatePolicy` accepts. -/
 theorem acceptedT_compiles {inp : TInput} {schema : Schema} {kind : Kind} {mode : FullPath.Mode}
     {lps : Policies} (hw : schema.validateWellFormed = .ok ())
-    (hs : validatePolicies inp.statics schema = .ok ())
+    (hnv : Cedarc.Schema.NonVacuous schema) (hs : validatePolicies inp.statics schema = .ok ())
     (ht : ∀ x ∈ inp.templates, hasSlot x.2 = true ∧ hasValidLink x.2 schema = true)
     (hl : inp.linked = .ok lps) (hv : ∀ p ∈ lps, validatePolicy p schema = .ok ()) :
     ∃ cps, compileSetT inp schema kind mode = .ok cps :=
-  Proof.compileSetT_ok_of_accepted hw hs ht hl hv
+  Proof.compileSetT_ok_of_accepted hw hnv hs ht hl hv
 
 end Cedarc.Thm

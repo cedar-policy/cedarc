@@ -159,8 +159,9 @@ Statements of the guarantees of package `spec`, as Lean prints them. Generated b
     ∀ {ps : Cedar.Spec.Policies} {schema : Cedar.Validation.Schema} {kind : Cedarx.Packed.Kind}
       {mode : Cedarc.FullPath.Mode},
       schema.validateWellFormed = Except.ok () →
-        Cedar.Validation.validate ps schema = Except.ok () →
-          ∃ cps, Cedarc.compilePolicySet ps schema kind mode = Except.ok cps
+        Cedarc.Schema.NonVacuous schema →
+          Cedar.Validation.validate ps schema = Except.ok () →
+            ∃ cps, Cedarc.compilePolicySet ps schema kind mode = Except.ok cps
 
 [PROTO-AGREE] Cedarx.Proto.requestMsgWith_cedarProto
     Cedarx.Proto.requestMsgWith inferInstance = inferInstance

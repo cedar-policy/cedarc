@@ -34,6 +34,7 @@ use crate::schema_decode::cesc_magic;
 use crate::schema_tables::*;
 use crate::sort::{Le, merge_sort};
 use crate::types::*;
+use crate::validate::environments;
 use crate::wellformed::{schema_wf, uids_sorted};
 use crate::wire::bytes_le;
 use alloc::vec::Vec;
@@ -658,9 +659,13 @@ pub fn compile_tables(s: &Schema) -> Result<CompiledSchema, SchemaErr> {
 /// `compileSchema` (`SchemaCheck.lean:232`).
 pub fn compile_schema(s: &Schema) -> Result<CompiledSchema, SchemaErr> {
     match schema_wf(s) {
-        Ok(()) => compile_tables(s),
-        Err(e) => Err(SchemaErr::NotWellFormed(e)),
+        Ok(()) => {}
+        Err(e) => return Err(SchemaErr::NotWellFormed(e)),
     }
+    if environments(s).len() == 0 {
+        return Err(SchemaErr::NoEnvironment);
+    }
+    compile_tables(s)
 }
 
 /// `version` (`SchemaCheck.lean:306`).

@@ -29,8 +29,8 @@
 //! - The cases with templates: the relink inputs of `template_diff.rs`
 //!   (`support/relink_cases.rs`), with both binaries' `relink`, on the artifacts and compiled
 //!   schema the Lean `cedarc` writes for the case's base.
-//! - `--payload`, `--out-schema` and `--trusted-cesc` on one case, `--help`, and usage, read
-//!   and parse errors.
+//! - `--payload`, `--out-schema` and `--trusted-cesc` on one case, a schema with no request
+//!   environment, `--help`, and usage, read and parse errors.
 //!
 //! The compilations run on `$CEDARC_DIFF_JOBS` threads (default 4); a Rust compilation whose
 //! Lean one takes more than 5 s runs alone.
@@ -70,6 +70,10 @@ fn compile_exe(
     let _ = std::fs::remove_file(&out);
     r
 }
+
+/// The message of both binaries for a schema with no request environment.
+const NO_ENVIRONMENT: &str = "cedarc: schema has no request environment: no action applies to a \
+     principal type and a resource type";
 
 /// Compilations slower than this in Lean are run alone in Rust.
 const HEAVY_MS: u128 = 5000;
@@ -312,6 +316,21 @@ fn run() {
             ));
         }
     }
+    // A schema with no request environment (its only action applies to no principal type and
+    // no resource type) is rejected in each mode, by both binaries, with the same message.
+    let (vacuous, _) = Schema::from_cedarschema_str("entity U; action a;").unwrap();
+    let vin = PbInputs::write(&dir, "vacuous", &vacuous, &plain).unwrap();
+    for mode in MODES {
+        nextra += 1;
+        let l = compile_exe(&lean, &dir, mode, &[], &vin);
+        if l != Err(NO_ENVIRONMENT.to_string()) {
+            bad.push(format!("--{mode} on a vacuous schema: lean {l:?}"));
+        }
+        if let Some(d) = compare(&l, &compile_exe(&rust, &dir, mode, &[], &vin)) {
+            bad.push(format!("--{mode} on a vacuous schema: {d}"));
+        }
+    }
+    vin.remove();
     let garbage = fresh(&dir, "pb");
     std::fs::write(&garbage, [0xffu8, 0xff, 0xff]).unwrap();
     let (g, out) = (garbage.to_str().unwrap(), fresh(&dir, "out"));

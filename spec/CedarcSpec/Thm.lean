@@ -67,7 +67,7 @@
     (`executable_eq_semantics`).
   * `Thm/Compilation.lean`: the merged typing compiles when the expression
     typechecks in each environment (`compile_total`). A policy set compiles,
-    with a well-formed schema, for the whole response and for the decision,
+    with a well-formed, non-vacuous schema, for the whole response and for the decision,
     exactly when `validatePolicies` accepts it (`accepted_compiles`,
     `accepted_compiles_decision`, `compiles_accepted`,
     `compileDecision_accepted`): Cedar's validator with `impossiblePolicy`

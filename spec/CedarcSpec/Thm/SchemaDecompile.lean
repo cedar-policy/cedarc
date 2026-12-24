@@ -70,11 +70,7 @@ theorem typePoliciesC_ok {cs : CompiledSchema} {ps : Policies} {ms : List Merged
 
 theorem tablesOf_eq {s : Schema} {cs : CompiledSchema} (h : compileSchema s = .ok cs) :
     tablesOf s = encodeTables .empty cs := by
-  have hc : compileTables s = .ok cs := by
-    simp only [compileSchema, bind, Except.bind, Except.mapError] at h
-    split at h
-    · cases h
-    · exact h
+  have hc : compileTables s = .ok cs := (Cedarc.Schema.Thm.compileSchema_eq h).2.2
   simp [tablesOf, hc, bind, Except.bind]
 
 theorem idIsTablesHash_tablesOf {s : Schema} {cs : CompiledSchema} {H : ByteArray → ByteArray}

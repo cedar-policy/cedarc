@@ -21969,7 +21969,7 @@ def cost.block_min (it : tree.Item) : Result Std.Usize := do
   else ok 2#usize
 
 /-- [cedarc_kernel::typing::is_ff]:
-    Source: 'kernel/src/typing.rs', lines 388:0-393:1
+    Source: 'kernel/src/typing.rs', lines 391:0-396:1
     Visibility: public -/
 def typing.is_ff (t : Option types.CedarType) : Result Bool := do
   match t with
@@ -21989,7 +21989,7 @@ def typing.is_ff (t : Option types.CedarType) : Result Bool := do
     | types.CedarType.Ext _ => ok false
 
 /-- [cedarc_kernel::typing::root_type]:
-    Source: 'kernel/src/typing.rs', lines 366:0-375:1
+    Source: 'kernel/src/typing.rs', lines 369:0-378:1
     Visibility: public -/
 def typing.root_type
   (rs : alloc.vec.Vec types.Out) : Result (Option types.CedarType) := do
@@ -22009,7 +22009,7 @@ def typing.root_type
   else ok none
 
 /-- [cedarc_kernel::typing::type_in]:
-    Source: 'kernel/src/typing.rs', lines 378:0-385:1
+    Source: 'kernel/src/typing.rs', lines 381:0-388:1
     Visibility: public -/
 def typing.type_in
   (env : types.Env) (x : types.Expr) : Result (Option types.CedarType) := do
@@ -26165,7 +26165,7 @@ def classes.canon_of_envs
   classes.canon_tab ei i
 
 /-- [cedarc_kernel::typing::type_policies]:
-    Source: 'kernel/src/typing.rs', lines 347:0-363:1
+    Source: 'kernel/src/typing.rs', lines 347:0-366:1
     Visibility: public -/
 def typing.type_policies
   (ps : alloc.vec.Vec types.Policy) (schema : types.Schema) :
@@ -26179,11 +26179,15 @@ def typing.type_policies
     | core.result.Result.Ok _ =>
       let envs ← validate.environments schema
       let i := alloc.vec.Vec.len envs
-      let canon ←
-        if i > 1#usize
-        then classes.canon_of_envs envs
-        else ok (alloc.vec.Vec.new (alloc.vec.Vec Std.Usize))
-      typing.merged_in_all_c ps envs canon
+      if i = 0#usize
+      then ok (core.result.Result.Err err.Err.NoEnvironment)
+      else
+        let i1 := alloc.vec.Vec.len envs
+        let canon ←
+          if i1 > 1#usize
+          then classes.canon_of_envs envs
+          else ok (alloc.vec.Vec.new (alloc.vec.Vec Std.Usize))
+        typing.merged_in_all_c ps envs canon
     | core.result.Result.Err e => ok (core.result.Result.Err e)
   | core.result.Result.Err e =>
     ok (core.result.Result.Err (err.Err.SchemaNotWellFormed e))
@@ -27995,7 +27999,7 @@ def authorizer.template_infos_live
     0#usize
 
 /-- [cedarc_kernel::typing::is_bool]:
-    Source: 'kernel/src/typing.rs', lines 396:0-401:1
+    Source: 'kernel/src/typing.rs', lines 399:0-404:1
     Visibility: public -/
 def typing.is_bool (t : Option types.CedarType) : Result Bool := do
   match t with
@@ -32633,7 +32637,7 @@ def schema_decode.RdNode.Insts.Cedarc_kernelReadRdNode : read.Rd
 }
 
 /-- [cedarc_kernel::schema_check::range]: loop 0:
-    Source: 'kernel/src/schema_check.rs', lines 727:4-730:5
+    Source: 'kernel/src/schema_check.rs', lines 732:4-735:5
     Visibility: public -/
 @[rust_loop]
 def schema_check.range_loop
@@ -32649,14 +32653,14 @@ def schema_check.range_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::range]:
-    Source: 'kernel/src/schema_check.rs', lines 720:0-732:1
+    Source: 'kernel/src/schema_check.rs', lines 725:0-737:1
     Visibility: public -/
 @[reducible]
 def schema_check.range (n : Std.Usize) : Result (alloc.vec.Vec Std.Usize) := do
   schema_check.range_loop n (alloc.vec.Vec.new Std.Usize) 0#usize
 
 /-- [cedarc_kernel::schema_check::action_keys]: loop 0:
-    Source: 'kernel/src/schema_check.rs', lines 711:4-714:5
+    Source: 'kernel/src/schema_check.rs', lines 716:4-719:5
     Visibility: public -/
 @[rust_loop]
 def schema_check.action_keys_loop
@@ -32678,7 +32682,7 @@ def schema_check.action_keys_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::action_keys]:
-    Source: 'kernel/src/schema_check.rs', lines 704:0-716:1
+    Source: 'kernel/src/schema_check.rs', lines 709:0-721:1
     Visibility: public -/
 @[reducible]
 def schema_check.action_keys
@@ -32689,14 +32693,14 @@ def schema_check.action_keys
     0#usize
 
 /-- [cedarc_kernel::schema_check::{impl cedarc_kernel::sort::Le<usize> for cedarc_kernel::schema_check::OrderLe}::dup]:
-    Source: 'kernel/src/schema_check.rs', lines 697:4-699:5
+    Source: 'kernel/src/schema_check.rs', lines 702:4-704:5
     Visibility: public -/
 def schema_check.OrderLe.Insts.Cedarc_kernelSortLeUsize.dup
   (self : schema_check.OrderLe) (x : Std.Usize) : Result Std.Usize := do
   ok x
 
 /-- [cedarc_kernel::schema_check::key_at]:
-    Source: 'kernel/src/schema_check.rs', lines 680:0-682:1
+    Source: 'kernel/src/schema_check.rs', lines 685:0-687:1
     Visibility: public -/
 def schema_check.key_at
   (ks : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (empty : alloc.vec.Vec Std.U8)
@@ -32711,7 +32715,7 @@ def schema_check.key_at
   else ok empty
 
 /-- [cedarc_kernel::schema_check::key_le]:
-    Source: 'kernel/src/schema_check.rs', lines 675:0-677:1
+    Source: 'kernel/src/schema_check.rs', lines 680:0-682:1
     Visibility: public -/
 def schema_check.key_le
   (a : alloc.vec.Vec Std.U8) (b : alloc.vec.Vec Std.U8) : Result Bool := do
@@ -32727,7 +32731,7 @@ def schema_check.key_le
     else ok false
 
 /-- [cedarc_kernel::schema_check::{impl cedarc_kernel::sort::Le<usize> for cedarc_kernel::schema_check::OrderLe}::le]:
-    Source: 'kernel/src/schema_check.rs', lines 691:4-696:5
+    Source: 'kernel/src/schema_check.rs', lines 696:4-701:5
     Visibility: public -/
 def schema_check.OrderLe.Insts.Cedarc_kernelSortLeUsize.le
   (self : schema_check.OrderLe) (x : Std.Usize) (y : Std.Usize) :
@@ -32738,7 +32742,7 @@ def schema_check.OrderLe.Insts.Cedarc_kernelSortLeUsize.le
   schema_check.key_le v v1
 
 /-- Trait implementation: [cedarc_kernel::schema_check::{impl cedarc_kernel::sort::Le<usize> for cedarc_kernel::schema_check::OrderLe}]
-    Source: 'kernel/src/schema_check.rs', lines 690:0-700:1 -/
+    Source: 'kernel/src/schema_check.rs', lines 695:0-705:1 -/
 @[reducible]
 def schema_check.OrderLe.Insts.Cedarc_kernelSortLeUsize : sort.Le
   schema_check.OrderLe Std.Usize := {
@@ -32747,7 +32751,7 @@ def schema_check.OrderLe.Insts.Cedarc_kernelSortLeUsize : sort.Le
 }
 
 /-- [cedarc_kernel::schema_check::action_order]:
-    Source: 'kernel/src/schema_check.rs', lines 735:0-741:1
+    Source: 'kernel/src/schema_check.rs', lines 740:0-746:1
     Visibility: public -/
 def schema_check.action_order
   (acts : alloc.vec.Vec schema_tables.ActionEntry) :
@@ -32813,12 +32817,12 @@ def schema_decode.cesc_magic : Result (alloc.vec.Vec Std.U8) := do
   alloc.vec.Vec.push m2 67#u8
 
 /-- [cedarc_kernel::schema_check::ID_SIZE]
-    Source: 'kernel/src/schema_check.rs', lines 672:0-672:30
+    Source: 'kernel/src/schema_check.rs', lines 677:0-677:30
     Visibility: public -/
 @[global_simps, irreducible] def schema_check.ID_SIZE : Std.Usize := 32#usize
 
 /-- [cedarc_kernel::schema_check::VERSION]
-    Source: 'kernel/src/schema_check.rs', lines 668:0-668:29
+    Source: 'kernel/src/schema_check.rs', lines 673:0-673:29
     Visibility: public -/
 @[global_simps, irreducible] def schema_check.VERSION : Std.Usize := 1#usize
 
@@ -32984,7 +32988,7 @@ def relink.compile_relink_2
     ok (core.result.Result.Err (err.RelinkErr.Wire r1))
 
 /-- [cedarc_kernel::schema_check::action_eids]: loop 0:
-    Source: 'kernel/src/schema_check.rs', lines 53:4-58:5
+    Source: 'kernel/src/schema_check.rs', lines 54:4-59:5
     Visibility: public -/
 @[rust_loop]
 def schema_check.action_eids_loop
@@ -33015,7 +33019,7 @@ def schema_check.action_eids_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::action_eids]:
-    Source: 'kernel/src/schema_check.rs', lines 46:0-60:1
+    Source: 'kernel/src/schema_check.rs', lines 47:0-61:1
     Visibility: public -/
 @[reducible]
 def schema_check.action_eids
@@ -33026,7 +33030,7 @@ def schema_check.action_eids
   schema_check.action_eids_loop acts ety acc 0#usize
 
 /-- [cedarc_kernel::schema_check::eids_of]:
-    Source: 'kernel/src/schema_check.rs', lines 63:0-71:1
+    Source: 'kernel/src/schema_check.rs', lines 64:0-72:1
     Visibility: public -/
 def schema_check.eids_of
   (s : types.Schema) (ety : types.Name) : Result schema_tables.Eids := do
@@ -33049,7 +33053,7 @@ def schema_check.eids_of
       ok (schema_tables.Eids.OneOf v1)
 
 /-- [cedarc_kernel::schema_check::eids_eq]:
-    Source: 'kernel/src/schema_check.rs', lines 74:0-80:1
+    Source: 'kernel/src/schema_check.rs', lines 75:0-81:1
     Visibility: public -/
 def schema_check.eids_eq
   (a : schema_tables.Eids) (b : schema_tables.Eids) : Result Bool := do
@@ -33064,7 +33068,7 @@ def schema_check.eids_eq
     | schema_tables.Eids.OneOf y => eq.path_eq x y
 
 /-- [cedarc_kernel::schema_check::node_fields_eq]: loop 0:
-    Source: 'kernel/src/schema_check.rs', lines 93:4-100:1
+    Source: 'kernel/src/schema_check.rs', lines 94:4-101:1
     Visibility: public -/
 @[rust_loop]
 def schema_check.node_fields_eq_loop
@@ -33097,7 +33101,7 @@ def schema_check.node_fields_eq_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::node_fields_eq]:
-    Source: 'kernel/src/schema_check.rs', lines 84:0-100:1
+    Source: 'kernel/src/schema_check.rs', lines 85:0-101:1
     Visibility: public -/
 def schema_check.node_fields_eq
   (a : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × Bool × Std.Usize))
@@ -33111,7 +33115,7 @@ def schema_check.node_fields_eq
   else schema_check.node_fields_eq_loop a b 0#usize
 
 /-- [cedarc_kernel::schema_check::node_eq]:
-    Source: 'kernel/src/schema_check.rs', lines 103:0-119:1
+    Source: 'kernel/src/schema_check.rs', lines 104:0-120:1
     Visibility: public -/
 def schema_check.node_eq
   (a : schema_tables.Node) (b : schema_tables.Node) : Result Bool := do
@@ -33290,7 +33294,7 @@ def schema_check.node_eq
     | schema_tables.Node.Ipaddr => ok true
 
 /-- [cedarc_kernel::schema_check::empty_tbl]:
-    Source: 'kernel/src/schema_check.rs', lines 129:0-134:1
+    Source: 'kernel/src/schema_check.rs', lines 130:0-135:1
     Visibility: public -/
 def schema_check.empty_tbl : Result schema_check.Tbl := do
   ok
@@ -33300,7 +33304,7 @@ def schema_check.empty_tbl : Result schema_check.Tbl := do
     }
 
 /-- [cedarc_kernel::schema_check::hash_word]:
-    Source: 'kernel/src/schema_check.rs', lines 137:0-139:1
+    Source: 'kernel/src/schema_check.rs', lines 138:0-140:1
     Visibility: public -/
 def schema_check.hash_word
   (h : Std.Usize) (x : Std.Usize) : Result Std.Usize := do
@@ -33308,7 +33312,7 @@ def schema_check.hash_word
   ok (core.num.Usize.wrapping_mul i 16777619#usize)
 
 /-- [cedarc_kernel::schema_check::hash_bytes]: loop 0:
-    Source: 'kernel/src/schema_check.rs', lines 149:4-152:5
+    Source: 'kernel/src/schema_check.rs', lines 150:4-153:5
     Visibility: public -/
 @[rust_loop]
 def schema_check.hash_bytes_loop
@@ -33328,7 +33332,7 @@ def schema_check.hash_bytes_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::hash_bytes]:
-    Source: 'kernel/src/schema_check.rs', lines 142:0-154:1
+    Source: 'kernel/src/schema_check.rs', lines 143:0-155:1
     Visibility: public -/
 def schema_check.hash_bytes
   (h : Std.Usize) (b : alloc.vec.Vec Std.U8) : Result Std.Usize := do
@@ -33337,7 +33341,7 @@ def schema_check.hash_bytes
   schema_check.hash_word r i
 
 /-- [cedarc_kernel::schema_check::hash_path]: loop 0:
-    Source: 'kernel/src/schema_check.rs', lines 164:4-167:5
+    Source: 'kernel/src/schema_check.rs', lines 165:4-168:5
     Visibility: public -/
 @[rust_loop]
 def schema_check.hash_path_loop
@@ -33357,7 +33361,7 @@ def schema_check.hash_path_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::hash_path]:
-    Source: 'kernel/src/schema_check.rs', lines 157:0-169:1
+    Source: 'kernel/src/schema_check.rs', lines 158:0-170:1
     Visibility: public -/
 def schema_check.hash_path
   (h : Std.Usize) (p : alloc.vec.Vec (alloc.vec.Vec Std.U8)) :
@@ -33368,7 +33372,7 @@ def schema_check.hash_path
   schema_check.hash_word r i
 
 /-- [cedarc_kernel::schema_check::hash_fields]: loop 0:
-    Source: 'kernel/src/schema_check.rs', lines 179:4-185:5
+    Source: 'kernel/src/schema_check.rs', lines 180:4-186:5
     Visibility: public -/
 @[rust_loop]
 def schema_check.hash_fields_loop
@@ -33392,7 +33396,7 @@ def schema_check.hash_fields_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::hash_fields]:
-    Source: 'kernel/src/schema_check.rs', lines 172:0-187:1
+    Source: 'kernel/src/schema_check.rs', lines 173:0-188:1
     Visibility: public -/
 def schema_check.hash_fields
   (h : Std.Usize)
@@ -33404,7 +33408,7 @@ def schema_check.hash_fields
   schema_check.hash_word r i
 
 /-- [cedarc_kernel::schema_check::node_hash]:
-    Source: 'kernel/src/schema_check.rs', lines 190:0-209:1
+    Source: 'kernel/src/schema_check.rs', lines 191:0-210:1
     Visibility: public -/
 def schema_check.node_hash (n : schema_tables.Node) : Result Std.Usize := do
   match n with
@@ -33452,7 +33456,7 @@ def schema_check.node_hash (n : schema_tables.Node) : Result Std.Usize := do
     schema_check.hash_word 2166136261#usize 12#usize
 
 /-- [cedarc_kernel::schema_check::best_in]: loop 0:
-    Source: 'kernel/src/schema_check.rs', lines 220:4-230:5
+    Source: 'kernel/src/schema_check.rs', lines 221:4-231:5
     Visibility: public -/
 @[rust_loop]
 def schema_check.best_in_loop
@@ -33490,7 +33494,7 @@ def schema_check.best_in_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::best_in]:
-    Source: 'kernel/src/schema_check.rs', lines 213:0-232:1
+    Source: 'kernel/src/schema_check.rs', lines 214:0-233:1
     Visibility: public -/
 @[reducible]
 def schema_check.best_in
@@ -33501,7 +33505,7 @@ def schema_check.best_in
   schema_check.best_in_loop ns b n none 0#usize
 
 /-- [cedarc_kernel::schema_check::lookup]:
-    Source: 'kernel/src/schema_check.rs', lines 235:0-242:1
+    Source: 'kernel/src/schema_check.rs', lines 236:0-243:1
     Visibility: public -/
 def schema_check.lookup
   (t : schema_check.Tbl) (n : schema_tables.Node) (h : Std.Usize) :
@@ -33518,7 +33522,7 @@ def schema_check.lookup
     schema_check.best_in t.nodes v n
 
 /-- [cedarc_kernel::schema_check::rebuild]: loop 0:
-    Source: 'kernel/src/schema_check.rs', lines 256:4-259:5
+    Source: 'kernel/src/schema_check.rs', lines 257:4-260:5
     Visibility: public -/
 @[rust_loop]
 def schema_check.rebuild_loop0
@@ -33535,7 +33539,7 @@ def schema_check.rebuild_loop0
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::rebuild]: loop 1:
-    Source: 'kernel/src/schema_check.rs', lines 265:4-269:5
+    Source: 'kernel/src/schema_check.rs', lines 266:4-270:5
     Visibility: public -/
 @[rust_loop]
 def schema_check.rebuild_loop1
@@ -33562,7 +33566,7 @@ def schema_check.rebuild_loop1
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::rebuild]:
-    Source: 'kernel/src/schema_check.rs', lines 249:0-271:1
+    Source: 'kernel/src/schema_check.rs', lines 250:0-272:1
     Visibility: public -/
 def schema_check.rebuild
   (ns : alloc.vec.Vec schema_tables.Node) (nb : Std.Usize) :
@@ -33574,7 +33578,7 @@ def schema_check.rebuild
   schema_check.rebuild_loop1 ns nb bs 0#usize
 
 /-- [cedarc_kernel::schema_check::grow]:
-    Source: 'kernel/src/schema_check.rs', lines 278:0-295:1
+    Source: 'kernel/src/schema_check.rs', lines 279:0-296:1
     Visibility: public -/
 def schema_check.grow (t : schema_check.Tbl) : Result schema_check.Tbl := do
   let nb := alloc.vec.Vec.len t.buckets
@@ -33596,7 +33600,7 @@ def schema_check.grow (t : schema_check.Tbl) : Result schema_check.Tbl := do
         ok { t with buckets := bs }
 
 /-- [cedarc_kernel::schema_check::push]:
-    Source: 'kernel/src/schema_check.rs', lines 298:0-307:1
+    Source: 'kernel/src/schema_check.rs', lines 299:0-308:1
     Visibility: public -/
 def schema_check.push
   (t : schema_check.Tbl) (n : schema_tables.Node) (h : Std.Usize) :
@@ -33615,7 +33619,7 @@ def schema_check.push
   ok ({ nodes, buckets }, i)
 
 /-- [cedarc_kernel::schema_check::fields_below]: loop 0:
-    Source: 'kernel/src/schema_check.rs', lines 317:4-324:1
+    Source: 'kernel/src/schema_check.rs', lines 318:4-325:1
     Visibility: public -/
 @[rust_loop]
 def schema_check.fields_below_loop
@@ -33638,7 +33642,7 @@ def schema_check.fields_below_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::fields_below]:
-    Source: 'kernel/src/schema_check.rs', lines 311:0-324:1
+    Source: 'kernel/src/schema_check.rs', lines 312:0-325:1
     Visibility: public -/
 @[reducible]
 def schema_check.fields_below
@@ -33649,7 +33653,7 @@ def schema_check.fields_below
   schema_check.fields_below_loop i fs 0#usize
 
 /-- [cedarc_kernel::schema_check::node_below]:
-    Source: 'kernel/src/schema_check.rs', lines 327:0-333:1
+    Source: 'kernel/src/schema_check.rs', lines 328:0-334:1
     Visibility: public -/
 def schema_check.node_below
   (i : Std.Usize) (n : schema_tables.Node) : Result Bool := do
@@ -33668,7 +33672,7 @@ def schema_check.node_below
   | schema_tables.Node.Ipaddr => ok true
 
 /-- [cedarc_kernel::schema_check::intern]:
-    Source: 'kernel/src/schema_check.rs', lines 338:0-350:1
+    Source: 'kernel/src/schema_check.rs', lines 339:0-351:1
     Visibility: public -/
 def schema_check.intern
   (t : schema_check.Tbl) (n : schema_tables.Node) :
@@ -33685,7 +33689,7 @@ def schema_check.intern
     else schema_check.push t n h
 
 /-- [cedarc_kernel::schema_check::keys_sorted]: loop 0:
-    Source: 'kernel/src/schema_check.rs', lines 360:4-367:1
+    Source: 'kernel/src/schema_check.rs', lines 361:4-368:1
     Visibility: public -/
 @[rust_loop]
 def schema_check.keys_sorted_loop
@@ -33709,7 +33713,7 @@ def schema_check.keys_sorted_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::keys_sorted]:
-    Source: 'kernel/src/schema_check.rs', lines 354:0-367:1
+    Source: 'kernel/src/schema_check.rs', lines 355:0-368:1
     Visibility: public -/
 @[reducible]
 def schema_check.keys_sorted
@@ -33717,7 +33721,7 @@ def schema_check.keys_sorted
   schema_check.keys_sorted_loop fs 0#usize
 
 /-- [cedarc_kernel::schema_check::MAX_DEPTH]
-    Source: 'kernel/src/schema_check.rs', lines 371:0-371:34
+    Source: 'kernel/src/schema_check.rs', lines 372:0-372:34
     Visibility: public -/
 @[global_simps, irreducible]
 def schema_check.MAX_DEPTH : Std.Usize := 1000#usize
@@ -33725,7 +33729,7 @@ def schema_check.MAX_DEPTH : Std.Usize := 1000#usize
 mutual
 
 /-- [cedarc_kernel::schema_check::compile_type]:
-    Source: 'kernel/src/schema_check.rs', lines 378:0-404:1
+    Source: 'kernel/src/schema_check.rs', lines 379:0-405:1
     Visibility: public -/
 def schema_check.compile_type
   (s : types.Schema) (ns : schema_check.Tbl) (d : Std.Usize)
@@ -33788,7 +33792,7 @@ def schema_check.compile_type
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::compile_record]:
-    Source: 'kernel/src/schema_check.rs', lines 411:0-425:1
+    Source: 'kernel/src/schema_check.rs', lines 412:0-426:1
     Visibility: public -/
 def schema_check.compile_record
   (s : types.Schema) (ns : schema_check.Tbl) (d : Std.Usize)
@@ -33809,7 +33813,7 @@ def schema_check.compile_record
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::compile_fields]: loop 0:
-    Source: 'kernel/src/schema_check.rs', lines 444:4-455:1
+    Source: 'kernel/src/schema_check.rs', lines 445:4-456:1
     Visibility: public -/
 @[rust_loop]
 def schema_check.compile_fields_loop
@@ -33839,7 +33843,7 @@ def schema_check.compile_fields_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::compile_fields]:
-    Source: 'kernel/src/schema_check.rs', lines 431:0-455:1
+    Source: 'kernel/src/schema_check.rs', lines 432:0-456:1
     Visibility: public -/
 @[reducible]
 def schema_check.compile_fields
@@ -33855,7 +33859,7 @@ partial_fixpoint
 end
 
 /-- [cedarc_kernel::schema_check::entity_nodes]: loop 0:
-    Source: 'kernel/src/schema_check.rs', lines 467:4-472:5
+    Source: 'kernel/src/schema_check.rs', lines 468:4-473:5
     Visibility: public -/
 @[rust_loop]
 def schema_check.entity_nodes_loop
@@ -33879,7 +33883,7 @@ def schema_check.entity_nodes_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::entity_nodes]:
-    Source: 'kernel/src/schema_check.rs', lines 459:0-474:1
+    Source: 'kernel/src/schema_check.rs', lines 460:0-475:1
     Visibility: public -/
 @[reducible]
 def schema_check.entity_nodes
@@ -33889,7 +33893,7 @@ def schema_check.entity_nodes
   schema_check.entity_nodes_loop s tys ns (alloc.vec.Vec.new Std.Usize) 0#usize
 
 /-- [cedarc_kernel::schema_check::compile_tags]:
-    Source: 'kernel/src/schema_check.rs', lines 477:0-489:1
+    Source: 'kernel/src/schema_check.rs', lines 478:0-490:1
     Visibility: public -/
 def schema_check.compile_tags
   (s : types.Schema) (ns : schema_check.Tbl) (t : Option types.CedarType) :
@@ -33907,7 +33911,7 @@ def schema_check.compile_tags
     | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::schema_check::compile_std_entry]:
-    Source: 'kernel/src/schema_check.rs', lines 492:0-517:1
+    Source: 'kernel/src/schema_check.rs', lines 493:0-518:1
     Visibility: public -/
 def schema_check.compile_std_entry
   (s : types.Schema) (ns : schema_check.Tbl) (ety : types.Name)
@@ -33932,7 +33936,7 @@ def schema_check.compile_std_entry
   | core.result.Result.Err x => ok (core.result.Result.Err x)
 
 /-- [cedarc_kernel::schema_check::compile_enum_entry]:
-    Source: 'kernel/src/schema_check.rs', lines 520:0-544:1
+    Source: 'kernel/src/schema_check.rs', lines 521:0-545:1
     Visibility: public -/
 def schema_check.compile_enum_entry
   (s : types.Schema) (ns : schema_check.Tbl) (ety : types.Name)
@@ -33960,7 +33964,7 @@ def schema_check.compile_enum_entry
   | core.result.Result.Err x => ok (core.result.Result.Err x)
 
 /-- [cedarc_kernel::schema_check::compile_entry]:
-    Source: 'kernel/src/schema_check.rs', lines 547:0-557:1
+    Source: 'kernel/src/schema_check.rs', lines 548:0-558:1
     Visibility: public -/
 def schema_check.compile_entry
   (s : types.Schema) (ns : schema_check.Tbl) (ety : types.Name)
@@ -33973,7 +33977,7 @@ def schema_check.compile_entry
   | types.Entry.Enum es => schema_check.compile_enum_entry s ns ety es
 
 /-- [cedarc_kernel::schema_check::compile_action]:
-    Source: 'kernel/src/schema_check.rs', lines 560:0-587:1
+    Source: 'kernel/src/schema_check.rs', lines 561:0-588:1
     Visibility: public -/
 def schema_check.compile_action
   (s : types.Schema) (ns : schema_check.Tbl) (uid : types.Uid)
@@ -34001,7 +34005,7 @@ def schema_check.compile_action
   | core.result.Result.Err x => ok (core.result.Result.Err x)
 
 /-- [cedarc_kernel::schema_check::compile_entries]: loop 0:
-    Source: 'kernel/src/schema_check.rs', lines 603:4-614:1
+    Source: 'kernel/src/schema_check.rs', lines 604:4-615:1
     Visibility: public -/
 @[rust_loop]
 def schema_check.compile_entries_loop
@@ -34029,7 +34033,7 @@ def schema_check.compile_entries_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::compile_entries]:
-    Source: 'kernel/src/schema_check.rs', lines 591:0-614:1
+    Source: 'kernel/src/schema_check.rs', lines 592:0-615:1
     Visibility: public -/
 @[reducible]
 def schema_check.compile_entries
@@ -34042,7 +34046,7 @@ def schema_check.compile_entries
     schema_tables.EntityEntry) 0#usize
 
 /-- [cedarc_kernel::schema_check::compile_actions]: loop 0:
-    Source: 'kernel/src/schema_check.rs', lines 630:4-641:1
+    Source: 'kernel/src/schema_check.rs', lines 631:4-642:1
     Visibility: public -/
 @[rust_loop]
 def schema_check.compile_actions_loop
@@ -34070,7 +34074,7 @@ def schema_check.compile_actions_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::compile_actions]:
-    Source: 'kernel/src/schema_check.rs', lines 618:0-641:1
+    Source: 'kernel/src/schema_check.rs', lines 619:0-642:1
     Visibility: public -/
 @[reducible]
 def schema_check.compile_actions
@@ -34083,7 +34087,7 @@ def schema_check.compile_actions
     schema_tables.ActionEntry) 0#usize
 
 /-- [cedarc_kernel::schema_check::compile_tables]:
-    Source: 'kernel/src/schema_check.rs', lines 644:0-656:1
+    Source: 'kernel/src/schema_check.rs', lines 645:0-657:1
     Visibility: public -/
 def schema_check.compile_tables
   (s : types.Schema) :
@@ -34103,7 +34107,7 @@ def schema_check.compile_tables
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::schema_check::compile_schema]:
-    Source: 'kernel/src/schema_check.rs', lines 659:0-664:1
+    Source: 'kernel/src/schema_check.rs', lines 660:0-669:1
     Visibility: public -/
 def schema_check.compile_schema
   (s : types.Schema) :
@@ -34111,12 +34115,17 @@ def schema_check.compile_schema
   := do
   let r ← wellformed.schema_wf s
   match r with
-  | core.result.Result.Ok _ => schema_check.compile_tables s
+  | core.result.Result.Ok _ =>
+    let v ← validate.environments s
+    let i := alloc.vec.Vec.len v
+    if i = 0#usize
+    then ok (core.result.Result.Err err.SchemaErr.NoEnvironment)
+    else schema_check.compile_tables s
   | core.result.Result.Err e =>
     ok (core.result.Result.Err (err.SchemaErr.NotWellFormed e))
 
 /-- [cedarc_kernel::schema_check::wu32]:
-    Source: 'kernel/src/schema_check.rs', lines 745:0-751:1
+    Source: 'kernel/src/schema_check.rs', lines 750:0-756:1
     Visibility: public -/
 def schema_check.wu32
   (b : alloc.vec.Vec Std.U8) (n : Std.Usize) :
@@ -34130,7 +34139,7 @@ def schema_check.wu32
   else ok (core.result.Result.Err (err.SchemaErr.NotU32 n))
 
 /-- [cedarc_kernel::schema_check::wstr]:
-    Source: 'kernel/src/schema_check.rs', lines 755:0-760:1
+    Source: 'kernel/src/schema_check.rs', lines 760:0-765:1
     Visibility: public -/
 def schema_check.wstr
   (b : alloc.vec.Vec Std.U8) (s : alloc.vec.Vec Std.U8) :
@@ -34145,7 +34154,7 @@ def schema_check.wstr
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::schema_check::witems]: loop 0:
-    Source: 'kernel/src/schema_check.rs', lines 776:4-784:1
+    Source: 'kernel/src/schema_check.rs', lines 781:4-789:1
     Visibility: public -/
 @[rust_loop]
 def schema_check.witems_loop
@@ -34168,7 +34177,7 @@ def schema_check.witems_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::schema_check::witems]:
-    Source: 'kernel/src/schema_check.rs', lines 769:0-784:1
+    Source: 'kernel/src/schema_check.rs', lines 774:0-789:1
     Visibility: public -/
 @[reducible]
 def schema_check.witems
@@ -34179,7 +34188,7 @@ def schema_check.witems
   schema_check.witems_loop WrInst f xs b 0#usize
 
 /-- [cedarc_kernel::schema_check::wlist]:
-    Source: 'kernel/src/schema_check.rs', lines 788:0-793:1
+    Source: 'kernel/src/schema_check.rs', lines 793:0-798:1
     Visibility: public -/
 def schema_check.wlist
   {T : Type _} {F : Type _} (WrInst : schema_check.Wr F T)
@@ -34193,7 +34202,7 @@ def schema_check.wlist
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::schema_check::{impl cedarc_kernel::schema_check::Wr<alloc::vec::Vec<u8>> for cedarc_kernel::schema_check::WStr}::w]:
-    Source: 'kernel/src/schema_check.rs', lines 799:4-801:5
+    Source: 'kernel/src/schema_check.rs', lines 804:4-806:5
     Visibility: public -/
 def schema_check.WStr.Insts.Cedarc_kernelSchema_checkWrVecU8.w
   (self : schema_check.WStr) (b : alloc.vec.Vec Std.U8)
@@ -34203,7 +34212,7 @@ def schema_check.WStr.Insts.Cedarc_kernelSchema_checkWrVecU8.w
   schema_check.wstr b x
 
 /-- Trait implementation: [cedarc_kernel::schema_check::{impl cedarc_kernel::schema_check::Wr<alloc::vec::Vec<u8>> for cedarc_kernel::schema_check::WStr}]
-    Source: 'kernel/src/schema_check.rs', lines 798:0-802:1 -/
+    Source: 'kernel/src/schema_check.rs', lines 803:0-807:1 -/
 @[reducible]
 def schema_check.WStr.Insts.Cedarc_kernelSchema_checkWrVecU8 : schema_check.Wr
   schema_check.WStr (alloc.vec.Vec Std.U8) := {
@@ -34211,7 +34220,7 @@ def schema_check.WStr.Insts.Cedarc_kernelSchema_checkWrVecU8 : schema_check.Wr
 }
 
 /-- [cedarc_kernel::schema_check::{impl cedarc_kernel::schema_check::Wr<usize> for cedarc_kernel::schema_check::WU32}::w]:
-    Source: 'kernel/src/schema_check.rs', lines 808:4-810:5
+    Source: 'kernel/src/schema_check.rs', lines 813:4-815:5
     Visibility: public -/
 def schema_check.WU32.Insts.Cedarc_kernelSchema_checkWrUsize.w
   (self : schema_check.WU32) (b : alloc.vec.Vec Std.U8) (x : Std.Usize) :
@@ -34220,7 +34229,7 @@ def schema_check.WU32.Insts.Cedarc_kernelSchema_checkWrUsize.w
   schema_check.wu32 b x
 
 /-- Trait implementation: [cedarc_kernel::schema_check::{impl cedarc_kernel::schema_check::Wr<usize> for cedarc_kernel::schema_check::WU32}]
-    Source: 'kernel/src/schema_check.rs', lines 807:0-811:1 -/
+    Source: 'kernel/src/schema_check.rs', lines 812:0-816:1 -/
 @[reducible]
 def schema_check.WU32.Insts.Cedarc_kernelSchema_checkWrUsize : schema_check.Wr
   schema_check.WU32 Std.Usize := {
@@ -34228,7 +34237,7 @@ def schema_check.WU32.Insts.Cedarc_kernelSchema_checkWrUsize : schema_check.Wr
 }
 
 /-- [cedarc_kernel::schema_check::weids]:
-    Source: 'kernel/src/schema_check.rs', lines 815:0-820:1
+    Source: 'kernel/src/schema_check.rs', lines 820:0-825:1
     Visibility: public -/
 def schema_check.weids
   (b : alloc.vec.Vec Std.U8) (e : schema_tables.Eids) :
@@ -34244,7 +34253,7 @@ def schema_check.weids
       v es ()
 
 /-- [cedarc_kernel::schema_check::wfield]:
-    Source: 'kernel/src/schema_check.rs', lines 824:0-829:1
+    Source: 'kernel/src/schema_check.rs', lines 829:0-834:1
     Visibility: public -/
 def schema_check.wfield
   (b : alloc.vec.Vec Std.U8)
@@ -34263,7 +34272,7 @@ def schema_check.wfield
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::schema_check::{impl cedarc_kernel::schema_check::Wr<(alloc::vec::Vec<u8>, bool, usize)> for cedarc_kernel::schema_check::WField}::w]:
-    Source: 'kernel/src/schema_check.rs', lines 835:4-837:5
+    Source: 'kernel/src/schema_check.rs', lines 840:4-842:5
     Visibility: public -/
 def schema_check.WField.Insts.Cedarc_kernelSchema_checkWrTupleVecU8BoolUsize.w
   (self : schema_check.WField) (b : alloc.vec.Vec Std.U8)
@@ -34273,7 +34282,7 @@ def schema_check.WField.Insts.Cedarc_kernelSchema_checkWrTupleVecU8BoolUsize.w
   schema_check.wfield b x
 
 /-- Trait implementation: [cedarc_kernel::schema_check::{impl cedarc_kernel::schema_check::Wr<(alloc::vec::Vec<u8>, bool, usize)> for cedarc_kernel::schema_check::WField}]
-    Source: 'kernel/src/schema_check.rs', lines 834:0-838:1 -/
+    Source: 'kernel/src/schema_check.rs', lines 839:0-843:1 -/
 @[reducible]
 def schema_check.WField.Insts.Cedarc_kernelSchema_checkWrTupleVecU8BoolUsize :
   schema_check.Wr schema_check.WField ((alloc.vec.Vec Std.U8) × Bool ×
@@ -34283,7 +34292,7 @@ def schema_check.WField.Insts.Cedarc_kernelSchema_checkWrTupleVecU8BoolUsize :
 }
 
 /-- [cedarc_kernel::schema_check::wnode]:
-    Source: 'kernel/src/schema_check.rs', lines 842:0-860:1
+    Source: 'kernel/src/schema_check.rs', lines 847:0-865:1
     Visibility: public -/
 def schema_check.wnode
   (b : alloc.vec.Vec Std.U8) (n : schema_tables.Node) :
@@ -34334,7 +34343,7 @@ def schema_check.wnode
     ok (core.result.Result.Ok v)
 
 /-- [cedarc_kernel::schema_check::{impl cedarc_kernel::schema_check::Wr<cedarc_kernel::schema_tables::Node> for cedarc_kernel::schema_check::WNode}::w]:
-    Source: 'kernel/src/schema_check.rs', lines 866:4-868:5
+    Source: 'kernel/src/schema_check.rs', lines 871:4-873:5
     Visibility: public -/
 def schema_check.WNode.Insts.Cedarc_kernelSchema_checkWrNode.w
   (self : schema_check.WNode) (b : alloc.vec.Vec Std.U8)
@@ -34344,7 +34353,7 @@ def schema_check.WNode.Insts.Cedarc_kernelSchema_checkWrNode.w
   schema_check.wnode b x
 
 /-- Trait implementation: [cedarc_kernel::schema_check::{impl cedarc_kernel::schema_check::Wr<cedarc_kernel::schema_tables::Node> for cedarc_kernel::schema_check::WNode}]
-    Source: 'kernel/src/schema_check.rs', lines 865:0-869:1 -/
+    Source: 'kernel/src/schema_check.rs', lines 870:0-874:1 -/
 @[reducible]
 def schema_check.WNode.Insts.Cedarc_kernelSchema_checkWrNode : schema_check.Wr
   schema_check.WNode schema_tables.Node := {
@@ -34352,7 +34361,7 @@ def schema_check.WNode.Insts.Cedarc_kernelSchema_checkWrNode : schema_check.Wr
 }
 
 /-- [cedarc_kernel::schema_check::wtags]:
-    Source: 'kernel/src/schema_check.rs', lines 873:0-878:1
+    Source: 'kernel/src/schema_check.rs', lines 878:0-883:1
     Visibility: public -/
 def schema_check.wtags
   (b : alloc.vec.Vec Std.U8) (t : Option Std.Usize) :
@@ -34365,7 +34374,7 @@ def schema_check.wtags
                schema_check.wu32 v t1
 
 /-- [cedarc_kernel::schema_check::wentry]:
-    Source: 'kernel/src/schema_check.rs', lines 882:0-896:1
+    Source: 'kernel/src/schema_check.rs', lines 887:0-901:1
     Visibility: public -/
 def schema_check.wentry
   (b : alloc.vec.Vec Std.U8) (e : schema_tables.EntityEntry) :
@@ -34393,7 +34402,7 @@ def schema_check.wentry
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::schema_check::{impl cedarc_kernel::schema_check::Wr<cedarc_kernel::schema_tables::EntityEntry> for cedarc_kernel::schema_check::WEntry}::w]:
-    Source: 'kernel/src/schema_check.rs', lines 902:4-904:5
+    Source: 'kernel/src/schema_check.rs', lines 907:4-909:5
     Visibility: public -/
 def schema_check.WEntry.Insts.Cedarc_kernelSchema_checkWrEntityEntry.w
   (self : schema_check.WEntry) (b : alloc.vec.Vec Std.U8)
@@ -34403,7 +34412,7 @@ def schema_check.WEntry.Insts.Cedarc_kernelSchema_checkWrEntityEntry.w
   schema_check.wentry b x
 
 /-- Trait implementation: [cedarc_kernel::schema_check::{impl cedarc_kernel::schema_check::Wr<cedarc_kernel::schema_tables::EntityEntry> for cedarc_kernel::schema_check::WEntry}]
-    Source: 'kernel/src/schema_check.rs', lines 901:0-905:1 -/
+    Source: 'kernel/src/schema_check.rs', lines 906:0-910:1 -/
 @[reducible]
 def schema_check.WEntry.Insts.Cedarc_kernelSchema_checkWrEntityEntry :
   schema_check.Wr schema_check.WEntry schema_tables.EntityEntry := {
@@ -34411,7 +34420,7 @@ def schema_check.WEntry.Insts.Cedarc_kernelSchema_checkWrEntityEntry :
 }
 
 /-- [cedarc_kernel::schema_check::wuid]:
-    Source: 'kernel/src/schema_check.rs', lines 909:0-914:1
+    Source: 'kernel/src/schema_check.rs', lines 914:0-919:1
     Visibility: public -/
 def schema_check.wuid
   (b : alloc.vec.Vec Std.U8) (u : types.Uid) :
@@ -34427,7 +34436,7 @@ def schema_check.wuid
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::schema_check::{impl cedarc_kernel::schema_check::Wr<cedarc_kernel::types::Uid> for cedarc_kernel::schema_check::WUid}::w]:
-    Source: 'kernel/src/schema_check.rs', lines 920:4-922:5
+    Source: 'kernel/src/schema_check.rs', lines 925:4-927:5
     Visibility: public -/
 def schema_check.WUid.Insts.Cedarc_kernelSchema_checkWrUid.w
   (self : schema_check.WUid) (b : alloc.vec.Vec Std.U8) (x : types.Uid) :
@@ -34436,7 +34445,7 @@ def schema_check.WUid.Insts.Cedarc_kernelSchema_checkWrUid.w
   schema_check.wuid b x
 
 /-- Trait implementation: [cedarc_kernel::schema_check::{impl cedarc_kernel::schema_check::Wr<cedarc_kernel::types::Uid> for cedarc_kernel::schema_check::WUid}]
-    Source: 'kernel/src/schema_check.rs', lines 919:0-923:1 -/
+    Source: 'kernel/src/schema_check.rs', lines 924:0-928:1 -/
 @[reducible]
 def schema_check.WUid.Insts.Cedarc_kernelSchema_checkWrUid : schema_check.Wr
   schema_check.WUid types.Uid := {
@@ -34444,7 +34453,7 @@ def schema_check.WUid.Insts.Cedarc_kernelSchema_checkWrUid : schema_check.Wr
 }
 
 /-- [cedarc_kernel::schema_check::waction]:
-    Source: 'kernel/src/schema_check.rs', lines 927:0-941:1
+    Source: 'kernel/src/schema_check.rs', lines 932:0-946:1
     Visibility: public -/
 def schema_check.waction
   (b : alloc.vec.Vec Std.U8) (a : schema_tables.ActionEntry) :
@@ -34476,7 +34485,7 @@ def schema_check.waction
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::schema_check::{impl cedarc_kernel::schema_check::Wr<cedarc_kernel::schema_tables::ActionEntry> for cedarc_kernel::schema_check::WAction}::w]:
-    Source: 'kernel/src/schema_check.rs', lines 947:4-949:5
+    Source: 'kernel/src/schema_check.rs', lines 952:4-954:5
     Visibility: public -/
 def schema_check.WAction.Insts.Cedarc_kernelSchema_checkWrActionEntry.w
   (self : schema_check.WAction) (b : alloc.vec.Vec Std.U8)
@@ -34486,7 +34495,7 @@ def schema_check.WAction.Insts.Cedarc_kernelSchema_checkWrActionEntry.w
   schema_check.waction b x
 
 /-- Trait implementation: [cedarc_kernel::schema_check::{impl cedarc_kernel::schema_check::Wr<cedarc_kernel::schema_tables::ActionEntry> for cedarc_kernel::schema_check::WAction}]
-    Source: 'kernel/src/schema_check.rs', lines 946:0-950:1 -/
+    Source: 'kernel/src/schema_check.rs', lines 951:0-955:1 -/
 @[reducible]
 def schema_check.WAction.Insts.Cedarc_kernelSchema_checkWrActionEntry :
   schema_check.Wr schema_check.WAction schema_tables.ActionEntry := {
@@ -34494,7 +34503,7 @@ def schema_check.WAction.Insts.Cedarc_kernelSchema_checkWrActionEntry :
 }
 
 /-- [cedarc_kernel::schema_check::encode_tables]:
-    Source: 'kernel/src/schema_check.rs', lines 954:0-965:1
+    Source: 'kernel/src/schema_check.rs', lines 959:0-970:1
     Visibility: public -/
 def schema_check.encode_tables
   (b : alloc.vec.Vec Std.U8) (cs : schema_tables.CompiledSchema) :
@@ -34525,7 +34534,7 @@ def schema_check.encode_tables
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::schema_check::encode_schema]:
-    Source: 'kernel/src/schema_check.rs', lines 969:0-978:1
+    Source: 'kernel/src/schema_check.rs', lines 974:0-983:1
     Visibility: public -/
 def schema_check.encode_schema
   (id : alloc.vec.Vec Std.U8) (cs : schema_tables.CompiledSchema) :
@@ -34546,7 +34555,7 @@ def schema_check.encode_schema
     ok (core.result.Result.Err (err.SchemaErr.IdSize i1))
 
 /-- [cedarc_kernel::schema_check::compile_schema_encoded]:
-    Source: 'kernel/src/schema_check.rs', lines 984:0-989:1
+    Source: 'kernel/src/schema_check.rs', lines 989:0-994:1
     Visibility: public -/
 def schema_check.compile_schema_encoded
   (id : alloc.vec.Vec Std.U8) (s : types.Schema) :
@@ -34558,7 +34567,7 @@ def schema_check.compile_schema_encoded
   | core.result.Result.Err r1 => ok (core.result.Result.Err r1)
 
 /-- [cedarc_kernel::schema_check::tables_of]:
-    Source: 'kernel/src/schema_check.rs', lines 993:0-998:1
+    Source: 'kernel/src/schema_check.rs', lines 998:0-1003:1
     Visibility: public -/
 def schema_check.tables_of
   (s : types.Schema) :

@@ -10,7 +10,7 @@
 
 [RUST-CEDARC] CedarcProofs.rust_cedarc_policy_set_encoded
   axioms: Classical.choice Quot.sound propext
-  closure: 57f209d476eb3b6daf237b7b81b69ec5b93591ab9e4b08458c8b2895e044391e (485 repository constants, 70 implementation, 278 external)
+  closure: 2b79afdf30e4012ed71b35ad610cf5e53078a7f8d8cfd186ae9c848aea506e5e (486 repository constants, 70 implementation, 278 external)
 
 [RUST-CEDARC] CedarcProofs.rust_cedarc_relink
   axioms: Classical.choice Quot.sound propext
@@ -18,7 +18,7 @@
 
 [RUST-CEDARC] CedarcProofs.rust_cedarc_schema
   axioms: Classical.choice Quot.sound propext
-  closure: 2c88a75d3f256e4f3252c6444c15886536d386baa7d415e47313f267ce5e0e4f (132 repository constants, 27 implementation, 119 external)
+  closure: ab3550edeb61bb4e63760e5fe8f24a4965df8908f5270584cfc249eefd897470 (133 repository constants, 27 implementation, 119 external)
 
 [RUST-TOTAL] CedarcProofs.compile_relink_total
   axioms: Classical.choice Quot.sound propext
@@ -26,19 +26,19 @@
 
 [RUST-TOTAL] CedarcProofs.rust_cedarc_schema_total
   axioms: Classical.choice Quot.sound propext
-  closure: e4e0dd1137efa8af775d3aca704693af7ed8b763a8a25bcb6b6d0523d8449dc1 (132 repository constants, 27 implementation, 127 external)
+  closure: e19f4f7ce7aefa8ba3dce0751eb26d023bdabbe57afebc9e48881d819df77e3d (133 repository constants, 27 implementation, 127 external)
 
 [RUST-TOTAL] CedarcProofs.rust_tables_of_fails
   axioms: Classical.choice Quot.sound propext
-  closure: 5dd6f61021b518aa3763ed2b98ce0c7c6899b49c6016e77221d5d566d7872281 (129 repository constants, 25 implementation, 117 external)
+  closure: 59e9c7207ce1fa62a1baa2051aea04b77590bb7437d15bce5b19b7525210b704 (130 repository constants, 25 implementation, 117 external)
 
 [RUST-TOTAL] CedarcProofs.rust_tables_of_ok_iff
   axioms: Classical.choice Quot.sound propext
-  closure: 6fd0e5a8a4a318b2d30a714cede3641df2f6181fd37ece9e52fba6d5e62e8e21 (129 repository constants, 25 implementation, 122 external)
+  closure: 9a829096cab4baf0c2f689fc87188949e0b2947b5daed6a4cef1c25d79423278 (130 repository constants, 25 implementation, 122 external)
 
 [RUST-TOTAL] CedarcProofs.rust_tables_of_total
   axioms: Classical.choice Quot.sound propext
-  closure: 71c447236a77f35ff2597fd7a61d9f46537da9584d6f8bd727a7a185b86073f5 (130 repository constants, 25 implementation, 121 external)
+  closure: f8fa742bc7c4c1729ebba538a90e053096364bb24bdfdde1cb951921197d739d (131 repository constants, 25 implementation, 121 external)
 
 [STEPS] CedarcProofs.decision_code_rel_steps
   axioms: Classical.choice Quot.sound propext
@@ -130,7 +130,7 @@
 
 [TRUSTED-CESC] CedarcProofs.rust_cedarc_policy_set_encoded_c
   axioms: Classical.choice Quot.sound propext
-  closure: a7f6f27f7ff4858ee904f1527cf4e603467241b5ff857af4fd0b44f923bd3548 (539 repository constants, 83 implementation, 224 external)
+  closure: e6d37e102c8fed4646357a490d02af3bd33092da9943db688487bde3e7be4320 (540 repository constants, 83 implementation, 224 external)
 
 [TYPING-TOTAL] CedarcProofs.atype_all_c_spec
   axioms: Classical.choice Quot.sound propext
@@ -142,11 +142,11 @@
 
 [TYPING-TOTAL] CedarcProofs.type_policies_complete
   axioms: Classical.choice Quot.sound propext
-  closure: 8a5a26d63ba788f5454332f9abb011c74d96803a2bad0f9025b4fb5edbb3ed99 (392 repository constants, 62 implementation, 261 external)
+  closure: 55440b3698eb992ec33fe46159c02d4806a7dd7aa6840965e74479c0ca2d62bd (393 repository constants, 62 implementation, 261 external)
 
 [TYPING-TOTAL] CedarcProofs.type_policies_total
   axioms: Classical.choice Quot.sound propext
-  closure: b78a14d0e28d26ac1ec9d9f47dbf7b5b3b2b9b960197ed853ba2f95d7ebe6c37 (225 repository constants, 25 implementation, 63 external)
+  closure: 7a4ca8abaadbe9b3929e7db2b5453c6e2af1c7d8e6e2508e9f38955bd282949d (226 repository constants, 25 implementation, 63 external)
 
 [TYPING-TOTAL] CedarcProofs.typingMeas_eq
   axioms: Classical.choice Quot.sound propext
@@ -1151,7 +1151,8 @@ ctor cedarc_kernel.err.CompileErr.NoNode 51e370eb0110d501 RUST-CEDARC STEPS TRUS
 ctor cedarc_kernel.err.CompileErr.Overflow 397854cfa08a1dbf RUST-CEDARC STEPS TRUSTED-CESC
 inductive cedarc_kernel.err.DecompileErr 131a89fc0d0ba247 TRUSTED-CESC
 ctor cedarc_kernel.err.DecompileErr.Malformed 12a3d45b8db77505 TRUSTED-CESC
-inductive cedarc_kernel.err.Err 682ea1d4df83ab53 RUST-CEDARC TRUSTED-CESC TYPING-TOTAL
+inductive cedarc_kernel.err.Err 641c2ff5f1170137 RUST-CEDARC TRUSTED-CESC TYPING-TOTAL
+ctor cedarc_kernel.err.Err.NoEnvironment 81a4f07f75acb09d RUST-CEDARC TRUSTED-CESC TYPING-TOTAL
 ctor cedarc_kernel.err.Err.NotBoolean b32e24a2cd30a77a RUST-CEDARC TRUSTED-CESC TYPING-TOTAL
 ctor cedarc_kernel.err.Err.SchemaNotWellFormed 9317eeec3916e4bd RUST-CEDARC TRUSTED-CESC TYPING-TOTAL
 ctor cedarc_kernel.err.Err.TypeError 349ce61528e2a017 RUST-CEDARC TRUSTED-CESC TYPING-TOTAL
@@ -1203,9 +1204,10 @@ ctor cedarc_kernel.err.RelinkErr.OtherSchema 1b98c787193a2db7 RUST-CEDARC RUST-T
 ctor cedarc_kernel.err.RelinkErr.Read 80e37e9419380803 RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.RelinkErr.TemplateNotFound 979b6d1c0521df63 RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.RelinkErr.Wire 8fdbfa4d033f8143 RUST-CEDARC RUST-TOTAL
-inductive cedarc_kernel.err.SchemaErr efe63f6e8c6556be RUST-CEDARC RUST-TOTAL
+inductive cedarc_kernel.err.SchemaErr 3763157022ea835a RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.SchemaErr.ActionAncestors e75ca71189ee4ed2 RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.SchemaErr.IdSize 7a12d050bc46de5f RUST-CEDARC RUST-TOTAL
+ctor cedarc_kernel.err.SchemaErr.NoEnvironment 6ecd0305b9cc3300 RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.SchemaErr.NotU32 f6acd0a03ddcd60a RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.SchemaErr.NotWellFormed 82b5c073c94564b8 RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.SchemaErr.TooDeep c57323ff9ae28cae RUST-CEDARC RUST-TOTAL

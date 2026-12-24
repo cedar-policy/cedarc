@@ -339,8 +339,8 @@ theorem rust_cedarc_decision {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.
     Thm.decision_correct_t hc hmem henv hin hst⟩
 
 /-- **Compilation of valid policy sets.**
-    If the schema is well formed and the policy set is valid (the conclusions of
-    `rust_cedarc_accepted`: `hw`, `hst`, `ht`, `hl`, `hv`), then `compileSetT` returns a
+    If the schema is well formed (`hw`) and non-vacuous (`hnv`) and the policy set is valid
+    (the conclusions of `rust_cedarc_accepted`: `hst`, `ht`, `hl`, `hv`), then `compileSetT` returns a
     compiled set, and whenever the two stages of the Rust kernel return bytes, they are the bytes
     of `compilePolicySetEncodedH`. That the Rust stages return bytes is not proved: the refinement is
     partial.
@@ -351,7 +351,7 @@ theorem rust_cedarc_accepted_compiles {inp : cedarc_kernel.tinput.TInput} {inp' 
     (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
     {md' : Wire.Metadata} (hmd : RMetadata md md') (H : ByteArray → ByteArray)
     {lps : Policies} (hw : s'.validateWellFormed = .ok ())
-    (hst : validatePolicies inp'.statics s' = .ok ())
+    (hnv : Cedarc.Schema.NonVacuous s') (hst : validatePolicies inp'.statics s' = .ok ())
     (ht : ∀ x ∈ inp'.templates, hasSlot x.2 = true ∧ hasValidLink x.2 s' = true)
     (hl : inp'.linked = .ok lps) (hv : ∀ p ∈ lps, validatePolicy p s' = .ok ()) :
     (∃ c, compileSetT inp' s' (absProgKind kind) = .ok c) ∧
@@ -361,7 +361,7 @@ theorem rust_cedarc_accepted_compiles {inp : cedarc_kernel.tinput.TInput} {inp' 
       (∀ y, RBytes di y → RBytes d (H y)) →
       cedarc_kernel.authorizer.compile_policy_set_encoded_h_2 cps md2 d = ok (.Ok r) →
       ∃ b, compilePolicySetEncodedH inp' s' (absProgKind kind) md' H = .ok b ∧ RBytes r b :=
-  ⟨Thm.acceptedT_compiles hw hst ht hl hv, fun h1 hd h2 =>
+  ⟨Thm.acceptedT_compiles hw hnv hst ht hl hv, fun h1 hd h2 =>
     rust_cedarc_policy_set_encoded hi hs kind hmd H h1 hd h2⟩
 
 end CedarcProofs

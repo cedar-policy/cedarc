@@ -202,6 +202,9 @@ theorem relinked_ok {I : TInput} {schema : Schema} {kind : Kind} {mode : FullPat
     exact ⟨x, hx, ⟨p, hlink⟩, hv⟩
   · intro hA
     obtain ⟨hw, hs, htp, lps, hlps, hv⟩ := compileSetT_accepted h
+    obtain ⟨c, hc, -⟩ := compileSetT_inv h
+    obtain ⟨-, -, ms, hms, -⟩ := compilePolicySet_inv hc
+    have hnv := typePolicies_nonVacuous hms
     have hF := List.mapM_ok_iff_forall₂.1 hlps
     have hlA : ∀ a ∈ A, ∃ p, linkWith I.templates a = .ok p ∧ validatePolicy p schema = .ok () := by
       intro a ha
@@ -218,7 +221,7 @@ theorem relinked_ok {I : TInput} {schema : Schema} {kind : Kind} {mode : FullPat
         exact ⟨p, hp⟩
       · obtain ⟨p, hp, -⟩ := hlA l hl
         exact ⟨p, hp⟩
-    refine compileSetT_ok_of_accepted (lps := lps') hw hs htp hlps' fun p hp => ?_
+    refine compileSetT_ok_of_accepted (lps := lps') hw hnv hs htp hlps' fun p hp => ?_
     obtain ⟨l, hl, hlp⟩ := forall₂_mem_right (List.mapM_ok_iff_forall₂.1 hlps') hp
     simp only [TInput.relinked, List.mem_append, List.mem_filter] at hl
     rcases hl with ⟨hl, -⟩ | hl
