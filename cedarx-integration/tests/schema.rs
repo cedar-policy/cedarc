@@ -393,7 +393,7 @@ fn compiled_schema_agrees_with_cedar_policy() {
 /// the store checked before answers as above.
 #[test]
 fn checked_policy_set() {
-    use cedarx::{AuthzError, PackedRequest, SchemaError, Session, UncheckedStore, Vm, kind};
+    use cedarx::{AuthzError, LoadedRequest, SchemaError, Session, UncheckedStore, Vm, kind};
     let fixtures: Vec<fixture::Fixture> = fixture::fixture_dirs()
         .iter()
         .map(|d| fixture::load(d, 20))
@@ -517,16 +517,16 @@ fn checked_policy_set() {
         let mut out = cedarx::Response::default();
         for r in &f.requests {
             let req = cedar::request(r).unwrap();
-            let p = PackedRequest::new(&req).unwrap();
+            let p = LoadedRequest::new(&req).unwrap();
             let want = set.inner().is_authorized(&mut vm, &ustore, &p);
             assert_eq!(
-                set.is_authorized_packed(&mut vm, &store, &p),
+                set.is_authorized_loaded(&mut vm, &store, &p),
                 want,
                 "{}",
                 f.name
             );
             assert_eq!(
-                oset.is_authorized_packed(&mut vm, &ostore, &p),
+                oset.is_authorized_loaded(&mut vm, &ostore, &p),
                 want,
                 "{}",
                 f.name
@@ -541,9 +541,9 @@ fn checked_policy_set() {
                 f.name
             );
             let want = dset.inner().decide(&mut vm, &ustore, &p);
-            assert_eq!(dset.decide_packed(&mut vm, &store, &p), want, "{}", f.name);
+            assert_eq!(dset.decide_loaded(&mut vm, &store, &p), want, "{}", f.name);
             assert_eq!(
-                odset.decide_packed(&mut vm, &odstore, &p),
+                odset.decide_loaded(&mut vm, &odstore, &p),
                 want,
                 "{}",
                 f.name
@@ -563,19 +563,19 @@ fn checked_policy_set() {
             check_req(&f.schema, set.compiled_schema().as_ref(), (p, a, res), ctx)
         {
             let req = cedar::request(&req).unwrap();
-            let pr = PackedRequest::new(&req).unwrap();
+            let pr = LoadedRequest::new(&req).unwrap();
             let bad = || -> Result<(), AuthzError> {
                 Err(AuthzError::Invalid(SchemaError::Context {
                     action: req.action.clone(),
                 }))
             };
             assert_eq!(
-                set.is_authorized_packed(&mut vm, &store, &pr).map(|_| ()),
+                set.is_authorized_loaded(&mut vm, &store, &pr).map(|_| ()),
                 bad(),
                 "{}",
                 f.name
             );
-            assert_eq!(dset.decide_packed(&mut vm, &store, &pr).map(|_| ()), bad());
+            assert_eq!(dset.decide_loaded(&mut vm, &store, &pr).map(|_| ()), bad());
             assert_eq!(session.is_authorized(&req).map(|_| ()), bad());
             assert_eq!(session.is_authorized_into(&req, &mut out), bad());
             assert_eq!(dsession.decide(&req).map(|_| ()), bad());
@@ -583,9 +583,9 @@ fn checked_policy_set() {
             panic!("{}: an undeclared context attribute is accepted", f.name);
         }
         if let Some(o) = &other {
-            let p = PackedRequest::new(&cedar::request(r).unwrap()).unwrap();
+            let p = LoadedRequest::new(&cedar::request(r).unwrap()).unwrap();
             assert_eq!(
-                o.is_authorized_packed(&mut vm, &store, &p).map(|_| ()),
+                o.is_authorized_loaded(&mut vm, &store, &p).map(|_| ()),
                 Err(AuthzError::Invalid(SchemaError::OtherCompiledSchema))
             );
             let mut os = Session::new(o, &store);
@@ -695,14 +695,14 @@ fn request_errors_name_the_part() {
 /// recurses past the limit.
 #[test]
 fn too_deep_value() {
-    use cedarx::{PackError, Value};
+    use cedarx::{LayoutError, Value};
     let max = cedarx::arena::MAX_DEPTH;
     for (n, ok) in [(max, true), (max + 1, false)] {
         let mut v = Value::Long(1);
         for _ in 0..n {
             v = Value::Set(vec![v]);
         }
-        assert_eq!(v.to_pvalue().err(), (!ok).then_some(PackError::TooDeep));
+        assert_eq!(v.to_pvalue().err(), (!ok).then_some(LayoutError::TooDeep));
     }
 }
 
@@ -718,7 +718,7 @@ fn too_deep_value() {
 /// exactly when `PolicySet::check_store` does.
 #[test]
 fn check_store_closes_and_drops_action_entities() {
-    use cedarx::{Decision, PackedRequest, SchemaError, UncheckedStore, Vm, kind};
+    use cedarx::{Decision, LoadedRequest, SchemaError, UncheckedStore, Vm, kind};
     let (schema, _) = Schema::from_cedarschema_str(
         "entity User; entity Doc;
          action read appliesTo { principal: User, resource: Doc };
@@ -831,9 +831,9 @@ fn check_store_closes_and_drops_action_entities() {
                 resource: uid(r#"Doc::"d""#),
                 context: Default::default(),
             };
-            let pr = PackedRequest::new(&req).unwrap();
+            let pr = LoadedRequest::new(&req).unwrap();
             let d = set
-                .is_authorized_packed(&mut vm, &store, &pr)
+                .is_authorized_loaded(&mut vm, &store, &pr)
                 .unwrap()
                 .decision;
             assert_eq!(d == Decision::Allow, allow, "{acts:?} {p} {a}");
@@ -901,7 +901,7 @@ fn check_store_closes_and_drops_action_entities() {
 /// entities.
 #[test]
 fn check_store_without_actions_agrees_with_cedar_policy() {
-    use cedarx::{Decision, PackedRequest, UncheckedStore, Vm, kind};
+    use cedarx::{Decision, LoadedRequest, UncheckedStore, Vm, kind};
     let authorizer = cedar_policy::Authorizer::new();
     let (mut cases, mut stores) = (0, 0);
     for f in fixture::cases(20).into_iter().flatten() {
@@ -953,16 +953,16 @@ fn check_store_without_actions_agrees_with_cedar_policy() {
                     .is_authorized(r, &f.policies, &f.entities)
                     .decision()
                     == cedar_policy::Decision::Allow;
-                let p = PackedRequest::new(&cedar::request(r).unwrap()).unwrap();
-                let got = set.is_authorized_packed(&mut vm, &store, &p).unwrap();
+                let p = LoadedRequest::new(&cedar::request(r).unwrap()).unwrap();
+                let got = set.is_authorized_loaded(&mut vm, &store, &p).unwrap();
                 assert_eq!(got.decision == Decision::Allow, want, "{}", f.name);
                 assert_eq!(
                     Ok(got),
-                    set.is_authorized_packed(&mut vm, &full, &p),
+                    set.is_authorized_loaded(&mut vm, &full, &p),
                     "{}",
                     f.name
                 );
-                let d = dset.decide_packed(&mut vm, &dstore, &p).unwrap();
+                let d = dset.decide_loaded(&mut vm, &dstore, &p).unwrap();
                 assert_eq!(d == Decision::Allow, want, "{}", f.name);
                 cases += 1;
             }

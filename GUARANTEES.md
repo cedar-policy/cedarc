@@ -142,14 +142,14 @@ crate, not kernel types, and moving the conversion into the kernel means moving 
 points remove some of these hypotheses:
 1. For a request given as protobuf bytes, `MainCrateRequest` is proved of the request that
    `proto::load_request` packs [LOAD-REQ]. What the main crate does around that call
-   (`PackedRequest::from_protobuf`, which moves the segment and the four addresses of
-   `load_request` into the `PackedRequest`) is tested.
+   (`LoadedRequest::from_protobuf`, which moves the segment and the four addresses of
+   `load_request` into the `LoadedRequest`) is tested.
 2. With the `cedar` feature, `Store::from_cedar` encodes cedar-policy's `Entities` with
    `Protobuf::encode` and loads the bytes with the kernel, so `MainCrateStore` is not a hypothesis
    for it; the encoder is trusted instead (G25). The same holds of `cedar::request_protobuf` and
    `MainCrateRequest`.
 3. `cedar::request`, which returns a `Request` value for `Session::is_authorized` and
-   `PackedRequest::new`, and `cedar::value` and `cedar::entity` are conversions that no theorem
+   `LoadedRequest::new`, and `cedar::value` and `cedar::entity` are conversions that no theorem
    covers; `MainCrateRequest` and `MainCrateStore` remain hypotheses for the values they produce.
 
 **A6, matching artifact and schema.** The artifact and the `.cesc` come from the same schema. The
@@ -382,7 +382,7 @@ theorems use [SORT].
 not proved. If the loaders accept a wrong encoding, the answer concerns other entities or another
 request than the caller's; if they reject it, the result is an error. The tests compare
 `Store::from_cedar` with the direct conversion on the entities of every fixture and task
-(`cedarx-integration/src/fixture.rs`), and `PackedRequest::from_protobuf` with `PackedRequest::new`
+(`cedarx-integration/src/fixture.rs`), and `LoadedRequest::from_protobuf` with `LoadedRequest::new`
 on the generated requests.
 
 ### Trusted code and tools

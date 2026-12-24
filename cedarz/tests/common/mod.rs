@@ -21,7 +21,7 @@
 
 #![allow(dead_code)]
 
-use cedarx::{Decision, PackedRequest, PolicyResult, Vm, cedar, kind};
+use cedarx::{Decision, LoadedRequest, PolicyResult, Vm, cedar, kind};
 use cedarx_integration::{compile_bytes, compile_schema_bytes};
 use cedarx_kernel::exec::err_status;
 use cedarx_kernel::{Cell, TAG_INT};
@@ -80,7 +80,7 @@ impl Compiled {
     /// cedarx's result slots on `r`: of the decision program (1 for allow),
     /// and of the full program (the status of each policy).
     pub fn slots(&self, vm: &mut Vm, r: &cedarx::Request) -> (Vec<u8>, Vec<u8>) {
-        let pk = PackedRequest::new(r).unwrap();
+        let pk = LoadedRequest::new(r).unwrap();
         let allow = self.xdset.decide(vm, &self.store, &pk).unwrap() == Decision::Allow;
         let full = (0..self.xset.policies().len() as u32)
             .map(|i| status(self.xset.evaluate(vm, &self.store, &pk, i).unwrap()))

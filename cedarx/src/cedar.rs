@@ -30,7 +30,7 @@ use cedar_policy::{EvalResult, RestrictedExpression};
 
 use crate::load::{Ext, ExtArg, ext_call};
 use crate::store::UncheckedStore;
-use crate::{Entity, EntityTypeName, EntityUid, PackError, Request, Value};
+use crate::{Entity, EntityTypeName, EntityUid, LayoutError, Request, Value};
 
 /// The errors of converting cedar-policy values.
 #[derive(Debug)]
@@ -38,15 +38,18 @@ use crate::{Entity, EntityTypeName, EntityUid, PackError, Request, Value};
 pub enum ConvertError {
     /// A cedar-policy value cannot be converted.
     Convert(String),
-    /// A converted value does not pack.
-    Pack(PackError),
+    /// A converted value cannot be laid out in the memory of the VM.
+    Layout(LayoutError),
+    /// Two converted entities have the same UID.
+    DuplicateEntity(String),
 }
 
 impl fmt::Display for ConvertError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ConvertError::Convert(m) => f.write_str(m),
-            ConvertError::Pack(e) => write!(f, "{e}"),
+            ConvertError::Layout(e) => write!(f, "{e}"),
+            ConvertError::DuplicateEntity(u) => write!(f, "duplicate entity {u}"),
         }
     }
 }
@@ -192,10 +195,14 @@ pub(crate) fn unchecked_store_direct(
     es: &cedar_policy::Entities,
 ) -> Result<UncheckedStore, ConvertError> {
     let es: Vec<Entity> = es.iter().map(entity).collect::<Result<_, _>>()?;
-    UncheckedStore::new(es).map_err(ConvertError::Pack)
+    use crate::store::StoreError;
+    UncheckedStore::new(es).map_err(|e| match e {
+        StoreError::DuplicateEntity(u) => ConvertError::DuplicateEntity(u),
+        StoreError::Layout(e) => ConvertError::Layout(e),
+    })
 }
 
-/// Pack cedar-policy entities, without the checks, through the protobuf loader. To authorize,
+/// Lays out cedar-policy entities, without the checks, through the protobuf loader. To authorize,
 /// build a checked store with [`crate::Store::from_cedar`], which checks the store against the
 /// compiled schema; the checked runs read the schema's actions from the compiled schema.
 #[cfg(feature = "internals")]
@@ -244,13 +251,13 @@ pub fn request_protobuf(r: &cedar_policy::Request) -> Result<Vec<u8>, ConvertErr
 
 #[cfg(feature = "internals")]
 #[doc(hidden)]
-/// The packed request of `r`: [`request_protobuf`], then `PackedRequest::from_protobuf`, the
+/// The loaded request of `r`: [`request_protobuf`], then `LoadedRequest::from_protobuf`, the
 /// kernel's `load_request`.
-pub fn packed_request(
+pub fn loaded_request(
     r: &cedar_policy::Request,
-) -> Result<crate::request::PackedRequest, ConvertError> {
+) -> Result<crate::request::LoadedRequest, ConvertError> {
     let bytes = request_protobuf(r)?;
-    crate::request::PackedRequest::from_protobuf(&bytes).map_err(|e| {
+    crate::request::LoadedRequest::from_protobuf(&bytes).map_err(|e| {
         let (at, m) = crate::load::proto_error(e, bytes.len(), "the request");
         ConvertError::Convert(format!("request, byte {at}: {m}"))
     })
@@ -381,7 +388,7 @@ mod tests {
     }
 
     #[test]
-    fn packed_request_equals_value() {
+    fn loaded_request_equals_value() {
         use std::str::FromStr;
         let u = |s| cedar_policy::EntityUid::from_str(s).unwrap();
         let ctx = cedar_policy::Context::from_json_str(
@@ -398,8 +405,8 @@ mod tests {
             None,
         )
         .unwrap();
-        let p = packed_request(&r).unwrap();
-        let d = crate::request::PackedRequest::new(&request(&r).unwrap()).unwrap();
+        let p = loaded_request(&r).unwrap();
+        let d = crate::request::LoadedRequest::new(&request(&r).unwrap()).unwrap();
         assert_eq!(p.parts().1, d.parts().1);
         assert_eq!(p.parts().0, d.parts().0);
     }

@@ -27,12 +27,12 @@ use cedarx_kernel::overlay::{OVERLAY_MAX, Overlaid};
 
 #[cfg(feature = "overlay")]
 use crate::arena::ArenaBuf;
-use crate::arena::PackError;
+use crate::arena::LayoutError;
 use crate::arena::le_u32;
 #[cfg(feature = "overlay")]
 use crate::overlay::{EntitiesError, OvState, TailGuard, pack_added};
 use crate::program::{CedarError, Program};
-use crate::request::PackedRequest;
+use crate::request::LoadedRequest;
 use crate::schema::{CompiledSchema, SchemaError};
 #[cfg(feature = "turbo-memo")]
 use crate::store::Memoized;
@@ -310,26 +310,26 @@ pub struct LoadOptions {
     pub optimize: bool,
 }
 
-/// Pack `req` into `slot`, reusing its buffers, and return the packed request.
+/// Pack `req` into `slot`, reusing its buffers, and return the loaded request.
 pub(crate) fn pack_slot<'r>(
-    slot: &'r mut Option<PackedRequest>,
+    slot: &'r mut Option<LoadedRequest>,
     req: &Request,
-) -> Result<&'r mut PackedRequest, AuthzError> {
+) -> Result<&'r mut LoadedRequest, AuthzError> {
     match slot {
         Some(p) => {
-            p.repack(req).map_err(AuthzError::Pack)?;
+            p.repack(req).map_err(AuthzError::Layout)?;
             Ok(p)
         }
-        None => Ok(slot.insert(PackedRequest::new(req).map_err(AuthzError::Pack)?)),
+        None => Ok(slot.insert(LoadedRequest::new(req).map_err(AuthzError::Layout)?)),
     }
 }
 
 /// Load the protobuf `Request` message `bytes` into `slot`, replacing its request, and return the
-/// packed request.
+/// loaded request.
 pub(crate) fn pack_slot_protobuf<'r>(
-    slot: &'r mut Option<PackedRequest>,
+    slot: &'r mut Option<LoadedRequest>,
     bytes: &[u8],
-) -> Result<&'r mut PackedRequest, AuthzError> {
+) -> Result<&'r mut LoadedRequest, AuthzError> {
     let err = |e| {
         let (offset, msg) = crate::load::proto_error(e, bytes.len(), "request UIDs or context");
         AuthzError::Protobuf { offset, msg }
@@ -339,7 +339,7 @@ pub(crate) fn pack_slot_protobuf<'r>(
             p.repack_protobuf(bytes).map_err(err)?;
             Ok(p)
         }
-        None => Ok(slot.insert(PackedRequest::from_protobuf(bytes).map_err(err)?)),
+        None => Ok(slot.insert(LoadedRequest::from_protobuf(bytes).map_err(err)?)),
     }
 }
 
@@ -351,8 +351,8 @@ pub enum AuthzError {
     /// The VM failed while running the program. The error does not identify the policy that was
     /// running.
     Vm(VmFailure),
-    /// The request could not be packed.
-    Pack(PackError),
+    /// The request cannot be laid out in the memory of the VM.
+    Layout(LayoutError),
     /// The request or the store does not conform to the schema of the [`PolicySet`].
     Invalid(SchemaError),
     /// The protobuf `Request` message cannot be loaded ([`Session::is_authorized_protobuf`]): the
@@ -385,7 +385,7 @@ impl fmt::Display for AuthzError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             AuthzError::Vm(e) => write!(f, "{e}"),
-            AuthzError::Pack(e) => write!(f, "{e}"),
+            AuthzError::Layout(e) => write!(f, "{e}"),
             AuthzError::Invalid(e) => write!(f, "{e}"),
             AuthzError::Protobuf { offset, msg } => write!(f, "request byte {offset}: {msg}"),
             #[cfg(feature = "overlay")]
@@ -418,7 +418,7 @@ fn is_authorized_hinted<K: Kind>(
     set: &UncheckedPolicySet<K>,
     vm: &mut Vm,
     store: &UncheckedStore,
-    req: &PackedRequest,
+    req: &LoadedRequest,
     acts: Option<Acts<'_>>,
     permits: &mut Vec<u32>,
     forbids: &mut Vec<u32>,
@@ -496,7 +496,7 @@ fn decide_hinted<K: Kind>(
     set: &UncheckedPolicySet<K>,
     vm: &mut Vm,
     store: &UncheckedStore,
-    req: &PackedRequest,
+    req: &LoadedRequest,
     acts: Option<Acts<'_>>,
 ) -> Result<bool, VmFailure> {
     #[cfg(feature = "turbo-memo")]
@@ -1011,7 +1011,7 @@ impl UncheckedPolicySet<kind::FullProgram> {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         policy: u32,
     ) -> Result<PolicyResult, AuthzError> {
         let lk = self.klinks();
@@ -1052,7 +1052,7 @@ impl UncheckedPolicySet<kind::FullProgram> {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Response, AuthzError> {
         let mut out = Response::default();
         self.is_authorized_into(vm, store, req, &mut out)?;
@@ -1067,7 +1067,7 @@ impl UncheckedPolicySet<kind::FullProgram> {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
         self.is_authorized_into_acts(vm, store, req, None, out)
@@ -1079,7 +1079,7 @@ impl UncheckedPolicySet<kind::FullProgram> {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         acts: Option<Acts<'_>>,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
@@ -1159,7 +1159,7 @@ impl UncheckedPolicySet<kind::DecisionProgram> {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Decision, AuthzError> {
         self.decide_acts(vm, store, req, None)
     }
@@ -1170,7 +1170,7 @@ impl UncheckedPolicySet<kind::DecisionProgram> {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         acts: Option<Acts<'_>>,
     ) -> Result<Decision, AuthzError> {
         let allow = if self.hinted(store) {
@@ -1322,7 +1322,7 @@ impl<K: Kind> UncheckedPolicySet<K> {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &mut PackedRequest,
+        req: &mut LoadedRequest,
         added: &[Entity],
         schema: Option<&CompiledSchema>,
     ) -> Result<(), AuthzError> {
@@ -1346,7 +1346,7 @@ impl UncheckedPolicySet<kind::FullProgram> {
     /// request only: the result is that of the same call on `UncheckedStore::new` of the
     /// store's entities and `added` (`docs/ENTITY_OVERLAY_DESIGN.md`, `end_to_end_overlay`
     /// in `cedarx/verif`), except where the added entities are refused. `req` is the request
-    /// `PackedRequest::repack` filled, and has the same contents after the call: the records of
+    /// `LoadedRequest::repack` filled, and has the same contents after the call: the records of
     /// the added entities are packed behind it, and cut off again, also on an error and on a panic.
     ///
     /// Refused with `AuthzError::Entities`: more than 16 added entities, a UID given twice or the
@@ -1363,7 +1363,7 @@ impl UncheckedPolicySet<kind::FullProgram> {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &mut PackedRequest,
+        req: &mut LoadedRequest,
         added: &[Entity],
     ) -> Result<Response, AuthzError> {
         let mut out = Response::default();
@@ -1381,7 +1381,7 @@ impl UncheckedPolicySet<kind::FullProgram> {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &mut PackedRequest,
+        req: &mut LoadedRequest,
         added: &[Entity],
         out: &mut Response,
     ) -> Result<(), AuthzError> {
@@ -1396,7 +1396,7 @@ impl UncheckedPolicySet<kind::FullProgram> {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &mut PackedRequest,
+        req: &mut LoadedRequest,
         added: &[Entity],
         schema: Option<&CompiledSchema>,
         acts: Option<Acts<'_>>,
@@ -1498,7 +1498,7 @@ impl UncheckedPolicySet<kind::DecisionProgram> {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &mut PackedRequest,
+        req: &mut LoadedRequest,
         added: &[Entity],
     ) -> Result<Decision, AuthzError> {
         self.overlay_decide(vm, store, req, added, None, None)
@@ -1511,7 +1511,7 @@ impl UncheckedPolicySet<kind::DecisionProgram> {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &mut PackedRequest,
+        req: &mut LoadedRequest,
         added: &[Entity],
         schema: Option<&CompiledSchema>,
         acts: Option<Acts<'_>>,
@@ -1570,7 +1570,7 @@ impl UncheckedPolicySet<kind::DecisionProgram> {
 }
 
 /// A policy set and a store with the per-thread state to authorize many
-/// requests against them: a `Vm` and a `PackedRequest` whose buffers are
+/// requests against them: a `Vm` and a `LoadedRequest` whose buffers are
 /// reused. A service keeps one `UncheckedSession` per worker thread, each borrowing
 /// the shared `UncheckedPolicySet` and `UncheckedStore` (e.g. from an `Arc`). After the first
 /// requests, packing and running allocate only when a request is larger than
@@ -1581,7 +1581,7 @@ pub struct UncheckedSession<'a, K: Kind = kind::FullProgram> {
     policies: &'a UncheckedPolicySet<K>,
     store: &'a UncheckedStore,
     vm: Vm,
-    req: Option<PackedRequest>,
+    req: Option<LoadedRequest>,
 }
 
 impl<'a, K: Kind> UncheckedSession<'a, K> {
@@ -1602,7 +1602,7 @@ impl<'a, K: Kind> UncheckedSession<'a, K> {
 }
 
 impl UncheckedSession<'_, kind::FullProgram> {
-    /// Pack the request, then `UncheckedPolicySet::is_authorized`.
+    /// Lay out the request, then `UncheckedPolicySet::is_authorized`.
     pub fn is_authorized(&mut self, req: &Request) -> Result<Response, AuthzError> {
         let (policies, store) = (self.policies, self.store);
         let preq = &*pack_slot(&mut self.req, req)?;
@@ -1650,7 +1650,7 @@ impl UncheckedSession<'_, kind::FullProgram> {
 
     /// Experimental: the overlay API (`*_with_entities`) may change.
     ///
-    /// Pack the request, then `UncheckedPolicySet::is_authorized_with_entities`: the request is
+    /// Lay out the request, then `UncheckedPolicySet::is_authorized_with_entities`: the request is
     /// authorized as if `added` were entities of the store.
     #[cfg(feature = "overlay")]
     pub fn is_authorized_with_entities(
@@ -1681,7 +1681,7 @@ impl UncheckedSession<'_, kind::FullProgram> {
 }
 
 impl UncheckedSession<'_, kind::DecisionProgram> {
-    /// Pack the request, then `UncheckedPolicySet::decide`.
+    /// Lay out the request, then `UncheckedPolicySet::decide`.
     pub fn decide(&mut self, req: &Request) -> Result<Decision, AuthzError> {
         let (policies, store) = (self.policies, self.store);
         let preq = &*pack_slot(&mut self.req, req)?;
@@ -1697,7 +1697,7 @@ impl UncheckedSession<'_, kind::DecisionProgram> {
 
     /// Experimental: the overlay API (`*_with_entities`) may change.
     ///
-    /// Pack the request, then `UncheckedPolicySet::decide_with_entities`.
+    /// Lay out the request, then `UncheckedPolicySet::decide_with_entities`.
     #[cfg(feature = "overlay")]
     pub fn decide_with_entities(
         &mut self,
@@ -1746,8 +1746,8 @@ impl Store {
     /// returned store reads it, and every other schema action, from the action table of the
     /// compiled schema. The returned store keeps a clone of the `Arc` `schema` and can be used
     /// with any [`PolicySet`] of `schema`. Entities that do not conform give [`SchemaError::Entity`]. A store that leaves no room in
-    /// its arena for the record with no fields, which is packed before the check, gives
-    /// `SchemaError::Pack(PackError::TooLarge)`, whether it conforms or not.
+    /// its arena for the record with no fields, which is laid out before the check, gives
+    /// `SchemaError::Layout(LayoutError::TooLarge)`, whether it conforms or not.
     pub fn from_json(schema: &Arc<CompiledSchema>, json: &str) -> Result<Store, SchemaError> {
         let store = UncheckedStore::from_json(json).map_err(SchemaError::Load)?;
         Self::check(schema, store)
@@ -1769,7 +1769,8 @@ impl Store {
         entities: &cedar_policy::Entities,
     ) -> Result<Store, SchemaError> {
         let store = crate::cedar::unchecked_store(entities).map_err(|e| match e {
-            crate::cedar::ConvertError::Pack(p) => SchemaError::Pack(p),
+            crate::cedar::ConvertError::Layout(p) => SchemaError::Layout(p),
+            crate::cedar::ConvertError::DuplicateEntity(u) => SchemaError::DuplicateEntity(u),
             e => SchemaError::Convert(e.to_string()),
         })?;
         Self::check(schema, store)
@@ -1781,11 +1782,11 @@ impl Store {
         schema: &Arc<CompiledSchema>,
         entities: impl IntoIterator<Item = Entity>,
     ) -> Result<Store, SchemaError> {
-        let store = UncheckedStore::new(entities).map_err(SchemaError::Pack)?;
+        let store = UncheckedStore::new(entities).map_err(SchemaError::of_store)?;
         Self::check(schema, store)
     }
 
-    /// Packs the empty record that the runs give the schema actions, checks the store against
+    /// Lays out the empty record that the runs give the schema actions, checks the store against
     /// the schema with the ancestors of its action entities closed over the schema's action
     /// hierarchy, and clears the data flag of its action entities (`cedarx_kernel::check_store`).
     /// The checked runs then read every schema action from the action table of the compiled
@@ -1804,7 +1805,7 @@ impl Store {
             match cedarx_kernel::check_store(&schema.ks, &mut store.arena.data, &mut store.index) {
                 Ok(empty) => empty,
                 Err(cedarx_kernel::StoreError::Pack(e)) => {
-                    return Err(SchemaError::Pack(PackError::from(e)));
+                    return Err(SchemaError::Layout(LayoutError::from(e)));
                 }
                 Err(cedarx_kernel::StoreError::Entities) => {
                     return Err(schema.store_error(&store.arena.data, store.index()));
@@ -1815,7 +1816,7 @@ impl Store {
         if store.entries() + schema.ks.acts.len() + cedarx_kernel::overlay::OVERLAY_MAX
             >= u32::MAX as usize
         {
-            return Err(SchemaError::Pack(PackError::TooLarge));
+            return Err(SchemaError::Layout(LayoutError::TooLarge));
         }
         Ok(Store {
             store,
@@ -2048,10 +2049,10 @@ impl<K: Kind> PolicySet<K> {
         Ok(())
     }
 
-    fn check(&self, store: &Store, req: &PackedRequest) -> Result<(), AuthzError> {
+    fn check(&self, store: &Store, req: &LoadedRequest) -> Result<(), AuthzError> {
         self.same_store(store)?;
         self.compiled_schema
-            .check_packed_impl(req)
+            .check_loaded_impl(req)
             .map_err(AuthzError::Invalid)
     }
 
@@ -2102,7 +2103,7 @@ impl PolicySet<kind::FullProgram> {
         Session::new(self, store).is_authorized(req)
     }
 
-    /// Check the request (`CompiledSchema::check_packed`), then
+    /// Check the request (`CompiledSchema::check_loaded`), then
     /// `UncheckedPolicySet::is_authorized`. On a request the compiled schema accepts and a store
     /// built for this schema, this has the guarantee of `UncheckedPolicySet::is_authorized`
     /// without the conformance hypothesis (`end_to_end_checked`).
@@ -2110,7 +2111,7 @@ impl PolicySet<kind::FullProgram> {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Response, AuthzError> {
         self.check(store, req)?;
         let mut out = Response::default();
@@ -2124,7 +2125,7 @@ impl PolicySet<kind::FullProgram> {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
         self.check(store, req)?;
@@ -2147,7 +2148,7 @@ impl PolicySet<kind::FullProgram> {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &mut PackedRequest,
+        req: &mut LoadedRequest,
         added: &[Entity],
     ) -> Result<Response, AuthzError> {
         let mut out = Response::default();
@@ -2163,7 +2164,7 @@ impl PolicySet<kind::FullProgram> {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &mut PackedRequest,
+        req: &mut LoadedRequest,
         added: &[Entity],
         out: &mut Response,
     ) -> Result<(), AuthzError> {
@@ -2194,7 +2195,7 @@ impl PolicySet<kind::DecisionProgram> {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Decision, AuthzError> {
         self.check(store, req)?;
         self.set
@@ -2210,7 +2211,7 @@ impl PolicySet<kind::DecisionProgram> {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &mut PackedRequest,
+        req: &mut LoadedRequest,
         added: &[Entity],
     ) -> Result<Decision, AuthzError> {
         self.check(store, req)?;
@@ -2228,39 +2229,39 @@ impl PolicySet<kind::DecisionProgram> {
 #[cfg(feature = "internals")]
 #[doc(hidden)]
 impl PolicySet<kind::FullProgram> {
-    /// Check the request (`CompiledSchema::check_packed`), then
+    /// Check the request (`CompiledSchema::check_loaded`), then
     /// `UncheckedPolicySet::is_authorized`. On a request the compiled schema accepts and a store
     /// built for this schema, this has the guarantee of `UncheckedPolicySet::is_authorized`
     /// without the conformance hypothesis. `Session::is_authorized` is the checked entry point.
-    pub fn is_authorized_packed(
+    pub fn is_authorized_loaded(
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Response, AuthzError> {
         self.checked_is_authorized(vm, store, req)
     }
 
     /// Check the request, then `UncheckedPolicySet::is_authorized_into`.
-    pub fn is_authorized_packed_into(
+    pub fn is_authorized_loaded_into(
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
         self.checked_is_authorized_into(vm, store, req, out)
     }
 
-    /// Authorizes a packed request as `is_authorized_packed` does, without the request check
-    /// (`CompiledSchema::check_packed`), for benchmarks. It rejects a store of another compiled
+    /// Authorizes a loaded request as `is_authorized_loaded` does, without the request check
+    /// (`CompiledSchema::check_loaded`), for benchmarks. It rejects a store of another compiled
     /// schema and runs on the store with the schema's actions. On a request that the compiled
     /// schema rejects, no theorem gives the response.
-    pub fn is_authorized_packed_unchecked(
+    pub fn is_authorized_loaded_unchecked(
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Response, AuthzError> {
         self.same_store(store)?;
         let mut out = Response::default();
@@ -2276,7 +2277,7 @@ impl PolicySet<kind::FullProgram> {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &mut PackedRequest,
+        req: &mut LoadedRequest,
         added: &[Entity],
     ) -> Result<Response, AuthzError> {
         self.checked_is_authorized_with_entities(vm, store, req, added)
@@ -2288,7 +2289,7 @@ impl PolicySet<kind::FullProgram> {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &mut PackedRequest,
+        req: &mut LoadedRequest,
         added: &[Entity],
         out: &mut Response,
     ) -> Result<(), AuthzError> {
@@ -2301,22 +2302,22 @@ impl PolicySet<kind::FullProgram> {
 impl PolicySet<kind::DecisionProgram> {
     /// Check the request, then `UncheckedPolicySet::decide`. `Session::decide` is the checked
     /// entry point.
-    pub fn decide_packed(
+    pub fn decide_loaded(
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Decision, AuthzError> {
         self.checked_decide(vm, store, req)
     }
 
-    /// Decides a packed request as `decide_packed` does, without the request check, for
-    /// benchmarks (as `PolicySet::is_authorized_packed_unchecked`).
-    pub fn decide_packed_unchecked(
+    /// Decides a loaded request as `decide_loaded` does, without the request check, for
+    /// benchmarks (as `PolicySet::is_authorized_loaded_unchecked`).
+    pub fn decide_loaded_unchecked(
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Decision, AuthzError> {
         self.same_store(store)?;
         self.set
@@ -2329,7 +2330,7 @@ impl PolicySet<kind::DecisionProgram> {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &mut PackedRequest,
+        req: &mut LoadedRequest,
         added: &[Entity],
     ) -> Result<Decision, AuthzError> {
         self.checked_decide_with_entities(vm, store, req, added)
@@ -2337,7 +2338,7 @@ impl PolicySet<kind::DecisionProgram> {
 }
 
 /// A session for authorizing requests on one [`PolicySet`] and one [`Store`]. Each request is
-/// checked against the compiled schema. The session holds a VM and the buffers of the packed
+/// checked against the compiled schema. The session holds a VM and the buffers of the loaded
 /// request, which are reused from one request to the next; a server keeps one session per worker
 /// thread.
 ///
@@ -2359,7 +2360,7 @@ pub struct Session<'a, K: Kind = kind::FullProgram> {
     policies: &'a PolicySet<K>,
     store: &'a Store,
     vm: Vm,
-    req: Option<PackedRequest>,
+    req: Option<LoadedRequest>,
 }
 
 impl<'a> Session<'a, kind::FullProgram> {

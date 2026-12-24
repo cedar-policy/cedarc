@@ -192,39 +192,39 @@ impl ArenaBuf {
     }
 }
 
-/// Errors when packing a store or a request.
+/// The errors of laying out a store or a request in the memory of the VM.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum PackError {
+pub enum LayoutError {
     /// A segment would exceed `SEG_MAX` bytes.
     TooLarge,
     /// A value nests sets/records deeper than `MAX_DEPTH`.
     TooDeep,
-    /// Two entities have the same UID.
-    DuplicateEntity(String),
-    /// The entity index built by the kernel failed its own checks. These do not fail on the
-    /// index the kernel builds (`build_index.rs`, module documentation); this is the error
-    /// in place of a panic if they ever do.
-    IndexInvariant,
-    /// The fields of a record are not in strictly increasing key order. The callers in this
-    /// crate pack records from `BTreeMap`s or sort the fields first, so they do not give this
-    /// error.
-    Unsorted,
+    /// An invariant of the layout does not hold: the entity index built by the kernel fails its
+    /// own checks, a key of the index is not a UID key, or the fields of a record are not in
+    /// strictly increasing key order. The index the kernel builds passes its checks
+    /// (`build_index.rs`, module documentation), and the callers in this crate lay out records
+    /// from `BTreeMap`s or sort the fields first, so this is the error in place of a panic.
+    Internal,
 }
 
-impl std::fmt::Display for PackError {
+impl std::fmt::Display for LayoutError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            PackError::TooLarge => write!(f, "packed data exceeds {SEG_MAX} bytes"),
-            PackError::TooDeep => write!(f, "value nests deeper than {MAX_DEPTH}"),
-            PackError::DuplicateEntity(u) => write!(f, "duplicate entity {u}"),
-            PackError::IndexInvariant => write!(f, "the entity index fails its invariant"),
-            PackError::Unsorted => write!(f, "record fields not in strictly increasing key order"),
+            LayoutError::TooLarge => write!(
+                f,
+                "cannot be laid out in the VM's memory: a segment exceeds {SEG_MAX} bytes"
+            ),
+            LayoutError::TooDeep => write!(
+                f,
+                "cannot be laid out in the VM's memory: values nest deeper than {MAX_DEPTH}"
+            ),
+            LayoutError::Internal => write!(f, "internal error: a layout invariant does not hold"),
         }
     }
 }
 
-impl std::error::Error for PackError {}
+impl std::error::Error for LayoutError {}
 
 /// The little-endian `u32` at offset `o` of `d`, or `None` if `d` is too short.
 pub(crate) fn le_u32(d: &[u8], o: usize) -> Option<u32> {
@@ -248,28 +248,28 @@ pub fn ip_net_fields(ip: &IpNet) -> (bool, u8, u64, u64) {
     (ip.is_v6(), ip.prefix(), (a >> 64) as u64, a as u64)
 }
 
-impl From<cedarx_kernel::PackError> for PackError {
-    /// `Unsorted` does not arise from the callers in this crate, which pack
+impl From<cedarx_kernel::PackError> for LayoutError {
+    /// `Unsorted` does not arise from the callers in this crate, which lay out
     /// records from `BTreeMap`s (keys in byte order) or sort the fields first
-    /// (`load.rs`, `sort_fields`); see `pack_record`. It maps to `PackError::Unsorted`.
+    /// (`load.rs`, `sort_fields`); see `pack_record`. It maps to `LayoutError::Internal`.
     fn from(e: cedarx_kernel::PackError) -> Self {
         match e {
-            cedarx_kernel::PackError::TooLarge => PackError::TooLarge,
-            cedarx_kernel::PackError::TooDeep => PackError::TooDeep,
-            cedarx_kernel::PackError::Unsorted => PackError::Unsorted,
+            cedarx_kernel::PackError::TooLarge => LayoutError::TooLarge,
+            cedarx_kernel::PackError::TooDeep => LayoutError::TooDeep,
+            cedarx_kernel::PackError::Unsorted => LayoutError::Internal,
         }
     }
 }
 
 /// Pack a kernel value with `cedarx_kernel::pack_value`.
-pub(crate) fn pack_pvalue(buf: &mut ArenaBuf, v: &PValue, depth: u32) -> Result<Addr, PackError> {
+pub(crate) fn pack_pvalue(buf: &mut ArenaBuf, v: &PValue, depth: u32) -> Result<Addr, LayoutError> {
     let seg = buf.seg();
     Ok(cedarx_kernel::pack_value(&mut buf.data, seg, v, depth)?)
 }
 
 /// Pack the UID of (type bytes, id bytes) with `cedarx_kernel::pack_uid`.
 #[inline]
-pub(crate) fn pack_uid(buf: &mut ArenaBuf, uid: &(Vec<u8>, Vec<u8>)) -> Result<Addr, PackError> {
+pub(crate) fn pack_uid(buf: &mut ArenaBuf, uid: &(Vec<u8>, Vec<u8>)) -> Result<Addr, LayoutError> {
     let seg = buf.seg();
     Ok(cedarx_kernel::pack_uid(&mut buf.data, seg, &uid.0, &uid.1)?)
 }
@@ -281,7 +281,7 @@ pub(crate) fn pack_pfields(
     fields: &Vec<(Vec<u8>, PValue)>,
     depth: u32,
     st: &mut Vec<u32>,
-) -> Result<Addr, PackError> {
+) -> Result<Addr, LayoutError> {
     let seg = buf.seg();
     Ok(cedarx_kernel::pack_record_in(
         &mut buf.data,
@@ -294,7 +294,7 @@ pub(crate) fn pack_pfields(
 
 /// Pack a value. Sets are deduplicated; records come sorted from the
 /// `BTreeMap`. The value is converted to a `PValue` and packed by the kernel.
-pub fn pack_value(buf: &mut ArenaBuf, v: &Value, depth: u32) -> Result<Addr, PackError> {
+pub fn pack_value(buf: &mut ArenaBuf, v: &Value, depth: u32) -> Result<Addr, LayoutError> {
     pack_pvalue(buf, &v.pvalue()?, depth)
 }
 
@@ -308,7 +308,7 @@ pub fn pack_record<'a>(
     buf: &mut ArenaBuf,
     fields: impl Iterator<Item = (&'a String, &'a Value)>,
     depth: u32,
-) -> Result<Addr, PackError> {
+) -> Result<Addr, LayoutError> {
     pack_pfields(buf, &record_to_pvalue(fields)?, depth, &mut Vec::new())
 }
 
@@ -333,7 +333,7 @@ mod tests {
     use super::*;
     use crate::value::{EntityUid, IpNet, Value};
 
-    fn reference_value(buf: &mut ArenaBuf, v: &Value, depth: u32) -> Result<Addr, PackError> {
+    fn reference_value(buf: &mut ArenaBuf, v: &Value, depth: u32) -> Result<Addr, LayoutError> {
         let a = match v {
             Value::Bool(b) => buf.push_bool(*b),
             Value::Long(i) => buf.push_int(*i),
@@ -348,7 +348,7 @@ mod tests {
             }
             Value::Set(vs) => {
                 if depth >= MAX_DEPTH {
-                    return Err(PackError::TooDeep);
+                    return Err(LayoutError::TooDeep);
                 }
                 let mut refs = Vec::new();
                 for e in vs {
@@ -360,7 +360,7 @@ mod tests {
             }
             Value::Record(m) => {
                 if depth >= MAX_DEPTH {
-                    return Err(PackError::TooDeep);
+                    return Err(LayoutError::TooDeep);
                 }
                 reference_record(buf, m, depth)?
             }
@@ -368,7 +368,7 @@ mod tests {
         if buf.fits() {
             Ok(a)
         } else {
-            Err(PackError::TooLarge)
+            Err(LayoutError::TooLarge)
         }
     }
 
@@ -376,7 +376,7 @@ mod tests {
         buf: &mut ArenaBuf,
         m: &BTreeMap<String, Value>,
         depth: u32,
-    ) -> Result<Addr, PackError> {
+    ) -> Result<Addr, LayoutError> {
         let mut fs = Vec::new();
         for (k, v) in m {
             let ka = buf.push_str(k.as_bytes());
@@ -387,7 +387,7 @@ mod tests {
         if buf.fits() {
             Ok(a)
         } else {
-            Err(PackError::TooLarge)
+            Err(LayoutError::TooLarge)
         }
     }
 
@@ -493,7 +493,7 @@ mod tests {
             assert_eq!(r.is_ok(), ok);
             assert_eq!(r, reference_value(&mut old, &v, 0));
             if !ok {
-                assert_eq!(r, Err(PackError::TooDeep));
+                assert_eq!(r, Err(LayoutError::TooDeep));
             }
         }
     }
@@ -516,6 +516,6 @@ mod tests {
             [(&a, &v), (&b, &v)].into_iter(),
             0,
         );
-        assert_eq!(r, Err(PackError::Unsorted));
+        assert_eq!(r, Err(LayoutError::Internal));
     }
 }

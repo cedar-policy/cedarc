@@ -33,7 +33,7 @@ use std::sync::{Arc, OnceLock};
 
 use cedar_policy::{PolicyId, Schema};
 use cedarx::{
-    AuthzError, CompiledSchema, Decision, Entity, EntityUid, PackedRequest, PolicySet, Request,
+    AuthzError, CompiledSchema, Decision, Entity, EntityUid, LoadedRequest, PolicySet, Request,
     Response, SliceVar, SliceWith, SliceWithHierarchy, SlicedDecisionSession, SlicedDecisionSet,
     SlicedPolicySet, SlicedSession, SlicingError, Store, UncheckedPolicySet,
     UncheckedSlicedDecisionSet, UncheckedSlicedPolicySet, UncheckedStore, Value, Vm, cedar, kind,
@@ -396,7 +396,7 @@ fn differential(art: &[u8], fixed: &(EntityUid, EntityUid, EntityUid), optims: b
                 for r in &resources() {
                     let req = request(p, ac, r);
                     let want = psess.is_authorized(&req).unwrap();
-                    let packed = PackedRequest::new(&req).unwrap();
+                    let packed = LoadedRequest::new(&req).unwrap();
                     match mismatch(&with, &req, fixed, m) {
                         None => {
                             seen.matched += 1;
@@ -896,7 +896,7 @@ fn differential_hier(art: &[u8], fixed: &(EntityUid, EntityUid, EntityUid), opti
             for ac in &actions() {
                 for r in &resources() {
                     let req = request(p, ac, r);
-                    let packed = PackedRequest::new(&req).unwrap();
+                    let packed = LoadedRequest::new(&req).unwrap();
                     match mismatch(&with, &req, fixed, m) {
                         None => {
                             seen.matched += 1;
@@ -1065,7 +1065,7 @@ fn hier_outcome(
     let cs = CompiledSchema::from_bytes(&a.cesc).unwrap().into_shared();
     let cstore = Store::new(&cs, ents.to_vec()).unwrap();
     let ustore = UncheckedStore::new(ents.to_vec()).unwrap();
-    let packed = PackedRequest::new(req).unwrap();
+    let packed = LoadedRequest::new(req).unwrap();
     let mut vm = Vm::new();
     let mut res = Vec::new();
     for optims in [false, true] {
@@ -2123,7 +2123,7 @@ fn decision_differential(
                 for ac in &actions() {
                     for r in &resources() {
                         let req = request(p, ac, r);
-                        let packed = PackedRequest::new(&req).unwrap();
+                        let packed = LoadedRequest::new(&req).unwrap();
                         match mismatch(&with, &req, fixed, m) {
                             None => {
                                 seen.matched += 1;
@@ -2402,7 +2402,7 @@ fn hier_decisions(
     let cs = CompiledSchema::from_bytes(&a.cesc).unwrap().into_shared();
     let cstore = Store::new(&cs, ents.to_vec()).unwrap();
     let ustore = UncheckedStore::new(ents.to_vec()).unwrap();
-    let packed = PackedRequest::new(req).unwrap();
+    let packed = LoadedRequest::new(req).unwrap();
     let mut vm = Vm::new();
     let mut res = Vec::new();
     for optims in [false, true] {

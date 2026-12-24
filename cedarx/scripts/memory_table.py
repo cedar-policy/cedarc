@@ -198,18 +198,18 @@ def render(rows, skipped, date, cpu_name):
             "and *bytes* are the allocations and the allocated bytes per request in the second "
             "pass (a `realloc` is one allocation of its new size); *peak* is the high-water mark "
             "of the first pass above the loaded state, which includes the per-thread state the "
-            "pass creates (cedarx: the `Vm`; the `UncheckedSession` with its `Vm` and packed request). "
+            "pass creates (cedarx: the `Vm`; the `UncheckedSession` with its `Vm` and loaded request). "
             "cedar-policy: `Authorizer::is_authorized`; cedarx: `UncheckedPolicySet::is_authorized` "
             "(full), `is_authorized_into` with a reused `Response` (into), `UncheckedSession::is_authorized` "
             "(packs the request too) and `UncheckedPolicySet::decide` (decision), on requests packed "
             "beforehand except for the session. *Request*: the mean live bytes of one request "
             "built by `Request::new` with no schema, from clones of its parts (which share their "
             "heap parts through `Arc`s), the bytes `Request::new` with the schema allocates, and "
-            "the live bytes of `PackedRequest::new`.", ""]
+            "the live bytes of `LoadedRequest::new`.", ""]
     hdr = ["case", "cedar allocs", "cedar bytes", "cedar peak", "full allocs", "full bytes",
            "full peak", "into allocs", "session allocs", "session bytes", "session peak",
            "decision allocs", "decision peak", "request (cedar)", "request with schema, allocated (cedar)",
-           "packed request (cedarx)"]
+           "loaded request (cedarx)"]
     out += ["| " + " | ".join(hdr) + " |", "|---|" + "---:|" * (len(hdr) - 1)]
     for r in rows:
         cells = [f"`{r['case']}`", count(r["cedar_allocs"]), size(r["cedar_bytes"]),

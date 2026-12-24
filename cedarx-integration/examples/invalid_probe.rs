@@ -35,7 +35,7 @@ use std::str::FromStr;
 
 use cedar_policy::proto::traits::Protobuf;
 use cedar_policy::{Authorizer, Context, Entities, EntityUid, PolicySet, Request, Schema};
-use cedarx::{Decision, PackedRequest, Vm, cedar, kind};
+use cedarx::{Decision, LoadedRequest, Vm, cedar, kind};
 use serde_json::{Value as J, json};
 
 const SCHEMA: &str = r#"
@@ -441,7 +441,7 @@ fn main() {
 
             // cedarx
             let store = cedar::store(&ents).unwrap();
-            let preq = PackedRequest::new(&cedar::request(&req).unwrap()).unwrap();
+            let preq = LoadedRequest::new(&cedar::request(&req).unwrap()).unwrap();
             let mut vm = Vm::new();
             let (full, full_dec) = match set.is_authorized(&mut vm, &store, &preq) {
                 Ok(resp) => {

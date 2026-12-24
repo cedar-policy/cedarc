@@ -26,7 +26,7 @@ use std::collections::BTreeSet;
 
 use cedar_policy::proto::traits::Protobuf;
 use cedarx::{
-    Decision, PackedRequest, UncheckedPolicySet, UncheckedSession, UncheckedStore, Vm, cedar, kind,
+    Decision, LoadedRequest, UncheckedPolicySet, UncheckedSession, UncheckedStore, Vm, cedar, kind,
 };
 
 const MAX_REQUESTS: usize = 50_000;
@@ -114,7 +114,7 @@ fn differential() {
         for req in &f.requests {
             let expected = authorizer.is_authorized(req, &f.policies, &f.entities);
             let r = cedar::request(req).unwrap();
-            let preq = PackedRequest::new(&r).unwrap();
+            let preq = LoadedRequest::new(&r).unwrap();
             let got = set
                 .is_authorized(&mut vm, &store, &preq)
                 .unwrap_or_else(|e| panic!("{}: {req}: {e}", f.name));

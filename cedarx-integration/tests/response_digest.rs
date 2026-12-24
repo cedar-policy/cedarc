@@ -24,7 +24,7 @@
 
 use cedarx_integration::fixture;
 
-use cedarx::{PackedRequest, UncheckedPolicySet, Vm, cedar, kind};
+use cedarx::{LoadedRequest, UncheckedPolicySet, Vm, cedar, kind};
 
 const MAX_REQUESTS: usize = 20_000;
 
@@ -61,7 +61,7 @@ fn response_digest() {
         };
         for req in &f.requests {
             let r = cedar::request(req).unwrap();
-            let preq = PackedRequest::new(&r).unwrap();
+            let preq = LoadedRequest::new(&r).unwrap();
             mix(format!("{:?}", set.is_authorized(&mut vm, &store, &preq)));
             mix(format!("{:?}", oset.is_authorized(&mut vm, &store, &preq)));
             mix(format!("{:?}", dset.decide(&mut vm, &store, &preq)));

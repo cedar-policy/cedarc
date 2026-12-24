@@ -62,7 +62,7 @@
 //! The non-default `internals` feature exposes the unchecked path and the
 //! low-level items for benchmarking and external testing: `UncheckedPolicySet`,
 //! `UncheckedSession`, `UncheckedStore`, `UncheckedMultiPolicySet`,
-//! `UncheckedMultiSession`, the `Vm`, `PackedRequest`, the decoded `Program`
+//! `UncheckedMultiSession`, the `Vm`, `LoadedRequest`, the decoded `Program`
 //! and its `Op`s.
 //! Without it there is no public way to authorize without the compiled-schema
 //! checks.
@@ -71,7 +71,7 @@
 //! response refers to either by that index. A [`PolicySet`] and a [`Store`] are
 //! immutable and `Sync`; a session is per thread.
 //!
-//! Which enums can grow: the error enums (`SchemaError`, `PackError`, `LoadError`,
+//! Which enums can grow: the error enums (`SchemaError`, `LayoutError`, `StoreError`, `LoadError`,
 //! `EntitiesError` (feature `overlay`), `AuthzError`, `SlicingError` (feature `slicing`),
 //! `ConvertError`), `Value` and `VmFailure` are `#[non_exhaustive]`, since a new failure mode
 //! or Cedar extension type can be added, so a
@@ -81,7 +81,7 @@
 //! `run_prog`; `Session::is_authorized` and `Session::decide` fail with `Fault` or
 //! `OutOfMemory` only.
 //!
-//! The error variants that wrap another error (such as `AuthzError::Invalid`, `AuthzError::Pack`,
+//! The error variants that wrap another error (such as `AuthzError::Invalid`, `AuthzError::Layout`,
 //! `SchemaError::Load`) are transparent: their `Display` is that of the wrapped error and
 //! `source()` is `None`. Match on the variant to reach the wrapped error.
 //!
@@ -119,7 +119,7 @@
 //! the action table of the compiled schema (`cedarx_kernel::WithActions`). The theorem is about
 //! that run, and gives Cedar's response on the given entities with the ancestors of their action
 //! entities closed over the schema's action hierarchy and the missing schema action entities
-//! added. This crate is not translated: its packing of requests and entities and the choice of
+//! added. This crate is not translated: its layout of requests and entities and the choice of
 //! program are stated as hypotheses (`docs/DESIGN.md` §3.1 lists them, §3.5 what is trusted),
 //! and building [`Response`] from the kernel's lists, the JSON loader and the `cedar`
 //! conversions are tested, not proved.
@@ -156,7 +156,7 @@ pub mod cedar;
 #[doc(hidden)]
 pub mod disasm;
 
-pub use arena::PackError;
+pub use arena::LayoutError;
 pub use authz::{
     AuthzError, Decision, Effect, LinkInfo, LoadOptions, Metadata, PolicyInfo, PolicySet, Response,
     Session, Store, TemplateInfo, kind,
@@ -172,6 +172,7 @@ pub use slice::{
     SliceOptions, SliceReport, SliceVar, SliceWith, SliceWithHierarchy, SlicedDecisionSession,
     SlicedDecisionSet, SlicedPolicySet, SlicedSession, SlicingError,
 };
+pub use store::StoreError;
 pub use value::{Entity, EntityTypeName, EntityUid, ExtensionParseError, IpNet, Request, Value};
 pub use vm::VmFailure;
 pub use wire::LoadError;
@@ -192,7 +193,7 @@ pub use multi::{UncheckedMultiPolicySet, UncheckedMultiSession};
 pub use program::{Op, PatElem, Program, Var};
 #[cfg(feature = "internals")]
 #[doc(hidden)]
-pub use request::PackedRequest;
+pub use request::LoadedRequest;
 #[cfg(all(feature = "internals", feature = "slicing"))]
 #[doc(hidden)]
 pub use slice::{UncheckedSlicedDecisionSet, UncheckedSlicedPolicySet};

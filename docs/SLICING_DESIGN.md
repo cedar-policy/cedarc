@@ -498,7 +498,7 @@ Visibility. `slice.rs` is a sibling of `authz.rs`, so it cannot read the private
 | `same_schema`, `placeholder` | `pub(crate)` | the sliced constructors; `SlicedPolicySet::check` repeats the three lines of the private `PolicySet::check` |
 
 The fields of `Vm` that the exchange needs (`work`, `stack`, `refs`, `fields`, `res`, `tres`, `spare`) are
-already `pub(crate)` (`cedarx/src/vm.rs:42`), as are `vars(req)` (`vm.rs:73`) and the `arena` fields of `PackedRequest`
+already `pub(crate)` (`cedarx/src/vm.rs:42`), as are `vars(req)` (`vm.rs:73`) and the `arena` fields of `LoadedRequest`
 and `UncheckedStore`.
 
 ### 5.4 The per-request check: reject, not fall back
@@ -508,7 +508,7 @@ A request whose principal, action or resource differs from a fixed one is refuse
 the first differing variable in the order principal, action, resource. The check is the kernel function
 `slice_matches` on the packed request. It runs in `UncheckedSlicedPolicySet::is_authorized_into` (so
 every way to run a sliced set is guarded) and, on the checked path, after the compiled-schema check of the
-request (`check_packed`), so a request that is not valid for the schema is reported as
+request (`check_loaded`), so a request that is not valid for the schema is reported as
 `AuthzError::Invalid` as for a `PolicySet`.
 
 The alternative, falling back to an unsliced evaluation, needs the full program in memory, which is what the
@@ -531,7 +531,7 @@ into an error at the one place every request passes.
 |---|---|---|
 | `Load(LoadError)` | the decoder, the kind check (a decision artifact), the schema-id check; the existing `LoadError`, reused | by loading another artifact |
 | `Empty` | `SliceWith` with no variable fixed (there is nothing to slice by) | by fixing a variable |
-| `Pack(PackError)` | a fixed UID or a pinned ancestor that does not pack (a type or id beyond the format's limits) | by another UID |
+| `Layout(LayoutError)` | a fixed UID or a pinned ancestor that cannot be laid out (a type or id beyond the format's limits) | by another UID |
 | `Kernel(SliceError)` | the kernel refused the program (below) | by another artifact |
 | `HierarchyMismatch` | `SliceOptions::hierarchy` pins other UIDs than the `SliceWith` it is given with | by passing the same UIDs |
 
@@ -539,7 +539,7 @@ Kernel `SliceError`: `Fused(pc)` (a reachable instruction is a superinstruction,
 error, the decoder never produces one), `Size` (a program of `NO_HEIGHT` instructions or more, or more than
 `u32::MAX` policies), `Slot(pc, k)` (a marked `setres`/`seterr` writes slot `k >= nres`: the original would fault at
 run time; decoders accept such an artifact, so the load fails rather than guess), `Vars(v)` (the fixed
-variable's address in the fixed request is not a UID: cannot happen for a request packed by `PackedRequest`),
+variable's address in the fixed request is not a UID: cannot happen for a request packed by `LoadedRequest`),
 `Pin(v)` (a pinned ancestor address is not a UID in the request segment, or two pinned ancestors of one
 variable are equal; §13), `Internal(pc)` (pass 3's closure check failed, which only a defect in pass 1 causes; no program is returned). `SlicingError::Kernel`
 prints the kernel error with `{:?}`, since `SliceError` has no `Display`. A decision artifact is `SlicingError::Load`
@@ -1244,7 +1244,7 @@ programs.
 | `from_vec` on `UncheckedSlicedPolicySet`, `SlicedPolicySet`, and the decision sets; `from_vec` and `from_vec_with` on `UncheckedPolicySet` and `PolicySet` | Take the artifact as an owned `Vec<u8>`. The kernel's `decode_policy_set` takes a `&Vec<u8>`, so the `from_bytes` loaders copy their slice once for the decoder and drop the copy after the decode. The `from_vec` loaders do not make it. `from_bytes` is as before. No `reload` variant. |
 | `SliceReport` (`report()` on every sliced set) | `artifact_policies`, `kept`, `dropped`, `dropped_ids`, `artifact_ops`, `ops`, `filtered`. The counts are always filled. `dropped_ids` is `Some` only if the `SliceWith` or `SliceWithHierarchy` was built with `report_dropped_ids()`; it holds the ids in the artifact's header order and costs one `String` per dropped policy during the load. `filtered` is false for a set with templates. |
 | `check_store` on `SlicedPolicySet` (takes a `Store`) and the unchecked sets (take an `UncheckedStore`) | The check of a request against the pinned ancestors, without a request: `slice_hier_matches` with the fixed request against itself. It returns `InvalidHierarchyForSlice(var)` as a request does, `Ok` for a set built from a `SliceWith`, and, on the checked set, `Invalid(OtherCompiledSchema)` for a store of another compiled schema. A host calls it once on the first store it builds; a later change of the hierarchy is seen by the next call or request. `PolicySet::check_store` (internals) is a different method: it converts an `UncheckedStore`. |
-| `Store::ancestors(&EntityUid)`, `UncheckedStore::ancestors`, `SliceWithHierarchy::{principal,action,resource}_from_store(&Store, uid)` | `ancestors` reads the index entries of the entity (the transitive closure the store holds); an entity absent from the store has none. On a key of the index that is not a UID key, it returns `PackError::IndexInvariant`, not a smaller set. `*_from_store` is `principal(uid, store.ancestors(&uid)?)` and the same for the others, and returns the same error. |
+| `Store::ancestors(&EntityUid)`, `UncheckedStore::ancestors`, `SliceWithHierarchy::{principal,action,resource}_from_store(&Store, uid)` | `ancestors` reads the index entries of the entity (the transitive closure the store holds); an entity absent from the store has none. On a key of the index that is not a UID key, it returns `LayoutError::Internal`, not a smaller set. `*_from_store` is `principal(uid, store.ancestors(&uid)?)` and the same for the others, and returns the same error. |
 | `policy_original(i)` on the sliced sets | `(original_index(i), policy(i))`. |
 | Docs on `AuthzError::InvalidForSlice` and `InvalidHierarchyForSlice`, `PolicySet::policy`, the loaders | The slice errors are caller or configuration errors (the request went to the wrong set, or the store and the set disagree on the hierarchy), not a property of the request. `PolicySet::policy` takes a position in the artifact's header and `SlicedPolicySet::policy` one in the sliced set. The loaders keep nothing of the artifact bytes: `finish` copies the hash, the schema id, the payload and the sections. |
 

@@ -2140,7 +2140,7 @@ policies are Cedar text (cedar-policy, `PolicySet::from_str`), cedar-policy's
 protobuf encoding (`PolicySet::decode`, which also checks the decoded set), or
 the full artifact (the VM, `UncheckedPolicySet::from_bytes`: decode and verify;
 `cedarc --full`). A request is
-`Request::new` with no schema (cedar-policy) or `PackedRequest::new` (the
+`Request::new` with no schema (cedar-policy) or `LoadedRequest::new` (the
 VM), mean over the requests; also `Request::new` with the schema, which
 checks the request against it. *Offline* are the schema parse, cedar-policy's
 validator, and `cedarc --full` (`cedarc::compile`, called in process: converts, types and compiles).
@@ -2419,7 +2419,7 @@ validates them with the schema (`Entities::from_entities`), and builds each
 request with the schema (`Request::new`). cedarx decodes the compiled schema
 (`CompiledSchema::from_bytes`, `cedarc --schema`), checks the store once
 (`CompiledSchema::check_store`) and
-each packed request (`check_packed`). *Authorization*
+each loaded request (`check_loaded`). *Authorization*
 is one request on the loaded, validated store: cedar-policy builds the
 request with the schema (validated) or without, then authorizes;
 `PolicySet` repacks the request into a reused buffer, checks it and
@@ -3059,9 +3059,9 @@ Measured 2026-12-23 on one AMD EPYC 9R14, one run, by `cedarx/scripts/memory_tab
 | `cbm/generated/trading` | 208 KB | 29.4 KB | 5.08 KB | 5.28 KB | 40.9× | 347 KB | 344 KB | 36.8 KB | 32 KB | 10.7× | 542 KB | 40 KB | 13.5× |
 | `cbm/generated/warehouse` | 195 KB | 34.2 KB | 7.85 KB | 7.8 KB | 24.8× | 326 KB | 323 KB | 32.9 KB | 28.6 KB | 11.3× | 493 KB | 39.3 KB | 12.5× |
 
-**Per authorization and per request**, on the loaded policies and store, over the requests of the per-request table (each pass cycles once through them). *allocs* and *bytes* are the allocations and the allocated bytes per request in the second pass (a `realloc` is one allocation of its new size); *peak* is the high-water mark of the first pass above the loaded state, which includes the per-thread state the pass creates (cedarx: the `Vm`; the `UncheckedSession` with its `Vm` and packed request). cedar-policy: `Authorizer::is_authorized`; cedarx: `UncheckedPolicySet::is_authorized` (full), `is_authorized_into` with a reused `Response` (into), `UncheckedSession::is_authorized` (packs the request too) and `UncheckedPolicySet::decide` (decision), on requests packed beforehand except for the session. *Request*: the mean live bytes of one request built by `Request::new` with no schema, from clones of its parts (which share their heap parts through `Arc`s), the bytes `Request::new` with the schema allocates, and the live bytes of `PackedRequest::new`.
+**Per authorization and per request**, on the loaded policies and store, over the requests of the per-request table (each pass cycles once through them). *allocs* and *bytes* are the allocations and the allocated bytes per request in the second pass (a `realloc` is one allocation of its new size); *peak* is the high-water mark of the first pass above the loaded state, which includes the per-thread state the pass creates (cedarx: the `Vm`; the `UncheckedSession` with its `Vm` and loaded request). cedar-policy: `Authorizer::is_authorized`; cedarx: `UncheckedPolicySet::is_authorized` (full), `is_authorized_into` with a reused `Response` (into), `UncheckedSession::is_authorized` (packs the request too) and `UncheckedPolicySet::decide` (decision), on requests packed beforehand except for the session. *Request*: the mean live bytes of one request built by `Request::new` with no schema, from clones of its parts (which share their heap parts through `Arc`s), the bytes `Request::new` with the schema allocates, and the live bytes of `LoadedRequest::new`.
 
-| case | cedar allocs | cedar bytes | cedar peak | full allocs | full bytes | full peak | into allocs | session allocs | session bytes | session peak | decision allocs | decision peak | request (cedar) | request with schema, allocated (cedar) | packed request (cedarx) |
+| case | cedar allocs | cedar bytes | cedar peak | full allocs | full bytes | full peak | into allocs | session allocs | session bytes | session peak | decision allocs | decision peak | request (cedar) | request with schema, allocated (cedar) | loaded request (cedarx) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `scope_eq` | 17.0 | 2.52 KB | 1.15 KB | 1.00 | 16 B | 88 B | 0 | 1.00 | 16 B | 200 B | 0 | 72 B | 408 B | 768 B | 112 B |
 | `hierarchy_in` | 18.0 | 2.52 KB | 1.16 KB | 1.00 | 16 B | 88 B | 0 | 1.00 | 16 B | 200 B | 0 | 72 B | 408 B | 768 B | 112 B |

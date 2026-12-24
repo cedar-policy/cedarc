@@ -379,7 +379,7 @@ fn cedarc_rejects() {
 #[test]
 fn checked_with_links() {
     use cedarx::kind::{DecisionProgram as Decision, FullProgram as Full};
-    use cedarx::{PackedRequest, Vm};
+    use cedarx::{LoadedRequest, Vm};
     let (schema, _) = Schema::from_cedarschema_str(SCHEMA).unwrap();
     let mut ps = PolicySet::from_str(
         r#"forbid(principal == User::"v", action, resource);
@@ -496,8 +496,8 @@ fn checked_with_links() {
         assert_eq!(ids, [cedarx_kernel::SECTION_LINK_TYPES]);
         for req in &requests {
             let exp = authorizer.is_authorized(req, &ps, &entities);
-            let preq = PackedRequest::new(&cedar::request(req).unwrap()).unwrap();
-            let got = set.is_authorized_packed(&mut vm, &store, &preq).unwrap();
+            let preq = LoadedRequest::new(&cedar::request(req).unwrap()).unwrap();
+            let got = set.is_authorized_loaded(&mut vm, &store, &preq).unwrap();
             let allow = exp.decision() == cedar_policy::Decision::Allow;
             assert_eq!(got.decision == cedarx::Decision::Allow, allow, "{req}");
             let exp_det: BTreeSet<String> =
@@ -508,7 +508,7 @@ fn checked_with_links() {
                 .map(|&i| set.inner().policy(i).id.clone())
                 .collect();
             assert_eq!(got_det, exp_det, "{req}");
-            let d = dset.decide_packed(&mut vm, &dstore, &preq).unwrap();
+            let d = dset.decide_loaded(&mut vm, &dstore, &preq).unwrap();
             assert_eq!(d == cedarx::Decision::Allow, allow, "decide, {req}");
         }
     }

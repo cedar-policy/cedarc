@@ -40,7 +40,7 @@ use std::str::FromStr;
 use std::time::Instant;
 
 use cedar_policy::proto::traits::Protobuf;
-use cedarx::{Decision, Op, PackedRequest, UncheckedPolicySet, UncheckedStore, Vm, cedar, kind};
+use cedarx::{Decision, LoadedRequest, Op, UncheckedPolicySet, UncheckedStore, Vm, cedar, kind};
 
 pub(crate) type Res<T> = Result<T, String>;
 
@@ -296,7 +296,7 @@ fn run(p: &Path, dir: &Path, iters: u32) -> Res<bool> {
     );
     for (name, creq, expect) in &ex.requests {
         let req = cedar::request(creq).map_err(|e| e.to_string())?;
-        let packed = PackedRequest::new(&req).map_err(|e| e.to_string())?;
+        let packed = LoadedRequest::new(&req).map_err(|e| e.to_string())?;
         let resp = set
             .is_authorized(&mut vm, &store, &packed)
             .map_err(|e| format!("{name}: {e}"))?;
@@ -345,7 +345,7 @@ fn run(p: &Path, dir: &Path, iters: u32) -> Res<bool> {
         );
     }
     println!(
-        "rust ns: UncheckedPolicySet::is_authorized on a packed request; cedar ns: cedar_policy::Authorizer::is_authorized"
+        "rust ns: UncheckedPolicySet::is_authorized on a loaded request; cedar ns: cedar_policy::Authorizer::is_authorized"
     );
     Ok(ok)
 }

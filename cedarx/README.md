@@ -194,7 +194,9 @@ are `#[non_exhaustive]`, so a `match` on them outside the crate needs a `_` arm;
 `SchemaError::Load(EntityLoadError)`, ...) prints that error and has no `source()`.
 
 A request that does not conform to the schema gives `SchemaError::UnknownAction`, `Principal`,
-`Resource` or `Context`, and a store `SchemaError::Entity` (with the UID of an entity that fails). The
+`Resource` or `Context`, and a store `SchemaError::Entity` (with the UID of an entity that fails).
+`Store::new` rejects two entities with the same UID with `SchemaError::DuplicateEntity`, and a request
+or entities that cannot be laid out in the memory of the VM give `SchemaError::Layout(LayoutError)`. The
 checks run in the kernel and return a boolean. When one rejects, the kernel checks are run again on the
 parts of the input to report the part that fails. The error does not name the
 attribute that fails.
@@ -355,13 +357,13 @@ checked API does not need it.
 
 The non-default `internals` feature exposes the unchecked path and the low-level items, `#[doc(hidden)]`, for
 benchmarking and external testing: `UncheckedPolicySet`, `UncheckedSession`, `UncheckedStore`,
-`UncheckedMultiPolicySet`, `UncheckedMultiSession`, `Vm`, `Op`, `Cell`, `Program`, `PackedRequest`,
+`UncheckedMultiPolicySet`, `UncheckedMultiSession`, `Vm`, `Op`, `Cell`, `Program`, `LoadedRequest`,
 `Outcome`, `PolicyResult`, `Var`, `PatElem`, `EntityLoadError`, `pub mod arena`, the `PolicySet::new`
-method and `CompiledSchema::check_store`, `PolicySet::is_authorized_packed_unchecked` and
-`decide_packed_unchecked` (authorization alone, for benchmarks), `evaluate` on the unchecked sets, and the helpers of
-the `cedar` feature (`cedar::store`, `cedar::store_direct`, `cedar::packed_request`). The unchecked types assume that the request and the entities conform
-to the schema the policies were compiled with, assumption A1 of the theorems (`../GUARANTEES.md` §2). The methods of the default types that take `Vm`, `PackedRequest` or `UncheckedStore` as arguments
-(`PolicySet::is_authorized_packed`, `decide_packed` and `CompiledSchema::check_packed`,
+method and `CompiledSchema::check_store`, `PolicySet::is_authorized_loaded_unchecked` and
+`decide_loaded_unchecked` (authorization alone, for benchmarks), `evaluate` on the unchecked sets, and the helpers of
+the `cedar` feature (`cedar::store`, `cedar::store_direct`, `cedar::loaded_request`). The unchecked types assume that the request and the entities conform
+to the schema the policies were compiled with, assumption A1 of the theorems (`../GUARANTEES.md` §2). The methods of the default types that take `Vm`, `LoadedRequest` or `UncheckedStore` as arguments
+(`PolicySet::is_authorized_loaded`, `decide_loaded` and `CompiledSchema::check_loaded`,
 `check_store`) exist only with this feature; `Session` and the one-request `PolicySet::is_authorized` and
 `decide` are the checked entry points.
 

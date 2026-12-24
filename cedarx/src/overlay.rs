@@ -32,7 +32,7 @@ use std::ops::{Deref, DerefMut};
 use cedarx_kernel::overlay::{OVERLAY_MAX, Overlay, OverlayError, prepare_overlay};
 use cedarx_kernel::{KEntities, PValue};
 
-use crate::arena::{ArenaBuf, PackError, pack_pfields};
+use crate::arena::{ArenaBuf, LayoutError, pack_pfields};
 use crate::authz::AuthzError;
 use crate::schema::SchemaError;
 use crate::store::{UncheckedStore, push_key};
@@ -319,10 +319,10 @@ pub(crate) fn pack_added(
             pk.recs.resize_with(i + 1, Records::default);
         }
         let rec = &mut pk.recs[i];
-        fill_record(&mut rec.attrs, &e.attrs).map_err(AuthzError::Pack)?;
-        fill_record(&mut rec.tags, &e.tags).map_err(AuthzError::Pack)?;
-        let a = pack_pfields(arena, &rec.attrs, 0, &mut pk.stack).map_err(AuthzError::Pack)?;
-        let t = pack_pfields(arena, &rec.tags, 0, &mut pk.stack).map_err(AuthzError::Pack)?;
+        fill_record(&mut rec.attrs, &e.attrs).map_err(AuthzError::Layout)?;
+        fill_record(&mut rec.tags, &e.tags).map_err(AuthzError::Layout)?;
+        let a = pack_pfields(arena, &rec.attrs, 0, &mut pk.stack).map_err(AuthzError::Layout)?;
+        let t = pack_pfields(arena, &rec.tags, 0, &mut pk.stack).map_err(AuthzError::Layout)?;
         fe.attrs.push(a);
         fe.tags.push(t);
         np = u32::try_from(e.parents.len())
@@ -332,7 +332,7 @@ pub(crate) fn pack_added(
         fe.pst.push(np);
     }
     if !arena.fits() {
-        return Err(AuthzError::Pack(PackError::TooLarge));
+        return Err(AuthzError::Layout(LayoutError::TooLarge));
     }
     for e in added {
         for p in &e.parents {

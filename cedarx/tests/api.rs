@@ -359,7 +359,7 @@ fn authorize_hand_built() {
     let store = store();
     let mut vm = Vm::new();
 
-    let alice = PackedRequest::new(&request("alice")).unwrap();
+    let alice = LoadedRequest::new(&request("alice")).unwrap();
     let r = set.is_authorized(&mut vm, &store, &alice).unwrap();
     assert_eq!(r.decision, Decision::Deny);
     assert_eq!(r.determining, vec![1]);
@@ -370,7 +370,7 @@ fn authorize_hand_built() {
     );
 
     // bob is not an entity: p0 false, p1 errors (entity does not exist).
-    let bob = PackedRequest::new(&request("bob")).unwrap();
+    let bob = LoadedRequest::new(&request("bob")).unwrap();
     let r = set.is_authorized(&mut vm, &store, &bob).unwrap();
     assert_eq!(r.decision, Decision::Allow);
     assert_eq!(r.determining, vec![2, 3]);
@@ -529,7 +529,7 @@ fn metadata() {
 fn program_structure() {
     let store = store();
     let mut vm = Vm::new();
-    let req = PackedRequest::new(&request("alice")).unwrap();
+    let req = LoadedRequest::new(&request("alice")).unwrap();
     let run = |b: &[u8], n: u32, vm: &mut Vm| {
         let set: UncheckedPolicySet = UncheckedPolicySet::from_bytes(&one_prog(b, n)).unwrap();
         set.is_authorized(vm, &store, &req)
@@ -607,7 +607,7 @@ fn faults_on_ill_typed_operands() {
             .unwrap();
     let store = store();
     let mut vm = Vm::new();
-    let req = PackedRequest::new(&request("alice")).unwrap();
+    let req = LoadedRequest::new(&request("alice")).unwrap();
     assert_eq!(
         set.is_authorized(&mut vm, &store, &req),
         Err(AuthzError::Vm(VmFailure::Fault))
@@ -630,7 +630,7 @@ fn faults_on_ill_typed_operands() {
 fn number_kinds() {
     let store = store();
     let mut vm = Vm::new();
-    let req = PackedRequest::new(&request("alice")).unwrap();
+    let req = LoadedRequest::new(&request("alice")).unwrap();
     let run = |code: Code, vm: &mut Vm| {
         let set = UncheckedPolicySet::<kind::FullProgram>::from_bytes(&artifact(&[
             code.policy(0, vec![])
@@ -825,7 +825,7 @@ fn shareable() {
     fn send<T: Send>() {}
     send_sync::<UncheckedPolicySet>();
     send_sync::<UncheckedStore>();
-    send_sync::<PackedRequest>();
+    send_sync::<LoadedRequest>();
     send::<Vm>();
 }
 
@@ -874,7 +874,7 @@ fn jmpact_dispatch() {
     let decide = |a: &str, vm: &mut Vm| {
         let mut r = request("alice");
         r.action = uid("Action", a);
-        let req = PackedRequest::new(&r).unwrap();
+        let req = LoadedRequest::new(&r).unwrap();
         set.is_authorized(vm, &store, &req).unwrap().decision
     };
     assert_eq!(decide("read", &mut vm), Decision::Allow);
@@ -955,7 +955,7 @@ fn jmpuid_dispatch() {
     let store = store();
     let mut vm = Vm::new();
     let decide = |p: &str, vm: &mut Vm| {
-        let req = PackedRequest::new(&request(p)).unwrap();
+        let req = LoadedRequest::new(&request(p)).unwrap();
         set.is_authorized(vm, &store, &req).unwrap().decision
     };
     assert_eq!(decide("alice", &mut vm), Decision::Allow);
@@ -968,7 +968,7 @@ fn jmpuid_dispatch() {
         .unwrap();
     let on_res =
         UncheckedPolicySet::<kind::FullProgram>::from_bytes(&jmpuid_prog(2, order)).unwrap();
-    let req = PackedRequest::new(&request("alice")).unwrap();
+    let req = LoadedRequest::new(&request("alice")).unwrap();
     assert_eq!(
         on_res
             .is_authorized(&mut vm, &store, &req)
@@ -1106,7 +1106,7 @@ fn links_hand_built() {
         assert_eq!((ls[2].policy, ls[2].template), (3, 1));
         assert_eq!(ls[2].principal, Some(uid("User", "bob")));
         // alice is in `Group::"top"` through `Group::"g"`: `L0` holds
-        let alice = PackedRequest::new(&request("alice")).unwrap();
+        let alice = LoadedRequest::new(&request("alice")).unwrap();
         let r = set.is_authorized(&mut vm, &store, &alice).unwrap();
         assert_eq!(
             (r.decision, r.determining.clone()),
@@ -1118,7 +1118,7 @@ fn links_hand_built() {
             Decision::Allow
         );
         // bob is not an entity: only `L2` holds
-        let bob = PackedRequest::new(&request("bob")).unwrap();
+        let bob = LoadedRequest::new(&request("bob")).unwrap();
         let r = set.is_authorized(&mut vm, &store, &bob).unwrap();
         assert_eq!(
             (r.decision, r.determining.clone()),
@@ -1126,7 +1126,7 @@ fn links_hand_built() {
         );
         assert_eq!(dset.decide(&mut vm, &store, &bob).unwrap(), Decision::Deny);
         // carol: no link holds
-        let carol = PackedRequest::new(&request("carol")).unwrap();
+        let carol = LoadedRequest::new(&request("carol")).unwrap();
         let r = set.is_authorized(&mut vm, &store, &carol).unwrap();
         assert_eq!(
             (r.decision, r.determining.clone()),
@@ -1136,7 +1136,7 @@ fn links_hand_built() {
             dset.decide(&mut vm, &store, &carol).unwrap(),
             Decision::Deny
         );
-        let ev = |vm: &mut Vm, q: &PackedRequest| -> Vec<PolicyResult> {
+        let ev = |vm: &mut Vm, q: &LoadedRequest| -> Vec<PolicyResult> {
             (0..4)
                 .map(|p| set.evaluate(vm, &store, q, p).unwrap())
                 .collect()

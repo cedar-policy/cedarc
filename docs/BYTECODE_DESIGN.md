@@ -887,7 +887,7 @@ slots; `authz::decide` runs a decision program.
   that `reload` loads. cedarz rejects an artifact with the links section
   (`ArtifactLoadError::Templates`).
 - `Store::new(&schema, entities)`, `Store::from_json` and `Store::from_protobuf` (§6.4).
-- `PackedRequest::new(&request)`, and `repack`, which reuses the buffers.
+- `LoadedRequest::new(&request)`, and `repack`, which reuses the buffers.
 - `Vm`, the scratch state of one thread; `Session`, a `Vm` and a request buffer
   bound to a shared `PolicySet` and `Store`, for a service worker.
 - `PolicySet` (§6.5, the default checked set; the unchecked one is
@@ -1798,7 +1798,7 @@ originals, here and for entities. For entities the types and message instances a
 `CedarProto`'s, with no such theorem. `cedarx-proto-check --request` compares the two request
 decoders on the encodings of the requests of the fixtures, 300 random requests, thirteen hand-made
 messages and mutations; the same test checks that, on every request the loader accepts, the packed
-request equals `PackedRequest::new` on the request the restatement returns, except where the context
+request equals `LoadedRequest::new` on the request the restatement returns, except where the context
 holds a set of two or more elements, whose order cedar-policy chooses.
 
 The loaders reject the inputs on which `CedarProto`, cedar-policy (`prost`) and our loaders differ,
@@ -1861,7 +1861,7 @@ requires.
 
 `load_request` packs the request segment directly: `pack_uid` of the principal, the action and the
 resource, then `pack_record_in` of the context, in this order whatever the order of the fields, into
-a fresh buffer of segment 1, as `PackedRequest::repack` does. `ProtoRequest.load_request_correct`: if
+a fresh buffer of segment 1, as `LoadedRequest::repack` does. `ProtoRequest.load_request_correct`: if
 `load_request` returns the buffer `rq` and the addresses `vars`, then `Cedarx.Proto.request` decodes
 the same bytes to a request `req`, and `rq` and `vars` hold `req` in the sense of `MainCrateRequest`,
 the request hypothesis of `end_to_end`. `load_request_canonical` states that the context of `req` is
@@ -1934,7 +1934,7 @@ The gaps are listed once, with their size and where the detail is, in
   messages of `Cedarx.Proto` agree with `CedarProto`'s (tested, §7.5); the main-crate code of
   `Store::from_protobuf`
   and `Store::from_loaded` (`src/load.rs`, `src/store.rs`), which passes the
-  slice to `load_entities` and its result to `build_index`, and of `PackedRequest::from_protobuf`
+  slice to `load_entities` and its result to `build_index`, and of `LoadedRequest::from_protobuf`
   (`src/request.rs`), which moves the segment and the addresses of `load_request` into the packed
   request. The extension-string parsers it
   calls are proved equal to Cedar's (`ext_agree`, §7.5).

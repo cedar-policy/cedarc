@@ -39,7 +39,7 @@ use cedar_policy::{
     Schema,
 };
 use cedarx::{
-    AuthzError, CompiledSchema, Decision, MultiPolicySet, MultiSession, PackedRequest, Response,
+    AuthzError, CompiledSchema, Decision, LoadedRequest, MultiPolicySet, MultiSession, Response,
     SchemaError, UncheckedMultiPolicySet, UncheckedMultiSession, Vm, cedar, kind,
 };
 
@@ -226,7 +226,7 @@ fn union_is_one_artifact() {
             for req in &reqs {
                 let ctx = || format!("{split:?}, optims {optims}: {req}");
                 let r = cedar::request(req).unwrap();
-                let preq = PackedRequest::new(&r).unwrap();
+                let preq = LoadedRequest::new(&r).unwrap();
                 let got = multi.is_authorized(&mut vm, &store, &preq).unwrap();
                 let gids = ids_of(&got, |i| multi.policy(i).id.clone());
                 let want = wset.is_authorized(&mut vm, &store, &preq).unwrap();
@@ -273,14 +273,14 @@ fn union_is_one_artifact() {
                 );
                 assert_eq!(
                     checked
-                        .is_authorized_packed(&mut vm, &cstore, &preq)
+                        .is_authorized_loaded(&mut vm, &cstore, &preq)
                         .unwrap(),
                     got,
                     "checked, {}",
                     ctx()
                 );
                 checked
-                    .is_authorized_packed_into(&mut vm, &cstore, &preq, &mut sout)
+                    .is_authorized_loaded_into(&mut vm, &cstore, &preq, &mut sout)
                     .unwrap();
                 assert_eq!(sout, got, "checked into, {}", ctx());
                 assert_eq!(
@@ -347,7 +347,7 @@ fn empty_list_denies() {
     assert_eq!(multi.schema_id(), None);
     let mut vm = Vm::new();
     for req in requests(&sch) {
-        let preq = PackedRequest::new(&cedar::request(&req).unwrap()).unwrap();
+        let preq = LoadedRequest::new(&cedar::request(&req).unwrap()).unwrap();
         assert_eq!(
             multi.is_authorized(&mut vm, &store, &preq).unwrap(),
             Response::default()
@@ -420,13 +420,13 @@ fn rejected() {
     let ostore = single.check_store(store.clone()).unwrap();
     let mine = cset_ab.check_store(store).unwrap();
     let req = &requests(&sch)[0];
-    let preq = PackedRequest::new(&cedar::request(req).unwrap()).unwrap();
+    let preq = LoadedRequest::new(&cedar::request(req).unwrap()).unwrap();
     let mut vm = Vm::new();
     assert_eq!(
-        checked.is_authorized_packed(&mut vm, &ostore, &preq),
+        checked.is_authorized_loaded(&mut vm, &ostore, &preq),
         Err(AuthzError::Invalid(SchemaError::OtherCompiledSchema))
     );
-    assert!(checked.is_authorized_packed(&mut vm, &mine, &preq).is_ok());
+    assert!(checked.is_authorized_loaded(&mut vm, &mine, &preq).is_ok());
     let mut s = MultiSession::new(&checked, &ostore);
     assert_eq!(
         s.is_authorized(&cedar::request(req).unwrap()),
@@ -544,7 +544,7 @@ fn split_cases() {
             .iter()
             .map(|req| {
                 let r = cedar::request(req).unwrap();
-                let preq = PackedRequest::new(&r).unwrap();
+                let preq = LoadedRequest::new(&r).unwrap();
                 let w = wset.is_authorized(&mut vm, &store, &preq).unwrap();
                 let wids = ids_of(&w, |i| wset.policy(i).id.clone());
                 let exp = authorizer.is_authorized(req, &f.policies, &f.entities);
@@ -622,7 +622,7 @@ fn split_cases() {
                     assert_eq!(session.is_authorized(r).unwrap(), got, "session, {}", ctx());
                     assert_eq!(
                         checked
-                            .is_authorized_packed(&mut vm, &cstore, preq)
+                            .is_authorized_loaded(&mut vm, &cstore, preq)
                             .unwrap(),
                         got,
                         "checked, {}",

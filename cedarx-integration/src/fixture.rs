@@ -969,14 +969,14 @@ impl Fixture {
         ))
     }
 
-    /// The store and the packed requests, with the `cedar` conversions.
-    pub fn packed(&self) -> (cedarx::UncheckedStore, Vec<cedarx::PackedRequest>) {
-        use cedarx::{PackedRequest, cedar};
+    /// The store and the loaded requests, with the `cedar` conversions.
+    pub fn packed(&self) -> (cedarx::UncheckedStore, Vec<cedarx::LoadedRequest>) {
+        use cedarx::{LoadedRequest, cedar};
         let store = cedar::store(&self.entities).unwrap();
         let packed = self
             .requests
             .iter()
-            .map(|r| PackedRequest::new(&cedar::request(r).unwrap()).unwrap())
+            .map(|r| LoadedRequest::new(&cedar::request(r).unwrap()).unwrap())
             .collect();
         (store, packed)
     }

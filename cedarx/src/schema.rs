@@ -30,7 +30,7 @@
 //! then clears the data flag of these entities, and a checked run reads every schema action from
 //! the compiled schema's action table (`cedarx_kernel::WithActions`). `check_entities` runs the
 //! same check of the entities, `cedarx_kernel::check_entities_closed`. With the `internals`
-//! feature, `check_store` and `check_packed` expose the checks on the unchecked types.
+//! feature, `check_store` and `check_loaded` expose the checks on the unchecked types.
 //!
 //! The checks run on the packed values, where every value has its tag: a
 //! `decimal` is not a `Long`. [`crate::PolicySet`] runs them before it
@@ -45,11 +45,11 @@ use cedarx_kernel::schema::{
 };
 use cedarx_kernel::{SortedIndex, Vars, off, seg, uid_key};
 
-use crate::arena::PackError;
+use crate::arena::LayoutError;
 use crate::load::EntityLoadError;
 use crate::program::load_error;
-use crate::request::PackedRequest;
-use crate::store::{UncheckedStore, index_uid};
+use crate::request::LoadedRequest;
+use crate::store::{StoreError, UncheckedStore, index_uid};
 use crate::value::{Entity, EntityUid, Request};
 use crate::vm::vars;
 use crate::wire::LoadError;
@@ -93,8 +93,10 @@ pub enum SchemaError {
     /// This entity does not conform to its entity type or action: its type is not in the
     /// schema, or its id, attributes, tags or ancestors do not match.
     Entity(EntityUid),
-    /// The request or the entities could not be packed.
-    Pack(PackError),
+    /// Two entities have the same UID.
+    DuplicateEntity(String),
+    /// The request or the entities cannot be laid out in the memory of the VM.
+    Layout(LayoutError),
     /// The JSON or protobuf entities could not be read.
     Load(EntityLoadError),
     /// A cedar-policy value could not be converted (`Store::from_cedar`, feature `cedar`).
@@ -126,7 +128,8 @@ impl fmt::Display for SchemaError {
                 )
             }
             SchemaError::Entity(u) => write!(f, "the entity {u} does not conform to the schema"),
-            SchemaError::Pack(e) => write!(f, "{e}"),
+            SchemaError::DuplicateEntity(u) => write!(f, "duplicate entity {u}"),
+            SchemaError::Layout(e) => write!(f, "{e}"),
             SchemaError::Load(e) => write!(f, "{e}"),
             SchemaError::Convert(m) => f.write_str(m),
             SchemaError::OtherCompiledSchema => {
@@ -137,6 +140,16 @@ impl fmt::Display for SchemaError {
 }
 
 impl std::error::Error for SchemaError {}
+
+impl SchemaError {
+    /// Returns the schema error of an error of building an `UncheckedStore`.
+    pub(crate) fn of_store(e: StoreError) -> SchemaError {
+        match e {
+            StoreError::DuplicateEntity(u) => SchemaError::DuplicateEntity(u),
+            StoreError::Layout(e) => SchemaError::Layout(e),
+        }
+    }
+}
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(0);
 
@@ -177,7 +190,7 @@ impl CompiledSchema {
         Arc::new(self)
     }
 
-    pub(crate) fn check_packed_impl(&self, req: &PackedRequest) -> Result<(), SchemaError> {
+    pub(crate) fn check_loaded_impl(&self, req: &LoadedRequest) -> Result<(), SchemaError> {
         let e = Vec::new();
         let v = vars(req);
         if cedarx_kernel::check_request(&self.ks, &e, &req.arena.data, &e, &e, &v) {
@@ -307,8 +320,8 @@ impl CompiledSchema {
     /// Checks that `req` conforms to the schema: its principal, action and resource types are
     /// allowed together by the schema, and its context has the context type of the action.
     pub fn check_request(&self, req: &Request) -> Result<(), SchemaError> {
-        let p = PackedRequest::new(req).map_err(SchemaError::Pack)?;
-        self.check_packed_impl(&p)
+        let p = LoadedRequest::new(req).map_err(SchemaError::Layout)?;
+        self.check_loaded_impl(&p)
     }
 
     /// Checks that the entities `es` conform to the schema, with the ancestors of each action
@@ -325,7 +338,7 @@ impl CompiledSchema {
         &self,
         es: impl IntoIterator<Item = &'a Entity>,
     ) -> Result<(), SchemaError> {
-        let store = UncheckedStore::new(es.into_iter().cloned()).map_err(SchemaError::Pack)?;
+        let store = UncheckedStore::new(es.into_iter().cloned()).map_err(SchemaError::of_store)?;
         self.check_store_impl(&store)
     }
 
@@ -344,10 +357,10 @@ impl CompiledSchema {
 #[cfg(feature = "internals")]
 #[doc(hidden)]
 impl CompiledSchema {
-    /// Cedar's `validateRequest` on a packed request: it is in an environment
+    /// Cedar's `validateRequest` on a loaded request: it is in an environment
     /// of the schema.
-    pub fn check_packed(&self, req: &PackedRequest) -> Result<(), SchemaError> {
-        self.check_packed_impl(req)
+    pub fn check_loaded(&self, req: &LoadedRequest) -> Result<(), SchemaError> {
+        self.check_loaded_impl(req)
     }
 
     /// Checks that the entities of `store` conform to the schema, with the ancestors of each

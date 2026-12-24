@@ -54,12 +54,12 @@ use cedarx_kernel::{Pin, SliceError, SliceFix, Sliced};
 
 use crate::authz::kind::Kind;
 
-use crate::arena::{PackError, pack_uid};
+use crate::arena::{LayoutError, pack_uid};
 use crate::authz::{
     AuthzError, Decision, LinkInfo, Metadata, PolicyInfo, PolicySet, Response, Store, TemplateInfo,
     UncheckedPolicySet, kind, pack_slot,
 };
-use crate::request::PackedRequest;
+use crate::request::LoadedRequest;
 use crate::schema::CompiledSchema;
 use crate::store::{Acts, Hinted, UncheckedStore, with_actions};
 use crate::value::{EntityUid, Request};
@@ -139,9 +139,9 @@ impl SliceWith {
 
     /// The request that holds the fixed UIDs. A variable that is not fixed gets a placeholder
     /// that the kernel does not read.
-    fn pack(&self) -> Result<PackedRequest, PackError> {
+    fn pack(&self) -> Result<LoadedRequest, LayoutError> {
         let other = || EntityUid::parse_type("X", "");
-        PackedRequest::new(&Request {
+        LoadedRequest::new(&Request {
             principal: self.principal.clone().unwrap_or_else(other),
             action: self.action.clone().unwrap_or_else(other),
             resource: self.resource.clone().unwrap_or_else(other),
@@ -242,7 +242,7 @@ impl SliceWithHierarchy {
 
     /// The request that holds the fixed UIDs, then the ancestors of each fixed variable; the
     /// pin lists their addresses.
-    fn pack(&self) -> Result<(PackedRequest, Pin), PackError> {
+    fn pack(&self) -> Result<(LoadedRequest, Pin), LayoutError> {
         let mut fixed = self.uids().pack()?;
         let mut pin = Pin {
             hier: true,
@@ -287,8 +287,8 @@ pub enum SlicingError {
     Load(LoadError),
     /// The `SliceWith` or `SliceWithHierarchy` fixes no variable.
     Empty,
-    /// A fixed UID or an ancestor does not pack.
-    Pack(PackError),
+    /// A fixed UID or an ancestor cannot be laid out in the memory of the VM.
+    Layout(LayoutError),
     /// The kernel rejected the program.
     Kernel(SliceError),
     /// `SliceOptions::hierarchy` fixes other UIDs than the `SliceWith` it was given with.
@@ -300,7 +300,7 @@ impl fmt::Display for SlicingError {
         match self {
             SlicingError::Load(e) => write!(f, "{e}"),
             SlicingError::Empty => f.write_str("no variable to slice by"),
-            SlicingError::Pack(e) => write!(f, "{e}"),
+            SlicingError::Layout(e) => write!(f, "{e}"),
             SlicingError::Kernel(e) => write!(f, "slicing failed: {e:?}"),
             SlicingError::HierarchyMismatch => {
                 f.write_str("the hierarchy fixes other UIDs than the SliceWith")
@@ -353,8 +353,8 @@ struct Fixed {
     /// The ancestors the set was sliced by, `None` for a set built from a `SliceWith`.
     hier: Option<SliceWithHierarchy>,
     fix: SliceFix,
-    /// The packed request that holds the fixed UIDs and, with `hier`, their ancestors.
-    fixed: PackedRequest,
+    /// The loaded request that holds the fixed UIDs and, with `hier`, their ancestors.
+    fixed: LoadedRequest,
     /// The addresses in `fixed` of the ancestors. Read by `check` only if `hier` is `Some`.
     pin: Pin,
 }
@@ -375,7 +375,7 @@ impl Fixed {
     }
 
     fn plain(with: &SliceWith) -> Result<Self, SlicingError> {
-        let fixed = with.pack().map_err(SlicingError::Pack)?;
+        let fixed = with.pack().map_err(SlicingError::Layout)?;
         Ok(Fixed {
             with: with.clone(),
             hier: None,
@@ -386,7 +386,7 @@ impl Fixed {
     }
 
     fn hier(with: &SliceWithHierarchy) -> Result<Self, SlicingError> {
-        let (fixed, pin) = with.pack().map_err(SlicingError::Pack)?;
+        let (fixed, pin) = with.pack().map_err(SlicingError::Layout)?;
         let uids = with.uids();
         Ok(Fixed {
             fix: uids.fix(),
@@ -404,7 +404,7 @@ impl Fixed {
     fn check(
         &self,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         ks: Option<&cedarx_kernel::KSchema>,
     ) -> Result<(), AuthzError> {
         let r = cedarx_kernel::slice_matches(
@@ -737,7 +737,7 @@ impl UncheckedSlicedPolicySet {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Response, AuthzError> {
         let mut out = Response::default();
         self.is_authorized_into(vm, store, req, &mut out)?;
@@ -749,7 +749,7 @@ impl UncheckedSlicedPolicySet {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
         self.is_authorized_into_acts(vm, store, req, None, out)
@@ -761,7 +761,7 @@ impl UncheckedSlicedPolicySet {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         acts: Option<Acts<'_>>,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
@@ -833,7 +833,7 @@ fn sliced_hinted(
     s: &UncheckedSlicedPolicySet,
     vm: &mut Vm,
     store: &UncheckedStore,
-    req: &PackedRequest,
+    req: &LoadedRequest,
     acts: Option<Acts<'_>>,
     permits: &mut Vec<u32>,
     forbids: &mut Vec<u32>,
@@ -1003,14 +1003,14 @@ impl SlicedPolicySet {
 
     /// The schema check of `PolicySet::is_authorized`. The check of the fixed variables and of
     /// their ancestors is that of `UncheckedSlicedPolicySet::is_authorized`.
-    fn check(&self, store: &Store, req: &PackedRequest) -> Result<(), AuthzError> {
+    fn check(&self, store: &Store, req: &LoadedRequest) -> Result<(), AuthzError> {
         if store.compiled_schema != self.compiled_schema.id {
             return Err(AuthzError::Invalid(
                 crate::schema::SchemaError::OtherCompiledSchema,
             ));
         }
         self.compiled_schema
-            .check_packed_impl(req)
+            .check_loaded_impl(req)
             .map_err(AuthzError::Invalid)
     }
 
@@ -1037,7 +1037,7 @@ impl SlicedPolicySet {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Response, AuthzError> {
         self.check(store, req)?;
         let mut out = Response::default();
@@ -1051,7 +1051,7 @@ impl SlicedPolicySet {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
         self.check(store, req)?;
@@ -1066,7 +1066,7 @@ pub struct SlicedSession<'a> {
     policies: &'a SlicedPolicySet,
     store: &'a Store,
     vm: Vm,
-    req: Option<PackedRequest>,
+    req: Option<LoadedRequest>,
 }
 
 impl<'a> SlicedSession<'a> {
@@ -1256,7 +1256,7 @@ impl UncheckedSlicedDecisionSet {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Decision, AuthzError> {
         self.decide_acts(vm, store, req, None)
     }
@@ -1267,7 +1267,7 @@ impl UncheckedSlicedDecisionSet {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         acts: Option<Acts<'_>>,
     ) -> Result<Decision, AuthzError> {
         self.fx.check(store, req, acts.map(|a| a.ks))?;
@@ -1313,7 +1313,7 @@ fn sliced_decision_hinted(
     s: &UncheckedSlicedDecisionSet,
     vm: &mut Vm,
     store: &UncheckedStore,
-    req: &PackedRequest,
+    req: &LoadedRequest,
     acts: Option<Acts<'_>>,
 ) -> Result<(), VmFailure> {
     with_actions!(
@@ -1459,14 +1459,14 @@ impl SlicedDecisionSet {
         &self.set
     }
 
-    fn check(&self, store: &Store, req: &PackedRequest) -> Result<(), AuthzError> {
+    fn check(&self, store: &Store, req: &LoadedRequest) -> Result<(), AuthzError> {
         if store.compiled_schema != self.compiled_schema.id {
             return Err(AuthzError::Invalid(
                 crate::schema::SchemaError::OtherCompiledSchema,
             ));
         }
         self.compiled_schema
-            .check_packed_impl(req)
+            .check_loaded_impl(req)
             .map_err(AuthzError::Invalid)
     }
 
@@ -1489,7 +1489,7 @@ impl SlicedDecisionSet {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Decision, AuthzError> {
         self.check(store, req)?;
         self.set
@@ -1503,7 +1503,7 @@ pub struct SlicedDecisionSession<'a> {
     policies: &'a SlicedDecisionSet,
     store: &'a Store,
     vm: Vm,
-    req: Option<PackedRequest>,
+    req: Option<LoadedRequest>,
 }
 
 impl<'a> SlicedDecisionSession<'a> {
