@@ -87,25 +87,60 @@ open Cedarc.Compiler (InputsCanonical)
 
 namespace CedarcProofs
 
+/-- The Rust `cedarc::compile_policy_set_encoded_h` with the hash `H` returns the bytes `r` on the
+    input `inp`, the schema `s`, the kind `kind` and the metadata `md`. The kernel runs in two
+    stages around the hash: the first stage, `compile_policy_set_encoded_h_1`, returns the compiled
+    set `cps`, the metadata `md2` with the link types section added, and the bytes `di` of the links
+    digest input; the main crate computes the digest `d`, which holds `H` of the bytes of `di`; the
+    second stage, `compile_policy_set_encoded_h_2`, writes `d` into the compiled set and encodes it
+    as `r`. -/
+def RustCompilePolicySet (inp : cedarc_kernel.tinput.TInput) (s : cedarc_kernel.types.Schema)
+    (kind : cedarc_kernel.bytecode.Kind) (md : cedarc_kernel.bytecode.Metadata)
+    (H : ByteArray → ByteArray) (r : alloc.vec.Vec Std.U8) : Prop :=
+  ∃ (cps : cedarc_kernel.bytecode.PCompiledPolicySet) (md2 : cedarc_kernel.bytecode.Metadata)
+    (di d : alloc.vec.Vec Std.U8),
+    cedarc_kernel.authorizer.compile_policy_set_encoded_h_1 inp s kind md = ok (.Ok (cps, md2, di)) ∧
+    (∀ y, RBytes di y → RBytes d (H y)) ∧
+    cedarc_kernel.authorizer.compile_policy_set_encoded_h_2 cps md2 d = ok (.Ok r)
+
+/-- The Rust `cedarc::compile_schema` with the hash `H` returns the bytes `r` of the compiled
+    schema of `s`: `tables_of` returns the tables `t` of `s`, the main crate computes the schema id
+    `d`, which holds `H` of the bytes of `t`, and `compile_schema_encoded` returns `r` with the
+    schema id `d`. -/
+def RustCompileSchema (s : cedarc_kernel.types.Schema) (H : ByteArray → ByteArray)
+    (r : alloc.vec.Vec Std.U8) : Prop :=
+  ∃ t d : alloc.vec.Vec Std.U8, cedarc_kernel.schema_check.tables_of s = ok (.Ok t) ∧
+    (∀ y, RBytes t y → RBytes d (H y)) ∧
+    cedarc_kernel.schema_check.compile_schema_encoded d s = ok (.Ok r)
+
+/-- The Rust `cedarc::relink_with_links` with the hash `H` returns the bytes `r` on the compiled
+    policy set `art`, the compiled schema `cesc`, the links to add `a` and the ids to remove `rm`.
+    The kernel runs in two stages around the hash: the first stage, `compile_relink_1`, returns the
+    split policy set `sp`, the new link rows `rows` and the links digest input `di`; the main crate
+    computes the digest `d`, which holds `H` of the bytes of `di`; the second stage,
+    `compile_relink_2`, writes `r`. -/
+def RustRelink (art cesc : alloc.vec.Vec Std.U8)
+    (a : alloc.vec.Vec cedarc_kernel.tinput.TemplateLinkedPolicy)
+    (rm : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (H : ByteArray → ByteArray)
+    (r : alloc.vec.Vec Std.U8) : Prop :=
+  ∃ (sp : cedarc_kernel.relink.Split) (rows : alloc.vec.Vec cedarc_kernel.bytecode.PLink)
+    (di d : alloc.vec.Vec Std.U8),
+    cedarc_kernel.relink.compile_relink_1 art cesc a rm = ok (.Ok (sp, rows, di)) ∧
+    (∀ y, RBytes di y → RBytes d (H y)) ∧
+    cedarc_kernel.relink.compile_relink_2 sp rows d = ok (.Ok r)
+
 /-- **Soundness of the Rust `cedarc --full` and `--decision`.** Let the Rust input `inp`, schema
     `s` and metadata `md` be related to the Lean `inp'`, `s'` and `md'` (`hi`, `hs`, `hmd`), and
     let `H` be a hash function. If the Rust compiler returns the bytes `r` on `inp`, `s`, `kind`
     and `md` with the hash `H`, then the Lean compiler returns bytes `b` on `inp'`, `s'`, `kind`
     and `md'` with the same hash, and `r` holds the bytes of `b`:
 
-        compile_policy_set_encoded_h inp s kind md H = r  →
+        RustCompilePolicySet inp s kind md H r  →
           ∃ b, compilePolicySetEncodedH inp' s' kind md' H = .ok b ∧ RBytes r b
 
     This is partial correctness: the theorem says nothing when the Rust compiler fails
-    (`GUARANTEES.md`, A7). `cedarc` takes `H` to be SHA-256.
-
-    The Rust compiler appears as two stages, because the kernel takes the hash as a parameter.
-    The first stage, `compile_policy_set_encoded_h_1`, compiles the policy set and returns the compiled
-    set `cps`, the metadata `md2` with the link types section added, and the bytes `di` of the
-    links digest input (`h1`). The main crate hashes `di` into `d` (`hd`), and the second stage,
-    `compile_policy_set_encoded_h_2`, writes `d` into the compiled set and encodes it as `r` (`h2`).
-    Together, `h1`, `hd` and `h2` state that `compile_policy_set_encoded_h` (`cedarc/src/lib.rs`) returns
-    `r`.
+    (`GUARANTEES.md`, A7). `cedarc` takes `H` to be SHA-256. The hypothesis `hr`
+    (`RustCompilePolicySet`) states the two kernel stages and the hash between them.
 
     That the main crate builds `inp`, `s` and `md` related to what the Lean `cedarc` decodes
     from the same input is not proved; it is tested (`GUARANTEES.md`, G16). -/
@@ -113,12 +148,9 @@ theorem rust_cedarc_policy_set_encoded {inp : cedarc_kernel.tinput.TInput} {inp'
     (hi : RTInput inp inp') {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
     (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
     {md' : Wire.Metadata} (hmd : RMetadata md md') (H : ByteArray → ByteArray)
-    {cps : cedarc_kernel.bytecode.PCompiledPolicySet} {md2 : cedarc_kernel.bytecode.Metadata}
-    {di d r : alloc.vec.Vec Std.U8}
-    (h1 : cedarc_kernel.authorizer.compile_policy_set_encoded_h_1 inp s kind md = ok (.Ok (cps, md2, di)))
-    (hd : ∀ y, RBytes di y → RBytes d (H y))
-    (h2 : cedarc_kernel.authorizer.compile_policy_set_encoded_h_2 cps md2 d = ok (.Ok r)) :
+    {r : alloc.vec.Vec Std.U8} (hr : RustCompilePolicySet inp s kind md H r) :
     ∃ b, compilePolicySetEncodedH inp' s' (absProgKind kind) md' H = .ok b ∧ RBytes r b :=
+  let ⟨_, _, _, _, h1, hd, h2⟩ := hr
   compile_policy_set_encoded_h_rel hi hs kind hmd H h1 hd h2
 
 /-- **Soundness of the Rust `cedarc --trusted-cesc`.** Let the Rust tables `cs` be related
@@ -137,32 +169,25 @@ theorem rust_cedarc_policy_set_encoded_c {inp : cedarc_kernel.tinput.TInput} {in
     (hd0 : cedarc_kernel.schema_decompile.decompile_schema cs = ok (.Ok s))
     (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
     {md' : Wire.Metadata} (hmd : RMetadata md md') (H : ByteArray → ByteArray)
-    {cps : cedarc_kernel.bytecode.PCompiledPolicySet} {md2 : cedarc_kernel.bytecode.Metadata}
-    {di d r : alloc.vec.Vec Std.U8}
-    (h1 : cedarc_kernel.authorizer.compile_policy_set_encoded_h_1 inp s kind md = ok (.Ok (cps, md2, di)))
-    (hd : ∀ y, RBytes di y → RBytes d (H y))
-    (h2 : cedarc_kernel.authorizer.compile_policy_set_encoded_h_2 cps md2 d = ok (.Ok r)) :
+    {r : alloc.vec.Vec Std.U8} (hr : RustCompilePolicySet inp s kind md H r) :
     ∃ b, Cedarc.Schema.compilePolicySetEncodedHC inp' cs' (absProgKind kind) md' H = .ok b ∧ RBytes r b := by
   obtain ⟨s', hdec, hs⟩ := rust_cedarc_decompile hcs hd0
-  obtain ⟨b, hb, hr⟩ := rust_cedarc_policy_set_encoded hi hs kind hmd H h1 hd h2
+  obtain ⟨b, hb, hr⟩ := rust_cedarc_policy_set_encoded hi hs kind hmd H hr
   refine ⟨b, ?_, hr⟩
   simp only [Cedarc.Schema.compilePolicySetEncodedHC, hdec, hb, Bind.bind, Except.bind]
 
 /-- **Soundness of the Rust `cedarc --schema`.** Let the Rust schema `s` be related to the Lean
-    schema `s'` (`hs`), and let `H` be a hash function. If `tables_of` returns the tables `t`
-    of `s` (`h1`), and `compile_schema_encoded` returns the bytes `r` of the compiled schema
-    with the schema id `d` (`h2`), where `d` holds `H` of the bytes of `t` (`hd`), then
+    schema `s'` (`hs`), and let `H` be a hash function. If the Rust `compile_schema` returns the
+    bytes `r` of the compiled schema of `s` with the hash `H` (`hr`, `RustCompileSchema`), then
 
         ∃ b, (tablesOf s' >>= fun t => compileSchemaEncoded (H t) s') = .ok b ∧ RBytes r b
 
     `cedarc` takes `H` to be SHA-256. The converse holds under size bounds
     (`rust_cedarc_schema_total`, `CedarcProofs/Totality.lean`). -/
 theorem rust_cedarc_schema {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
-    (H : ByteArray → ByteArray) {t d r : alloc.vec.Vec Std.U8}
-    (h1 : cedarc_kernel.schema_check.tables_of s = ok (.Ok t))
-    (hd : ∀ y, RBytes t y → RBytes d (H y))
-    (h2 : cedarc_kernel.schema_check.compile_schema_encoded d s = ok (.Ok r)) :
+    (H : ByteArray → ByteArray) {r : alloc.vec.Vec Std.U8} (hr : RustCompileSchema s H r) :
     ∃ b, (tablesOf s' >>= fun t => compileSchemaEncoded (H t) s') = .ok b ∧ RBytes r b :=
+  let ⟨_, _, h1, hd, h2⟩ := hr
   compile_schema_encoded_h_rel hs H h1 hd h2
 
 /-- **Sorted eid lists in the output of the Rust `cedarc --schema`.** Under the hypotheses of
@@ -174,16 +199,13 @@ theorem rust_cedarc_schema {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : 
     In the Lean spec, this is `compileSchema_eids_sorted` (`spec/CedarcSpec/Thm/SchemaSorted.lean`)
     applied to the output of `rust_cedarc_schema`. -/
 theorem rust_cedarc_schema_sorted {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
-    (H : ByteArray → ByteArray) {t d r : alloc.vec.Vec Std.U8}
-    (h1 : cedarc_kernel.schema_check.tables_of s = ok (.Ok t))
-    (hd : ∀ y, RBytes t y → RBytes d (H y))
-    (h2 : cedarc_kernel.schema_check.compile_schema_encoded d s = ok (.Ok r))
+    (H : ByteArray → ByteArray) {r : alloc.vec.Vec Std.U8} (hr : RustCompileSchema s H r)
     {env : TypeEnv} (henv : env ∈ s'.environments) :
     ∃ id cs b, compileSchema s' = .ok cs ∧ encodeSchema id cs = .ok b ∧ RBytes r b ∧
       (∀ (i : Nat) (ty : EntityType) (e : Eids), cs.nodes[i]? = some (.entity ty e) →
         Cedarc.Schema.Thm.EidsSorted e) ∧
       (∀ x ∈ cs.ets, Cedarc.Schema.Thm.EidsSorted x.eids) := by
-  obtain ⟨b, hb, hr⟩ := rust_cedarc_schema hs H h1 hd h2
+  obtain ⟨b, hb, hr⟩ := rust_cedarc_schema hs H hr
   cases ht : tablesOf s' with
   | error e => rw [ht] at hb; cases hb
   | ok tb =>
@@ -200,25 +222,17 @@ theorem rust_cedarc_schema_sorted {s : cedarc_kernel.types.Schema} {s' : Schema}
     bytes of the artifact `art'` and of the compiled schema `cesc'` (`hart`, `hc`), the links to
     add `a` be related one by one to the Lean links `A` (`ha`), and the ids to remove `rm` to
     the Lean ids `R` (`hR`). Let `H` be a hash function. If the Rust relink returns the bytes
-    `r`, then `compileRelink H art' cesc' A R` returns bytes `b`, and `r` holds the bytes of
-    `b`.
-
-    As in `rust_cedarc_policy_set_encoded`, the Rust relink appears as two stages around the hash: the
-    first stage, `compile_relink_1`, returns the split artifact `sp`, the new link rows `rows`
-    and the links digest input `di` (`h1`); the main crate hashes `di` into `d` (`hd`); the
-    second stage, `compile_relink_2`, writes `r` (`h2`). The converse holds under size bounds
-    (`compile_relink_total`). -/
+    `r` (`hr`), then `compileRelink H art' cesc' A R` returns bytes `b`, and `r` holds the bytes of
+    `b`. The hypothesis `hr` (`RustRelink`) states the two kernel stages and the hash between
+    them. The converse holds under size bounds (`compile_relink_total`). -/
 theorem rust_cedarc_relink {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : ByteArray}
     (hart : RBytes art art') (hc : RBytes cesc cesc')
     {a : alloc.vec.Vec cedarc_kernel.tinput.TemplateLinkedPolicy} {A : TemplateLinkedPolicies}
     (ha : List.Forall₂ RLink a.val A) {rm : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
     {R : List PolicyID} (hR : List.Forall₂ RStr rm.val R) (H : ByteArray → ByteArray)
-    {sp : cedarc_kernel.relink.Split} {rows : alloc.vec.Vec cedarc_kernel.bytecode.PLink}
-    {di d r : alloc.vec.Vec Std.U8}
-    (h1 : cedarc_kernel.relink.compile_relink_1 art cesc a rm = ok (.Ok (sp, rows, di)))
-    (hd : ∀ y, RBytes di y → RBytes d (H y))
-    (h2 : cedarc_kernel.relink.compile_relink_2 sp rows d = ok (.Ok r)) :
+    {r : alloc.vec.Vec Std.U8} (hr : RustRelink art cesc a rm H r) :
     ∃ b, compileRelink H art' cesc' A R = .ok b ∧ RBytes r b :=
+  let ⟨_, _, _, _, h1, hd, h2⟩ := hr
   compile_relink_rel hart hc ha hR H h1 hd h2
 
 /-- What the bytes of `compilePolicySetEncodedH` encode. If `compilePolicySetEncodedH` returns the bytes `b`,
@@ -245,7 +259,7 @@ theorem compilePolicySetEncodedH_set {inp : Cedarc.TInput} {s : Schema} {kind : 
     | ok di => exact ⟨cps, lt, H di, rfl, rfl, by simpa [hdi] using h⟩
 
 /-- **Validity of the policy sets compiled by the Rust `cedarc`.** With the hypotheses
-    of `rust_cedarc_policy_set_encoded`, if the two stages of the Rust kernel return bytes, then the
+    of `rust_cedarc_policy_set_encoded`, if the Rust compiler returns bytes, then the
     schema is well formed, `validatePolicies` accepts the static policies, every template has a
     slot and a valid link, and every linked policy is accepted by `validatePolicy`.
 
@@ -255,15 +269,11 @@ theorem rust_cedarc_accepted {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.
     (hi : RTInput inp inp') {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
     (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
     {md' : Wire.Metadata} (hmd : RMetadata md md') (H : ByteArray → ByteArray)
-    {cps : cedarc_kernel.bytecode.PCompiledPolicySet} {md2 : cedarc_kernel.bytecode.Metadata}
-    {di d r : alloc.vec.Vec Std.U8}
-    (h1 : cedarc_kernel.authorizer.compile_policy_set_encoded_h_1 inp s kind md = ok (.Ok (cps, md2, di)))
-    (hd : ∀ y, RBytes di y → RBytes d (H y))
-    (h2 : cedarc_kernel.authorizer.compile_policy_set_encoded_h_2 cps md2 d = ok (.Ok r)) :
+    {r : alloc.vec.Vec Std.U8} (hr : RustCompilePolicySet inp s kind md H r) :
     s'.validateWellFormed = .ok () ∧ validatePolicies inp'.statics s' = .ok () ∧
       (∀ x ∈ inp'.templates, hasSlot x.2 = true ∧ hasValidLink x.2 s' = true) ∧
       ∃ lps, inp'.linked = .ok lps ∧ ∀ p ∈ lps, validatePolicy p s' = .ok () := by
-  obtain ⟨b, hb, -⟩ := rust_cedarc_policy_set_encoded hi hs kind hmd H h1 hd h2
+  obtain ⟨b, hb, -⟩ := rust_cedarc_policy_set_encoded hi hs kind hmd H hr
   obtain ⟨c, -, -, hc, -, -⟩ := compilePolicySetEncodedH_set hb
   exact Thm.compilesT_accepted hc
 
@@ -286,11 +296,7 @@ theorem rust_cedarc_authorization {inp : cedarc_kernel.tinput.TInput} {inp' : Ce
     (hi : RTInput inp inp') {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
     {md : cedarc_kernel.bytecode.Metadata}
     {md' : Wire.Metadata} (hmd : RMetadata md md') (H : ByteArray → ByteArray)
-    {cps : cedarc_kernel.bytecode.PCompiledPolicySet} {md2 : cedarc_kernel.bytecode.Metadata}
-    {di d r : alloc.vec.Vec Std.U8}
-    (h1 : cedarc_kernel.authorizer.compile_policy_set_encoded_h_1 inp s .Full md = ok (.Ok (cps, md2, di)))
-    (hd : ∀ y, RBytes di y → RBytes d (H y))
-    (h2 : cedarc_kernel.authorizer.compile_policy_set_encoded_h_2 cps md2 d = ok (.Ok r)) :
+    {r : alloc.vec.Vec Std.U8} (hr : RustCompilePolicySet inp s .Full md H r) :
     ∃ b c lt ld, compilePolicySetEncodedH inp' s' .full md' H = .ok b ∧ RBytes r b ∧
       compileSetT inp' s' .full = .ok c ∧
       Wire.encodePolicySet { md' with sections := md'.sections ++ lt }
@@ -301,7 +307,7 @@ theorem rust_cedarc_authorization {inp : cedarc_kernel.tinput.TInput} {inp' : Ce
         ∃ lps, inp'.linked = .ok lps ∧
           (isAuthorizedP c req store = .ok (isAuthorized req es (inp'.statics ++ lps)) ∨
            isAuthorizedP c req store = .error .outOfMemory) := by
-  obtain ⟨b, hb, er⟩ := rust_cedarc_policy_set_encoded hi hs .Full hmd H h1 hd h2
+  obtain ⟨b, hb, er⟩ := rust_cedarc_policy_set_encoded hi hs .Full hmd H hr
   obtain ⟨c, lt, ld, hc, -, he⟩ := compilePolicySetEncodedH_set hb
   exact ⟨b, c, lt, ld, hb, er, hc, he, fun hmem henv hin hst =>
     Thm.authorization_correct_t hc hmem henv hin hst⟩
@@ -317,12 +323,7 @@ theorem rust_cedarc_decision {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.
     (hi : RTInput inp inp') {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
     {md : cedarc_kernel.bytecode.Metadata}
     {md' : Wire.Metadata} (hmd : RMetadata md md') (H : ByteArray → ByteArray)
-    {cps : cedarc_kernel.bytecode.PCompiledPolicySet} {md2 : cedarc_kernel.bytecode.Metadata}
-    {di d r : alloc.vec.Vec Std.U8}
-    (h1 : cedarc_kernel.authorizer.compile_policy_set_encoded_h_1 inp s .Decision md =
-      ok (.Ok (cps, md2, di)))
-    (hd : ∀ y, RBytes di y → RBytes d (H y))
-    (h2 : cedarc_kernel.authorizer.compile_policy_set_encoded_h_2 cps md2 d = ok (.Ok r)) :
+    {r : alloc.vec.Vec Std.U8} (hr : RustCompilePolicySet inp s .Decision md H r) :
     ∃ b c lt ld, compilePolicySetEncodedH inp' s' .decision md' H = .ok b ∧ RBytes r b ∧
       compileSetT inp' s' .decision = .ok c ∧
       Wire.encodePolicySet { md' with sections := md'.sections ++ lt }
@@ -333,7 +334,7 @@ theorem rust_cedarc_decision {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.
         ∃ lps, inp'.linked = .ok lps ∧
           (decideP c req store = .ok (isAuthorized req es (inp'.statics ++ lps)).decision ∨
            decideP c req store = .error .outOfMemory) := by
-  obtain ⟨b, hb, er⟩ := rust_cedarc_policy_set_encoded hi hs .Decision hmd H h1 hd h2
+  obtain ⟨b, hb, er⟩ := rust_cedarc_policy_set_encoded hi hs .Decision hmd H hr
   obtain ⟨c, lt, ld, hc, -, he⟩ := compilePolicySetEncodedH_set hb
   exact ⟨b, c, lt, ld, hb, er, hc, he, fun hmem henv hin hst =>
     Thm.decision_correct_t hc hmem henv hin hst⟩
@@ -341,8 +342,8 @@ theorem rust_cedarc_decision {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.
 /-- **Compilation of valid policy sets.**
     If the schema is well formed (`hw`) and non-vacuous (`hnv`) and the policy set is valid
     (the conclusions of `rust_cedarc_accepted`: `hst`, `ht`, `hl`, `hv`), then `compileSetT` returns a
-    compiled set, and whenever the two stages of the Rust kernel return bytes, they are the bytes
-    of `compilePolicySetEncodedH`. That the Rust stages return bytes is not proved: the refinement is
+    compiled set, and whenever the Rust compiler returns bytes (`RustCompilePolicySet`), they are
+    the bytes of `compilePolicySetEncodedH`. That the Rust compiler returns bytes is not proved: the refinement is
     partial.
 
     In the Lean spec, this is `acceptedT_compiles` together with `rust_cedarc_policy_set_encoded`. -/
@@ -355,13 +356,9 @@ theorem rust_cedarc_accepted_compiles {inp : cedarc_kernel.tinput.TInput} {inp' 
     (ht : ∀ x ∈ inp'.templates, hasSlot x.2 = true ∧ hasValidLink x.2 s' = true)
     (hl : inp'.linked = .ok lps) (hv : ∀ p ∈ lps, validatePolicy p s' = .ok ()) :
     (∃ c, compileSetT inp' s' (absProgKind kind) = .ok c) ∧
-    ∀ {cps : cedarc_kernel.bytecode.PCompiledPolicySet} {md2 : cedarc_kernel.bytecode.Metadata}
-      {di d r : alloc.vec.Vec Std.U8},
-      cedarc_kernel.authorizer.compile_policy_set_encoded_h_1 inp s kind md = ok (.Ok (cps, md2, di)) →
-      (∀ y, RBytes di y → RBytes d (H y)) →
-      cedarc_kernel.authorizer.compile_policy_set_encoded_h_2 cps md2 d = ok (.Ok r) →
+    ∀ {r : alloc.vec.Vec Std.U8}, RustCompilePolicySet inp s kind md H r →
       ∃ b, compilePolicySetEncodedH inp' s' (absProgKind kind) md' H = .ok b ∧ RBytes r b :=
-  ⟨Thm.acceptedT_compiles hw hnv hst ht hl hv, fun h1 hd h2 =>
-    rust_cedarc_policy_set_encoded hi hs kind hmd H h1 hd h2⟩
+  ⟨Thm.acceptedT_compiles hw hnv hst ht hl hv, fun hr =>
+    rust_cedarc_policy_set_encoded hi hs kind hmd H hr⟩
 
 end CedarcProofs

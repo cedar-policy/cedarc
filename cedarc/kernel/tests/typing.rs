@@ -84,7 +84,7 @@ fn schema() -> Schema {
 }
 
 fn ctx_n() -> Expr {
-    Expr::GetAttr(b(Expr::Var(Var::Context)), s("n"))
+    Expr::GetAttr(b(Expr::Var(RequestVar::Context)), s("n"))
 }
 
 fn n_lt_1() -> Expr {
@@ -162,7 +162,7 @@ fn rejected() {
     // The names of every policy are checked before any policy is typed.
     let foo = Expr::BinaryApp(
         BinaryOp::Eq,
-        b(Expr::Var(Var::Principal)),
+        b(Expr::Var(RequestVar::Principal)),
         b(Expr::Lit(Prim::Uid(uid("Foo", "x")))),
     );
     let ps = vec![on_any(n_lt_1()), on_any(foo)];
@@ -184,7 +184,7 @@ fn no_environment() {
     // The names are checked first.
     let foo = Expr::BinaryApp(
         BinaryOp::Eq,
-        b(Expr::Var(Var::Principal)),
+        b(Expr::Var(RequestVar::Principal)),
         b(Expr::Lit(Prim::Uid(uid("Foo", "x")))),
     );
     assert_eq!(
@@ -242,7 +242,7 @@ fn type_in_and_tests() {
     // `action` is substituted: in `edit`, `action == Action::"view"` is `false`.
     let x = Expr::BinaryApp(
         BinaryOp::Eq,
-        b(Expr::Var(Var::Action)),
+        b(Expr::Var(RequestVar::Action)),
         b(Expr::Lit(Prim::Uid(uid("Action", "view")))),
     );
     assert!(is_ff(&type_in(&envs[0], &x)));

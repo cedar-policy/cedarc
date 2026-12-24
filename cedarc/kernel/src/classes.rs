@@ -84,27 +84,27 @@ pub fn vs_of_code(c: usize) -> VarSet {
 }
 
 /// `varsOf` of a variable.
-pub fn vs_of_var(v: &Var) -> VarSet {
+pub fn vs_of_var(v: &RequestVar) -> VarSet {
     match v {
-        Var::Principal => VarSet {
+        RequestVar::Principal => VarSet {
             principal: true,
             action: false,
             resource: false,
             context: false,
         },
-        Var::Action => VarSet {
+        RequestVar::Action => VarSet {
             principal: false,
             action: true,
             resource: false,
             context: false,
         },
-        Var::Resource => VarSet {
+        RequestVar::Resource => VarSet {
             principal: false,
             action: false,
             resource: true,
             context: false,
         },
-        Var::Context => VarSet {
+        RequestVar::Context => VarSet {
             principal: false,
             action: false,
             resource: false,

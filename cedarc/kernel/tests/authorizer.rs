@@ -84,7 +84,7 @@ fn schema() -> Schema {
 }
 
 fn n_lt_1() -> Expr {
-    let n = Expr::GetAttr(b(Expr::Var(Var::Context)), s("n"));
+    let n = Expr::GetAttr(b(Expr::Var(RequestVar::Context)), s("n"));
     Expr::BinaryApp(BinaryOp::Less, b(n), b(Expr::Lit(Prim::Int(1))))
 }
 

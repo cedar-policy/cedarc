@@ -826,7 +826,7 @@ theorem item_class_rel :
   · rw [show z = k from clone_uid_ok _ _ h]; exact hk
   · rw [show z = x from clone_item_ok _ h]; exact hx
 
-theorem pins_rel (v : cedarc_kernel.types.Var) {l : alloc.vec.Vec cedarc_kernel.tree.Item}
+theorem pins_rel (v : cedarc_kernel.types.RequestVar) {l : alloc.vec.Vec cedarc_kernel.tree.Item}
     {l' : List Pass.Item} (hl : List.Forall₂ RItem l.val l') {r}
     (h : cedarc_kernel.tree.pins v l = ok r) :
     List.Forall₂ (ROpt RUid) r.val (l'.map fun it => pinOf (absVar v) it.2.1) := by
@@ -849,7 +849,7 @@ theorem pins_rel (v : cedarc_kernel.types.Var) {l : alloc.vec.Vec cedarc_kernel.
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩
 
-theorem unpinned_rel (v : cedarc_kernel.types.Var) {l : alloc.vec.Vec cedarc_kernel.tree.Item}
+theorem unpinned_rel (v : cedarc_kernel.types.RequestVar) {l : alloc.vec.Vec cedarc_kernel.tree.Item}
     {l' : List Pass.Item} (hl : List.Forall₂ RItem l.val l') {r}
     (h : cedarc_kernel.tree.unpinned v l = ok r) :
     List.Forall₂ RItem r.val (l'.filter fun it => (pinOf (absVar v) it.2.1).isNone) := by
@@ -947,7 +947,7 @@ theorem index_tree_base {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : 
 
 /-- `index_tree envs vs i` refines `indexTree (·.2.1) envs (vs.drop i)`. -/
 theorem index_tree_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv}
-    (he : List.Forall₂ REnv envs.val envs') (vs : alloc.vec.Vec cedarc_kernel.types.Var) :
+    (he : List.Forall₂ REnv envs.val envs') (vs : alloc.vec.Vec cedarc_kernel.types.RequestVar) :
     ∀ (m : Nat) (i : Usize), vs.val.length - i.val = m →
       ∀ {l : alloc.vec.Vec cedarc_kernel.tree.Item} {l' : List Pass.Item},
         List.Forall₂ RItem l.val l' → ∀ {t},
@@ -1032,7 +1032,7 @@ def SplitRel : Prop :=
 
 variable {SI s base refine pays}
 
-theorem keep_of_type_rel (v : cedarc_kernel.types.Var) {envs : alloc.vec.Vec cedarc_kernel.types.Env}
+theorem keep_of_type_rel (v : cedarc_kernel.types.RequestVar) {envs : alloc.vec.Vec cedarc_kernel.types.Env}
     {envs' : List TypeEnv} (he : List.Forall₂ REnv envs.val envs') {t : cedarc_kernel.types.Name}
     {t' : EntityType} (ht : RName t t') {r} (h : cedarc_kernel.tree.keep_of_type v envs t = ok r) :
     r.val = envs'.map (varType (absVar v) · == t') := by
@@ -1088,7 +1088,7 @@ theorem refine_all_rel (hS : SplitRel SI s base refine pays) (keep : alloc.vec.V
     simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h
     exact Or.inr ⟨by simp; omega, h.symm⟩
 
-theorem split_groups_rel (hS : SplitRel SI s base refine pays) (v : cedarc_kernel.types.Var)
+theorem split_groups_rel (hS : SplitRel SI s base refine pays) (v : cedarc_kernel.types.RequestVar)
     {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv}
     (he : List.Forall₂ REnv envs.val envs')
     {gs : alloc.vec.Vec (cedarc_kernel.types.Name × alloc.vec.Vec cedarc_kernel.types.Env)}
@@ -1168,7 +1168,7 @@ theorem somes_rel {xs : alloc.vec.Vec (Option cedarc_kernel.tree.Item)} {ys : Li
     exact Or.inr ⟨by omega, h.symm⟩
 
 /-- `split_tree vs i envs l` refines `splitTree base refine pays (vs.drop i) envs l`. -/
-theorem split_tree_rel (hS : SplitRel SI s base refine pays) (vs : alloc.vec.Vec cedarc_kernel.types.Var) :
+theorem split_tree_rel (hS : SplitRel SI s base refine pays) (vs : alloc.vec.Vec cedarc_kernel.types.RequestVar) :
     ∀ (m : Nat) (i : Usize), vs.val.length - i.val = m →
       ∀ {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv},
         List.Forall₂ REnv envs.val envs' →
@@ -1490,7 +1490,7 @@ theorem drop_empty_rel {t t'} (ht : RTree t t') {r} (h : cedarc_kernel.tree.drop
 
 /-- `phase_tree envs vs` refines `phaseTree (·.2.1) envs vs`: `index_tree`, then `dropEmpty`. -/
 theorem phase_tree_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv}
-    (he : List.Forall₂ REnv envs.val envs') (vs : alloc.vec.Vec cedarc_kernel.types.Var)
+    (he : List.Forall₂ REnv envs.val envs') (vs : alloc.vec.Vec cedarc_kernel.types.RequestVar)
     {l : alloc.vec.Vec cedarc_kernel.tree.Item} {l' : List Pass.Item}
     (hl : List.Forall₂ RItem l.val l') {t}
     (h : cedarc_kernel.tree.phase_tree envs vs l = ok (.Ok t)) :

@@ -118,7 +118,7 @@ theorem rc_deref_bind {T β : Type} (A : Type) (x : alloc.rc.Rc T) (f : alloc.rc
 theorem res_of_le {n : Nat} {r : types.Out} (h : OutLe n r) : walk.res_of r ⦃ o => OutLe n o ⦄ := by
   unfold walk.res_of; cases r <;> simp_all [OutLe]
 
-theorem var_out_le (v : types.Var) (env : types.Env) : walk.var_out v env ⦃ o => OutLe 0 o ⦄ := by
+theorem var_out_le (v : types.RequestVar) (env : types.Env) : walk.var_out v env ⦃ o => OutLe 0 o ⦄ := by
   unfold walk.var_out
   cases v <;> step* <;> simp_all [OutLe]
 
@@ -693,7 +693,7 @@ theorem lit_outs_le (p : types.Prim) (envs : alloc.vec.Vec types.Env) (sts : all
   exact lit_outs_loop_le p envs sts he sts.val.length out0 0#usize (by simp)
     (by simp) (by simp [h0]) (by simp [h0, AllOutLe])
 
-theorem var_outs_loop_le (v : types.Var) (envs : alloc.vec.Vec types.Env) (sts : alloc.vec.Vec types.In)
+theorem var_outs_loop_le (v : types.RequestVar) (envs : alloc.vec.Vec types.Env) (sts : alloc.vec.Vec types.In)
     (he : envs.val.length = sts.val.length) :
     ∀ (n : Nat) (out : alloc.vec.Vec types.Out) (i : Usize),
       sts.val.length - i.val = n → i.val ≤ sts.val.length → out.val.length = i.val →
@@ -731,7 +731,7 @@ theorem var_outs_loop_le (v : types.Var) (envs : alloc.vec.Vec types.Env) (sts :
       exact ih o1 i1 (by omega) (by omega) (by rw [eo1]; simp; omega)
         (by rw [eo1]; exact ao.push hO)
 
-theorem var_outs_le (v : types.Var) (envs : alloc.vec.Vec types.Env) (sts : alloc.vec.Vec types.In)
+theorem var_outs_le (v : types.RequestVar) (envs : alloc.vec.Vec types.Env) (sts : alloc.vec.Vec types.In)
     (he : envs.val.length = sts.val.length) :
     walk.var_outs v envs sts ⦃ r => r.val.length = sts.val.length ∧ AllOutLe 0 r.val ⦄ := by
   unfold walk.var_outs

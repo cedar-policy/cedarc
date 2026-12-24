@@ -202,7 +202,7 @@ theorem dispatch_in_rel {cs : alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.types.U
       exact e.2
 
 /-- The loop of `uidChain`. -/
-theorem uid_chain_loop_rel (v : cedarc_kernel.types.Var) {gs' : List (EntityUID × Code)} :
+theorem uid_chain_loop_rel (v : cedarc_kernel.types.RequestVar) {gs' : List (EntityUID × Code)} :
     ∀ (n : Nat) (i : Usize)
       (gs1 : alloc.vec.Vec (cedarc_kernel.types.Uid × cedarc_kernel.ir.Code)) out r,
     i.val = n → i.val ≤ gs'.length → gs1.val.length = gs'.length →
@@ -246,7 +246,7 @@ theorem uid_chain_loop_rel (v : cedarc_kernel.types.Var) {gs' : List (EntityUID 
       refine ⟨by trivial, ?_, e.2, hr⟩
       rw [ev2, hu]; simpa using e.1
 
-theorem uid_chain_rel (v : cedarc_kernel.types.Var)
+theorem uid_chain_rel (v : cedarc_kernel.types.RequestVar)
     {gs : alloc.vec.Vec (cedarc_kernel.types.Uid × cedarc_kernel.ir.Code)}
     {gs' : List (EntityUID × Code)}
     (hc : List.Forall₂ (fun p q => RUid p.1 q.1 ∧ RCode p.2 q.2) gs.val gs') {r}
@@ -259,7 +259,7 @@ theorem uid_chain_rel (v : cedarc_kernel.types.Var)
   rw [alloc.vec.Vec.len_val, List.drop_eq_nil_of_le (by simp; omega)]; simp [uidChain, RCode]
 
 /-- The loop of `typeChain`. -/
-theorem type_chain_loop_rel (v : cedarc_kernel.types.Var) {cs' : List (EntityType × Code)} :
+theorem type_chain_loop_rel (v : cedarc_kernel.types.RequestVar) {cs' : List (EntityType × Code)} :
     ∀ (n : Nat) (i : Usize)
       (cs1 : alloc.vec.Vec (cedarc_kernel.types.Name × cedarc_kernel.ir.Code)) out r,
     i.val = n → i.val < cs'.length → cs1.val.length = cs'.length →
@@ -299,7 +299,7 @@ theorem type_chain_loop_rel (v : cedarc_kernel.types.Var) {cs' : List (EntityTyp
       refine ⟨rfl, ?_, e.2, hr⟩
       rw [hu]; exact e.1
 
-theorem type_chain_rel (v : cedarc_kernel.types.Var)
+theorem type_chain_rel (v : cedarc_kernel.types.RequestVar)
     {cs : alloc.vec.Vec (cedarc_kernel.types.Name × cedarc_kernel.ir.Code)}
     {cs' : List (EntityType × Code)}
     (hc : List.Forall₂ (fun p q => RName p.1 q.1 ∧ RCode p.2 q.2) cs.val cs') {r}
@@ -346,7 +346,7 @@ theorem split_vars_rel {r} (h : cedarc_kernel.irhelp.split_vars = ok r) :
   have := push_eq_ok h2
   rw [this, push_eq_ok h1]; rfl
 
-theorem pin_of_rel (v : cedarc_kernel.types.Var) {p : cedarc_kernel.types.Policy} {p' : Policy}
+theorem pin_of_rel (v : cedarc_kernel.types.RequestVar) {p : cedarc_kernel.types.Policy} {p' : Policy}
     (hp : RPolicy p p') {r} (h : cedarc_kernel.irhelp.pin_of v p = ok r) :
     ROpt RUid r (pinOf (absVar v) p') := by
   obtain ⟨_, _, hps, _, hrs, _⟩ := hp
@@ -367,7 +367,7 @@ theorem pin_of_rel (v : cedarc_kernel.types.Var) {p : cedarc_kernel.types.Policy
     rw [clone_uid_ok _ _ hu1]; exact hrs
   · simp only [Result.ok.injEq] at h; subst h; simp [ROpt]
 
-theorem var_type_rel (v : cedarc_kernel.types.Var) {env : cedarc_kernel.types.Env} {env' : TypeEnv}
+theorem var_type_rel (v : cedarc_kernel.types.RequestVar) {env : cedarc_kernel.types.Env} {env' : TypeEnv}
     (he : REnv env env') {r} (h : cedarc_kernel.irhelp.var_type v env = ok r) :
     RName r (varType (absVar v) env') := by
   unfold cedarc_kernel.irhelp.var_type at h
@@ -705,7 +705,7 @@ theorem envs_of_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by omega, h.symm⟩
 
-theorem envs_of_type_rel (v : cedarc_kernel.types.Var) {envs : alloc.vec.Vec cedarc_kernel.types.Env}
+theorem envs_of_type_rel (v : cedarc_kernel.types.RequestVar) {envs : alloc.vec.Vec cedarc_kernel.types.Env}
     {envs' : List TypeEnv} (he : List.Forall₂ REnv envs.val envs') {t : cedarc_kernel.types.Name}
     {t' : EntityType} (ht : RName t t') {r}
     (h : cedarc_kernel.irhelp.envs_of_type v envs t = ok r) :
@@ -1220,7 +1220,7 @@ theorem env_group_size_rel :
     simp only [Result.ok.injEq] at h2; subst h2
     rw [clone_name_ok _ _ hn1, clone_envs_ok _ hv1]; exact hx
 
-theorem groups_of_rel (v : cedarc_kernel.types.Var) {envs : alloc.vec.Vec cedarc_kernel.types.Env}
+theorem groups_of_rel (v : cedarc_kernel.types.RequestVar) {envs : alloc.vec.Vec cedarc_kernel.types.Env}
     {envs' : List TypeEnv} (he : List.Forall₂ REnv envs.val envs') {r}
     (h : cedarc_kernel.irhelp.groups_of v envs = ok r) :
     List.Forall₂ REnvGroup r.val (groupsOf (absVar v) envs') := by

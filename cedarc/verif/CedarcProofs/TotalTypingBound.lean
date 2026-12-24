@@ -229,7 +229,7 @@ theorem clone_attr_exprs_total (axs : alloc.vec.Vec (alloc.vec.Vec Std.U8 × typ
   rw [clone_cty_opt_total, WP.spec_ok]
 @[step] theorem clone_env_spec (o : types.Env) : clone.clone_env o ⦃ r => r = o ⦄ := by
   rw [clone_env_total, WP.spec_ok]
-@[step] theorem clone_pat_elem_spec (o : types.PatElem) : clone.clone_pat_elem o ⦃ r => r = o ⦄ := by
+@[step] theorem clone_pat_elem_spec (o : types.LikePatElem) : clone.clone_pat_elem o ⦃ r => r = o ⦄ := by
   rw [clone_pat_elem_total, WP.spec_ok]
 
 /-! ## Size of a Lean `Expr` -/
@@ -367,19 +367,19 @@ def polMeas (p : types.Policy) : Nat :=
   scopeSz p.principal_scope +
     (actionSz p.action_scope + (scopeSz p.resource_scope + condsSz p.condition.val + 1) + 1) + 1
 
-@[step] theorem var_eq_entity_uid_spec (v : types.Var) (u : types.Uid) :
+@[step] theorem var_eq_entity_uid_spec (v : types.RequestVar) (u : types.Uid) :
     policy.var_eq_entity_uid v u ⦃ r => xsz r = 1 ⦄ := by
   unfold policy.var_eq_entity_uid; step*; simp [xsz, *]
 
-@[step] theorem var_in_entity_uid_spec (v : types.Var) (u : types.Uid) :
+@[step] theorem var_in_entity_uid_spec (v : types.RequestVar) (u : types.Uid) :
     policy.var_in_entity_uid v u ⦃ r => xsz r = 1 ⦄ := by
   unfold policy.var_in_entity_uid; step*; simp [xsz, *]
 
-@[step] theorem var_is_entity_type_spec (v : types.Var) (n : types.Name) :
+@[step] theorem var_is_entity_type_spec (v : types.RequestVar) (n : types.Name) :
     policy.var_is_entity_type v n ⦃ r => xsz r = 1 ⦄ := by
   unfold policy.var_is_entity_type; step*; simp [xsz, *]
 
-@[step] theorem scope_to_expr_spec (s : types.Scope) (v : types.Var) :
+@[step] theorem scope_to_expr_spec (s : types.Scope) (v : types.RequestVar) :
     policy.scope_to_expr s v ⦃ r => xsz r = scopeSz s ⦄ := by
   unfold policy.scope_to_expr
   cases s <;> simp only [scopeSz] <;> step* <;> simp [xsz, *]

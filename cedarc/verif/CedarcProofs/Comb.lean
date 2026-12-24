@@ -156,7 +156,7 @@ theorem type_of_lit_rel {p : cedarc_kernel.types.Prim} {p' : Prim} (hp : RPrim p
         simp only [Bool.not_eq_true] at hb2 hb'
         simp [hb', hb2, ROut]
 
-theorem type_of_var_rel (v : cedarc_kernel.types.Var) {env : cedarc_kernel.types.Env} {env' : TypeEnv}
+theorem type_of_var_rel (v : cedarc_kernel.types.RequestVar) {env : cedarc_kernel.types.Env} {env' : TypeEnv}
     (he : REnv env env') {o} (h : cedarc_kernel.comb.type_of_var v env = ok o) :
     ROut o (some (typeOfVar (absVar v) env')) := by
   unfold cedarc_kernel.comb.type_of_var at h

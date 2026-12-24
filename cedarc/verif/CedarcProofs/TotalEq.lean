@@ -49,10 +49,10 @@ theorem uids_eq_loop_tot (a b : alloc.vec.Vec types.Uid) (hl : a.val.length = b.
 @[step] theorem prim_eq_spec (a b : types.Prim) : eq.prim_eq a b ⦃ _ => True ⦄ := by
   unfold eq.prim_eq; cases a <;> cases b <;> tot2
 
-@[step] theorem var_eq_spec (a b : types.Var) : eq.var_eq a b ⦃ _ => True ⦄ := by
+@[step] theorem var_eq_spec (a b : types.RequestVar) : eq.var_eq a b ⦃ _ => True ⦄ := by
   unfold eq.var_eq; cases a <;> cases b <;> simp
 
-@[step] theorem pat_elem_eq_spec (a b : types.PatElem) : eq.pat_elem_eq a b ⦃ _ => True ⦄ := by
+@[step] theorem pat_elem_eq_spec (a b : types.LikePatElem) : eq.pat_elem_eq a b ⦃ _ => True ⦄ := by
   unfold eq.pat_elem_eq; cases a <;> cases b <;> simp
 
 @[step] theorem bt_eq_spec (a b : types.BoolType) : eq.bt_eq a b ⦃ _ => True ⦄ := by
@@ -82,7 +82,7 @@ theorem names_eq_loop_tot (a b : alloc.vec.Vec types.Name) (hl : a.val.length = 
       simp [alloc.vec.Vec.len] at h; exact h
     exact names_eq_loop_tot a b this _ 0#usize rfl
 
-theorem pattern_eq_loop_tot (a b : alloc.vec.Vec types.PatElem) (hl : a.val.length = b.val.length) :
+theorem pattern_eq_loop_tot (a b : alloc.vec.Vec types.LikePatElem) (hl : a.val.length = b.val.length) :
     ∀ (n : Nat) (i : Usize), a.val.length - i.val = n → eq.pattern_eq_loop a b i ⦃ _ => True ⦄ := by
   have := vec_len_le a
   clear pattern_eq_loop_tot
@@ -91,7 +91,7 @@ theorem pattern_eq_loop_tot (a b : alloc.vec.Vec types.PatElem) (hl : a.val.leng
   | zero => intro i hn; rw [eq.pattern_eq_loop.eq_1]; tot3
   | succ n ih => intro i hn; rw [eq.pattern_eq_loop.eq_1]; tot3
 
-@[step] theorem pattern_eq_spec (a b : alloc.vec.Vec types.PatElem) : eq.pattern_eq a b ⦃ _ => True ⦄ := by
+@[step] theorem pattern_eq_spec (a b : alloc.vec.Vec types.LikePatElem) : eq.pattern_eq a b ⦃ _ => True ⦄ := by
   unfold eq.pattern_eq
   by_cases h : alloc.vec.Vec.len a != alloc.vec.Vec.len b
   · simp [h]

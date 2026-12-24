@@ -669,7 +669,7 @@ theorem canon_tbl_rel {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {lits' :
 /-! ### Heads -/
 
 theorem head_var_is_rel {e : cedarc_kernel.ir.Code} {e' : Code} (he : RCode e e')
-    (v : cedarc_kernel.types.Var) {b} (h : cedarc_kernel.assemble.head_var_is e v = ok b) :
+    (v : cedarc_kernel.types.RequestVar) {b} (h : cedarc_kernel.assemble.head_var_is e v = ok b) :
     b = (headVar e' == some (absVar v)) := by
   cases e <;> cases e' <;> simp only [RCode] at he <;>
     simp only [cedarc_kernel.assemble.head_var_is, Result.ok.injEq] at h
@@ -938,7 +938,7 @@ theorem asm_branch_acc_rel {t e : cedarc_kernel.ir.Code} (iht : PHA t) (ihe : PH
   omega
 
 /-- The `uidIn v us t e` case of `asm_x_acc`. -/
-theorem asm_uid_in_acc_rel {v : cedarc_kernel.types.Var} {us t e} (iht : PHA t) (ihe : PHA e)
+theorem asm_uid_in_acc_rel {v : cedarc_kernel.types.RequestVar} {us t e} (iht : PHA t) (ihe : PHA e)
     (ihex : PXA e) {us' t' e'} (hus : List.Forall₂ RUid us.val us') (ht : RCode t t') (he : RCode e e')
     {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {lits' : Array Cedarx.Lit} (hl : RLits lits lits')
     {off b : Usize} {out : alloc.vec.Vec cedarc_kernel.bytecode.Instr} {r}
@@ -1044,7 +1044,7 @@ theorem asm_uid_in_acc_rel {v : cedarc_kernel.types.Var} {us t e} (iht : PHA t) 
       omega
 
 /-- The `typeIs v ety t e` case of `asm_x_acc`. -/
-theorem asm_type_is_acc_rel {v : cedarc_kernel.types.Var} {ety t e} (iht : PHA t) (ihe : PHA e)
+theorem asm_type_is_acc_rel {v : cedarc_kernel.types.RequestVar} {ety t e} (iht : PHA t) (ihe : PHA e)
     {ety' t' e'} (hety : RName ety ety') (ht : RCode t t') (he : RCode e e')
     {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {lits' : Array Cedarx.Lit} (hl : RLits lits lits')
     {off b : Usize} {out : alloc.vec.Vec cedarc_kernel.bytecode.Instr} {r}

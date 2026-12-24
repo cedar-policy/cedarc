@@ -116,12 +116,12 @@ fn show(c: &Code) -> String {
     }
 }
 
-fn var(v: &Var) -> &'static str {
+fn var(v: &RequestVar) -> &'static str {
     match v {
-        Var::Principal => "p",
-        Var::Action => "a",
-        Var::Resource => "r",
-        Var::Context => "c",
+        RequestVar::Principal => "p",
+        RequestVar::Action => "a",
+        RequestVar::Resource => "r",
+        RequestVar::Context => "c",
     }
 }
 
@@ -147,7 +147,7 @@ fn chains() {
     );
     assert_eq!(
         show(&uid_chain(
-            &Var::Principal,
+            &RequestVar::Principal,
             vec![
                 (uid("U", "x"), Code::SetRes(0)),
                 (uid("U", "y"), Code::SetRes(1))
@@ -155,10 +155,10 @@ fn chains() {
         )),
         "uidIn p [x] (setRes 0) (uidIn p [y] (setRes 1) (skip))"
     );
-    assert_eq!(show(&type_chain(&Var::Resource, vec![])), "halt");
+    assert_eq!(show(&type_chain(&RequestVar::Resource, vec![])), "halt");
     assert_eq!(
         show(&type_chain(
-            &Var::Resource,
+            &RequestVar::Resource,
             vec![
                 (name("Doc"), Code::SetRes(0)),
                 (name("Pic"), Code::SetRes(1))
@@ -268,9 +268,15 @@ fn pinned() {
             Scope::Any,
         ),
     ];
-    let keys: Vec<Option<Uid>> = ps.iter().map(|p| pin_of(&Var::Principal, p)).collect();
+    let keys: Vec<Option<Uid>> = ps
+        .iter()
+        .map(|p| pin_of(&RequestVar::Principal, p))
+        .collect();
     assert!(keys[1].is_none());
-    assert_eq!(pin_of(&Var::Resource, &ps[1]).unwrap().eid, Rc::new(s("d")));
+    assert_eq!(
+        pin_of(&RequestVar::Resource, &ps[1]).unwrap().eid,
+        Rc::new(s("d"))
+    );
     let gs = pinned_groups(&ByNum, &keys, &vec!['0', '1', '2', '3']);
     let r: Vec<(Vec<u8>, String)> = gs
         .iter()
@@ -306,7 +312,7 @@ fn environments() {
         ids(&envs_of(&envs, &vec![act("write")])),
         vec!["User/write", "Admin/write"]
     );
-    let gs = groups_of(&Var::Principal, &envs);
+    let gs = groups_of(&RequestVar::Principal, &envs);
     assert_eq!(
         gs.iter().map(|g| g.0.id.to_vec()).collect::<Vec<_>>(),
         vec![s("User"), s("Admin")]
@@ -315,13 +321,16 @@ fn environments() {
         ids(&gs[1].1),
         vec!["Admin/read", "Admin/write", "Admin/read"]
     );
-    let gs = groups_of(&Var::Resource, &envs);
+    let gs = groups_of(&RequestVar::Resource, &envs);
     assert_eq!(
         gs.iter().map(|g| g.0.id.to_vec()).collect::<Vec<_>>(),
         vec![s("Pic"), s("Doc")]
     );
-    assert_eq!(var_type(&Var::Context, &envs[3]).id.to_vec(), s("Pic"));
-    assert_eq!(*var_type(&Var::Action, &envs[3]).id, s("Action"));
+    assert_eq!(
+        var_type(&RequestVar::Context, &envs[3]).id.to_vec(),
+        s("Pic")
+    );
+    assert_eq!(*var_type(&RequestVar::Action, &envs[3]).id, s("Action"));
 }
 
 #[test]
@@ -400,7 +409,7 @@ fn merge() {
     );
     // Under `seq`, and a non-action `uidIn` is not a chain.
     let p = Code::UidIn(
-        Var::Principal,
+        RequestVar::Principal,
         vec![uid("U", "x")],
         Box::new(Code::Skip),
         Box::new(Code::Skip),

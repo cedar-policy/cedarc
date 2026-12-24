@@ -136,7 +136,7 @@ theorem fold_loop_abs {σ τ γ : Type} (n : Nat) (l : List γ) (hn : n = l.leng
 
 /-! ### `vtree_of` -/
 
-theorem vs_of_var_abs (v : cedarc_kernel.types.Var) {r : cedarc_kernel.classes.VarSet}
+theorem vs_of_var_abs (v : cedarc_kernel.types.RequestVar) {r : cedarc_kernel.classes.VarSet}
     (h : cedarc_kernel.classes.vs_of_var v = ok r) : absVS r = varsOf (.var (absVar v)) := by
   cases v <;> simp only [cedarc_kernel.classes.vs_of_var, Result.ok.injEq] at h <;> subst h <;>
     simp [absVS, varsOf, absVar]

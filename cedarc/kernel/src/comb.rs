@@ -63,12 +63,12 @@ pub fn type_of_lit(p: &Prim, env: &Env) -> Out {
 }
 
 /// `typeOfVar v env`.
-pub fn type_of_var(v: &Var, env: &Env) -> Out {
+pub fn type_of_var(v: &RequestVar, env: &Env) -> Out {
     let ty = match v {
-        Var::Principal => CedarType::Entity(clone_name(&env.reqty.principal)),
-        Var::Action => CedarType::Entity(clone_name(&env.reqty.action.ty)),
-        Var::Resource => CedarType::Entity(clone_name(&env.reqty.resource)),
-        Var::Context => CedarType::Record(Rc::clone(&env.reqty.context)),
+        RequestVar::Principal => CedarType::Entity(clone_name(&env.reqty.principal)),
+        RequestVar::Action => CedarType::Entity(clone_name(&env.reqty.action.ty)),
+        RequestVar::Resource => CedarType::Entity(clone_name(&env.reqty.resource)),
+        RequestVar::Context => CedarType::Record(Rc::clone(&env.reqty.context)),
     };
     Out::Typed(Rc::new(leaf_slim(ty)), Expr::Var(clone_var(v)), Vec::new())
 }

@@ -127,7 +127,7 @@ fn is_bt(o: Option<BoolType>, b: BoolType) -> bool {
 
 #[test]
 fn unary() {
-    let e = Expr::Var(Var::Principal);
+    let e = Expr::Var(RequestVar::Principal);
     let ent = slim(CedarType::Entity(name("User")), true);
     assert!(is_bt(
         bt(&type_of_unary_app(&UnaryOp::Is(name("User")), &ent, cl(&e))),
@@ -156,7 +156,7 @@ fn unary() {
             assert!(!sl.safe && sl.reads.is_none() && c.is_empty());
             assert!(expr_eq(
                 &x,
-                &Expr::UnaryApp(UnaryOp::Neg, Rc::new(Expr::Var(Var::Principal)))
+                &Expr::UnaryApp(UnaryOp::Neg, Rc::new(Expr::Var(RequestVar::Principal)))
             ));
         }
         _ => panic!(),
@@ -173,7 +173,7 @@ fn eq() {
     let b = lit_uid("User", "b");
     let ent = CedarType::Entity(name("User"));
     let grp = CedarType::Entity(name("Group"));
-    let p = Expr::Var(Var::Principal);
+    let p = Expr::Var(RequestVar::Principal);
     assert!(is_bt(eq_ty(&ent, &ent, &a, &a), BoolType::TT));
     assert!(is_bt(eq_ty(&ent, &ent, &a, &b), BoolType::FF));
     assert!(is_bt(eq_ty(&ent, &ent, &p, &a), BoolType::AnyBool));
@@ -185,7 +185,7 @@ fn eq() {
 fn mem() {
     let env = env();
     let (user, group, action) = (name("User"), name("Group"), name("Action"));
-    let p = Expr::Var(Var::Principal);
+    let p = Expr::Var(RequestVar::Principal);
     let g = lit_uid("Group", "g");
     assert!(bt_eq(
         &type_of_in_e(&user, &group, &p, &g, &env),

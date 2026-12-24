@@ -33,7 +33,7 @@ fn s(x: &str) -> Vec<u8> {
     x.as_bytes().to_vec()
 }
 
-fn attr(v: Var, a: &str) -> Expr {
+fn attr(v: RequestVar, a: &str) -> Expr {
     Expr::GetAttr(Rc::new(Expr::Var(v)), s(a))
 }
 
@@ -51,7 +51,9 @@ fn int(i: i64) -> Expr {
 
 fn reads_principal(e: &Expr) -> bool {
     match e {
-        Expr::GetAttr(a, _) => matches!(**a, Expr::Var(Var::Principal)) || reads_principal(a),
+        Expr::GetAttr(a, _) => {
+            matches!(**a, Expr::Var(RequestVar::Principal)) || reads_principal(a)
+        }
         Expr::And(a, b) | Expr::BinaryApp(_, a, b) => reads_principal(a) || reads_principal(b),
         Expr::UnaryApp(_, a) => reads_principal(a),
         _ => false,
@@ -119,7 +121,10 @@ fn pick_and_restrict() {
     let keep = vec![false, true, true];
     let p = pick(&keep, &a);
     assert!(p.len() == 1 && matches!(p[0], Ann::Dead));
-    let m = lift(&and(attr(Var::Context, "x"), attr(Var::Principal, "a")));
+    let m = lift(&and(
+        attr(RequestVar::Context, "x"),
+        attr(RequestVar::Principal, "a"),
+    ));
     let r = restrict(&vec![true, false], &m);
     assert!(expr_eq(&untyped(&r), &untyped(&m)));
     match &r {
@@ -135,26 +140,26 @@ fn pick_and_restrict() {
 #[test]
 fn costs_and_share_index() {
     let ok = |r: Result<usize, cedarc_kernel::err::CompileErr>| r.ok().unwrap();
-    assert_eq!(ok(cost_e(&attr(Var::Context, "x"))), 3);
-    assert_eq!(ok(cost_e(&attr(Var::Principal, "a"))), 5);
-    assert_eq!(ok(cost_e(&eq(attr(Var::Principal, "a"), int(1)))), 7);
+    assert_eq!(ok(cost_e(&attr(RequestVar::Context, "x"))), 3);
+    assert_eq!(ok(cost_e(&attr(RequestVar::Principal, "a"))), 5);
+    assert_eq!(ok(cost_e(&eq(attr(RequestVar::Principal, "a"), int(1)))), 7);
     // `(context.x && principal.a == 1) && principal.a == 2`: `principal.a`, on the leftmost
     // path of the second conjunct, occurs in the third.
     let b = and(
         and(
-            attr(Var::Context, "x"),
-            eq(attr(Var::Principal, "a"), int(1)),
+            attr(RequestVar::Context, "x"),
+            eq(attr(RequestVar::Principal, "a"), int(1)),
         ),
-        eq(attr(Var::Principal, "a"), int(2)),
+        eq(attr(RequestVar::Principal, "a"), int(2)),
     );
     let l = spine_list(&b);
     assert_eq!(l.len(), 3);
     assert_eq!(share_idx(&l).ok().unwrap(), Some(1));
     let want = and(
-        attr(Var::Context, "x"),
+        attr(RequestVar::Context, "x"),
         and(
-            eq(attr(Var::Principal, "a"), int(1)),
-            eq(attr(Var::Principal, "a"), int(2)),
+            eq(attr(RequestVar::Principal, "a"), int(1)),
+            eq(attr(RequestVar::Principal, "a"), int(2)),
         ),
     );
     assert!(expr_eq(&rassoc_body(&b).ok().unwrap(), &want));
@@ -165,7 +170,10 @@ fn costs_and_share_index() {
     // Out of range: unchanged.
     assert!(expr_eq(&rassoc_at(3, &b), &b));
     // No shared node: unchanged.
-    let c = and(attr(Var::Principal, "a"), attr(Var::Principal, "b"));
+    let c = and(
+        attr(RequestVar::Principal, "a"),
+        attr(RequestVar::Principal, "b"),
+    );
     assert_eq!(share_idx(&spine_list(&c)).ok().unwrap(), None);
     assert!(expr_eq(&rassoc_body(&c).ok().unwrap(), &c));
 }
@@ -239,9 +247,9 @@ fn and_and_not_annotations() {
 #[test]
 fn rotation() {
     let (x, y, z) = (
-        attr(Var::Context, "x"),
-        attr(Var::Principal, "a"),
-        attr(Var::Principal, "b"),
+        attr(RequestVar::Context, "x"),
+        attr(RequestVar::Principal, "a"),
+        attr(RequestVar::Principal, "b"),
     );
     let m = lift(&and(and(c(&x), c(&y)), c(&z)));
     let r = rot_n(2, m);
@@ -263,9 +271,9 @@ fn norm_merged_shares_then_cuts() {
     // `context.x && principal.a && principal.b`: no shared node; the first conjunct is the
     // safe prefix, two follow, so the body is cut after it.
     let (x, y, z) = (
-        attr(Var::Context, "x"),
-        attr(Var::Principal, "a"),
-        attr(Var::Principal, "b"),
+        attr(RequestVar::Context, "x"),
+        attr(RequestVar::Principal, "a"),
+        attr(RequestVar::Principal, "b"),
     );
     let p = policy(vec![(ConditionKind::When, and(and(c(&x), c(&y)), c(&z)))]);
     let m = lift(&policy_to_expr(&p));

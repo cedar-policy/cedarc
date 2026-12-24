@@ -111,13 +111,13 @@ theorem clone_prim_total (p : Prim) : clone_prim p = ok p := by
   | Str s => simp only [rc_clone_bind]
   | Uid u => simp only [clone_uid_total, Std.bind_ok]
 
-theorem clone_var_total (v : Var) : clone_var v = ok v := by
+theorem clone_var_total (v : RequestVar) : clone_var v = ok v := by
   unfold clone_var; cases v <;> rfl
 
-theorem clone_pat_elem_total (p : PatElem) : clone_pat_elem p = ok p := by
+theorem clone_pat_elem_total (p : LikePatElem) : clone_pat_elem p = ok p := by
   unfold clone_pat_elem; cases p <;> rfl
 
-theorem clone_pattern_total (a : alloc.vec.Vec PatElem) : clone_pattern a = ok a :=
+theorem clone_pattern_total (a : alloc.vec.Vec LikePatElem) : clone_pattern a = ok a :=
   clone_loop_total a clone_pat_elem (fun _ _ => clone_pat_elem_total _) (clone_pattern_loop a)
     (fun out i => by rw [clone_pattern_loop.eq_1])
 

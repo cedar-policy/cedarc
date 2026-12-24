@@ -27,8 +27,8 @@ use vstd::prelude::*;
 pub enum Code {
     Expr(Rc<MTypedExpr>),
     ActionEq(Uid),
-    UidIn(Var, Vec<Uid>, Box<Code>, Box<Code>),
-    TypeIs(Var, Name, Box<Code>, Box<Code>),
+    UidIn(RequestVar, Vec<Uid>, Box<Code>, Box<Code>),
+    TypeIs(RequestVar, Name, Box<Code>, Box<Code>),
     Lit(bool),
     Pick(usize),
     SetRes(usize),

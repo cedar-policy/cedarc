@@ -27,6 +27,8 @@
 + cedarz/verif/CedarzProofs/*.lean
 + cedarc/verif/CedarcKernel/*.lean
 + cedarc/verif/CedarcProofs/*.lean
++ verif/Verif/*.lean
++ verif/Verif.lean
 + cedar-common/kernel/src/*.rs
 + cedarx/kernel/src/*.rs
 + cedarz/kernel/src/*.rs

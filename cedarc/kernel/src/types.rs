@@ -42,15 +42,16 @@ pub enum Prim {
     Uid(Uid),
 }
 
-pub enum Var {
+/// A variable of the request, Cedar's `Var`.
+pub enum RequestVar {
     Principal,
     Action,
     Resource,
     Context,
 }
 
-/// `PatElem`; a character is its code point (`Char.val`).
-pub enum PatElem {
+/// An element of a `like` pattern, Cedar's `PatElem`; a character is its code point (`Char.val`).
+pub enum LikePatElem {
     Star,
     JustChar(u32),
 }
@@ -59,7 +60,7 @@ pub enum UnaryOp {
     Not,
     Neg,
     IsEmpty,
-    Like(Vec<PatElem>),
+    Like(Vec<LikePatElem>),
     Is(Name),
 }
 
@@ -105,7 +106,7 @@ pub enum ExtFun {
 
 pub enum Expr {
     Lit(Prim),
-    Var(Var),
+    Var(RequestVar),
     Ite(Rc<Expr>, Rc<Expr>, Rc<Expr>),
     And(Rc<Expr>, Rc<Expr>),
     Or(Rc<Expr>, Rc<Expr>),
@@ -290,7 +291,7 @@ pub enum In {
 
 pub enum MTypedExpr {
     Lit(Prim, Vec<Ann>),
-    Var(Var, Vec<Ann>),
+    Var(RequestVar, Vec<Ann>),
     Ite(Box<MTypedExpr>, Box<MTypedExpr>, Box<MTypedExpr>, Vec<Ann>),
     And(Box<MTypedExpr>, Box<MTypedExpr>, Vec<Ann>),
     Or(Box<MTypedExpr>, Box<MTypedExpr>, Vec<Ann>),

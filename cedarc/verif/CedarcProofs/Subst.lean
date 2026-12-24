@@ -64,7 +64,7 @@ theorem clone_exprs_ok (xs : alloc.vec.Vec cedarc_kernel.types.Expr) (r) (h : cl
 
 /-! ## `Policy.toExpr` -/
 
-theorem var_eq_entity_uid_rel {v : cedarc_kernel.types.Var} {uid : cedarc_kernel.types.Uid} {u : EntityUID}
+theorem var_eq_entity_uid_rel {v : cedarc_kernel.types.RequestVar} {uid : cedarc_kernel.types.Uid} {u : EntityUID}
     (hu : RUid uid u) {e} (h : var_eq_entity_uid v uid = ok e) : RExpr e ((absVar v).eqEntityUID u) := by
   unfold var_eq_entity_uid at h
   try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
@@ -74,7 +74,7 @@ theorem var_eq_entity_uid_rel {v : cedarc_kernel.types.Var} {uid : cedarc_kernel
   rw [clone_var_ok _ _ hv, clone_uid_ok _ _ hu1]
   simp [RExpr, RPrim, Var.eqEntityUID, absBinOp, hu]
 
-theorem var_in_entity_uid_rel {v : cedarc_kernel.types.Var} {uid : cedarc_kernel.types.Uid} {u : EntityUID}
+theorem var_in_entity_uid_rel {v : cedarc_kernel.types.RequestVar} {uid : cedarc_kernel.types.Uid} {u : EntityUID}
     (hu : RUid uid u) {e} (h : var_in_entity_uid v uid = ok e) : RExpr e ((absVar v).inEntityUID u) := by
   unfold var_in_entity_uid at h
   try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
@@ -84,7 +84,7 @@ theorem var_in_entity_uid_rel {v : cedarc_kernel.types.Var} {uid : cedarc_kernel
   rw [clone_var_ok _ _ hv, clone_uid_ok _ _ hu1]
   simp [RExpr, RPrim, Var.inEntityUID, absBinOp, hu]
 
-theorem var_is_entity_type_rel {v : cedarc_kernel.types.Var} {n : cedarc_kernel.types.Name} {n' : Name}
+theorem var_is_entity_type_rel {v : cedarc_kernel.types.RequestVar} {n : cedarc_kernel.types.Name} {n' : Name}
     (hn : RName n n') {e} (h : var_is_entity_type v n = ok e) : RExpr e ((absVar v).isEntityType n') := by
   unfold var_is_entity_type at h
   try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h
@@ -95,7 +95,7 @@ theorem var_is_entity_type_rel {v : cedarc_kernel.types.Var} {n : cedarc_kernel.
   simp [RExpr, RUnaryOp, Var.isEntityType, hn]
 
 theorem scope_to_expr_rel {s : cedarc_kernel.types.Scope} {s' : Scope} (hs : RScope s s')
-    (v : cedarc_kernel.types.Var) {e} (h : scope_to_expr s v = ok e) : RExpr e (s'.toExpr (absVar v)) := by
+    (v : cedarc_kernel.types.RequestVar) {e} (h : scope_to_expr s v = ok e) : RExpr e (s'.toExpr (absVar v)) := by
   unfold scope_to_expr at h
   cases s <;> cases s' <;> simp only [RScope] at hs
   · simp only [Result.ok.injEq] at h; subst h; simp [RExpr, RPrim, Scope.toExpr]
@@ -262,7 +262,7 @@ theorem substituteAction_eq (u : EntityUID) (x : Expr) : substituteAction u x = 
   unfold substituteAction; rfl
 
 theorem subst_var_rel {uid : cedarc_kernel.types.Uid} {u : EntityUID} (hu : RUid uid u)
-    (v : cedarc_kernel.types.Var) {e} (h : subst_var uid v = ok e) : RExpr e (substF u (absVar v)) := by
+    (v : cedarc_kernel.types.RequestVar) {e} (h : subst_var uid v = ok e) : RExpr e (substF u (absVar v)) := by
   unfold subst_var at h
   cases v <;> (obtain ⟨w, hw, h1⟩ := bind_eq_ok h; simp only [Result.ok.injEq] at h1; subst h1)
   · rw [clone_var_ok _ _ hw]; simp [RExpr, substF, absVar]

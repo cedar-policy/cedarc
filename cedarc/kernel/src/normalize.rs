@@ -111,7 +111,7 @@ pub fn cost_plus2(n: usize, a: &Expr, b: &Expr) -> Result<usize, CompileErr> {
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases expr_size(*a), 2int))]
 pub fn cost_get_attr(a: &Expr) -> Result<usize, CompileErr> {
     match a {
-        Expr::Var(Var::Context) => Ok(3),
+        Expr::Var(RequestVar::Context) => Ok(3),
         _ => cost_plus(4, a),
     }
 }

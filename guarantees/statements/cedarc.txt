@@ -24,16 +24,11 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
             ∀ (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
               {md' : Cedarx.Packed.Wire.Metadata},
               CedarcProofs.RMetadata md md' →
-                ∀ (H : ByteArray → ByteArray) {cps : cedarc_kernel.bytecode.PCompiledPolicySet}
-                  {md2 : cedarc_kernel.bytecode.Metadata} {di d r : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                  cedarc_kernel.authorizer.compile_policy_set_encoded_h_1 inp s kind md =
-                      Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok (cps, md2, di)) →
-                    (∀ (y : ByteArray), CedarcProofs.RBytes di y → CedarcProofs.RBytes d (H y)) →
-                      cedarc_kernel.authorizer.compile_policy_set_encoded_h_2 cps md2 d =
-                          Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok r) →
-                        ∃ b,
-                          Cedarc.compilePolicySetEncodedH inp' s' (CedarcProofs.absProgKind kind) md' H = Except.ok b ∧
-                            CedarcProofs.RBytes r b
+                ∀ (H : ByteArray → ByteArray) {r : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
+                  CedarcProofs.RustCompilePolicySet inp s kind md H r →
+                    ∃ b,
+                      Cedarc.compilePolicySetEncodedH inp' s' (CedarcProofs.absProgKind kind) md' H = Except.ok b ∧
+                        CedarcProofs.RBytes r b
 
 [RUST-CEDARC] CedarcProofs.rust_cedarc_relink
     ∀ {art cesc : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {art' cesc' : ByteArray},
@@ -44,30 +39,21 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
             List.Forall₂ CedarcProofs.RLink (↑a) A →
               ∀ {rm : Aeneas.Std.alloc.vec.Vec (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} {R : List Cedar.Spec.PolicyID},
                 List.Forall₂ CommonProofs.RStr (↑rm) R →
-                  ∀ (H : ByteArray → ByteArray) {sp : cedarc_kernel.relink.Split}
-                    {rows : Aeneas.Std.alloc.vec.Vec cedarc_kernel.bytecode.PLink}
-                    {di d r : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                    cedarc_kernel.relink.compile_relink_1 art cesc a rm =
-                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok (sp, rows, di)) →
-                      (∀ (y : ByteArray), CedarcProofs.RBytes di y → CedarcProofs.RBytes d (H y)) →
-                        cedarc_kernel.relink.compile_relink_2 sp rows d =
-                            Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok r) →
-                          ∃ b, Cedarc.compileRelink H art' cesc' A R = Except.ok b ∧ CedarcProofs.RBytes r b
+                  ∀ (H : ByteArray → ByteArray) {r : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
+                    CedarcProofs.RustRelink art cesc a rm H r →
+                      ∃ b, Cedarc.compileRelink H art' cesc' A R = Except.ok b ∧ CedarcProofs.RBytes r b
 
 [RUST-CEDARC] CedarcProofs.rust_cedarc_schema
     ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
       CedarcProofs.RSchema s s' →
-        ∀ (H : ByteArray → ByteArray) {t d r : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-          cedarc_kernel.schema_check.tables_of s = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok t) →
-            (∀ (y : ByteArray), CedarcProofs.RBytes t y → CedarcProofs.RBytes d (H y)) →
-              cedarc_kernel.schema_check.compile_schema_encoded d s =
-                  Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok r) →
-                ∃ b,
-                  (do
-                        let t ← Cedarc.Schema.tablesOf s'
-                        Cedarc.Schema.compileSchemaEncoded (H t) s') =
-                      Except.ok b ∧
-                    CedarcProofs.RBytes r b
+        ∀ (H : ByteArray → ByteArray) {r : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
+          CedarcProofs.RustCompileSchema s H r →
+            ∃ b,
+              (do
+                    let t ← Cedarc.Schema.tablesOf s'
+                    Cedarc.Schema.compileSchemaEncoded (H t) s') =
+                  Except.ok b ∧
+                CedarcProofs.RBytes r b
 
 [RUST-TOTAL] CedarcProofs.compile_relink_total
     ∀ {art cesc : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {art' cesc' : ByteArray},
@@ -305,17 +291,12 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
                 ∀ (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
                   {md' : Cedarx.Packed.Wire.Metadata},
                   CedarcProofs.RMetadata md md' →
-                    ∀ (H : ByteArray → ByteArray) {cps : cedarc_kernel.bytecode.PCompiledPolicySet}
-                      {md2 : cedarc_kernel.bytecode.Metadata} {di d r : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                      cedarc_kernel.authorizer.compile_policy_set_encoded_h_1 inp s kind md =
-                          Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok (cps, md2, di)) →
-                        (∀ (y : ByteArray), CedarcProofs.RBytes di y → CedarcProofs.RBytes d (H y)) →
-                          cedarc_kernel.authorizer.compile_policy_set_encoded_h_2 cps md2 d =
-                              Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok r) →
-                            ∃ b,
-                              Cedarc.Schema.compilePolicySetEncodedHC inp' cs' (CedarcProofs.absProgKind kind) md' H =
-                                  Except.ok b ∧
-                                CedarcProofs.RBytes r b
+                    ∀ (H : ByteArray → ByteArray) {r : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
+                      CedarcProofs.RustCompilePolicySet inp s kind md H r →
+                        ∃ b,
+                          Cedarc.Schema.compilePolicySetEncodedHC inp' cs' (CedarcProofs.absProgKind kind) md' H =
+                              Except.ok b ∧
+                            CedarcProofs.RBytes r b
 
 [TYPING-TOTAL] CedarcProofs.atype_all_c_spec
     ∀ (x : cedarc_kernel.types.Expr) (vt : cedarc_kernel.classes.VTree)

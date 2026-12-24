@@ -152,10 +152,10 @@ fn check_entities_names() {
     assert_eq!(ck(&lit(uid("Action", "delete"))), Some(s("Action")));
     assert_eq!(ck(&lit(uid("Group", "g"))), Some(s("Group")));
     let is = |ety: &str, x: Expr| Expr::UnaryApp(UnaryOp::Is(name(ety)), bx(x));
-    assert_eq!(ck(&is("User", Expr::Var(Var::Principal))), None);
-    assert_eq!(ck(&is("Action", Expr::Var(Var::Action))), None);
+    assert_eq!(ck(&is("User", Expr::Var(RequestVar::Principal))), None);
+    assert_eq!(ck(&is("Action", Expr::Var(RequestVar::Action))), None);
     assert_eq!(
-        ck(&is("Group", Expr::Var(Var::Principal))),
+        ck(&is("Group", Expr::Var(RequestVar::Principal))),
         Some(s("Group"))
     );
     assert_eq!(ck(&is("User", lit(uid("Group", "g")))), Some(s("Group")));
@@ -169,13 +169,13 @@ fn check_entities_names() {
     ]);
     assert_eq!(ck(&set), Some(s("C")));
     let rec = Expr::Record(vec![
-        (s("x"), Expr::Var(Var::Context)),
+        (s("x"), Expr::Var(RequestVar::Context)),
         (s("y"), lit(uid("E", "e"))),
     ]);
     assert_eq!(ck(&rec), Some(s("E")));
     let ite = Expr::Ite(
         bx(Expr::Lit(Prim::Bool(true))),
-        bx(Expr::Var(Var::Resource)),
+        bx(Expr::Var(RequestVar::Resource)),
         bx(lit(uid("F", "f"))),
     );
     assert_eq!(ck(&ite), Some(s("F")));
@@ -188,7 +188,7 @@ fn check_entities_names() {
     assert_eq!(ck(&call), None);
     let bin = Expr::BinaryApp(
         BinaryOp::Mem,
-        bx(Expr::Var(Var::Principal)),
+        bx(Expr::Var(RequestVar::Principal)),
         bx(lit(uid("H", "h"))),
     );
     assert_eq!(ck(&bin), Some(s("H")));

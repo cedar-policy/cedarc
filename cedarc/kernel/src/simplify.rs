@@ -89,9 +89,9 @@ pub fn code_same(a: &Code, b: &Code) -> bool {
 }
 
 /// Whether `v` is `.action`.
-pub fn is_action(v: &Var) -> bool {
+pub fn is_action(v: &RequestVar) -> bool {
     match v {
-        Var::Action => true,
+        RequestVar::Action => true,
         _ => false,
     }
 }
@@ -142,7 +142,7 @@ pub fn chain_build(bs: Vec<(Vec<Uid>, Code)>, f: Code) -> Code {
     while i > 0 {
         i -= 1;
         let b = take_class(&mut bs, i);
-        out = Code::UidIn(Var::Action, b.0, Box::new(b.1), Box::new(out));
+        out = Code::UidIn(RequestVar::Action, b.0, Box::new(b.1), Box::new(out));
     }
     out
 }

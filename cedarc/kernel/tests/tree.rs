@@ -130,12 +130,12 @@ fn show(c: &Code) -> String {
     }
 }
 
-fn var(v: &Var) -> &'static str {
+fn var(v: &RequestVar) -> &'static str {
     match v {
-        Var::Principal => "p",
-        Var::Action => "a",
-        Var::Resource => "r",
-        Var::Context => "c",
+        RequestVar::Principal => "p",
+        RequestVar::Action => "a",
+        RequestVar::Resource => "r",
+        RequestVar::Context => "c",
     }
 }
 
@@ -160,7 +160,7 @@ fn sample() -> Tree {
             (
                 vec![uid("Action", "b")],
                 Tree::TypeIs(
-                    Var::Principal,
+                    RequestVar::Principal,
                     vec![
                         (name("User"), leaf(vec![permit(2)])),
                         (name("Group"), leaf(vec![])),
@@ -170,7 +170,7 @@ fn sample() -> Tree {
         ])),
         Box::new(Tree::Seq(
             Box::new(Tree::Uid(
-                Var::Resource,
+                RequestVar::Resource,
                 vec![(uid("Doc", "d"), leaf(vec![permit(3)]))],
                 Box::new(leaf(vec![permit(4)])),
             )),
@@ -239,7 +239,7 @@ fn index_pinned() {
     l.push(permit(8));
     let t = index_tree(&envs, &pin_vars(), 0, &l).ok().unwrap();
     match &t {
-        Tree::Uid(Var::Principal, gs, rest) => {
+        Tree::Uid(RequestVar::Principal, gs, rest) => {
             let us: Vec<String> = gs.iter().map(|g| eid(&g.0)).collect();
             assert_eq!(us, vec!["x", "y"]);
             // No resource is pinned, so the rest is a leaf.
@@ -305,7 +305,7 @@ fn split() {
     };
     let t = split_tree(&sp, &split_vars(), 0, &envs, &l).ok().unwrap();
     match &t {
-        Tree::TypeIs(Var::Principal, cs) => {
+        Tree::TypeIs(RequestVar::Principal, cs) => {
             let ns: Vec<String> = cs
                 .iter()
                 .map(|c| String::from_utf8(c.0.id.to_vec()).unwrap())

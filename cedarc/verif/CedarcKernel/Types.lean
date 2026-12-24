@@ -32,7 +32,7 @@ structure core.alloc.AllocatorClone (Self : Type _) where
   cloneCloneInst : core.clone.Clone Self
 
 /-- [cedarc_kernel::types::ExtType]
-    Source: 'kernel/src/types.rs', lines 167:0-172:1
+    Source: 'kernel/src/types.rs', lines 168:0-173:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.ExtType where
@@ -42,7 +42,7 @@ inductive types.ExtType where
 | Duration : types.ExtType
 
 /-- [cedarc_kernel::types::BoolType]
-    Source: 'kernel/src/types.rs', lines 161:0-165:1
+    Source: 'kernel/src/types.rs', lines 162:0-166:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.BoolType where
@@ -60,7 +60,7 @@ structure types.Name where
 mutual
 
 /-- [cedarc_kernel::types::CedarType]
-    Source: 'kernel/src/types.rs', lines 174:0-182:1
+    Source: 'kernel/src/types.rs', lines 175:0-183:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.CedarType where
@@ -73,7 +73,7 @@ inductive types.CedarType where
 | Ext : types.ExtType → types.CedarType
 
 /-- [cedarc_kernel::types::Field]
-    Source: 'kernel/src/types.rs', lines 186:0-190:1
+    Source: 'kernel/src/types.rs', lines 187:0-191:1
     Visibility: public -/
 inductive types.Field where
 | mk : alloc.vec.Vec Std.U8 → Bool → types.CedarType → types.Field
@@ -112,7 +112,7 @@ structure types.Uid where
   eid : alloc.rc.Rc (alloc.vec.Vec Std.U8)
 
 /-- [cedarc_kernel::types::ActEntry]
-    Source: 'kernel/src/types.rs', lines 212:0-217:1
+    Source: 'kernel/src/types.rs', lines 213:0-218:1
     Visibility: public -/
 structure types.ActEntry where
   applies_to_principal : alloc.vec.Vec types.Name
@@ -121,14 +121,14 @@ structure types.ActEntry where
   context : alloc.vec.Vec types.Field
 
 /-- [cedarc_kernel::types::ActsEntry]
-    Source: 'kernel/src/types.rs', lines 220:0-223:1
+    Source: 'kernel/src/types.rs', lines 221:0-224:1
     Visibility: public -/
 structure types.ActsEntry where
   uid : types.Uid
   entry : types.ActEntry
 
 /-- [cedarc_kernel::types::Scope]
-    Source: 'kernel/src/types.rs', lines 127:0-133:1
+    Source: 'kernel/src/types.rs', lines 128:0-134:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.Scope where
@@ -139,7 +139,7 @@ inductive types.Scope where
 | IsMem : types.Name → types.Uid → types.Scope
 
 /-- [cedarc_kernel::types::ActionScope]
-    Source: 'kernel/src/types.rs', lines 135:0-138:1
+    Source: 'kernel/src/types.rs', lines 136:0-139:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.ActionScope where
@@ -147,7 +147,7 @@ inductive types.ActionScope where
 | ActionInAny : alloc.vec.Vec types.Uid → types.ActionScope
 
 /-- [cedarc_kernel::types::RequestType]
-    Source: 'kernel/src/types.rs', lines 230:0-235:1
+    Source: 'kernel/src/types.rs', lines 231:0-236:1
     Visibility: public -/
 structure types.RequestType where
   principal : types.Name
@@ -156,7 +156,7 @@ structure types.RequestType where
   context : alloc.rc.Rc (alloc.vec.Vec types.Field)
 
 /-- [cedarc_kernel::types::StdEntry]
-    Source: 'kernel/src/types.rs', lines 193:0-197:1
+    Source: 'kernel/src/types.rs', lines 194:0-198:1
     Visibility: public -/
 structure types.StdEntry where
   ancestors : alloc.vec.Vec types.Name
@@ -164,7 +164,7 @@ structure types.StdEntry where
   tags : Option types.CedarType
 
 /-- [cedarc_kernel::types::Entry]
-    Source: 'kernel/src/types.rs', lines 200:0-203:1
+    Source: 'kernel/src/types.rs', lines 201:0-204:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.Entry where
@@ -172,14 +172,14 @@ inductive types.Entry where
 | Enum : alloc.vec.Vec (alloc.vec.Vec Std.U8) → types.Entry
 
 /-- [cedarc_kernel::types::EtsEntry]
-    Source: 'kernel/src/types.rs', lines 206:0-209:1
+    Source: 'kernel/src/types.rs', lines 207:0-210:1
     Visibility: public -/
 structure types.EtsEntry where
   ty : types.Name
   entry : types.Entry
 
 /-- [cedarc_kernel::types::Env]
-    Source: 'kernel/src/types.rs', lines 240:0-244:1
+    Source: 'kernel/src/types.rs', lines 241:0-245:1
     Visibility: public -/
 structure types.Env where
   ets : alloc.rc.Rc (alloc.vec.Vec types.EtsEntry)
@@ -187,7 +187,7 @@ structure types.Env where
   reqty : alloc.rc.Rc types.RequestType
 
 /-- [cedarc_kernel::types::ConditionKind]
-    Source: 'kernel/src/types.rs', lines 140:0-143:1
+    Source: 'kernel/src/types.rs', lines 141:0-144:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.ConditionKind where
@@ -195,7 +195,7 @@ inductive types.ConditionKind where
 | Unless : types.ConditionKind
 
 /-- [cedarc_kernel::types::ExtFun]
-    Source: 'kernel/src/types.rs', lines 81:0-104:1
+    Source: 'kernel/src/types.rs', lines 82:0-105:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.ExtFun where
@@ -223,7 +223,7 @@ inductive types.ExtFun where
 | ToDays : types.ExtFun
 
 /-- [cedarc_kernel::types::BinaryOp]
-    Source: 'kernel/src/types.rs', lines 66:0-79:1
+    Source: 'kernel/src/types.rs', lines 67:0-80:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.BinaryOp where
@@ -240,34 +240,34 @@ inductive types.BinaryOp where
 | ContainsAll : types.BinaryOp
 | ContainsAny : types.BinaryOp
 
-/-- [cedarc_kernel::types::PatElem]
-    Source: 'kernel/src/types.rs', lines 53:0-56:1
+/-- [cedarc_kernel::types::LikePatElem]
+    Source: 'kernel/src/types.rs', lines 54:0-57:1
     Visibility: public -/
 @[discriminant isize]
-inductive types.PatElem where
-| Star : types.PatElem
-| JustChar : Std.U32 → types.PatElem
+inductive types.LikePatElem where
+| Star : types.LikePatElem
+| JustChar : Std.U32 → types.LikePatElem
 
 /-- [cedarc_kernel::types::UnaryOp]
-    Source: 'kernel/src/types.rs', lines 58:0-64:1
+    Source: 'kernel/src/types.rs', lines 59:0-65:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.UnaryOp where
 | Not : types.UnaryOp
 | Neg : types.UnaryOp
 | IsEmpty : types.UnaryOp
-| Like : alloc.vec.Vec types.PatElem → types.UnaryOp
+| Like : alloc.vec.Vec types.LikePatElem → types.UnaryOp
 | Is : types.Name → types.UnaryOp
 
-/-- [cedarc_kernel::types::Var]
-    Source: 'kernel/src/types.rs', lines 45:0-50:1
+/-- [cedarc_kernel::types::RequestVar]
+    Source: 'kernel/src/types.rs', lines 46:0-51:1
     Visibility: public -/
 @[discriminant isize]
-inductive types.Var where
-| Principal : types.Var
-| Action : types.Var
-| Resource : types.Var
-| Context : types.Var
+inductive types.RequestVar where
+| Principal : types.RequestVar
+| Action : types.RequestVar
+| Resource : types.RequestVar
+| Context : types.RequestVar
 
 /-- [cedarc_kernel::types::Prim]
     Source: 'kernel/src/types.rs', lines 38:0-43:1
@@ -280,12 +280,12 @@ inductive types.Prim where
 | Uid : types.Uid → types.Prim
 
 /-- [cedarc_kernel::types::Expr]
-    Source: 'kernel/src/types.rs', lines 106:0-120:1
+    Source: 'kernel/src/types.rs', lines 107:0-121:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.Expr where
 | Lit : types.Prim → types.Expr
-| Var : types.Var → types.Expr
+| Var : types.RequestVar → types.Expr
 | Ite :
   alloc.rc.Rc types.Expr →
   alloc.rc.Rc types.Expr →
@@ -311,14 +311,14 @@ inductive types.Expr where
 | Call : types.ExtFun → alloc.vec.Vec types.Expr → types.Expr
 
 /-- [cedarc_kernel::types::Condition]
-    Source: 'kernel/src/types.rs', lines 145:0-148:1
+    Source: 'kernel/src/types.rs', lines 146:0-149:1
     Visibility: public -/
 structure types.Condition where
   kind : types.ConditionKind
   body : types.Expr
 
 /-- [cedarc_kernel::types::Effect]
-    Source: 'kernel/src/types.rs', lines 122:0-125:1
+    Source: 'kernel/src/types.rs', lines 123:0-126:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.Effect where
@@ -326,7 +326,7 @@ inductive types.Effect where
 | Forbid : types.Effect
 
 /-- [cedarc_kernel::types::Policy]
-    Source: 'kernel/src/types.rs', lines 152:0-159:1
+    Source: 'kernel/src/types.rs', lines 153:0-160:1
     Visibility: public -/
 structure types.Policy where
   id : alloc.vec.Vec Std.U8
@@ -371,14 +371,14 @@ structure sort.Le (Self : Type _) (T : Type _) where
   dup : Self → T → Result T
 
 /-- [cedarc_kernel::types::Read]
-    Source: 'kernel/src/types.rs', lines 257:0-260:1
+    Source: 'kernel/src/types.rs', lines 258:0-261:1
     Visibility: public -/
 structure types.Read where
   e : types.Expr
   a : alloc.vec.Vec Std.U8
 
 /-- [cedarc_kernel::types::Slim]
-    Source: 'kernel/src/types.rs', lines 262:0-267:1
+    Source: 'kernel/src/types.rs', lines 263:0-268:1
     Visibility: public -/
 structure types.Slim where
   ty : types.CedarType
@@ -387,7 +387,7 @@ structure types.Slim where
   guards : alloc.vec.Vec types.Read
 
 /-- [cedarc_kernel::types::Ann]
-    Source: 'kernel/src/types.rs', lines 279:0-283:1
+    Source: 'kernel/src/types.rs', lines 280:0-284:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.Ann where
@@ -396,12 +396,12 @@ inductive types.Ann where
 | Typed : alloc.rc.Rc types.Slim → types.Ann
 
 /-- [cedarc_kernel::types::MTypedExpr]
-    Source: 'kernel/src/types.rs', lines 291:0-305:1
+    Source: 'kernel/src/types.rs', lines 292:0-306:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.MTypedExpr where
 | Lit : types.Prim → alloc.vec.Vec types.Ann → types.MTypedExpr
-| Var : types.Var → alloc.vec.Vec types.Ann → types.MTypedExpr
+| Var : types.RequestVar → alloc.vec.Vec types.Ann → types.MTypedExpr
 | Ite :
   types.MTypedExpr →
   types.MTypedExpr →
@@ -467,12 +467,12 @@ inductive ir.Code where
 | Expr : alloc.rc.Rc types.MTypedExpr → ir.Code
 | ActionEq : types.Uid → ir.Code
 | UidIn :
-  types.Var →
+  types.RequestVar →
   alloc.vec.Vec types.Uid →
   ir.Code →
   ir.Code →
   ir.Code
-| TypeIs : types.Var → types.Name → ir.Code → ir.Code → ir.Code
+| TypeIs : types.RequestVar → types.Name → ir.Code → ir.Code → ir.Code
 | Lit : Bool → ir.Code
 | Pick : Std.Usize → ir.Code
 | SetRes : Std.Usize → ir.Code
@@ -562,12 +562,12 @@ inductive bytecode.Instr where
 | PushStr : Std.Usize → bytecode.Instr
 | PushUid : Std.Usize → bytecode.Instr
 | PushIp : Std.Usize → bytecode.Instr
-| LoadVar : types.Var → bytecode.Instr
+| LoadVar : types.RequestVar → bytecode.Instr
 | Jmp : Std.Usize → bytecode.Instr
 | JmpIfFalse : Std.Usize → bytecode.Instr
 | JmpIfTrue : Std.Usize → bytecode.Instr
 | JmpAct :
-  types.Var →
+  types.RequestVar →
   alloc.vec.Vec (Std.Usize × Std.Usize) →
   Std.Usize →
   bytecode.Instr
@@ -575,7 +575,7 @@ inductive bytecode.Instr where
 | Neg : bytecode.Instr
 | IsEmpty : bytecode.Instr
 | IsType : types.Name → bytecode.Instr
-| Like : alloc.vec.Vec types.PatElem → bytecode.Instr
+| Like : alloc.vec.Vec types.LikePatElem → bytecode.Instr
 | Eq : bytecode.Instr
 | Less : bytecode.Instr
 | LessEq : bytecode.Instr
@@ -633,7 +633,7 @@ structure bytecode.CompiledProg where
   nres : Std.Usize
 
 /-- [cedarc_kernel::types::Schema]
-    Source: 'kernel/src/types.rs', lines 225:0-228:1
+    Source: 'kernel/src/types.rs', lines 226:0-229:1
     Visibility: public -/
 structure types.Schema where
   ets : alloc.vec.Vec types.EtsEntry
@@ -663,7 +663,7 @@ inductive normalize.CondsF where
 | Head : normalize.CondF → normalize.CondsF
 
 /-- [cedarc_kernel::types::Key]
-    Source: 'kernel/src/types.rs', lines 246:0-249:1
+    Source: 'kernel/src/types.rs', lines 247:0-250:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.Key where
@@ -671,14 +671,14 @@ inductive types.Key where
 | Tag : types.Expr → types.Key
 
 /-- [cedarc_kernel::types::Cap]
-    Source: 'kernel/src/types.rs', lines 251:0-254:1
+    Source: 'kernel/src/types.rs', lines 252:0-255:1
     Visibility: public -/
 structure types.Cap where
   e : types.Expr
   k : types.Key
 
 /-- [cedarc_kernel::types::In]
-    Source: 'kernel/src/types.rs', lines 286:0-289:1
+    Source: 'kernel/src/types.rs', lines 287:0-290:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.In where
@@ -686,7 +686,7 @@ inductive types.In where
 | Live : types.Expr → alloc.vec.Vec types.Cap → types.In
 
 /-- [cedarc_kernel::types::Out]
-    Source: 'kernel/src/types.rs', lines 272:0-276:1
+    Source: 'kernel/src/types.rs', lines 273:0-277:1
     Visibility: public -/
 @[discriminant isize]
 inductive types.Out where
@@ -750,9 +750,12 @@ structure tree.Lower (Self : Type _) where
 inductive tree.Tree where
 | Leaf : alloc.vec.Vec types.Env → alloc.vec.Vec tree.Item → tree.Tree
 | Action : alloc.vec.Vec ((alloc.vec.Vec types.Uid) × tree.Tree) → tree.Tree
-| TypeIs : types.Var → alloc.vec.Vec (types.Name × tree.Tree) → tree.Tree
+| TypeIs :
+  types.RequestVar →
+  alloc.vec.Vec (types.Name × tree.Tree) →
+  tree.Tree
 | Uid :
-  types.Var →
+  types.RequestVar →
   alloc.vec.Vec (types.Uid × tree.Tree) →
   tree.Tree →
   tree.Tree
@@ -774,7 +777,7 @@ inductive structure.Tail where
 | Stop : Bool → structure.Tail
 
 /-- Trait declaration: [cedarc_kernel::tree::Split]
-    Source: 'kernel/src/tree.rs', lines 550:0-559:1
+    Source: 'kernel/src/tree.rs', lines 554:0-563:1
     Visibility: public -/
 structure tree.Split (Self : Type _) where
   base : Self → alloc.vec.Vec types.Env → alloc.vec.Vec tree.Item →
@@ -805,7 +808,7 @@ structure irhelp.SizeOf (Self : Type _) (T : Type _) where
 def decision_path.BranchSplit := Unit
 
 /-- [cedarc_kernel::tree::ItemClass]
-    Source: 'kernel/src/tree.rs', lines 440:0-440:21
+    Source: 'kernel/src/tree.rs', lines 444:0-444:21
     Visibility: public -/
 @[reducible]
 def tree.ItemClass := Unit
@@ -870,12 +873,12 @@ inductive bytecode.PInstr where
 | Pshint : Std.I64 → bytecode.PInstr
 | Pshnum : Std.U8 → Std.I64 → bytecode.PInstr
 | Pshref : Std.U8 → Std.U32 → bytecode.PInstr
-| Ldvar : types.Var → bytecode.PInstr
+| Ldvar : types.RequestVar → bytecode.PInstr
 | Jmpalw : Std.Usize → bytecode.PInstr
 | Jmpfal : Std.Usize → bytecode.PInstr
 | Jmptru : Std.Usize → bytecode.PInstr
 | Jmpact :
-  types.Var →
+  types.RequestVar →
   alloc.vec.Vec (Std.U32 × Std.Usize) →
   Std.Usize →
   bytecode.PInstr
@@ -884,7 +887,7 @@ inductive bytecode.PInstr where
 | Negint : bytecode.PInstr
 | Isempt : bytecode.PInstr
 | Istype : alloc.vec.Vec Std.U8 → bytecode.PInstr
-| Strlik : alloc.vec.Vec types.PatElem → bytecode.PInstr
+| Strlik : alloc.vec.Vec types.LikePatElem → bytecode.PInstr
 | Eqcell : bytecode.PInstr
 | Lssint : bytecode.PInstr
 | Leqint : bytecode.PInstr
@@ -1121,7 +1124,7 @@ structure tinput.Template where
   condition : alloc.vec.Vec types.Condition
 
 /-- [cedarc_kernel::template::TemplateInfo]
-    Source: 'kernel/src/template.rs', lines 166:0-169:1
+    Source: 'kernel/src/template.rs', lines 170:0-173:1
     Visibility: public -/
 structure template.TemplateInfo where
   entities_ok : Bool

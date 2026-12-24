@@ -40,7 +40,7 @@ open cedarc_kernel
 @[step] theorem vs_of_code_spec (c : Usize) : classes.vs_of_code c ⦃ _ => True ⦄ := by
   unfold classes.vs_of_code; tot3
 
-@[step] theorem vs_of_var_spec (v : types.Var) : classes.vs_of_var v ⦃ _ => True ⦄ := by
+@[step] theorem vs_of_var_spec (v : types.RequestVar) : classes.vs_of_var v ⦃ _ => True ⦄ := by
   unfold classes.vs_of_var; cases v <;> simp
 
 theorem vs_of_kids_loop_spec (kids : alloc.vec.Vec classes.VTree) :

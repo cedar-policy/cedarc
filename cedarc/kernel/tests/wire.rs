@@ -52,7 +52,7 @@ fn instructions() {
         vec![1, 254, 255, 255, 255, 255, 255, 255, 255]
     );
     assert_eq!(enc(PInstr::Pshref(3, 0x0102)), vec![2, 3, 2, 1, 0, 0]);
-    assert_eq!(enc(PInstr::Ldvar(Var::Context)), vec![3, 3]);
+    assert_eq!(enc(PInstr::Ldvar(RequestVar::Context)), vec![3, 3]);
     assert_eq!(enc(PInstr::Jmpfal(7)), vec![5, 7, 0, 0, 0]);
     assert_eq!(
         enc(PInstr::Istype(s("A:/B"))),
@@ -60,8 +60,8 @@ fn instructions() {
     );
     assert_eq!(
         enc(PInstr::Strlik(vec![
-            PatElem::Star,
-            PatElem::JustChar(0x1F600)
+            LikePatElem::Star,
+            LikePatElem::JustChar(0x1F600)
         ])),
         vec![12, 2, 0, 0, 0, 0, 1, 0x00, 0xF6, 0x01, 0]
     );
@@ -79,21 +79,21 @@ fn instructions() {
     );
     assert_eq!(enc(PInstr::Errhlt(Error::ExtensionError)), vec![47, 5]);
     assert_eq!(
-        enc(PInstr::Jmpact(Var::Action, vec![(4, 9)], 2)),
+        enc(PInstr::Jmpact(RequestVar::Action, vec![(4, 9)], 2)),
         vec![56, 1, 0, 0, 0, 4, 0, 0, 0, 9, 0, 0, 0, 2, 0, 0, 0]
     );
     assert_eq!(
-        enc(PInstr::Jmpact(Var::Resource, vec![], 1)),
+        enc(PInstr::Jmpact(RequestVar::Resource, vec![], 1)),
         vec![61, 2, 0, 0, 0, 0, 1, 0, 0, 0]
     );
     assert!(matches!(
-        encode_instr(Vec::new(), &PInstr::Jmpact(Var::Context, vec![], 1)),
+        encode_instr(Vec::new(), &PInstr::Jmpact(RequestVar::Context, vec![], 1)),
         Err(WireErr::JmpactContext)
     ));
     assert!(matches!(
         encode_instr(
             Vec::new(),
-            &PInstr::Jmpact(Var::Action, vec![(0, 1 << 33)], 1)
+            &PInstr::Jmpact(RequestVar::Action, vec![(0, 1 << 33)], 1)
         ),
         Err(WireErr::NotU32(_))
     ));

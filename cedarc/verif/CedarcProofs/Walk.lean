@@ -371,7 +371,7 @@ theorem lit_outs_rel {p : cedarc_kernel.types.Prim} {p' : Prim} (hp : RPrim p p'
   leaf_loop_rel hs _ (cedarc_kernel.comb.type_of_lit p) (fun _ _ _ he h => type_of_lit_rel hp he h)
     (cedarc_kernel.walk.lit_outs_loop p envs sts) (fun out i => by rw [cedarc_kernel.walk.lit_outs_loop.eq_1]; rfl) h
 
-theorem var_outs_rel (v : cedarc_kernel.types.Var) {envs sts sts'} (hs : RSts envs sts sts') {r}
+theorem var_outs_rel (v : cedarc_kernel.types.RequestVar) {envs sts sts'} (hs : RSts envs sts sts') {r}
     (h : cedarc_kernel.walk.var_outs v envs sts = ok r) :
     List.Forall₂ ROut r.val (atypeAll (.var (absVar v)) sts').2 := by
   have := leaf_loop_rel hs

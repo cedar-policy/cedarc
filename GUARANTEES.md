@@ -496,8 +496,9 @@ $ scripts/check_guarantees.sh           # every name of this file exists; every 
 
 Paths are relative to `spec/` for `CedarcSpec`, `CedarxSpec`, `CedarzSpec` and `CedarxProto`, to
 `cedarx/verif/CedarxProofs/` for the cedarx kernel, to `cedarc/verif/CedarcProofs/` for the cedarc
-kernel, to `cedarz/verif/CedarzProofs/` for the cedarz kernel, and to
-`cedar-common/verif/CommonProofs/` for the extension parsers.
+kernel, to `cedarz/verif/CedarzProofs/` for the cedarz kernel, to
+`cedar-common/verif/CommonProofs/` for the extension parsers, and to `verif/Verif/` for the
+theorems that compose the cedarc and the cedarx kernels.
 
 **Compiler (Lean)**
 - [COMPILES] `validated_compiles` (`CedarcSpec/Thm/Compilation.lean`): the Lean compiler accepts
@@ -527,6 +528,13 @@ kernel, to `cedarz/verif/CedarzProofs/` for the cedarz kernel, and to
   `EndToEnd.lean`): soundness of the Rust compiler. For any hash, on inputs related to the Lean
   ones, if `cedarc-kernel` returns bytes, they are the bytes of `compilePolicySetEncodedH`, of
   `compileSchemaEncoded` after `tablesOf`, or of `compileRelink`.
+- [E2E-CEDARC] `cedarc_cedarx_end_to_end`, `cedarc_cedarx_end_to_end_decision` and their `_t`
+  variants (`EndToEnd.lean` of `verif/`): for the compiled policy set and the compiled schema that
+  the Rust `cedarc` writes (`RustCompilePolicySet`, `RustCompileSchema`), on inputs related to the
+  Lean ones, the cedarx kernel decodes both (for a policy set with templates, the decoding of the
+  compiled policy set is a hypothesis), and on every request and store that pass the checks of
+  the compiled schema it returns Cedar's response on `addActions cs es`, or fails with
+  `OutOfMemory`.
 - [RUST-TOTAL] `rust_cedarc_schema_total`, `rust_tables_of_total`, `rust_tables_of_ok_iff`,
   `rust_tables_of_fails` (cedarc `Totality.lean`), `compile_relink_total` (cedarc
   `TotalRelinkNameEnc.lean`).

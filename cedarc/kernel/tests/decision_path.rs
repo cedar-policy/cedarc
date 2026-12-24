@@ -61,7 +61,7 @@ fn any() -> Ann {
 }
 
 fn var(a: Vec<Ann>) -> MTypedExpr {
-    MTypedExpr::Var(Var::Context, a)
+    MTypedExpr::Var(RequestVar::Context, a)
 }
 
 fn and(x: MTypedExpr, y: MTypedExpr, a: Vec<Ann>) -> MTypedExpr {

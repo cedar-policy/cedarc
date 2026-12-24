@@ -1445,37 +1445,38 @@ def assemble.canon_tbl
 /-- [cedarc_kernel::eq::var_eq]:
     Source: 'kernel/src/eq.rs', lines 133:0-152:1
     Visibility: public -/
-def eq.var_eq (a : types.Var) (b : types.Var) : Result Bool := do
+def eq.var_eq (a : types.RequestVar) (b : types.RequestVar) : Result Bool := do
   match a with
-  | types.Var.Principal =>
+  | types.RequestVar.Principal =>
     match b with
-    | types.Var.Principal => ok true
-    | types.Var.Action => ok false
-    | types.Var.Resource => ok false
-    | types.Var.Context => ok false
-  | types.Var.Action =>
+    | types.RequestVar.Principal => ok true
+    | types.RequestVar.Action => ok false
+    | types.RequestVar.Resource => ok false
+    | types.RequestVar.Context => ok false
+  | types.RequestVar.Action =>
     match b with
-    | types.Var.Principal => ok false
-    | types.Var.Action => ok true
-    | types.Var.Resource => ok false
-    | types.Var.Context => ok false
-  | types.Var.Resource =>
+    | types.RequestVar.Principal => ok false
+    | types.RequestVar.Action => ok true
+    | types.RequestVar.Resource => ok false
+    | types.RequestVar.Context => ok false
+  | types.RequestVar.Resource =>
     match b with
-    | types.Var.Principal => ok false
-    | types.Var.Action => ok false
-    | types.Var.Resource => ok true
-    | types.Var.Context => ok false
-  | types.Var.Context =>
+    | types.RequestVar.Principal => ok false
+    | types.RequestVar.Action => ok false
+    | types.RequestVar.Resource => ok true
+    | types.RequestVar.Context => ok false
+  | types.RequestVar.Context =>
     match b with
-    | types.Var.Principal => ok false
-    | types.Var.Action => ok false
-    | types.Var.Resource => ok false
-    | types.Var.Context => ok true
+    | types.RequestVar.Principal => ok false
+    | types.RequestVar.Action => ok false
+    | types.RequestVar.Resource => ok false
+    | types.RequestVar.Context => ok true
 
 /-- [cedarc_kernel::assemble::head_var_is]:
     Source: 'kernel/src/assemble.rs', lines 330:0-335:1
     Visibility: public -/
-def assemble.head_var_is (e : ir.Code) (v : types.Var) : Result Bool := do
+def assemble.head_var_is
+  (e : ir.Code) (v : types.RequestVar) : Result Bool := do
   match e with
   | ir.Code.Expr _ => ok false
   | ir.Code.ActionEq _ => ok false
@@ -2041,28 +2042,29 @@ def clone.clone_ext_op (o : bytecode.ExtOp) : Result bytecode.ExtOp := do
 /-- [cedarc_kernel::clone::clone_pat_elem]:
     Source: 'kernel/src/clone.rs', lines 81:0-86:1
     Visibility: public -/
-def clone.clone_pat_elem (p : types.PatElem) : Result types.PatElem := do
+def clone.clone_pat_elem
+  (p : types.LikePatElem) : Result types.LikePatElem := do
   match p with
-  | types.PatElem.Star => ok types.PatElem.Star
-  | types.PatElem.JustChar _ => ok p
+  | types.LikePatElem.Star => ok types.LikePatElem.Star
+  | types.LikePatElem.JustChar _ => ok p
 
 /-- [cedarc_kernel::clone::clone_pattern]: loop 0:
     Source: 'kernel/src/clone.rs', lines 96:4-99:5
     Visibility: public -/
 @[rust_loop]
 def clone.clone_pattern_loop
-  (a : alloc.vec.Vec types.PatElem) (out : alloc.vec.Vec types.PatElem)
+  (a : alloc.vec.Vec types.LikePatElem) (out : alloc.vec.Vec types.LikePatElem)
   (i : Std.Usize) :
-  Result (alloc.vec.Vec types.PatElem)
+  Result (alloc.vec.Vec types.LikePatElem)
   := do
   let i1 := alloc.vec.Vec.len a
   if i < i1
   then
-    let pe ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.PatElem)
-        a i
-    let pe1 ← clone.clone_pat_elem pe
-    let out1 ← alloc.vec.Vec.push out pe1
+    let lpe ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        types.LikePatElem) a i
+    let lpe1 ← clone.clone_pat_elem lpe
+    let out1 ← alloc.vec.Vec.push out lpe1
     let i2 ← i + 1#usize
     clone.clone_pattern_loop a out1 i2
   else ok out
@@ -2073,20 +2075,20 @@ partial_fixpoint
     Visibility: public -/
 @[reducible]
 def clone.clone_pattern
-  (a : alloc.vec.Vec types.PatElem) :
-  Result (alloc.vec.Vec types.PatElem)
+  (a : alloc.vec.Vec types.LikePatElem) :
+  Result (alloc.vec.Vec types.LikePatElem)
   := do
-  clone.clone_pattern_loop a (alloc.vec.Vec.new types.PatElem) 0#usize
+  clone.clone_pattern_loop a (alloc.vec.Vec.new types.LikePatElem) 0#usize
 
 /-- [cedarc_kernel::clone::clone_var]:
     Source: 'kernel/src/clone.rs', lines 72:0-79:1
     Visibility: public -/
-def clone.clone_var (v : types.Var) : Result types.Var := do
+def clone.clone_var (v : types.RequestVar) : Result types.RequestVar := do
   match v with
-  | types.Var.Principal => ok types.Var.Principal
-  | types.Var.Action => ok types.Var.Action
-  | types.Var.Resource => ok types.Var.Resource
-  | types.Var.Context => ok types.Var.Context
+  | types.RequestVar.Principal => ok types.RequestVar.Principal
+  | types.RequestVar.Action => ok types.RequestVar.Action
+  | types.RequestVar.Resource => ok types.RequestVar.Resource
+  | types.RequestVar.Context => ok types.RequestVar.Context
 
 /-- [cedarc_kernel::clone::clone_path]: loop 0:
     Source: 'kernel/src/clone.rs', lines 42:4-45:5
@@ -2134,15 +2136,15 @@ def clone.clone_instr (x : bytecode.Instr) : Result bytecode.Instr := do
   | bytecode.Instr.PushUid _ => ok x
   | bytecode.Instr.PushIp _ => ok x
   | bytecode.Instr.LoadVar v =>
-    let v1 ← clone.clone_var v
-    ok (bytecode.Instr.LoadVar v1)
+    let rv ← clone.clone_var v
+    ok (bytecode.Instr.LoadVar rv)
   | bytecode.Instr.Jmp _ => ok x
   | bytecode.Instr.JmpIfFalse _ => ok x
   | bytecode.Instr.JmpIfTrue _ => ok x
   | bytecode.Instr.JmpAct v tbl d =>
-    let v1 ← clone.clone_var v
-    let v2 ← clone.clone_jmp_tbl tbl
-    ok (bytecode.Instr.JmpAct v1 v2 d)
+    let rv ← clone.clone_var v
+    let v1 ← clone.clone_jmp_tbl tbl
+    ok (bytecode.Instr.JmpAct rv v1 d)
   | bytecode.Instr.Not => ok bytecode.Instr.Not
   | bytecode.Instr.Neg => ok bytecode.Instr.Neg
   | bytecode.Instr.IsEmpty => ok bytecode.Instr.IsEmpty
@@ -3312,36 +3314,37 @@ def eq.binary_op_eq
 /-- [cedarc_kernel::eq::pat_elem_eq]:
     Source: 'kernel/src/eq.rs', lines 154:0-165:1
     Visibility: public -/
-def eq.pat_elem_eq (a : types.PatElem) (b : types.PatElem) : Result Bool := do
+def eq.pat_elem_eq
+  (a : types.LikePatElem) (b : types.LikePatElem) : Result Bool := do
   match a with
-  | types.PatElem.Star =>
+  | types.LikePatElem.Star =>
     match b with
-    | types.PatElem.Star => ok true
-    | types.PatElem.JustChar _ => ok false
-  | types.PatElem.JustChar x =>
+    | types.LikePatElem.Star => ok true
+    | types.LikePatElem.JustChar _ => ok false
+  | types.LikePatElem.JustChar x =>
     match b with
-    | types.PatElem.Star => ok false
-    | types.PatElem.JustChar y => ok (x = y)
+    | types.LikePatElem.Star => ok false
+    | types.LikePatElem.JustChar y => ok (x = y)
 
 /-- [cedarc_kernel::eq::pattern_eq]: loop 0:
     Source: 'kernel/src/eq.rs', lines 177:4-184:1
     Visibility: public -/
 @[rust_loop]
 def eq.pattern_eq_loop
-  (a : alloc.vec.Vec types.PatElem) (b : alloc.vec.Vec types.PatElem)
+  (a : alloc.vec.Vec types.LikePatElem) (b : alloc.vec.Vec types.LikePatElem)
   (i : Std.Usize) :
   Result Bool
   := do
   let i1 := alloc.vec.Vec.len a
   if i < i1
   then
-    let pe ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.PatElem)
-        a i
-    let pe1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.PatElem)
-        b i
-    let b1 ← eq.pat_elem_eq pe pe1
+    let lpe ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        types.LikePatElem) a i
+    let lpe1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        types.LikePatElem) b i
+    let b1 ← eq.pat_elem_eq lpe lpe1
     if b1
     then let i2 ← i + 1#usize
          eq.pattern_eq_loop a b i2
@@ -3353,7 +3356,7 @@ partial_fixpoint
     Source: 'kernel/src/eq.rs', lines 168:0-184:1
     Visibility: public -/
 def eq.pattern_eq
-  (a : alloc.vec.Vec types.PatElem) (b : alloc.vec.Vec types.PatElem) :
+  (a : alloc.vec.Vec types.LikePatElem) (b : alloc.vec.Vec types.LikePatElem) :
   Result Bool
   := do
   let i := alloc.vec.Vec.len a
@@ -4700,8 +4703,8 @@ def compiler.untyped (m : types.MTypedExpr) : Result types.Expr := do
     let p1 ← clone.clone_prim p
     ok (types.Expr.Lit p1)
   | types.MTypedExpr.Var v _ =>
-    let v1 ← clone.clone_var v
-    ok (types.Expr.Var v1)
+    let rv ← clone.clone_var v
+    ok (types.Expr.Var rv)
   | types.MTypedExpr.Ite a b c _ =>
     let e ← compiler.untyped a
     let r ← alloc.rc.Rc.new e
@@ -5321,9 +5324,9 @@ def compiler.compile_node_acc
       let v ← compiler.push_instr out (bytecode.Instr.PushUid r)
       ok (core.result.Result.Ok (c1, v))
   | types.MTypedExpr.Var v _ =>
-    let v1 ← clone.clone_var v
-    let v2 ← compiler.push_instr out (bytecode.Instr.LoadVar v1)
-    ok (core.result.Result.Ok (c, v2))
+    let rv ← clone.clone_var v
+    let v1 ← compiler.push_instr out (bytecode.Instr.LoadVar rv)
+    ok (core.result.Result.Ok (c, v1))
   | types.MTypedExpr.Ite cnd thn els _ =>
     let b ← compiler.is_true cnd
     if b
@@ -5689,9 +5692,9 @@ def assemble.asm_head_acc
     match r with
     | core.result.Result.Ok t =>
       let (lits1, t1, d, out2) := t
-      let v1 ← clone.clone_var v
-      let v2 ← assemble.canon_tbl lits1 t1
-      let r1 ← compiler.set_instr out2 p (bytecode.Instr.JmpAct v1 v2 d)
+      let rv ← clone.clone_var v
+      let v1 ← assemble.canon_tbl lits1 t1
+      let r1 ← compiler.set_instr out2 p (bytecode.Instr.JmpAct rv v1 d)
       match r1 with
       | core.result.Result.Ok out3 => ok (core.result.Result.Ok (lits1, out3))
       | core.result.Result.Err r2 => ok (core.result.Result.Err r2)
@@ -5780,8 +5783,8 @@ partial_fixpoint
     Visibility: public -/
 def assemble.asm_uid_in_acc
   (lits : alloc.vec.Vec bytecode.Lit) (off : Std.Usize) (b : Std.Usize)
-  (v : types.Var) (us : alloc.vec.Vec types.Uid) (t : ir.Code) (e : ir.Code)
-  (out : alloc.vec.Vec bytecode.Instr) :
+  (v : types.RequestVar) (us : alloc.vec.Vec types.Uid) (t : ir.Code)
+  (e : ir.Code) (out : alloc.vec.Vec bytecode.Instr) :
   Result (core.result.Result ((alloc.vec.Vec bytecode.Lit) × (alloc.vec.Vec
     (Std.Usize × Std.Usize)) × Std.Usize × (alloc.vec.Vec bytecode.Instr))
     err.CompileErr)
@@ -5886,14 +5889,14 @@ partial_fixpoint
     Visibility: public -/
 def assemble.asm_type_is_acc
   (lits : alloc.vec.Vec bytecode.Lit) (off : Std.Usize) (b : Std.Usize)
-  (v : types.Var) (ety : types.Name) (t : ir.Code) (e : ir.Code)
+  (v : types.RequestVar) (ety : types.Name) (t : ir.Code) (e : ir.Code)
   (out : alloc.vec.Vec bytecode.Instr) :
   Result (core.result.Result ((alloc.vec.Vec bytecode.Lit) × (alloc.vec.Vec
     (Std.Usize × Std.Usize)) × Std.Usize × (alloc.vec.Vec bytecode.Instr))
     err.CompileErr)
   := do
-  let v1 ← clone.clone_var v
-  let out1 ← compiler.push_instr out (bytecode.Instr.LoadVar v1)
+  let rv ← clone.clone_var v
+  let out1 ← compiler.push_instr out (bytecode.Instr.LoadVar rv)
   let n ← clone.clone_name ety
   let out2 ← compiler.push_instr out1 (bytecode.Instr.IsType n)
   let p := alloc.vec.Vec.len out2
@@ -6062,7 +6065,8 @@ def assemble.asm_x_acc
       let u ← clone.clone_uid uid
       let (lits1, r1) ← compiler.intern_lit_a lits (bytecode.Lit.Uid u)
       let out1 ←
-        compiler.push_instr out (bytecode.Instr.LoadVar types.Var.Action)
+        compiler.push_instr out (bytecode.Instr.LoadVar
+          types.RequestVar.Action)
       let out2 ← compiler.push_instr out1 (bytecode.Instr.PushUid r1)
       let v ← compiler.push_instr out2 bytecode.Instr.Eq
       ok (core.result.Result.Ok (lits1, alloc.vec.Vec.new (Std.Usize ×
@@ -6629,8 +6633,8 @@ def clone.clone_expr (x : types.Expr) : Result types.Expr := do
   match x with
   | types.Expr.Lit p => let p1 ← clone.clone_prim p
                         ok (types.Expr.Lit p1)
-  | types.Expr.Var v => let v1 ← clone.clone_var v
-                        ok (types.Expr.Var v1)
+  | types.Expr.Var v => let rv ← clone.clone_var v
+                        ok (types.Expr.Var rv)
   | types.Expr.Ite a b c =>
     let r ←
       alloc.rc.Rc.Insts.CoreCloneClone.clone
@@ -8585,12 +8589,12 @@ def normalize.cost_get_attr
   (a : types.Expr) : Result (core.result.Result Std.Usize err.CompileErr) := do
   match a with
   | types.Expr.Lit _ => normalize.cost_plus 4#usize a
-  | types.Expr.Var v =>
-    match v with
-    | types.Var.Principal => normalize.cost_plus 4#usize a
-    | types.Var.Action => normalize.cost_plus 4#usize a
-    | types.Var.Resource => normalize.cost_plus 4#usize a
-    | types.Var.Context => ok (core.result.Result.Ok 3#usize)
+  | types.Expr.Var rv =>
+    match rv with
+    | types.RequestVar.Principal => normalize.cost_plus 4#usize a
+    | types.RequestVar.Action => normalize.cost_plus 4#usize a
+    | types.RequestVar.Resource => normalize.cost_plus 4#usize a
+    | types.RequestVar.Context => ok (core.result.Result.Ok 3#usize)
   | types.Expr.Ite _ _ _ => normalize.cost_plus 4#usize a
   | types.Expr.And _ _ => normalize.cost_plus 4#usize a
   | types.Expr.Or _ _ => normalize.cost_plus 4#usize a
@@ -13412,28 +13416,29 @@ def comb.leaf_slim (ty : types.CedarType) : Result types.Slim := do
 /-- [cedarc_kernel::comb::type_of_var]:
     Source: 'kernel/src/comb.rs', lines 66:0-74:1
     Visibility: public -/
-def comb.type_of_var (v : types.Var) (env : types.Env) : Result types.Out := do
+def comb.type_of_var
+  (v : types.RequestVar) (env : types.Env) : Result types.Out := do
   let ty ←
     match v with
-    | types.Var.Principal =>
+    | types.RequestVar.Principal =>
       do
       let rt ←
         alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global env.reqty
       let n ← clone.clone_name rt.principal
       ok (types.CedarType.Entity n)
-    | types.Var.Action =>
+    | types.RequestVar.Action =>
       do
       let rt ←
         alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global env.reqty
       let n ← clone.clone_name rt.action.ty
       ok (types.CedarType.Entity n)
-    | types.Var.Resource =>
+    | types.RequestVar.Resource =>
       do
       let rt ←
         alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global env.reqty
       let n ← clone.clone_name rt.resource
       ok (types.CedarType.Entity n)
-    | types.Var.Context =>
+    | types.RequestVar.Context =>
       do
       let rt ←
         alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global env.reqty
@@ -13443,8 +13448,8 @@ def comb.type_of_var (v : types.Var) (env : types.Env) : Result types.Out := do
       ok (types.CedarType.Record r)
   let s ← comb.leaf_slim ty
   let r ← alloc.rc.Rc.new s
-  let v1 ← clone.clone_var v
-  ok (types.Out.Typed r (types.Expr.Var v1) (alloc.vec.Vec.new types.Cap))
+  let rv ← clone.clone_var v
+  ok (types.Out.Typed r (types.Expr.Var rv) (alloc.vec.Vec.new types.Cap))
 
 /-- [cedarc_kernel::lookup::eids_contain]: loop 0:
     Source: 'kernel/src/lookup.rs', lines 66:4-73:1
@@ -13550,23 +13555,25 @@ def comb.type_of_lit
 /-- [cedarc_kernel::walk::var_out]:
     Source: 'kernel/src/walk.rs', lines 250:0-255:1
     Visibility: public -/
-def walk.var_out (v : types.Var) (env : types.Env) : Result types.Out := do
+def walk.var_out
+  (v : types.RequestVar) (env : types.Env) : Result types.Out := do
   match v with
-  | types.Var.Principal => comb.type_of_var types.Var.Principal env
-  | types.Var.Action =>
+  | types.RequestVar.Principal =>
+    comb.type_of_var types.RequestVar.Principal env
+  | types.RequestVar.Action =>
     let rt ←
       alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global env.reqty
     let u ← clone.clone_uid rt.action
     comb.type_of_lit (types.Prim.Uid u) env
-  | types.Var.Resource => comb.type_of_var types.Var.Resource env
-  | types.Var.Context => comb.type_of_var types.Var.Context env
+  | types.RequestVar.Resource => comb.type_of_var types.RequestVar.Resource env
+  | types.RequestVar.Context => comb.type_of_var types.RequestVar.Context env
 
 /-- [cedarc_kernel::walk::var_outs]: loop 0:
     Source: 'kernel/src/walk.rs', lines 265:4-271:5
     Visibility: public -/
 @[rust_loop]
 def walk.var_outs_loop
-  (v : types.Var) (envs : alloc.vec.Vec types.Env)
+  (v : types.RequestVar) (envs : alloc.vec.Vec types.Env)
   (sts : alloc.vec.Vec types.In) (out : alloc.vec.Vec types.Out)
   (i : Std.Usize) :
   Result (alloc.vec.Vec types.Out)
@@ -13596,7 +13603,7 @@ partial_fixpoint
     Source: 'kernel/src/walk.rs', lines 258:0-273:1
     Visibility: public -/
 def walk.var_outs
-  (v : types.Var) (envs : alloc.vec.Vec types.Env)
+  (v : types.RequestVar) (envs : alloc.vec.Vec types.Env)
   (sts : alloc.vec.Vec types.In) :
   Result (alloc.vec.Vec types.Out)
   := do
@@ -14171,20 +14178,21 @@ def subst.rc2
 /-- [cedarc_kernel::subst::subst_var]:
     Source: 'kernel/src/subst.rs', lines 30:0-35:1
     Visibility: public -/
-def subst.subst_var (uid : types.Uid) (v : types.Var) : Result types.Expr := do
+def subst.subst_var
+  (uid : types.Uid) (v : types.RequestVar) : Result types.Expr := do
   match v with
-  | types.Var.Principal =>
-    let v1 ← clone.clone_var types.Var.Principal
-    ok (types.Expr.Var v1)
-  | types.Var.Action =>
+  | types.RequestVar.Principal =>
+    let rv ← clone.clone_var types.RequestVar.Principal
+    ok (types.Expr.Var rv)
+  | types.RequestVar.Action =>
     let u ← clone.clone_uid uid
     ok (types.Expr.Lit (types.Prim.Uid u))
-  | types.Var.Resource =>
-    let v1 ← clone.clone_var types.Var.Resource
-    ok (types.Expr.Var v1)
-  | types.Var.Context =>
-    let v1 ← clone.clone_var types.Var.Context
-    ok (types.Expr.Var v1)
+  | types.RequestVar.Resource =>
+    let rv ← clone.clone_var types.RequestVar.Resource
+    ok (types.Expr.Var rv)
+  | types.RequestVar.Context =>
+    let rv ← clone.clone_var types.RequestVar.Context
+    ok (types.Expr.Var rv)
 
 mutual
 
@@ -14197,12 +14205,12 @@ def subst.sub_action
   | types.Expr.Lit _ => ok none
   | types.Expr.Var v =>
     match v with
-    | types.Var.Principal => ok none
-    | types.Var.Action =>
-      let e ← subst.subst_var uid types.Var.Action
+    | types.RequestVar.Principal => ok none
+    | types.RequestVar.Action =>
+      let e ← subst.subst_var uid types.RequestVar.Action
       ok (some e)
-    | types.Var.Resource => ok none
-    | types.Var.Context => ok none
+    | types.RequestVar.Resource => ok none
+    | types.RequestVar.Context => ok none
   | types.Expr.Ite a b c =>
     let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
     let ra ← subst.sub_action uid e
@@ -14541,19 +14549,19 @@ def policy.uid_lits
     Source: 'kernel/src/policy.rs', lines 46:0-51:1
     Visibility: public -/
 def policy.var_is_entity_type
-  (v : types.Var) (ety : types.Name) : Result types.Expr := do
+  (v : types.RequestVar) (ety : types.Name) : Result types.Expr := do
   let n ← clone.clone_name ety
-  let v1 ← clone.clone_var v
-  let r ← alloc.rc.Rc.new (types.Expr.Var v1)
+  let rv ← clone.clone_var v
+  let r ← alloc.rc.Rc.new (types.Expr.Var rv)
   ok (types.Expr.UnaryApp (types.UnaryOp.Is n) r)
 
 /-- [cedarc_kernel::policy::var_in_entity_uid]:
     Source: 'kernel/src/policy.rs', lines 37:0-43:1
     Visibility: public -/
 def policy.var_in_entity_uid
-  (v : types.Var) (uid : types.Uid) : Result types.Expr := do
-  let v1 ← clone.clone_var v
-  let r ← alloc.rc.Rc.new (types.Expr.Var v1)
+  (v : types.RequestVar) (uid : types.Uid) : Result types.Expr := do
+  let rv ← clone.clone_var v
+  let r ← alloc.rc.Rc.new (types.Expr.Var rv)
   let u ← clone.clone_uid uid
   let r1 ← alloc.rc.Rc.new (types.Expr.Lit (types.Prim.Uid u))
   ok (types.Expr.BinaryApp types.BinaryOp.Mem r r1)
@@ -14562,9 +14570,9 @@ def policy.var_in_entity_uid
     Source: 'kernel/src/policy.rs', lines 28:0-34:1
     Visibility: public -/
 def policy.var_eq_entity_uid
-  (v : types.Var) (uid : types.Uid) : Result types.Expr := do
-  let v1 ← clone.clone_var v
-  let r ← alloc.rc.Rc.new (types.Expr.Var v1)
+  (v : types.RequestVar) (uid : types.Uid) : Result types.Expr := do
+  let rv ← clone.clone_var v
+  let r ← alloc.rc.Rc.new (types.Expr.Var rv)
   let u ← clone.clone_uid uid
   let r1 ← alloc.rc.Rc.new (types.Expr.Lit (types.Prim.Uid u))
   ok (types.Expr.BinaryApp types.BinaryOp.Eq r r1)
@@ -14573,7 +14581,7 @@ def policy.var_eq_entity_uid
     Source: 'kernel/src/policy.rs', lines 54:0-65:1
     Visibility: public -/
 def policy.scope_to_expr
-  (s : types.Scope) (v : types.Var) : Result types.Expr := do
+  (s : types.Scope) (v : types.RequestVar) : Result types.Expr := do
   match s with
   | types.Scope.Any => ok (types.Expr.Lit (types.Prim.Bool true))
   | types.Scope.Eq uid => policy.var_eq_entity_uid v uid
@@ -14593,9 +14601,9 @@ def policy.action_scope_to_expr
   (s : types.ActionScope) : Result types.Expr := do
   match s with
   | types.ActionScope.ActionScope s1 =>
-    policy.scope_to_expr s1 types.Var.Action
+    policy.scope_to_expr s1 types.RequestVar.Action
   | types.ActionScope.ActionInAny es =>
-    let r ← alloc.rc.Rc.new (types.Expr.Var types.Var.Action)
+    let r ← alloc.rc.Rc.new (types.Expr.Var types.RequestVar.Action)
     let v ← policy.uid_lits es
     let r1 ← alloc.rc.Rc.new (types.Expr.Set v)
     ok (types.Expr.BinaryApp types.BinaryOp.Mem r r1)
@@ -14604,13 +14612,13 @@ def policy.action_scope_to_expr
     Source: 'kernel/src/policy.rs', lines 73:0-75:1
     Visibility: public -/
 def policy.resource_scope_to_expr (s : types.Scope) : Result types.Expr := do
-  policy.scope_to_expr s types.Var.Resource
+  policy.scope_to_expr s types.RequestVar.Resource
 
 /-- [cedarc_kernel::policy::principal_scope_to_expr]:
     Source: 'kernel/src/policy.rs', lines 68:0-70:1
     Visibility: public -/
 def policy.principal_scope_to_expr (s : types.Scope) : Result types.Expr := do
-  policy.scope_to_expr s types.Var.Principal
+  policy.scope_to_expr s types.RequestVar.Principal
 
 /-- [cedarc_kernel::policy::policy_to_expr]:
     Source: 'kernel/src/policy.rs', lines 134:0-145:1
@@ -15597,7 +15605,8 @@ def simplify.chain_build_loop
   then
     let i1 ← i - 1#usize
     let ((v, c), bs1) ← simplify.take_class bs i1
-    simplify.chain_build_loop bs1 (ir.Code.UidIn types.Var.Action v c out) i1
+    simplify.chain_build_loop bs1 (ir.Code.UidIn types.RequestVar.Action v c
+      out) i1
   else ok out
 partial_fixpoint
 
@@ -15614,12 +15623,12 @@ def simplify.chain_build
 /-- [cedarc_kernel::simplify::is_action]:
     Source: 'kernel/src/simplify.rs', lines 92:0-97:1
     Visibility: public -/
-def simplify.is_action (v : types.Var) : Result Bool := do
+def simplify.is_action (v : types.RequestVar) : Result Bool := do
   match v with
-  | types.Var.Principal => ok false
-  | types.Var.Action => ok true
-  | types.Var.Resource => ok false
-  | types.Var.Context => ok false
+  | types.RequestVar.Principal => ok false
+  | types.RequestVar.Action => ok true
+  | types.RequestVar.Resource => ok false
+  | types.RequestVar.Context => ok false
 
 /-- [cedarc_kernel::simplify::chain_into]:
     Source: 'kernel/src/simplify.rs', lines 112:0-125:1
@@ -16050,20 +16059,20 @@ def irhelp.take_code_in
     Visibility: public -/
 @[rust_loop]
 def irhelp.type_chain_loop
-  (v : types.Var) (cs : alloc.vec.Vec (types.Name × ir.Code)) (i : Std.Usize)
-  (out : ir.Code) :
+  (v : types.RequestVar) (cs : alloc.vec.Vec (types.Name × ir.Code))
+  (i : Std.Usize) (out : ir.Code) :
   Result ir.Code
   := do
   if i > 0#usize
   then
     let i1 ← i - 1#usize
     let (c, cs1) ← irhelp.take_code_in cs i1
-    let v1 ← clone.clone_var v
+    let rv ← clone.clone_var v
     let (n, _) ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (types.Name ×
         ir.Code)) cs1 i1
     let n1 ← clone.clone_name n
-    irhelp.type_chain_loop v cs1 i1 (ir.Code.TypeIs v1 n1 c out)
+    irhelp.type_chain_loop v cs1 i1 (ir.Code.TypeIs rv n1 c out)
   else ok out
 partial_fixpoint
 
@@ -16071,7 +16080,7 @@ partial_fixpoint
     Source: 'kernel/src/irhelp.rs', lines 560:0-581:1
     Visibility: public -/
 def irhelp.type_chain
-  (v : types.Var) (cs : alloc.vec.Vec (types.Name × ir.Code)) :
+  (v : types.RequestVar) (cs : alloc.vec.Vec (types.Name × ir.Code)) :
   Result ir.Code
   := do
   let i := alloc.vec.Vec.len cs
@@ -16095,21 +16104,21 @@ def irhelp.singleton_uid
     Visibility: public -/
 @[rust_loop]
 def irhelp.uid_chain_loop
-  (v : types.Var) (gs : alloc.vec.Vec (types.Uid × ir.Code)) (out : ir.Code)
-  (i : Std.Usize) :
+  (v : types.RequestVar) (gs : alloc.vec.Vec (types.Uid × ir.Code))
+  (out : ir.Code) (i : Std.Usize) :
   Result ir.Code
   := do
   if i > 0#usize
   then
     let i1 ← i - 1#usize
     let (c, gs1) ← irhelp.take_code_in gs i1
-    let v1 ← clone.clone_var v
+    let rv ← clone.clone_var v
     let (u, _) ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (types.Uid ×
         ir.Code)) gs1 i1
     let u1 ← clone.clone_uid u
-    let v2 ← irhelp.singleton_uid u1
-    irhelp.uid_chain_loop v gs1 (ir.Code.UidIn v1 v2 c out) i1
+    let v1 ← irhelp.singleton_uid u1
+    irhelp.uid_chain_loop v gs1 (ir.Code.UidIn rv v1 c out) i1
   else ok out
 partial_fixpoint
 
@@ -16117,7 +16126,7 @@ partial_fixpoint
     Source: 'kernel/src/irhelp.rs', lines 109:0-127:1
     Visibility: public -/
 def irhelp.uid_chain
-  (v : types.Var) (gs : alloc.vec.Vec (types.Uid × ir.Code)) :
+  (v : types.RequestVar) (gs : alloc.vec.Vec (types.Uid × ir.Code)) :
   Result ir.Code
   := do
   let i := alloc.vec.Vec.len gs
@@ -16140,7 +16149,8 @@ def irhelp.dispatch_in_loop
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
         ((alloc.vec.Vec types.Uid) × ir.Code)) cs1 i1
     let v1 ← clone.clone_uids v
-    irhelp.dispatch_in_loop cs1 i1 (ir.Code.UidIn types.Var.Action v1 c out)
+    irhelp.dispatch_in_loop cs1 i1 (ir.Code.UidIn types.RequestVar.Action v1 c
+      out)
   else ok out
 partial_fixpoint
 
@@ -16498,9 +16508,9 @@ def restrict.clone_mexpr (m : types.MTypedExpr) : Result types.MTypedExpr := do
     let v ← restrict.clone_anns a
     ok (types.MTypedExpr.Lit p1 v)
   | types.MTypedExpr.Var v a =>
-    let v1 ← clone.clone_var v
-    let v2 ← restrict.clone_anns a
-    ok (types.MTypedExpr.Var v1 v2)
+    let rv ← clone.clone_var v
+    let v1 ← restrict.clone_anns a
+    ok (types.MTypedExpr.Var rv v1)
   | types.MTypedExpr.Ite x y z a =>
     let me ← restrict.clone_mexpr x
     let me1 ← restrict.clone_mexpr y
@@ -16957,9 +16967,9 @@ def restrict.restrict
     let v ← restrict.pick keep a
     ok (types.MTypedExpr.Lit p1 v)
   | types.MTypedExpr.Var v a =>
-    let v1 ← clone.clone_var v
-    let v2 ← restrict.pick keep a
-    ok (types.MTypedExpr.Var v1 v2)
+    let rv ← clone.clone_var v
+    let v1 ← restrict.pick keep a
+    ok (types.MTypedExpr.Var rv v1)
   | types.MTypedExpr.Ite x y z a =>
     let me ← restrict.restrict keep x
     let me1 ← restrict.restrict keep y
@@ -17220,7 +17230,7 @@ def decision_path.class_items
     decision_path.restrict_items v1 all
 
 /-- [cedarc_kernel::tree::somes]: loop 0:
-    Source: 'kernel/src/tree.rs', lines 636:4-642:5
+    Source: 'kernel/src/tree.rs', lines 640:4-646:5
     Visibility: public -/
 @[rust_loop]
 def tree.somes_loop
@@ -17246,7 +17256,7 @@ def tree.somes_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::tree::somes]:
-    Source: 'kernel/src/tree.rs', lines 629:0-644:1
+    Source: 'kernel/src/tree.rs', lines 633:0-648:1
     Visibility: public -/
 @[reducible]
 def tree.somes
@@ -17256,7 +17266,7 @@ def tree.somes
   tree.somes_loop xs (alloc.vec.Vec.new tree.Item) 0#usize
 
 /-- [cedarc_kernel::tree::refine_all]: loop 0:
-    Source: 'kernel/src/tree.rs', lines 591:4-599:1
+    Source: 'kernel/src/tree.rs', lines 595:4-603:1
     Visibility: public -/
 @[rust_loop]
 def tree.refine_all_loop
@@ -17281,7 +17291,7 @@ def tree.refine_all_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::tree::refine_all]:
-    Source: 'kernel/src/tree.rs', lines 579:0-599:1
+    Source: 'kernel/src/tree.rs', lines 583:0-603:1
     Visibility: public -/
 @[reducible]
 def tree.refine_all
@@ -17295,31 +17305,32 @@ def tree.refine_all
 /-- [cedarc_kernel::irhelp::var_type]:
     Source: 'kernel/src/irhelp.rs', lines 412:0-418:1
     Visibility: public -/
-def irhelp.var_type (v : types.Var) (env : types.Env) : Result types.Name := do
+def irhelp.var_type
+  (v : types.RequestVar) (env : types.Env) : Result types.Name := do
   match v with
-  | types.Var.Principal =>
+  | types.RequestVar.Principal =>
     let rt ←
       alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global env.reqty
     clone.clone_name rt.principal
-  | types.Var.Action =>
+  | types.RequestVar.Action =>
     let rt ←
       alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global env.reqty
     clone.clone_name rt.action.ty
-  | types.Var.Resource =>
+  | types.RequestVar.Resource =>
     let rt ←
       alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global env.reqty
     clone.clone_name rt.resource
-  | types.Var.Context =>
+  | types.RequestVar.Context =>
     let rt ←
       alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global env.reqty
     clone.clone_name rt.resource
 
 /-- [cedarc_kernel::tree::keep_of_type]: loop 0:
-    Source: 'kernel/src/tree.rs', lines 570:4-573:5
+    Source: 'kernel/src/tree.rs', lines 574:4-577:5
     Visibility: public -/
 @[rust_loop]
 def tree.keep_of_type_loop
-  (v : types.Var) (envs : alloc.vec.Vec types.Env) (t : types.Name)
+  (v : types.RequestVar) (envs : alloc.vec.Vec types.Env) (t : types.Name)
   (out : alloc.vec.Vec Bool) (i : Std.Usize) :
   Result (alloc.vec.Vec Bool)
   := do
@@ -17338,11 +17349,11 @@ def tree.keep_of_type_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::tree::keep_of_type]:
-    Source: 'kernel/src/tree.rs', lines 563:0-575:1
+    Source: 'kernel/src/tree.rs', lines 567:0-579:1
     Visibility: public -/
 @[reducible]
 def tree.keep_of_type
-  (v : types.Var) (envs : alloc.vec.Vec types.Env) (t : types.Name) :
+  (v : types.RequestVar) (envs : alloc.vec.Vec types.Env) (t : types.Name) :
   Result (alloc.vec.Vec Bool)
   := do
   tree.keep_of_type_loop v envs t (alloc.vec.Vec.new Bool) 0#usize
@@ -17378,11 +17389,11 @@ def irhelp.clone_envs
   irhelp.clone_envs_loop envs (alloc.vec.Vec.new types.Env) 0#usize
 
 /-- [cedarc_kernel::tree::split_groups]: loop 0:
-    Source: 'kernel/src/tree.rs', lines 616:4-625:1
+    Source: 'kernel/src/tree.rs', lines 620:4-629:1
     Visibility: public -/
 @[rust_loop]
 def tree.split_groups_loop
-  {S : Type _} (SplitInst : tree.Split S) (s : S) (v : types.Var)
+  {S : Type _} (SplitInst : tree.Split S) (s : S) (v : types.RequestVar)
   (envs : alloc.vec.Vec types.Env)
   (gs : alloc.vec.Vec (types.Name × (alloc.vec.Vec types.Env)))
   (l : alloc.vec.Vec tree.Item)
@@ -17411,11 +17422,11 @@ def tree.split_groups_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::tree::split_groups]:
-    Source: 'kernel/src/tree.rs', lines 603:0-625:1
+    Source: 'kernel/src/tree.rs', lines 607:0-629:1
     Visibility: public -/
 @[reducible]
 def tree.split_groups
-  {S : Type _} (SplitInst : tree.Split S) (s : S) (v : types.Var)
+  {S : Type _} (SplitInst : tree.Split S) (s : S) (v : types.RequestVar)
   (envs : alloc.vec.Vec types.Env)
   (gs : alloc.vec.Vec (types.Name × (alloc.vec.Vec types.Env)))
   (l : alloc.vec.Vec tree.Item) :
@@ -17431,7 +17442,7 @@ def tree.split_groups
     Visibility: public -/
 @[rust_loop]
 def irhelp.envs_of_type_loop
-  (v : types.Var) (envs : alloc.vec.Vec types.Env) (t : types.Name)
+  (v : types.RequestVar) (envs : alloc.vec.Vec types.Env) (t : types.Name)
   (out : alloc.vec.Vec types.Env) (i : Std.Usize) :
   Result (alloc.vec.Vec types.Env)
   := do
@@ -17459,7 +17470,7 @@ partial_fixpoint
     Visibility: public -/
 @[reducible]
 def irhelp.envs_of_type
-  (v : types.Var) (envs : alloc.vec.Vec types.Env) (t : types.Name) :
+  (v : types.RequestVar) (envs : alloc.vec.Vec types.Env) (t : types.Name) :
   Result (alloc.vec.Vec types.Env)
   := do
   irhelp.envs_of_type_loop v envs t (alloc.vec.Vec.new types.Env) 0#usize
@@ -17625,7 +17636,7 @@ def irhelp.largest_last
     Visibility: public -/
 @[rust_loop]
 def irhelp.groups_of_loop0
-  (v : types.Var) (envs : alloc.vec.Vec types.Env)
+  (v : types.RequestVar) (envs : alloc.vec.Vec types.Env)
   (tys : alloc.vec.Vec types.Name) (i : Std.Usize) :
   Result (alloc.vec.Vec types.Name)
   := do
@@ -17647,7 +17658,7 @@ partial_fixpoint
     Visibility: public -/
 @[rust_loop]
 def irhelp.groups_of_loop1
-  (v : types.Var) (envs : alloc.vec.Vec types.Env)
+  (v : types.RequestVar) (envs : alloc.vec.Vec types.Env)
   (ts : alloc.vec.Vec types.Name)
   (gs : alloc.vec.Vec (types.Name × (alloc.vec.Vec types.Env)))
   (j : Std.Usize) :
@@ -17671,7 +17682,7 @@ partial_fixpoint
     Source: 'kernel/src/irhelp.rs', lines 468:0-491:1
     Visibility: public -/
 def irhelp.groups_of
-  (v : types.Var) (envs : alloc.vec.Vec types.Env) :
+  (v : types.RequestVar) (envs : alloc.vec.Vec types.Env) :
   Result (alloc.vec.Vec (types.Name × (alloc.vec.Vec types.Env)))
   := do
   let tys ←
@@ -17686,12 +17697,12 @@ def irhelp.groups_of
 mutual
 
 /-- [cedarc_kernel::tree::split_cases]: loop 0:
-    Source: 'kernel/src/tree.rs', lines 663:4-671:1
+    Source: 'kernel/src/tree.rs', lines 667:4-675:1
     Visibility: public -/
 @[rust_loop]
 def tree.split_cases_loop
   {S : Type _} (SplitInst : tree.Split S) (s : S)
-  (vs : alloc.vec.Vec types.Var) (i : Std.Usize)
+  (vs : alloc.vec.Vec types.RequestVar) (i : Std.Usize)
   (grp : alloc.vec.Vec ((types.Name × (alloc.vec.Vec types.Env)) ×
   (alloc.vec.Vec (Option tree.Item))))
   (out : alloc.vec.Vec (types.Name × tree.Tree)) (j : Std.Usize) :
@@ -17718,12 +17729,12 @@ def tree.split_cases_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::tree::split_cases]:
-    Source: 'kernel/src/tree.rs', lines 651:0-671:1
+    Source: 'kernel/src/tree.rs', lines 655:0-675:1
     Visibility: public -/
 @[reducible]
 def tree.split_cases
   {S : Type _} (SplitInst : tree.Split S) (s : S)
-  (vs : alloc.vec.Vec types.Var) (i : Std.Usize)
+  (vs : alloc.vec.Vec types.RequestVar) (i : Std.Usize)
   (grp : alloc.vec.Vec ((types.Name × (alloc.vec.Vec types.Env)) ×
   (alloc.vec.Vec (Option tree.Item)))) :
   Result (core.result.Result (alloc.vec.Vec (types.Name × tree.Tree))
@@ -17734,11 +17745,11 @@ def tree.split_cases
 partial_fixpoint
 
 /-- [cedarc_kernel::tree::split_tree]:
-    Source: 'kernel/src/tree.rs', lines 678:0-704:1
+    Source: 'kernel/src/tree.rs', lines 682:0-708:1
     Visibility: public -/
 def tree.split_tree
   {S : Type _} (SplitInst : tree.Split S) (s : S)
-  (vs : alloc.vec.Vec types.Var) (i : Std.Usize)
+  (vs : alloc.vec.Vec types.RequestVar) (i : Std.Usize)
   (envs : alloc.vec.Vec types.Env) (l : alloc.vec.Vec tree.Item) :
   Result (core.result.Result tree.Tree err.CompileErr)
   := do
@@ -17747,8 +17758,8 @@ def tree.split_tree
   then SplitInst.base s envs l
   else
     let v ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Var) vs
-        i
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        types.RequestVar) vs i
     let gs ← irhelp.groups_of v envs
     let i2 := alloc.vec.Vec.len gs
     if i2 <= 1#usize
@@ -17767,8 +17778,8 @@ def tree.split_tree
             let r2 ← tree.split_cases SplitInst s vs i3 grp
             match r2 with
             | core.result.Result.Ok cs =>
-              let v1 ← clone.clone_var v
-              ok (core.result.Result.Ok (tree.Tree.TypeIs v1 cs))
+              let rv ← clone.clone_var v
+              ok (core.result.Result.Ok (tree.Tree.TypeIs rv cs))
             | core.result.Result.Err e => ok (core.result.Result.Err e)
           else let i3 ← i + 1#usize
                tree.split_tree SplitInst s vs i3 envs l
@@ -17781,10 +17792,11 @@ end
 /-- [cedarc_kernel::irhelp::split_vars]:
     Source: 'kernel/src/irhelp.rs', lines 528:0-533:1
     Visibility: public -/
-def irhelp.split_vars : Result (alloc.vec.Vec types.Var) := do
+def irhelp.split_vars : Result (alloc.vec.Vec types.RequestVar) := do
   let vs ←
-    alloc.vec.Vec.push (alloc.vec.Vec.new types.Var) types.Var.Principal
-  alloc.vec.Vec.push vs types.Var.Resource
+    alloc.vec.Vec.push (alloc.vec.Vec.new types.RequestVar)
+      types.RequestVar.Principal
+  alloc.vec.Vec.push vs types.RequestVar.Resource
 
 /-- [cedarc_kernel::irhelp::min_succ]:
     Source: 'kernel/src/irhelp.rs', lines 554:0-556:1
@@ -18254,7 +18266,7 @@ def decision_path.BranchSplit.Insts.Cedarc_kernelTreeSplit.refine
   ok (core.result.Result.Ok o)
 
 /-- [cedarc_kernel::tree::pinned_leaves]: loop 0:
-    Source: 'kernel/src/tree.rs', lines 505:4-511:5
+    Source: 'kernel/src/tree.rs', lines 509:4-515:5
     Visibility: public -/
 @[rust_loop]
 def tree.pinned_leaves_loop
@@ -18279,7 +18291,7 @@ def tree.pinned_leaves_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::tree::pinned_leaves]:
-    Source: 'kernel/src/tree.rs', lines 498:0-513:1
+    Source: 'kernel/src/tree.rs', lines 502:0-517:1
     Visibility: public -/
 @[reducible]
 def tree.pinned_leaves
@@ -18291,7 +18303,7 @@ def tree.pinned_leaves
     0#usize
 
 /-- [cedarc_kernel::tree::is_none_uid]:
-    Source: 'kernel/src/tree.rs', lines 489:0-494:1
+    Source: 'kernel/src/tree.rs', lines 493:0-498:1
     Visibility: public -/
 def tree.is_none_uid (u : Option types.Uid) : Result Bool := do
   match u with
@@ -18302,9 +18314,9 @@ def tree.is_none_uid (u : Option types.Uid) : Result Bool := do
     Source: 'kernel/src/irhelp.rs', lines 279:0-291:1
     Visibility: public -/
 def irhelp.pin_of
-  (v : types.Var) (p : types.Policy) : Result (Option types.Uid) := do
+  (v : types.RequestVar) (p : types.Policy) : Result (Option types.Uid) := do
   match v with
-  | types.Var.Principal =>
+  | types.RequestVar.Principal =>
     match p.principal_scope with
     | types.Scope.Any => ok none
     | types.Scope.Eq u => let u1 ← clone.clone_uid u
@@ -18312,8 +18324,8 @@ def irhelp.pin_of
     | types.Scope.Mem _ => ok none
     | types.Scope.Is _ => ok none
     | types.Scope.IsMem _ _ => ok none
-  | types.Var.Action => ok none
-  | types.Var.Resource =>
+  | types.RequestVar.Action => ok none
+  | types.RequestVar.Resource =>
     match p.resource_scope with
     | types.Scope.Any => ok none
     | types.Scope.Eq u => let u1 ← clone.clone_uid u
@@ -18321,15 +18333,15 @@ def irhelp.pin_of
     | types.Scope.Mem _ => ok none
     | types.Scope.Is _ => ok none
     | types.Scope.IsMem _ _ => ok none
-  | types.Var.Context => ok none
+  | types.RequestVar.Context => ok none
 
 /-- [cedarc_kernel::tree::unpinned]: loop 0:
-    Source: 'kernel/src/tree.rs', lines 479:4-484:5
+    Source: 'kernel/src/tree.rs', lines 483:4-488:5
     Visibility: public -/
 @[rust_loop]
 def tree.unpinned_loop
-  (v : types.Var) (l : alloc.vec.Vec tree.Item) (out : alloc.vec.Vec tree.Item)
-  (i : Std.Usize) :
+  (v : types.RequestVar) (l : alloc.vec.Vec tree.Item)
+  (out : alloc.vec.Vec tree.Item) (i : Std.Usize) :
   Result (alloc.vec.Vec tree.Item)
   := do
   let i1 := alloc.vec.Vec.len l
@@ -18353,21 +18365,21 @@ def tree.unpinned_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::tree::unpinned]:
-    Source: 'kernel/src/tree.rs', lines 472:0-486:1
+    Source: 'kernel/src/tree.rs', lines 476:0-490:1
     Visibility: public -/
 @[reducible]
 def tree.unpinned
-  (v : types.Var) (l : alloc.vec.Vec tree.Item) :
+  (v : types.RequestVar) (l : alloc.vec.Vec tree.Item) :
   Result (alloc.vec.Vec tree.Item)
   := do
   tree.unpinned_loop v l (alloc.vec.Vec.new tree.Item) 0#usize
 
 /-- [cedarc_kernel::tree::pins]: loop 0:
-    Source: 'kernel/src/tree.rs', lines 463:4-466:5
+    Source: 'kernel/src/tree.rs', lines 467:4-470:5
     Visibility: public -/
 @[rust_loop]
 def tree.pins_loop
-  (v : types.Var) (l : alloc.vec.Vec tree.Item)
+  (v : types.RequestVar) (l : alloc.vec.Vec tree.Item)
   (out : alloc.vec.Vec (Option types.Uid)) (i : Std.Usize) :
   Result (alloc.vec.Vec (Option types.Uid))
   := do
@@ -18386,38 +18398,38 @@ def tree.pins_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::tree::pins]:
-    Source: 'kernel/src/tree.rs', lines 456:0-468:1
+    Source: 'kernel/src/tree.rs', lines 460:0-472:1
     Visibility: public -/
 @[reducible]
 def tree.pins
-  (v : types.Var) (l : alloc.vec.Vec tree.Item) :
+  (v : types.RequestVar) (l : alloc.vec.Vec tree.Item) :
   Result (alloc.vec.Vec (Option types.Uid))
   := do
   tree.pins_loop v l (alloc.vec.Vec.new (Option types.Uid)) 0#usize
 
 /-- [cedarc_kernel::tree::{impl cedarc_kernel::irhelp::Class<cedarc_kernel::types::Uid, cedarc_kernel::tree::Item> for cedarc_kernel::tree::ItemClass}::dup]:
-    Source: 'kernel/src/tree.rs', lines 449:4-451:5
+    Source: 'kernel/src/tree.rs', lines 453:4-455:5
     Visibility: public -/
 def tree.ItemClass.Insts.Cedarc_kernelIrhelpClassUidItem.dup
   (self : tree.ItemClass) (x : tree.Item) : Result tree.Item := do
   tree.clone_item x
 
 /-- [cedarc_kernel::tree::{impl cedarc_kernel::irhelp::Class<cedarc_kernel::types::Uid, cedarc_kernel::tree::Item> for cedarc_kernel::tree::ItemClass}::dup_key]:
-    Source: 'kernel/src/tree.rs', lines 446:4-448:5
+    Source: 'kernel/src/tree.rs', lines 450:4-452:5
     Visibility: public -/
 def tree.ItemClass.Insts.Cedarc_kernelIrhelpClassUidItem.dup_key
   (self : tree.ItemClass) (k : types.Uid) : Result types.Uid := do
   clone.clone_uid k
 
 /-- [cedarc_kernel::tree::{impl cedarc_kernel::irhelp::Class<cedarc_kernel::types::Uid, cedarc_kernel::tree::Item> for cedarc_kernel::tree::ItemClass}::key_eq]:
-    Source: 'kernel/src/tree.rs', lines 443:4-445:5
+    Source: 'kernel/src/tree.rs', lines 447:4-449:5
     Visibility: public -/
 def tree.ItemClass.Insts.Cedarc_kernelIrhelpClassUidItem.key_eq
   (self : tree.ItemClass) (a : types.Uid) (b : types.Uid) : Result Bool := do
   eq.uid_eq a b
 
 /-- Trait implementation: [cedarc_kernel::tree::{impl cedarc_kernel::irhelp::Class<cedarc_kernel::types::Uid, cedarc_kernel::tree::Item> for cedarc_kernel::tree::ItemClass}]
-    Source: 'kernel/src/tree.rs', lines 442:0-452:1 -/
+    Source: 'kernel/src/tree.rs', lines 446:0-456:1 -/
 @[reducible]
 def tree.ItemClass.Insts.Cedarc_kernelIrhelpClassUidItem : irhelp.Class
   tree.ItemClass types.Uid tree.Item := {
@@ -18671,10 +18683,10 @@ def irhelp.pays_pinned
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::tree::index_tree]:
-    Source: 'kernel/src/tree.rs', lines 519:0-543:1
+    Source: 'kernel/src/tree.rs', lines 523:0-547:1
     Visibility: public -/
 def tree.index_tree
-  (envs : alloc.vec.Vec types.Env) (vs : alloc.vec.Vec types.Var)
+  (envs : alloc.vec.Vec types.Env) (vs : alloc.vec.Vec types.RequestVar)
   (i : Std.Usize) (l : alloc.vec.Vec tree.Item) :
   Result (core.result.Result tree.Tree err.CompileErr)
   := do
@@ -18686,8 +18698,8 @@ def tree.index_tree
     ok (core.result.Result.Ok (tree.Tree.Leaf v v1))
   else
     let v ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Var) vs
-        i
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        types.RequestVar) vs i
     let keys ← tree.pins v l
     let gs ←
       irhelp.pinned_groups tree.ItemClass.Insts.Cedarc_kernelIrhelpClassUidItem
@@ -18702,9 +18714,9 @@ def tree.index_tree
         let r1 ← tree.index_tree envs vs i2 v1
         match r1 with
         | core.result.Result.Ok rest =>
-          let v2 ← clone.clone_var v
-          let v3 ← tree.pinned_leaves envs gs
-          ok (core.result.Result.Ok (tree.Tree.Uid v2 v3 rest))
+          let rv ← clone.clone_var v
+          let v2 ← tree.pinned_leaves envs gs
+          ok (core.result.Result.Ok (tree.Tree.Uid rv v2 rest))
         | core.result.Result.Err _ => ok r1
       else let i2 ← i + 1#usize
            tree.index_tree envs vs i2 l
@@ -18739,14 +18751,14 @@ def tree.drop_empty (t : tree.Tree) : Result tree.Tree := do
     let v ← tree.drop_empty_classes cs
     ok (tree.Tree.Action v)
   | tree.Tree.TypeIs v cs =>
-    let v1 ← clone.clone_var v
-    let v2 ← tree.drop_empty_cases cs
-    ok (tree.Tree.TypeIs v1 v2)
+    let rv ← clone.clone_var v
+    let v1 ← tree.drop_empty_cases cs
+    ok (tree.Tree.TypeIs rv v1)
   | tree.Tree.Uid v gs rest =>
-    let v1 ← clone.clone_var v
-    let v2 ← tree.drop_empty_groups gs
+    let rv ← clone.clone_var v
+    let v1 ← tree.drop_empty_groups gs
     let t1 ← tree.drop_empty rest
-    ok (tree.Tree.Uid v1 v2 t1)
+    ok (tree.Tree.Uid rv v1 t1)
   | tree.Tree.Seq a b =>
     let ra ← tree.drop_empty a
     let rb ← tree.drop_empty b
@@ -18870,10 +18882,10 @@ partial_fixpoint
 end
 
 /-- [cedarc_kernel::tree::phase_tree]:
-    Source: 'kernel/src/tree.rs', lines 432:0-437:1
+    Source: 'kernel/src/tree.rs', lines 432:0-441:1
     Visibility: public -/
 def tree.phase_tree
-  (envs : alloc.vec.Vec types.Env) (vs : alloc.vec.Vec types.Var)
+  (envs : alloc.vec.Vec types.Env) (vs : alloc.vec.Vec types.RequestVar)
   (l : alloc.vec.Vec tree.Item) :
   Result (core.result.Result tree.Tree err.CompileErr)
   := do
@@ -18984,10 +18996,11 @@ def schedule.run_forbids
 /-- [cedarc_kernel::irhelp::pin_vars]:
     Source: 'kernel/src/irhelp.rs', lines 130:0-135:1
     Visibility: public -/
-def irhelp.pin_vars : Result (alloc.vec.Vec types.Var) := do
+def irhelp.pin_vars : Result (alloc.vec.Vec types.RequestVar) := do
   let vs ←
-    alloc.vec.Vec.push (alloc.vec.Vec.new types.Var) types.Var.Principal
-  alloc.vec.Vec.push vs types.Var.Resource
+    alloc.vec.Vec.push (alloc.vec.Vec.new types.RequestVar)
+      types.RequestVar.Principal
+  alloc.vec.Vec.push vs types.RequestVar.Resource
 
 /-- [cedarc_kernel::decision_path::{impl cedarc_kernel::schedule::Phase for cedarc_kernel::decision_path::DecisionPhase}::stops]:
     Source: 'kernel/src/decision_path.rs', lines 449:4-451:5
@@ -20920,10 +20933,10 @@ def prog.remap_instr
     let i1 ← prog.new_pos pre t
     ok (bytecode.Instr.JmpIfTrue i1)
   | bytecode.Instr.JmpAct v tbl d =>
-    let v1 ← clone.clone_var v
-    let v2 ← prog.remap_tbl pre tbl
+    let rv ← clone.clone_var v
+    let v1 ← prog.remap_tbl pre tbl
     let i1 ← prog.new_pos pre d
-    ok (bytecode.Instr.JmpAct v1 v2 i1)
+    ok (bytecode.Instr.JmpAct rv v1 i1)
   | bytecode.Instr.Not => clone.clone_instr bytecode.Instr.Not
   | bytecode.Instr.Neg => clone.clone_instr bytecode.Instr.Neg
   | bytecode.Instr.IsEmpty => clone.clone_instr bytecode.Instr.IsEmpty
@@ -21396,15 +21409,15 @@ def load.to_p_instr
     let i1 ← load.lit_ref lit_refs l
     ok (bytecode.PInstr.Pshref arena.TAG_IP i1)
   | bytecode.Instr.LoadVar v =>
-    let v1 ← clone.clone_var v
-    ok (bytecode.PInstr.Ldvar v1)
+    let rv ← clone.clone_var v
+    ok (bytecode.PInstr.Ldvar rv)
   | bytecode.Instr.Jmp t => ok (bytecode.PInstr.Jmpalw t)
   | bytecode.Instr.JmpIfFalse t => ok (bytecode.PInstr.Jmpfal t)
   | bytecode.Instr.JmpIfTrue t => ok (bytecode.PInstr.Jmptru t)
   | bytecode.Instr.JmpAct v tbl d =>
-    let v1 ← clone.clone_var v
-    let v2 ← load.act_tbl lit_refs tbl
-    ok (bytecode.PInstr.Jmpact v1 v2 d)
+    let rv ← clone.clone_var v
+    let v1 ← load.act_tbl lit_refs tbl
+    ok (bytecode.PInstr.Jmpact rv v1 d)
   | bytecode.Instr.Not => ok bytecode.PInstr.Notbol
   | bytecode.Instr.Neg => ok bytecode.PInstr.Negint
   | bytecode.Instr.IsEmpty => ok bytecode.PInstr.Isempt
@@ -24596,8 +24609,8 @@ def walk_c.atype_node_c
   | types.Expr.Var v =>
     let rs ← walk.var_outs v ea sts
     let anns ← walk_c.anns_via mem rs
-    let v1 ← clone.clone_var v
-    ok (types.MTypedExpr.Var v1 anns, rs)
+    let rv ← clone.clone_var v
+    ok (types.MTypedExpr.Var rv anns, rs)
   | types.Expr.Ite x1 x2 x3 =>
     let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global x1
     let v ← classes.vt_kid vt 0#usize leaf
@@ -24877,12 +24890,12 @@ def subst.sub_action_vt
     | types.Expr.Lit _ => ok none
     | types.Expr.Var v =>
       match v with
-      | types.Var.Principal => ok none
-      | types.Var.Action =>
-        let e ← subst.subst_var uid types.Var.Action
+      | types.RequestVar.Principal => ok none
+      | types.RequestVar.Action =>
+        let e ← subst.subst_var uid types.RequestVar.Action
         ok (some e)
-      | types.Var.Resource => ok none
-      | types.Var.Context => ok none
+      | types.RequestVar.Resource => ok none
+      | types.RequestVar.Context => ok none
     | types.Expr.Ite a b c =>
       let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
       let v ← classes.vt_kid vt 0#usize leaf
@@ -25369,21 +25382,21 @@ def classes.vt_one (a : classes.VTree) : Result classes.VTree := do
 /-- [cedarc_kernel::classes::vs_of_var]:
     Source: 'kernel/src/classes.rs', lines 87:0-114:1
     Visibility: public -/
-def classes.vs_of_var (v : types.Var) : Result classes.VarSet := do
+def classes.vs_of_var (v : types.RequestVar) : Result classes.VarSet := do
   match v with
-  | types.Var.Principal =>
+  | types.RequestVar.Principal =>
     ok
       { principal := true, action := false, resource := false, context := false
       }
-  | types.Var.Action =>
+  | types.RequestVar.Action =>
     ok
       { principal := false, action := true, resource := false, context := false
       }
-  | types.Var.Resource =>
+  | types.RequestVar.Resource =>
     ok
       { principal := false, action := false, resource := true, context := false
       }
-  | types.Var.Context =>
+  | types.RequestVar.Context =>
     ok
       { principal := false, action := false, resource := false, context := true
       }
@@ -26471,36 +26484,37 @@ def wire.jmpact_ops
 /-- [cedarc_kernel::wire::var_code]:
     Source: 'kernel/src/wire.rs', lines 178:0-185:1
     Visibility: public -/
-def wire.var_code (v : types.Var) : Result Std.U8 := do
+def wire.var_code (v : types.RequestVar) : Result Std.U8 := do
   match v with
-  | types.Var.Principal => ok 0#u8
-  | types.Var.Action => ok 1#u8
-  | types.Var.Resource => ok 2#u8
-  | types.Var.Context => ok 3#u8
+  | types.RequestVar.Principal => ok 0#u8
+  | types.RequestVar.Action => ok 1#u8
+  | types.RequestVar.Resource => ok 2#u8
+  | types.RequestVar.Context => ok 3#u8
 
 /-- [cedarc_kernel::wire::encode_jmpact]:
     Source: 'kernel/src/wire.rs', lines 359:0-370:1
     Visibility: public -/
 def wire.encode_jmpact
-  (b : alloc.vec.Vec Std.U8) (v : types.Var)
+  (b : alloc.vec.Vec Std.U8) (v : types.RequestVar)
   (tbl : alloc.vec.Vec (Std.U32 × Std.Usize)) (d : Std.Usize) :
   Result (core.result.Result (alloc.vec.Vec Std.U8) err.WireErr)
   := do
   match v with
-  | types.Var.Principal =>
+  | types.RequestVar.Principal =>
     let v1 ← arena.push_u8 b 61#u8
-    let i ← wire.var_code types.Var.Principal
+    let i ← wire.var_code types.RequestVar.Principal
     let v2 ← arena.push_u8 v1 i
     wire.jmpact_ops v2 tbl d
-  | types.Var.Action =>
+  | types.RequestVar.Action =>
     let v1 ← arena.push_u8 b 56#u8
     wire.jmpact_ops v1 tbl d
-  | types.Var.Resource =>
+  | types.RequestVar.Resource =>
     let v1 ← arena.push_u8 b 61#u8
-    let i ← wire.var_code types.Var.Resource
+    let i ← wire.var_code types.RequestVar.Resource
     let v2 ← arena.push_u8 v1 i
     wire.jmpact_ops v2 tbl d
-  | types.Var.Context => ok (core.result.Result.Err err.WireErr.JmpactContext)
+  | types.RequestVar.Context =>
+    ok (core.result.Result.Err err.WireErr.JmpactContext)
 
 /-- [cedarc_kernel::wire::opt_str]:
     Source: 'kernel/src/wire.rs', lines 272:0-277:1
@@ -26625,20 +26639,20 @@ def wire.strs_cons
     Visibility: public -/
 @[rust_loop]
 def wire.pattern_loop
-  (p : alloc.vec.Vec types.PatElem) (b : alloc.vec.Vec Std.U8) (i : Std.Usize)
-  :
+  (p : alloc.vec.Vec types.LikePatElem) (b : alloc.vec.Vec Std.U8)
+  (i : Std.Usize) :
   Result (alloc.vec.Vec Std.U8)
   := do
   let i1 := alloc.vec.Vec.len p
   if i < i1
   then
-    let pe ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.PatElem)
-        p i
+    let lpe ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        types.LikePatElem) p i
     let b1 ←
-      match pe with
-      | types.PatElem.Star => arena.push_u8 b 0#u8
-      | types.PatElem.JustChar c =>
+      match lpe with
+      | types.LikePatElem.Star => arena.push_u8 b 0#u8
+      | types.LikePatElem.JustChar c =>
         do
         let v ← arena.push_u8 b 1#u8
         arena.push_u32 v c
@@ -26651,7 +26665,7 @@ partial_fixpoint
     Source: 'kernel/src/wire.rs', lines 204:0-224:1
     Visibility: public -/
 def wire.pattern
-  (b : alloc.vec.Vec Std.U8) (p : alloc.vec.Vec types.PatElem) :
+  (b : alloc.vec.Vec Std.U8) (p : alloc.vec.Vec types.LikePatElem) :
   Result (core.result.Result (alloc.vec.Vec Std.U8) err.WireErr)
   := do
   let i := alloc.vec.Vec.len p
@@ -27451,7 +27465,7 @@ def authorizer.envs_live
   authorizer.live_envs_of envs v
 
 /-- [cedarc_kernel::template::is_ok_entities]:
-    Source: 'kernel/src/template.rs', lines 172:0-177:1
+    Source: 'kernel/src/template.rs', lines 176:0-181:1
     Visibility: public -/
 def template.is_ok_entities
   (r : core.result.Result Unit types.Name) : Result Bool := do
@@ -27460,7 +27474,7 @@ def template.is_ok_entities
   | core.result.Result.Err _ => ok false
 
 /-- [cedarc_kernel::template::fail_envs_of]: loop 0:
-    Source: 'kernel/src/template.rs', lines 148:4-154:5
+    Source: 'kernel/src/template.rs', lines 152:4-158:5
     Visibility: public -/
 @[rust_loop]
 def template.fail_envs_of_loop
@@ -27495,7 +27509,7 @@ def template.fail_envs_of_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::fail_envs_of]:
-    Source: 'kernel/src/template.rs', lines 141:0-156:1
+    Source: 'kernel/src/template.rs', lines 145:0-160:1
     Visibility: public -/
 @[reducible]
 def template.fail_envs_of
@@ -28020,7 +28034,8 @@ def template.test_ff
     Source: 'kernel/src/template.rs', lines 98:0-114:1
     Visibility: public -/
 def template.slot_test
-  (v : types.Var) (env : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Uid))
+  (v : types.RequestVar)
+  (env : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Uid))
   (st : tinput.ScopeTemplate) :
   Result (Option types.Expr)
   := do
@@ -28056,19 +28071,21 @@ def template.slot_test
                   ok (some e)
 
 /-- [cedarc_kernel::template::slot_ff]:
-    Source: 'kernel/src/template.rs', lines 125:0-135:1
+    Source: 'kernel/src/template.rs', lines 125:0-139:1
     Visibility: public -/
 def template.slot_ff
   (env : types.Env) (t : tinput.Template)
   (senv : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Uid)) :
   Result Bool
   := do
-  let o ← template.slot_test types.Var.Principal senv t.principal_scope
+  let o ←
+    template.slot_test types.RequestVar.Principal senv t.principal_scope
   let b ← template.test_ff env o
   if b
   then ok true
   else
-    let o1 ← template.slot_test types.Var.Resource senv t.resource_scope
+    let o1 ←
+      template.slot_test types.RequestVar.Resource senv t.resource_scope
     let b1 ← template.test_ff env o1
     if b1
     then
@@ -28082,7 +28099,7 @@ def template.slot_ff
     else ok false
 
 /-- [cedarc_kernel::template::all_slot_ff]: loop 0:
-    Source: 'kernel/src/template.rs', lines 187:4-194:1
+    Source: 'kernel/src/template.rs', lines 191:4-198:1
     Visibility: public -/
 @[rust_loop]
 def template.all_slot_ff_loop
@@ -28106,7 +28123,7 @@ def template.all_slot_ff_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::all_slot_ff]:
-    Source: 'kernel/src/template.rs', lines 181:0-194:1
+    Source: 'kernel/src/template.rs', lines 185:0-198:1
     Visibility: public -/
 @[reducible]
 def template.all_slot_ff
@@ -28159,7 +28176,7 @@ def template.slots_valid
   else ok false
 
 /-- [cedarc_kernel::template::link_valid_with]:
-    Source: 'kernel/src/template.rs', lines 197:0-204:1
+    Source: 'kernel/src/template.rs', lines 201:0-208:1
     Visibility: public -/
 def template.link_valid_with
   (info : template.TemplateInfo) (t : tinput.Template)
@@ -28176,7 +28193,7 @@ def template.link_valid_with
   else ok false
 
 /-- [cedarc_kernel::template::any_link_valid]: loop 0:
-    Source: 'kernel/src/template.rs', lines 458:4-465:1
+    Source: 'kernel/src/template.rs', lines 462:4-469:1
     Visibility: public -/
 @[rust_loop]
 def template.any_link_valid_loop
@@ -28201,7 +28218,7 @@ def template.any_link_valid_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::any_link_valid]:
-    Source: 'kernel/src/template.rs', lines 447:0-465:1
+    Source: 'kernel/src/template.rs', lines 451:0-469:1
     Visibility: public -/
 @[reducible]
 def template.any_link_valid
@@ -28213,7 +28230,7 @@ def template.any_link_valid
   template.any_link_valid_loop info t envs schema 0#usize
 
 /-- [cedarc_kernel::template::slot_env2]:
-    Source: 'kernel/src/template.rs', lines 359:0-371:1
+    Source: 'kernel/src/template.rs', lines 363:0-375:1
     Visibility: public -/
 def template.slot_env2
   (s : alloc.vec.Vec Std.U8) (u : types.Uid) (s2 : alloc.vec.Vec Std.U8)
@@ -28250,7 +28267,7 @@ def template.slot_env2
         types.Uid)) (v, u1)
 
 /-- [cedarc_kernel::template::slot_envs2_into]: loop 0:
-    Source: 'kernel/src/template.rs', lines 404:4-407:5
+    Source: 'kernel/src/template.rs', lines 408:4-411:5
     Visibility: public -/
 @[rust_loop]
 def template.slot_envs2_into_loop
@@ -28274,7 +28291,7 @@ def template.slot_envs2_into_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::slot_envs2_into]:
-    Source: 'kernel/src/template.rs', lines 391:0-409:1
+    Source: 'kernel/src/template.rs', lines 395:0-413:1
     Visibility: public -/
 @[reducible]
 def template.slot_envs2_into
@@ -28286,7 +28303,7 @@ def template.slot_envs2_into
   template.slot_envs2_into_loop s u s2 cs acc 0#usize
 
 /-- [cedarc_kernel::template::slot_envs2]: loop 0:
-    Source: 'kernel/src/template.rs', lines 420:4-423:5
+    Source: 'kernel/src/template.rs', lines 424:4-427:5
     Visibility: public -/
 @[rust_loop]
 def template.slot_envs2_loop
@@ -28309,7 +28326,7 @@ def template.slot_envs2_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::slot_envs2]:
-    Source: 'kernel/src/template.rs', lines 413:0-425:1
+    Source: 'kernel/src/template.rs', lines 417:0-429:1
     Visibility: public -/
 @[reducible]
 def template.slot_envs2
@@ -28321,7 +28338,7 @@ def template.slot_envs2
     ((alloc.vec.Vec Std.U8) × types.Uid))) 0#usize
 
 /-- [cedarc_kernel::template::slot_env1]:
-    Source: 'kernel/src/template.rs', lines 351:0-355:1
+    Source: 'kernel/src/template.rs', lines 355:0-359:1
     Visibility: public -/
 def template.slot_env1
   (s : alloc.vec.Vec Std.U8) (u : types.Uid) :
@@ -28333,7 +28350,7 @@ def template.slot_env1
     (v, u1)
 
 /-- [cedarc_kernel::template::slot_envs1]: loop 0:
-    Source: 'kernel/src/template.rs', lines 382:4-385:5
+    Source: 'kernel/src/template.rs', lines 386:4-389:5
     Visibility: public -/
 @[rust_loop]
 def template.slot_envs1_loop
@@ -28356,7 +28373,7 @@ def template.slot_envs1_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::slot_envs1]:
-    Source: 'kernel/src/template.rs', lines 375:0-387:1
+    Source: 'kernel/src/template.rs', lines 379:0-391:1
     Visibility: public -/
 @[reducible]
 def template.slot_envs1
@@ -28367,7 +28384,7 @@ def template.slot_envs1
     ((alloc.vec.Vec Std.U8) × types.Uid))) 0#usize
 
 /-- [cedarc_kernel::template::candidate_envs]:
-    Source: 'kernel/src/template.rs', lines 428:0-443:1
+    Source: 'kernel/src/template.rs', lines 432:0-447:1
     Visibility: public -/
 def template.candidate_envs
   (t : tinput.Template) (cs : alloc.vec.Vec types.Uid) :
@@ -28390,7 +28407,7 @@ def template.candidate_envs
     | some s2 => template.slot_envs2 s s2 cs
 
 /-- [cedarc_kernel::template::enum_uids_into]: loop 0:
-    Source: 'kernel/src/template.rs', lines 308:4-314:5
+    Source: 'kernel/src/template.rs', lines 312:4-318:5
     Visibility: public -/
 @[rust_loop]
 def template.enum_uids_into_loop
@@ -28414,7 +28431,7 @@ def template.enum_uids_into_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::enum_uids_into]:
-    Source: 'kernel/src/template.rs', lines 301:0-316:1
+    Source: 'kernel/src/template.rs', lines 305:0-320:1
     Visibility: public -/
 @[reducible]
 def template.enum_uids_into
@@ -28425,14 +28442,14 @@ def template.enum_uids_into
   template.enum_uids_into_loop ty eids acc 0#usize
 
 /-- [cedarc_kernel::template::max_usize]:
-    Source: 'kernel/src/template.rs', lines 226:0-228:1 -/
+    Source: 'kernel/src/template.rs', lines 230:0-232:1 -/
 def template.max_usize (a : Std.Usize) (b : Std.Usize) : Result Std.Usize := do
   if a < b
   then ok b
   else ok a
 
 /-- [cedarc_kernel::template::utf8_length]: loop 0:
-    Source: 'kernel/src/template.rs', lines 216:4-221:5
+    Source: 'kernel/src/template.rs', lines 220:4-225:5
     Visibility: public -/
 @[rust_loop]
 def template.utf8_length_loop
@@ -28454,14 +28471,14 @@ def template.utf8_length_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::utf8_length]:
-    Source: 'kernel/src/template.rs', lines 209:0-223:1
+    Source: 'kernel/src/template.rs', lines 213:0-227:1
     Visibility: public -/
 @[reducible]
 def template.utf8_length (s : alloc.vec.Vec Std.U8) : Result Std.Usize := do
   template.utf8_length_loop s 0#usize 0#usize
 
 /-- [cedarc_kernel::template::max_len_strs]: loop 0:
-    Source: 'kernel/src/template.rs', lines 255:4-258:5
+    Source: 'kernel/src/template.rs', lines 259:4-262:5
     Visibility: public -/
 @[rust_loop]
 def template.max_len_strs_loop
@@ -28482,7 +28499,7 @@ def template.max_len_strs_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::max_len_strs]:
-    Source: 'kernel/src/template.rs', lines 248:0-260:1
+    Source: 'kernel/src/template.rs', lines 252:0-264:1
     Visibility: public -/
 @[reducible]
 def template.max_len_strs
@@ -28492,7 +28509,7 @@ def template.max_len_strs
   template.max_len_strs_loop xs n 0#usize
 
 /-- [cedarc_kernel::template::max_len_ets]: loop 0:
-    Source: 'kernel/src/template.rs', lines 271:4-277:5
+    Source: 'kernel/src/template.rs', lines 275:4-281:5
     Visibility: public -/
 @[rust_loop]
 def template.max_len_ets_loop
@@ -28515,7 +28532,7 @@ def template.max_len_ets_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::max_len_ets]:
-    Source: 'kernel/src/template.rs', lines 264:0-279:1
+    Source: 'kernel/src/template.rs', lines 268:0-283:1
     Visibility: public -/
 @[reducible]
 def template.max_len_ets
@@ -28523,7 +28540,7 @@ def template.max_len_ets
   template.max_len_ets_loop ets n 0#usize
 
 /-- [cedarc_kernel::template::max_len_acts]: loop 0:
-    Source: 'kernel/src/template.rs', lines 239:4-242:5
+    Source: 'kernel/src/template.rs', lines 243:4-246:5
     Visibility: public -/
 @[rust_loop]
 def template.max_len_acts_loop
@@ -28546,7 +28563,7 @@ def template.max_len_acts_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::max_len_acts]:
-    Source: 'kernel/src/template.rs', lines 232:0-244:1
+    Source: 'kernel/src/template.rs', lines 236:0-248:1
     Visibility: public -/
 @[reducible]
 def template.max_len_acts
@@ -28556,7 +28573,7 @@ def template.max_len_acts
   template.max_len_acts_loop acts n 0#usize
 
 /-- [cedarc_kernel::template::fresh_eid]: loop 0:
-    Source: 'kernel/src/template.rs', lines 292:4-295:5
+    Source: 'kernel/src/template.rs', lines 296:4-299:5
     Visibility: public -/
 @[rust_loop]
 def template.fresh_eid_loop
@@ -28572,7 +28589,7 @@ def template.fresh_eid_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::fresh_eid]:
-    Source: 'kernel/src/template.rs', lines 283:0-297:1
+    Source: 'kernel/src/template.rs', lines 287:0-301:1
     Visibility: public -/
 def template.fresh_eid
   (schema : types.Schema) : Result (alloc.vec.Vec Std.U8) := do
@@ -28582,7 +28599,7 @@ def template.fresh_eid
   template.fresh_eid_loop n out 0#usize
 
 /-- [cedarc_kernel::template::slot_candidates]: loop 0:
-    Source: 'kernel/src/template.rs', lines 328:4-337:5
+    Source: 'kernel/src/template.rs', lines 332:4-341:5
     Visibility: public -/
 @[rust_loop]
 def template.slot_candidates_loop0
@@ -28612,7 +28629,7 @@ def template.slot_candidates_loop0
 partial_fixpoint
 
 /-- [cedarc_kernel::template::slot_candidates]: loop 1:
-    Source: 'kernel/src/template.rs', lines 343:4-346:5
+    Source: 'kernel/src/template.rs', lines 347:4-350:5
     Visibility: public -/
 @[rust_loop]
 def template.slot_candidates_loop1
@@ -28634,7 +28651,7 @@ def template.slot_candidates_loop1
 partial_fixpoint
 
 /-- [cedarc_kernel::template::slot_candidates]:
-    Source: 'kernel/src/template.rs', lines 320:0-348:1
+    Source: 'kernel/src/template.rs', lines 324:0-352:1
     Visibility: public -/
 def template.slot_candidates
   (schema : types.Schema) : Result (alloc.vec.Vec types.Uid) := do
@@ -28646,7 +28663,7 @@ def template.slot_candidates
   template.slot_candidates_loop1 v1 out 0#usize
 
 /-- [cedarc_kernel::template::has_valid_link_with]:
-    Source: 'kernel/src/template.rs', lines 468:0-476:1
+    Source: 'kernel/src/template.rs', lines 472:0-480:1
     Visibility: public -/
 def template.has_valid_link_with
   (info : template.TemplateInfo) (t : tinput.Template) (schema : types.Schema)
@@ -29137,7 +29154,7 @@ def authorizer.enc_sigs
     (alloc.vec.Vec Std.U8))) 0#usize
 
 /-- [cedarc_kernel::template::any_same_ty]: loop 0:
-    Source: 'kernel/src/template.rs', lines 538:4-545:1
+    Source: 'kernel/src/template.rs', lines 542:4-549:1
     Visibility: public -/
 @[rust_loop]
 def template.any_same_ty_loop
@@ -29159,7 +29176,7 @@ def template.any_same_ty_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::any_same_ty]:
-    Source: 'kernel/src/template.rs', lines 532:0-545:1
+    Source: 'kernel/src/template.rs', lines 536:0-549:1
     Visibility: public -/
 @[reducible]
 def template.any_same_ty
@@ -29167,7 +29184,7 @@ def template.any_same_ty
   template.any_same_ty_loop bs a 0#usize
 
 /-- [cedarc_kernel::template::erase_dups_ty]: loop 0:
-    Source: 'kernel/src/template.rs', lines 556:4-561:5
+    Source: 'kernel/src/template.rs', lines 560:4-565:5
     Visibility: public -/
 @[rust_loop]
 def template.erase_dups_ty_loop
@@ -29194,7 +29211,7 @@ def template.erase_dups_ty_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::erase_dups_ty]:
-    Source: 'kernel/src/template.rs', lines 549:0-563:1
+    Source: 'kernel/src/template.rs', lines 553:0-567:1
     Visibility: public -/
 @[reducible]
 def template.erase_dups_ty
@@ -29202,7 +29219,7 @@ def template.erase_dups_ty
   template.erase_dups_ty_loop xs (alloc.vec.Vec.new types.Uid) 0#usize
 
 /-- [cedarc_kernel::template::valid_uids]: loop 0:
-    Source: 'kernel/src/template.rs', lines 521:4-526:5
+    Source: 'kernel/src/template.rs', lines 525:4-530:5
     Visibility: public -/
 @[rust_loop]
 def template.valid_uids_loop
@@ -29229,7 +29246,7 @@ def template.valid_uids_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::valid_uids]:
-    Source: 'kernel/src/template.rs', lines 514:0-528:1
+    Source: 'kernel/src/template.rs', lines 518:0-532:1
     Visibility: public -/
 @[reducible]
 def template.valid_uids
@@ -29239,7 +29256,7 @@ def template.valid_uids
   template.valid_uids_loop cs schema (alloc.vec.Vec.new types.Uid) 0#usize
 
 /-- [cedarc_kernel::template::type_candidates]:
-    Source: 'kernel/src/template.rs', lines 566:0-568:1
+    Source: 'kernel/src/template.rs', lines 570:0-572:1
     Visibility: public -/
 def template.type_candidates
   (schema : types.Schema) : Result (alloc.vec.Vec types.Uid) := do
@@ -29248,7 +29265,7 @@ def template.type_candidates
   template.erase_dups_ty v1
 
 /-- [cedarc_kernel::template::slot_ids]:
-    Source: 'kernel/src/template.rs', lines 479:0-490:1
+    Source: 'kernel/src/template.rs', lines 483:0-494:1
     Visibility: public -/
 def template.slot_ids
   (t : tinput.Template) : Result (alloc.vec.Vec (alloc.vec.Vec Std.U8)) := do
@@ -29263,7 +29280,7 @@ def template.slot_ids
   | some s => alloc.vec.Vec.push out s
 
 /-- [cedarc_kernel::template::slot_types]: loop 0:
-    Source: 'kernel/src/template.rs', lines 502:4-510:1
+    Source: 'kernel/src/template.rs', lines 506:4-514:1
     Visibility: public -/
 @[rust_loop]
 def template.slot_types_loop
@@ -29289,7 +29306,7 @@ def template.slot_types_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::slot_types]:
-    Source: 'kernel/src/template.rs', lines 494:0-510:1
+    Source: 'kernel/src/template.rs', lines 498:0-514:1
     Visibility: public -/
 def template.slot_types
   (t : tinput.Template)
@@ -29300,7 +29317,7 @@ def template.slot_types
   template.slot_types_loop senv ids (alloc.vec.Vec.new types.Name) 0#usize
 
 /-- [cedarc_kernel::template::link_types_with]: loop 0:
-    Source: 'kernel/src/template.rs', lines 580:4-588:5
+    Source: 'kernel/src/template.rs', lines 584:4-592:5
     Visibility: public -/
 @[rust_loop]
 def template.link_types_with_loop
@@ -29331,7 +29348,7 @@ def template.link_types_with_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::template::link_types_with]:
-    Source: 'kernel/src/template.rs', lines 572:0-590:1
+    Source: 'kernel/src/template.rs', lines 576:0-594:1
     Visibility: public -/
 def template.link_types_with
   (info : template.TemplateInfo) (t : tinput.Template) (schema : types.Schema)
@@ -35001,7 +35018,7 @@ def structure.dropped (it : tree.Item) : Result Bool := do
   structure.dropped_loop xs 0#usize
 
 /-- [cedarc_kernel::template::fail_envs]:
-    Source: 'kernel/src/template.rs', lines 159:0-163:1
+    Source: 'kernel/src/template.rs', lines 163:0-167:1
     Visibility: public -/
 def template.fail_envs
   (t : tinput.Template) (schema : types.Schema) :

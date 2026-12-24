@@ -277,12 +277,12 @@ fn prim(l: &ast::Literal) -> Prim {
     }
 }
 
-fn var(v: &ast::Var) -> Var {
+fn var(v: &ast::Var) -> RequestVar {
     match v {
-        ast::Var::Principal => Var::Principal,
-        ast::Var::Action => Var::Action,
-        ast::Var::Resource => Var::Resource,
-        ast::Var::Context => Var::Context,
+        ast::Var::Principal => RequestVar::Principal,
+        ast::Var::Action => RequestVar::Action,
+        ast::Var::Resource => RequestVar::Resource,
+        ast::Var::Context => RequestVar::Context,
     }
 }
 
@@ -378,8 +378,8 @@ pub fn expr(e: &ast::Expr) -> Result<Expr, ConvErr> {
             let mut pat = Vec::new();
             for p in pattern.iter() {
                 pat.push(match p {
-                    ast::PatternElem::Char(c) => PatElem::JustChar(*c as u32),
-                    ast::PatternElem::Wildcard => PatElem::Star,
+                    ast::PatternElem::Char(c) => LikePatElem::JustChar(*c as u32),
+                    ast::PatternElem::Wildcard => LikePatElem::Star,
                 });
             }
             Expr::UnaryApp(UnaryOp::Like(pat), bx(x)?)

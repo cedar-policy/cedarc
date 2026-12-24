@@ -130,42 +130,42 @@ pub fn prim_eq(a: &Prim, b: &Prim) -> bool {
     }
 }
 
-pub fn var_eq(a: &Var, b: &Var) -> bool {
+pub fn var_eq(a: &RequestVar, b: &RequestVar) -> bool {
     match a {
-        Var::Principal => match b {
-            Var::Principal => true,
+        RequestVar::Principal => match b {
+            RequestVar::Principal => true,
             _ => false,
         },
-        Var::Action => match b {
-            Var::Action => true,
+        RequestVar::Action => match b {
+            RequestVar::Action => true,
             _ => false,
         },
-        Var::Resource => match b {
-            Var::Resource => true,
+        RequestVar::Resource => match b {
+            RequestVar::Resource => true,
             _ => false,
         },
-        Var::Context => match b {
-            Var::Context => true,
+        RequestVar::Context => match b {
+            RequestVar::Context => true,
             _ => false,
         },
     }
 }
 
-pub fn pat_elem_eq(a: &PatElem, b: &PatElem) -> bool {
+pub fn pat_elem_eq(a: &LikePatElem, b: &LikePatElem) -> bool {
     match a {
-        PatElem::Star => match b {
-            PatElem::Star => true,
+        LikePatElem::Star => match b {
+            LikePatElem::Star => true,
             _ => false,
         },
-        PatElem::JustChar(x) => match b {
-            PatElem::JustChar(y) => *x == *y,
+        LikePatElem::JustChar(x) => match b {
+            LikePatElem::JustChar(y) => *x == *y,
             _ => false,
         },
     }
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn pattern_eq(a: &Vec<PatElem>, b: &Vec<PatElem>) -> bool {
+pub fn pattern_eq(a: &Vec<LikePatElem>, b: &Vec<LikePatElem>) -> bool {
     if a.len() != b.len() {
         return false;
     }

@@ -2,7 +2,7 @@
 
 # Modules whose first name component is listed here belong to this repository. Constants of other
 # packages (Lean, Aeneas, cedar-spec) are recorded by name only.
-repo-roots CedarcSpec CedarxSpec CedarzSpec CedarxProto CommonKernel CommonProofs CedarcKernel CedarcProofs CedarxKernel CedarxProofs CedarzKernel CedarzProofs
+repo-roots CedarcSpec CedarxSpec CedarzSpec CedarxProto CommonKernel CommonProofs CedarcKernel CedarcProofs CedarxKernel CedarxProofs CedarzKernel CedarzProofs Verif
 
 # Functions defined in these modules are the implementation: the lock records their type, not their
 # body. A theorem that says what such a function computes keeps its fingerprint when the function is
@@ -15,6 +15,7 @@ package common import CommonProofs
 package cedarx import CedarxProofs
 package cedarz import CedarzProofs
 package cedarc import CedarcProofs
+package verif  import Verif
 
 # Each section is one tag of GUARANTEES.md §7, followed by the theorems that state it: the package
 # key and the full name of the theorem.
@@ -72,6 +73,12 @@ spec Cedarx.evaluate_error_isAst
 cedarc CedarcProofs.rust_cedarc_policy_set_encoded
 cedarc CedarcProofs.rust_cedarc_relink
 cedarc CedarcProofs.rust_cedarc_schema
+
+[E2E-CEDARC]
+verif Verif.cedarc_cedarx_end_to_end
+verif Verif.cedarc_cedarx_end_to_end_decision
+verif Verif.cedarc_cedarx_end_to_end_decision_t
+verif Verif.cedarc_cedarx_end_to_end_t
 
 [RUST-TOTAL]
 cedarc CedarcProofs.compile_relink_total

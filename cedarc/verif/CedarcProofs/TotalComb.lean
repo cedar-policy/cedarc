@@ -118,7 +118,7 @@ macro "bnd" : tactic =>
   | Bool b => cases b <;> simp only [↓reduceIte, Bool.false_eq_true, Std.bind_ok] <;> step* <;> simp_all
   | _ => step* <;> simp_all
 
-@[step] theorem type_of_var_spec (v : types.Var) (env : types.Env) :
+@[step] theorem type_of_var_spec (v : types.RequestVar) (env : types.Env) :
     comb.type_of_var v env ⦃ o => outSz o = 0 ⦄ := by
   unfold comb.type_of_var
   cases v <;> step* <;> simp_all

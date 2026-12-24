@@ -232,7 +232,7 @@ theorem patStep_grows : Grows patStep := by
     rw [size_pushU8] at this; omega
 
 theorem pattern_total {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b')
-    {p : alloc.vec.Vec cedarc_kernel.types.PatElem} {p' : Pattern} (hp : RPattern p p')
+    {p : alloc.vec.Vec cedarc_kernel.types.LikePatElem} {p' : Pattern} (hp : RPattern p p')
     {y : ByteArray} (h : (wire% pattern) b' p' = .ok y) (hy : y.size ≤ Usize.max) :
     ∃ r, cedarc_kernel.wire.pattern b p = ok (.Ok r) := by
   rw [pattern_eq] at h
@@ -450,11 +450,11 @@ theorem jmpact_ops_size {b' : ByteArray} {tbl' : List (Ref × Nat)} {d' : Nat} {
   rw [this, size_pushU32] at hs2
   omega
 
-theorem var_code_total (v : cedarc_kernel.types.Var) : ∃ c, cedarc_kernel.wire.var_code v = ok c := by
+theorem var_code_total (v : cedarc_kernel.types.RequestVar) : ∃ c, cedarc_kernel.wire.var_code v = ok c := by
   unfold cedarc_kernel.wire.var_code; cases v <;> exact ⟨_, rfl⟩
 
 theorem encode_jmpact_total {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b')
-    {v : cedarc_kernel.types.Var}
+    {v : cedarc_kernel.types.RequestVar}
     {tbl : alloc.vec.Vec (Std.U32 × Std.Usize)} {tbl' : List (Ref × Nat)}
     (ht : List.Forall₂ RRefPair tbl.val tbl') {d : Usize} {d' : Nat} (hd : d.val = d') {y : ByteArray}
     (h : Wire.encodeInstr b' (.jmpact (absVar v) tbl' d') = .ok y) (hy : y.size ≤ Usize.max) :

@@ -43,12 +43,12 @@ fn uid(ty: &str, eid: &str) -> Uid {
     }
 }
 
-fn var(v: &Var) -> &'static str {
+fn var(v: &RequestVar) -> &'static str {
     match v {
-        Var::Principal => "principal",
-        Var::Action => "action",
-        Var::Resource => "resource",
-        Var::Context => "context",
+        RequestVar::Principal => "principal",
+        RequestVar::Action => "action",
+        RequestVar::Resource => "resource",
+        RequestVar::Context => "context",
     }
 }
 
@@ -151,7 +151,7 @@ fn assemble_control_flow() {
         (1, vec!["load action".into(), "uid 0".into(), "eq".into()])
     );
     let (_, c) = code(&Code::TypeIs(
-        Var::Principal,
+        RequestVar::Principal,
         name("User"),
         Box::new(Code::Lit(true)),
         Box::new(Code::Lit(false)),
@@ -174,13 +174,13 @@ fn assemble_joins_uid_in_chain() {
     // uidIn action [b] (res 0) (uidIn action [a, b] (res 1) skip): the inner `uidIn` joins
     // the head of the outer one; `b` keeps its first target, and the table is sorted.
     let inner = Code::UidIn(
-        Var::Action,
+        RequestVar::Action,
         vec![uid("Action", "a"), uid("Action", "b")],
         Box::new(Code::SetRes(1)),
         Box::new(Code::Skip),
     );
     let c = Code::UidIn(
-        Var::Action,
+        RequestVar::Action,
         vec![uid("Action", "b")],
         Box::new(Code::SetRes(0)),
         Box::new(inner),
@@ -199,13 +199,13 @@ fn assemble_joins_uid_in_chain() {
     );
     // With a different variable the `els` branch keeps its own head.
     let inner = Code::UidIn(
-        Var::Principal,
+        RequestVar::Principal,
         vec![uid("User", "a")],
         Box::new(Code::SetRes(1)),
         Box::new(Code::Skip),
     );
     let c = Code::UidIn(
-        Var::Action,
+        RequestVar::Action,
         vec![uid("Action", "b")],
         Box::new(Code::SetRes(0)),
         Box::new(inner),

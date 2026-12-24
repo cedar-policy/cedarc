@@ -103,7 +103,7 @@ attribute [step] maybe_descendent_of_loop_spec
     subst.rc3 ra rb rc a b c ⦃ _ => True ⦄ := by
   unfold subst.rc3; step*
 
-@[step] theorem subst_var_spec (uid : types.Uid) (v : types.Var) :
+@[step] theorem subst_var_spec (uid : types.Uid) (v : types.RequestVar) :
     subst.subst_var uid v ⦃ _ => True ⦄ := by
   unfold subst.subst_var; cases v <;> step*
 

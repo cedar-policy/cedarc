@@ -95,7 +95,7 @@ pub fn slots_valid(t: &Template, env: &Vec<(Vec<u8>, Uid)>, schema: &Schema) -> 
 }
 
 /// `slotTest` (`Template.lean:100`).
-pub fn slot_test(v: &Var, env: &Vec<(Vec<u8>, Uid)>, st: &ScopeTemplate) -> Option<Expr> {
+pub fn slot_test(v: &RequestVar, env: &Vec<(Vec<u8>, Uid)>, st: &ScopeTemplate) -> Option<Expr> {
     match st {
         ScopeTemplate::Eq(UidOrSlot::Slot(s)) => match slot_env_find(env, s) {
             Some(u) => Some(var_eq_entity_uid(v, &u)),
@@ -123,15 +123,19 @@ pub fn test_ff(env: &Env, x: &Option<Expr>) -> bool {
 
 /// `slotFF` (`Template.lean:116`).
 pub fn slot_ff(env: &Env, t: &Template, senv: &Vec<(Vec<u8>, Uid)>) -> bool {
-    test_ff(env, &slot_test(&Var::Principal, senv, &t.principal_scope))
-        || (test_ff(env, &slot_test(&Var::Resource, senv, &t.resource_scope))
-            && is_bool(&type_in(
-                env,
-                &Expr::And(
-                    Rc::new(principal_scope_to_expr(&trueify_scope(&t.principal_scope))),
-                    Rc::new(action_scope_to_expr(&t.action_scope)),
-                ),
-            )))
+    test_ff(
+        env,
+        &slot_test(&RequestVar::Principal, senv, &t.principal_scope),
+    ) || (test_ff(
+        env,
+        &slot_test(&RequestVar::Resource, senv, &t.resource_scope),
+    ) && is_bool(&type_in(
+        env,
+        &Expr::And(
+            Rc::new(principal_scope_to_expr(&trueify_scope(&t.principal_scope))),
+            Rc::new(action_scope_to_expr(&t.action_scope)),
+        ),
+    )))
 }
 
 /// `failEnvsOf` (`Template.lean:124`): the environments of `envs` (zipped with `rs`) whose

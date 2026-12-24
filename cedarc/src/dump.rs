@@ -80,12 +80,12 @@ fn prim(o: &mut String, p: &Prim) {
     o.push(')');
 }
 
-fn var(o: &mut String, v: &Var) {
+fn var(o: &mut String, v: &RequestVar) {
     o.push_str(match v {
-        Var::Principal => "principal",
-        Var::Action => "action",
-        Var::Resource => "resource",
-        Var::Context => "context",
+        RequestVar::Principal => "principal",
+        RequestVar::Action => "action",
+        RequestVar::Resource => "resource",
+        RequestVar::Context => "context",
     });
 }
 
@@ -97,8 +97,8 @@ fn unary_op(o: &mut String, op: &UnaryOp) {
         UnaryOp::Like(p) => {
             o.push_str("(like ");
             list(o, p, |o, e| match e {
-                PatElem::Star => o.push_str("star"),
-                PatElem::JustChar(c) => o.push_str(&format!("(justChar {c})")),
+                LikePatElem::Star => o.push_str("star"),
+                LikePatElem::JustChar(c) => o.push_str(&format!("(justChar {c})")),
             });
             o.push(')');
         }

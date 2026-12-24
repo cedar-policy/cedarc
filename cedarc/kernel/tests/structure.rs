@@ -100,7 +100,7 @@ fn ff() -> Ann {
 }
 
 fn leaf(anns: Vec<Ann>) -> MTypedExpr {
-    MTypedExpr::Var(Var::Context, anns)
+    MTypedExpr::Var(RequestVar::Context, anns)
 }
 
 fn and(l: MTypedExpr, r: MTypedExpr, anns: Vec<Ann>) -> MTypedExpr {

@@ -103,13 +103,13 @@ theorem clone_prim_ok (p : Prim) (r) (h : clone_prim p = ok r) : r = p := by
     obtain ⟨v, hv, h1⟩ := bind_eq_ok h
     simp only [Result.ok.injEq] at h1; subst h1; rw [clone_uid_ok _ _ hv]
 
-theorem clone_var_ok (v : Var) (r) (h : clone_var v = ok r) : r = v := by
+theorem clone_var_ok (v : RequestVar) (r) (h : clone_var v = ok r) : r = v := by
   unfold clone_var at h; cases v <;> simpa using h.symm
 
-theorem clone_pat_elem_ok (p : PatElem) (r) (h : clone_pat_elem p = ok r) : r = p := by
+theorem clone_pat_elem_ok (p : LikePatElem) (r) (h : clone_pat_elem p = ok r) : r = p := by
   unfold clone_pat_elem at h; cases p <;> simpa using h.symm
 
-theorem clone_pattern_ok (a : alloc.vec.Vec PatElem) (r) (h : clone_pattern a = ok r) : r = a :=
+theorem clone_pattern_ok (a : alloc.vec.Vec LikePatElem) (r) (h : clone_pattern a = ok r) : r = a :=
   clone_loop a clone_pat_elem (fun _ _ y h => clone_pat_elem_ok _ y h) (clone_pattern_loop a)
     (fun out i => by rw [clone_pattern_loop.eq_1]) r h
 

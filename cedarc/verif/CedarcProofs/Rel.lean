@@ -45,19 +45,19 @@ def RPrim : cedarc_kernel.types.Prim → Prim → Prop
   | .Uid u, .entityUID u' => RUid u u'
   | _, _ => False
 
-def absVar : cedarc_kernel.types.Var → Var
+def absVar : cedarc_kernel.types.RequestVar → Var
   | .Principal => .principal
   | .Action => .action
   | .Resource => .resource
   | .Context => .context
 
 /-- A pattern character is its code point. -/
-def RPatElem : cedarc_kernel.types.PatElem → PatElem → Prop
+def RPatElem : cedarc_kernel.types.LikePatElem → PatElem → Prop
   | .Star, .star => True
   | .JustChar c, .justChar c' => c.bv = c'.val.toBitVec
   | _, _ => False
 
-def RPattern (p : alloc.vec.Vec cedarc_kernel.types.PatElem) (p' : Pattern) : Prop :=
+def RPattern (p : alloc.vec.Vec cedarc_kernel.types.LikePatElem) (p' : Pattern) : Prop :=
   List.Forall₂ RPatElem p.val p'
 
 def RUnaryOp : cedarc_kernel.types.UnaryOp → UnaryOp → Prop

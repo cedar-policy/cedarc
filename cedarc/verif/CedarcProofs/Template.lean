@@ -156,7 +156,7 @@ theorem slots_valid_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht 
   · rename_i hb1; simp only [Result.ok.injEq] at h1; subst h1; simp_all
 
 /-- `slot_test` (`Template.lean:100`). -/
-theorem slot_test_rel (v : cedarc_kernel.types.Var)
+theorem slot_test_rel (v : cedarc_kernel.types.RequestVar)
     {env : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Uid)} {σ : SlotEnv}
     (he : RSlotEnv env σ) {st : cedarc_kernel.tinput.ScopeTemplate} {st' : ScopeTemplate}
     (hst : RScopeTemplate st st') {r} (h : cedarc_kernel.template.slot_test v env st = ok r) :

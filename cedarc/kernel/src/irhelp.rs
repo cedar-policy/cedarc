@@ -88,7 +88,7 @@ pub fn dispatch_in(mut cs: Vec<(Vec<Uid>, Code)>) -> Code {
         i -= 1;
         let c = take_code_in(&mut cs, i);
         out = Code::UidIn(
-            Var::Action,
+            RequestVar::Action,
             clone_uids(&cs[i].0),
             Box::new(c),
             Box::new(out),
@@ -106,7 +106,7 @@ pub fn singleton_uid(u: Uid) -> Vec<Uid> {
 
 /// `uidChain` (`IR.lean:117`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn uid_chain(v: &Var, mut gs: Vec<(Uid, Code)>) -> Code {
+pub fn uid_chain(v: &RequestVar, mut gs: Vec<(Uid, Code)>) -> Code {
     let mut out = Code::Skip;
     let mut i = gs.len();
     #[cfg_attr(verus_keep_ghost, verus_spec(
@@ -127,10 +127,10 @@ pub fn uid_chain(v: &Var, mut gs: Vec<(Uid, Code)>) -> Code {
 }
 
 /// `pinVars` (`IR.lean:122`).
-pub fn pin_vars() -> Vec<Var> {
+pub fn pin_vars() -> Vec<RequestVar> {
     let mut vs = Vec::new();
-    vs.push(Var::Principal);
-    vs.push(Var::Resource);
+    vs.push(RequestVar::Principal);
+    vs.push(RequestVar::Resource);
     vs
 }
 
@@ -276,13 +276,13 @@ pub fn largest_last<T, S: SizeOf<T>>(s: &S, xs: &Vec<T>) -> Vec<T> {
 }
 
 /// `pinOf` (`IR.lean:170`).
-pub fn pin_of(v: &Var, p: &Policy) -> Option<Uid> {
+pub fn pin_of(v: &RequestVar, p: &Policy) -> Option<Uid> {
     match v {
-        Var::Principal => match &p.principal_scope {
+        RequestVar::Principal => match &p.principal_scope {
             Scope::Eq(u) => Some(clone_uid(u)),
             _ => None,
         },
-        Var::Resource => match &p.resource_scope {
+        RequestVar::Resource => match &p.resource_scope {
             Scope::Eq(u) => Some(clone_uid(u)),
             _ => None,
         },
@@ -409,10 +409,10 @@ pub fn pinned_groups<A, C: Class<Uid, A>>(
 }
 
 /// `varType` (`IR.lean:190`).
-pub fn var_type(v: &Var, env: &Env) -> Name {
+pub fn var_type(v: &RequestVar, env: &Env) -> Name {
     match v {
-        Var::Principal => clone_name(&env.reqty.principal),
-        Var::Action => clone_name(&env.reqty.action.ty),
+        RequestVar::Principal => clone_name(&env.reqty.principal),
+        RequestVar::Action => clone_name(&env.reqty.action.ty),
         _ => clone_name(&env.reqty.resource),
     }
 }
@@ -447,7 +447,7 @@ pub fn clone_envs(envs: &Vec<Env>) -> Vec<Env> {
 
 /// `envs.filter (varType v · == t)`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn envs_of_type(v: &Var, envs: &Vec<Env>, t: &Name) -> Vec<Env> {
+pub fn envs_of_type(v: &RequestVar, envs: &Vec<Env>, t: &Name) -> Vec<Env> {
     let mut out = Vec::new();
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
@@ -465,7 +465,7 @@ pub fn envs_of_type(v: &Var, envs: &Vec<Env>, t: &Name) -> Vec<Env> {
 
 /// `groupsOf` (`IR.lean:197`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn groups_of(v: &Var, envs: &Vec<Env>) -> Vec<(Name, Vec<Env>)> {
+pub fn groups_of(v: &RequestVar, envs: &Vec<Env>) -> Vec<(Name, Vec<Env>)> {
     let mut tys = Vec::new();
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
@@ -525,10 +525,10 @@ pub fn envs_of(envs: &Vec<Env>, us: &Vec<Uid>) -> Vec<Env> {
 }
 
 /// `splitVars` (`IR.lean:210`).
-pub fn split_vars() -> Vec<Var> {
+pub fn split_vars() -> Vec<RequestVar> {
     let mut vs = Vec::new();
-    vs.push(Var::Principal);
-    vs.push(Var::Resource);
+    vs.push(RequestVar::Principal);
+    vs.push(RequestVar::Resource);
     vs
 }
 
@@ -557,7 +557,7 @@ pub fn min_succ(k: usize, n1: usize) -> usize {
 
 /// `typeChain` (`IR.lean:219`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn type_chain(v: &Var, mut cs: Vec<(Name, Code)>) -> Code {
+pub fn type_chain(v: &RequestVar, mut cs: Vec<(Name, Code)>) -> Code {
     if cs.len() == 0 {
         return Code::Halt;
     }

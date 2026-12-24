@@ -271,7 +271,7 @@ theorem optStrs_eq (b : ByteArray) (ks : List (Option String)) :
 theorem char_lt (c : Char) : c.val.toNat < 4294967296 := c.val.toNat_lt
 
 theorem pattern_wrel {b r : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b')
-    {p : alloc.vec.Vec cedarc_kernel.types.PatElem} {p' : Pattern} (hp : RPattern p p')
+    {p : alloc.vec.Vec cedarc_kernel.types.LikePatElem} {p' : Pattern} (hp : RPattern p p')
     (h : cedarc_kernel.wire.pattern b p = ok (.Ok r)) : WRel r ((wire% pattern) b' p') := by
   unfold cedarc_kernel.wire.pattern at h
   dsimp only at h
@@ -484,7 +484,7 @@ theorem push_u8_lit {b r : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b
     {v : Std.U8} (h : cedarc_kernel.arena.push_u8 b v = ok r) (k : UInt8) (hk : toU8 v = k) :
     RBytes r (pushU8 b' k) := hk ▸ rbytes_push_u8 hb h
 
-theorem var_code_rel {v : cedarc_kernel.types.Var} {c : Std.U8}
+theorem var_code_rel {v : cedarc_kernel.types.RequestVar} {c : Std.U8}
     (h : cedarc_kernel.wire.var_code v = ok c) : toU8 c = (wire% varCode) (absVar v) := by
   unfold cedarc_kernel.wire.var_code at h
   wire_delta varCode
@@ -516,7 +516,7 @@ theorem i64_bits {n : Std.I64} {i : Int64} (h : RI64 n i) :
   simp
 
 theorem encode_jmpact_wrel {b r : alloc.vec.Vec Std.U8} {b' : ByteArray}
-    (hb : RBytes b b') {v : cedarc_kernel.types.Var}
+    (hb : RBytes b b') {v : cedarc_kernel.types.RequestVar}
     {tbl : alloc.vec.Vec (Std.U32 × Std.Usize)} {tbl' : List (Ref × Nat)}
     (ht : List.Forall₂ RRefPair tbl.val tbl') {d : Usize} {d' : Nat} (hd : d.val = d')
     (h : cedarc_kernel.wire.encode_jmpact b v tbl d = ok (.Ok r)) :

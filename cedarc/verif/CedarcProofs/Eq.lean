@@ -209,7 +209,7 @@ theorem prim_eq_rel {a b : cedarc_kernel.types.Prim} {a' b' : Prim} (ha : RPrim 
   · simp only [deref_bind] at h; rw [bytes_eq_rel ha hb h]; simp
   · rw [uid_eq_rel ha hb h]; simp
 
-theorem var_eq_ok (a b : cedarc_kernel.types.Var) {r : Bool} (h : cedarc_kernel.eq.var_eq a b = ok r) :
+theorem var_eq_ok (a b : cedarc_kernel.types.RequestVar) {r : Bool} (h : cedarc_kernel.eq.var_eq a b = ok r) :
     r = decide (absVar a = absVar b) := by
   unfold cedarc_kernel.eq.var_eq at h
   cases a <;> cases b <;> simp only [Result.ok.injEq] at h <;> subst h <;> simp [absVar]
@@ -271,7 +271,7 @@ theorem vec_eq_rel {α β : Type} [DecidableEq β] {R : α → β → Prop} {a b
       rw [this, list_eq_iff l m]; simp [← hla, ← hlb, hl]
     rw [Bool.eq_iff_iff, decide_eq_true_iff]; exact this
 
-theorem pat_elem_eq_rel {a b : cedarc_kernel.types.PatElem} {a' b' : PatElem} (ha : RPatElem a a')
+theorem pat_elem_eq_rel {a b : cedarc_kernel.types.LikePatElem} {a' b' : PatElem} (ha : RPatElem a a')
     (hb : RPatElem b b') {r : Bool} (h : cedarc_kernel.eq.pat_elem_eq a b = ok r) : r = decide (a' = b') := by
   unfold cedarc_kernel.eq.pat_elem_eq at h
   cases a <;> cases b <;> cases a' <;> simp only [RPatElem] at ha <;> cases b' <;>
@@ -285,7 +285,7 @@ theorem pat_elem_eq_rel {a b : cedarc_kernel.types.PatElem} {a' b' : PatElem} (h
     · rintro rfl; exact ha.trans hb.symm
   simp [this]
 
-theorem pattern_eq_rel {a b : alloc.vec.Vec cedarc_kernel.types.PatElem} {a' b' : Pattern}
+theorem pattern_eq_rel {a b : alloc.vec.Vec cedarc_kernel.types.LikePatElem} {a' b' : Pattern}
     (ha : RPattern a a') (hb : RPattern b b') {r : Bool} (h : cedarc_kernel.eq.pattern_eq a b = ok r) :
     r = decide (a' = b') := by
   unfold cedarc_kernel.eq.pattern_eq at h

@@ -59,14 +59,14 @@ pub open spec fn entries_fit(tbl: Seq<(u32, usize)>) -> bool {
     forall|k: int| 0 <= k < tbl.len() ==> fits(#[trigger] tbl[k].1 as int)
 }
 
-pub open spec fn is_context(v: Var) -> bool {
+pub open spec fn is_context(v: RequestVar) -> bool {
     match v {
-        Var::Context => true,
+        RequestVar::Context => true,
         _ => false,
     }
 }
 
-pub open spec fn jmpact_fits(v: Var, tbl: Seq<(u32, usize)>, d: usize) -> bool {
+pub open spec fn jmpact_fits(v: RequestVar, tbl: Seq<(u32, usize)>, d: usize) -> bool {
     !is_context(v) && fits(tbl.len() as int) && entries_fit(tbl) && fits(d as int)
 }
 
@@ -175,12 +175,12 @@ pub fn str(b: Vec<u8>, s: &Vec<u8>) -> Result<Vec<u8>, WireErr> {
 
 /// `varCode` (`Wire.lean:146`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn var_code(v: &Var) -> u8 {
+pub fn var_code(v: &RequestVar) -> u8 {
     match v {
-        Var::Principal => 0,
-        Var::Action => 1,
-        Var::Resource => 2,
-        Var::Context => 3,
+        RequestVar::Principal => 0,
+        RequestVar::Action => 1,
+        RequestVar::Resource => 2,
+        RequestVar::Context => 3,
     }
 }
 
@@ -201,7 +201,7 @@ pub fn err_code(e: &Error) -> u8 {
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> fits(p@.len() as int)
 ))]
-pub fn pattern(b: Vec<u8>, p: &Vec<PatElem>) -> Result<Vec<u8>, WireErr> {
+pub fn pattern(b: Vec<u8>, p: &Vec<LikePatElem>) -> Result<Vec<u8>, WireErr> {
     match u32(b, p.len()) {
         Ok(b0) => {
             let mut b = b0;
@@ -212,8 +212,8 @@ pub fn pattern(b: Vec<u8>, p: &Vec<PatElem>) -> Result<Vec<u8>, WireErr> {
             ))]
             while i < p.len() {
                 match &p[i] {
-                    PatElem::Star => b = push_u8(b, 0),
-                    PatElem::JustChar(c) => b = push_u32(push_u8(b, 1), *c),
+                    LikePatElem::Star => b = push_u8(b, 0),
+                    LikePatElem::JustChar(c) => b = push_u32(push_u8(b, 1), *c),
                 }
                 i += 1;
             }
@@ -358,13 +358,13 @@ pub fn jmpact_ops(b: Vec<u8>, tbl: &Vec<(u32, usize)>, d: usize) -> Result<Vec<u
 ))]
 pub fn encode_jmpact(
     b: Vec<u8>,
-    v: &Var,
+    v: &RequestVar,
     tbl: &Vec<(u32, usize)>,
     d: usize,
 ) -> Result<Vec<u8>, WireErr> {
     match v {
-        Var::Action => jmpact_ops(push_u8(b, 56), tbl, d),
-        Var::Context => Err(WireErr::JmpactContext),
+        RequestVar::Action => jmpact_ops(push_u8(b, 56), tbl, d),
+        RequestVar::Context => Err(WireErr::JmpactContext),
         _ => jmpact_ops(push_u8(push_u8(b, 61), var_code(v)), tbl, d),
     }
 }

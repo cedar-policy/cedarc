@@ -84,9 +84,9 @@ theorem keep_first_loop_spec (ks : alloc.vec.Vec (alloc.vec.Vec Std.U8))
   unfold load.keep_first
   exact keep_first_loop_spec _ _ _ _ (by simp) (by simp)
 
-@[step] theorem clone_var_spec (v : types.Var) : clone.clone_var v ⦃ r => r = v ⦄ := by
+@[step] theorem clone_var_spec (v : types.RequestVar) : clone.clone_var v ⦃ r => r = v ⦄ := by
   rw [clone_var_total, WP.spec_ok]
-@[step] theorem clone_pattern_spec (p : alloc.vec.Vec types.PatElem) :
+@[step] theorem clone_pattern_spec (p : alloc.vec.Vec types.LikePatElem) :
     clone.clone_pattern p ⦃ r => r = p ⦄ := by
   rw [clone_pattern_total, WP.spec_ok]
 @[step] theorem clone_error_spec (e : bytecode.Error) : clone.clone_error e ⦃ r => r = e ⦄ := by
