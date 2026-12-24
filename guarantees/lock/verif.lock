@@ -2,19 +2,19 @@
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end
   axioms: Classical.choice Quot.sound propext
-  closure: 46ba16bcbbce772ee90966cd60ce8fa86f3de24e55b2d96fd0de6c0a8ceaa1bb (832 repository constants, 105 implementation, 405 external)
+  closure: 4e9c5b3963a0a01c06f1aa2ca9bc33ee7d0b75e79a6fedde47ef702788b8242b (832 repository constants, 105 implementation, 404 external)
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision
   axioms: Classical.choice Quot.sound propext
-  closure: e621a884872a9ae636b0dd31c2d6fb2883c0542ea80d49e6505dd86ac83d3c11 (822 repository constants, 103 implementation, 383 external)
+  closure: 52d4d7b25c94aaddab4472dfae8cef989fbb483ec894e99f307b5f12694e7711 (822 repository constants, 103 implementation, 382 external)
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision_t
   axioms: Classical.choice Quot.sound propext
-  closure: 8c84fb050a5e02ac3a77a5d5c6b93dc90865747acf6c92f00adc4b396105acc8 (836 repository constants, 113 implementation, 383 external)
+  closure: a9bb279c6e31cc35b5c0d04791248e4f87e8fb808f7e2aad4885ef6193269542 (836 repository constants, 113 implementation, 382 external)
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_t
   axioms: Classical.choice Quot.sound propext
-  closure: 5307916f02138b6bf8db2a42bf54ddb61d76ed5b7562feebfbdfa00e62507b49 (848 repository constants, 116 implementation, 405 external)
+  closure: 38da7c34f4ef5ece4f2daef6dcf4c3be716e03c046bcfec6b1eae8396586917c (848 repository constants, 116 implementation, 404 external)
 
 ## repository constants reached (kind, name, hash, guarantees)
 def Cedarc.Compiler.EsCanonical da43e3f36d6aec8e E2E-CEDARC
@@ -239,10 +239,10 @@ def CommonProofs.RStr 03881d759a6de47c E2E-CEDARC
 def CommonProofs.le32 4813fd558bd97a6c E2E-CEDARC
 def CommonProofs.toU8 02b7153c94a94ec9 E2E-CEDARC
 def Verif.CedarcInput ad3cd526b09477b4 E2E-CEDARC
-theorem Verif.cedarc_cedarx_end_to_end da66deeb30d1d7b0 E2E-CEDARC
-theorem Verif.cedarc_cedarx_end_to_end_decision 4bcb028ccbdd12fe E2E-CEDARC
-theorem Verif.cedarc_cedarx_end_to_end_decision_t 8ef7f9342d666c47 E2E-CEDARC
-theorem Verif.cedarc_cedarx_end_to_end_t 6837d992c14e32b8 E2E-CEDARC
+theorem Verif.cedarc_cedarx_end_to_end bb3214e6cd75fb9e E2E-CEDARC
+theorem Verif.cedarc_cedarx_end_to_end_decision f607408d4f4beed6 E2E-CEDARC
+theorem Verif.cedarc_cedarx_end_to_end_decision_t 2c26a6d906649fdc E2E-CEDARC
+theorem Verif.cedarc_cedarx_end_to_end_t 6f3eae5b8bb058f8 E2E-CEDARC
 def Verif.erroringOf bc55ad02757a97a3 E2E-CEDARC
 def Verif.forbidsOf 02899faef784673f E2E-CEDARC
 def Verif.permitsOf 2082e1497b209d17 E2E-CEDARC
@@ -871,4 +871,4 @@ ctor cedarx_kernel.schema.Span.mk c49a867960b4b76d E2E-CEDARC
 impl cedarx_kernel.schema.check_request 1d880275625e3dcd E2E-CEDARC
 impl cedarx_kernel.schema.decode_schema 3ba8869da7fe5280 E2E-CEDARC
 
-## external constants: 405, sha256 f2c4b3a35fe58e2d35e8a406b91a3f6b892b0a1a5f723fe1d75d9f9a977e52d9
+## external constants: 404, sha256 c1b5a05e6a90a89bf6b0d0beff84ea44431a2ea87cc8e22ed9ba02137a8ebd69

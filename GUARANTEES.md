@@ -69,8 +69,7 @@ the hypotheses on the main crate of cedarx (`hload`, `hreq`, `hstore` and, for t
 the policies and `addActions cs es`, and `decide` Cedar's decision, or the kernel fails with
 `OutOfMemory`. The schema need not be assumed non-vacuous: `RustCompileSchema` implies it, since
 the compilation of the schema rejects a schema with no request environment. The theorems hold for
-every hash `H`: each also takes the hypothesis `hH` that `H` returns 32 bytes, which records the
-hash that `cedarc` uses (SHA-256), but no proof uses it. Each theorem composes
+every hash `H`; there is no hypothesis on `H` (the Rust `cedarc` uses SHA-256). Each theorem composes
 `rust_cedarc_policy_set_encoded` and `rust_cedarc_schema` [RUST-CEDARC], `compilePolicySetEncodedH_static`
 or `compilePolicySetEncodedH_T` (`CedarcSpec/Thm/Compilation.lean`), `artifact_roundtrip`
 [ROUNDTRIP] for static policies, `decode_schema_complete` [SCHEMA-COMPLETE] and

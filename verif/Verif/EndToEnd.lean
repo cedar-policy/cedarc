@@ -43,8 +43,8 @@ decoding of a compiled policy set with templates (`hdec`, G12) and the size boun
 on static policy sets (`hsize`). The other hypotheses are assumptions of every theorem of cedarx:
 a 64-bit platform (`hplat`, A4) and closed ancestors (`htr`, A3).
 
-The four theorems hold for every hash `H`: no proof uses the hypothesis `hH` that `H` returns 32
-bytes. `hH` is kept in the statements to record the hash that `cedarc` uses (SHA-256).
+The four theorems hold for every hash `H`, a parameter with no hypothesis on it. The Rust `cedarc`
+uses SHA-256.
 -/
 
 open Aeneas Aeneas.Std Aeneas.Std.WP Result
@@ -124,8 +124,6 @@ theorem cedarc_schema_decoded (hplat : System.Platform.numBits = 64)
     - `hinput` (`CedarcInput`): the Rust input `inp`, schema `s` and metadata `md` are related to
       the Lean `inp'`, `sch` and `md'` (`GUARANTEES.md`, G16).
     - `hstatic`: `inp'` has no templates and no links. `hsec`: the metadata has no sections.
-    - `hH`: the hash `H` returns 32 bytes. No proof uses `hH`, so the theorem holds for every
-      `H`; `hH` records the hash that `cedarc` uses.
     - `hr` (`RustCompilePolicySet`): the Rust `cedarc` returns the bytes `r` of the compiled
       policy set of kind full with the hash `H`. `hrs` (`RustCompileSchema`): it returns the bytes
       `rs` of the compiled schema. `hsize`: `r` has at most `2^30` bytes; the decoder is not
@@ -153,7 +151,7 @@ theorem cedarc_cedarx_end_to_end (hplat : System.Platform.numBits = 64)
     {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
     {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
     (hstatic : inp'.templates = [] ∧ inp'.links = []) (hsec : md'.sections = [])
-    (H : ByteArray → ByteArray) (hH : ∀ x, (H x).size = 32)
+    (H : ByteArray → ByteArray)
     {r rs : alloc.vec.Vec Std.U8}
     (hr : CedarcProofs.RustCompilePolicySet inp s .Full md H r)
     (hrs : CedarcProofs.RustCompileSchema s H rs) (hsize : r.val.length ≤ 2^30) :
@@ -223,7 +221,7 @@ theorem cedarc_cedarx_end_to_end_decision (hplat : System.Platform.numBits = 64)
     {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
     {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
     (hstatic : inp'.templates = [] ∧ inp'.links = []) (hsec : md'.sections = [])
-    (H : ByteArray → ByteArray) (hH : ∀ x, (H x).size = 32)
+    (H : ByteArray → ByteArray)
     {r rs : alloc.vec.Vec Std.U8}
     (hr : CedarcProofs.RustCompilePolicySet inp s .Decision md H r)
     (hrs : CedarcProofs.RustCompileSchema s H rs) (hsize : r.val.length ≤ 2^30) :
@@ -294,7 +292,7 @@ theorem cedarc_cedarx_end_to_end_t (hplat : System.Platform.numBits = 64)
     {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema}
     {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
     {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
-    (H : ByteArray → ByteArray) (hH : ∀ x, (H x).size = 32)
+    (H : ByteArray → ByteArray)
     {r rs : alloc.vec.Vec Std.U8}
     (hr : CedarcProofs.RustCompilePolicySet inp s .Full md H r)
     (hrs : CedarcProofs.RustCompileSchema s H rs)
@@ -371,7 +369,7 @@ theorem cedarc_cedarx_end_to_end_decision_t (hplat : System.Platform.numBits = 6
     {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema}
     {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
     {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
-    (H : ByteArray → ByteArray) (hH : ∀ x, (H x).size = 32)
+    (H : ByteArray → ByteArray)
     {r rs : alloc.vec.Vec Std.U8}
     (hr : CedarcProofs.RustCompilePolicySet inp s .Decision md H r)
     (hrs : CedarcProofs.RustCompileSchema s H rs)

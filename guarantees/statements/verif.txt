@@ -7,53 +7,53 @@ Statements of the guarantees of package `verif`, as Lean prints them. Generated 
         Verif.CedarcInput inp s md inp' sch md' →
           inp'.templates = [] ∧ inp'.links = [] →
             md'.sections = [] →
-              ∀ (H : ByteArray → ByteArray),
-                (∀ (x : ByteArray), (H x).size = 32) →
-                  ∀ {r rs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                    CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Full md H r →
-                      CedarcProofs.RustCompileSchema s H rs →
-                        (↑r).length ≤ 2 ^ 30 →
-                          ∃ kps ks cs,
-                            cedarx_kernel.cepa.decode_policy_set r =
-                                Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
-                              cedarx_kernel.schema.decode_schema rs =
-                                  Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
-                                Cedarc.Schema.compileSchema sch = Except.ok cs ∧
-                                  kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
-                                    ∀ {fp : cedarx_kernel.prog.Program},
-                                      CedarxProofs.LoadProg kps.prog fp →
-                                        ∀ {req : Cedar.Spec.Request} {es : Cedar.Spec.Entities},
-                                          Cedarc.Compiler.InputsCanonical req es →
-                                            (∀ (u : Cedar.Spec.EntityUID) (d : Cedar.Spec.EntityData),
-                                                Cedar.Data.Map.find? es u = Option.some d → d.ancestors.WellFormed) →
-                                              es.Transitive →
-                                                ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
-                                                  {vars : cedarx_kernel.exec.Vars},
-                                                  CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
-                                                    ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
-                                                      {fe : cedarx_kernel.build_index.KEntities}
-                                                      {ix0 : cedarx_kernel.index.SortedIndex},
-                                                      CedarxProofs.EndToEnd.MainCrateStore es bf fe →
-                                                        cedarx_kernel.build_index.build_index fe =
-                                                            Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix0) →
-                                                          ∀ {ix : cedarx_kernel.index.SortedIndex} {empty : Aeneas.Std.U32}
-                                                            {bf' : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                                                            cedarx_kernel.actions.check_store ks bf ix0 =
-                                                                Aeneas.Std.Result.ok
-                                                                  (Aeneas.Std.core.result.Result.Ok empty, bf', ix) →
-                                                              ∀ (e1 e2 e3 : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-                                                                cedarx_kernel.schema.check_request ks e1 rq e2 e3 vars =
-                                                                    Aeneas.Std.Result.ok Bool.true →
-                                                                  ∀ {nbase : Aeneas.Std.U32},
-                                                                    CedarxProofs.Index.N ix ≤ ↑nbase →
-                                                                      ↑nbase + (↑ks.acts).length < 2 ^ 32 →
-                                                                        ∀ (lx : cedarx_kernel.links.KLinkIndex)
-                                                                          (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
-                                                                          (stack :
-                                                                            Aeneas.Std.alloc.vec.Vec
-                                                                              cedarx_kernel.prog.Cell)
-                                                                          (refs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32),
-                                                                          ⋯
+              ∀ (H : ByteArray → ByteArray) {r rs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
+                CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Full md H r →
+                  CedarcProofs.RustCompileSchema s H rs →
+                    (↑r).length ≤ 2 ^ 30 →
+                      ∃ kps ks cs,
+                        cedarx_kernel.cepa.decode_policy_set r =
+                            Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
+                          cedarx_kernel.schema.decode_schema rs =
+                              Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
+                            Cedarc.Schema.compileSchema sch = Except.ok cs ∧
+                              kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
+                                ∀ {fp : cedarx_kernel.prog.Program},
+                                  CedarxProofs.LoadProg kps.prog fp →
+                                    ∀ {req : Cedar.Spec.Request} {es : Cedar.Spec.Entities},
+                                      Cedarc.Compiler.InputsCanonical req es →
+                                        (∀ (u : Cedar.Spec.EntityUID) (d : Cedar.Spec.EntityData),
+                                            Cedar.Data.Map.find? es u = Option.some d → d.ancestors.WellFormed) →
+                                          es.Transitive →
+                                            ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+                                              {vars : cedarx_kernel.exec.Vars},
+                                              CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+                                                ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+                                                  {fe : cedarx_kernel.build_index.KEntities}
+                                                  {ix0 : cedarx_kernel.index.SortedIndex},
+                                                  CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                                                    cedarx_kernel.build_index.build_index fe =
+                                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix0) →
+                                                      ∀ {ix : cedarx_kernel.index.SortedIndex} {empty : Aeneas.Std.U32}
+                                                        {bf' : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
+                                                        cedarx_kernel.actions.check_store ks bf ix0 =
+                                                            Aeneas.Std.Result.ok
+                                                              (Aeneas.Std.core.result.Result.Ok empty, bf', ix) →
+                                                          ∀ (e1 e2 e3 : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
+                                                            cedarx_kernel.schema.check_request ks e1 rq e2 e3 vars =
+                                                                Aeneas.Std.Result.ok Bool.true →
+                                                              ∀ {nbase : Aeneas.Std.U32},
+                                                                CedarxProofs.Index.N ix ≤ ↑nbase →
+                                                                  ↑nbase + (↑ks.acts).length < 2 ^ 32 →
+                                                                    ∀ (lx : cedarx_kernel.links.KLinkIndex)
+                                                                      (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
+                                                                      (stack :
+                                                                        Aeneas.Std.alloc.vec.Vec cedarx_kernel.prog.Cell)
+                                                                      (refs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32)
+                                                                      (fields :
+                                                                        Aeneas.Std.alloc.vec.Vec
+                                                                          (Aeneas.Std.U32 × Aeneas.Std.U32)),
+                                                                      ⋯
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision
     System.Platform.numBits = 64 →
@@ -62,170 +62,160 @@ Statements of the guarantees of package `verif`, as Lean prints them. Generated 
         Verif.CedarcInput inp s md inp' sch md' →
           inp'.templates = [] ∧ inp'.links = [] →
             md'.sections = [] →
-              ∀ (H : ByteArray → ByteArray),
-                (∀ (x : ByteArray), (H x).size = 32) →
-                  ∀ {r rs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                    CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Decision md H r →
-                      CedarcProofs.RustCompileSchema s H rs →
-                        (↑r).length ≤ 2 ^ 30 →
-                          ∃ kps ks cs,
-                            cedarx_kernel.cepa.decode_policy_set r =
-                                Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
-                              cedarx_kernel.schema.decode_schema rs =
-                                  Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
-                                Cedarc.Schema.compileSchema sch = Except.ok cs ∧
-                                  kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
-                                    ∀ {fp : cedarx_kernel.prog.Program},
-                                      CedarxProofs.LoadProg kps.prog fp →
-                                        ∀ {req : Cedar.Spec.Request} {es : Cedar.Spec.Entities},
-                                          Cedarc.Compiler.InputsCanonical req es →
-                                            (∀ (u : Cedar.Spec.EntityUID) (d : Cedar.Spec.EntityData),
-                                                Cedar.Data.Map.find? es u = Option.some d → d.ancestors.WellFormed) →
-                                              es.Transitive →
-                                                ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
-                                                  {vars : cedarx_kernel.exec.Vars},
-                                                  CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
-                                                    ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
-                                                      {fe : cedarx_kernel.build_index.KEntities}
-                                                      {ix0 : cedarx_kernel.index.SortedIndex},
-                                                      CedarxProofs.EndToEnd.MainCrateStore es bf fe →
-                                                        cedarx_kernel.build_index.build_index fe =
-                                                            Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix0) →
-                                                          ∀ {ix : cedarx_kernel.index.SortedIndex} {empty : Aeneas.Std.U32}
-                                                            {bf' : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                                                            cedarx_kernel.actions.check_store ks bf ix0 =
-                                                                Aeneas.Std.Result.ok
-                                                                  (Aeneas.Std.core.result.Result.Ok empty, bf', ix) →
-                                                              ∀ (e1 e2 e3 : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-                                                                cedarx_kernel.schema.check_request ks e1 rq e2 e3 vars =
-                                                                    Aeneas.Std.Result.ok Bool.true →
-                                                                  ∀ {nbase : Aeneas.Std.U32},
-                                                                    CedarxProofs.Index.N ix ≤ ↑nbase →
-                                                                      ↑nbase + (↑ks.acts).length < 2 ^ 32 →
-                                                                        ∀ (lx : cedarx_kernel.links.KLinkIndex)
-                                                                          (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
-                                                                          (stack :
-                                                                            Aeneas.Std.alloc.vec.Vec
-                                                                              cedarx_kernel.prog.Cell)
-                                                                          (refs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32),
-                                                                          ⋯
+              ∀ (H : ByteArray → ByteArray) {r rs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
+                CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Decision md H r →
+                  CedarcProofs.RustCompileSchema s H rs →
+                    (↑r).length ≤ 2 ^ 30 →
+                      ∃ kps ks cs,
+                        cedarx_kernel.cepa.decode_policy_set r =
+                            Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
+                          cedarx_kernel.schema.decode_schema rs =
+                              Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
+                            Cedarc.Schema.compileSchema sch = Except.ok cs ∧
+                              kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
+                                ∀ {fp : cedarx_kernel.prog.Program},
+                                  CedarxProofs.LoadProg kps.prog fp →
+                                    ∀ {req : Cedar.Spec.Request} {es : Cedar.Spec.Entities},
+                                      Cedarc.Compiler.InputsCanonical req es →
+                                        (∀ (u : Cedar.Spec.EntityUID) (d : Cedar.Spec.EntityData),
+                                            Cedar.Data.Map.find? es u = Option.some d → d.ancestors.WellFormed) →
+                                          es.Transitive →
+                                            ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+                                              {vars : cedarx_kernel.exec.Vars},
+                                              CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+                                                ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+                                                  {fe : cedarx_kernel.build_index.KEntities}
+                                                  {ix0 : cedarx_kernel.index.SortedIndex},
+                                                  CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                                                    cedarx_kernel.build_index.build_index fe =
+                                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix0) →
+                                                      ∀ {ix : cedarx_kernel.index.SortedIndex} {empty : Aeneas.Std.U32}
+                                                        {bf' : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
+                                                        cedarx_kernel.actions.check_store ks bf ix0 =
+                                                            Aeneas.Std.Result.ok
+                                                              (Aeneas.Std.core.result.Result.Ok empty, bf', ix) →
+                                                          ∀ (e1 e2 e3 : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
+                                                            cedarx_kernel.schema.check_request ks e1 rq e2 e3 vars =
+                                                                Aeneas.Std.Result.ok Bool.true →
+                                                              ∀ {nbase : Aeneas.Std.U32},
+                                                                CedarxProofs.Index.N ix ≤ ↑nbase →
+                                                                  ↑nbase + (↑ks.acts).length < 2 ^ 32 →
+                                                                    ∀ (lx : cedarx_kernel.links.KLinkIndex)
+                                                                      (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
+                                                                      (stack :
+                                                                        Aeneas.Std.alloc.vec.Vec cedarx_kernel.prog.Cell)
+                                                                      (refs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32)
+                                                                      (fields :
+                                                                        Aeneas.Std.alloc.vec.Vec
+                                                                          (Aeneas.Std.U32 × Aeneas.Std.U32)),
+                                                                      ⋯
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision_t
     System.Platform.numBits = 64 →
       ∀ {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema} {md : cedarc_kernel.bytecode.Metadata}
         {inp' : Cedarc.TInput} {sch : Cedar.Validation.Schema} {md' : Cedarx.Packed.Wire.Metadata},
         Verif.CedarcInput inp s md inp' sch md' →
-          ∀ (H : ByteArray → ByteArray),
-            (∀ (x : ByteArray), (H x).size = 32) →
-              ∀ {r rs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Decision md H r →
-                  CedarcProofs.RustCompileSchema s H rs →
-                    ∀ {kps : cedarx_kernel.cepa.KPolicySet},
-                      cedarx_kernel.cepa.decode_policy_set r = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
-                        ∃ ks cs,
-                          cedarx_kernel.schema.decode_schema rs =
-                              Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
-                            Cedarc.Schema.compileSchema sch = Except.ok cs ∧
-                              kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
-                                ∃ lps,
-                                  inp'.linked = Except.ok lps ∧
-                                    ∀ {fp : cedarx_kernel.prog.Program},
-                                      CedarxProofs.LoadProg kps.prog fp →
-                                        ∀ {flk : cedarx_kernel.links.KLinks},
-                                          CedarxProofs.LinksEnd.LoadLinks kps.links flk →
-                                            ∀ {lx : cedarx_kernel.links.KLinkIndex},
-                                              cedarx_kernel.links.link_index flk = Aeneas.Std.Result.ok lx →
-                                                ∀ {req : Cedar.Spec.Request} {es : Cedar.Spec.Entities},
-                                                  Cedarc.Compiler.InputsCanonical req es →
-                                                    (∀ (u : Cedar.Spec.EntityUID) (d : Cedar.Spec.EntityData),
-                                                        Cedar.Data.Map.find? es u = Option.some d →
-                                                          d.ancestors.WellFormed) →
-                                                      es.Transitive →
-                                                        ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
-                                                          {vars : cedarx_kernel.exec.Vars},
-                                                          CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
-                                                            ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
-                                                              {fe : cedarx_kernel.build_index.KEntities}
-                                                              {ix0 : cedarx_kernel.index.SortedIndex},
-                                                              CedarxProofs.EndToEnd.MainCrateStore es bf fe →
-                                                                cedarx_kernel.build_index.build_index fe =
+          ∀ (H : ByteArray → ByteArray) {r rs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
+            CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Decision md H r →
+              CedarcProofs.RustCompileSchema s H rs →
+                ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                  cedarx_kernel.cepa.decode_policy_set r = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+                    ∃ ks cs,
+                      cedarx_kernel.schema.decode_schema rs = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
+                        Cedarc.Schema.compileSchema sch = Except.ok cs ∧
+                          kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
+                            ∃ lps,
+                              inp'.linked = Except.ok lps ∧
+                                ∀ {fp : cedarx_kernel.prog.Program},
+                                  CedarxProofs.LoadProg kps.prog fp →
+                                    ∀ {flk : cedarx_kernel.links.KLinks},
+                                      CedarxProofs.LinksEnd.LoadLinks kps.links flk →
+                                        ∀ {lx : cedarx_kernel.links.KLinkIndex},
+                                          cedarx_kernel.links.link_index flk = Aeneas.Std.Result.ok lx →
+                                            ∀ {req : Cedar.Spec.Request} {es : Cedar.Spec.Entities},
+                                              Cedarc.Compiler.InputsCanonical req es →
+                                                (∀ (u : Cedar.Spec.EntityUID) (d : Cedar.Spec.EntityData),
+                                                    Cedar.Data.Map.find? es u = Option.some d → d.ancestors.WellFormed) →
+                                                  es.Transitive →
+                                                    ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+                                                      {vars : cedarx_kernel.exec.Vars},
+                                                      CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+                                                        ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+                                                          {fe : cedarx_kernel.build_index.KEntities}
+                                                          {ix0 : cedarx_kernel.index.SortedIndex},
+                                                          CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                                                            cedarx_kernel.build_index.build_index fe =
+                                                                Aeneas.Std.Result.ok
+                                                                  (Aeneas.Std.core.result.Result.Ok ix0) →
+                                                              ∀ {ix : cedarx_kernel.index.SortedIndex}
+                                                                {empty : Aeneas.Std.U32}
+                                                                {bf' : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
+                                                                cedarx_kernel.actions.check_store ks bf ix0 =
                                                                     Aeneas.Std.Result.ok
-                                                                      (Aeneas.Std.core.result.Result.Ok ix0) →
-                                                                  ∀ {ix : cedarx_kernel.index.SortedIndex}
-                                                                    {empty : Aeneas.Std.U32}
-                                                                    {bf' : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                                                                    cedarx_kernel.actions.check_store ks bf ix0 =
-                                                                        Aeneas.Std.Result.ok
-                                                                          (Aeneas.Std.core.result.Result.Ok empty, bf',
-                                                                            ix) →
-                                                                      ∀ (e1 e2 e3 : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-                                                                        cedarx_kernel.schema.check_request ks e1 rq e2 e3
-                                                                              vars =
-                                                                            Aeneas.Std.Result.ok Bool.true →
-                                                                          ∀ {nbase : Aeneas.Std.U32},
-                                                                            CedarxProofs.Index.N ix ≤ ↑nbase →
-                                                                              ↑nbase + (↑ks.acts).length < 2 ^ 32 →
-                                                                                ∀
-                                                                                  (wk :
-                                                                                    Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-                                                                                  ⋯
+                                                                      (Aeneas.Std.core.result.Result.Ok empty, bf', ix) →
+                                                                  ∀ (e1 e2 e3 : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
+                                                                    cedarx_kernel.schema.check_request ks e1 rq e2 e3 vars =
+                                                                        Aeneas.Std.Result.ok Bool.true →
+                                                                      ∀ {nbase : Aeneas.Std.U32},
+                                                                        CedarxProofs.Index.N ix ≤ ↑nbase →
+                                                                          ↑nbase + (↑ks.acts).length < 2 ^ 32 →
+                                                                            ∀ (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
+                                                                              (stack :
+                                                                                Aeneas.Std.alloc.vec.Vec
+                                                                                  cedarx_kernel.prog.Cell),
+                                                                              ⋯
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_t
     System.Platform.numBits = 64 →
       ∀ {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema} {md : cedarc_kernel.bytecode.Metadata}
         {inp' : Cedarc.TInput} {sch : Cedar.Validation.Schema} {md' : Cedarx.Packed.Wire.Metadata},
         Verif.CedarcInput inp s md inp' sch md' →
-          ∀ (H : ByteArray → ByteArray),
-            (∀ (x : ByteArray), (H x).size = 32) →
-              ∀ {r rs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Full md H r →
-                  CedarcProofs.RustCompileSchema s H rs →
-                    ∀ {kps : cedarx_kernel.cepa.KPolicySet},
-                      cedarx_kernel.cepa.decode_policy_set r = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
-                        ∃ ks cs,
-                          cedarx_kernel.schema.decode_schema rs =
-                              Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
-                            Cedarc.Schema.compileSchema sch = Except.ok cs ∧
-                              kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
-                                ∃ lps,
-                                  inp'.linked = Except.ok lps ∧
-                                    ∀ {fp : cedarx_kernel.prog.Program},
-                                      CedarxProofs.LoadProg kps.prog fp →
-                                        ∀ {flk : cedarx_kernel.links.KLinks},
-                                          CedarxProofs.LinksEnd.LoadLinks kps.links flk →
-                                            ∀ {lx : cedarx_kernel.links.KLinkIndex},
-                                              CedarxProofs.LinksEnd.LoadIndex flk lx →
-                                                ∀ {req : Cedar.Spec.Request} {es : Cedar.Spec.Entities},
-                                                  Cedarc.Compiler.InputsCanonical req es →
-                                                    (∀ (u : Cedar.Spec.EntityUID) (d : Cedar.Spec.EntityData),
-                                                        Cedar.Data.Map.find? es u = Option.some d →
-                                                          d.ancestors.WellFormed) →
-                                                      es.Transitive →
-                                                        ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
-                                                          {vars : cedarx_kernel.exec.Vars},
-                                                          CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
-                                                            ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
-                                                              {fe : cedarx_kernel.build_index.KEntities}
-                                                              {ix0 : cedarx_kernel.index.SortedIndex},
-                                                              CedarxProofs.EndToEnd.MainCrateStore es bf fe →
-                                                                cedarx_kernel.build_index.build_index fe =
+          ∀ (H : ByteArray → ByteArray) {r rs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
+            CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Full md H r →
+              CedarcProofs.RustCompileSchema s H rs →
+                ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                  cedarx_kernel.cepa.decode_policy_set r = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+                    ∃ ks cs,
+                      cedarx_kernel.schema.decode_schema rs = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
+                        Cedarc.Schema.compileSchema sch = Except.ok cs ∧
+                          kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
+                            ∃ lps,
+                              inp'.linked = Except.ok lps ∧
+                                ∀ {fp : cedarx_kernel.prog.Program},
+                                  CedarxProofs.LoadProg kps.prog fp →
+                                    ∀ {flk : cedarx_kernel.links.KLinks},
+                                      CedarxProofs.LinksEnd.LoadLinks kps.links flk →
+                                        ∀ {lx : cedarx_kernel.links.KLinkIndex},
+                                          CedarxProofs.LinksEnd.LoadIndex flk lx →
+                                            ∀ {req : Cedar.Spec.Request} {es : Cedar.Spec.Entities},
+                                              Cedarc.Compiler.InputsCanonical req es →
+                                                (∀ (u : Cedar.Spec.EntityUID) (d : Cedar.Spec.EntityData),
+                                                    Cedar.Data.Map.find? es u = Option.some d → d.ancestors.WellFormed) →
+                                                  es.Transitive →
+                                                    ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+                                                      {vars : cedarx_kernel.exec.Vars},
+                                                      CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+                                                        ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+                                                          {fe : cedarx_kernel.build_index.KEntities}
+                                                          {ix0 : cedarx_kernel.index.SortedIndex},
+                                                          CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                                                            cedarx_kernel.build_index.build_index fe =
+                                                                Aeneas.Std.Result.ok
+                                                                  (Aeneas.Std.core.result.Result.Ok ix0) →
+                                                              ∀ {ix : cedarx_kernel.index.SortedIndex}
+                                                                {empty : Aeneas.Std.U32}
+                                                                {bf' : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
+                                                                cedarx_kernel.actions.check_store ks bf ix0 =
                                                                     Aeneas.Std.Result.ok
-                                                                      (Aeneas.Std.core.result.Result.Ok ix0) →
-                                                                  ∀ {ix : cedarx_kernel.index.SortedIndex}
-                                                                    {empty : Aeneas.Std.U32}
-                                                                    {bf' : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                                                                    cedarx_kernel.actions.check_store ks bf ix0 =
-                                                                        Aeneas.Std.Result.ok
-                                                                          (Aeneas.Std.core.result.Result.Ok empty, bf',
-                                                                            ix) →
-                                                                      ∀ (e1 e2 e3 : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-                                                                        cedarx_kernel.schema.check_request ks e1 rq e2 e3
-                                                                              vars =
-                                                                            Aeneas.Std.Result.ok Bool.true →
-                                                                          ∀ {nbase : Aeneas.Std.U32},
-                                                                            CedarxProofs.Index.N ix ≤ ↑nbase →
-                                                                              ↑nbase + (↑ks.acts).length < 2 ^ 32 →
-                                                                                ∀
-                                                                                  (wk :
-                                                                                    Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-                                                                                  ⋯
+                                                                      (Aeneas.Std.core.result.Result.Ok empty, bf', ix) →
+                                                                  ∀ (e1 e2 e3 : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
+                                                                    cedarx_kernel.schema.check_request ks e1 rq e2 e3 vars =
+                                                                        Aeneas.Std.Result.ok Bool.true →
+                                                                      ∀ {nbase : Aeneas.Std.U32},
+                                                                        CedarxProofs.Index.N ix ≤ ↑nbase →
+                                                                          ↑nbase + (↑ks.acts).length < 2 ^ 32 →
+                                                                            ∀ (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
+                                                                              (stack :
+                                                                                Aeneas.Std.alloc.vec.Vec
+                                                                                  cedarx_kernel.prog.Cell),
+                                                                              ⋯
