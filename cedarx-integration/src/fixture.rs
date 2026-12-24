@@ -86,8 +86,8 @@ impl PbInputs {
         Ok(inputs)
     }
 
-    /// Returns the arguments of `cedarc` that compile these inputs to `out`: with `mode` `full`
-    /// or `decision`, the policy set to a compiled policy set of that kind; with `schema`, the schema
+    /// Returns the arguments of `cedarc` that compile these inputs to `out`: with `mode` `full` or
+    /// `decision`, the policy set to a compiled policy set of that kind; with `schema`, the schema
     /// alone to a compiled schema.
     pub fn args(&self, mode: &str, out: &Path) -> Vec<String> {
         let s = self.schema.display().to_string();

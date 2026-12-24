@@ -14,20 +14,20 @@
  * limitations under the License.
  */
 
-//! The differential test of the templates, links and relink cut, on the cases of
-//! `docs/DESIGN.md` §6 with templates (`fixture::tested_cases`, with the cedar-benchmarking
-//! tasks of `$CEDAR_BENCHMARKING_CORPUS` and the use cases of `$CEDAR_EXAMPLES`, read in place:
+//! The differential test of the templates, links and relink cut, on the cases of `docs/DESIGN.md`
+//! §6 with templates (`fixture::tested_cases`, with the cedar-benchmarking tasks of
+//! `$CEDAR_BENCHMARKING_CORPUS` and the use cases of `$CEDAR_EXAMPLES`, read in place:
 //! `tax_preparer`, `hotel_chains/templated`, `sales_orgs/templated`). The cases without templates
-//! are compared on whole compiled policy sets by `static_diff.rs`; this test loads all of them and checks
-//! that 3 have templates.
+//! are compared on whole compiled policy sets by `static_diff.rs`; this test loads all of them and
+//! checks that 3 have templates.
 //!
 //! - `compile`: for the set of the case and for its base (the set without the second half of
 //!   its links, as `cedarx/tests/relink.rs` builds it), both kinds and both inputs (`from_pb`,
 //!   `from_ast`): the compiled policy set of the Lean `cedarc` (`--full`, `--decision`) against
 //!   `cedarc::compile_policy_set_encoded`, with the schema id of `cedarc::schema_id`.
-//! - `relink`, with the compiled policy set of the Lean compiler for the base and the compiled schema of the Lean
-//!   `cedarc --schema`: the Lean `cedarc relink` against `cedarc::relink` on the inputs of
-//!   `cedarx/tests/relink.rs`: its random sequences (6 relinks per kind, each on the Lean
+//! - `relink`, with the compiled policy set of the Lean compiler for the base and the compiled
+//!   schema of the Lean `cedarc --schema`: the Lean `cedarc relink` against `cedarc::relink` on the
+//!   inputs of `cedarx/tests/relink.rs`: its random sequences (6 relinks per kind, each on the Lean
 //!   output of the step before), each candidate link of `fixture::link_candidates` added alone
 //!   (full kind, as there), and its error cases (both kinds). Equal bytes, or equal messages.
 //!
@@ -59,7 +59,8 @@ fn kind_of(k: &str) -> Kind {
     }
 }
 
-/// The compiled policy sets of `ps` written by the Lean and the Rust `cedarc`, both kinds, both inputs; those of the Lean `cedarc`.
+/// The compiled policy sets of `ps` written by the Lean and the Rust `cedarc`, both kinds, both
+/// inputs; those of the Lean `cedarc`.
 fn compile_both(
     cedarc: &Path,
     dir: &Path,

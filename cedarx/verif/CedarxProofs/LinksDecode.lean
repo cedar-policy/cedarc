@@ -795,8 +795,8 @@ theorem rd_forbids_enc (hplat : System.Platform.numBits = 64) (ets : EntitySchem
 theorem empty_pushBytes (d : ByteArray) : pushBytes ByteArray.empty d = d := by
   apply ByteArray.ext; simp [pushBytes, ByteArray.data_append]
 
-/-- **The links section.** `rd_links` on the bytes `encodeLinks cps` writes, after the bytes `X`
-    of the compiled policy set before them, returns the links of `cps` (`LinksOK`), if it returns. -/
+/-- **The links section.** `rd_links` on the bytes `encodeLinks cps` writes, after the bytes `X` of
+    the compiled policy set before them, returns the links of `cps` (`LinksOK`), if it returns. -/
 theorem rd_links_enc (hplat : System.Platform.numBits = 64) (ets : EntitySchema)
     {cps : PCompiledPolicySet} {s : ByteArray} (hs : Wire.encodeLinks cps = .ok s)
     (hsrcT : ∀ ct ∈ cps.templates, ct.prog.nres = 1 ∧ ProgSrc ets ct.prog)
@@ -1059,11 +1059,11 @@ theorem filter_links_last (qs : List (UInt32 × ByteArray)) (s : ByteArray)
 -- cover it.
 set_option maxHeartbeats 1000000 in
 /-- **The decoder on a set with templates.** `decode_policy_set` on the bytes of
-    `compilePolicySetEncodedT inp schema kind md ld` returns (no panic, no divergence), and if it returns
-    `kps`: the set `cps` that `compileSetT` compiled has the header `kps` reads (the static
-    policies, then the links), its main program is the code of the static policies
-    (`ArtifactOK`), and either it has no template and `kps` has no links, or `kps.links` holds its
-    templates, rows and forbids program (`LinksOK`). -/
+    `compilePolicySetEncodedT inp schema kind md ld` returns (no panic, no divergence), and if it
+    returns `kps`: the set `cps` that `compileSetT` compiled has the header `kps` reads (the static
+    policies, then the links), its main program is the code of the static policies (`ArtifactOK`),
+    and either it has no template and `kps` has no links, or `kps.links` holds its templates, rows
+    and forbids program (`LinksOK`). -/
 theorem decode_policy_set_correct_t (hplat : System.Platform.numBits = 64) {schema : Schema}
     {inp : TInput} {kind : Kind} {md : Wire.Metadata} {ld bytes : ByteArray}
     (h : Cedarc.compilePolicySetEncodedT inp schema kind md ld = .ok bytes) (v : alloc.vec.Vec Std.U8)

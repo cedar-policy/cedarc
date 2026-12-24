@@ -81,10 +81,11 @@ use crate::term::{EMPTY, Segs};
 pub enum PolicySetLoadError {
     /// The kernel's decoder rejected the compiled policy set.
     Decode(CepaError),
-    /// The program of the compiled policy set is of the other kind: the kind byte of the compiled policy set.
+    /// The program of the compiled policy set is of the other kind: the kind byte of the compiled
+    /// policy set.
     WrongKind(u8),
-    /// The compiled policy set has templates (the links section, `cedarx_kernel::cepa::SECTION_LINKS`),
-    /// which cedarz does not run.
+    /// The compiled policy set has templates (the links section,
+    /// `cedarx_kernel::cepa::SECTION_LINKS`), which cedarz does not run.
     Templates,
 }
 
@@ -112,8 +113,8 @@ impl std::fmt::Display for PolicySetLoadError {
 
 impl std::error::Error for PolicySetLoadError {}
 
-/// A policy set loaded from a compiled policy set written by `cedarc`, whose program is of the kind `K`.
-/// [`PolicySet::full`] runs a full program symbolically, and [`PolicySet::decide`] a decision
+/// A policy set loaded from a compiled policy set written by `cedarc`, whose program is of the kind
+/// `K`. [`PolicySet::full`] runs a full program symbolically, and [`PolicySet::decide`] a decision
 /// program. Compiled policy sets with templates are not supported.
 pub struct PolicySet<K: Kind = kind::FullProgram> {
     set: KPolicySet,
@@ -122,8 +123,8 @@ pub struct PolicySet<K: Kind = kind::FullProgram> {
 }
 
 impl<K: Kind> PolicySet<K> {
-    /// Decodes the compiled policy set `bytes`. Fails on a compiled policy set of the other kind, and on one with
-    /// templates.
+    /// Decodes the compiled policy set `bytes`. Fails on a compiled policy set of the other kind,
+    /// and on one with templates.
     pub fn from_bytes(bytes: &[u8]) -> Result<PolicySet<K>, PolicySetLoadError> {
         let set = decode_policy_set(&bytes.to_vec()).map_err(PolicySetLoadError::Decode)?;
         if set.kind != K::CODE {
@@ -148,8 +149,8 @@ impl<K: Kind> PolicySet<K> {
         &self.set
     }
 
-    /// Returns the schema id in the header of the compiled policy set: the SHA-256 of the tables of the schema it
-    /// was compiled for, or zeros if it has none.
+    /// Returns the schema id in the header of the compiled policy set: the SHA-256 of the tables of
+    /// the schema it was compiled for, or zeros if it has none.
     pub fn schema_id(&self) -> &[u8; cedarx_kernel::schema::SCHEMA_ID_LEN] {
         &self.schema_id
     }

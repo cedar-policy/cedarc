@@ -335,9 +335,9 @@ theorem decodeSchema_acts_bound {b' : ByteArray} (hsz : b'.size ≤ Usize.max)
   have e2 : a.uid.eid.toUTF8.size = a.uid.eid.utf8ByteSize := by simp
   omega
 
-/-- When `compileRelink` returns `b` with at most `Usize.max` bytes, `compile_relink_1` returns
-the split compiled policy set, the rows and the input `di` of `H`, and for every digest `d` that holds `H`
-of the bytes of `di`, `compile_relink_2` returns the bytes `b`.
+/-- When `compileRelink` returns `b` with at most `Usize.max` bytes, `compile_relink_1` returns the
+split compiled policy set, the rows and the input `di` of `H`, and for every digest `d` that holds
+`H` of the bytes of `di`, `compile_relink_2` returns the bytes `b`.
 
 The only hypothesis besides the size of `b` is that the input of `H` fits in a `Vec`: it repeats
 the id of a template once per row that uses it, so the size of `b` does not bound it. -/

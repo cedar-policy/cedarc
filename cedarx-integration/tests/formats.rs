@@ -20,13 +20,13 @@
 //!
 //! - `formats_agree`: on the cases of `docs/DESIGN.md` §6 (`fixture::tested_cases`, with the
 //!   cedar-benchmarking tasks of `$CEDAR_BENCHMARKING_CORPUS`, read in place), the Rust `cedarc`
-//!   compiles each case from protobuf, from Cedar text (with `links.json` for the cases with
-//!   links) and from JSON, to the full program, the decision program and the compiled schema.
-//!   The compiled policy sets are byte-identical to those of the protobuf form except for the 32 bytes of
-//!   the input hash (the `cesc` form reads the policies as protobuf and the schema from the
-//!   `.cesc` that `--schema` writes, `--trusted-cesc`), and each hash is the SHA-256 of its
-//!   input as `cedarc::input_hash` defines it (recomputed here with `sha2`); the compiled
-//!   schemas are byte-identical.
+//!   compiles each case from protobuf, from Cedar text (with `links.json` for the cases with links)
+//!   and from JSON, to the full program, the decision program and the compiled schema. The compiled
+//!   policy sets are byte-identical to those of the protobuf form except for the 32 bytes of the
+//!   input hash (the `cesc` form reads the policies as protobuf and the schema from the `.cesc`
+//!   that `--schema` writes, `--trusted-cesc`), and each hash is the SHA-256 of its input as
+//!   `cedarc::input_hash` defines it (recomputed here with `sha2`); the compiled schemas are
+//!   byte-identical.
 //! - `flags`: format overrides, flag order, the default kind, `--payload`, `--out-schema`,
 //!   `relink` with `links.json`, and the errors.
 //!
@@ -538,7 +538,8 @@ fn flags() {
     let oc = p("o.cesc");
     run_exe(&rust(), &["--schema", &sc, "--out-schema", &oc]).unwrap();
     assert_eq!(std::fs::read(&oc).unwrap(), cesc);
-    // `--out-schema` with `--policies`: the compiled policy set and the compiled schema of one invocation.
+    // `--out-schema` with `--policies`: the compiled policy set and the compiled schema of one
+    // invocation.
     let (oa, oc) = (p("both.cepa"), p("both.cesc"));
     run_exe(
         &rust(),

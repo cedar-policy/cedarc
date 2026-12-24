@@ -60,8 +60,8 @@ pub fn compile_schema(schema: &str) -> Result<Vec<u8>, JsError> {
     compile_schema_from(&schema).map_err(err)
 }
 
-/// The compiled policy set (the bytes of a `.cepa`) of a policy set in Cedar syntax, for a schema in
-/// Cedar syntax, as `cedarc --policies` writes it with `--full` (`kind` is `"full"`) or
+/// The compiled policy set (the bytes of a `.cepa`) of a policy set in Cedar syntax, for a schema
+/// in Cedar syntax, as `cedarc --policies` writes it with `--full` (`kind` is `"full"`) or
 /// `--decision` (`"decision"`).
 #[wasm_bindgen]
 pub fn compile_policies(policies: &str, schema: &str, kind: &str) -> Result<Vec<u8>, JsError> {

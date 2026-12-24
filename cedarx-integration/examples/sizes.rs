@@ -14,21 +14,19 @@
  * limitations under the License.
  */
 
-//! Sizes of a policy set in three encodings, on the cases of the benchmark
-//! (`examples/bench.rs`): the policy text (`UncheckedPolicySet::to_string`, as the
-//! benchmark parses it), cedar-policy's protobuf (`UncheckedPolicySet::encode`), and
-//! the two compiled policy sets `cedarc` writes (`--full`, `--decision`), split into
-//! their parts (`encodePolicySet`, `spec/CedarxSpec/Exec/Wire.lean`): the
-//! header (the magic, the metadata without its sections, the policy table and
-//! the kind byte), the sections of the metadata (on a set with templates, the
-//! links section with the templates, the link rows and, in the decision
-//! compiled policy set, the forbids program; and section 2), and the program's literal
-//! arena and instructions. The two compiled policy sets of a set with templates have
-//! different sections, so each has its own header and sections. `artifact_bytes`
-//! is the size of the compiled policy set of kind full and `dec_artifact_bytes` that of the compiled policy set of kind decision.
-//! The schema in three encodings too: its text (`schema.cedarschema`), cedar-policy's
-//! protobuf (`Schema::encode`) and the compiled schema `cedarc --schema` writes
-//! (`.cesc`, `spec/CedarcSpec/Exec/SchemaCheck.lean`).
+//! Sizes of a policy set in three encodings, on the cases of the benchmark (`examples/bench.rs`):
+//! the policy text (`UncheckedPolicySet::to_string`, as the benchmark parses it), cedar-policy's
+//! protobuf (`UncheckedPolicySet::encode`), and the two compiled policy sets `cedarc` writes
+//! (`--full`, `--decision`), split into their parts (`encodePolicySet`,
+//! `spec/CedarxSpec/Exec/Wire.lean`): the header (the magic, the metadata without its sections, the
+//! policy table and the kind byte), the sections of the metadata (on a set with templates, the
+//! links section with the templates, the link rows and, in the decision compiled policy set, the
+//! forbids program; and section 2), and the program's literal arena and instructions. The two
+//! compiled policy sets of a set with templates have different sections, so each has its own header
+//! and sections. `artifact_bytes` is the size of the compiled policy set of kind full and
+//! `dec_artifact_bytes` that of the compiled policy set of kind decision. The schema in three
+//! encodings too: its text (`schema.cedarschema`), cedar-policy's protobuf (`Schema::encode`) and
+//! the compiled schema `cedarc --schema` writes (`.cesc`, `spec/CedarcSpec/Exec/SchemaCheck.lean`).
 //! Nothing is timed but `cedarc` (`compile_ms`: `--full` and `--decision`).
 //!
 //!     cargo run --release --example sizes [OUT.json]

@@ -21,18 +21,16 @@ import CedarcSpec.Thm.Authorization.StepsP
 /-!
 # The kernel decoder on the whole compiled policy set
 
-`cepa.rs` decodes the compiled policy set `Cedarc.compilePolicySetEncoded` writes (format version 1): `CEPA`,
-the metadata (the version, the 32-byte hash, the payload string and the sections), the policy
-table, each
-entry an id and an effect, the kind byte (0 for the full program, 1 for the decision program)
-and the program, its number of result slots followed by the program (decoded with
+`cepa.rs` decodes the compiled policy set `Cedarc.compilePolicySetEncoded` writes (format version
+1): `CEPA`, the metadata (the version, the 32-byte hash, the payload string and the sections), the
+policy table, each entry an id and an effect, the kind byte (0 for the full program, 1 for the
+decision program) and the program, its number of result slots followed by the program (decoded with
 `decode_program`).
 
-* `compilePolicySetEncoded_ok`: `compilePolicySetEncoded ps schema kind md` assembles the code of `kind`
-  (`PathOK`: after the typing pass `typePolicies`), and its bytes are
-  `CEPA` and the metadata (`Wire.encodeMetadata`), the policy table (`foldEx polF`, a recursive
-  function in place of the `for` loop of `Wire.encodePolicySet`), the kind byte and the
-  program.
+* `compilePolicySetEncoded_ok`: `compilePolicySetEncoded ps schema kind md` assembles the code of
+  `kind` (`PathOK`: after the typing pass `typePolicies`), and its bytes are `CEPA` and the metadata
+  (`Wire.encodeMetadata`), the policy table (`foldEx polF`, a recursive function in place of the
+  `for` loop of `Wire.encodePolicySet`), the kind byte and the program.
 * `rd_sections_loop_enc`: the decoder loop on the sections of the metadata.
 * `rd_policies_loop_enc`: the decoder loop on the policy table.
 * `rd_prog_enc`: `rd_prog` on the bytes of one program: the conclusion of `decode_correct`.
@@ -547,13 +545,13 @@ def ProgOK (cp : CompiledProg) (rp : prog.Program) : Prop :=
     (∀ st rq wk : alloc.vec.Vec Std.U8, LitsEnv (Mem.ofVecs st rq rp.lits wk) cp.lits
       (DecodeInstr.litAddrs (seedLits cp.lits).2))
 
-/-- The program of a decoded compiled policy set for `compilePolicySet ps schema kind`: the code of `kind`
-    assembles to `cp` (`PathOK`), and the decoded program satisfies `ProgOK` for it. -/
+/-- The program of a decoded compiled policy set for `compilePolicySet ps schema kind`: the code of
+    `kind` assembles to `cp` (`PathOK`), and the decoded program satisfies `ProgOK` for it. -/
 def ArtifactOK (schema : Schema) (ps : Policies) (kind : Kind) (prog : prog.Program) : Prop :=
   ∃ cp, PathOK schema ps kind cp ∧ ProgOK (Cedarc.resolveHints schema.ets cp) prog
 
-/-- `rd_prog` on the bytes of one program of the compiled policy set: the count of result slots, then
-    the program. -/
+/-- `rd_prog` on the bytes of one program of the compiled policy set: the count of result slots,
+    then the program. -/
 theorem rd_prog_enc (hplat : System.Platform.numBits = 64) {cp : CompiledProg} {nres : Nat} {b b' : ByteArray}
     (hk : ∀ i ∈ cp.instrs.toList, LitKind cp.lits i)
     (henc : Wire.encodeProgram (pushU32 b nres.toUInt32) (toPacked ⟨cp.instrs, cp.lits⟩).1
@@ -904,8 +902,8 @@ theorem decode_gen (hplat : System.Platform.numBits = 64) {md : Wire.Metadata}
     show (⟨BitVec.ofNat 8 (kindNat kind)⟩ : Std.U8).val = kindNat kind
     rw [← hyk]; exact hyv
 
-/-- `decode_policy_set` on the bytes of `compilePolicySetEncoded ps schema kind md` returns (no panic,
-    no divergence), and if it returns a policy set `kps`:
+/-- `decode_policy_set` on the bytes of `compilePolicySetEncoded ps schema kind md` returns (no
+    panic, no divergence), and if it returns a policy set `kps`:
 
     * the 32 bytes at 8 and at 40 of the input (`HASH_AT`, `SCHEMA_ID_AT`) are the hash and
       the schema id of `md`, and `kps.payload` the UTF-8 bytes of its payload;

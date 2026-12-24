@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-//! `compile_policy_set` and `compile_policy_set_encoded` on the schema of `tests/typing.rs` (an entity
-//! type `User`, actions `edit` and `view`, `view` with context `n: Long`).
+//! `compile_policy_set` and `compile_policy_set_encoded` on the schema of `tests/typing.rs` (an
+//! entity type `User`, actions `edit` and `view`, `view` with context `n: Long`).
 
 use cedarc_kernel::authorizer::*;
 use cedarc_kernel::bytecode::*;

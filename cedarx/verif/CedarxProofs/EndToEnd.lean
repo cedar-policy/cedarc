@@ -27,11 +27,12 @@ import CedarxProofs.LinksEnd
 The theorems. Each starts from the bytes `bytes` that `cedarc` writes for a policy set `ps`
 and a schema, and from a request `req` and entities `es`:
 
-* `end_to_end`: on the compiled policy set of the full program (`Cedarc.compilePolicySetEncoded ps schema .full
-  md`), `authz.is_authorized` returns Cedar's `isAuthorized req es ps` (the decision, and the
-  determining and erroring policies in order), or fails with `OutOfMemory`.
-* `end_to_end_decision`: on the compiled policy set of the decision program, `authz.decide` returns the
-  decision of `isAuthorized req es ps`, or fails with `OutOfMemory`.
+* `end_to_end`: on the compiled policy set of the full program
+  (`Cedarc.compilePolicySetEncoded ps schema .full md`), `authz.is_authorized` returns Cedar's
+  `isAuthorized req es ps` (the decision, and the determining and erroring policies in order), or
+  fails with `OutOfMemory`.
+* `end_to_end_decision`: on the compiled policy set of the decision program, `authz.decide` returns
+  the decision of `isAuthorized req es ps`, or fails with `OutOfMemory`.
 * `end_to_end_t`, `end_to_end_decision_t`: the same on the compiled policy set of
   `Cedarc.compilePolicySetEncodedT` (a set with templates and links), against the static policies
   followed by the linked policies `inp.linked`.
@@ -332,14 +333,15 @@ theorem effects_t {ps : Policies} {kps : cepa.KPolicySet} {hdr : List (PolicyID 
     kps.effects.val.map (fun x => x.val) = ps.map (fun p => effNat p.effect) := by
   rw [h, hh, List.map_map]; rfl
 
-/-- **End to end, full program, with templates.** As `end_to_end`, for the compiled policy set `bytes`
-    that `Cedarc.compilePolicySetEncodedT inp schema .full md ld` writes for the input `inp` (static
-    policies, templates, links): the linked policies `lps` of `inp` are defined
-    (`inp.linked = .ok lps`), and `authz.is_authorized` on the program `fp`, the links `flk`
-    and the index `lx` of either load path (`LoadProg`, `LoadLinks`, `LoadIndex`) satisfies `AuthzPost (inp.statics ++ lps)`,
-    with the three vectors in the order of `inp.statics ++ lps`: Cedar's `isAuthorized` on the
-    static policies followed by the linked policies, indices into that list (the policy table
-    of the compiled policy set). The entity instance is `Index.EI` on `ix`, as in `end_to_end`. -/
+/-- **End to end, full program, with templates.** As `end_to_end`, for the compiled policy set
+    `bytes` that `Cedarc.compilePolicySetEncodedT inp schema .full md ld` writes for the input `inp`
+    (static policies, templates, links): the linked policies `lps` of `inp` are defined
+    (`inp.linked = .ok lps`), and `authz.is_authorized` on the program `fp`, the links `flk` and the
+    index `lx` of either load path (`LoadProg`, `LoadLinks`, `LoadIndex`) satisfies
+    `AuthzPost (inp.statics ++ lps)`, with the three vectors in the order of `inp.statics ++ lps`:
+    Cedar's `isAuthorized` on the static policies followed by the linked policies, indices into that
+    list (the policy table of the compiled policy set). The entity instance is `Index.EI` on `ix`,
+    as in `end_to_end`. -/
 theorem end_to_end_t (hplat : System.Platform.numBits = 64)
     {schema : Schema} {inp : TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
     (hc : Cedarc.compilePolicySetEncodedT inp schema .full md ld = .ok bytes)
@@ -440,13 +442,13 @@ theorem end_to_end_t (hplat : System.Platform.numBits = 64)
   exact WP.spec_mono hrun fun out h =>
     ⟨Authz.authzPost_of_run hmax out h, Authz.orderedPost_of_run hmax out h⟩
 
-/-- **End to end, decision program, with templates.** As `end_to_end_decision`, for the compiled policy set
-    `Cedarc.compilePolicySetEncodedT inp schema .decision md ld` writes: the linked policies `lps` of `inp`
-    are defined, and `authz.decide` on the program `fp` and the links `flk` of either load path
-    (`LoadProg`, `LoadLinks`), with the index `lx` that `link_index` builds from `flk` (`hlx`,
-    what `PolicySet::load` stores), returns, every VM failure is `OutOfMemory`, and on
-    `Ok allow`, `allow` is Cedar's decision on the static policies followed by the linked
-    policies. -/
+/-- **End to end, decision program, with templates.** As `end_to_end_decision`, for the compiled
+    policy set `Cedarc.compilePolicySetEncodedT inp schema .decision md ld` writes: the linked
+    policies `lps` of `inp` are defined, and `authz.decide` on the program `fp` and the links `flk`
+    of either load path (`LoadProg`, `LoadLinks`), with the index `lx` that `link_index` builds from
+    `flk` (`hlx`, what `PolicySet::load` stores), returns, every VM failure is `OutOfMemory`, and on
+    `Ok allow`, `allow` is Cedar's decision on the static policies followed by the linked policies.
+    -/
 theorem end_to_end_decision_t (hplat : System.Platform.numBits = 64)
     {schema : Schema} {inp : TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
     (hc : Cedarc.compilePolicySetEncodedT inp schema .decision md ld = .ok bytes)

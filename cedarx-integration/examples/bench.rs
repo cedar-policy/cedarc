@@ -379,13 +379,12 @@ fn pct_json(k: &str, p: &Pct) -> String {
     s
 }
 
-/// A cold start, timed end to end on each path, request `i` cycling through
-/// the case's requests: load the policies, the entities and the request, and
-/// authorize it, with no schema, as the cold columns of `Loading` add up.
-/// cedar-policy: policies from text (`c_json`, `c_proto`) or protobuf
-/// (`c_allproto`), entities from JSON (`c_json`) or protobuf; the VM: the
-/// compiled policy set, then `UncheckedStore::from_json` (`v_json`) or `UncheckedStore::from_protobuf`
-/// (`v_proto`), `LoadedRequest::new` and the full program.
+/// A cold start, timed end to end on each path, request `i` cycling through the case's requests:
+/// load the policies, the entities and the request, and authorize it, with no schema, as the cold
+/// columns of `Loading` add up. cedar-policy: policies from text (`c_json`, `c_proto`) or protobuf
+/// (`c_allproto`), entities from JSON (`c_json`) or protobuf; the VM: the compiled policy set, then
+/// `UncheckedStore::from_json` (`v_json`) or `UncheckedStore::from_protobuf` (`v_proto`),
+/// `LoadedRequest::new` and the full program.
 struct Cold {
     c_json: Pct,
     c_proto: Pct,

@@ -90,8 +90,8 @@ pub struct LinkInfo {
     pub resource: Option<EntityUid>,
 }
 
-/// The kinds of program in a compiled policy set. A full program computes the status of each policy, from
-/// which the full response is built. A decision program computes only the decision.
+/// The kinds of program in a compiled policy set. A full program computes the status of each
+/// policy, from which the full response is built. A decision program computes only the decision.
 ///
 /// In the Lean spec, the kinds are `Kind` in `spec/CedarxSpec/Exec/Authorizer.lean`.
 pub mod kind {
@@ -104,11 +104,11 @@ pub mod kind {
     #[derive(Clone, Copy, Debug)]
     pub enum DecisionProgram {}
 
-    /// The kind of program of a compiled policy set: [`FullProgram`] or [`DecisionProgram`]. The trait is
-    /// sealed.
+    /// The kind of program of a compiled policy set: [`FullProgram`] or [`DecisionProgram`]. The
+    /// trait is sealed.
     pub trait Kind: sealed::Sealed + Clone + Copy + std::fmt::Debug {
-        /// The byte that identifies the kind in a compiled policy set ([`cedarx_kernel::KIND_FULL`],
-        /// [`cedarx_kernel::KIND_DECISION`]).
+        /// The byte that identifies the kind in a compiled policy set
+        /// ([`cedarx_kernel::KIND_FULL`], [`cedarx_kernel::KIND_DECISION`]).
         const CODE: u8;
         /// The kind's name, for errors.
         const NAME: &'static str;
@@ -133,8 +133,8 @@ pub mod kind {
 
 use kind::Kind;
 
-/// The metadata of a compiled policy set: the version of the format, the hash of the input, the payload, the
-/// schema id and the sections that this version of `cedarx` does not read.
+/// The metadata of a compiled policy set: the version of the format, the hash of the input, the
+/// payload, the schema id and the sections that this version of `cedarx` does not read.
 ///
 /// In the Lean spec, it is `Wire.Metadata` in `spec/CedarxSpec/Exec/Wire.lean`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -304,9 +304,9 @@ impl Response {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LoadOptions {
     /// Whether to apply the load-time rewrites: fused instructions and, for a set with templates,
-    /// the index of the links.
-    /// Load-time optimization may cost more at compiled policy set load time, but it can pay off if you
-    /// plan to cache the loaded program and perform many authorization calls with it.
+    /// the index of the links. Load-time optimization may cost more at compiled policy set load
+    /// time, but it can pay off if you plan to cache the loaded program and perform many
+    /// authorization calls with it.
     pub optimize: bool,
 }
 
@@ -641,10 +641,10 @@ impl<K: Kind> UncheckedPolicySet<K> {
         Self::load(bytes, options.optimize)
     }
 
-    /// `UncheckedPolicySet::from_bytes` on an owned `Vec`. The kernel's decoder takes a
-    /// `&Vec<u8>`, so `from_bytes` copies its slice first and this does not: the peak of the
-    /// load is lower by the size of the compiled policy set. The set keeps nothing of the bytes, which
-    /// are dropped on return.
+    /// `UncheckedPolicySet::from_bytes` on an owned `Vec`. The kernel's decoder takes a `&Vec<u8>`,
+    /// so `from_bytes` copies its slice first and this does not: the peak of the load is lower by
+    /// the size of the compiled policy set. The set keeps nothing of the bytes, which are dropped
+    /// on return.
     pub fn from_vec(bytes: Vec<u8>) -> Result<UncheckedPolicySet<K>, LoadError> {
         Self::load_vec(&bytes, false)
     }
@@ -679,9 +679,9 @@ impl<K: Kind> UncheckedPolicySet<K> {
         Self::finish(table, bytes, optims)
     }
 
-    /// `load` on bytes that are already a `Vec`: `decode_policy_set` takes a `&Vec<u8>`, so
-    /// this does not copy the compiled policy set. The set keeps nothing of `bytes`. (`load` drops its copy
-    /// right after the decode, so it does not hold it during `finish`.)
+    /// `load` on bytes that are already a `Vec`: `decode_policy_set` takes a `&Vec<u8>`, so this
+    /// does not copy the compiled policy set. The set keeps nothing of `bytes`. (`load` drops its
+    /// copy right after the decode, so it does not hold it during `finish`.)
     fn load_vec(bytes: &Vec<u8>, optims: bool) -> Result<UncheckedPolicySet<K>, LoadError> {
         let table = cedarx_kernel::decode_policy_set(bytes).map_err(cepa_error)?;
         Self::check_kind(&table, bytes)?;
@@ -1871,11 +1871,12 @@ impl Store {
 /// ([`Store`]) and checks each request against the compiled schema. A `PolicySet` is immutable
 /// and can be shared between threads.
 ///
-/// The constructors reject a compiled policy set whose schema id ([`Metadata::schema_id`]) is not the id of
-/// the compiled schema ([`CompiledSchema::schema_id`]), or that has no schema id: the compiled policy set and
-/// the compiled schema were not compiled from the same schema. The ids are hashes written by `cedarc`.
-/// They are not proved, and they do not protect against a compiled policy set made to collide.
-/// [`PolicySet::reload`] loads another compiled policy set of the same schema, such as a relinked one.
+/// The constructors reject a compiled policy set whose schema id ([`Metadata::schema_id`]) is not
+/// the id of the compiled schema ([`CompiledSchema::schema_id`]), or that has no schema id: the
+/// compiled policy set and the compiled schema were not compiled from the same schema. The ids are
+/// hashes written by `cedarc`. They are not proved, and they do not protect against a compiled
+/// policy set made to collide. [`PolicySet::reload`] loads another compiled policy set of the same
+/// schema, such as a relinked one.
 ///
 /// With templates, the policies of the set are the static policies, then the links.
 ///
@@ -1919,11 +1920,11 @@ impl<K: Kind> PolicySet<K> {
         }
     }
 
-    /// Decodes the compiled policy set `bytes`, verifies its programs, and checks that it was compiled for the
-    /// schema of `compiled_schema` (the schema ids are equal). Fails on a compiled policy set of the other
-    /// kind. The set keeps a clone of the `Arc`, not a copy of the tables, so one compiled schema,
-    /// loaded once (`CompiledSchema::from_bytes(..)?.into_shared()`), is shared by many sets and
-    /// threads. The set keeps no reference to `bytes`.
+    /// Decodes the compiled policy set `bytes`, verifies its programs, and checks that it was
+    /// compiled for the schema of `compiled_schema` (the schema ids are equal). Fails on a compiled
+    /// policy set of the other kind. The set keeps a clone of the `Arc`, not a copy of the tables,
+    /// so one compiled schema, loaded once (`CompiledSchema::from_bytes(..)?.into_shared()`), is
+    /// shared by many sets and threads. The set keeps no reference to `bytes`.
     pub fn from_bytes(
         compiled_schema: &Arc<CompiledSchema>,
         artifact: &[u8],
@@ -1952,9 +1953,9 @@ impl<K: Kind> PolicySet<K> {
         )
     }
 
-    /// Same as [`PolicySet::from_bytes`] on an owned `Vec`. `from_bytes` copies the compiled policy set before
-    /// decoding it and this function does not, so the peak memory of the load is lower by the size of
-    /// the compiled policy set.
+    /// Same as [`PolicySet::from_bytes`] on an owned `Vec`. `from_bytes` copies the compiled policy
+    /// set before decoding it and this function does not, so the peak memory of the load is lower
+    /// by the size of the compiled policy set.
     pub fn from_vec(
         compiled_schema: &Arc<CompiledSchema>,
         artifact: Vec<u8>,
@@ -1976,10 +1977,10 @@ impl<K: Kind> PolicySet<K> {
     }
 
     /// Replaces the policy set with the one of `artifact`, for the same compiled schema. Typically
-    /// `artifact` was written by `cedarc relink` from the current compiled policy set. `artifact` is checked as
-    /// by [`PolicySet::from_bytes`]: it must be of the kind `K` and have the id of the compiled
-    /// schema. The stores built for the compiled schema stay valid for the new set. On an error, the
-    /// set is unchanged.
+    /// `artifact` was written by `cedarc relink` from the current compiled policy set. `artifact`
+    /// is checked as by [`PolicySet::from_bytes`]: it must be of the kind `K` and have the id of
+    /// the compiled schema. The stores built for the compiled schema stay valid for the new set. On
+    /// an error, the set is unchanged.
     pub fn reload(&mut self, artifact: &[u8]) -> Result<(), LoadError> {
         let set = UncheckedPolicySet::from_bytes(artifact)?;
         Self::same_schema(&set, &self.compiled_schema)?;
@@ -2024,9 +2025,10 @@ impl<K: Kind> PolicySet<K> {
 
     /// Returns the id and effect of the policy of index `i`, the index used in
     /// [`Response::determining`] and [`Response::erroring`]: the static policies, then the links.
-    /// `None` if `i` is not below [`PolicySet::len`]. The index is a position in the header of the compiled policy
-    /// set. A `SlicedPolicySet` has its own indices (`SlicedPolicySet::policy` takes a position in
-    /// the sliced set; `SlicedPolicySet::policy_original` and `original_index` give the position in the compiled policy set).
+    /// `None` if `i` is not below [`PolicySet::len`]. The index is a position in the header of the
+    /// compiled policy set. A `SlicedPolicySet` has its own indices (`SlicedPolicySet::policy`
+    /// takes a position in the sliced set; `SlicedPolicySet::policy_original` and `original_index`
+    /// give the position in the compiled policy set).
     pub fn get(&self, i: u32) -> Option<&PolicyInfo> {
         self.set.policies().get(i as usize)
     }

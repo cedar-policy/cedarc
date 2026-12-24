@@ -21,9 +21,9 @@ import CedarxProofs.CheckedEndToEnd
 /-!
 # From the bytes of the compiled policy set to the leaves
 
-`run_sym_sound` (Bridge.lean) takes the program-side facts as hypotheses: `ProgOK`, `LitKind`,
-the size of the seeded arena and the number of instructions. Here they are proved for the
-program that `decode_policy_set` returns on the bytes of `Cedarc.compilePolicySetEncoded ps schema kind md`
+`run_sym_sound` (Bridge.lean) takes the program-side facts as hypotheses: `ProgOK`, `LitKind`, the
+size of the seeded arena and the number of instructions. Here they are proved for the program that
+`decode_policy_set` returns on the bytes of `Cedarc.compilePolicySetEncoded ps schema kind md`
 (`artifact_prog`), and composed with the cedarx theorems on what the program machine computes:
 
 * `run_sym_full_sound`: on the full program (`.full`), every leaf whose guard holds evaluates
@@ -129,10 +129,10 @@ theorem pathOK_unique {schema : Schema} {ps : Policies} {kind : Kind} {cp cp' : 
     rw [hpm] at hpm'; cases hpm'
     rw [ha] at ha'; cases ha'; rfl
 
-/-- **The program side of the compiled policy set.** If `decode_policy_set` returns `kps` on the bytes of
-    `Cedarc.compilePolicySetEncoded ps schema kind md`, the program of `kps` meets the program-side
-    hypotheses of `run_sym_sound` for the assembled code of `kind`, and `kps.ids` has one entry
-    per policy. -/
+/-- **The program side of the compiled policy set.** If `decode_policy_set` returns `kps` on the
+    bytes of `Cedarc.compilePolicySetEncoded ps schema kind md`, the program of `kps` meets the
+    program-side hypotheses of `run_sym_sound` for the assembled code of `kind`, and `kps.ids` has
+    one entry per policy. -/
 theorem artifact_prog (hplat : System.Platform.numBits = 64) {schema : Schema} {ps : Policies}
     {kind : Kind} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
     (hc : Cedarc.compilePolicySetEncoded ps schema kind md = .ok bytes)
@@ -187,14 +187,14 @@ theorem decision_prun {schema : Schema} {ps : Policies} {cpD : CompiledProg}
 section Main
 variable {inst : index.Index I} {view : I → Std.U64 → List Std.U32}
 
-/-- **The full program of the compiled policy set.** `kps` is decoded by `decode_policy_set` from the bytes
-    that `Cedarc.compilePolicySetEncoded ps schema .full md` writes, and `run_sym` runs its program with one
-    result slot per policy (`Cedarz::full`) on a partial input that decodes to `(pst, preq)`.
-    If `run_sym` returns leaves, they decode to Lean leaves `Ls`, and on every concrete request
-    and entities that are an instance of an environment of the schema, canonical and consistent
-    with the partial input (through `σ`): some leaf's guard holds, and every leaf whose guard
-    holds evaluates to the statuses of the policies, in the order of `ps`. Assumed: `hS` (the
-    index meets `IndexSpec`), `hA` and `hin` (the arena and the partial input decode to the
+/-- **The full program of the compiled policy set.** `kps` is decoded by `decode_policy_set` from
+    the bytes that `Cedarc.compilePolicySetEncoded ps schema .full md` writes, and `run_sym` runs
+    its program with one result slot per policy (`Cedarz::full`) on a partial input that decodes to
+    `(pst, preq)`. If `run_sym` returns leaves, they decode to Lean leaves `Ls`, and on every
+    concrete request and entities that are an instance of an environment of the schema, canonical
+    and consistent with the partial input (through `σ`): some leaf's guard holds, and every leaf
+    whose guard holds evaluates to the statuses of the policies, in the order of `ps`. Assumed: `hS`
+    (the index meets `IndexSpec`), `hA` and `hin` (the arena and the partial input decode to the
     Lean ones, `ArenaOK`, `InputR`; built by `cedarz/src/input.rs`, not translated). -/
 theorem run_sym_full_sound (hplat : System.Platform.numBits = 64) (hS : IndexSpec inst view)
     {schema : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
@@ -226,11 +226,11 @@ theorem run_sym_full_sound (hplat : System.Platform.numBits = 64) (hS : IndexSpe
   exact run_sym_sound hplat hS hP.ok hP.litKind hP.fits hP.len hnv hli hA (hin.ctxR _ _ _ _) h hls
     req' es σ hcons (full_prun hpath hmem hwf hcan) (by simp) (by simp)
 
-/-- **The decision program of the compiled policy set.** As `run_sym_full_sound`, for the compiled policy set
-    `Cedarc.compilePolicySetEncoded ps schema .decision md` writes, its program run with one result slot
-    (`Cedarz::decide`): every leaf whose guard holds evaluates to
-    Cedar's decision on the concrete input, `1` for allow and `0` for deny. Assumed, as for
-    `run_sym_full_sound`: `hS`, `hA` and `hin`. -/
+/-- **The decision program of the compiled policy set.** As `run_sym_full_sound`, for the compiled
+    policy set `Cedarc.compilePolicySetEncoded ps schema .decision md` writes, its program run with
+    one result slot (`Cedarz::decide`): every leaf whose guard holds evaluates to Cedar's decision
+    on the concrete input, `1` for allow and `0` for deny. Assumed, as for `run_sym_full_sound`:
+    `hS`, `hA` and `hin`. -/
 theorem run_sym_decision_sound (hplat : System.Platform.numBits = 64) (hS : IndexSpec inst view)
     {schema : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
     (hc : Cedarc.compilePolicySetEncoded ps schema .decision md = .ok bytes)

@@ -256,8 +256,8 @@ pub fn link(e: &LinkErr) -> String {
 /// the block of a template names the id of the template and a request environment in which the
 /// template is typed.
 ///
-/// The messages are those of `compileSetT` and `compilePolicySetEncodedH` (`Authorizer.lean:237-289`) in
-/// the Lean spec, where the environment is one of `envsLive`.
+/// The messages are those of `compileSetT` and `compilePolicySetEncodedH`
+/// (`Authorizer.lean:237-289`) in the Lean spec, where the environment is one of `envsLive`.
 pub fn set_t(e: &SetTErr, inp: &TInput, schema: &Schema) -> String {
     let tid = |i: usize| inp.templates.get(i).map(|t| text(&t.0)).unwrap_or_default();
     let lid = |i: usize| inp.links.get(i).map(|l| text(&l.id)).unwrap_or_default();
@@ -383,8 +383,8 @@ pub enum CompileError {
     Schema(String),
     /// The compiler rejected the policy set.
     Compile(String),
-    /// The compiled policy set exceeds the limits of the loader, or is not a program of the requested kind
-    /// ([`crate::check_limits`]).
+    /// The compiled policy set exceeds the limits of the loader, or is not a program of the
+    /// requested kind ([`crate::check_limits`]).
     Limits(String),
     /// A relink failed.
     Relink(crate::RelinkError),

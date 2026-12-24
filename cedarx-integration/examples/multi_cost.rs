@@ -29,11 +29,10 @@
 //!   round-robin into k subsets, each compiled on its own, k = 1, 2, 4, …, 32 (fewer
 //!   if the set has fewer static policies); the templates and their links, if any,
 //!   are one more program;
-//! - `empty k`: `UncheckedMultiPolicySet::is_authorized_into` on k compiled policy sets of one policy
-//!   whose principal scope no request satisfies (`principal == T::"__multi_cost__"`,
-//!   for the principal type T of the first request), which isolates the fixed cost
-//!   of a program: the kernel entry, the dispatch on the action and appending the
-//!   (empty) lists.
+//! - `empty k`: `UncheckedMultiPolicySet::is_authorized_into` on k compiled policy sets of one
+//!   policy whose principal scope no request satisfies (`principal == T::"__multi_cost__"`, for the
+//!   principal type T of the first request), which isolates the fixed cost of a program: the kernel
+//!   entry, the dispatch on the action and appending the (empty) lists.
 //!
 //! and, for each series, `(T_k - T_1) / (k - 1)`, the cost of one more program.
 

@@ -55,15 +55,15 @@ open CedarxProofs CedarxProofs.SliceRust CedarxProofs.SliceAbs CedarxProofs.Slic
 open CedarxProofs.SliceEnd
 
 /-- **End to end, sliced decision program.** The compiled policy set `bytes` that
-    `Cedarc.compilePolicySetEncoded ps schema .decision md` writes is decoded into `kps`; the main crate
-    packed the fixed UIDs (and, with `pin.hier`, the pinned ancestors) into `req0`
-    (`MainCrateSliceRequest`), and `slice_program` on the decoded program, a one-byte effects
-    vector `effs`, `rq0`, `vars0` and the flags `fx` returned `sp`; `fp` is the program the sliced
-    set runs (`LoadSliceProg`) and the fuel is the number of instructions of the decoded program.
-    For a request `req` that agrees with `req0` on the variables `fx` fixes (`Agrees`), whose
-    entities give each fixed entity exactly the pinned ancestors when `pin.hier` holds
-    (`HierAgrees`), with the hypotheses of `EndToEnd.end_to_end_decision` on `req`, `es` and the
-    main crate: the kind byte is `KIND_DECISION`, the decoded set has no template, and either
+    `Cedarc.compilePolicySetEncoded ps schema .decision md` writes is decoded into `kps`; the main
+    crate packed the fixed UIDs (and, with `pin.hier`, the pinned ancestors) into `req0`
+    (`MainCrateSliceRequest`), and `slice_program` on the decoded program, a one-byte effects vector
+    `effs`, `rq0`, `vars0` and the flags `fx` returned `sp`; `fp` is the program the sliced set runs
+    (`LoadSliceProg`) and the fuel is the number of instructions of the decoded program. For a
+    request `req` that agrees with `req0` on the variables `fx` fixes (`Agrees`), whose entities
+    give each fixed entity exactly the pinned ancestors when `pin.hier` holds (`HierAgrees`), with
+    the hypotheses of `EndToEnd.end_to_end_decision` on `req`, `es` and the main crate: the kind
+    byte is `KIND_DECISION`, the decoded set has no template, and either
 
     * `sp.keep` is empty and Cedar's decision is `deny` (the sliced program writes no result slot;
       the main crate returns `Deny`), or

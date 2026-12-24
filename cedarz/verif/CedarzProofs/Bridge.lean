@@ -359,12 +359,12 @@ theorem progR_of_ok (hplat : System.Platform.numBits = 64) {m : term.Mem} {cp : 
 section Main
 variable {I : Type} {inst : index.Index I} {view : I → Std.U64 → List Std.U32}
 
-/-- **Soundness of the Rust symbolic VM**, for every `Index` instance that meets `IndexSpec`.
-    `prog` is the program decoded from the compiled policy set of `cp` (`ProgOK`), and the Rust partial
-    input decodes to the Lean one (`CtxR`). If `run_sym` returns leaves, they decode to the
-    leaves of `runSym`, and for a concrete input consistent with the partial one on which the
-    program machine ends with an outcome `o` other than a fault: some leaf's guard holds, and
-    every leaf whose guard holds evaluates to `o`. -/
+/-- **Soundness of the Rust symbolic VM**, for every `Index` instance that meets `IndexSpec`. `prog`
+    is the program decoded from the compiled policy set of `cp` (`ProgOK`), and the Rust partial
+    input decodes to the Lean one (`CtxR`). If `run_sym` returns leaves, they decode to the leaves
+    of `runSym`, and for a concrete input consistent with the partial one on which the program
+    machine ends with an outcome `o` other than a fault: some leaf's guard holds, and every leaf
+    whose guard holds evaluates to `o`. -/
 theorem run_sym_sound (hplat : System.Platform.numBits = 64) (hS : IndexSpec inst view)
     {cp : CompiledProg} {prog : prog.Program} (hok : Artifact.ProgOK cp prog)
     (hk : ∀ i ∈ cp.instrs.toList, Decode.LitKind cp.lits i)

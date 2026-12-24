@@ -23,10 +23,10 @@ import CommonProofs.Utf8
 # UTF-8 validation
 
 `utf8::utf8_ok` (`kernel/src/utf8.rs`) is written as Lean's `ByteArray.validateUTF8`
-(`parseFirstByte`, `verify₂` to `verify₄`). `utf8_ok_eq`: on `b[o..q]` it returns
-`validateUTF8` of those bytes. The decoder of the compiled policy set (`decode::utf8_ok`, on a `Vec`) and the
-protobuf loader (`proto::string`) both call it: `decode_utf8_ok_eq` and `utf8_ok_enc` (it
-accepts the bytes of a `String`) here, `ProtoUtf8.string_ok` for the loader.
+(`parseFirstByte`, `verify₂` to `verify₄`). `utf8_ok_eq`: on `b[o..q]` it returns `validateUTF8` of
+those bytes. The decoder of the compiled policy set (`decode::utf8_ok`, on a `Vec`) and the protobuf
+loader (`proto::string`) both call it: `decode_utf8_ok_eq` and `utf8_ok_enc` (it accepts the bytes
+of a `String`) here, `ProtoUtf8.string_ok` for the loader.
 -/
 
 open Aeneas Aeneas.Std Result

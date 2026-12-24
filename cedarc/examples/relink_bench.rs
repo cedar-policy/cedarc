@@ -20,11 +20,11 @@
 //!
 //!     cargo run --release --example relink_bench -- <ms> <input.pb> <art.cepa> <schema.cesc> <links.pb> [--remove <id>]...
 //!
-//! `<input.pb>` is the `ValidationRequest` of the relinked set, `<art.cepa>` the compiled policy set to
-//! relink, `<schema.cesc>` its compiled schema and `<links.pb>` the links to add, as
+//! `<input.pb>` is the `ValidationRequest` of the relinked set, `<art.cepa>` the compiled policy
+//! set to relink, `<schema.cesc>` its compiled schema and `<links.pb>` the links to add, as
 //! `cedarc relink` takes them. It times `cedarc::relink` and `cedarc::compile_policy_set_encoded`
-//! of `<input.pb>` (with `cedarc::metadata` of its bytes; the input conversion is not
-//! timed), each repeated for at least `<ms>` milliseconds, and prints
+//! of `<input.pb>` (with `cedarc::metadata` of its bytes; the input conversion is not timed), each
+//! repeated for at least `<ms>` milliseconds, and prints
 //!
 //!     relink <ns> compile <ns> equal <true|false>
 //!

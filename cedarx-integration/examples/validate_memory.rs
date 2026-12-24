@@ -41,11 +41,12 @@
 //!   (the conversion to the kernel's types); the live heap of the `Input` and the
 //!   high-water mark while it is built. The protobuf bytes are allocated before the
 //!   measurement and not counted.
-//! - `v_compile_peak`: `compile_policy_set_encoded` for the full program on that `Input` (validation,
-//!   typing, the compilation to the compiled policy set), the high-water mark above the live heap before
-//!   the call, the compiled policy set dropped; `v_artifact_bytes` is its size.
-//! - `v_total_peak`: the two steps above, from the protobuf bytes to the compiled policy set, as one
-//!   measurement (`cedarc --full`, less reading the file).
+//! - `v_compile_peak`: `compile_policy_set_encoded` for the full program on that `Input`
+//!   (validation, typing, the compilation to the compiled policy set), the high-water mark above
+//!   the live heap before the call, the compiled policy set dropped; `v_artifact_bytes` is its
+//!   size.
+//! - `v_total_peak`: the two steps above, from the protobuf bytes to the compiled policy set, as
+//!   one measurement (`cedarc --full`, less reading the file).
 //! - `v_schema_live`, `v_schema_peak`: `compile_schema` on the kernel's schema, as
 //!   `cedarc --schema` does; the live heap of the compiled schema and the high-water mark.
 //!

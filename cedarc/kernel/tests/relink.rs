@@ -15,12 +15,12 @@
  */
 
 //! The compiled policy set readers of `relink.rs` on bytes laid out by hand after
-//! `CedarxSpec/Exec/Wire.lean` (`encodeLinks`, `encodeLinkTypes`), for the paths the
-//! compiled policy sets of `cedarc` do not take: each error of `Relink.lean:97-237`. The compiled policy sets the
-//! Lean `cedarc` writes are read in `cedarc/tests/relink_read.rs`. The checks and writers
-//! of `Relink.lean`: the order of the errors of `freshCheck` and
-//! `relinkCheck`, `addedRow`, and the bytes of `encodeRawLinks` and `encodeHeader`; the
-//! relink of the compiled policy sets of the Lean compiler is in `cedarc/tests/relink_write.rs`.
+//! `CedarxSpec/Exec/Wire.lean` (`encodeLinks`, `encodeLinkTypes`), for the paths the compiled
+//! policy sets of `cedarc` do not take: each error of `Relink.lean:97-237`. The compiled policy
+//! sets the Lean `cedarc` writes are read in `cedarc/tests/relink_read.rs`. The checks and writers
+//! of `Relink.lean`: the order of the errors of `freshCheck` and `relinkCheck`, `addedRow`, and the
+//! bytes of `encodeRawLinks` and `encodeHeader`; the relink of the compiled policy sets of the Lean
+//! compiler is in `cedarc/tests/relink_write.rs`.
 
 use cedarc_kernel::bytecode::{Kind, PLink, SlotTest};
 use cedarc_kernel::err::{ReadErr, RelinkErr, WireErr};

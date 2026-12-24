@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-//! `cedarx`, the command-line tool (feature `cli`): authorizes one request on a compiled policy set, a
-//! compiled schema and entities.
+//! `cedarx`, the command-line tool (feature `cli`): authorizes one request on a compiled policy
+//! set, a compiled schema and entities.
 //!
 //! ```text
 //! cedarx --policies <file.cepa> --schema <file.cesc> --entities <entities.json>
@@ -27,10 +27,10 @@
 //! schema; the entities are read by `Store::from_json`. The request and the entities are checked
 //! against the compiled schema before the program runs.
 //!
-//! The compiled policy set may hold the full or the decision program. The tool prints `ALLOW` or `DENY`;
-//! for the full program, it then prints the determining policies and the policies that raised an
-//! error. The exit code is 0 for `ALLOW`, 2 for `DENY` (as in the Cedar CLI), and 1 on an error,
-//! with the message on standard error.
+//! The compiled policy set may hold the full or the decision program. The tool prints `ALLOW` or
+//! `DENY`; for the full program, it then prints the determining policies and the policies that
+//! raised an error. The exit code is 0 for `ALLOW`, 2 for `DENY` (as in the Cedar CLI), and 1 on an
+//! error, with the message on standard error.
 
 use std::process::ExitCode;
 use std::str::FromStr;

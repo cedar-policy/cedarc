@@ -26,15 +26,14 @@ import CedarcSpec.Thm.SchemaSorted
 # End to end, with the inputs checked against the schema
 
 `end_to_end_checked` is `EndToEnd.end_to_end` with the kernel's schema checks
-(`schema.check_request` in `kernel/src/schema.rs`, `actions.check_store` in
-`kernel/src/actions.rs`) in place of the
-hypothesis that the request and the entities are an instance of an environment of the schema
-(`InstanceOfWellFormedEnvironment`). The checks read the compiled schema: the `.cesc` that
-`cedarc --schema` writes, `Cedarc.Schema.compileSchemaEncoded sid schema` for a schema id
-`sid`, decoded by `decode_schema`. That it comes from the same schema as the compiled policy set is a
-hypothesis here (`sch` in both). `PolicySet` checks at load that the schema id in the header of
-the compiled policy set is equal to the schema id in the header of the compiled schema. The ids are hashes
-that `cedarc` writes, and nothing proves them.
+(`schema.check_request` in `kernel/src/schema.rs`, `actions.check_store` in `kernel/src/actions.rs`)
+in place of the hypothesis that the request and the entities are an instance of an environment of
+the schema (`InstanceOfWellFormedEnvironment`). The checks read the compiled schema: the `.cesc`
+that `cedarc --schema` writes, `Cedarc.Schema.compileSchemaEncoded sid schema` for a schema id
+`sid`, decoded by `decode_schema`. That it comes from the same schema as the compiled policy set is
+a hypothesis here (`sch` in both). `PolicySet` checks at load that the schema id in the header of
+the compiled policy set is equal to the schema id in the header of the compiled schema. The ids are
+hashes that `cedarc` writes, and nothing proves them.
 
 The store is the one `Store::check` builds. The main crate packs the entities `es` into the
 store segment `bf` and indexes them into `ix0` (`MainCrateStore`, `build_index`); then
@@ -268,22 +267,22 @@ theorem checked_facts (hplat : System.Platform.numBits = 64) {sch : Schema}
     omega
 
 /-- **Correctness of the cedarx kernel on checked inputs, full program.** Let `bytes` be the
-    compiled policy set that the Lean compiler writes for the policies `ps` and the schema `sch` (`hc`),
-    `sbytes` the compiled schema that it writes for `sch` (`hsc`), and `cs` the result of
-    `compileSchema sch` (`hcs`). Let `kps` and `ks` be the decodings of `bytes` and `sbytes` by
-    the kernel (`hv`, `hdec`, `hsv`, `hsdec`), and `fp` the program that the policy set runs
-    (`hload`). Let the request `req` and the entities `es` be canonical, with well-formed and
-    transitively closed ancestors (`hin`, `hanc`, `htr`), laid out by the main crate (`hreq`,
-    `hstore`), and let `ix0` be the index that `build_index` returns on the packed store `bf`
-    (`hix0`). Let `check_request` return `true` on `ks` (`hcr`), and let `check_store ks bf ix0`
-    return `Ok(empty)` with the buffer `bf'` and the index `ix` (`hchk`). Let `nbase`, the first
-    entity id of the actions read from `ks`, be at least the number of entries of `ix` and leave
-    room for one id per action (`hnb`, `hlen`). Then `kps` holds a full program, and
-    `is_authorized` on `fp` and the store `ix` read through `WithActions` with the tables `ks`
-    returns Cedar's response `isAuthorized req (addActions cs es) ps`, or fails with
-    `OutOfMemory`. The entities `addActions cs es` are `es` with the ancestors of each action
-    entity closed over the schema's action hierarchy, and with the schema's actions that `es`
-    lacks added, each with no attributes, no tags and its ancestors in the schema.
+    compiled policy set that the Lean compiler writes for the policies `ps` and the schema `sch`
+    (`hc`), `sbytes` the compiled schema that it writes for `sch` (`hsc`), and `cs` the result of
+    `compileSchema sch` (`hcs`). Let `kps` and `ks` be the decodings of `bytes` and `sbytes` by the
+    kernel (`hv`, `hdec`, `hsv`, `hsdec`), and `fp` the program that the policy set runs (`hload`).
+    Let the request `req` and the entities `es` be canonical, with well-formed and transitively
+    closed ancestors (`hin`, `hanc`, `htr`), laid out by the main crate (`hreq`, `hstore`), and let
+    `ix0` be the index that `build_index` returns on the packed store `bf` (`hix0`). Let
+    `check_request` return `true` on `ks` (`hcr`), and let `check_store ks bf ix0` return
+    `Ok(empty)` with the buffer `bf'` and the index `ix` (`hchk`). Let `nbase`, the first entity id
+    of the actions read from `ks`, be at least the number of entries of `ix` and leave room for one
+    id per action (`hnb`, `hlen`). Then `kps` holds a full program, and `is_authorized` on `fp` and
+    the store `ix` read through `WithActions` with the tables `ks` returns Cedar's response
+    `isAuthorized req (addActions cs es) ps`, or fails with `OutOfMemory`. The entities
+    `addActions cs es` are `es` with the ancestors of each action entity closed over the schema's
+    action hierarchy, and with the schema's actions that `es` lacks added, each with no attributes,
+    no tags and its ancestors in the schema.
 
     Precisely, `is_authorized` satisfies `AuthzPost ps req (addActions cs es)`: every VM
     failure is `OutOfMemory`, and on `Ok allow` the decision, the determining policies and the
@@ -291,13 +290,12 @@ theorem checked_facts (hplat : System.Platform.numBits = 64) {sch : Schema}
     vectors it returns, mapped to policy ids, are Cedar's lists before `Set.make`, in order.
 
     The hypotheses that stand for the untranslated main crate are `hload` (`LoadProg`: `fp` is
-    `kps.prog` for `PolicySet::from_bytes`, or the program with superinstructions of
-    `fuse_program` for `PolicySet::from_bytes_with`), `hreq` and `hstore` (`MainCrateRequest`,
-    `MainCrateStore`; `GUARANTEES.md`, A5). That the compiled policy set and the compiled schema come from
-    the same schema is a hypothesis (`sch` in `hc` and `hsc`); `PolicySet` compares their schema
-    ids at load (`GUARANTEES.md`, A6). `Store::check` runs `check_store` once when the store is
-    built and passes the number of index entries as `nbase`, and `Session` runs `check_request`
-    on each request.
+    `kps.prog` for `PolicySet::from_bytes`, or the program with superinstructions of `fuse_program`
+    for `PolicySet::from_bytes_with`), `hreq` and `hstore` (`MainCrateRequest`, `MainCrateStore`;
+    `GUARANTEES.md`, A5). That the compiled policy set and the compiled schema come from the same
+    schema is a hypothesis (`sch` in `hc` and `hsc`); `PolicySet` compares their schema ids at load
+    (`GUARANTEES.md`, A6). `Store::check` runs `check_store` once when the store is built and passes
+    the number of index entries as `nbase`, and `Session` runs `check_request` on each request.
 
     This is `EndToEnd.end_to_end` with the checks in place of its hypothesis that `req` and the
     entities are an instance of an environment of the schema (`InstanceOfWellFormedEnvironment`),
@@ -393,9 +391,9 @@ theorem end_to_end_checked_packed (hplat : System.Platform.numBits = 64)
 
 /-- **Correctness of the cedarx kernel on checked inputs, decision program.** This is
     `end_to_end_checked` for the compiled policy set of a decision program
-    (`compilePolicySetEncoded ps sch .decision md`): the kind byte of `kps` is `KIND_DECISION`, and the
-    kernel's `decide` (run by `Session::decide`) fails only with `OutOfMemory` and, on `Ok allow`,
-    `allow` is `true` exactly when Cedar's decision on `req` and `addActions cs es` is
+    (`compilePolicySetEncoded ps sch .decision md`): the kind byte of `kps` is `KIND_DECISION`, and
+    the kernel's `decide` (run by `Session::decide`) fails only with `OutOfMemory` and, on
+    `Ok allow`, `allow` is `true` exactly when Cedar's decision on `req` and `addActions cs es` is
     `allow`. The hypotheses are those of `end_to_end_checked`. -/
 theorem end_to_end_checked_decision (hplat : System.Platform.numBits = 64)
     {sch : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
@@ -477,12 +475,12 @@ theorem end_to_end_checked_decision_packed (hplat : System.Platform.numBits = 64
   exact ⟨req, es, hctx, hesC, hwf, hreq, hstore,
     end_to_end_checked_decision hplat hc v hv hdec hload hsc sv hsv hsdec hcs ⟨hctx, hesC, hwf⟩ hanc (htr es hstore) hreq hstore hix0 hchk e1 e2 e3 hcr hnb hlen⟩
 
-/-- **Correctness of the cedarx kernel on checked inputs, full program with templates.** Under
-    the hypotheses of `end_to_end_checked`, with `bytes` the compiled policy set that the Lean compiler
+/-- **Correctness of the cedarx kernel on checked inputs, full program with templates.** Under the
+    hypotheses of `end_to_end_checked`, with `bytes` the compiled policy set that the Lean compiler
     writes for the input `inp` with templates and links and any links digest `ld`
-    (`compilePolicySetEncodedT inp sch .full md ld`), `kps` holds a full program, and `is_authorized`
-    returns Cedar's response on `req`, `addActions cs es` and the static policies of `inp`
-    followed by its linked policies `lps`, or fails with `OutOfMemory`.
+    (`compilePolicySetEncodedT inp sch .full md ld`), `kps` holds a full program, and
+    `is_authorized` returns Cedar's response on `req`, `addActions cs es` and the static policies of
+    `inp` followed by its linked policies `lps`, or fails with `OutOfMemory`.
 
     Two more hypotheses stand for the main crate: `hlinks` (`LoadLinks`: `flk` are the decoded
     links, with the template blocks and the forbids program of either load path) and `hlx`
@@ -491,9 +489,10 @@ theorem end_to_end_checked_decision_packed (hplat : System.Platform.numBits = 64
 
     The output of the Rust `cedarc` is of this form: `rust_cedarc_policy_set_encoded`
     (`cedarc/verif/CedarcProofs/EndToEnd.lean`) gives the bytes of `compilePolicySetEncodedH`, and
-    `compilePolicySetEncodedH_T` (`spec/CedarcSpec/Thm/Compilation.lean`) those of `compilePolicySetEncodedT`
-    with the link types section added to the metadata. `Verif.cedarc_cedarx_end_to_end_t`
-    (`verif/Verif/EndToEnd.lean`) composes the two with this theorem. -/
+    `compilePolicySetEncodedH_T` (`spec/CedarcSpec/Thm/Compilation.lean`) those of
+    `compilePolicySetEncodedT` with the link types section added to the metadata.
+    `Verif.cedarc_cedarx_end_to_end_t` (`verif/Verif/EndToEnd.lean`) composes the two with this
+    theorem. -/
 theorem end_to_end_checked_t (hplat : System.Platform.numBits = 64)
     {sch : Schema} {inp : TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
     (hc : Cedarc.compilePolicySetEncodedT inp sch .full md ld = .ok bytes)

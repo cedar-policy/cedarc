@@ -30,19 +30,17 @@
   (`validatePolicy_iff`). In particular every policy set the Cedar validator
   accepts compiles (`validated_compiles`). Lemmas: `Thm/Compilation/`.
 
-  A policy set with templates (`TInput`) is compiled by `compileSetT`. Without
-  templates and links it is `compilePolicySet` on the static policies, and its
-  compiled policy set is `compilePolicySetEncoded`'s, byte for byte (`compileSetT_static`,
+  A policy set with templates (`TInput`) is compiled by `compileSetT`. Without templates and links
+  it is `compilePolicySet` on the static policies, and its compiled policy set is
+  `compilePolicySetEncoded`'s, byte for byte (`compileSetT_static`,
   `compilePolicySetEncodedT_static`); so is the compiled policy set `cedarc` writes,
-  `compilePolicySetEncodedH` (`compilePolicySetEncodedH_static`), which is `compilePolicySetEncodedT`
-  with the link types section in its metadata (`compilePolicySetEncodedH_T`). With
-  templates its main program is that of
-  `compilePolicySet` on the static policies (`compileSetT_main`). It compiles
-  exactly when the schema is well formed and non-vacuous, `validatePolicies` accepts the static
-  policies, every template has a slot (`hasSlot`) and a valid link
-  (`hasValidLink`) and every link
-  links to a policy `validatePolicy` accepts, which is what `linkValid` decides
-  (`compilesT_accepted`, `acceptedT_compiles`). Lemmas:
+  `compilePolicySetEncodedH` (`compilePolicySetEncodedH_static`), which is
+  `compilePolicySetEncodedT` with the link types section in its metadata
+  (`compilePolicySetEncodedH_T`). With templates its main program is that of `compilePolicySet` on
+  the static policies (`compileSetT_main`). It compiles exactly when the schema is well formed and
+  non-vacuous, `validatePolicies` accepts the static policies, every template has a slot (`hasSlot`)
+  and a valid link (`hasValidLink`) and every link links to a policy `validatePolicy` accepts, which
+  is what `linkValid` decides (`compilesT_accepted`, `acceptedT_compiles`). Lemmas:
   `Thm/Template/Compile.lean`.
 -/
 import CedarcSpec.Thm.Compilation.Validated
@@ -130,16 +128,16 @@ theorem compilePolicySetEncodedT_static {inp : TInput} {schema : Schema} {kind :
     compilePolicySetEncodedT inp schema kind md ld = compilePolicySetEncoded inp.statics schema kind md :=
   Proof.compilePolicySetEncodedT_static ht hl
 
-/-- Without templates and links, the compiled policy set `cedarc` writes (`compilePolicySetEncodedH`)
-    is that of `compilePolicySetEncoded` on the static policies. -/
+/-- Without templates and links, the compiled policy set `cedarc` writes
+    (`compilePolicySetEncodedH`) is that of `compilePolicySetEncoded` on the static policies. -/
 theorem compilePolicySetEncodedH_static {inp : TInput} {schema : Schema} {kind : Kind}
     {md : Wire.Metadata} {H : ByteArray → ByteArray} (ht : inp.templates = []) (hl : inp.links = []) :
     compilePolicySetEncodedH inp schema kind md H = compilePolicySetEncoded inp.statics schema kind md :=
   Proof.compilePolicySetEncodedH_static ht hl
 
-/-- The compiled policy set `cedarc` writes (`compilePolicySetEncodedH`) is that of `compilePolicySetEncodedT`
-    with the link types section added to the metadata, for some links digest, so
-    the theorems on `compilePolicySetEncodedT` apply to it. -/
+/-- The compiled policy set `cedarc` writes (`compilePolicySetEncodedH`) is that of
+    `compilePolicySetEncodedT` with the link types section added to the metadata, for some links
+    digest, so the theorems on `compilePolicySetEncodedT` apply to it. -/
 theorem compilePolicySetEncodedH_T {inp : TInput} {schema : Schema} {kind : Kind}
     {md : Wire.Metadata} {H : ByteArray → ByteArray} {b : ByteArray}
     (h : compilePolicySetEncodedH inp schema kind md H = .ok b) :

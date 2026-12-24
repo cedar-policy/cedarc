@@ -44,8 +44,8 @@ use cedarx_kernel::CepaError;
 
 use crate::program::load_error;
 
-/// The errors of loading a compiled policy set or a compiled schema: the bytes are invalid, or the loaded
-/// parts do not fit together.
+/// The errors of loading a compiled policy set or a compiled schema: the bytes are invalid, or the
+/// loaded parts do not fit together.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum LoadError {

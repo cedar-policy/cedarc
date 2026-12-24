@@ -19,16 +19,16 @@ import CedarcProofs.WireLinks
 /-!
 # Outputs of `cedarc`
 
-Refinement of `enc_names`, `enc_sigs`, `link_types_entries_with`,
-`link_types_section_with`, `append_sections`, `compile_policy_set_encoded_h_1` and `compile_policy_set_encoded_h_2`
-(`kernel/src/authorizer.rs`) against `CedarcSpec/Exec/Authorizer.lean:272-289`
-(`linkTypesSection`, `compilePolicySetEncodedH`).
+Refinement of `enc_names`, `enc_sigs`, `link_types_entries_with`, `link_types_section_with`,
+`append_sections`, `compile_policy_set_encoded_h_1` and `compile_policy_set_encoded_h_2`
+(`kernel/src/authorizer.rs`) against `CedarcSpec/Exec/Authorizer.lean:272-289` (`linkTypesSection`,
+`compilePolicySetEncodedH`).
 
-`compilePolicySetEncodedH` takes the hash `H` of the links digest as a parameter. The kernel splits it
-in two stages around the hash, which the glue computes (`cedarc/src/lib.rs`,
-`compile_policy_set_encoded_h`, SHA-256). `compile_policy_set_encoded_h_rel` holds for any `H`: if the digest `d`
-the glue passes to stage 2 holds the bytes of `H` of the bytes stage 1 returned, the bytes of
-stage 2 are those of `compilePolicySetEncodedH inp' s' kind md' H`.
+`compilePolicySetEncodedH` takes the hash `H` of the links digest as a parameter. The kernel splits
+it in two stages around the hash, which the glue computes (`cedarc/src/lib.rs`,
+`compile_policy_set_encoded_h`, SHA-256). `compile_policy_set_encoded_h_rel` holds for any `H`: if
+the digest `d` the glue passes to stage 2 holds the bytes of `H` of the bytes stage 1 returned, the
+bytes of stage 2 are those of `compilePolicySetEncodedH inp' s' kind md' H`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -228,10 +228,10 @@ theorem append_sections_ok {ss xs : alloc.vec.Vec (Std.U32 × alloc.vec.Vec Std.
   simpa using this
 
 /-- The output of `cedarc`, for any hash `H` of the links digest: if stage 1
-    (`compile_policy_set_encoded_h_1`) returns the set `cps`, the metadata `md2` and the digest input
-    `di`, the digest `d` holds the bytes of `H` of the bytes of `di`, and stage 2
-    (`compile_policy_set_encoded_h_2`) writes `r`, then `compilePolicySetEncodedH` (`Authorizer.lean:291`)
-    returns the bytes of `r`. -/
+    (`compile_policy_set_encoded_h_1`) returns the set `cps`, the metadata `md2` and the digest
+    input `di`, the digest `d` holds the bytes of `H` of the bytes of `di`, and stage 2
+    (`compile_policy_set_encoded_h_2`) writes `r`, then `compilePolicySetEncodedH`
+    (`Authorizer.lean:291`) returns the bytes of `r`. -/
 theorem compile_policy_set_encoded_h_rel {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput}
     (hi : RTInput inp inp') {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
     (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}

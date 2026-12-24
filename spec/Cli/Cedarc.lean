@@ -56,14 +56,13 @@
   `cedarc` (`FromCompileSchema`, `CedarcSpec/Exec/Provenance.lean`); the one
   check made is that the id is the SHA-256 of the tables (`IdIsTablesHash`).
 
-  With `relink`, the input is a compiled policy set with templates that `cedarc` wrote,
-  and the output is that compiled policy set with the links of the `--remove` ids removed
-  and the links of `<links.pb>` added after the others (`compileRelink`,
-  `CedarcSpec/Exec/Relink.lean`). `<schema.cesc>` is the compiled schema of the
-  schema the compiled policy set was compiled for; its schema id must be that of the compiled policy set.
-  `<links.pb>` is Cedar's protobuf `PolicySet`: its links are added in message
-  order, its templates are ignored (a link names a template of the compiled policy set by
-  id), and a static policy in it is an error. The kind, the input hash, the
+  With `relink`, the input is a compiled policy set with templates that `cedarc` wrote, and the
+  output is that compiled policy set with the links of the `--remove` ids removed and the links of
+  `<links.pb>` added after the others (`compileRelink`, `CedarcSpec/Exec/Relink.lean`).
+  `<schema.cesc>` is the compiled schema of the schema the compiled policy set was compiled for; its
+  schema id must be that of the compiled policy set. `<links.pb>` is Cedar's protobuf `PolicySet`:
+  its links are added in message order, its templates are ignored (a link names a template of the
+  compiled policy set by id), and a static policy in it is an error. The kind, the input hash, the
   schema id, the payload and the programs are those of the input compiled policy set.
 -/
 import CedarcSpec.Exec

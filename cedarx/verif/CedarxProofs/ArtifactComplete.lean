@@ -233,8 +233,8 @@ theorem rd_sections_loop_complete (v : alloc.vec.Vec Std.U8) (n : Std.Usize) :
     · cases henc
 
 open CedarxProofs.HBlk in
-/-- `rd_prog` on the bytes of one program of the compiled policy set: the count of result slots, then the
-    program. -/
+/-- `rd_prog` on the bytes of one program of the compiled policy set: the count of result slots,
+    then the program. -/
 theorem rd_prog_complete (hplat : System.Platform.numBits = 64) {cp : CompiledProg} {nres : Nat}
     {b b' : ByteArray}
     (hk : ∀ i ∈ cp.instrs.toList, Decode.LitKind cp.lits i)
@@ -530,8 +530,9 @@ theorem decode_gen_complete (hplat : System.Platform.numBits = 64) {md : Wire.Me
     exact ⟨_, rfl⟩
 
 
-/-- The program of a compiled policy set without templates has heights: `HDischarge.decisionProg_heights`
-    and `fullProg_heights` for the code that `PathOK` assembles. -/
+/-- The program of a compiled policy set without templates has heights:
+    `HDischarge.decisionProg_heights` and `fullProg_heights` for the code that `PathOK` assembles.
+    -/
 theorem pathOK_heights {schema : Schema} {ps : Policies} {kind : Kind} {cp : CompiledProg}
     (h : PathOK schema ps kind cp) :
     CedarxProofs.HDischarge.HeightsAssembled schema.ets cp := by
@@ -543,11 +544,12 @@ theorem pathOK_heights {schema : Schema} {ps : Policies} {kind : Kind} {cp : Com
     obtain ⟨ms, hms, ha⟩ := h
     exact HDischarge.decisionProg_heights hms ha
 
-/-- **`decode_policy_set` returns `Ok` on the bytes of `compilePolicySetEncoded ps schema kind md`.**
-    Hypotheses: the sections of `md` have strictly increasing ids (`hord`; the decoder rejects
-    a compiled policy set whose section ids do not increase, and `encodePolicySet` does not check it),
-    and the input has at most `2^30` bytes (`hvb`; the kernel rejects a literal arena above
-    `SEG_MAX`). The `jmpact` tables are sorted by construction (`JmpActAsm.sortOK_of_assembled`). -/
+/-- **`decode_policy_set` returns `Ok` on the bytes of
+    `compilePolicySetEncoded ps schema kind md`.** Hypotheses: the sections of `md` have strictly
+    increasing ids (`hord`; the decoder rejects a compiled policy set whose section ids do not
+    increase, and `encodePolicySet` does not check it), and the input has at most `2^30` bytes
+    (`hvb`; the kernel rejects a literal arena above `SEG_MAX`). The `jmpact` tables are sorted by
+    construction (`JmpActAsm.sortOK_of_assembled`). -/
 theorem decode_policy_set_complete (hplat : System.Platform.numBits = 64) {schema : Schema}
     {ps : Policies} {kind : Kind} {md : Wire.Metadata} {bytes : ByteArray}
     (h : Cedarc.compilePolicySetEncoded ps schema kind md = .ok bytes) (hord : Incr 0 md.sections)
@@ -579,9 +581,9 @@ abbrev DecodedArtifact (schema : Schema) (ps : Policies) (kind : Kind) (md : Wir
   ArtifactOK schema ps kind kps.prog ∧
   kps.links.templates.val = [] ∧ kps.links.links.val = []
 
-/-- **Compiled policy set roundtrip.** The decoder returns `Ok` on the bytes of `compilePolicySetEncoded`, and the
-    decoded set is the compiled one (`DecodedArtifact`). The hypotheses are those of
-    `decode_policy_set_complete`. -/
+/-- **Compiled policy set roundtrip.** The decoder returns `Ok` on the bytes of
+    `compilePolicySetEncoded`, and the decoded set is the compiled one (`DecodedArtifact`). The
+    hypotheses are those of `decode_policy_set_complete`. -/
 theorem artifact_roundtrip (hplat : System.Platform.numBits = 64) {schema : Schema}
     {ps : Policies} {kind : Kind} {md : Wire.Metadata} {bytes : ByteArray}
     (h : Cedarc.compilePolicySetEncoded ps schema kind md = .ok bytes) (hord : Incr 0 md.sections)

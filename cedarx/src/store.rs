@@ -55,9 +55,9 @@ impl From<LayoutError> for StoreError {
     }
 }
 
-/// An entity store laid out in the store segment of the VM. Immutable once built, so it can be shared between
-/// threads (`&UncheckedStore` or `Arc<UncheckedStore>`) while each thread runs its own
-/// [`crate::Vm`].
+/// An entity store laid out in the store segment of the VM. Immutable once built, so it can be
+/// shared between threads (`&UncheckedStore` or `Arc<UncheckedStore>`) while each thread runs its
+/// own [`crate::Vm`].
 #[derive(Clone, Debug)]
 pub struct UncheckedStore {
     pub(crate) arena: ArenaBuf,

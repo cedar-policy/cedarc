@@ -560,21 +560,22 @@ theorem end_to_end_sliced_on (hplat : System.Platform.numBits = 64)
     (sliced_of_run hmax hkeep h0)
 
 /-- **End to end, sliced full program.** The compiled policy set `bytes` that
-    `Cedarc.compilePolicySetEncoded ps schema .full md` writes is decoded into `kps`; the main crate packed
-    the fixed UIDs into a request `req0` (`MainCrateRequest`: `rq0`, `vars0`) and
+    `Cedarc.compilePolicySetEncoded ps schema .full md` writes is decoded into `kps`; the main crate
+    packed the fixed UIDs into a request `req0` (`MainCrateRequest`: `rq0`, `vars0`) and
     `slice_program` on the decoded program, the effect bytes, `rq0`, `vars0` and the flags `fx`
     returned `sp`; `fp` is the program the sliced set runs (`LoadSliceProg`) and the fuel is the
     number of instructions of the decoded program. With `pin.hier`, the main crate also packed the
     pinned ancestors `Pv v` of each fixed variable into `rq0` (`MainCrateSliceRequest`); for
-    `SliceWith` there are none (`MainCrateSliceRequest.of_request`). For a request `req` that
-    agrees with `req0` on the variables `fx` fixes, whose entities give each fixed entity exactly
-    the pinned ancestors when `pin.hier` holds (`HierAgrees`), with the hypotheses of
-    `EndToEnd.end_to_end` on `req`, `es` and the main crate, the kind byte is `KIND_FULL`, and `authz.is_authorized_f` on `fp`, the fuel, the
-    links of `kps` (none here), the effect bytes `sp.effects`, the store and the request returns
-    what `isAuthorized req es ps` decides, over all the policies of `ps`: every VM failure is
-    `OutOfMemory`, and on `Ok allow` the decision, the determining policies and the erroring
-    policies are Cedar's, with the policy at response index `k` read as `ps[keep[k]]`, and the
-    three vectors, so read, are Cedar's lists before `Set.make`, in order.
+    `SliceWith` there are none (`MainCrateSliceRequest.of_request`). For a request `req` that agrees
+    with `req0` on the variables `fx` fixes, whose entities give each fixed entity exactly the
+    pinned ancestors when `pin.hier` holds (`HierAgrees`), with the hypotheses of
+    `EndToEnd.end_to_end` on `req`, `es` and the main crate, the kind byte is `KIND_FULL`, and
+    `authz.is_authorized_f` on `fp`, the fuel, the links of `kps` (none here), the effect bytes
+    `sp.effects`, the store and the request returns what `isAuthorized req es ps` decides, over all
+    the policies of `ps`: every VM failure is `OutOfMemory`, and on `Ok allow` the decision, the
+    determining policies and the erroring policies are Cedar's, with the policy at response index
+    `k` read as `ps[keep[k]]`, and the three vectors, so read, are Cedar's lists before `Set.make`,
+    in order.
 
     Main-crate facts that are choices of the arguments (design §7.4): the program is `fp` and the
     fuel `|kps.prog|`; the effect bytes are `sp.effects` and the ids `ps[keep[k]]`; `fx`, `rq0`,

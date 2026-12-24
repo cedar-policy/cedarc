@@ -19,14 +19,14 @@ import CedarxProofs.Final
 /-!
 # Superinstructions
 
-`prog::fuse` (`kernel/src/prog.rs`) writes a superinstruction over the first of two
-instructions of a decoded program: `ldvar_ v; getatr a g` becomes `VarAttr v a g t`,
-`pshref tag a; eqcell` becomes `EqLit tag a t`, and `pshint k; lssint` (`leqint`) becomes
-`LtInt k t` (`LeInt k t`), and `pshbol b; setres k` becomes `SetResLit k b t`, where `t` is
-the position after the second instruction. `pshbol b; jmpfal t1` (`jmptru t1`) becomes a `Jmp`
-to where the pair goes: `t1` or `t`. The second instruction stays where it is, since a jump
-may reach it. The compiler does not emit superinstructions and the compiled policy set has no opcode for
-them, so the interface between `cedarc` and the VM does not change.
+`prog::fuse` (`kernel/src/prog.rs`) writes a superinstruction over the first of two instructions of
+a decoded program: `ldvar_ v; getatr a g` becomes `VarAttr v a g t`, `pshref tag a; eqcell` becomes
+`EqLit tag a t`, and `pshint k; lssint` (`leqint`) becomes `LtInt k t` (`LeInt k t`), and
+`pshbol b; setres k` becomes `SetResLit k b t`, where `t` is the position after the second
+instruction. `pshbol b; jmpfal t1` (`jmptru t1`) becomes a `Jmp` to where the pair goes: `t1` or
+`t`. The second instruction stays where it is, since a jump may reach it. The compiler does not emit
+superinstructions and the compiled policy set has no opcode for them, so the interface between
+`cedarc` and the VM does not change.
 
 * `FusedRel li la pc i1 i2 op`: the superinstruction `op` at `pc` stands for the abstract
   instructions `i1` at `pc` and `i2` at `pc + 1`, and continues at its jump target

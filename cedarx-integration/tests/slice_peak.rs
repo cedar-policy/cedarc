@@ -16,11 +16,11 @@
 
 //! The peak of the allocations while a sliced set loads, with a counting global allocator.
 //!
-//! The loader decodes the whole compiled policy set (`decode_policy_set`) before it slices, so the peak of
-//! a sliced load is that of the unsliced decode and the slice, not that of the sliced set that
-//! remains. `from_bytes` also copies its input slice once for the decoder, which takes a
-//! `&Vec<u8>`; the copy is dropped after the decode. `from_vec` does not make it. The test
-//! measures both and asserts the margins below, with the numbers printed (`--nocapture`).
+//! The loader decodes the whole compiled policy set (`decode_policy_set`) before it slices, so the
+//! peak of a sliced load is that of the unsliced decode and the slice, not that of the sliced set
+//! that remains. `from_bytes` also copies its input slice once for the decoder, which takes a
+//! `&Vec<u8>`; the copy is dropped after the decode. `from_vec` does not make it. The test measures
+//! both and asserts the margins below, with the numbers printed (`--nocapture`).
 //!
 //! The counter is global, so this file has one test function: libtest runs tests on threads, and
 //! another test's allocations would move the counters.
@@ -185,9 +185,10 @@ fn loading_peak_of_a_sliced_set() {
     eprintln!("plain,  from_vec:   {plain_vec:?}");
     eprintln!("sliced decision, from_bytes: {dec_bytes:?}");
 
-    // `from_vec` does not copy the compiled policy set. The plain load peaks while it decodes, so its peak
-    // is lower by the size of the compiled policy set. The sliced load has a later peak, in `slice_program`
-    // (the copy is dropped by then), so `from_vec` lowers it by less; it never raises it.
+    // `from_vec` does not copy the compiled policy set. The plain load peaks while it decodes, so
+    // its peak is lower by the size of the compiled policy set. The sliced load has a later peak,
+    // in `slice_program` (the copy is dropped by then), so `from_vec` lowers it by less; it never
+    // raises it.
     assert!(
         plain_bytes.peak >= plain_vec.peak + n * 4 / 5,
         "plain peak from_bytes {} from_vec {} artifact {n}",

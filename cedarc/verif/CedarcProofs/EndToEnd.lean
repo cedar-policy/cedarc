@@ -34,12 +34,13 @@ of `H` of the bytes that the first stage returned. These are `RustCompilePolicyS
 `RustCompileSchema` and `RustRelink`. The theorems below hold for any hash `H`: under one of these
 propositions, the Rust bytes are those that the Lean function returns.
 
-* `rust_cedarc_policy_set_encoded`: `--full` and `--decision`, `compilePolicySetEncodedH` (`Authorizer.lean:291`).
+* `rust_cedarc_policy_set_encoded`: `--full` and `--decision`, `compilePolicySetEncodedH`
+  (`Authorizer.lean:291`).
 * `rust_cedarc_policy_set_encoded_c`: `--full` and `--decision` with `--trusted-cesc`,
   `compilePolicySetEncodedHC` (`SchemaDecompile.lean`): `decompile_schema` of the tables, then the
-  stages of `rust_cedarc_policy_set_encoded`. By `compilePolicySetEncodedHC_eq` (`Thm/SchemaDecompile.lean`) it
-  is `compilePolicySetEncodedH` on the schema the tables were compiled from, given
-  `FromCompileSchema`, which the Rust tool assumes and does not check.
+  stages of `rust_cedarc_policy_set_encoded`. By `compilePolicySetEncodedHC_eq`
+  (`Thm/SchemaDecompile.lean`) it is `compilePolicySetEncodedH` on the schema the tables were
+  compiled from, given `FromCompileSchema`, which the Rust tool assumes and does not check.
 * `rust_cedarc_schema`: `--schema`, `tablesOf s >>= fun t => compileSchemaEncoded (H t) s`
   (`Cli/Cedarc.lean`).
 * `rust_cedarc_schema_sorted`: when the schema has an environment, the eid lists of the tables
@@ -162,10 +163,10 @@ theorem rust_cedarc_policy_set_encoded {inp : cedarc_kernel.tinput.TInput} {inp'
   let ⟨_, _, _, _, h1, hd, h2⟩ := hr
   compile_policy_set_encoded_h_rel hi hs kind hmd H h1 hd h2
 
-/-- **Soundness of the Rust `cedarc --trusted-cesc`.** Let the Rust tables `cs` be related
-    to the Lean tables `cs'` (`hcs`), and let `decompile_schema` return the schema `s` from `cs`
-    (`hd0`). Under the other hypotheses of `rust_cedarc_policy_set_encoded`, if the Rust compiler returns
-    the bytes `r` on `s`, then the Lean `compilePolicySetEncodedHC` returns bytes `b` on `cs'`, and `r`
+/-- **Soundness of the Rust `cedarc --trusted-cesc`.** Let the Rust tables `cs` be related to the
+    Lean tables `cs'` (`hcs`), and let `decompile_schema` return the schema `s` from `cs` (`hd0`).
+    Under the other hypotheses of `rust_cedarc_policy_set_encoded`, if the Rust compiler returns the
+    bytes `r` on `s`, then the Lean `compilePolicySetEncodedHC` returns bytes `b` on `cs'`, and `r`
     holds the bytes of `b`.
 
     The theorem holds for any tables. With the assumption that they were written by
@@ -227,13 +228,13 @@ theorem rust_cedarc_schema_sorted {s : cedarc_kernel.types.Schema} {s' : Schema}
       obtain ⟨hN, hE⟩ := Cedarc.Schema.Thm.compileSchema_eids_sorted hc henv
       exact ⟨H tb, cs, b, rfl, hb, hr, hN, hE⟩
 
-/-- **Soundness of the Rust `cedarc relink`.** Let the Rust vectors `art` and `cesc` hold the
-    bytes of the compiled policy set `art'` and of the compiled schema `cesc'` (`hart`, `hc`), the links to
-    add `a` be related one by one to the Lean links `A` (`ha`), and the ids to remove `rm` to
-    the Lean ids `R` (`hR`). Let `H` be a hash function. If the Rust relink returns the bytes
-    `r` (`hr`), then `compileRelink H art' cesc' A R` returns bytes `b`, and `r` holds the bytes of
-    `b`. The hypothesis `hr` (`RustRelink`) states the two kernel stages and the hash between
-    them. The converse holds under size bounds (`compile_relink_total`). -/
+/-- **Soundness of the Rust `cedarc relink`.** Let the Rust vectors `art` and `cesc` hold the bytes
+    of the compiled policy set `art'` and of the compiled schema `cesc'` (`hart`, `hc`), the links
+    to add `a` be related one by one to the Lean links `A` (`ha`), and the ids to remove `rm` to the
+    Lean ids `R` (`hR`). Let `H` be a hash function. If the Rust relink returns the bytes `r`
+    (`hr`), then `compileRelink H art' cesc' A R` returns bytes `b`, and `r` holds the bytes of `b`.
+    The hypothesis `hr` (`RustRelink`) states the two kernel stages and the hash between them. The
+    converse holds under size bounds (`compile_relink_total`). -/
 theorem rust_cedarc_relink {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : ByteArray}
     (hart : RBytes art art') (hc : RBytes cesc cesc')
     {a : alloc.vec.Vec cedarc_kernel.tinput.TemplateLinkedPolicy} {A : TemplateLinkedPolicies}
@@ -244,9 +245,9 @@ theorem rust_cedarc_relink {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : ByteA
   let ⟨_, _, _, _, h1, hd, h2⟩ := hr
   compile_relink_rel hart hc ha hR H h1 hd h2
 
-/-- What the bytes of `compilePolicySetEncodedH` encode. If `compilePolicySetEncodedH` returns the bytes `b`,
-    then `b` is the encoding of the set `cps` compiled by `compileSetT`, with some links digest
-    `ld`, under the metadata `md` with the link types section `lt` added. -/
+/-- What the bytes of `compilePolicySetEncodedH` encode. If `compilePolicySetEncodedH` returns the
+    bytes `b`, then `b` is the encoding of the set `cps` compiled by `compileSetT`, with some links
+    digest `ld`, under the metadata `md` with the link types section `lt` added. -/
 theorem compilePolicySetEncodedH_set {inp : Cedarc.TInput} {s : Schema} {kind : Kind}
     {md : Wire.Metadata} {H : ByteArray → ByteArray} {b : ByteArray}
     (h : compilePolicySetEncodedH inp s kind md H = .ok b) :
@@ -286,14 +287,13 @@ theorem rust_cedarc_accepted {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.
   obtain ⟨c, -, -, hc, -, -⟩ := compilePolicySetEncodedH_set hb
   exact Thm.compilesT_accepted hc
 
-/-- **Correctness of the output of the Rust `cedarc --full` on the Lean VM.** With
-    the hypotheses of `rust_cedarc_policy_set_encoded` for a full program, the Rust bytes `r` hold the
-    bytes `b` of `compilePolicySetEncodedH`, and `b` encodes the set `c` compiled by `compileSetT`, with
-    some links digest `ld` and the link types section `lt`. On every request `req` and entities
-    `es` that are an instance of an environment `env` of the schema and are canonical, the Lean
-    VM's `isAuthorizedP` on `c` and the store built from `es` returns Cedar's
-    `isAuthorized req es` on the static policies followed by the linked policies `lps`, or
-    fails with `outOfMemory`.
+/-- **Correctness of the output of the Rust `cedarc --full` on the Lean VM.** With the hypotheses of
+    `rust_cedarc_policy_set_encoded` for a full program, the Rust bytes `r` hold the bytes `b` of
+    `compilePolicySetEncodedH`, and `b` encodes the set `c` compiled by `compileSetT`, with some
+    links digest `ld` and the link types section `lt`. On every request `req` and entities `es` that
+    are an instance of an environment `env` of the schema and are canonical, the Lean VM's
+    `isAuthorizedP` on `c` and the store built from `es` returns Cedar's `isAuthorized req es` on
+    the static policies followed by the linked policies `lps`, or fails with `outOfMemory`.
 
     This theorem is about the Lean VM. The cedarx kernel on the same bytes is covered by
     `end_to_end_checked_t` (`cedarx/verif/CedarxProofs/CheckedEndToEnd.lean`), which this
@@ -348,14 +348,14 @@ theorem rust_cedarc_decision {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.
   exact ⟨b, c, lt, ld, hb, er, hc, he, fun hmem henv hin hst =>
     Thm.decision_correct_t hc hmem henv hin hst⟩
 
-/-- **Compilation of valid policy sets.**
-    If the schema is well formed (`hw`) and non-vacuous (`hnv`) and the policy set is valid
-    (the conclusions of `rust_cedarc_accepted`: `hst`, `ht`, `hl`, `hv`), then `compileSetT` returns a
-    compiled set, and whenever the Rust compiler returns bytes (`RustCompilePolicySet`), they are
-    the bytes of `compilePolicySetEncodedH`. That the Rust compiler returns bytes is not proved: the refinement is
-    partial.
+/-- **Compilation of valid policy sets.** If the schema is well formed (`hw`) and non-vacuous
+    (`hnv`) and the policy set is valid (the conclusions of `rust_cedarc_accepted`: `hst`, `ht`,
+    `hl`, `hv`), then `compileSetT` returns a compiled set, and whenever the Rust compiler returns
+    bytes (`RustCompilePolicySet`), they are the bytes of `compilePolicySetEncodedH`. That the Rust
+    compiler returns bytes is not proved: the refinement is partial.
 
-    In the Lean spec, this is `acceptedT_compiles` together with `rust_cedarc_policy_set_encoded`. -/
+    In the Lean spec, this is `acceptedT_compiles` together with `rust_cedarc_policy_set_encoded`.
+    -/
 theorem rust_cedarc_accepted_compiles {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput}
     (hi : RTInput inp inp') {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
     (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}

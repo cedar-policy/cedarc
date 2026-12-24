@@ -514,8 +514,8 @@ fn checked_with_links() {
     }
 }
 
-/// The compiled policy set `cedarc` writes for the inputs `inp` with the program of `kind` (`full` or
-/// `decision`), or `None` if it fails.
+/// The compiled policy set `cedarc` writes for the inputs `inp` with the program of `kind` (`full`
+/// or `decision`), or `None` if it fails.
 fn run_cedarc(cedarc: &std::path::Path, kind: &str, inp: &fixture::PbInputs) -> Option<Vec<u8>> {
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

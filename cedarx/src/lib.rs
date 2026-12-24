@@ -47,12 +47,12 @@
 //! MultiSession::new(&multi, &store)            one per thread
 //! ```
 //!
-//! With default features a program can load a compiled policy set and a compiled schema, build a checked
-//! [`Store`], authorize and decide on a [`Session`], reload a compiled policy set (drop the `Session` first,
-//! since it borrows the set), and swap a whole set by keeping it in an `ArcSwap<PolicySet>` and making a
-//! new `Session` after each swap. It cannot compile policies: `cedarc` does that, as a binary or as the
-//! `cedarc` crate's `cedarc::compile`. The README of this crate has the section "Capabilities with
-//! default features".
+//! With default features a program can load a compiled policy set and a compiled schema, build a
+//! checked [`Store`], authorize and decide on a [`Session`], reload a compiled policy set (drop the
+//! `Session` first, since it borrows the set), and swap a whole set by keeping it in an
+//! `ArcSwap<PolicySet>` and making a new `Session` after each swap. It cannot compile policies:
+//! `cedarc` does that, as a binary or as the `cedarc` crate's `cedarc::compile`. The README of this
+//! crate has the section "Capabilities with default features".
 //!
 //! Features: `cedar` converts cedar-policy values. The experimental features
 //! `slicing` (`SlicedPolicySet`, `SlicedDecisionSet`: only what a request for fixed principal,

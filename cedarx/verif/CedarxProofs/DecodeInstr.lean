@@ -27,11 +27,11 @@ import CedarxSpec.Thm.VM.ByteLemmas
 /-!
 # The kernel decoder inverts the Lean encoder: the instruction stream
 
-`decode.rs` reads what `encodeProgram` (`CedarxSpec/Exec/Wire.lean`) writes. All statements are about the
-decoder's input `v : Vec U8` and the bytes `X` of an encoded piece through `Pre X v` (the bytes
-of `X` are a prefix of `v`): every encoder only appends (`BExt`, `Mem.lean`), so the bytes of each encoded
-piece are a prefix of the whole compiled policy set. `toVec X` is the input made of `X` (`pre_toVec`,
-`toBytes_toVec`).
+`decode.rs` reads what `encodeProgram` (`CedarxSpec/Exec/Wire.lean`) writes. All statements are
+about the decoder's input `v : Vec U8` and the bytes `X` of an encoded piece through `Pre X v` (the
+bytes of `X` are a prefix of `v`): every encoder only appends (`BExt`, `Mem.lean`), so the bytes of
+each encoded piece are a prefix of the whole compiled policy set. `toVec X` is the input made of `X`
+(`pre_toVec`, `toBytes_toVec`).
 
 * Readers: `rd_byte_enc`, `rd_word_enc`, `rd_i64_enc`, `rd_count_enc` (`pushU8`/`pushU32`/
   `pushI64`), `rd_str_enc`, `rd_string_enc` (`Wire.str`: the bytes are `utf8 s`), `rd_chain_enc`

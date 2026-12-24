@@ -17,10 +17,10 @@
 //! Experimental: sets sliced to fixed request variables (`SlicedPolicySet`,
 //! `docs/SLICING_DESIGN.md` §9).
 //!
-//! The reference is the unsliced set loaded from the same compiled policy set. For each way to fix the
-//! principal, the action and the resource, the test runs a grid of requests on both: a request
-//! that matches the fixed UIDs gets the same response (decision, determining policies,
-//! erroring policies, with the sliced indices mapped through `original_index`); any other is
+//! The reference is the unsliced set loaded from the same compiled policy set. For each way to fix
+//! the principal, the action and the resource, the test runs a grid of requests on both: a request
+//! that matches the fixed UIDs gets the same response (decision, determining policies, erroring
+//! policies, with the sliced indices mapped through `original_index`); any other is
 //! `AuthzError::InvalidForSlice` naming the first variable that differs. Checked and unchecked
 //! sets, `from_bytes` and `from_bytes_with`.
 
@@ -142,7 +142,8 @@ struct Arts {
     tpl: Vec<u8>,
     hier: Vec<u8>,
     dec: Vec<u8>,
-    /// The compiled policy sets of kind decision of the same policy sets as `many`, `pinned`, `tpl` and `hier`.
+    /// The compiled policy sets of kind decision of the same policy sets as `many`, `pinned`, `tpl`
+    /// and `hier`.
     dec_many: Vec<u8>,
     dec_pinned: Vec<u8>,
     dec_tpl: Vec<u8>,
@@ -2236,7 +2237,8 @@ fn decision_hierarchy_same_decision() {
     );
 }
 
-/// The decision program shrinks, the policy table does not, and the fuel is that of the compiled policy set.
+/// The decision program shrinks, the policy table does not, and the fuel is that of the compiled
+/// policy set.
 #[test]
 fn decision_shrinks() {
     let a = arts();
@@ -2283,7 +2285,8 @@ fn decision_shrinks() {
                 .any(|o| matches!(o, cedarx::Op::JmpUid(cedarx::Var::Principal, ..)))
         );
     }
-    // a compiled policy set of kind full is refused by the decision loaders, a compiled policy set of kind decision by the full ones
+    // a compiled policy set of kind full is refused by the decision loaders, a compiled policy set
+    // of kind decision by the full ones
     let with = SliceWith::new().principal(uid("User", "u3"));
     assert!(matches!(
         UncheckedSlicedDecisionSet::from_bytes(&a.many, &with, &cedarx::SliceOptions::default()),

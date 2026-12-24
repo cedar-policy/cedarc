@@ -211,9 +211,9 @@ theorem compileRelink_ok_inv {H : ByteArray → ByteArray} {art cesc : ByteArray
   dsimp only
   rw [hdi]
 
-/-- When `compileRelink` returns `b` with at most `Usize.max` bytes, `compile_relink_1` returns
-the split compiled policy set, the rows and the input `di` of `H`, and for every digest `d` that holds `H`
-of the bytes of `di`, `compile_relink_2` returns the bytes `b`.
+/-- When `compileRelink` returns `b` with at most `Usize.max` bytes, `compile_relink_1` returns the
+split compiled policy set, the rows and the input `di` of `H`, and for every digest `d` that holds
+`H` of the bytes of `di`, `compile_relink_2` returns the bytes `b`.
 
 Hypotheses beyond the size of `b`: `decode_schema` returns `ok` on the compiled schema (its
 totality is not proved here), the input of `H` fits in a `Vec`, and the old rows and the added

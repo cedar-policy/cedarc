@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-//! The load of a compiled policy set, with and without the load-time rewrites, split into its parts.
+//! The load of a compiled policy set, with and without the load-time rewrites, split into its
+//! parts.
 //!
 //!     cargo run --release --example loadsplit [-- <case>[,<case>...]|all [rounds [full|decision]]]
 //!
@@ -27,7 +28,8 @@
 //!
 //! - `load`: `UncheckedPolicySet::from_bytes` (decode and verify);
 //! - `optims`: `UncheckedPolicySet::from_bytes_with` (decode, verify and `fuse_program`);
-//! - `decode`: `decode_policy_set` less `verify` (reading the compiled policy set into instructions);
+//! - `decode`: `decode_policy_set` less `verify` (reading the compiled policy set into
+//!   instructions);
 //! - `verify`: `prog::verify` on the decoded instructions and literals;
 //! - `fuse`: `prog::fuse_program` on the verified program;
 //! - `+drop` and `optims+drop`: `from_bytes` and `from_bytes_with` and dropping the

@@ -21,12 +21,12 @@ import CedarcSpec.Thm.Union
 /-!
 # End to end, several full programs
 
-`authz.is_authorized_many` on the programs of several compiled policy sets compiled for one schema returns
-Cedar's `isAuthorized` on the concatenation of their policy lists, the response of
+`authz.is_authorized_many` on the programs of several compiled policy sets compiled for one schema
+returns Cedar's `isAuthorized` on the concatenation of their policy lists, the response of
 `MultiPolicySet` (`cedarx/src/multi.rs`, docs/MULTI_POLICY_SET.md §4).
 
-* `PartFrom schema p ps`: the program `p` is loaded from a compiled policy set that `cedarc` compiled
-  for `schema` and the policies `ps`, by either load path, with or without templates: the
+* `PartFrom schema p ps`: the program `p` is loaded from a compiled policy set that `cedarc`
+  compiled for `schema` and the policies `ps`, by either load path, with or without templates: the
   hypotheses of `EndToEnd.end_to_end` and `EndToEnd.end_to_end_t` for one compiled policy set.
 * `partRun_of_from`: such a program, run alone, gives `Authz.RunPost ps`. Its proof is the
   first half of the proofs of `end_to_end` and `end_to_end_t`, copied.
@@ -37,9 +37,9 @@ Cedar's `isAuthorized` on the concatenation of their policy lists, the response 
 * `end_to_end_many_checked`: `end_to_end_many` with the kernel's schema checks in place of the
   instance hypothesis, as `CheckedEndToEnd.end_to_end_checked`.
 
-One `schema` for every part is the hypothesis that the compiled policy sets were compiled for the same
-schema. No hypothesis says the policy ids are distinct: Cedar's `isAuthorized` on a list does not
-read them. The response's indices are global: index `k` is policy `k` of `pss.flatten`.
+One `schema` for every part is the hypothesis that the compiled policy sets were compiled for the
+same schema. No hypothesis says the policy ids are distinct: Cedar's `isAuthorized` on a list does
+not read them. The response's indices are global: index `k` is policy `k` of `pss.flatten`.
 -/
 
 open Aeneas Aeneas.Std Aeneas.Std.WP Result
@@ -60,13 +60,14 @@ open CedarxProofs.Many (Part PartRun ManyOut toAuthzOut ManyPost)
 /-- The program `p` (with its links, the index of its links and its effect bytes) is loaded
     from a compiled policy set `cedarc` compiled for `schema` and the policies `ps`.
 
-    * `static`: the hypotheses of `EndToEnd.end_to_end`: `Cedarc.compilePolicySetEncoded ps schema .full
-      md` wrote `bytes`, `decode_policy_set` decoded them into `kps`, `fp` is the program of
-      either load path (`LoadProg`); the links are `kps.links`, and the index is any.
-    * `templates`: the hypotheses of `EndToEnd.end_to_end_t`: `Cedarc.compilePolicySetEncodedT inp schema
-      .full md ld` wrote `bytes`, the program, the links and the index are those of either load
-      path (`LoadProg`, `LoadLinks`, `LoadIndex`), and the policies are the static policies of
-      `inp` followed by its linked policies `lps`. -/
+    * `static`: the hypotheses of `EndToEnd.end_to_end`:
+      `Cedarc.compilePolicySetEncoded ps schema .full md` wrote `bytes`, `decode_policy_set` decoded
+      them into `kps`, `fp` is the program of either load path (`LoadProg`); the links are
+      `kps.links`, and the index is any.
+    * `templates`: the hypotheses of `EndToEnd.end_to_end_t`:
+      `Cedarc.compilePolicySetEncodedT inp schema .full md ld` wrote `bytes`, the program, the links
+      and the index are those of either load path (`LoadProg`, `LoadLinks`, `LoadIndex`), and the
+      policies are the static policies of `inp` followed by its linked policies `lps`. -/
 inductive PartFrom (schema : Schema) : Part → Policies → Prop
   | static {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
       (hc : Cedarc.compilePolicySetEncoded ps schema .full md = .ok bytes)
@@ -181,8 +182,8 @@ theorem partRun_of_on (hplat : System.Platform.numBits = 64) {schema : Schema} {
       exact Links.is_authorized_run_t EI inp.statics lps' flk lx hlt hl2 kps.effects hexec
         hlinksT helen hmax heff wk stack refs fields res tres permits forbids erroring
 
-/-- A program loaded from a compiled policy set of `schema`, run alone on a request and a store of an
-    environment of `schema`, gives `RunPost` of its policies. -/
+/-- A program loaded from a compiled policy set of `schema`, run alone on a request and a store of
+    an environment of `schema`, gives `RunPost` of its policies. -/
 theorem partRun_of_from (hplat : System.Platform.numBits = 64) {schema : Schema} {p : Part}
     {ps : Policies} (hfrom : PartFrom schema p ps)
     {req : Request} {es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
