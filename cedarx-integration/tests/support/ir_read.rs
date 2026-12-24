@@ -207,12 +207,12 @@ impl<'a> P<'a> {
         p
     }
 
-    fn var(&mut self) -> Var {
+    fn var(&mut self) -> RequestVar {
         match self.atom() {
-            b"principal" => Var::Principal,
-            b"action" => Var::Action,
-            b"resource" => Var::Resource,
-            b"context" => Var::Context,
+            b"principal" => RequestVar::Principal,
+            b"action" => RequestVar::Action,
+            b"resource" => RequestVar::Resource,
+            b"context" => RequestVar::Context,
             a => self.bad(a),
         }
     }
@@ -232,10 +232,10 @@ impl<'a> P<'a> {
                     p.lit("(justChar ");
                     let c = p.num() as u32;
                     p.lit(")");
-                    PatElem::JustChar(c)
+                    LikePatElem::JustChar(c)
                 } else {
                     p.lit("star");
-                    PatElem::Star
+                    LikePatElem::Star
                 }
             })),
             b"is" => UnaryOp::Is(self.name()),
