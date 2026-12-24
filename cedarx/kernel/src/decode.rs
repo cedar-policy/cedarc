@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! Decoding one program of the artifact written by `cedarc`
+//! Decoding one program of the compiled policy set written by `cedarc`
 //! (`encodeProgram` in `spec/CedarxSpec/Exec/Wire.lean`):
 //!
 //! ```text
@@ -867,7 +867,7 @@ fn decode_instrs(
     lits: &mut Vec<u8>,
 ) -> Result<(Vec<Op>, usize), DecodeError> {
     // At most one instruction per remaining byte: a count larger than the
-    // bytes cannot reserve more than the artifact's size.
+    // bytes cannot reserve more than the size of the compiled policy set.
     let room = b.len() - pos;
     let mut ops: Vec<Op> = Vec::with_capacity(if n < room { n } else { room });
     let mut p = pos;
@@ -885,7 +885,7 @@ fn decode_instrs(
     Ok((ops, p))
 }
 
-/// Bytes reserved in the literal arena, beyond the arena of the artifact, for the
+/// Bytes reserved in the literal arena, beyond the arena of the compiled policy set, for the
 /// keys that `mkrec_` appends to it (`push_keys`): the keys of a small program fit,
 /// so its arena is not copied while the instructions are decoded. Only the
 /// capacity depends on it.

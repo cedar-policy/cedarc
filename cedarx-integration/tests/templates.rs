@@ -514,7 +514,7 @@ fn checked_with_links() {
     }
 }
 
-/// The artifact `cedarc` writes for the inputs `inp` with the program of `kind` (`full` or
+/// The compiled policy set `cedarc` writes for the inputs `inp` with the program of `kind` (`full` or
 /// `decision`), or `None` if it fails.
 fn run_cedarc(cedarc: &std::path::Path, kind: &str, inp: &fixture::PbInputs) -> Option<Vec<u8>> {
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -562,7 +562,7 @@ fn static_bytes_unchanged() {
             continue;
         }
         // One input for both: cedar-policy's protobuf encoding is not
-        // deterministic (the order of the policies), and the artifact holds
+        // deterministic (the order of the policies), and the compiled policy set holds
         // the hash of the input.
         let dir = temp_dir("bytes-input");
         let input = fixture::PbInputs::write(&dir, "in", &f.schema, &f.policies).unwrap();

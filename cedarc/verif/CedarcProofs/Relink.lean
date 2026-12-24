@@ -18,7 +18,7 @@ import CedarcProofs.SchemaDecode
 import CedarcSpec.Exec.Relink
 
 /-!
-# Relink: reading the artifact
+# Relink: reading the compiled policy set
 
 Refinement of the readers of `kernel/src/relink.rs` against `CedarcSpec/Exec/Relink.lean:97-237`:
 `rd_effect`, `rd_test`, `rd_kind`, `rd_policy`, `rd_sections` (a loop against the recursion

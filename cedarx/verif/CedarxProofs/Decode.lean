@@ -22,7 +22,7 @@ import CedarcSpec.Thm.Program.Assemble
 import CedarcSpec.OptPassesBytecode
 
 /-!
-# The kernel decoder on the encoded artifact
+# The kernel decoder on the encoded compiled policy set
 
 `DecodeInstr.decode_program_enc` takes two hypotheses, `MkRecHyp` (the literal-arena side of
 `mkrec_`) and `RefOk` (literal indices are in the table). This file proves both and combines

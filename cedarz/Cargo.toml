@@ -3,7 +3,7 @@ name = "cedarz"
 version = "0.1.0"
 edition = "2024"
 publish = false
-description = "cedarz, the symbolic VM for Cedar policy sets compiled by cedarc: runs cedarx artifacts on partial inputs"
+description = "cedarz, the symbolic VM for Cedar policy sets compiled by cedarc: runs compiled policy sets on partial inputs"
 license = "Apache-2.0"
 repository = "https://github.com/cedar-policy/cedarc"
 

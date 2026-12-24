@@ -495,7 +495,7 @@ and the same three on `UncheckedSession` (with `internals`), and on `PolicySet` 
 the request buffer (§5.3). `Session` and `UncheckedSession` own their request, so their callers see no
 difference. Sets with templates return `EntitiesError::Templates` (§5.4). The `Entity` type is the
 public `cedarx::Entity` that `Store::new` takes, with `parents` as direct parents. Nothing new is
-needed with artifacts: the same `.cepa`, `.cesc`, `PolicySet::from_bytes` and `Store::from_json`, with
+needed with compiled policy sets: the same `.cepa`, `.cesc`, `PolicySet::from_bytes` and `Store::from_json`, with
 no compile step and no new file. The checked methods validate
 the added entities against the compiled schema the `PolicySet` already holds.
 
@@ -1214,7 +1214,7 @@ entities `es`. Compared with `end_to_end`, `htr : es.Transitive` is replaced by 
 and `es.Transitive` is derived inside the proof. The theorem is about `isAuthorized req es ps_` for the
 `es` that `hrun.comb`, `hclos` and the closure define.
 
-Proof outline. The artifact and kind part is as in `end_to_end`. `request_facts` on `hrun.request` and then
+Proof outline. The compiled policy set and kind part is as in `end_to_end`. `request_facts` on `hrun.request` and then
 `reqR_extend` for `rq`. The base: from `hrun.base` and `hrun.added` get the base `IndexSem` by
 `IndexBuild.build_index_sem` (with `htr_b`) and `IxOK ix`. `prepare_overlay_spec` gives `OvSem ov es_a ds
 addrs us`, `ov.nbase = N ix`, `Disjoint`, `NamedNoParents`, `NoAddedParents` and `AncBounded`.
@@ -1387,7 +1387,7 @@ to `insertActions cs es'`, and `Cedarc.Schema.Thm.checked_instance` gives `env` 
 
 The overlay run and a run on a store built from all the entities give the same answer, for the inputs where
 the lists handed to `build_index` are closed (see the header: `MainCrateStore` requires it). The rebuilt run is `end_to_end` for the same `es`, `req`, `ps_`,
-artifact and program, with its own request buffer, store buffer and index. The two runs share `ps_`,
+compiled policy set and program, with its own request buffer, store buffer and index. The two runs share `ps_`,
 `req`, `es`, `kps`, `fp` and `links`. The rebuilt run's own variables are bundled as
 
 ```lean
@@ -1464,7 +1464,7 @@ outside every theorem; §4.5 defines how they differ.
 
 ## 8. Trust base change
 
-Inherited from `end_to_end`: the artifact decoder, the protobuf entity decoder, the program machine,
+Inherited from `end_to_end`: the decoder of the compiled policy set, the protobuf entity decoder, the program machine,
 `Hinted` equals `Index.EI` (the overlay path uses `Hinted` or the plain store as the base layer;
 `Memoized` is not used), `build_index` and its proofs, `MainCrateRequest` and `MainCrateStore` for the
 request and the base, `htr_b` (A3 for the base only; that of the combined map is proved by

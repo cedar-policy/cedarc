@@ -32,8 +32,8 @@
 
   A policy set with templates (`TInput`) is compiled by `compileSetT`. Without
   templates and links it is `compilePolicySet` on the static policies, and its
-  artifact is `compilePolicySetEncoded`'s, byte for byte (`compileSetT_static`,
-  `compilePolicySetEncodedT_static`); so is the artifact `cedarc` writes,
+  compiled policy set is `compilePolicySetEncoded`'s, byte for byte (`compileSetT_static`,
+  `compilePolicySetEncodedT_static`); so is the compiled policy set `cedarc` writes,
   `compilePolicySetEncodedH` (`compilePolicySetEncodedH_static`), which is `compilePolicySetEncodedT`
   with the link types section in its metadata (`compilePolicySetEncodedH_T`). With
   templates its main program is that of
@@ -123,21 +123,21 @@ theorem compileSetT_static {inp : TInput} {schema : Schema} {kind : Kind} {mode 
     compileSetT inp schema kind mode = compilePolicySet inp.statics schema kind mode :=
   Proof.compileSetT_static ht hl
 
-/-- Without templates and links, the artifact of `compilePolicySetEncodedT` is that of
+/-- Without templates and links, the compiled policy set of `compilePolicySetEncodedT` is that of
     `compilePolicySetEncoded` on the static policies. -/
 theorem compilePolicySetEncodedT_static {inp : TInput} {schema : Schema} {kind : Kind}
     {md : Wire.Metadata} {ld : ByteArray} (ht : inp.templates = []) (hl : inp.links = []) :
     compilePolicySetEncodedT inp schema kind md ld = compilePolicySetEncoded inp.statics schema kind md :=
   Proof.compilePolicySetEncodedT_static ht hl
 
-/-- Without templates and links, the artifact `cedarc` writes (`compilePolicySetEncodedH`)
+/-- Without templates and links, the compiled policy set `cedarc` writes (`compilePolicySetEncodedH`)
     is that of `compilePolicySetEncoded` on the static policies. -/
 theorem compilePolicySetEncodedH_static {inp : TInput} {schema : Schema} {kind : Kind}
     {md : Wire.Metadata} {H : ByteArray → ByteArray} (ht : inp.templates = []) (hl : inp.links = []) :
     compilePolicySetEncodedH inp schema kind md H = compilePolicySetEncoded inp.statics schema kind md :=
   Proof.compilePolicySetEncodedH_static ht hl
 
-/-- The artifact `cedarc` writes (`compilePolicySetEncodedH`) is that of `compilePolicySetEncodedT`
+/-- The compiled policy set `cedarc` writes (`compilePolicySetEncodedH`) is that of `compilePolicySetEncodedT`
     with the link types section added to the metadata, for some links digest, so
     the theorems on `compilePolicySetEncodedT` apply to it. -/
 theorem compilePolicySetEncodedH_T {inp : TInput} {schema : Schema} {kind : Kind}

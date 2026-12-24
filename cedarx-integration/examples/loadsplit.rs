@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-//! The load of an artifact, with and without the load-time rewrites, split into its parts.
+//! The load of a compiled policy set, with and without the load-time rewrites, split into its parts.
 //!
 //!     cargo run --release --example loadsplit [-- <case>[,<case>...]|all [rounds [full|decision]]]
 //!
-//! The third argument is the kind of the artifact (`cedarc --full`, the default, or
+//! The third argument is the kind of the compiled policy set (`cedarc --full`, the default, or
 //! `cedarc --decision`).
 //!
 //! For each case of `bench.rs` (`fixture::bench_cases`, with the cedar-benchmarking tasks if
@@ -27,7 +27,7 @@
 //!
 //! - `load`: `UncheckedPolicySet::from_bytes` (decode and verify);
 //! - `optims`: `UncheckedPolicySet::from_bytes_with` (decode, verify and `fuse_program`);
-//! - `decode`: `decode_policy_set` less `verify` (reading the artifact into instructions);
+//! - `decode`: `decode_policy_set` less `verify` (reading the compiled policy set into instructions);
 //! - `verify`: `prog::verify` on the decoded instructions and literals;
 //! - `fuse`: `prog::fuse_program` on the verified program;
 //! - `+drop` and `optims+drop`: `from_bytes` and `from_bytes_with` and dropping the

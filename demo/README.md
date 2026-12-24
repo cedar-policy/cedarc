@@ -8,7 +8,7 @@ runtimes with the requests of `example/requests.json`:
 - cedarx-spec, the Lean runtime (`../spec/CedarxSpec/Exec/VM.lean`), checked
   against the Cedar Lean spec's `isAuthorized`.
 
-Both run the artifacts `cedarc` writes (`.cepa`, the format of
+Both run the compiled policy sets `cedarc` writes (`.cepa`, the format of
 `../spec/CedarxSpec/Exec/Wire.lean`): the policy set compiled to the full
 program (`cedarc --full`, `out/full.cepa`) and to the decision program
 (`cedarc --decision`, `out/decision.cepa`; `compilePolicySet`,
@@ -51,10 +51,10 @@ selecting text in the terminal needs Shift.
 
 | step | command it runs | what it shows |
 |---|---|---|
-| `compile` | `demo encode example out`, then `cedarc --schema example/schema.cedarschema --policies out/policies.pb out/full.cepa` and the same with `--decision` to `out/decision.cepa` | the policy text, the compiler calls and their times, the artifact sizes |
-| `show` | `xxd out/full.cepa`, `demo dump` on both artifacts | the raw bytes; the policy table and the bytecode of each program, a blank line before each `trybeg` |
+| `compile` | `demo encode example out`, then `cedarc --schema example/schema.cedarschema --policies out/policies.pb out/full.cepa` and the same with `--decision` to `out/decision.cepa` | the policy text, the compiler calls and their times, the compiled policy set sizes |
+| `show` | `xxd out/full.cepa`, `demo dump` on both compiled policy sets | the raw bytes; the policy table and the bytecode of each program, a blank line before each `trybeg` |
 | `rust` | `demo run out/full.cepa example` | decision and determining policies per request, cedarx vs `cedar-policy`, and ns per request for each |
-| `lean` | `cedarx-spec` on each artifact and `out/requests/*.pb` | the size of the program; per request, the decision and the determining policies (full program) or the decision (decision program), cedarx-spec vs the Lean spec, and ns per request |
+| `lean` | `cedarx-spec` on each compiled policy set and `out/requests/*.pb` | the size of the program; per request, the decision and the determining policies (full program) or the decision (decision program), cedarx-spec vs the Lean spec, and ns per request |
 
 `ITERS=N ./demo.sh rust` (or `lean`) sets the number of timed runs per request
 (default 10000). A row that does not agree with its reference, or with the `expect`
@@ -77,14 +77,14 @@ of `requests.json`, ends in `MISMATCH`, and the command exits with status 2.
     reads, with the policies and templates, each named by its `@id`) and
     `out/requests/NN-<name>.pb` (one `AuthorizationRequest`
     per request, for `cedarx-spec`).
-  - `dump` loads the artifact with the Rust loader, which decodes and verifies it,
+  - `dump` loads the compiled policy set with the Rust loader, which decodes and verifies it,
     and prints it with the `PInstr` mnemonics.
   - `run` runs the requests on cedarx.
   - `tui` is the interactive demo (`src/tui.rs`); `src/race.rs` is the race of its last page.
 - `cedarc` is the Rust compiler, `../cedarc/target/release/cedarc`
   (`../cedarc/src/main.rs`), which writes the bytes of the Lean `cedarc`
   (`../spec/Cli/Cedarc.lean`). `cedarx-spec` is the executable of `../spec`
-  (`Cli/CedarxSpec.lean`); it decodes the artifact (`Cli/Decode.lean`,
+  (`Cli/CedarxSpec.lean`); it decodes the compiled policy set (`Cli/Decode.lean`,
   not proved) and runs each request with `isAuthorizedP` (full program) or
   `decideP` (decision program).
 
@@ -99,7 +99,7 @@ of `requests.json`, ends in `MISMATCH`, and the command exits with status 2.
   compares the whole response (full) or the decision (decision) with
   `Cedar.Spec.isAuthorized`.
 
-The `rust ns` and `lean ns` of the full artifact run the same full program and
+The `rust ns` and `lean ns` of the compiled policy set of kind full run the same full program and
 compute the whole response. See
 `../cedarx-integration/examples/bench.rs` and `../docs/DESIGN.md` §6 for numbers on more
 fixtures.

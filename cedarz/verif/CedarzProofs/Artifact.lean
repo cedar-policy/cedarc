@@ -19,7 +19,7 @@ import CedarxProofs.EndToEnd
 import CedarxProofs.CheckedEndToEnd
 
 /-!
-# From the artifact bytes to the leaves
+# From the bytes of the compiled policy set to the leaves
 
 `run_sym_sound` (Bridge.lean) takes the program-side facts as hypotheses: `ProgOK`, `LitKind`,
 the size of the seeded arena and the number of instructions. Here they are proved for the
@@ -129,7 +129,7 @@ theorem pathOK_unique {schema : Schema} {ps : Policies} {kind : Kind} {cp cp' : 
     rw [hpm] at hpm'; cases hpm'
     rw [ha] at ha'; cases ha'; rfl
 
-/-- **The program side of the artifact.** If `decode_policy_set` returns `kps` on the bytes of
+/-- **The program side of the compiled policy set.** If `decode_policy_set` returns `kps` on the bytes of
     `Cedarc.compilePolicySetEncoded ps schema kind md`, the program of `kps` meets the program-side
     hypotheses of `run_sym_sound` for the assembled code of `kind`, and `kps.ids` has one entry
     per policy. -/
@@ -187,7 +187,7 @@ theorem decision_prun {schema : Schema} {ps : Policies} {cpD : CompiledProg}
 section Main
 variable {inst : index.Index I} {view : I → Std.U64 → List Std.U32}
 
-/-- **The full program of the artifact.** `kps` is decoded by `decode_policy_set` from the bytes
+/-- **The full program of the compiled policy set.** `kps` is decoded by `decode_policy_set` from the bytes
     that `Cedarc.compilePolicySetEncoded ps schema .full md` writes, and `run_sym` runs its program with one
     result slot per policy (`Cedarz::full`) on a partial input that decodes to `(pst, preq)`.
     If `run_sym` returns leaves, they decode to Lean leaves `Ls`, and on every concrete request
@@ -226,7 +226,7 @@ theorem run_sym_full_sound (hplat : System.Platform.numBits = 64) (hS : IndexSpe
   exact run_sym_sound hplat hS hP.ok hP.litKind hP.fits hP.len hnv hli hA (hin.ctxR _ _ _ _) h hls
     req' es σ hcons (full_prun hpath hmem hwf hcan) (by simp) (by simp)
 
-/-- **The decision program of the artifact.** As `run_sym_full_sound`, for the artifact
+/-- **The decision program of the compiled policy set.** As `run_sym_full_sound`, for the compiled policy set
     `Cedarc.compilePolicySetEncoded ps schema .decision md` writes, its program run with one result slot
     (`Cedarz::decide`): every leaf whose guard holds evaluates to
     Cedar's decision on the concrete input, `1` for allow and `0` for deny. Assumed, as for

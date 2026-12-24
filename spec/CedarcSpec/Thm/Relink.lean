@@ -18,7 +18,7 @@
   CedarcSpec.Thm.Relink — top-level theorems: `cedarc relink` writes the bytes
   that a compile of the relinked input writes.
 
-  `compileRelink H art cesc A R` (`Exec/Relink.lean`) takes an artifact `art`
+  `compileRelink H art cesc A R` (`Exec/Relink.lean`) takes a compiled policy set `art`
   that `cedarc` wrote (`compilePolicySetEncodedH`) for an input `I` with templates, and
   the compiled schema `cesc` of its schema (`cedarc --schema`). It removes the
   links whose ids are in `R` and adds the links `A` after the others, without
@@ -32,7 +32,7 @@
   * `compileRelink_unknown`, `compileRelink_collision`, `compileRelink_schemaId`,
     `compileRelink_noLinkTypes`: the relink fails if a removed id is not a link of
     `I`, if an added id is not fresh, if the compiled schema is for another
-    schema, or if the artifact has no link types section.
+    schema, or if the compiled policy set has no link types section.
   * `compileRelink_compiles`: the output of a relink is the output of
     `compilePolicySetEncodedT` on the relinked input, so the theorems about
     `compilePolicySetEncodedT` apply to it.
@@ -65,7 +65,7 @@ open Cedar.Spec Cedar.Validation Cedarx.Packed
 /-- Relinking gives the bytes of a fresh compile. Let `art` be what `cedarc`
     writes for the input `I` with templates and the metadata `md` with no
     section (`hc`), and `cesc` the compiled schema of the same schema with the
-    artifact's schema id (`hcs`, `hk`). If every removed id is the id of a link
+    schema id of the compiled policy set (`hcs`, `hk`). If every removed id is the id of a link
     of `I` (`hR`) and the added links have fresh ids (`hA`), then the relink
     returns `out` iff `compilePolicySetEncodedH` returns `out` on the relinked input, the
     same `md` and the same hash `H` of the links digest. -/
@@ -112,8 +112,8 @@ theorem compileRelink_collision {I : TInput} {schema : Schema} {kind : Kind} {md
     ∀ out, compileRelink H art cesc A R ≠ .ok out :=
   fun _ h => hA (Proof.relink_ok_facts hc h).2.1
 
-/-- A relink fails on an artifact without the link types section (section 2):
-    any artifact `Wire.encodePolicySet` writes with metadata that has no section
+/-- A relink fails on a compiled policy set without the link types section (section 2):
+    any compiled policy set `Wire.encodePolicySet` writes with metadata that has no section
     of that id. -/
 theorem compileRelink_noLinkTypes {md : Wire.Metadata} {cps : PCompiledPolicySet} {art : ByteArray}
     (h : Wire.encodePolicySet md cps = .ok art)
@@ -122,7 +122,7 @@ theorem compileRelink_noLinkTypes {md : Wire.Metadata} {cps : PCompiledPolicySet
   Proof.relink_noLinkTypes h hno
 
 /-- A relink fails if the compiled schema holds another schema id than the
-    artifact. -/
+    compiled policy set. -/
 theorem compileRelink_schemaId {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metadata}
     {H : ByteArray → ByteArray} {art cesc : ByteArray} {A : TemplateLinkedPolicies}
     {R : List PolicyID} {id : ByteArray} {cs' : Schema.CompiledSchema}

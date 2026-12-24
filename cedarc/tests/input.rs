@@ -213,7 +213,7 @@ fn template_shapes() {
             ("?resource", r#"Doc::"d""#.to_string())
         ]
     );
-    // Both entry points give the same artifact, of both kinds.
+    // Both entry points give the same compiled policy set, of both kinds.
     let pb = validation_request(&ps, &sc);
     let j = from_pb(&pb).unwrap();
     for full in [true, false] {

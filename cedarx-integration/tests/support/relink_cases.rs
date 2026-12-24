@@ -31,8 +31,8 @@ use cedarc_kernel::wire::SECTION_LINK_TYPES;
 
 use crate::fixture;
 
-/// A relink: the artifact, the compiled schema, the links message and the removed ids to the
-/// relinked artifact, or the message the tool prints.
+/// A relink: the compiled policy set, the compiled schema, the links message and the removed ids to the
+/// relinked compiled policy set, or the message the tool prints.
 pub type Relink<'a> = &'a (dyn Fn(&[u8], &[u8], &[u8], &[&str]) -> Result<Vec<u8>, String> + Sync);
 
 /// A file name in `dir` that no other call uses.
@@ -192,7 +192,7 @@ pub fn base_of(f: &fixture::Fixture) -> PolicySet {
     base_links(f).0
 }
 
-/// The random relinks of `cedarx/tests/relink.rs` (`sequence`), from `art`, the artifact of
+/// The random relinks of `cedarx/tests/relink.rs` (`sequence`), from `art`, the compiled policy set of
 /// the base of kind `k`; each step relinks the Lean output of the step before. Returns the
 /// number of steps compared; a difference goes into `bad`.
 pub fn sequence(
@@ -365,8 +365,8 @@ fn without_section(art: &[u8], id: u32) -> Vec<u8> {
     out
 }
 
-/// The error cases of `cedarx/tests/relink.rs` (`errors`) on `art`, the artifact of the base
-/// of kind `k`; `static_art` is an artifact without templates, `other_cesc` the compiled
+/// The error cases of `cedarx/tests/relink.rs` (`errors`) on `art`, the compiled policy set of the base
+/// of kind `k`; `static_art` is a compiled policy set without templates, `other_cesc` the compiled
 /// schema of another schema. Returns the number compared.
 #[allow(clippy::too_many_arguments)]
 pub fn errors(

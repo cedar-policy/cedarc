@@ -30,7 +30,7 @@
     only (the decision program of the static policies denies), a static permit
     overridden by a forbid link, a static forbid over a permit link (the forbids
     program), and an erroring static policy;
-  * decoding the artifact (`Cli.Decode.decodeArtifact`) and encoding it again gives
+  * decoding the compiled policy set (`Cli.Decode.decodeArtifact`) and encoding it again gives
     the same bytes, and the templates and links read back are those compiled.
 -/
 import Tests.Template

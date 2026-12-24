@@ -19,7 +19,7 @@ import CedarcProofs.TotalRead
 /-!
 # Totality of the readers of `relink.rs`
 
-The converse of `Relink.lean` for the readers of the artifact: when a Lean reader returns a value
+The converse of `Relink.lean` for the readers of the compiled policy set: when a Lean reader returns a value
 from an offset, the Rust reader returns `Ok` from the same offset, with a related value and the
 same next offset. The vectors the readers build hold at most one item per byte or per count read
 from the buffer, so they need no bound beyond the length of the buffer.

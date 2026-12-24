@@ -22,11 +22,11 @@
 //! the two on protobuf inputs. The checks below are made in the same order in both tools, so
 //! that an invocation with several errors gets the same message from both.
 //!
-//! Before an artifact is written, `cedarc::check_limits` applies the limits that the Lean tool
+//! Before a compiled policy set is written, `cedarc::check_limits` applies the limits that the Lean tool
 //! checks with `Cli.Decode.decodeArtifact` (`Cli/Decode.lean:26-28`) and the checks of
-//! cedarx's loader; a failure is reported as the artifact exceeding the limits, as in the Lean
+//! cedarx's loader; a failure is reported as the compiled policy set exceeding the limits, as in the Lean
 //! tool. Exit code 0 on success (and for `--help` and `--version`), 1 on a usage, read, parse or
-//! compile error or an artifact the loader rejects (message on stderr).
+//! compile error or a compiled policy set the loader rejects (message on stderr).
 
 use std::process::ExitCode;
 
@@ -48,7 +48,7 @@ usage: cedarc --schema <file> --policies <file> [--out-schema <file.cesc>] [--fu
        cedarc --schema <file> [--schema-format cedar|json|pb] <output.cesc>
        cedarc relink [--remove <id>]... <input.cepa> <schema.cesc> <links.pb|links.json> <output.cepa>
        cedarc -h | --help | -V | --version
-The format of a file is taken from its extension (.cedar or .cedarschema, .json, .pb), unless --schema-format or --policies-format gives it. --trusted-cesc takes a .cesc written by cedarc and does not check where it comes from (see cedarc/README.md).";
+The format of a file is taken from its extension (.cedar or .cedarschema, .json, .pb), unless --schema-format or --policies-format gives it. --trusted-cesc takes a .cesc written by cedarc and does not check where it comes from (see cedarc/README.md). The schema must have a request environment: an action that applies to a principal type and a resource type.";
 
 fn read(path: &str) -> Result<Vec<u8>, String> {
     std::fs::read(path).map_err(|e| format!("cannot read {path}: {e}"))
@@ -99,7 +99,7 @@ fn run_relink(args: &[String]) -> Result<(), String> {
             RelinkError::Static(id) => format!("{lpb}: {id} is a static policy"),
             RelinkError::Relink(e) => e,
         })?;
-    // The relinked artifact has the kind of the input artifact, which `relink` split.
+    // The relinked compiled policy set has the kind of the input compiled policy set, which `relink` split.
     let kind = match split_policy_set(&art) {
         Ok(sp) if matches!(sp.kind, Kind::Full) => Kind::Full,
         _ => Kind::Decision,

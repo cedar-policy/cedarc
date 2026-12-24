@@ -32,7 +32,7 @@
 //!   which is `authorize` here.
 //! - `authorize`: `UncheckedPolicySet::is_authorized` on a loaded request: the full
 //!   program (`cedarc --full`), which runs the policies whose action scope can
-//!   match. The loading and cold-start columns use the full artifact.
+//!   match. The loading and cold-start columns use the compiled policy set of kind full.
 //! - `session`: `UncheckedSession::is_authorized`: packing the request plus `authorize`.
 //! - `cedar`: `cedar_policy::Authorizer::is_authorized`.
 //!
@@ -384,7 +384,7 @@ fn pct_json(k: &str, p: &Pct) -> String {
 /// authorize it, with no schema, as the cold columns of `Loading` add up.
 /// cedar-policy: policies from text (`c_json`, `c_proto`) or protobuf
 /// (`c_allproto`), entities from JSON (`c_json`) or protobuf; the VM: the
-/// artifact, then `UncheckedStore::from_json` (`v_json`) or `UncheckedStore::from_protobuf`
+/// compiled policy set, then `UncheckedStore::from_json` (`v_json`) or `UncheckedStore::from_protobuf`
 /// (`v_proto`), `LoadedRequest::new` and the full program.
 struct Cold {
     c_json: Pct,
@@ -468,7 +468,7 @@ fn cold(budget: Duration, over: f64, c: &Case, artifact: &[u8]) -> Cold {
 
 /// Loading costs, ns per call, as in production: no schema at authorization
 /// time on either side, and no request validation. Both sides start from text:
-/// the policies (cedar-policy) or the artifact (the VM), and the entities as
+/// the policies (cedar-policy) or the compiled policy set (the VM), and the entities as
 /// JSON, written from the case's entities (so it holds the action entities the
 /// schema adds) and parsed with no schema. The VM has no entity parser of its
 /// own: its store is built from cedar-policy's parsed `Entities`, so its entity
@@ -488,7 +488,7 @@ struct Loading {
     c_validate: f64,
     /// `cedar_policy::Request::new` with no schema, mean over the requests.
     c_request: f64,
-    /// `UncheckedPolicySet::from_bytes`: decode and verify the artifact.
+    /// `UncheckedPolicySet::from_bytes`: decode and verify the compiled policy set.
     v_artifact: f64,
     /// `cedar::store` on the entities parsed with no schema: convert them and
     /// build the store.
@@ -717,7 +717,7 @@ fn loading(budget: Duration, c: &Case, artifact: &[u8]) -> Loading {
 /// schema (`Request::new(…, Some(&schema))`), which validates it.
 ///
 /// cedarx: the compiled schema (`CompiledSchema::from_bytes`, the `.cesc` of
-/// `cedarc --schema`) and the artifact, the store from protobuf
+/// `cedarc --schema`) and the compiled policy set, the store from protobuf
 /// (`UncheckedStore::from_protobuf`) checked once (`PolicySet::check_store`), and
 /// each request packed and checked (`check_loaded`) before the full program
 /// (`PolicySet::is_authorized`).
@@ -950,7 +950,7 @@ fn validated(
     }
 }
 
-/// The two artifacts and the first `max` requests of a case, for `cedarx-spec`.
+/// The two compiled policy sets and the first `max` requests of a case, for `cedarx-spec`.
 fn write_dump(dir: &Path, artifact: &[u8], dartifact: &[u8], c: &Case, max: usize) {
     let rq = dir.join("requests");
     let _ = std::fs::remove_dir_all(dir);

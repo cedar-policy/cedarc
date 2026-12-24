@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! `cedarx`, the command-line tool (feature `cli`): authorizes one request on an artifact, a
+//! `cedarx`, the command-line tool (feature `cli`): authorizes one request on a compiled policy set, a
 //! compiled schema and entities.
 //!
 //! ```text
@@ -27,7 +27,7 @@
 //! schema; the entities are read by `Store::from_json`. The request and the entities are checked
 //! against the compiled schema before the program runs.
 //!
-//! The artifact may hold the full or the decision program. The tool prints `ALLOW` or `DENY`;
+//! The compiled policy set may hold the full or the decision program. The tool prints `ALLOW` or `DENY`;
 //! for the full program, it then prints the determining policies and the policies that raised an
 //! error. The exit code is 0 for `ALLOW`, 2 for `DENY` (as in the Cedar CLI), and 1 on an error,
 //! with the message on standard error.
@@ -131,7 +131,7 @@ fn run(args: Args) -> Result<Decision, String> {
             Ok(response.decision)
         }
         Err(full_err) => {
-            // An artifact of the other kind: run its decision program.
+            // A compiled policy set of the other kind: run its decision program.
             let set = PolicySet::<kind::DecisionProgram>::from_bytes(&schema, &artifact)
                 .map_err(|_| format!("{policies}: {full_err}"))?;
             let decision = set.decide(&store, &request).map_err(|e| e.to_string())?;

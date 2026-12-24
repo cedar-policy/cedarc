@@ -25,7 +25,7 @@
 //!   ancestors taken as given; the checked `decode` and the JSON parse are
 //!   slower), and the policies by the faster of `UncheckedPolicySet::from_str` and the
 //!   protobuf `UncheckedPolicySet::decode`, chosen per case by measuring both.
-//! - cedarx: the artifact (`UncheckedPolicySet::from_bytes_with`, which adds the load-time
+//! - cedarx: the compiled policy set (`UncheckedPolicySet::from_bytes_with`, which adds the load-time
 //!   rewrites of the program to `from_bytes`; they pay off over a batch) and the entities
 //!   with `UncheckedStore::from_protobuf`.
 //!

@@ -15,7 +15,7 @@
  */
 
 //! The core of `cedarx`: the value readers, the program checker, the VM loops
-//! (`exec`, `run_prog`), the decoders of a program and of an artifact, the
+//! (`exec`, `run_prog`), the decoders of a program and of a compiled policy set, the
 //! reading of a response (`authz`), the templates and links (`links`), the
 //! entity index (`build_index`), the protobuf entity loader (`proto`) and the
 //! compiled schema (`schema`).

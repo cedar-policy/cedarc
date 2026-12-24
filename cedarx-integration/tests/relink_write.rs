@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-//! `cedarc::relink` on the artifacts the Lean `cedarc` writes (`--full`, `--decision`) for
+//! `cedarc::relink` on the compiled policy sets the Lean `cedarc` writes (`--full`, `--decision`) for
 //! the cases of `docs/DESIGN.md` §6 with templates (`fixture::tested_cases`, with the
 //! cedar-benchmarking tasks of `$CEDAR_BENCHMARKING_CORPUS`, read in place), and the compiled schema
 //! of Lean `cedarc --schema`. For each kind: a relink with no link added or removed writes
-//! the artifact again; removing every link and adding them back in order writes it again;
+//! the compiled policy set again; removing every link and adding them back in order writes it again;
 //! removing the first link and adding it back moves its row and header entry to the end;
 //! and the error of each check of `compileRelink` has its Lean message. The comparison with
 //! the Lean `cedarc relink` is in `cli_diff.rs`. Needs `cedarc` built (`cd spec && lake build cedarc`),

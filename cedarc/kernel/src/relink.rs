@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-//! `cedarc relink` (`spec/CedarcSpec/Exec/Relink.lean:68-338`): reading the artifact
+//! `cedarc relink` (`spec/CedarcSpec/Exec/Relink.lean:68-338`): reading the compiled policy set
 //! (`splitPolicySet`, `decodeLinkTypes`, with the readers of `read.rs`), the checks and the
 //! writers. The recursive readers `rdSections` and `rdSigs` are loops, and `ts.mapM
 //! (rdTypesEntry s)` is the loop of `rd_types_entries`. `compileRelink` is split around `H`
 //! as `compilePolicySetEncodedH` is (`authorizer.rs`): `compile_relink_1` returns the input of `H`,
-//! `compile_relink_2` writes the artifact with the digest the glue computes.
+//! `compile_relink_2` writes the compiled policy set with the digest the glue computes.
 
 use crate::arena::{push_bytes, push_u8};
 use crate::bytecode::{Kind, Metadata, PLink, SlotTest};
@@ -1214,7 +1214,7 @@ pub fn compile_relink_rows(
     }
 }
 
-/// The first stage of `compileRelink` (`Relink.lean:316-330`): the split artifact, the new
+/// The first stage of `compileRelink` (`Relink.lean:316-330`): the split compiled policy set, the new
 /// rows, and the input of `H`, `Wire.linksDigestInputRows` of the rows with their
 /// templates' ids.
 #[cfg_attr(verus_keep_ghost, verus_spec)]

@@ -584,7 +584,7 @@ theorem sections_iff (tl : Option ByteArray) : ∀ (ss : List (UInt32 × ByteArr
       · intro ⟨hI, h⟩; cases h; exact ⟨⟨by omega, hI⟩, rfl, rfl⟩
       · intro ⟨⟨_, hI⟩, h1, h2⟩; subst h1 h2; exact ⟨hI, rfl⟩
 
-/-! ### The parts of an artifact -/
+/-! ### The parts of a compiled policy set -/
 
 theorem encodeMetadata_parts {b : ByteArray} {md : Wire.Metadata} {c : ByteArray}
     (h : Wire.encodeMetadata b md = .ok c) :
@@ -985,7 +985,7 @@ theorem mapM_ext {α β : Type} {f g : α → Except String β} (h : ∀ x, f x 
     l.mapM f = l.mapM g := by
   rw [funext h]
 
-/-- `compileRelink` on an artifact that splits into the parts of a compiled
+/-- `compileRelink` on a compiled policy set that splits into the parts of a compiled
     set `cps` (`splitPolicySet_encode`): it succeeds iff the link types section,
     the compiled schema, the ids, and the added rows check, and then its output
     is what `Wire.encodePolicySet` writes for `cps` with the new rows, header
@@ -1083,7 +1083,7 @@ theorem split_ok_iff {b : ByteArray} {sp : Split} :
 theorem testCount_eq (t : SlotTest) : testCount t = if t = .none then 0 else 1 := by
   cases t <;> rfl
 
-/-- An artifact that `Wire.encodePolicySet` writes for a set with templates
+/-- A compiled policy set that `Wire.encodePolicySet` writes for a set with templates
     splits into its parts: the metadata, the policy table, the kind, the main
     program's bytes, and the links section with the templates' blocks and the
     forbids program as bytes, if `splitPolicySet` succeeds. It succeeds when the
@@ -1140,7 +1140,7 @@ public theorem splitPolicySet_encode {md : Wire.Metadata} {cps : PCompiledPolicy
       exact ⟨by decide, by decide⟩
     exact split_ok_iff.2 ⟨_, full hI⟩
 
-/-- An artifact that `Wire.encodePolicySet` writes splits only if the set has
+/-- A compiled policy set that `Wire.encodePolicySet` writes splits only if the set has
     templates, and then the metadata of the split is that of the encoder,
     without the links section. -/
 public theorem splitPolicySet_md {md : Wire.Metadata} {cps : PCompiledPolicySet} {art : ByteArray}

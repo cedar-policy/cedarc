@@ -32,7 +32,7 @@
   satisfied (`cut`), because a satisfied item ends the run. The order and the cut are
   part of the leaf the dispatch indexes, so the decision program applies them where it
   builds the leaf (`branchTree`), and not in this file. The cost estimates `paysPinned`
-  and `pays` read the leaf, so moving them changes the artifacts. The meaning of the tree
+  and `pays` read the leaf, so moving them changes the compiled policy sets. The meaning of the tree
   does not depend on them: it has no early exit (`Semantics/TreeSem.lean`), and the order
   of the forbids before the permits, and the `cut`, matter only to the code
   (`Thm/Pass/DecisionTree.lean`, `branchTree_exec`; `cut_sat` for the `cut`).

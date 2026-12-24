@@ -18,7 +18,7 @@ import CedarcProofs.Authorizer
 import CedarxSpec.Exec.Wire
 
 /-!
-# The artifact writers
+# The compiled policy set writers
 
 Refinement of `kernel/src/wire.rs` against `CedarxSpec/Exec/Wire.lean:137-393`: when a Rust
 writer returns `ok (.Ok r)` on a buffer holding the bytes of `b'` and on related operands, the

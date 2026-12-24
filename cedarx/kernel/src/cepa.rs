@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-//! Decoding the whole artifact written by `cedarc` (`encodePolicySet` in
+//! Decoding the whole compiled policy set written by `cedarc` (`encodePolicySet` in
 //! `spec/CedarxSpec/Exec/Wire.lean`):
 //!
 //! ```text
-//! artifact := "CEPA" metadata
+//! cepa     := "CEPA" metadata
 //!             [u32 npolicies] npolicies × policy
 //!             u8 kind prog                                        -- kind: 0 full, 1 decision
 //! metadata := [u32 version = 1] [32 bytes hash] [32 bytes schema id] str payload
@@ -99,7 +99,7 @@ pub const SECTION_LINKS: u32 = 0x8000_0001;
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const SECTION_LINK_TYPES: u32 = 2;
 
-/// The position of the schema id in the artifact, after the hash: `HASH_LEN`
+/// The position of the schema id in the compiled policy set, after the hash: `HASH_LEN`
 /// bytes, the id the header of the compiled schema holds
 /// (`schema::SCHEMA_ID_AT`), or zeros for none. The kernel does not read it.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
@@ -109,21 +109,21 @@ pub const SCHEMA_ID_AT: usize = 40;
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const HASH_LEN: usize = 32;
 
-/// The position of the hash in the artifact, after the magic and the version.
-/// `decode_policy_set` checks that the artifact holds it, and does not copy it.
+/// The position of the hash in the compiled policy set, after the magic and the version.
+/// `decode_policy_set` checks that the compiled policy set holds it, and does not copy it.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const HASH_AT: usize = 8;
 
-/// The kind byte of an artifact with the full program.
+/// The kind byte of a compiled policy set with the full program.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const KIND_FULL: u8 = 0;
 
-/// The kind byte of an artifact with the decision program.
+/// The kind byte of a compiled policy set with the decision program.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const KIND_DECISION: u8 = 1;
 
 /// Why [`decode_policy_set`] rejected the bytes. The positions are offsets
-/// in the artifact.
+/// in the compiled policy set.
 #[derive(Clone, Copy)]
 #[cfg_attr(not(verus_keep_ghost), derive(Debug, PartialEq, Eq))]
 pub enum CepaError {
@@ -160,23 +160,23 @@ pub enum CepaError {
 }
 
 /// The sections of the metadata: each its id, and the offset and the length of
-/// its bytes in the artifact (not copied: most loads read none of them).
+/// its bytes in the compiled policy set (not copied: most loads read none of them).
 pub type Sections = Vec<(u32, usize, usize)>;
 
-/// A decoded artifact.
+/// A decoded compiled policy set.
 #[derive(Clone)]
 #[cfg_attr(not(verus_keep_ghost), derive(Debug))]
 pub struct KPolicySet {
     /// The version of the format, from `CEPA_MIN_VERSION` to
     /// `CEPA_VERSION`. The hash of the compiler's input and the schema id
     /// are the `HASH_LEN` bytes at `HASH_AT` and at `SCHEMA_ID_AT` of the
-    /// artifact.
+    /// compiled policy set.
     pub version: u32,
     /// The payload (UTF-8).
     pub payload: Vec<u8>,
     /// The sections of the metadata but the links section, in increasing order
     /// of their ids, none with the bit `SECTION_CRITICAL`: each id, and the
-    /// offset and the length of its bytes in the artifact. The kernel reads
+    /// offset and the length of its bytes in the compiled policy set. The kernel reads
     /// none of them.
     pub sections: Sections,
     /// The id bytes of each policy (UTF-8): the static policies, then the
@@ -530,7 +530,7 @@ fn rd_rows(
 }
 
 /// The links section, the `n` bytes at `o` (`Wire.encodeLinks`), of an
-/// artifact of kind `kind` whose policy table is `ids` and `effects`. Reads
+/// compiled policy set of kind `kind` whose policy table is `ids` and `effects`. Reads
 /// past the section are rejected by the last check.
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     requires o <= b.len(), n <= b.len() - o, effects.len() == ids.len()
@@ -596,7 +596,7 @@ fn rd_forbids(b: &Vec<u8>, p: usize, kind: u8) -> Result<(Option<Program>, usize
 /// The links section, if the metadata has one (`lsec`: its offset and
 /// length), else no links. The helpers below keep one copy of the rest of
 /// `decode_policy_set` in its Aeneas translation. Inlined, with `rd_links`
-/// out of line: an artifact without templates then pays a test, not a call.
+/// out of line: a compiled policy set without templates then pays a test, not a call.
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     requires
         effects.len() == ids.len(),
@@ -635,7 +635,7 @@ fn prog_slots(kind: u8, np: usize, nl: usize) -> usize {
     if kind == KIND_FULL { np - nl } else { 1 }
 }
 
-/// Decode the artifact (`encodePolicySet`): the metadata, the policy table, the
+/// Decode the compiled policy set (`encodePolicySet`): the metadata, the policy table, the
 /// kind and the program, decoded and verified (`decode_program`), and the links
 /// section if present (`rd_links`, every program verified). No bytes may
 /// follow the program.
@@ -917,7 +917,7 @@ mod tests {
         let mut sec = links_section("p1", 0, 1, KIND_FULL);
         sec.push(0);
         assert!(is_links(err(&sec, KIND_FULL)));
-        // a decision artifact without the forbids program
+        // a compiled policy set of kind decision without the forbids program
         assert!(
             decode_policy_set(&with_links(
                 &links_section("p1", 0, 1, KIND_FULL),
@@ -925,7 +925,7 @@ mod tests {
             ))
             .is_err()
         );
-        // a full artifact with a forbids program
+        // a compiled policy set of kind full with a forbids program
         assert!(is_links(err(
             &links_section("p1", 0, 1, KIND_DECISION),
             KIND_FULL
@@ -940,7 +940,7 @@ mod tests {
         let at = sec.len() - 13 + 4 + 2;
         sec[at] = b':';
         assert!(is_links(err(&sec, KIND_FULL)));
-        // the main program of a full artifact with a link has one slot per
+        // the main program of a compiled policy set of kind full with a link has one slot per
         // static policy
         let mut b = header_with(&[(SECTION_LINKS, &links_section("p1", 0, 1, KIND_FULL))]);
         b = full_after(b);

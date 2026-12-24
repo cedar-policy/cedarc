@@ -15,7 +15,7 @@
 -/
 
 /-
-  cedarz-spec — run the symbolic VM (CedarzSpec) on a `cedarc` artifact, and
+  cedarz-spec — run the symbolic VM (CedarzSpec) on a `cedarc` compiled policy set, and
   test it against the Lean VM (CedarxSpec).
 
       cedarz-spec <policy.cepa> <request.pb>... [--trials K] [--seed S] [--p P]
@@ -30,7 +30,7 @@
   The concrete input is consistent with the partial one, and `σ` gives the
   value of each hole.
 
-  On each run of the artifact's program (full or decision), it checks the
+  On each run of the program of the compiled policy set (full or decision), it checks the
   invariant of docs/symbolic-vm-design.md §10 on the concrete input: exactly
   one leaf's guard evaluates to `true`, and that leaf's result slots evaluate
   to those of the Lean VM (`runProg`). It prints the number of leaves and, for

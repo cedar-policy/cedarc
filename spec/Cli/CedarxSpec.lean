@@ -15,11 +15,11 @@
 -/
 
 /-
-  cedarx-spec — run the Lean VM (CedarxSpec) on a `cedarc` artifact.
+  cedarx-spec — run the Lean VM (CedarxSpec) on a `cedarc` compiled policy set.
 
       cedarx-spec <policy.cepa> <request.pb>... [--iters N]
 
-  The artifact is the policy set compiled to a full or a decision program
+  The compiled policy set is the policy set compiled to a full or a decision program
   (`CedarxSpec/Exec/Wire.lean`), the same bytes the Rust runtime (cedarx)
   runs. `cedarx-spec` decodes it (`Cli/Decode.lean`) and
   checks that re-encoding gives the file back. Each request file is a protobuf `AuthorizationRequest` (request
@@ -38,7 +38,7 @@
 
       cedarx-spec --summary <name> <budget-ms> <full.cepa> <decision.cepa> <request.pb>...
 
-  takes the artifacts of both kinds, checks the same agreement on every
+  takes the compiled policy sets of both kinds, checks the same agreement on every
   request for both, then prints one line,
   `summary <name> <requests> <full ns> <decision ns> <spec ns> <agree>
   <full p50> <full p99> <decision p50> <decision p99> <spec p50> <spec p99>`:
@@ -55,7 +55,7 @@
   and re-encodes to the same bytes, `reencodes` if it decodes to something
   that encodes to other bytes (a field with a second encoding), `error <msg>`
   if it does not decode. `cedarx/tests/format.rs` compares it with the Rust
-  decoder on mutated artifacts.
+  decoder on mutated compiled policy sets.
 
       cedarx-spec --limits <file.cepa>...
 

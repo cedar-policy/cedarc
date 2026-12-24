@@ -15,14 +15,14 @@
  */
 
 //! cedarz, the symbolic VM for Cedar policy sets compiled by `cedarc`
-//! (`docs/symbolic-vm-design.md`). It loads the artifacts that cedarx loads and runs
+//! (`docs/symbolic-vm-design.md`). It loads the compiled policy sets that cedarx loads and runs
 //! their programs on a partial input, where any part of the request or of the
 //! entity store may be unknown. A run ends with leaves: a guard and an
 //! outcome, both terms over the unknowns.
 //!
-//! In this documentation, an *artifact* is always a compiled policy set: the `.cepa` file
-//! written by `cedarc --full` or `cedarc --decision`. The `.cesc` file written by
-//! `cedarc --schema` is the *compiled schema*, never an artifact.
+//! In this documentation, the *compiled policy set* is the `.cepa` file written by
+//! `cedarc --full` or `cedarc --decision`, and the *compiled schema* is the `.cesc` file
+//! written by `cedarc --schema`.
 //!
 //! The VM is in the kernel crate (`cedarz_kernel::vm::run_sym`, `kernel/`), and is generic over
 //! the index of its tables. This crate builds inputs, runs the kernel with [`FastIndex`] (or
@@ -38,7 +38,7 @@
 //!
 //! **Guarantees.** The kernel's `run_sym` is the Rust counterpart of the Lean VM `runSym`
 //! (`spec/CedarzSpec/Exec`). What is proved (`cedarz/verif`, `CedarzProofs.run_sym_full_sound` and
-//! `run_sym_decision_sound`), for an artifact without templates: if `run_sym`
+//! `run_sym_decision_sound`), for a compiled policy set without templates: if `run_sym`
 //! returns leaves, then on every concrete request and entities that conform to
 //! the schema (are an instance of one of its request environments), are
 //! canonical (their sets and maps sorted and duplicate-free) and are consistent
@@ -81,9 +81,9 @@ use crate::term::{EMPTY, Segs};
 pub enum PolicySetLoadError {
     /// The kernel's decoder rejected the compiled policy set.
     Decode(CepaError),
-    /// The program of the artifact is of the other kind: the kind byte of the artifact.
+    /// The program of the compiled policy set is of the other kind: the kind byte of the compiled policy set.
     WrongKind(u8),
-    /// The artifact has templates (the links section, `cedarx_kernel::cepa::SECTION_LINKS`),
+    /// The compiled policy set has templates (the links section, `cedarx_kernel::cepa::SECTION_LINKS`),
     /// which cedarz does not run.
     Templates,
 }
@@ -112,9 +112,9 @@ impl std::fmt::Display for PolicySetLoadError {
 
 impl std::error::Error for PolicySetLoadError {}
 
-/// A policy set loaded from an artifact written by `cedarc`, whose program is of the kind `K`.
+/// A policy set loaded from a compiled policy set written by `cedarc`, whose program is of the kind `K`.
 /// [`PolicySet::full`] runs a full program symbolically, and [`PolicySet::decide`] a decision
-/// program. Artifacts with templates are not supported.
+/// program. Compiled policy sets with templates are not supported.
 pub struct PolicySet<K: Kind = kind::FullProgram> {
     set: KPolicySet,
     schema_id: [u8; cedarx_kernel::schema::SCHEMA_ID_LEN],
@@ -122,7 +122,7 @@ pub struct PolicySet<K: Kind = kind::FullProgram> {
 }
 
 impl<K: Kind> PolicySet<K> {
-    /// Decodes the artifact `bytes`. Fails on an artifact of the other kind, and on one with
+    /// Decodes the compiled policy set `bytes`. Fails on a compiled policy set of the other kind, and on one with
     /// templates.
     pub fn from_bytes(bytes: &[u8]) -> Result<PolicySet<K>, PolicySetLoadError> {
         let set = decode_policy_set(&bytes.to_vec()).map_err(PolicySetLoadError::Decode)?;
@@ -132,7 +132,7 @@ impl<K: Kind> PolicySet<K> {
         if !set.links.templates.is_empty() {
             return Err(PolicySetLoadError::Templates);
         }
-        // `decode_policy_set` checked that the artifact holds the schema id
+        // `decode_policy_set` checked that the compiled policy set holds the schema id
         let at = cedarx_kernel::cepa::SCHEMA_ID_AT;
         let mut schema_id = [0; cedarx_kernel::schema::SCHEMA_ID_LEN];
         schema_id.copy_from_slice(&bytes[at..at + cedarx_kernel::schema::SCHEMA_ID_LEN]);
@@ -143,12 +143,12 @@ impl<K: Kind> PolicySet<K> {
         })
     }
 
-    /// Returns the decoded artifact, in the kernel's type.
+    /// Returns the decoded compiled policy set, in the kernel's type.
     pub fn kernel_set(&self) -> &KPolicySet {
         &self.set
     }
 
-    /// Returns the schema id in the artifact's header: the SHA-256 of the tables of the schema it
+    /// Returns the schema id in the header of the compiled policy set: the SHA-256 of the tables of the schema it
     /// was compiled for, or zeros if it has none.
     pub fn schema_id(&self) -> &[u8; cedarx_kernel::schema::SCHEMA_ID_LEN] {
         &self.schema_id

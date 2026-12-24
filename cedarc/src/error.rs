@@ -184,7 +184,7 @@ pub fn compile(e: &CompileErr) -> String {
     .to_string()
 }
 
-/// Formats the error `e` of the artifact encoder.
+/// Formats the error `e` of the encoder of the compiled policy set.
 ///
 /// The messages are those of `Wire.lean:139-385` in the Lean spec.
 pub fn wire(e: &WireErr) -> String {
@@ -287,7 +287,7 @@ pub fn set_t(e: &SetTErr, inp: &TInput, schema: &Schema) -> String {
     }
 }
 
-/// Formats the error `e` of the readers of artifacts and compiled schemas.
+/// Formats the error `e` of the readers of compiled policy sets and compiled schemas.
 ///
 /// The messages are those of `Read.lean:37-71`, `SchemaDecode.lean:49-116` and
 /// `Relink.lean:101-234` in the Lean spec.
@@ -383,7 +383,7 @@ pub enum CompileError {
     Schema(String),
     /// The compiler rejected the policy set.
     Compile(String),
-    /// The artifact exceeds the limits of the loader, or is not a program of the requested kind
+    /// The compiled policy set exceeds the limits of the loader, or is not a program of the requested kind
     /// ([`crate::check_limits`]).
     Limits(String),
     /// A relink failed.

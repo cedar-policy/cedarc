@@ -27,7 +27,7 @@ action table of the compiled schema. `withActions_storeR`: over a store of the C
 `es`, it is a store of `Cedarc.Schema.insertActions cs es`, the entities with the actions of the
 schema they lack. Hits on the table come from `find_action_sorted_ok`, misses from
 `find_action_sorted_true`; both need the order `cedarc` writes (`OrderR`), which
-`decode_schema_full` proves of a decoded artifact.
+`decode_schema_full` proves of a decoded compiled policy set.
 
 `end_to_end_on`, `end_to_end_decision_on`, `end_to_end_t_on` and `end_to_end_decision_t_on` are
 `EndToEnd.end_to_end` and its variants for any `Entities` instance that is a store of `es`.
@@ -503,7 +503,7 @@ theorem end_to_end_t_on (hplat : System.Platform.numBits = 64)
               (inp.statics ++ lps).filterMap (satisfiedWithEffect .forbid · req es) ∧
             r.2.2.2.2.2.2.2.2.2.val.map (fun x => (inp.statics ++ lps)[x.1.val]!.id) =
               (inp.statics ++ lps).filterMap (errored · req es) ⦄) := by
-  -- the decoded artifact
+  -- the decoded compiled policy set
   have H := LinksDecode.decode_policy_set_correct_t hplat hc v hv
   rw [hdec, WP.spec_ok] at H
   obtain ⟨cps, hcps, hpl, -, -, -, -, -, -, heffs, hkind, ⟨cp, hpath, hok⟩, hcase⟩ := H kps rfl
@@ -595,7 +595,7 @@ theorem end_to_end_decision_t_on (hplat : System.Platform.numBits = 64)
         (∀ f, r.1 = .Err f → f = .OutOfMemory) ∧
         (∀ allow, r.1 = .Ok allow →
           (allow = true ↔ (isAuthorized req es (inp.statics ++ lps)).decision = .allow)) ⦄) := by
-  -- the decoded artifact
+  -- the decoded compiled policy set
   have H := LinksDecode.decode_policy_set_correct_t hplat hc v hv
   rw [hdec, WP.spec_ok] at H
   obtain ⟨cps, hcps, hpl, -, -, -, -, -, -, -, hkind, ⟨cp, hpath, hok⟩, hcase⟩ := H kps rfl

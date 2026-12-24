@@ -37,7 +37,7 @@
   What is proved is this statement about the profile and the safety of the merged typing.
   That the code `compileAt` and `DecisionPath.block` give depends on the typing only through its
   profile, the safety and the hints is not proved; `Tests/DecisionClasses.lean` and the
-  byte comparison of the artifacts check it on examples (`docs/COMPILER_PASSES.md` §2.5).
+  byte comparison of the compiled policy sets check it on examples (`docs/COMPILER_PASSES.md` §2.5).
 
   Not a `module`, like the other files of `Thm/Pass`.
 -/

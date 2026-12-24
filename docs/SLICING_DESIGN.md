@@ -7,7 +7,7 @@ the main crate (`cedarx/src/slice.rs`), with differential tests, Verus contracts
 §11 are those of `cedarx-integration/examples/slice_bench.rs`, which generates a synthetic set.
 
 What the feature does. A host that always serves the same principal (and, optionally, the same action or
-resource) loads the full-kind artifact (`cedarc --full`, [`BYTECODE_DESIGN.md` Definition 2](BYTECODE_DESIGN.md#def-kind))
+resource) loads the full-kind compiled policy set (`cedarc --full`, [`BYTECODE_DESIGN.md` Definition 2](BYTECODE_DESIGN.md#def-kind))
 through a separate entry point that takes a `SliceWith`: the UIDs of the fixed variables
 ([Definition 1](#def-fixed)). The loader removes from the decoded program the instructions that can only run for a
 request with another value of a fixed variable, and the policies whose result slot is then never written. The
@@ -25,7 +25,7 @@ The decision program is sliced too (`SlicedDecisionSet`, §14.2, `CedarxProofs.S
 
 Not covered (§5.6, §12): `MultiPolicySet`, `reload`, the entity overlay and `evaluate` on a sliced set,
 filtering of templates and links, and a compacted literal arena (the arena is kept whole, §4.7). `PolicySet`, its
-entry points, `from_bytes`, `from_bytes_with`, the artifact format, the compiled schema and the bytecode do not
+entry points, `from_bytes`, `from_bytes_with`, the format of the compiled policy set, the compiled schema and the bytecode do not
 change in behavior; the kernel functions they run are unchanged (§4.9).
 
 ## 1. Problem and terms
@@ -47,7 +47,7 @@ that `req` matches, where `req0` is the request that holds the pinned UIDs.
 that it answers matching requests with fewer instructions and policies in memory. The Rust type is
 `SlicedPolicySet` (`UncheckedSlicedPolicySet` on the unchecked path); the kernel function `slice_program` builds
 its program and returns a `Sliced` (program, effect bytes and `keep`, the list of the kept policy positions).
-*Slicing* a set is loading it this way. The *unsliced set* is the same artifact loaded by `from_bytes` or
+*Slicing* a set is loading it this way. The *unsliced set* is the same compiled policy set loaded by `from_bytes` or
 `from_bytes_with` (`PolicySet`, `UncheckedPolicySet`). The decision kind has its own types (`SlicedDecisionSet`,
 §14.2).
 
@@ -297,10 +297,10 @@ simplest (`res` is the same vector). The cost: on the set of §10 the 1368 `Poli
 of 1368 bytes.
 
 B. Remove it and renumber the slots of the kept policies, in order. Response indices refer to the
-sliced set; `original_index(i)` gives the position in the artifact's header. The program's slot operands
+sliced set; `original_index(i)` gives the position in the header of the compiled policy set. The program's slot operands
 are rewritten (`rank`), which pass 3 does anyway for the targets.
 
-B is implemented, because memory is the goal and A keeps the whole policy table of the artifact. The theorem is
+B is implemented, because memory is the goal and A keeps the whole policy table of the compiled policy set. The theorem is
 stated in policy ids, which are the same in both. `keep : Vec<u32>` (4 bytes per kept policy) is stored in the
 set. The effect bytes are filtered in the kernel (`effects[j] = old[keep[j]]`). The ids are filtered in the main
 crate (§7.4, item 1). A caller that depends on response indices must go through `original_index`; this is the
@@ -339,13 +339,13 @@ equates to `is_authorized` (§4.9). The statement is `end_to_end_sliced_t`, a co
 Why not filter the static part of a template set. Correct, and it would save memory on the static policies,
 but the links follow the static policies in the header and in `res` (`n - nl` is the first link slot), so
 renumbering the static slots shifts every link index, and the proofs of `LinksRun.lean` (2062 lines) are
-about the unshifted layout. It is not done (§12). A relinked artifact
+about the unshifted layout. It is not done (§12). A relinked compiled policy set
 (`cedarc relink`) has templates and is loaded unfiltered too.
 
 ### 4.6 The decision program
 
 `SlicedPolicySet` exists for the full kind only, as a type, not as a runtime check. There is no
-`SlicedPolicySet<Decision>`. `SlicedPolicySet::from_bytes` on a decision artifact returns the existing
+`SlicedPolicySet<Decision>`. `SlicedPolicySet::from_bytes` on a compiled policy set of kind decision returns the existing
 kind-mismatch `LoadError` of `UncheckedPolicySet::load`, wrapped in `SlicingError::Load`. The decision program
 has its own types, `SlicedDecisionSet` and `SlicedDecisionSession` (§14.2). The rewrite and the compaction
 apply to a decision program as they stand (its blocks start with the same windows, and `haltpg` ends the
@@ -363,7 +363,7 @@ floor of the memory kept (§3.1, item 3). The arena is kept whole, so a set with
 
 ### 4.8 Memory not saved
 
-The peak during load equals the unsliced load's: the artifact is decoded in full, then cut. After the
+The peak during load equals the unsliced load's: the compiled policy set is decoded in full, then cut. After the
 load, the freed blocks go back to the allocator; the process RSS falls only if the allocator returns them
 (glibc does for large blocks, not always for small). §11.1 reports the live heap, as `examples/memory.rs`
 does, and the RSS after `malloc_trim(0)`.
@@ -433,7 +433,7 @@ fuel-generic forms are proved, in the existing files, with the statements withou
 | `SlicedSession<'a>` | a session on a `SlicedPolicySet` and a `Store`, as `Session` is on a `PolicySet` |
 | `AuthzError::InvalidForSlice(SliceVar)` | the request's variable does not match the `SliceWith` |
 | `SlicedPolicySet::from_bytes(&Arc<CompiledSchema>, &[u8], &SliceWith, &SliceOptions)` and `from_vec` | constructors. `SliceOptions { optimize, hierarchy }` selects the load-time rewrites and the ancestors of the fixed entities |
-| `SlicedPolicySet::original_index(i: u32) -> u32` | the position of sliced policy `i` in the artifact's header |
+| `SlicedPolicySet::original_index(i: u32) -> u32` | the position of sliced policy `i` in the header of the compiled policy set |
 
 Under `internals`: `UncheckedSlicedPolicySet`, with the same two constructors without the schema argument.
 The experimental API is behind the `slicing` feature (`experimental` enables it and `overlay`).
@@ -447,7 +447,7 @@ There is no unchecked sliced session: the tests and the benchmark use the packed
     let set = SlicedPolicySet::from_bytes(&schema, &artifact, &with, &SliceOptions::default())?;
     let mut session = SlicedSession::new(&set, &store);
     session.is_authorized(&request)?     // Err(AuthzError::InvalidForSlice(SliceVar::Principal)) if request.principal != alice
-    set.original_index(i)                // position of policy i in the artifact's header
+    set.original_index(i)                // position of policy i in the header of the compiled policy set
 
 Other methods of `SlicedPolicySet`: `slice_with()`, `compiled_schema()`, `metadata()`, `policies()`, `policy(i)`,
 `len()`, `is_empty()`, `templates()`, `links()` (as `PolicySet`), and the packed-level `is_authorized(vm, store,
@@ -512,7 +512,7 @@ request (`check_loaded`), so a request that is not valid for the schema is repor
 `AuthzError::Invalid` as for a `PolicySet`.
 
 The alternative, falling back to an unsliced evaluation, needs the full program in memory, which is what the
-feature removes, or the artifact bytes and a lazy load on the first mismatch (163,743 bytes on the set of §11.1,
+feature removes, or the bytes of the compiled policy set and a lazy load on the first mismatch (163,743 bytes on the set of §11.1,
 11% of the unsliced program's 1,462,944 bytes, and a load paid by that request). Rejection is implemented. A caller who wants a fallback holds a second,
 unsliced set and calls it on `InvalidForSlice`.
 
@@ -529,27 +529,27 @@ into an error at the one place every request passes.
 
 | variant | when | recoverable |
 |---|---|---|
-| `Load(LoadError)` | the decoder, the kind check (a decision artifact), the schema-id check; the existing `LoadError`, reused | by loading another artifact |
+| `Load(LoadError)` | the decoder, the kind check (a compiled policy set of kind decision), the schema-id check; the existing `LoadError`, reused | by loading another compiled policy set |
 | `Empty` | `SliceWith` with no variable fixed (there is nothing to slice by) | by fixing a variable |
 | `Layout(LayoutError)` | a fixed UID or a pinned ancestor that cannot be laid out (a type or id beyond the format's limits) | by another UID |
-| `Kernel(SliceError)` | the kernel refused the program (below) | by another artifact |
+| `Kernel(SliceError)` | the kernel refused the program (below) | by another compiled policy set |
 | `HierarchyMismatch` | `SliceOptions::hierarchy` pins other UIDs than the `SliceWith` it is given with | by passing the same UIDs |
 
 Kernel `SliceError`: `Fused(pc)` (a reachable instruction is a superinstruction, which pass 3 refuses: caller
 error, the decoder never produces one), `Size` (a program of `NO_HEIGHT` instructions or more, or more than
 `u32::MAX` policies), `Slot(pc, k)` (a marked `setres`/`seterr` writes slot `k >= nres`: the original would fault at
-run time; decoders accept such an artifact, so the load fails rather than guess), `Vars(v)` (the fixed
+run time; decoders accept such a compiled policy set, so the load fails rather than guess), `Vars(v)` (the fixed
 variable's address in the fixed request is not a UID: cannot happen for a request packed by `LoadedRequest`),
 `Pin(v)` (a pinned ancestor address is not a UID in the request segment, or two pinned ancestors of one
 variable are equal; §13), `Internal(pc)` (pass 3's closure check failed, which only a defect in pass 1 causes; no program is returned). `SlicingError::Kernel`
-prints the kernel error with `{:?}`, since `SliceError` has no `Display`. A decision artifact is `SlicingError::Load`
+prints the kernel error with `{:?}`, since `SliceError` has no `Display`. A compiled policy set of kind decision is `SlicingError::Load`
 with the message of `check_kind` for the full-kind loaders; the decision loaders (§14.2) accept it. Every error is
 fatal for the load and returned to the caller; none is logged (the crate has no logging). A template set does
 not reach `slice_program`.
 
 | input | required | type and limits | on failure |
 |---|---|---|---|
-| artifact bytes | yes | as `from_bytes` | `Load` |
+| bytes of the compiled policy set | yes | as `from_bytes` | `Load` |
 | `SliceWith` | at least one variable | each an `EntityUid`, packed with `pack_uid` within the format's limits; not checked against the schema (an unknown fixed type keeps nothing pinned to it, and every matching request fails the schema check) | `Empty`, `Pack` |
 | request at run time | valid for the schema (checked path), and each fixed variable equal to the `SliceWith`'s | the packed UIDs compared byte for byte (type, id) | `Invalid`, then `InvalidForSlice(var)`; no other effect on the set |
 
@@ -557,7 +557,7 @@ not reach `slice_program`.
 
 - `MultiPolicySet`: `MultiPolicySet::new` takes `&PolicySet`, so a `SlicedPolicySet` cannot be passed; no
   change to `multi.rs`.
-- `reload`: `SlicedPolicySet` has none. To load another artifact, build a new set. `PolicySet::reload` is
+- `reload`: `SlicedPolicySet` has none. To load another compiled policy set, build a new set. `PolicySet::reload` is
   unchanged.
 - The decision kind (§4.6; done in §14.2), filtering of templates and links (§4.5), the overlay (`*_with_entities`) and
   `evaluate` on a sliced set, `turbo-memo` memos on a sliced set, a compacted literal arena (§4.7), the
@@ -962,7 +962,7 @@ Where the code is:
 - Kernel: `exec.rs` and `authz.rs` (`exec_prog_f`, `is_authorized_f`, §4.9), `slice.rs`, `lib.rs`.
 
 The sliced constructor: `SlicingError::Empty` if the `SliceWith` is empty, before any decoding; decode;
-`check_kind` (the existing message for a decision artifact); if the artifact has templates, `keep` is `None`
+`check_kind` (the existing message for a compiled policy set of kind decision); if the compiled policy set has templates, `keep` is `None`
 (`original_index(i) = i`), nothing is sliced and `fuel` is the program's length; otherwise pack the fixed request (a `Request`
 with the fixed UIDs, an empty context, and for an unfixed variable a placeholder UID that the flags make
 unread), call `slice_program`, replace `table.prog`, `table.effects` and `table.ids` (filtered through
@@ -991,7 +991,7 @@ differing variable and change nothing:
   deny.
 - `templates_unfiltered`: a set with templates is loaded unfiltered, with the same responses and indices, and
   the same check of the requests.
-- `errors`: a decision artifact (`SlicingError::Load`), an empty `SliceWith` (`Empty`), and the other errors.
+- `errors`: a compiled policy set of kind decision (`SlicingError::Load`), an empty `SliceWith` (`Empty`), and the other errors.
 - `fixtures`: the fixtures of the repository (`benches/*`, with generated links for their templates), every
   non-empty subset of the variables fixed to those of one of their first requests.
 
@@ -1008,7 +1008,7 @@ example, not in `cargo test`.
 
 `cedarx-integration/examples/slice_bench.rs` (feature `internals`, which exposes the unchecked types it uses). It
 generates a synthetic policy set from a seeded xorshift (`fixture::Rng`), builds the policies and the schema with
-cedar-policy, and compiles the full-kind artifact with the `cedarc` library (`compile_bytes`).
+cedar-policy, and compiles the full-kind compiled policy set with the `cedarc` library (`compile_bytes`).
 
 The benchmark models a host that serves one principal of a set of 1368 policies, all `principal == User::"..."`,
 with 70 to 80 policies per principal. The generator chooses the rest of the shape as follows:
@@ -1020,7 +1020,7 @@ with 70 to 80 policies per principal. The generator chooses the rest of the shap
 | resource scope | 45% `resource in Folder::"f"` (60 folders), 30% `resource == Doc::"d"` (400 documents), 25% none | grants to a folder, to a document, or to everything |
 | conditions | 35% none, 25% `context.mfa`, 20% `resource is Doc && resource.classification != "secret"`, 20% an hour window on `context.hour` | covers no handler (value form), an attribute read, and a context read |
 | effect | 10% forbid | a few denials |
-| order | shuffled, so the principals interleave in the header | an artifact is not sorted by principal |
+| order | shuffled, so the principals interleave in the header | a compiled policy set is not sorted by principal |
 
 On a set of this shape the compiler emits 8 `jmpuid` tables and 1937 windows (§2). The
 example also runs, as
@@ -1058,7 +1058,7 @@ with the set alive. Times are medians of 100 loads and, for requests, the best o
 requests on the unchecked path with one reused `Vm` and `Response`.
 
 The use case: 1368 policies, all `principal == User::"..."`, 18 principals of 72 or 80 policies, 8 actions,
-the scopes and conditions of §10. The artifact is 163,743 bytes. Before each timing, the sliced and the
+the scopes and conditions of §10. The compiled policy set is 163,743 bytes. Before each timing, the sliced and the
 unsliced set answered the 2000 requests with the same decision, determining and erroring policies (through
 `original_index`), and the decision was also checked against cedar-policy's authorizer.
 
@@ -1241,20 +1241,20 @@ programs.
 
 | addition | what it does |
 |---|---|
-| `from_vec` on `UncheckedSlicedPolicySet`, `SlicedPolicySet`, and the decision sets; `from_vec` and `from_vec_with` on `UncheckedPolicySet` and `PolicySet` | Take the artifact as an owned `Vec<u8>`. The kernel's `decode_policy_set` takes a `&Vec<u8>`, so the `from_bytes` loaders copy their slice once for the decoder and drop the copy after the decode. The `from_vec` loaders do not make it. `from_bytes` is as before. No `reload` variant. |
-| `SliceReport` (`report()` on every sliced set) | `artifact_policies`, `kept`, `dropped`, `dropped_ids`, `artifact_ops`, `ops`, `filtered`. The counts are always filled. `dropped_ids` is `Some` only if the `SliceWith` or `SliceWithHierarchy` was built with `report_dropped_ids()`; it holds the ids in the artifact's header order and costs one `String` per dropped policy during the load. `filtered` is false for a set with templates. |
+| `from_vec` on `UncheckedSlicedPolicySet`, `SlicedPolicySet`, and the decision sets; `from_vec` and `from_vec_with` on `UncheckedPolicySet` and `PolicySet` | Take the compiled policy set as an owned `Vec<u8>`. The kernel's `decode_policy_set` takes a `&Vec<u8>`, so the `from_bytes` loaders copy their slice once for the decoder and drop the copy after the decode. The `from_vec` loaders do not make it. `from_bytes` is as before. No `reload` variant. |
+| `SliceReport` (`report()` on every sliced set) | `artifact_policies`, `kept`, `dropped`, `dropped_ids`, `artifact_ops`, `ops`, `filtered`. The counts are always filled. `dropped_ids` is `Some` only if the `SliceWith` or `SliceWithHierarchy` was built with `report_dropped_ids()`; it holds the ids in the header of the compiled policy set order and costs one `String` per dropped policy during the load. `filtered` is false for a set with templates. |
 | `check_store` on `SlicedPolicySet` (takes a `Store`) and the unchecked sets (take an `UncheckedStore`) | The check of a request against the pinned ancestors, without a request: `slice_hier_matches` with the fixed request against itself. It returns `InvalidHierarchyForSlice(var)` as a request does, `Ok` for a set built from a `SliceWith`, and, on the checked set, `Invalid(OtherCompiledSchema)` for a store of another compiled schema. A host calls it once on the first store it builds; a later change of the hierarchy is seen by the next call or request. `PolicySet::check_store` (internals) is a different method: it converts an `UncheckedStore`. |
 | `Store::ancestors(&EntityUid)`, `UncheckedStore::ancestors`, `SliceWithHierarchy::{principal,action,resource}_from_store(&Store, uid)` | `ancestors` reads the index entries of the entity (the transitive closure the store holds); an entity absent from the store has none. On a key of the index that is not a UID key, it returns `LayoutError::Internal`, not a smaller set. `*_from_store` is `principal(uid, store.ancestors(&uid)?)` and the same for the others, and returns the same error. |
 | `policy_original(i)` on the sliced sets | `(original_index(i), policy(i))`. |
-| Docs on `AuthzError::InvalidForSlice` and `InvalidHierarchyForSlice`, `PolicySet::policy`, the loaders | The slice errors are caller or configuration errors (the request went to the wrong set, or the store and the set disagree on the hierarchy), not a property of the request. `PolicySet::policy` takes a position in the artifact's header and `SlicedPolicySet::policy` one in the sliced set. The loaders keep nothing of the artifact bytes: `finish` copies the hash, the schema id, the payload and the sections. |
+| Docs on `AuthzError::InvalidForSlice` and `InvalidHierarchyForSlice`, `PolicySet::policy`, the loaders | The slice errors are caller or configuration errors (the request went to the wrong set, or the store and the set disagree on the hierarchy), not a property of the request. `PolicySet::policy` takes a position in the header of the compiled policy set and `SlicedPolicySet::policy` one in the sliced set. The loaders keep nothing of the bytes of the compiled policy set: `finish` copies the hash, the schema id, the payload and the sections. |
 
-The artifact carries no `@id` annotations: the ids come from the policy text that cedarc reads, and they enter the
-artifact's input hash. A caller that wants its own ids names the policies before it calls cedarc
+The compiled policy set carries no `@id` annotations: the ids come from the policy text that cedarc reads, and they enter the
+input hash of the compiled policy set. A caller that wants its own ids names the policies before it calls cedarc
 (`--policies-format pb`, with the ids set in the protobuf). `@id("m3")` still gives the id `policy3`
 (`slicing_removes_policies_and_instructions` asserts it).
 
 Loading peak (`cedarx-integration/tests/slice_peak.rs`, a counting global allocator, 300 policies pinned to
-300 documents, 46,988-byte full artifact, sliced to one document with `optimize`; one run, the byte counts are
+300 documents, 46,988-byte compiled policy set of kind full, sliced to one document with `optimize`; one run, the byte counts are
 deterministic):
 
 | load | peak above the start | live after (the set) |
@@ -1266,10 +1266,10 @@ deterministic):
 | sliced decision, `from_bytes` | 420,411 B | 18,558 B |
 
 The sliced set that remains is 6,031 B against 332,032 B for the plain set. The peak is 63 times what remains: the
-loader decodes the whole artifact before it slices. `from_vec` lowers the plain peak by 42,078 B (the artifact is
+loader decodes the whole compiled policy set before it slices. `from_vec` lowers the plain peak by 42,078 B (the compiled policy set is
 46,988 B) and the sliced peak by 18,144 B only, because on this set the sliced peak is in `slice_program`, after the
-copy of `from_bytes` was dropped. A set whose decode dominates would gain the size of the artifact. The decision row
-is the artifact of the same policies compiled as a decision program (a different size).
+copy of `from_bytes` was dropped. A set whose decode dominates would gain the size of the compiled policy set. The decision row
+is the compiled policy set of the same policies compiled as a decision program (a different size).
 
 ### 14.2 The decision program
 
@@ -1277,15 +1277,15 @@ What `UncheckedSlicedDecisionSet`, `SlicedDecisionSet` and `SlicedDecisionSessio
 kind parameter, so no existing call needs one):
 
 - The load is shared with the full kind (`load_core::<K>`). For the decision kind it skips the full-kind check
-  (`check_kind` for `K = Decision` passes a decision artifact and refuses a full one with `SlicingError::Load`), calls
+  (`check_kind` for `K = Decision` passes a compiled policy set of kind decision and refuses a full one with `SlicingError::Load`), calls
   `slice_program` with a one-byte effects vector (`[0]`: the decision is one result slot), and leaves `table.ids` and
-  `table.effects` alone. `policies()` lists every policy of the artifact, `len()` is the artifact's count and
+  `table.effects` alone. `policies()` lists every policy of the compiled policy set, `len()` is the count of the compiled policy set and
   `SliceReport::dropped` is 0. Dropping the id strings is a separate memory choice and is not made here. The fuel is the
-  artifact's instruction count, as for the full kind (§4.9, option (a)).
-- A decision artifact with templates is loaded unfiltered (§4.5) and runs as `UncheckedPolicySet::decide`; its fuel is
+  instruction count of the compiled policy set, as for the full kind (§4.9, option (a)).
+- A compiled policy set of kind decision with templates is loaded unfiltered (§4.5) and runs as `UncheckedPolicySet::decide`; its fuel is
   the length of its program.
 - `decide(vm, store, req)` checks the request first (`slice_matches`, then `slice_hier_matches`), then runs
-  `exec_prog_f` on the sliced program at the artifact's fuel with one result slot, and returns `Allow` iff `res[0] == 1`.
+  `exec_prog_f` on the sliced program at the fuel of the compiled policy set with one result slot, and returns `Allow` iff `res[0] == 1`.
   A refused request returns before it touches `vm`.
 - If `slice_program` keeps no permit (`keep` empty), the sliced program has no instruction that writes a slot: the forbid
   blocks and the default deny end in `Halt` with no `SetRes`. `decision_never_allows` asserts it: the sliced program of

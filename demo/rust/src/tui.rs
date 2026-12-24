@@ -549,7 +549,7 @@ struct App {
     // step 3
     steps: Vec<CompileStep>,
     compile_err: Option<String>,
-    // artifacts of the simple set
+    // compiled policy sets of the simple set
     full: Option<(Vec<u8>, UncheckedPolicySet<kind::FullProgram>)>,
     dec: Option<(Vec<u8>, UncheckedPolicySet<kind::DecisionProgram>)>,
     cesc: Option<Vec<u8>>,
@@ -751,7 +751,7 @@ impl App {
         Ok(())
     }
 
-    /// Load the artifacts of the simple set once all three compile steps have run.
+    /// Load the compiled policy sets of the simple set once all three compile steps have run.
     fn load_artifacts(&mut self) -> Res<()> {
         let w = self.work();
         let cesc = std::fs::read(w.join("schema.cesc")).map_err(|e| e.to_string())?;

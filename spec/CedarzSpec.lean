@@ -15,7 +15,7 @@
 -/
 
 /-
-  cedarz-spec: the symbolic VM, which runs the programs of a `cedarc` artifact
+  cedarz-spec: the symbolic VM, which runs the programs of a `cedarc` compiled policy set
   on a partial input (docs/symbolic-vm-design.md). It does not import
   `CedarcSpec`.
 -/

@@ -3,10 +3,10 @@
 A large policy set (say 10⁶ policies) can be split into parts, each indexed by the principals or
 resources its policies apply to. At request time only the parts that can apply are fetched. With
 cedar-policy this works by concatenating the policy texts of the fetched parts. With cedarx each
-part is compiled on its own, to its own artifact.
+part is compiled on its own, to its own compiled policy set.
 
 <a id="def-part"></a>
-**Definition 1 (Part).** A *part* is one compiled policy set of a `MultiPolicySet`: the artifact `cedarc`
+**Definition 1 (Part).** A *part* is one compiled policy set of a `MultiPolicySet`: the compiled policy set `cedarc`
 writes for one list of policies, loaded as a `PolicySet` (`PartFrom schema` in the proofs, with or without
 templates). The parts of a `MultiPolicySet` are compiled for one schema and hold full programs
 (`cedarc --full`); a `MultiPolicySet` of decision programs does not exist (§1 says why).
@@ -115,5 +115,5 @@ mean one schema is assumed, as for `PolicySet`: they are hashes `cedarc` writes.
 hand-written splits, the rejections, and `split_cases`, which splits each benchmark case that compiles
 three ways (round-robin into 3, and by principal and by resource constraint, hashed into at most 8; the
 templates and links are one more part) and checks both loaders and every entry point against
-cedar-policy on the whole set and against one artifact of the whole set. The entity overlay and the slicing
+cedar-policy on the whole set and against one compiled policy set of the whole set. The entity overlay and the slicing
 theorems do not cover `MultiSession` (`GUARANTEES.md`, G21).

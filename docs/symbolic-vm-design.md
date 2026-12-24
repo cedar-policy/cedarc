@@ -13,7 +13,7 @@ interrupt.
 
 §12 verifies the Rust VM. Verus verifies the kernel `cedarz/kernel`, its Aeneas translation typechecks,
 and the Lean simulation proof is done: if `run_sym` returns leaves ([Definition 3](#def-leaf)), they decode
-to those of `runSym`, so `runSym_sound` applies to them (§12.4). For a program decoded from an artifact
+to those of `runSym`, so `runSym_sound` applies to them (§12.4). For a program decoded from a compiled policy set
 and a concrete request and entities that conform to the schema, are canonical and are consistent with the
 partial input ([Definition 2](#def-consistent)), some leaf's guard holds and every leaf whose guard holds
 evaluates to the policy statuses (full program) or to Cedar's decision (decision program). The theorems
@@ -26,7 +26,7 @@ Section numbers prefixed with C refer to [`COMPILER_DESIGN.md`](COMPILER_DESIGN.
 
 ## 1. Goal
 
-A VM that loads and runs the same artifacts as cedarx (the full program and the
+A VM that loads and runs the same compiled policy sets as cedarx (the full program and the
 decision program, C7–C9 and B4), on an input where any part of the request or of
 the entity store may be unknown. Where the concrete VM computes a value, the
 symbolic VM computes a term over the unknowns; where the concrete VM branches,
@@ -34,7 +34,7 @@ the symbolic VM may follow both sides under a guard.
 
 Requirements:
 
-- The compiler, the artifact format and the loaders are unchanged.
+- The compiler, the format of the compiled policy set and the loaders are unchanged.
 - Anything the VM reads may be unknown, including the action (§2).
 - Errors are branches (§5), so terms are total and error paths collapse at a
   handler.
@@ -164,7 +164,7 @@ value.
 **The compiled schema's tables.** The store may carry the tables `cedarc
 --schema` writes (`CompiledSchema`, `CedarxSpec/Exec/SchemaTables.lean`;
 `KSchema` in the cedarx kernel, read by `decode_schema`; `PInput::set_schema(&set, cesc)`, which also
-refuses a `.cesc` whose schema id differs from the artifact's).
+refuses a `.cesc` whose schema id differs from that of the compiled policy set).
 They state what holds of every entity of a type, and the VM uses them where
 the store does not answer: an entry of an open table, an entity the open
 store does not list, and an entity whose UID is a `uidh`. For an entity of
@@ -199,7 +199,7 @@ cedarx kernel's checker establishes it: `schema_side`
 to `es` (`IxOK`, `IndexSem`, `EntAt`), with `es` canonical (`EsCanonical`), a well-formed map and with
 well-formed ancestor sets. So a store the kernel's `check_entities` accepts meets `StoreOK.schema` for the
 tables decoded from `cedarc --schema`'s bytes. Nothing ties
-those bytes to the schema of the policy artifact; the theorems do not need
+those bytes to the schema of the compiled policy set; the theorems do not need
 it, only that the concrete store passes the checks of the compiled schema the
 store carries.
 
@@ -407,7 +407,7 @@ reduces to `a` when it is built from the left, and is left as is when it is
 built as `x || (y || z)`, since resolution compares two conjunctions and not a
 conjunction with each disjunct of a chain (§13).
 
-The reducer uses no schema information: the artifact does not carry the entity
+The reducer uses no schema information: the compiled policy set does not carry the entity
 type hierarchy or the attribute types, and the reducer does not assume them.
 What the schema says enters through the store, as the answers of entity reads
 (the compiled schema's tables, §2.1).
@@ -433,7 +433,7 @@ empty: at the end of a policy's block, at a handler, and at the targets of the
 jumping code of a condition (C4.2, `condAt`), which pushes nothing. Inside an
 expression, states fork and do not merge.
 
-This follows from where the work is: artifacts have many policies with small
+This follows from where the work is: compiled policy sets have many policies with small
 expressions. Merging at policy boundaries keeps the number of states entering
 each policy at one per class of actions (one if the action is known), and the
 forking inside one expression is bounded by that expression's conditions. A
@@ -708,14 +708,14 @@ Done, with no `sorry`. `cd cedarz/verif && lake build` checks it, and
 10. `Bridge`: `ProgR` from the decoded program (`ProgOK` of `cedarx/verif`,
    with `LitKind` and the size bound of `seedLits`), and `run_sym_sound`,
    `run_sym_ok` composed with `runSym_sound`.
-11. `Artifact`: the program side from the artifact bytes. `artifact_prog`:
+11. `Artifact`: the program side from the bytes of the compiled policy set. `artifact_prog`:
     if `decode_policy_set` returns `kps` on the bytes of
     `compilePolicySetEncoded ps schema kind`, the program of `kps` meets the program-side
     hypotheses of `run_sym_sound` (`ProgSide`: `ProgOK`, `LitKind`, the arena
     fits in a `u32` offset, at most `(usize::MAX - 16) / 4` instructions).
     The last two come from the encoder, which writes both sizes as `u32`.
-    `run_sym_full_sound` takes the bytes of a `.full` artifact and
-    `run_sym_decision_sound` those of a `.decision` artifact.
+    `run_sym_full_sound` takes the bytes of a `.full` compiled policy set and
+    `run_sym_decision_sound` those of a `.decision` compiled policy set.
     `run_sym_full_sound` and `run_sym_decision_sound` compose this with
     `run_sym_sound` and with the cedarx theorems on the program machine
     (`FullPath.codeOf_exec`, `DecisionPath.codeOf_exec`, `IR.assemble_correct`, as in
@@ -744,7 +744,7 @@ literal segment of the memory is the program's; and the program has at most
 `(usize::MAX - 16) / 4` instructions, so that the Rust fuel is the Lean fuel.
 The program-side facts (`ProgOK`, `LitKind`, `hfits`) are hypotheses of
 `run_sym_sound`; `Artifact` proves them, and the instruction bound, for the
-programs of an artifact. §12.5 lists what is left uncovered.
+programs of a compiled policy set. §12.5 lists what is left uncovered.
 
 Two details of the kernel are there for the proof:
 
@@ -783,7 +783,7 @@ They are not end to end. Apart from the paper argument of §12.3, these are the 
    `cedarz/src/input.rs`, is outside the kernel, so it is neither translated
    nor verified. A bug there breaks soundness without breaking any proof.
    The compiled schema's tables are the exception: `PInput::set_schema`
-   (after comparing the schema ids of the `.cesc` and the artifact, a check that is tested and not proved)
+   (after comparing the schema ids of the `.cesc` and the compiled policy set, a check that is tested and not proved)
    decodes them with the cedarx kernel's `decode_schema`, and `schema_side`
    (`CedarzProofs/Artifact.lean`) proves that the decoded tables are related
    to the Lean ones (`SchemaR`, part of `InputR`) and that a concrete store
@@ -810,12 +810,12 @@ They are not end to end. Apart from the paper argument of §12.3, these are the 
    call `PolicySet::run`, which passes the program `decode_policy_set` returned, with `ids.len()` and 1
    result slots, and a
    memory whose literal segment is the program's (`Segs::new`).
-6. **Side conditions.** The artifact theorems assume a 64-bit platform (`hplat`) and a concrete input
+6. **Side conditions.** The compiled policy set theorems assume a 64-bit platform (`hplat`) and a concrete input
    that conforms to the schema and is canonical, the hypotheses of the compiler correctness theorem. They
    have no hypothesis `es.Transitive` ([`DESIGN.md` Definition 11](DESIGN.md#def-closed)), which the
    cedarx end-to-end theorems take: the VM reads ancestors as the partial store lists them (`EntOK.anc`,
    `ancClosed`) and as `es` stores them. The bound of `(usize::MAX - 16) / 4` instructions is proved for
-   the programs of an artifact (the encoder writes the count as a `u32`); it
+   the programs of a compiled policy set (the encoder writes the count as a `u32`); it
    stays a hypothesis of `run_sym_sound` for programs from elsewhere.
 
 The VM keeps terms in the tables of the partial store (§2.1); it has one append-only working arena per
@@ -1080,7 +1080,7 @@ concrete input, with or without the tables: 0.
 ### 15.4 Differences in use
 
 - **Setup.** TPE needs the policies and the schema. cedarz needs the
-  artifacts of `cedarc`, compiled once per schema and policy set, and policies
+  compiled policy sets of `cedarc`, compiled once per schema and policy set, and policies
   of 45 or more conjuncts do not reach `cedarc` (§11).
 - **Input.** TPE's input is validated on construction. cedarz's input built
   directly (`PInput`) is not checked, and the theorems assume that the concrete inputs conform to the schema;

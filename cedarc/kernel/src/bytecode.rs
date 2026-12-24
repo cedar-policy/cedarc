@@ -17,7 +17,7 @@
 //! The bytecode and packed types of `CedarxSpec/Exec`: the instructions and literals the
 //! expression compiler emits (`Bytecode.lean`), the packed instructions, arena and
 //! programs the loader builds (`Arena.lean`, `VM.lean`, `Authorizer.lean`), and the
-//! artifact metadata (`Wire.lean`). A Lean `Nat` is a `usize`, a `String` its UTF-8
+//! compiled policy set metadata (`Wire.lean`). A Lean `Nat` is a `usize`, a `String` its UTF-8
 //! bytes, a `ByteArray` a `Vec<u8>`, a `List` a `Vec` in the order of the list.
 
 use crate::ext::ipaddr::IpNet;

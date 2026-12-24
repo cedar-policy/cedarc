@@ -343,7 +343,7 @@ impl CompiledSchema {
     }
 
     /// Returns the id of the schema: the SHA-256 hash of the tables of the compiled schema. `cedarc`
-    /// writes the same id in the artifacts it compiles for the schema
+    /// writes the same id in the compiled policy sets it compiles for the schema
     /// ([`crate::Metadata::schema_id`]).
     pub fn schema_id(&self) -> [u8; cedarx_kernel::schema::SCHEMA_ID_LEN] {
         let at = cedarx_kernel::schema::SCHEMA_ID_AT;

@@ -38,7 +38,7 @@ namespace CedarxProofs.SchemaDecode
 open CedarxProofs CedarxProofs.SchemaCheck CedarxProofs.DecodeInstr
 open CedarxProofs.Index (ukb)
 
-/-! ### The writers are those of the artifact -/
+/-! ### The writers are those of the compiled policy set -/
 
 theorem wu32_eq : Cedarc.Schema.wu32 = (wire% u32) := by
   funext b n; unfold Cedarc.Schema.wu32; wire_delta u32; rfl

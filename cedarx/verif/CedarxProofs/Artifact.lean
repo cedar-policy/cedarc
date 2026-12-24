@@ -19,9 +19,9 @@ import CedarcSpec.Thm.Authorization.PolicyP
 import CedarcSpec.Thm.Authorization.StepsP
 
 /-!
-# The kernel decoder on the whole artifact
+# The kernel decoder on the whole compiled policy set
 
-`cepa.rs` decodes the artifact `Cedarc.compilePolicySetEncoded` writes (format version 1): `CEPA`,
+`cepa.rs` decodes the compiled policy set `Cedarc.compilePolicySetEncoded` writes (format version 1): `CEPA`,
 the metadata (the version, the 32-byte hash, the payload string and the sections), the policy
 table, each
 entry an id and an effect, the kind byte (0 for the full program, 1 for the decision program)
@@ -44,7 +44,7 @@ and the program, its number of result slots followed by the program (decoded wit
   the payload are those of `md`, the ids and effects are those of `ps`, the kind is the compiled one, and the program satisfies the
   conclusion of `decode_correct` for the assembled code (`ArtifactOK`); `kps` has no template
   and no link. `encodePolicySet` rejects a section of `md` with the critical bit, so the links
-  section of an artifact is the one it writes itself.
+  section of a compiled policy set is the one it writes itself.
 -/
 
 open Aeneas Aeneas.Std Aeneas.Std.WP Result
@@ -326,7 +326,7 @@ theorem rd_policies_loop_enc (v : alloc.vec.Vec Std.U8) (n : Std.Usize) :
     · rsimp
       intro ids' effs' q h; cases h
 
-/-! ### The artifact -/
+/-! ### The compiled policy set -/
 
 theorem header_bytes :
     (pushU32 "CEPA".toUTF8 Wire.version).data.toList = [67, 69, 80, 65, 1, 0, 0, 0] := by decide
@@ -547,12 +547,12 @@ def ProgOK (cp : CompiledProg) (rp : prog.Program) : Prop :=
     (∀ st rq wk : alloc.vec.Vec Std.U8, LitsEnv (Mem.ofVecs st rq rp.lits wk) cp.lits
       (DecodeInstr.litAddrs (seedLits cp.lits).2))
 
-/-- The program of a decoded artifact for `compilePolicySet ps schema kind`: the code of `kind`
+/-- The program of a decoded compiled policy set for `compilePolicySet ps schema kind`: the code of `kind`
     assembles to `cp` (`PathOK`), and the decoded program satisfies `ProgOK` for it. -/
 def ArtifactOK (schema : Schema) (ps : Policies) (kind : Kind) (prog : prog.Program) : Prop :=
   ∃ cp, PathOK schema ps kind cp ∧ ProgOK (Cedarc.resolveHints schema.ets cp) prog
 
-/-- `rd_prog` on the bytes of one program of the artifact: the count of result slots, then
+/-- `rd_prog` on the bytes of one program of the compiled policy set: the count of result slots, then
     the program. -/
 theorem rd_prog_enc (hplat : System.Platform.numBits = 64) {cp : CompiledProg} {nres : Nat} {b b' : ByteArray}
     (hk : ∀ i ∈ cp.instrs.toList, LitKind cp.lits i)
@@ -916,7 +916,7 @@ theorem decode_gen (hplat : System.Platform.numBits = 64) {md : Wire.Metadata}
     * `kps.kind` is the kind byte of `kind` (0 for `.full`, 1 for `.decision`);
     * `kps.prog` satisfies the conclusion of `Decode.decode_correct` for the assembled code of
       `kind` (`ArtifactOK`);
-    * `kps.links` has no template and no link (the artifact has no links section). -/
+    * `kps.links` has no template and no link (the compiled policy set has no links section). -/
 theorem decode_policy_set_correct (hplat : System.Platform.numBits = 64) {schema : Schema}
     {ps : Policies} {kind : Kind} {md : Wire.Metadata} {bytes : ByteArray}
     (h : Cedarc.compilePolicySetEncoded ps schema kind md = .ok bytes) (v : alloc.vec.Vec Std.U8)

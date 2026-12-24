@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! The artifact encoder of `CedarxSpec/Exec/Wire.lean:137-393`, with the links section and
+//! The encoder of the compiled policy set of `CedarxSpec/Exec/Wire.lean:137-393`, with the links section and
 //! the link types section of a set with templates (282-357). A writer takes the buffer by value and returns it extended, or the error code where Lean
 //! throws. A string is its UTF-8 bytes, so `s.toUTF8` is `s`.
 

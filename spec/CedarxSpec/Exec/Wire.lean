@@ -21,14 +21,14 @@
   A policy set is compiled once for a schema to one program
   (`Cedarc.compilePolicySet`, CedarcSpec/Exec/Authorizer.lean): the full program, whose result
   slot `i` is the status of policy `i`, or the decision program, with one
-  result slot. The artifact holds the metadata, the id and effect of each
+  result slot. The compiled policy set holds the metadata, the id and effect of each
   policy, in slot order, the kind of the program and the program. The program
   is correct for requests of every request environment of the schema; the
-  artifact does not list the environments.
+  compiled policy set does not list the environments.
 
   All integers are little-endian. `str` is `[u32 len][len UTF-8 bytes]`.
 
-      artifact := "CEPA" metadata
+      cepa     := "CEPA" metadata
                   [u32 npolicies] npolicies × policy
                   u8 kind program                                   -- kind: 0 full, 1 decision
       metadata := [u32 version = 1] [32 bytes hash] [32 bytes schema id] str payload
@@ -52,7 +52,7 @@
   given with `--payload` (empty by default); the runtime returns them to its
   caller. A section is data that a later version can add without changing the
   version: a decoder skips a section it does not know, unless its id has the bit
-  `sectionCritical`, and then rejects the artifact.
+  `sectionCritical`, and then rejects the compiled policy set.
 
   `cedarc` writes two sections, and only for a set with templates. The links
   section, of id `sectionLinks` (critical). The header (the policy table) then
@@ -71,7 +71,7 @@
                                                                     -- that are not 0, principal first
 
   with `nres = 1` in each program. The links digest is the SHA-256 of
-  `linksDigestInput` of the rows (input data, not artifact bytes).
+  `linksDigestInput` of the rows (input data, not bytes of the compiled policy set).
 
   For a set with templates, `cedarc` also writes the link types section, of id
   `sectionLinkTypes` (not critical, before the links section):
@@ -107,7 +107,7 @@ public def minVersion : UInt32 := 1
 public def hashSize : Nat := 32
 
 /-- The bit of a section id that marks the section as one a reader must know:
-    a decoder rejects an artifact with a section of an id it does not know and
+    a decoder rejects a compiled policy set with a section of an id it does not know and
     that has this bit. Version 1 defines one such section, `sectionLinks`. -/
 public def sectionCritical : UInt32 := 0x80000000
 
@@ -122,7 +122,7 @@ public def sectionLinks : UInt32 := 0x80000001
     it. -/
 public def sectionLinkTypes : UInt32 := 2
 
-/-- The metadata of an artifact, after its version: the hash of the compiler's
+/-- The metadata of a compiled policy set, after its version: the hash of the compiler's
     input (`hashSize` bytes), the schema id (`hashSize` bytes: the SHA-256 hash
     of the tables of the compiled schema of the schema the program was compiled
     for, `Cedarc.Schema.tablesOf`, the id the compiled schema's header holds;
@@ -306,7 +306,7 @@ public def linksDigestInputRows (rows : List (String × String × List EntityUID
     uids.foldlM (fun b u => do str (← str b (encName u.ty)) u.eid) b) ByteArray.empty
 
 /-- The input of the links digest: `linksDigestInputRows` of the rows of `cps`.
-    Input data only: no byte of the artifact is hashed, and slot ids are not.
+    Input data only: no byte of the compiled policy set is hashed, and slot ids are not.
     `cedarc` writes the SHA-256 of these bytes as the links digest. Fails if a
     row's template index is out of range. -/
 public def linksDigestInput (cps : PCompiledPolicySet) : Except String ByteArray := do

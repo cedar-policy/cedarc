@@ -278,7 +278,7 @@ public def closeActions (cs : CompiledSchema) (es : Entities) : Entities :=
 
 /-! ### Encoding
 
-The writers are those of the artifact (`CedarxSpec/Exec/Wire.lean`): a length or an index
+The writers are those of the compiled policy set (`CedarxSpec/Exec/Wire.lean`): a length or an index
 that does not fit in a `u32` is an error, not truncated. -/
 
 open Cedarx.Packed
@@ -380,7 +380,7 @@ public def encodeTables (b : ByteArray) (cs : CompiledSchema) : Except String By
 /-- The compiled schema the Rust kernel reads (`decode_schema` in `cedarx/kernel/src/schema.rs`):
     the header, with the schema id `id`, then the tables. `cedarc` writes as `id` the
     SHA-256 hash of `encodeTables .empty cs` (`tablesOf`), and the same id in the
-    metadata of the artifacts it compiles for the schema (`Wire.Metadata.schemaId`);
+    metadata of the compiled policy sets it compiles for the schema (`Wire.Metadata.schemaId`);
     no decoder checks the hash. Fails if `id` is not `idSize` bytes. -/
 public def encodeSchema (id : ByteArray) (cs : CompiledSchema) : Except String ByteArray := do
   if id.size = idSize then

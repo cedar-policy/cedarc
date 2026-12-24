@@ -21,7 +21,7 @@
       cedarc-relink-bench <ms> <input.pb> <art.cepa> <schema.cesc> <links.pb> [--remove <id>]...
 
   `<input.pb>` is the `ValidationRequest` of the relinked set, `<art.cepa>` the
-  artifact to relink, `<schema.cesc>` its compiled schema and `<links.pb>` the
+  compiled policy set to relink, `<schema.cesc>` its compiled schema and `<links.pb>` the
   links to add, as `cedarc relink` takes them. It times `compileRelink` and
   `compilePolicySetEncodedH` of `<input.pb>` (with the SHA-256 of its bytes as input hash),
   each repeated for at least `<ms>` milliseconds, and prints

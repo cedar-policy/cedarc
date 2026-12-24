@@ -15,7 +15,7 @@
  */
 
 //! The templates and the links of a policy set (the links section of the
-//! artifact, `Wire.encodeLinks` in `spec/CedarxSpec/Exec/Wire.lean`), and
+//! compiled policy set, `Wire.encodeLinks` in `spec/CedarxSpec/Exec/Wire.lean`), and
 //! their statuses on a request.
 //!
 //! A template is compiled to one block (`Cedarc.templateBlock` in
@@ -76,7 +76,7 @@ pub struct KTemplate {
 /// arena (`mem.rs`: tag `TAG_UID`, `[u32 tlen][type][u32 elen][eid]`, the type
 /// as `encName`), one after the other in `uids`; `principal` and `resource`
 /// are the offsets of the principal's and the resource's (0 for a scope
-/// without a slot). The id of the link is in the policy table of the artifact.
+/// without a slot). The id of the link is in the policy table of the compiled policy set.
 #[derive(Clone)]
 #[cfg_attr(not(verus_keep_ghost), derive(Debug))]
 pub struct KLink {
@@ -87,7 +87,7 @@ pub struct KLink {
     pub resource: usize,
 }
 
-/// The links section of an artifact. Without templates (no links section)
+/// The links section of a compiled policy set. Without templates (no links section)
 /// every vector is empty and `forbids` is `None`.
 #[derive(Clone)]
 #[cfg_attr(not(verus_keep_ghost), derive(Debug))]
@@ -118,7 +118,7 @@ pub open spec fn links_wf(l: &KLinks) -> bool {
 
 }
 
-/// No template and no link: the links of an artifact without the links
+/// No template and no link: the links of a compiled policy set without the links
 /// section. Allocates nothing.
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     ensures links_wf(&r), r.templates.len() == 0, r.links.len() == 0
@@ -569,7 +569,7 @@ pub fn pair_hash(hp: u64, hr: u64) -> u64 {
 /// only if the request variable's UID equals the slot's (`uid_eq`), and then
 /// their hashes are equal, so a link that holds is in the bucket of the
 /// request's hashes in `bb`, `pb` or `rb`, or in `rest`. Built at load time
-/// by [`link_index`]; the artifact is not changed.
+/// by [`link_index`]; the compiled policy set is not changed.
 #[derive(Clone)]
 #[cfg_attr(not(verus_keep_ghost), derive(Debug))]
 pub struct KLinkIndex {

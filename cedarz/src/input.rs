@@ -85,7 +85,7 @@ pub struct PInput<I> {
 pub enum SchemaSetError {
     /// The bytes are not a compiled schema.
     Decode(SchemaError),
-    /// The compiled schema is not the one the artifact was compiled against: the ids in
+    /// The compiled schema is not the one the compiled policy set was compiled against: the ids in
     /// their headers differ.
     SchemaMismatch,
 }
@@ -190,7 +190,7 @@ impl<I: NewIndex> PInput<I> {
     /// pass the checks of this compiled schema (`cedarx::CompiledSchema`).
     ///
     /// `set` is the policy set the input will run on. The id in the header of `cesc` must be the
-    /// schema id in the header of its artifact, else [`SchemaSetError::SchemaMismatch`]: the leaves
+    /// schema id in the header of its compiled policy set, else [`SchemaSetError::SchemaMismatch`]: the leaves
     /// of a run with the tables of another schema would be wrong.
     pub fn set_schema<K: Kind>(
         &mut self,

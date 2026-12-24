@@ -14,19 +14,25 @@
  * limitations under the License.
  */
 
-//! `cedarc` compiles a Cedar policy set and its schema to an artifact that `cedarx` loads and
-//! runs. This crate is the library behind the `cedarc` command line. It reads the policies and
+//! `cedarc` compiles a Cedar policy set and its schema to a compiled policy set that `cedarx`
+//! loads and runs. This crate is the library behind the `cedarc` command line. It reads the policies and
 //! the schema (from cedar-policy's types, or from Cedar's text, JSON and protobuf formats),
 //! converts them to the types of the kernel crate `cedarc-kernel` (`kernel/`), which holds the
 //! compiler passes, hashes the input, and formats the kernel's errors as messages.
 //!
-//! In this documentation, an *artifact* is always a compiled policy set: the `.cepa` file
-//! written by `cedarc --policies`. The `.cesc` file written by `cedarc --schema <file>
-//! <output.cesc>` or `--out-schema` is the *compiled schema*, never an artifact.
+//! In this documentation, the *compiled policy set* is the `.cepa` file written by
+//! `cedarc --policies`, and the *compiled schema* is the `.cesc` file written by
+//! `cedarc --schema <file> <output.cesc>` or `--out-schema`.
+//!
+//! A schema is *non-vacuous* if it has at least one request environment: some action of the
+//! schema applies to some principal type and some resource type. No request conforms to a schema
+//! that is not non-vacuous, and every compilation function of this crate rejects such a schema
+//! with the error "schema has no request environment: no action applies to a principal type and
+//! a resource type", even for an empty policy set.
 //!
 //! [`compile`] compiles a policy set for a schema. [`compile_schema_from`] compiles a schema to a
-//! compiled schema (a `.cesc` file), and [`relink`] adds links to and removes links from an
-//! artifact with templates, without compiling the policies again.
+//! compiled schema (a `.cesc` file), and [`relink`] adds links to and removes links from a
+//! compiled policy set with templates, without compiling the policies again.
 //!
 //! The kernel is proved to compute the same bytes as the Lean compiler of `spec/CedarcSpec/Exec`.
 //! The code of this crate is not proved: it is tested against the Lean `cedarc`
@@ -65,13 +71,16 @@ use prost::Message;
 use sha2::{Digest, Sha256};
 use std::rc::Rc;
 
-/// Compiles the policy set `ps` for `schema` to an artifact of kind `kind`, and returns the
-/// bytes of the artifact.
+/// Compiles the policy set `ps` for `schema` to a compiled policy set of kind `kind`, and returns
+/// its bytes.
 ///
-/// The policies are typed against `schema` and compiled, and the artifact is checked with
-/// [`check_limits`]. The metadata of the artifact holds `input_hash`, the id of `schema`
-/// ([`schema_id`]) and no payload. The caller computes `input_hash`, a 32-byte hash of its input,
-/// for example [`input_hash`] of the protobuf encoding of `ps`.
+/// The policies are typed against `schema` and compiled, and the compiled policy set is checked
+/// with [`check_limits`]. Its metadata holds `input_hash`, the id of `schema` ([`schema_id`]) and
+/// no payload. The caller computes `input_hash`, a 32-byte hash of its input, for example
+/// [`input_hash`] of the protobuf encoding of `ps`.
+///
+/// The compiler rejects the policy set with [`CompileError::Compile`] if `schema` has no request
+/// environment (see the crate documentation).
 ///
 /// The conversion of `ps` and `schema` ([`from_ast`]) is tested, not proved. The compilation after
 /// it is [`compile_policy_set_encoded`].
@@ -96,20 +105,23 @@ pub fn compile(
 
 /// Compiles `schema` and returns the bytes of the compiled schema, the contents of the `.cesc`
 /// file that `cedarc --schema <file> <output.cesc>` writes.
+///
+/// A schema that is not well formed, or that has no request environment (see the crate
+/// documentation), is an error.
 pub fn compile_schema_from(schema: &cedar_policy::Schema) -> Result<Vec<u8>, CompileError> {
     compile_schema(&convert::schema(schema.as_ref()).map_err(CompileError::Schema)?)
 }
 
-/// `check_limits` checks that the given `bytes` represent an artifact of `kind` full or decision,
+/// `check_limits` checks that the given `bytes` represent a compiled policy set of `kind` full or decision,
 /// and checks that the decoder of `cedarx` supports it.
 /// This means checking that the bytes can be decoded into a policy set, the programs are within
 /// the limits of the format and verify, the decoded program is of the expected kind, the links
 /// are well formed and the strings (the payload, the ids and the uids of the links) are UTF-8.
 ///
-/// [`compile_policy_set_encoded`] and [`relink`] can return an artifact that fails this check: the encoder
+/// [`compile_policy_set_encoded`] and [`relink`] can return a compiled policy set that fails this check: the encoder
 /// fails only on what the format cannot express, and it can write a program beyond the limits
 /// that every runtime accepts (`docs/BYTECODE_DESIGN.md` §4.5). [`compile`] and the `cedarc`
-/// command line call `check_limits` before they return or write an artifact.
+/// command line call `check_limits` before they return or write a compiled policy set.
 ///
 /// The Lean `cedarc` makes the same check with `Cli.Decode.decodeArtifact`
 /// (`spec/Cli/Decode.lean`), which does not verify the programs. Neither check is proved.
@@ -158,7 +170,7 @@ pub fn check_limits(bytes: &[u8], kind: &Kind) -> Result<(), CompileError> {
 /// Checks whether the type and the id of the UID at offset `o` of the UIDs of a link are UTF-8 (the
 /// layout of the arena: tag, `[u32 tlen][type][u32 elen][eid]`).
 fn link_uid_utf8(uids: &[u8], o: usize) -> bool {
-    // `decode_policy_set` accepted the artifact and wrote `uids` in this layout, so the reads are
+    // `decode_policy_set` accepted the compiled policy set and wrote `uids` in this layout, so the reads are
     // in bounds; a read out of range gives `false`.
     let word = |o: usize| {
         let b = uids.get(o..o.checked_add(4)?)?;
@@ -175,7 +187,7 @@ fn link_uid_utf8(uids: &[u8], o: usize) -> bool {
 }
 
 /// Assembles and encodes the compiler IR `c` of a policy set without templates, and returns the
-/// bytes of the artifact. `c` is the full or the decision program, with `nres` result slots,
+/// bytes of the compiled policy set. `c` is the full or the decision program, with `nres` result slots,
 /// `policies` holds the id and effect of each policy, and the metadata is [`metadata`] of the
 /// input bytes `pb` and `schema`, without payload.
 ///
@@ -209,7 +221,7 @@ pub fn encode_from_code(
 }
 
 /// Computes the id of `schema`: the SHA-256 of the tables of the compiled schema. This is the id
-/// written in the header of the compiled schema, and in the metadata of the artifacts compiled
+/// written in the header of the compiled schema, and in the metadata of the compiled policy sets compiled
 /// for `schema`. It is 32 zeros when the tables cannot be computed (then the schema cannot be
 /// compiled either).
 ///
@@ -222,7 +234,7 @@ pub fn schema_id(schema: &Schema) -> Vec<u8> {
     }
 }
 
-/// Builds the metadata of an artifact compiled from the input bytes `bytes`: their SHA-256 as
+/// Builds the metadata of a compiled policy set for the input bytes `bytes`: their SHA-256 as
 /// input hash, the [`schema_id`] of `schema`, the payload `payload` and no sections.
 ///
 /// With `bytes` the contents of the policies file, this is the metadata the Lean `cedarc`
@@ -249,7 +261,7 @@ pub fn metadata(bytes: &[u8], schema: &Schema, payload: Vec<u8>) -> Metadata {
 /// a Cedar schema (`schema_id`, `from_ast`) does not rely on this.
 ///
 /// The one check made is that the id in the header is the SHA-256 of the tables. With a
-/// well-formed `.cesc` the schema is the one the tables were compiled from, so the artifacts are
+/// well-formed `.cesc` the schema is the one the tables were compiled from, so the compiled policy sets are
 /// those of the Cedar-schema path, with the same id.
 ///
 /// In the Lean spec, the assumption is `FromCompileSchema`
@@ -293,10 +305,10 @@ fn too_deep(nodes: &[Node]) -> bool {
     false
 }
 
-/// Computes the input hash that `cedarc` writes in the metadata of an artifact. Without a
+/// Computes the input hash that `cedarc` writes in the metadata of a compiled policy set. Without a
 /// links file, it is the SHA-256 of the policies file `policies`. With a links file `links`, it
 /// is the SHA-256 of `u64 len(policies) ‖ policies ‖ u64 len(links) ‖ links`, with the lengths
-/// little-endian. The schema is not hashed: the schema id ties the artifact to its schema.
+/// little-endian. The schema is not hashed: the schema id ties the compiled policy set to its schema.
 pub fn input_hash(policies: &[u8], links: Option<&[u8]>) -> Vec<u8> {
     match links {
         None => Sha256::digest(policies).to_vec(),
@@ -311,18 +323,21 @@ pub fn input_hash(policies: &[u8], links: Option<&[u8]>) -> Vec<u8> {
     }
 }
 
-/// Compiles the policy set and schema in `input` to an artifact of kind `kind` with metadata
-/// `md`, and returns the bytes of the artifact. An error is returned as
-/// [`CompileError::Compile`], with the message of the Lean `cedarc`.
+/// Compiles the policy set and schema in `input` to a compiled policy set of kind `kind` with
+/// metadata `md`, and returns its bytes. An error is returned as [`CompileError::Compile`], with
+/// the message of the Lean `cedarc`. A schema with no request environment is an error (see the
+/// crate documentation).
 ///
-/// For a policy set with templates, the artifact holds a links digest: the SHA-256 of the links
-/// and of the ids of their templates.
+/// For a policy set with templates, the compiled policy set holds a links digest: the SHA-256 of
+/// the links and of the ids of their templates.
 ///
 /// In the Lean spec, it is `compilePolicySetEncodedH input.tinput input.schema kind md H` with `H`
 /// SHA-256 (`spec/CedarcSpec/Exec/Authorizer.lean:291`), which the Lean
 /// `cedarc --policies` writes (`spec/Cli/Cedarc.lean`). `rust_cedarc_policy_set_encoded`
 /// (`cedarc/verif/CedarcProofs/EndToEnd.lean`) proves that, if this function returns bytes, they
-/// are the bytes of `compilePolicySetEncodedH`.
+/// are the bytes of `compilePolicySetEncodedH`. `cedarc_cedarx_end_to_end` and its variants
+/// (`verif/Verif/EndToEnd.lean`) prove that the cedarx kernel, run on these bytes and on those of
+/// [`compile_schema`], returns Cedar's response.
 pub fn compile_policy_set_encoded(
     input: &Input,
     kind: Kind,
@@ -340,7 +355,8 @@ pub fn compile_policy_set_encoded(
 
 /// Compiles `schema` (in the kernel's types) and returns the bytes of the compiled schema, with
 /// [`schema_id`] in its header. An error is returned as [`CompileError::Schema`], with the message
-/// of the Lean `cedarc`.
+/// of the Lean `cedarc`. A schema with no request environment is an error (see the crate
+/// documentation).
 ///
 /// The bytes are what the Lean `cedarc --schema` writes (`spec/Cli/Cedarc.lean`):
 /// `tablesOf schema >>= fun t => compileSchemaEncoded (H t) schema`, with `H` SHA-256.
@@ -355,7 +371,7 @@ pub fn compile_schema(schema: &Schema) -> Result<Vec<u8>, CompileError> {
 
 /// [`compile_policy_set_encoded`] with the kernel's error code. The kernel compiles in two stages. With
 /// templates, the first stage returns the bytes the links digest is computed from, and the
-/// second stage writes their SHA-256 into the artifact.
+/// second stage writes their SHA-256 into the compiled policy set.
 #[allow(clippy::result_large_err)]
 fn compile_policy_set_encoded_h(
     inp: &TInput,
@@ -489,8 +505,8 @@ pub fn relink_links_json(b: &[u8]) -> Result<Vec<TemplateLinkedPolicy>, RelinkEr
     Ok(links)
 }
 
-/// Relinks the artifact `art`: removes the links whose ids are in `removes`, adds the links of
-/// the protobuf `PolicySet` `links_pb`, and returns the bytes of the new artifact. `cesc` is the
+/// Relinks the compiled policy set `art`: removes the links whose ids are in `removes`, adds the links of
+/// the protobuf `PolicySet` `links_pb`, and returns the bytes of the new compiled policy set. `cesc` is the
 /// compiled schema of the schema `art` was compiled for. This is [`relink_with_links`] of
 /// [`relink_links`]`(links_pb)`.
 ///
@@ -504,12 +520,12 @@ pub fn relink(
     relink_with_links(art, cesc, relink_links(links_pb)?, removes)
 }
 
-/// Relinks the artifact `art`: removes the links whose ids are in `removes`, adds the links `a`
-/// after the others, and returns the bytes of the new artifact. `cesc` is the compiled schema of
+/// Relinks the compiled policy set `art`: removes the links whose ids are in `removes`, adds the links `a`
+/// after the others, and returns the bytes of the new compiled policy set. `cesc` is the compiled schema of
 /// the schema `art` was compiled for. The policies are not compiled again: the programs and the
 /// metadata are copied, and only the links and the links digest are written again.
 ///
-/// It fails if `art` is not an artifact with templates written by `cedarc`, if `cesc` is for
+/// It fails if `art` is not a compiled policy set with templates written by `cedarc`, if `cesc` is for
 /// another schema, if an id of `removes` is not a link of `art`, if an id of `a` is used twice or
 /// is already the id of a static policy, a template or a kept link, and if a link of `a` names no
 /// template of `art`, does not bind the slots of its template, or binds UIDs whose types the

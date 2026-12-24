@@ -76,7 +76,7 @@ fn verify_message(e: VerifyError) -> String {
     }
 }
 
-/// The artifact offset and message of a kernel decoding error.
+/// The compiled policy set offset and message of a kernel decoding error.
 pub(crate) fn load_error(e: DecodeError) -> LoadError {
     use DecodeError as D;
     let (offset, msg) = match e {

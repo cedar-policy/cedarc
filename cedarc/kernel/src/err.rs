@@ -124,7 +124,7 @@ pub enum DecompileErr {
     Malformed,
 }
 
-/// Why the artifact encoder failed (`Except String` of `CedarxSpec/Exec/Wire.lean`): one
+/// Why the encoder of the compiled policy set failed (`Except String` of `CedarxSpec/Exec/Wire.lean`): one
 /// variant per message of `Wire.lean:137-393`.
 pub enum WireErr {
     /// `value {n} does not fit in u32` (123, 170).
@@ -190,7 +190,7 @@ pub enum LinkErr {
     MissingSlot(Vec<u8>),
 }
 
-/// Why reading a compiled schema or an artifact (`Read.lean`, `SchemaDecode.lean`,
+/// Why reading a compiled schema or a compiled policy set (`Read.lean`, `SchemaDecode.lean`,
 /// `Relink.lean`) failed: one variant per message, with the values the message prints.
 pub enum ReadErr {
     /// `truncated at byte {p}` (`Read.lean:37`).
@@ -251,7 +251,7 @@ pub enum ReadErr {
     LinkTypesCount(usize, usize),
 }
 
-/// Why `compileRelink` (`Relink.lean:316`) failed: reading the artifact, the link types or
+/// Why `compileRelink` (`Relink.lean:316`) failed: reading the compiled policy set, the link types or
 /// the compiled schema, writing it again, or one variant per message of `Relink.lean:243-330`,
 /// with the values the message prints. An id is a link id unless the variant says otherwise.
 pub enum RelinkErr {

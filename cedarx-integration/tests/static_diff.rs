@@ -18,7 +18,7 @@
 //! `docs/DESIGN.md` §6 (`fixture::tested_cases`, with the cedar-benchmarking tasks of
 //! `$CEDAR_BENCHMARKING_CORPUS`, read in place), both kinds, and the input read from the
 //! `ValidationRequest` (`from_pb`) and from cedar-policy's AST (`from_ast`):
-//! - without templates, the artifact the Lean `cedarc --full|--decision` writes equals the
+//! - without templates, the compiled policy set the Lean `cedarc --full|--decision` writes equals the
 //!   bytes of `cedarc::compile_policy_set_encoded`, with the schema id of `cedarc::schema_id`;
 //! - with templates, the encoding of the Rust `compile_policy_set` of the static policies
 //!   equals the encoding of the code `cedarc-dump --ir` prints for them (read by

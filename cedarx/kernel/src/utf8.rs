@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! UTF-8 validation, shared by the artifact decoder (`decode`) and the
+//! UTF-8 validation, shared by the decoder of the compiled policy set (`decode`) and the
 //! protobuf loader (`proto`).
 //!
 //! `utf8_ok` is written as Lean's `ByteArray.validateUTF8`

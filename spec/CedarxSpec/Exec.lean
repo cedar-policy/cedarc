@@ -45,7 +45,7 @@
   * `Exec/Bytes.lean`, `Exec/Arena.lean`: the flat byte arena that holds strings,
     UIDs, sets, records and IP ranges, addressed by `UInt32` offsets.
   * `Exec/Store.lean`: the packed entity store.
-  * `Exec/Limits.lean`: the size limits of an artifact.
+  * `Exec/Limits.lean`: the size limits of a compiled policy set.
   * `Exec/VM.lean`: the packed instruction set `PInstr` and the VM loop (`go`,
     `runProgFull`, `runFull`, `run`).
   * `Exec/Load.lean`: bytecode → packed program and seeded literal arena

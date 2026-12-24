@@ -388,8 +388,8 @@ fn compiled_schema_agrees_with_cedar_policy() {
 /// is refused. The same with the load-time rewrites (`from_bytes_with`)
 /// and through a `Session`, whose `is_authorized_into` (one reused
 /// `Response`) answers as its `is_authorized`. `reload` and
-/// `reload_with` reject the artifact of another schema and a decision
-/// artifact, leaving the set unchanged; after `reload` of the same artifact,
+/// `reload_with` reject the compiled policy set of another schema and a decision
+/// compiled policy set, leaving the set unchanged; after `reload` of the same compiled policy set,
 /// the store checked before answers as above.
 #[test]
 fn checked_policy_set() {
@@ -430,7 +430,7 @@ fn checked_policy_set() {
                 )
                 .unwrap_err();
                 assert!(e.message().contains("different schemas"), "{}: {e}", f.name);
-                // the artifact of the previous fixture is not reloaded, and the
+                // the compiled policy set of the previous fixture is not reloaded, and the
                 // set is unchanged
                 let prev_art = other_art.as_deref().unwrap();
                 let before = set.inner().metadata().clone();
@@ -494,8 +494,8 @@ fn checked_policy_set() {
         let odstore = odset
             .check_store(UncheckedStore::new(ents).unwrap())
             .unwrap();
-        // a decision artifact is not reloaded into a full set, and the set is
-        // unchanged; the same artifact is, and `store`, checked before, stays
+        // a compiled policy set of kind decision is not reloaded into a full set, and the set is
+        // unchanged; the same compiled policy set is, and `store`, checked before, stays
         // checked for it (the loop below)
         let (before, n) = (set.inner().metadata().clone(), set.inner().policies().len());
         assert!(set.reload(&dart).is_err(), "{}", f.name);
@@ -603,8 +603,8 @@ fn checked_policy_set() {
     assert!(rejected > 0);
 }
 
-/// An artifact whose schema id is zeros, as `cedarc` writes for a schema that
-/// `cedarc --schema` does not compile (here the id of a compiled artifact,
+/// A compiled policy set whose schema id is zeros, as `cedarc` writes for a schema that
+/// `cedarc --schema` does not compile (here the id of a compiled policy set,
 /// overwritten; the kernel does not read it): `PolicySet::from_bytes` loads it
 /// with no schema id, `cedarx::PolicySet::from_bytes` rejects it, and `reload`
 /// and `reload_with` reject it, leaving the set unchanged.

@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-//! The artifact reader of `cedarc relink` on the artifacts the Lean
+//! The reader of the compiled policy set of `cedarc relink` on the compiled policy sets the Lean
 //! `cedarc` writes (`--full`, `--decision`) for the cases of `docs/DESIGN.md` §6
 //! (`fixture::tested_cases`, with the cedar-benchmarking tasks of `$CEDAR_BENCHMARKING_CORPUS`, read
-//! in place). For a case with templates, `split_policy_set` accepts both artifacts and gives
+//! in place). For a case with templates, `split_policy_set` accepts both compiled policy sets and gives
 //! the metadata (SHA-256 of the policies file, the schema id `cedarc-dump --schema-id` prints), the
 //! kind, the links' rows (the ids and templates of the input's links, in order) and, on the
 //! full kind, no forbids program; `decode_link_types` of section 2 gives the slot ids of

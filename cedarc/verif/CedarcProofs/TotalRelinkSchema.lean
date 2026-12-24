@@ -507,7 +507,7 @@ theorem decode_schema_tot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RByt
   exact ⟨x, by unfold cedarc_kernel.schema_decode.decode_schema; simp only [hx, Std.bind_ok, Std.uncurry_apply_pair]⟩
 
 /-- When `compileRelink` returns `b` with at most `Usize.max` bytes, `compile_relink_1` returns
-the split artifact, the rows and the input `di` of `H`, and for every digest `d` that holds `H`
+the split compiled policy set, the rows and the input `di` of `H`, and for every digest `d` that holds `H`
 of the bytes of `di`, `compile_relink_2` returns the bytes `b`.
 
 Hypotheses beyond the size of `b`, each a bound on a buffer of the kernel: the input of `H`

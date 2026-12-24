@@ -84,7 +84,7 @@ fn allocations<R>(f: impl FnOnce() -> R) -> (R, usize) {
 /// The number of entries from which a store is searched with hints (`HINTED_MIN` of the crate).
 const HINTED_MIN: usize = 48;
 
-// The schema, the policies, the artifacts.
+// The schema, the policies, the compiled policy sets.
 
 const SCHEMA: &str = r#"
 entity Group in [Group];

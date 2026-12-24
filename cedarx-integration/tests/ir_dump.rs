@@ -19,7 +19,7 @@
 //! cedar-benchmarking tasks of `$CEDAR_BENCHMARKING_CORPUS`, read in place) and both kinds: the
 //! `--ir` output of `cedarc-dump` (`spec/Cli/CedarcDump.lean`), read into kernel `Code` and
 //! printed by `cedarc::dump::ir`, is the same text, and `encode_from_code` on it returns an
-//! artifact. The comparison of the artifact with the Lean `cedarc`'s is
+//! compiled policy set. The comparison of the compiled policy set with the Lean `cedarc`'s is
 //! `backend_diff.rs`. Needs `cedarc-dump` and `cedarx-template-check` built
 //! (`cd spec && lake build cedarc-dump cedarx-template-check`), or their paths in
 //! `$CEDARC_DUMP` and `$CEDARX_TEMPLATE_CHECK`.

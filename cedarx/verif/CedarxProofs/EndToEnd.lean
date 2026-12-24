@@ -22,17 +22,17 @@ import CedarcSpec.Thm.Authorization.PolicyCorrect
 import CedarxProofs.LinksEnd
 
 /-!
-# From the artifact bytes to Cedar's `isAuthorized`
+# From the bytes of the compiled policy set to Cedar's `isAuthorized`
 
 The theorems. Each starts from the bytes `bytes` that `cedarc` writes for a policy set `ps`
 and a schema, and from a request `req` and entities `es`:
 
-* `end_to_end`: on the artifact of the full program (`Cedarc.compilePolicySetEncoded ps schema .full
+* `end_to_end`: on the compiled policy set of the full program (`Cedarc.compilePolicySetEncoded ps schema .full
   md`), `authz.is_authorized` returns Cedar's `isAuthorized req es ps` (the decision, and the
   determining and erroring policies in order), or fails with `OutOfMemory`.
-* `end_to_end_decision`: on the artifact of the decision program, `authz.decide` returns the
+* `end_to_end_decision`: on the compiled policy set of the decision program, `authz.decide` returns the
   decision of `isAuthorized req es ps`, or fails with `OutOfMemory`.
-* `end_to_end_t`, `end_to_end_decision_t`: the same on the artifact of
+* `end_to_end_t`, `end_to_end_decision_t`: the same on the compiled policy set of
   `Cedarc.compilePolicySetEncodedT` (a set with templates and links), against the static policies
   followed by the linked policies `inp.linked`.
 
@@ -139,7 +139,7 @@ theorem request_facts (hplat : System.Platform.numBits = 64) {req : Request}
 
 /-! ### The end-to-end theorem -/
 
-/-- The effect bytes of the decoded artifact: `0` exactly for a permit. -/
+/-- The effect bytes of the decoded compiled policy set: `0` exactly for a permit. -/
 theorem effects_of {ps : Policies} {kps : cepa.KPolicySet}
     (h : kps.effects.val.map (fun x => x.val) = ps.map (fun p => effNat p.effect)) :
     kps.effects.length = ps.length ∧
@@ -159,7 +159,7 @@ theorem effects_of {ps : Policies} {kps : cepa.KPolicySet}
     apply UScalar.eq_of_val_eq
     rw [hv, hpm]; rfl
 
-/-- **End to end, full program.** The artifact `bytes` that
+/-- **End to end, full program.** The compiled policy set `bytes` that
     `Cedarc.compilePolicySetEncoded ps schema .full md` writes is decoded by `decode_policy_set` (in
     `PolicySet::from_bytes` and `PolicySet::from_bytes_with`) into `kps`, and `fp` is the
     program the policy set runs (`LoadProg`): `kps.prog` (`from_bytes`), or the program
@@ -213,7 +213,7 @@ theorem end_to_end (hplat : System.Platform.numBits = 64)
               ps.filterMap (satisfiedWithEffect .forbid · req es) ∧
             r.2.2.2.2.2.2.2.2.2.val.map (fun x => ps[x.1.val]!.id) =
               ps.filterMap (errored · req es) ⦄) := by
-  -- the decoded artifact
+  -- the decoded compiled policy set
   have H := Artifact.decode_policy_set_correct hplat hc v hv
   rw [hdec, WP.spec_ok] at H
   obtain ⟨-, -, -, -, -, -, heffs, hkind, ⟨cpF, hpath, hfull⟩, hlt, hll⟩ := H kps rfl
@@ -245,7 +245,7 @@ theorem end_to_end (hplat : System.Platform.numBits = 64)
   rw [hx, WP.spec_ok]
   exact ⟨hx1, h2⟩
 
-/-- **End to end, decision program.** As `end_to_end`, for the artifact
+/-- **End to end, decision program.** As `end_to_end`, for the compiled policy set
     `Cedarc.compilePolicySetEncoded ps schema .decision md` writes: the kind byte of `kps` is
     `KIND_DECISION` (1), which `PolicySet::<kind::DecisionProgram>::from_bytes` checks, and
     `authz.decide` on the program `fp` of either load path (`LoadProg`; `Session::decide`),
@@ -276,7 +276,7 @@ theorem end_to_end_decision (hplat : System.Platform.numBits = 64)
         (∀ f, r.1 = .Err f → f = .OutOfMemory) ∧
         (∀ allow, r.1 = .Ok allow →
           (allow = true ↔ (isAuthorized req es ps).decision = .allow)) ⦄) := by
-  -- the decoded artifact
+  -- the decoded compiled policy set
   have H := Artifact.decode_policy_set_correct hplat hc v hv
   rw [hdec, WP.spec_ok] at H
   obtain ⟨-, -, -, -, -, -, -, hkind, ⟨cpD, hpath, hdecp⟩, hlt, -⟩ := H kps rfl
@@ -332,14 +332,14 @@ theorem effects_t {ps : Policies} {kps : cepa.KPolicySet} {hdr : List (PolicyID 
     kps.effects.val.map (fun x => x.val) = ps.map (fun p => effNat p.effect) := by
   rw [h, hh, List.map_map]; rfl
 
-/-- **End to end, full program, with templates.** As `end_to_end`, for the artifact `bytes`
+/-- **End to end, full program, with templates.** As `end_to_end`, for the compiled policy set `bytes`
     that `Cedarc.compilePolicySetEncodedT inp schema .full md ld` writes for the input `inp` (static
     policies, templates, links): the linked policies `lps` of `inp` are defined
     (`inp.linked = .ok lps`), and `authz.is_authorized` on the program `fp`, the links `flk`
     and the index `lx` of either load path (`LoadProg`, `LoadLinks`, `LoadIndex`) satisfies `AuthzPost (inp.statics ++ lps)`,
     with the three vectors in the order of `inp.statics ++ lps`: Cedar's `isAuthorized` on the
     static policies followed by the linked policies, indices into that list (the policy table
-    of the artifact). The entity instance is `Index.EI` on `ix`, as in `end_to_end`. -/
+    of the compiled policy set). The entity instance is `Index.EI` on `ix`, as in `end_to_end`. -/
 theorem end_to_end_t (hplat : System.Platform.numBits = 64)
     {schema : Schema} {inp : TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
     (hc : Cedarc.compilePolicySetEncodedT inp schema .full md ld = .ok bytes)
@@ -369,7 +369,7 @@ theorem end_to_end_t (hplat : System.Platform.numBits = 64)
               (inp.statics ++ lps).filterMap (satisfiedWithEffect .forbid · req es) ∧
             r.2.2.2.2.2.2.2.2.2.val.map (fun x => (inp.statics ++ lps)[x.1.val]!.id) =
               (inp.statics ++ lps).filterMap (errored · req es) ⦄) := by
-  -- the decoded artifact
+  -- the decoded compiled policy set
   have H := LinksDecode.decode_policy_set_correct_t hplat hc v hv
   rw [hdec, WP.spec_ok] at H
   obtain ⟨cps, hcps, hpl, -, -, -, -, -, -, heffs, hkind, ⟨cp, hpath, hok⟩, hcase⟩ := H kps rfl
@@ -440,7 +440,7 @@ theorem end_to_end_t (hplat : System.Platform.numBits = 64)
   exact WP.spec_mono hrun fun out h =>
     ⟨Authz.authzPost_of_run hmax out h, Authz.orderedPost_of_run hmax out h⟩
 
-/-- **End to end, decision program, with templates.** As `end_to_end_decision`, for the artifact
+/-- **End to end, decision program, with templates.** As `end_to_end_decision`, for the compiled policy set
     `Cedarc.compilePolicySetEncodedT inp schema .decision md ld` writes: the linked policies `lps` of `inp`
     are defined, and `authz.decide` on the program `fp` and the links `flk` of either load path
     (`LoadProg`, `LoadLinks`), with the index `lx` that `link_index` builds from `flk` (`hlx`,
@@ -470,7 +470,7 @@ theorem end_to_end_decision_t (hplat : System.Platform.numBits = 64)
         (∀ f, r.1 = .Err f → f = .OutOfMemory) ∧
         (∀ allow, r.1 = .Ok allow →
           (allow = true ↔ (isAuthorized req es (inp.statics ++ lps)).decision = .allow)) ⦄) := by
-  -- the decoded artifact
+  -- the decoded compiled policy set
   have H := LinksDecode.decode_policy_set_correct_t hplat hc v hv
   rw [hdec, WP.spec_ok] at H
   obtain ⟨cps, hcps, hpl, -, -, -, -, -, -, -, hkind, ⟨cp, hpath, hok⟩, hcase⟩ := H kps rfl

@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-//! Reading the artifact written by `cedarc` (`spec/CedarxSpec/Exec/Wire.lean`).
+//! Reading the compiled policy set written by `cedarc` (`spec/CedarxSpec/Exec/Wire.lean`).
 //!
 //! ```text
-//! artifact := "CEPA" metadata
+//! cepa     := "CEPA" metadata
 //!             [u32 npolicies] npolicies × policy
 //!             u8 kind prog                                        -- kind: 0 full, 1 decision
 //! metadata := [u32 version = 1] [32 bytes hash] [32 bytes schema id] str payload
@@ -44,12 +44,12 @@ use cedarx_kernel::CepaError;
 
 use crate::program::load_error;
 
-/// The errors of loading an artifact or a compiled schema: the bytes are invalid, or the loaded
+/// The errors of loading a compiled policy set or a compiled schema: the bytes are invalid, or the loaded
 /// parts do not fit together.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum LoadError {
-    /// The bytes are not a valid artifact or compiled schema.
+    /// The bytes are not a valid compiled policy set or compiled schema.
     Decode {
         /// The byte of the input where the problem was found.
         offset: usize,
@@ -102,7 +102,7 @@ impl fmt::Display for LoadError {
 
 impl std::error::Error for LoadError {}
 
-/// The artifact offset and message of a kernel artifact error.
+/// The compiled policy set offset and message of a kernel compiled policy set error.
 pub(crate) fn cepa_error(e: CepaError) -> LoadError {
     let (offset, msg) = match e {
         CepaError::Decode(e) => return load_error(e),

@@ -21,13 +21,13 @@ import CedarcSpec.Thm.Union
 /-!
 # End to end, several full programs
 
-`authz.is_authorized_many` on the programs of several artifacts compiled for one schema returns
+`authz.is_authorized_many` on the programs of several compiled policy sets compiled for one schema returns
 Cedar's `isAuthorized` on the concatenation of their policy lists, the response of
 `MultiPolicySet` (`cedarx/src/multi.rs`, docs/MULTI_POLICY_SET.md §4).
 
-* `PartFrom schema p ps`: the program `p` is loaded from an artifact that `cedarc` compiled
+* `PartFrom schema p ps`: the program `p` is loaded from a compiled policy set that `cedarc` compiled
   for `schema` and the policies `ps`, by either load path, with or without templates: the
-  hypotheses of `EndToEnd.end_to_end` and `EndToEnd.end_to_end_t` for one artifact.
+  hypotheses of `EndToEnd.end_to_end` and `EndToEnd.end_to_end_t` for one compiled policy set.
 * `partRun_of_from`: such a program, run alone, gives `Authz.RunPost ps`. Its proof is the
   first half of the proofs of `end_to_end` and `end_to_end_t`, copied.
 * `end_to_end_many`: `is_authorized_many` gives `AuthzPost` and `OrderedPost` of `pss.flatten`.
@@ -37,7 +37,7 @@ Cedar's `isAuthorized` on the concatenation of their policy lists, the response 
 * `end_to_end_many_checked`: `end_to_end_many` with the kernel's schema checks in place of the
   instance hypothesis, as `CheckedEndToEnd.end_to_end_checked`.
 
-One `schema` for every part is the hypothesis that the artifacts were compiled for the same
+One `schema` for every part is the hypothesis that the compiled policy sets were compiled for the same
 schema. No hypothesis says the policy ids are distinct: Cedar's `isAuthorized` on a list does not
 read them. The response's indices are global: index `k` is policy `k` of `pss.flatten`.
 -/
@@ -58,7 +58,7 @@ open CedarxProofs.LinksEnd (LoadLinks LoadIndex)
 open CedarxProofs.Many (Part PartRun ManyOut toAuthzOut ManyPost)
 
 /-- The program `p` (with its links, the index of its links and its effect bytes) is loaded
-    from an artifact `cedarc` compiled for `schema` and the policies `ps`.
+    from a compiled policy set `cedarc` compiled for `schema` and the policies `ps`.
 
     * `static`: the hypotheses of `EndToEnd.end_to_end`: `Cedarc.compilePolicySetEncoded ps schema .full
       md` wrote `bytes`, `decode_policy_set` decoded them into `kps`, `fp` is the program of
@@ -181,7 +181,7 @@ theorem partRun_of_on (hplat : System.Platform.numBits = 64) {schema : Schema} {
       exact Links.is_authorized_run_t EI inp.statics lps' flk lx hlt hl2 kps.effects hexec
         hlinksT helen hmax heff wk stack refs fields res tres permits forbids erroring
 
-/-- A program loaded from an artifact of `schema`, run alone on a request and a store of an
+/-- A program loaded from a compiled policy set of `schema`, run alone on a request and a store of an
     environment of `schema`, gives `RunPost` of its policies. -/
 theorem partRun_of_from (hplat : System.Platform.numBits = 64) {schema : Schema} {p : Part}
     {ps : Policies} (hfrom : PartFrom schema p ps)
@@ -198,7 +198,7 @@ theorem partRun_of_from (hplat : System.Platform.numBits = 64) {schema : Schema}
     (WithActions.indexEI_large ix)
     (fun li wk => IndexBuild.storeR_of_build hplat hpk hargs hix hrel htr rq li wk)
 
-/-- **End to end, several full programs.** The programs `parts` are loaded from artifacts
+/-- **End to end, several full programs.** The programs `parts` are loaded from compiled policy sets
     `cedarc` compiled for one schema `schema` and the policy lists `pss` (`PartFrom`, for each
     part either load path, with or without templates), with fewer than `2^32` policies together;
     the `Parts` instance `PI` on `s` counts them (`hcount`) and returns part `i` for `i` below the
@@ -364,7 +364,7 @@ theorem end_to_end_many_union (hplat : System.Platform.numBits = 64) {schema : S
     `check_request` returning `true` on the packed request (`hcr`), and `check_store` returning
     `Ok(empty)` on the packed store and the index `ix0` that `build_index` returns, with the
     buffer `bf'` and the index `ix` (`hix0`, `hchk`). The responses are Cedar's on
-    `addActions cs es`. The artifacts and the compiled schema are of one schema `sch`;
+    `addActions cs es`. The compiled policy sets and the compiled schema are of one schema `sch`;
     `CheckedMultiPolicySet` checks it by comparing the schema ids of the sets with that of the
     compiled schema. -/
 theorem end_to_end_many_checked (hplat : System.Platform.numBits = 64) {sch : Schema}

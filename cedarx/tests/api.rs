@@ -14,14 +14,14 @@
  * limitations under the License.
  */
 
-//! Unit tests that do not need `cedarc`: artifacts built by hand, load-time
+//! Unit tests that do not need `cedarc`: compiled policy sets built by hand, load-time
 //! verification, the store, and the API entry points.
 
 use std::collections::BTreeMap;
 
 use cedarx::*;
 
-/// A tiny artifact writer (the format of `spec/CedarxSpec/Exec/Wire.lean`).
+/// A tiny compiled policy set writer (the format of `spec/CedarxSpec/Exec/Wire.lean`).
 struct W(Vec<u8>);
 
 impl W {
@@ -95,7 +95,7 @@ fn table(policies: &[Pol], kind: u8) -> (W, Vec<u8>) {
     (w, lits)
 }
 
-/// The full artifact of the policy set `policies`, as `compilePolicySet` lays
+/// The compiled policy set of kind full of the policy set `policies`, as `compilePolicySet` lays
 /// it out in `plain` mode (`spec/CedarcSpec/Exec/FullPath.lean`,
 /// `spec/CedarcSpec/Exec/Assemble.lean`). The program is, per policy `i` with
 /// condition code `c` (`L` instructions) at `b`: `trybeg H; c; setres i;
@@ -124,7 +124,7 @@ fn artifact(policies: &[Pol]) -> Vec<u8> {
     w.0
 }
 
-/// The decision artifact of the policy set `policies`: the program runs the
+/// The compiled policy set of kind decision of the policy set `policies`: the program runs the
 /// forbids, then the permits; a satisfied forbid halts, a satisfied permit
 /// sets slot 0 and halts.
 fn decision_artifact(policies: &[Pol]) -> Vec<u8> {
@@ -442,7 +442,7 @@ fn authorize_hand_built() {
         .is_err()
     );
 
-    // An artifact of the other kind is rejected at load.
+    // A compiled policy set of the other kind is rejected at load.
     let e = UncheckedPolicySet::<kind::DecisionProgram>::from_bytes(&bytes).unwrap_err();
     assert!(
         e.message()
@@ -467,7 +467,7 @@ fn authorize_hand_built() {
     assert_eq!(s.is_authorized(&other).unwrap().decision, Decision::Deny);
 }
 
-/// A full artifact of one permit policy whose program is `full`, of `n`
+/// A compiled policy set of kind full of one permit policy whose program is `full`, of `n`
 /// instructions.
 fn one_prog(full: &[u8], n: u32) -> Vec<u8> {
     let mut w = W::new();
@@ -799,7 +799,7 @@ fn rejects_bad_programs() {
     // A boolean other than 0 and 1.
     let e = load_err(Code::default().op(PSHBOL).arg_u8(2).policy(0, vec![]));
     assert!(e.contains("pshbol 2, not 0 or 1"), "{e}");
-    // Truncated artifact and bad magic.
+    // Truncated compiled policy set and bad magic.
     let mut b = artifact(&[Code::default().op(PSHBOL).arg_u8(1).policy(0, vec![])]);
     b.pop();
     assert!(UncheckedPolicySet::<kind::FullProgram>::from_bytes(&b).is_err());
@@ -843,7 +843,7 @@ fn lit_actions() -> Vec<u8> {
     a
 }
 
-/// An artifact of one permit policy whose full program is `jmpact` on
+/// A compiled policy set of one permit policy whose full program is `jmpact` on
 /// `entries` (literal offset, target), default 7, then `1: pshbol 1; setres 0;
 /// haltpg`, `4: pshbol 0; setres 0; haltpg`, `7: haltpg`.
 fn jmpact_prog(entries: &[(u32, u32)]) -> Vec<u8> {
@@ -918,7 +918,7 @@ fn lit_users() -> Vec<u8> {
     a
 }
 
-/// An artifact of one permit policy whose full program is `jmpuid v` on `entries`
+/// A compiled policy set of one permit policy whose full program is `jmpuid v` on `entries`
 /// (literal offset, target), default 7, then `1: pshbol 1; setres 0; haltpg`,
 /// `4: pshbol 0; setres 0; haltpg`, `7: haltpg`; `v` is the variable byte.
 fn jmpuid_prog(v: u8, entries: &[(u32, u32)]) -> Vec<u8> {
@@ -1013,7 +1013,7 @@ fn deny(w: &mut W) {
     w.u32(1).bytes(&[]).u32(1).u8(HALTPG);
 }
 
-/// An artifact with the links section (`Wire.encodeLinks`): the static permit
+/// A compiled policy set with the links section (`Wire.encodeLinks`): the static permit
 /// `s0` (`false`); the templates `T` (permit, `principal in ?principal`) and
 /// `F` (forbid, `principal == ?principal`), whose blocks are `true`; the links
 /// `L0` (`T`, `Group::"top"`), `L1` (`T`, `Group::"other"`) and `L2` (`F`,
@@ -1145,7 +1145,7 @@ fn links_hand_built() {
         assert_eq!(ev(&mut vm, &alice), [f, t, f, f]);
         assert_eq!(ev(&mut vm, &bob), [f, f, f, t]);
     }
-    // the main program of a full artifact with links has one slot per static
+    // the main program of a compiled policy set of kind full with links has one slot per static
     // policy: a program of four slots is rejected
     let mut b = full.clone();
     let at = b.len() - 20;

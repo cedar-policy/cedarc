@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! The artifact encoder. The expected bytes are worked out by hand from
+//! The encoder of the compiled policy set. The expected bytes are worked out by hand from
 //! `CedarxSpec/Exec/Wire.lean`.
 
 use cedarc_kernel::bytecode::*;

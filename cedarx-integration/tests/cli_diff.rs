@@ -27,7 +27,7 @@
 //!   `static_diff.rs` and `template_diff.rs`, on all cases and both kinds; it is not
 //!   repeated here.
 //! - The cases with templates: the relink inputs of `template_diff.rs`
-//!   (`support/relink_cases.rs`), with both binaries' `relink`, on the artifacts and compiled
+//!   (`support/relink_cases.rs`), with both binaries' `relink`, on the compiled policy sets and compiled
 //!   schema the Lean `cedarc` writes for the case's base.
 //! - `--payload`, `--out-schema` and `--trusted-cesc` on one case, a schema with no request
 //!   environment, `--help`, and usage, read and parse errors.
@@ -257,7 +257,7 @@ fn run() {
         }
     }
     let (s0, pp0) = (p0.schema.to_str().unwrap(), p0.policies.to_str().unwrap());
-    // `--out-schema`: the artifact and the compiled schema of one invocation, against those of
+    // `--out-schema`: the compiled policy set and the compiled schema of one invocation, against those of
     // the Lean `cedarc` and against the compiled schema of the schema alone.
     let alone = compile_exe(&lean, &dir, "schema", &[], p0);
     let with_schema = |exe: &Path| {
@@ -291,7 +291,7 @@ fn run() {
         )),
     }
     // `--trusted-cesc`: the compiled schema of the Lean `cedarc` in place of the schema; the
-    // artifacts are those of `--schema`.
+    // compiled policy sets are those of `--schema`.
     let cesc0 = fresh(&dir, "cesc");
     std::fs::write(&cesc0, alone.as_ref().expect("Lean cedarc --schema")).unwrap();
     let c0 = cesc0.to_str().unwrap();

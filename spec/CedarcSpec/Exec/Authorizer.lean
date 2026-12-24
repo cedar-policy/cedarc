@@ -140,7 +140,7 @@ public def compilePolicySet (ps : Policies) (schema : Schema) (kind : Kind)
   compileTyped ps ms schema kind mode
 
 /-- Compile a policy set for a schema to the program of `kind` and encode it
-    with the metadata `md`: the artifact `cedarc` writes. -/
+    with the metadata `md`: the compiled policy set `cedarc` writes. -/
 public def compilePolicySetEncoded (ps : Policies) (schema : Schema) (kind : Kind)
     (md : Wire.Metadata) : Except String ByteArray :=
   compilePolicySet ps schema kind >>= Wire.encodePolicySet md

@@ -29,7 +29,7 @@ kind, the forbids program. `cepa.rd_links` decodes it.
 
 * `encodeLinks_ok`: the section as recursive functions (`tplF`, `linkF`, `uidF`).
 * `rd_uid_enc`, `rd_templates_loop_enc`, `rd_rows_loop_enc`, `rd_links_enc`: the decoder on
-  those bytes, after any prefix `X` of the artifact (`Shift`).
+  those bytes, after any prefix `X` of the compiled policy set (`Shift`).
 * `decode_policy_set_correct_t`: `decode_policy_set` on the bytes of `compilePolicySetEncodedT`.
 -/
 
@@ -796,7 +796,7 @@ theorem empty_pushBytes (d : ByteArray) : pushBytes ByteArray.empty d = d := by
   apply ByteArray.ext; simp [pushBytes, ByteArray.data_append]
 
 /-- **The links section.** `rd_links` on the bytes `encodeLinks cps` writes, after the bytes `X`
-    of the artifact before them, returns the links of `cps` (`LinksOK`), if it returns. -/
+    of the compiled policy set before them, returns the links of `cps` (`LinksOK`), if it returns. -/
 theorem rd_links_enc (hplat : System.Platform.numBits = 64) (ets : EntitySchema)
     {cps : PCompiledPolicySet} {s : ByteArray} (hs : Wire.encodeLinks cps = .ok s)
     (hsrcT : ∀ ct ∈ cps.templates, ct.prog.nres = 1 ∧ ProgSrc ets ct.prog)
@@ -1053,7 +1053,7 @@ theorem filter_links_last (qs : List (UInt32 × ByteArray)) (s : ByteArray)
   rw [List.filter_append, filter_noLinks qs h]
   simp
 
-/-! ### The artifact with templates -/
+/-! ### The compiled policy set with templates -/
 
 -- The sections add one more level of reads to a long proof; the default heartbeats do not
 -- cover it.
@@ -1086,7 +1086,7 @@ theorem decode_policy_set_correct_t (hplat : System.Platform.numBits = 64) {sche
   obtain ⟨c, hc, -, ⟨lps, hlps⟩, hlv, hcases⟩ := Proof.compileSetT_inv hcps0
   obtain ⟨hk, hpol, -⟩ := Proof.compilePolicySet_inv hc
   rcases hcases with ⟨ht, hceq⟩ | ⟨hne, tps, rows, fb, hF1, hF2, hfb, hcpsEq⟩
-  · -- no template: the artifact of `compilePolicySetEncoded`
+  · -- no template: the compiled policy set of `compilePolicySetEncoded`
     rw [hceq] at h hcps0
     have hte : c.templates.isEmpty = true := by
       rw [Proof.compilePolicySet_templates hc]; rfl

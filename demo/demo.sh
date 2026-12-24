@@ -18,7 +18,7 @@
 #
 #   ./demo.sh build [lean]       build cedarc and the Rust demo driver; with `lean`, also cedarx-spec
 #   ./demo.sh compile [example]  encode, then compile with cedarc to out/full.cepa and out/decision.cepa
-#   ./demo.sh show               the artifacts: hex dump and disassembly
+#   ./demo.sh show               the compiled policy sets: hex dump and disassembly
 #   ./demo.sh rust [example]     run the requests on cedarx (vs cedar-policy)
 #   ./demo.sh lean               run the requests on cedarx-spec (vs the Lean spec); needs `build lean`
 #   ./demo.sh all [example]      compile, show, rust, and lean if cedarx-spec is built

@@ -360,7 +360,7 @@ section Main
 variable {I : Type} {inst : index.Index I} {view : I → Std.U64 → List Std.U32}
 
 /-- **Soundness of the Rust symbolic VM**, for every `Index` instance that meets `IndexSpec`.
-    `prog` is the program decoded from the artifact of `cp` (`ProgOK`), and the Rust partial
+    `prog` is the program decoded from the compiled policy set of `cp` (`ProgOK`), and the Rust partial
     input decodes to the Lean one (`CtxR`). If `run_sym` returns leaves, they decode to the
     leaves of `runSym`, and for a concrete input consistent with the partial one on which the
     program machine ends with an outcome `o` other than a fault: some leaf's guard holds, and

@@ -32,7 +32,7 @@
   * `FromCompileSchema cs`: some schema compiles to `cs`.
   * `IdIsTablesHash H id cs`: `id` is `H` of the encoded tables of `cs`, which is the
     schema id `cedarc` writes in the header of a `.cesc` and in the metadata of the
-    artifacts compiled for it. `cedarc` checks this one, for corruption only: a hash
+    compiled policy sets compiled for it. `cedarc` checks this one, for corruption only: a hash
     does not say who made the tables.
 -/
 module

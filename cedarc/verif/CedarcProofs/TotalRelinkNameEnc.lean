@@ -336,7 +336,7 @@ theorem decodeSchema_acts_bound {b' : ByteArray} (hsz : b'.size ≤ Usize.max)
   omega
 
 /-- When `compileRelink` returns `b` with at most `Usize.max` bytes, `compile_relink_1` returns
-the split artifact, the rows and the input `di` of `H`, and for every digest `d` that holds `H`
+the split compiled policy set, the rows and the input `di` of `H`, and for every digest `d` that holds `H`
 of the bytes of `di`, `compile_relink_2` returns the bytes `b`.
 
 The only hypothesis besides the size of `b` is that the input of `H` fits in a `Vec`: it repeats

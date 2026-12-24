@@ -213,6 +213,12 @@ import CedarcSpec.OptPassesBytecode
 /-- info: 'Cedarc.Schema.Thm.compileSchema_eids_sorted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Schema.Thm.compileSchema_eids_sorted
 
+/-- info: 'Cedarc.Schema.Thm.compileSchema_nonVacuous' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.compileSchema_nonVacuous
+
+/-- info: 'Cedarc.Proof.typePolicies_nonVacuous' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.typePolicies_nonVacuous
+
 /-- info: 'Cedarc.Schema.Thm.checked_response_insensitive' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Schema.Thm.checked_response_insensitive
 

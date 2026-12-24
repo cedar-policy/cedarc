@@ -41,7 +41,7 @@ and describes it.
 
 | directory | contents |
 |---|---|
-| `CedarxSpec/Exec/` | what runs: the bytecode `Instr` and the compiler's output `Compiled`/`CompiledProg` (`Bytecode.lean`), the byte arena and the entity store, the VM (`VM.lean`), loading a program (`Load.lean`), authorization (`Authorizer.lean`), the artifact format (`Wire.lean`). No theorems. |
+| `CedarxSpec/Exec/` | what runs: the bytecode `Instr` and the compiler's output `Compiled`/`CompiledProg` (`Bytecode.lean`), the byte arena and the entity store, the VM (`VM.lean`), loading a program (`Load.lean`), authorization (`Authorizer.lean`), the format of the compiled policy set (`Wire.lean`). No theorems. |
 | `CedarxSpec/Semantics/` | `InstrSem` (one instruction), `ProgSem` (a program: result slots, error handler), and `PackedSem` (a proof device). Nothing here runs. |
 | `CedarxSpec/Thm/` | `Thm/VM.lean`: the VM implements `ProgSem` and `InstrSem`; lemmas in `Thm/VM/` and `Thm/Semantics/`. |
 | `CedarcSpec/Exec/` | the compiler: the typing pass (`typePolicies`, `Policy.lean`) and the merged typing, expression compiler, structured code, the two compilation paths, assembler, `compilePolicySet`; templates and links (`Template.lean`, `TInput.lean`), relinking (`Relink.lean`, with the reader `Read.lean`) and the `.cesc` decoder (`SchemaDecode.lean`). No theorems. |
@@ -68,7 +68,7 @@ The entry points are listed in `../docs/DESIGN.md` §1.3, and described in
 (`--schema`, `--policies`, `relink`) is described in
 `Cli/Cedarc.lean` and in `../README.md`, which compiles, runs and relinks a
 policy set step by step. `cedarx-spec <artifact.cepa> <request.pb>...` runs an
-artifact on the Lean VM and compares each response (or decision) with
+compiled policy set on the Lean VM and compares each response (or decision) with
 `Cedar.Spec.isAuthorized` (`Cli/CedarxSpec.lean`).
 
 ## Correctness

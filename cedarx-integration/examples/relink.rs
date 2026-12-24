@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! Benchmark: changing the links of an artifact by `cedarc relink`, against a
+//! Benchmark: changing the links of a compiled policy set by `cedarc relink`, against a
 //! full compile of the same set and against cedar-policy's `PolicySet::link`.
 //!
 //!     cargo run --release --example relink
@@ -31,7 +31,7 @@
 //!   of `RUNS` runs;
 //! - `compile_ms`: `cedarc --full` of the changed set (`cli::compile_bytes`),
 //!   mean of `RUNS` runs;
-//! - `load_us`: `UncheckedPolicySet::<Full>::from_bytes` of the relinked artifact;
+//! - `load_us`: `UncheckedPolicySet::<Full>::from_bytes` of the relinked compiled policy set;
 //! - `load_nosec2_us`: the same with section 2 (`linkTypes`) removed from the
 //!   bytes, so the difference is the load cost of section 2;
 //! - `cedar_us`: N calls of `PolicySet::link` (or `unlink`) on a clone of the
@@ -42,7 +42,7 @@
 //!   `cargo build --release --example relink_bench` in `cedarc/`, or
 //!   `$CEDARC_RELINK_BENCH`) on the same files.
 //!
-//! The relinked artifact is checked to equal the compiled one, input hash
+//! The relinked compiled policy set is checked to equal the compiled one, input hash
 //! (bytes 8 to 40) aside. `RELINK_JSON=<file>` writes one JSON object per row
 //! (`scripts/bench_relink.py` runs this and renders the table).
 
@@ -115,7 +115,7 @@ fn links_set(base: &PolicySet, adds: &[Link]) -> PolicySet {
     ps
 }
 
-/// The artifact without its section `id`.
+/// The compiled policy set without its section `id`.
 fn without_section(art: &[u8], id: u32) -> Vec<u8> {
     let u32_at = |p: usize| u32::from_le_bytes(art[p..p + 4].try_into().unwrap());
     let mut p = 4 + 4 + 32 + 32;

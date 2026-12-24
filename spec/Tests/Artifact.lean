@@ -15,7 +15,7 @@
 -/
 
 /-
-  Tests of the artifact metadata (`CedarxSpec/Exec/Wire.lean`): SHA-256
+  Tests of the metadata of the compiled policy set (`CedarxSpec/Exec/Wire.lean`): SHA-256
   (`Cli/Sha256.lean`) on the test vectors of FIPS 180-4 and on messages at the
   padding boundaries, and the round trip of the metadata through
   `compilePolicySetEncoded` and `Cli.Decode.decodeArtifact`.

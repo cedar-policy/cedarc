@@ -3,7 +3,7 @@ name = "cedarc"
 version = "0.1.0"
 edition = "2024"
 publish = false
-description = "cedarc, the Cedar policy compiler, in Rust: compiles a policy set and schema to a cedarx artifact"
+description = "cedarc, the Cedar policy compiler, in Rust: compiles a policy set and schema to a compiled policy set that cedarx runs"
 license = "Apache-2.0"
 repository = "https://github.com/cedar-policy/cedarc"
 

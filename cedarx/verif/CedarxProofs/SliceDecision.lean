@@ -54,7 +54,7 @@ namespace CedarxProofs.SliceDecision
 open CedarxProofs CedarxProofs.SliceRust CedarxProofs.SliceAbs CedarxProofs.SliceLink
 open CedarxProofs.SliceEnd
 
-/-- **End to end, sliced decision program.** The artifact `bytes` that
+/-- **End to end, sliced decision program.** The compiled policy set `bytes` that
     `Cedarc.compilePolicySetEncoded ps schema .decision md` writes is decoded into `kps`; the main crate
     packed the fixed UIDs (and, with `pin.hier`, the pinned ancestors) into `req0`
     (`MainCrateSliceRequest`), and `slice_program` on the decoded program, a one-byte effects
@@ -100,7 +100,7 @@ theorem end_to_end_sliced_decision (hplat : System.Platform.numBits = 64)
      (sp.keep.length = 1 ∧
       Authz.FullProgOK_f Index.EI fp fuel bf rq vars ix 1#usize
         #[if (isAuthorized req es ps).decision = .allow then 1 else 0])) := by
-  -- the decoded artifact
+  -- the decoded compiled policy set
   have H := Artifact.decode_policy_set_correct hplat hc v hv
   rw [hdec, WP.spec_ok] at H
   obtain ⟨-, -, -, -, -, -, -, hkind, ⟨cpD, hpath, hdecp⟩, hlt, -⟩ := H kps rfl

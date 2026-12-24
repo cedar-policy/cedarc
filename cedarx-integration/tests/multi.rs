@@ -21,7 +21,7 @@
 //! error depending on the request, the policies are split into two and into
 //! three sets, each compiled by `cedarc`, and loaded by both loaders. On every
 //! request the runner must give cedar-policy's response on the whole set, and
-//! the response of one artifact compiled from the whole set (the ids of the
+//! the response of one compiled policy set compiled from the whole set (the ids of the
 //! determining and the erroring policies, through `UncheckedMultiPolicySet::policy`).
 //!
 //! `split_cases` does the same on the benchmark cases (`tests/fixture/mod.rs`),
@@ -169,7 +169,7 @@ fn cedar_response(
 }
 
 /// Two and three sets give the response of cedar-policy on the whole set and of
-/// one artifact of the whole set, for both loaders, through `is_authorized`,
+/// one compiled policy set of the whole set, for both loaders, through `is_authorized`,
 /// `is_authorized_into` with one reused `Response`, `UncheckedMultiSession`,
 /// `MultiPolicySet` and `MultiSession`.
 #[test]
@@ -238,7 +238,7 @@ fn union_is_one_artifact() {
                     "cedar, {}",
                     ctx()
                 );
-                // the errors of a policy are those of the whole artifact
+                // the errors of a policy are those of the whole compiled policy set
                 let errs: BTreeMap<_, _> = gids.2.iter().cloned().collect();
                 let werrs: BTreeMap<_, _> = wids.2.iter().cloned().collect();
                 assert_eq!(errs, werrs, "errors, {}", ctx());
@@ -464,7 +464,7 @@ fn split_static(
 /// compiled on its own and loaded by both loaders. On every request,
 /// `UncheckedMultiPolicySet::is_authorized` must give cedar-policy's decision,
 /// determining and erroring policies on the whole set, and those of one
-/// artifact of the whole set, with the same error per policy; and
+/// compiled policy set of the whole set, with the same error per policy; and
 /// `is_authorized_into` with one reused `Response`, `UncheckedMultiSession` and
 /// `MultiPolicySet` must give the same response.
 #[test]
@@ -536,7 +536,7 @@ fn split_cases() {
             }
         }
 
-        // cedar-policy's response and the whole artifact's, per request.
+        // cedar-policy's response and that of the whole compiled policy set, per request.
         let mut vm = Vm::new();
         let authorizer = cedar_policy::Authorizer::new();
         let reqs: Vec<_> = f

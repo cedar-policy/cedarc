@@ -34,7 +34,7 @@ is the list of all passes of §2.
 | P5 `simplify` | `Code` to `Code` | `mergeAction` (`Exec/Simplify.lean`) |
 | P6 `lower`, P7 `select` | structured code to jumps; instruction selection for the expression leaves | `Assemble.lean`, `Compiler.lean` |
 | P8 `peephole` | `[Instr]` to `[Instr]` | `progCode`: `dropNopJumps` (`Exec/Steps.lean`) |
-| P9 `pack`, `encode` | hints resolved, arena, artifact | `resolveHints`, `toPackedProg`, `Wire` |
+| P9 `pack`, `encode` | hints resolved, arena, compiled policy set | `resolveHints`, `toPackedProg`, `Wire` |
 | `load` (Rust) | the passes that run at load time | `prog::verify`, `prog::fuse_program` |
 
 ## 2. The pipeline
@@ -61,8 +61,8 @@ L3  IR.Code                              Code.exec
  │  P6 lower          Code → [Instr] with expression leaves compiled by P7 (Assemble.lean)
 L4  Instr + literals                     InstrSem
  │  P8 peephole       dropNopJumps: delete `jmp (pc+1)` (Steps.progCode, run on both paths)
- │  P9 pack, encode   hints resolved, arena, artifact
-L5  artifact          [load: decode, verify, fuse, specialize to a store]
+ │  P9 pack, encode   hints resolved, arena, compiled policy set
+L5  .cepa             [load: decode, verify, fuse, specialize to a store]
 ```
 
 ### 2.1 The typing pass
@@ -533,7 +533,7 @@ In Rust:
    for level 1.
 6. Guards for the new theorems in `cedarc/verif/CedarcProofs/Axioms.lean`.
 
-The differential test `static_diff` (`cedarx-integration/tests/static_diff.rs`) compares the artifacts of the Lean
+The differential test `static_diff` (`cedarx-integration/tests/static_diff.rs`) compares the compiled policy sets of the Lean
 and the Rust `cedarc` byte by byte, with `CEDARC_LEAN` set to the Lean `cedarc`.
 
 ### 5.4 An example: `dropDominated`

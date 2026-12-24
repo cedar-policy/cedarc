@@ -455,7 +455,7 @@ theorem end_to_end_sliced_on (hplat : System.Platform.numBits = 64)
       authz.is_authorized_f EI fp fuel kps.links lx sp.effects bf rq vars ix wk stack refs fields
         res tres permits forbids erroring ⦃ r =>
           SlicedAuthzPost ps sp.keep req es r ∧ SlicedOrdered ps sp.keep req es r ⦄) := by
-  -- the decoded artifact
+  -- the decoded compiled policy set
   have H := Artifact.decode_policy_set_correct hplat hc v hv
   rw [hdec, WP.spec_ok] at H
   obtain ⟨-, -, -, -, -, -, heffs, hkind, ⟨cpF, hpath, hfull⟩, hlt, hll⟩ := H kps rfl
@@ -559,7 +559,7 @@ theorem end_to_end_sliced_on (hplat : System.Platform.numBits = 64)
     hFull hel' hmax' heff' wk stack refs fields res tres permits forbids erroring)
     (sliced_of_run hmax hkeep h0)
 
-/-- **End to end, sliced full program.** The artifact `bytes` that
+/-- **End to end, sliced full program.** The compiled policy set `bytes` that
     `Cedarc.compilePolicySetEncoded ps schema .full md` writes is decoded into `kps`; the main crate packed
     the fixed UIDs into a request `req0` (`MainCrateRequest`: `rq0`, `vars0`) and
     `slice_program` on the decoded program, the effect bytes, `rq0`, `vars0` and the flags `fx`

@@ -926,7 +926,7 @@ theorem find_section_rel {ss : alloc.vec.Vec (Std.U32 × alloc.vec.Vec Std.U8)}
     rw [hf]
     exact ⟨by omega, forall₂_get hs k.val (by omega) hk⟩
 
-/-! ### Writing the artifact -/
+/-! ### Writing the compiled policy set -/
 
 theorem enc_raw_template_wrel {b r : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b')
     {t : cedarc_kernel.relink.RawTemplate} {t' : RawTemplate} (ht : RRawTemplate t t')
@@ -1247,7 +1247,7 @@ theorem compile_relink_1_ok {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : Byte
     h6, h7, h8⟩
 
 /-- What `cedarc relink` writes, for any hash `H` of the links digest: if stage 1
-    (`compile_relink_1`) returns the split artifact `sp`, the rows `rows` and the digest input
+    (`compile_relink_1`) returns the split compiled policy set `sp`, the rows `rows` and the digest input
     `di`, the digest `d` holds the bytes of `H` of the bytes of `di`, and stage 2
     (`compile_relink_2`) writes `r`, then `compileRelink` (`Relink.lean:316`) returns the bytes
     of `r`. -/

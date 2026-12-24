@@ -26,10 +26,13 @@ import CedarcSpec.Thm.SchemaSorted
 # Soundness of the Rust `cedarc` with respect to the Lean `cedarc`
 
 The three modes of the command-line tool (`spec/Cli/Cedarc.lean`, `cedarc/src/main.rs`) each
-run the kernel in two stages around a SHA-256 the glue computes (`cedarc/src/lib.rs`:
-`compile_policy_set_encoded_h`, `compile_schema`, `relink`). The theorems below hold for any hash `H`:
-if the digest the glue passes to the second stage holds the bytes of `H` of the bytes the first
-stage returned, and both stages return `ok`, the Rust bytes are those the Lean function returns.
+run the kernel in two stages around a SHA-256 that the main crate computes (`cedarc/src/lib.rs`:
+`compile_policy_set_encoded_h`, `compile_schema`, `relink`). We define one proposition for each
+mode, which states that the Rust function returns the bytes `r` with the hash `H`: the two kernel
+stages return `ok`, and the digest that the main crate passes to the second stage holds the bytes
+of `H` of the bytes that the first stage returned. These are `RustCompilePolicySet`,
+`RustCompileSchema` and `RustRelink`. The theorems below hold for any hash `H`: under one of these
+propositions, the Rust bytes are those that the Lean function returns.
 
 * `rust_cedarc_policy_set_encoded`: `--full` and `--decision`, `compilePolicySetEncodedH` (`Authorizer.lean:291`).
 * `rust_cedarc_policy_set_encoded_c`: `--full` and `--decision` with `--trusted-cesc`,
@@ -46,15 +49,20 @@ stage returned, and both stages return `ok`, the Rust bytes are those the Lean f
 * `rust_cedarc_relink`: `cedarc relink`, `compileRelink` (`Relink.lean:316`).
 
 With `H` the SHA-256 of `Cli.Sha256.hash` and the same inputs, these are the bytes the Lean
-`cedarc` writes. So every theorem stated over those bytes holds of the Rust bytes: the
-end-to-end theorems of `cedarx/verif` (`CedarxProofs/EndToEnd.lean`, `end_to_end`,
-`end_to_end_t` and the decision variants, whose hypothesis is `compilePolicySetEncoded … = .ok bytes`
-or `compilePolicySetEncodedH … = .ok bytes`) and of `cedarz/verif` (`CedarzProofs/Artifact.lean`). This
-package does not require `cedarx/verif` or `cedarz/verif`; the equality is what transfers them.
+`cedarc` writes. So every theorem stated over those bytes holds of the Rust bytes. This package
+does not require `cedarx/verif` or `cedarz/verif`. The composition with the end-to-end theorems of
+`cedarx/verif` (`end_to_end_checked` and its variants, `CedarxProofs/CheckedEndToEnd.lean`,
+whose hypothesis is `compilePolicySetEncoded … = .ok bytes` or
+`compilePolicySetEncodedT … = .ok bytes`) is proved in the package `verif/`:
+`Verif.cedarc_cedarx_end_to_end`, `cedarc_cedarx_end_to_end_decision` and their `_t` variants
+(`verif/Verif/EndToEnd.lean`) start from `RustCompilePolicySet` and `RustCompileSchema` and
+conclude Cedar's response of the cedarx kernel. The theorems of `cedarz/verif`
+(`CedarzProofs/Artifact.lean`) are not composed with these; the equality of the bytes is what
+transfers them.
 
 The corollaries restate the theorems of `CedarcSpec/Thm` of the Rust output:
-`rust_cedarc_accepted` (`compilesT_accepted`: the Rust tool writes an artifact only for a set
-the validator accepts), `rust_cedarc_authorization` and `rust_cedarc_decision`
+`rust_cedarc_accepted` (`compilesT_accepted`: the Rust tool writes a compiled policy set only for
+a set the validator accepts), `rust_cedarc_authorization` and `rust_cedarc_decision`
 (`authorization_correct_t`, `decision_correct_t`: the set the Rust bytes encode, up to its links
 digest, runs as Cedar on the VM), and `rust_cedarc_accepted_compiles` (`acceptedT_compiles`).
 
@@ -71,8 +79,9 @@ What the theorems assume, and what they do not say:
   (`cedarx-integration/tests/*_diff.rs`).
 - The refinement is partial. A kernel error code, a failed `Vec` push or a function that does
   not terminate (`docs/CEDARC_RUST.md` §5) gives no bytes, and the theorems say nothing
-  about it. In particular `rust_cedarc_accepted_compiles` gives the Lean artifact for an
-  accepted set, not that the Rust tool returns it.
+  about it. In particular `rust_cedarc_accepted_compiles` gives the compiled policy set of the
+  Lean compiler for an accepted set on a well-formed, non-vacuous schema, not that the Rust tool
+  returns it.
 - When `tables_of` fails, the glue writes a schema id of 32 zeros, as the Lean tool does when
   `tablesOf` fails (`Cli/Cedarc.lean`); that the two fail on the same schemas is not
   proved.
@@ -219,7 +228,7 @@ theorem rust_cedarc_schema_sorted {s : cedarc_kernel.types.Schema} {s' : Schema}
       exact ⟨H tb, cs, b, rfl, hb, hr, hN, hE⟩
 
 /-- **Soundness of the Rust `cedarc relink`.** Let the Rust vectors `art` and `cesc` hold the
-    bytes of the artifact `art'` and of the compiled schema `cesc'` (`hart`, `hc`), the links to
+    bytes of the compiled policy set `art'` and of the compiled schema `cesc'` (`hart`, `hc`), the links to
     add `a` be related one by one to the Lean links `A` (`ha`), and the ids to remove `rm` to
     the Lean ids `R` (`hR`). Let `H` be a hash function. If the Rust relink returns the bytes
     `r` (`hr`), then `compileRelink H art' cesc' A R` returns bytes `b`, and `r` holds the bytes of

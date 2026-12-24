@@ -1,7 +1,7 @@
 # cedarc in Rust
 
-`cedarc` is the compiler from a Cedar policy set and schema to the artifact (`.cepa`) and the
-compiled schema (`.cesc`). It has two implementations. The Lean one (`spec/CedarcSpec/Exec`, with
+`cedarc` is the compiler from a Cedar policy set and schema to the compiled policy set (`.cepa`)
+and the compiled schema (`.cesc`). It has two implementations. The Lean one (`spec/CedarcSpec/Exec`, with
 the executable `spec/Cli/Cedarc.lean`) is the specification: the compiler's theorems
 (`spec/CedarcSpec/Thm`) are about its functions, and [`COMPILER_DESIGN.md`](COMPILER_DESIGN.md)
 describes it. The Rust one (`cedarc/`) is the `cedarc` executable the tools run, and its kernel is
@@ -29,9 +29,12 @@ each pass.
 - Composing the refinement theorems of the passes gives `rust_cedarc_policy_set_encoded`,
   `rust_cedarc_policy_set_encoded_c`, `rust_cedarc_schema` and `rust_cedarc_relink`
   (`cedarc/verif/CedarcProofs/EndToEnd.lean`; `rust_cedarc_decompile` is in `SchemaDecompile.lean`). Each
-  holds for any hash `H`: if the inputs are related, the digest the main crate passes to the second kernel
-  stage is `H` of the bytes the first stage returned (`hd`), and both stages return `ok`, then the bytes
-  returned are the bytes of the Lean function of that mode: `compilePolicySetEncodedH` (`--policies` with
+  holds for any hash `H`: if the inputs are related and the Rust function of the mode returns bytes with
+  the hash `H`, then they are the bytes of the Lean function of that mode. We state "the Rust function
+  returns bytes" as one hypothesis `hr`, with one definition for each mode (`RustCompilePolicySet`,
+  `RustCompileSchema`, `RustRelink`): both kernel stages return `ok`, and the digest that the main
+  crate passes to the second stage is `H` of the bytes that the first stage returned. The Lean functions
+  are `compilePolicySetEncodedH` (`--policies` with
   `--schema`), `compilePolicySetEncodedHC` (`--policies` with `--trusted-cesc`), `tablesOf` followed by
   `compileSchemaEncoded` (the compiled schema), and `compileRelink` (`cedarc relink`). With `H` the SHA-256 (`Cli.Sha256.hash`) they are the
   bytes the Lean `cedarc` writes, so every theorem stated over those bytes holds of the Rust output
@@ -48,7 +51,18 @@ each pass.
   9](DESIGN.md#def-conform), and are canonical, [Definition 10](DESIGN.md#def-canonical)) and conclude, as
   they do, a response or decision equal to Cedar's, or `OutOfMemory`. `rust_cedarc_accepted_compiles`
   says that `compileSetT` succeeds on an accepted set and that any bytes the Rust stages return are those
-  of `compilePolicySetEncodedH`; it does not say that the Rust stages return.
+  of `compilePolicySetEncodedH`; it does not say that the Rust stages return. It takes, as
+  `acceptedT_compiles` does, a well-formed schema with at least one request environment
+  (`Cedarc.Schema.NonVacuous`): both compilers reject a schema with no request environment.
+- `Verif.cedarc_cedarx_end_to_end`, `cedarc_cedarx_end_to_end_decision` and their `_t` variants
+  (`verif/Verif/EndToEnd.lean`, in the package `verif/`, which requires `cedarc/verif` and
+  `cedarx/verif`) compose `rust_cedarc_policy_set_encoded` and `rust_cedarc_schema` with the theorems
+  of the cedarx kernel on checked inputs (`end_to_end_checked` and its variants). Under
+  `RustCompilePolicySet` and `RustCompileSchema`, on inputs related to the Lean ones, the cedarx kernel
+  decodes the compiled schema, and the compiled policy set when it has no templates (with templates,
+  the decoding is a hypothesis); on every request and store that pass the checks of the compiled
+  schema it returns Cedar's response or decision, or `OutOfMemory`. `verif/Verif/Axioms.lean` checks
+  their axioms.
 - Each top-level theorem has a `#print axioms` check in `cedarc/verif/CedarcProofs/Axioms.lean`.
 
 The refinement theorems are partial: they say nothing when the Rust returns an error (Aeneas's
@@ -70,7 +84,8 @@ checked by the differential tests of `cedarx-integration/tests` and `cedarc/test
   `sort.rs` and `err.rs` hold the IR, its helpers, the clones and equalities of the kernel types, the
   merge sort and the error codes.
 - `cedarc/verif`: the Lake package with the Aeneas translation, the relations and the refinement
-  theorems. It requires `spec/` and `cedar-common/verif`, not `cedarx/verif`.
+  theorems. It requires `spec/` and `cedar-common/verif`, not `cedarx/verif`. The package `verif/`
+  requires both `cedarc/verif` and `cedarx/verif`, and holds the composed theorems.
 - `cedarc/`: the [main crate](DESIGN.md#def-main-crate) and the command-line tool (`src/`): reading the
   input (`input.rs`, `convert.rs`), the metadata, the SHA-256, the limits check, the messages of the
   kernel's error codes (`error.rs`) and the command line (`main.rs`). It is trusted. The library entry points are
@@ -101,7 +116,7 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
   `ok` only, so the message text is not part of them.
 - **The metadata.** The main crate builds it (`RMetadata`), with the schema id `SHA-256(Schema.tablesOf
   schema)`.
-- **The limits check.** Before writing, the main crate runs `cedarc::check_limits`, which decodes the artifact with the kernel's decoder (`cedarx_kernel::decode_policy_set`) and makes the UTF-8 and kind checks of cedarx's loader.
+- **The limits check.** Before writing, the main crate runs `cedarc::check_limits`, which decodes the compiled policy set with the kernel's decoder (`cedarx_kernel::decode_policy_set`) and makes the UTF-8 and kind checks of cedarx's loader.
 - **Library models.** `cedarc/verif/CedarcKernel/TypesExternal.lean` defines `Rc T` as `T`, and
   `CedarcKernel/FunsExternal.lean` defines `Rc::new`, `Rc::clone` and the `Deref` of `Rc` as `ok` of their
   argument, and `Vec::append v other` as `ok (v ++ other, [])`, a failure when the length would pass
@@ -126,7 +141,7 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
   of environments in a `Vec` and its length is not in the output. The bounds on the intermediate vectors
   (the byte buffers, the node table, the eids of an entity node, the keys of `action_order`) follow from
   the bound on the bytes, and the bound on the bytes of `tablesOf` follows from the bound on the
-  artifact (`tablesOf_size_le`).
+  compiled schema (`tablesOf_size_le`).
 - `rust_tables_of_total`: if `tablesOf s'` returns `t'` and `t'.size ≤ Usize.max`, then `tables_of s` returns
   `ok (.Ok t)` with `RBytes t t'`. `rust_tables_of_ok_iff`: `tables_of` returns bytes exactly when `tablesOf`
   returns bytes that fit in a `Vec`. `rust_tables_of_fails`: where `tablesOf` fails, `tables_of` does
@@ -153,7 +168,7 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
   lengths of its arguments (`clone_loop_total` instead assumes that the element clone returns each
   element unchanged and that the loop satisfies its unfolding equation):
   - `clone.rs`: the clone functions (`TotalClone.lean`, `clone_loop_total`).
-  - `arena.rs`, `wire.rs`: the arena appenders, and the writers of an artifact (`encode_program_total`,
+  - `arena.rs`, `wire.rs`: the arena appenders, and the writers of a compiled policy set (`encode_program_total`,
     `encode_instr_total`, `encode_policies_total` and the writers of templates, link types and
     links, `TotalWire*.lean`), under `y.size ≤ Usize.max` for the bytes `y` of the Lean writer.
   - `authorizer.rs`: `enc_names`, `enc_sigs`, `policy_heads`, `append_sections`

@@ -28,7 +28,7 @@
   * `compilePolicySetEncodedHC_eq`: `compilePolicySetEncodedHC inp cs kind md H` is
     `compilePolicySetEncodedH inp s kind md H`;
   * `idIsTablesHash_tablesOf`: `IdIsTablesHash H id cs` says `id` is `H` of `tablesOf s`,
-    the schema id `cedarc --policies --schema` writes in the metadata, so an artifact
+    the schema id `cedarc --policies --schema` writes in the metadata, so a compiled policy set
     compiled from `cs` and from the Cedar schema carry the same id.
 
   `typePoliciesC_ok` takes no assumption. On any tables, the typing from them is the typing

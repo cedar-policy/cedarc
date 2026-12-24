@@ -153,7 +153,7 @@ fn schema_facts() {
 }
 
 /// The `.cesc` of another schema is rejected: the schema id in its header is not the one in the
-/// artifact's.
+/// header of the compiled policy set.
 #[test]
 fn schema_of_another_artifact_is_rejected() {
     let (schema, _) = cedar_policy::Schema::from_cedarschema_str(SCHEMA).unwrap();

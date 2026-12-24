@@ -21,7 +21,7 @@ import CedarcProofs.TotalWire
 
 `seed_lit`, `seed_lits_list` and `seed_lits` return `ok` when the arena `seedLits` returns has at
 most `Usize.max` bytes: the kernel arena is a `Vec<u8>`, and the bytes of the arena are written
-in the artifact, so this follows from the bound on the size of the output.
+in the compiled policy set, so this follows from the bound on the size of the output.
 -/
 open Aeneas Aeneas.Std Result
 open Cedarx Cedarx.Packed

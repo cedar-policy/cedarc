@@ -39,7 +39,7 @@
   <text class="sub" x="395" y="92">validate, type, dispatch, assemble, pack</text>
 
   <rect class="data" x="590" y="35" width="290" height="105" rx="6"/>
-  <text class="title" x="735" y="56">Artifacts</text>
+  <text class="title" x="735" y="56">Outputs of cedarc</text>
   <rect class="part" x="600" y="68" width="112" height="60" rx="4"/>
   <text class="sub" x="656" y="102">compiled schema</text>
   <rect class="part" x="748" y="68" width="120" height="60" rx="4"/>

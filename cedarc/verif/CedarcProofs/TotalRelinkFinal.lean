@@ -30,7 +30,7 @@ open cedarc_kernel
 
 namespace CedarcProofs
 
-/-- The split artifact, the new rows and the input of `H` of `compileRelink`
+/-- The split compiled policy set, the new rows and the input of `H` of `compileRelink`
 (`Relink.lean:316-330`). -/
 def relinkStage1 (art cesc : ByteArray) (A : Cedar.Spec.TemplateLinkedPolicies)
     (R : List Cedar.Spec.PolicyID) : Except String (Split × List PLink × ByteArray) := do
@@ -212,7 +212,7 @@ theorem compileRelink_ok_inv {H : ByteArray → ByteArray} {art cesc : ByteArray
   rw [hdi]
 
 /-- When `compileRelink` returns `b` with at most `Usize.max` bytes, `compile_relink_1` returns
-the split artifact, the rows and the input `di` of `H`, and for every digest `d` that holds `H`
+the split compiled policy set, the rows and the input `di` of `H`, and for every digest `d` that holds `H`
 of the bytes of `di`, `compile_relink_2` returns the bytes `b`.
 
 Hypotheses beyond the size of `b`: `decode_schema` returns `ok` on the compiled schema (its

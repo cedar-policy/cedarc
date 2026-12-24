@@ -15,7 +15,7 @@
 -/
 
 /-
-  Cli.Decode — read back the artifact that `cedarc` writes
+  Cli.Decode — read back the compiled policy set that `cedarc` writes
   (`CedarxSpec/Exec/Wire.lean`).
 
   The inverse of `Wire.encodePolicySet`: the result is the metadata and the
@@ -328,7 +328,7 @@ def linksSection (s : ByteArray) (kind : Kind) (pols : Array (PolicyID × Effect
   if p != s.size then throw s!"{s.size - p} trailing bytes in the links section"
   pure (digest, tpls.toList, rows.toList, forbids)).run' 0
 
-/-- The artifact: the metadata, the policy table, then the kind and the
+/-- The compiled policy set: the metadata, the policy table, then the kind and the
     program, and the links section if present. -/
 def artifact (b : ByteArray) : D (Wire.Metadata × PCompiledPolicySet) := do
   let magic ← bytes b 4

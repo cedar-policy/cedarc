@@ -91,7 +91,7 @@
     guarded by its slot tests (`link_stat`), and a request whose valid link's
     tests hold is in an environment outside `failEnvs` (`live_not_failEnvs`).
   * Sets with templates (`TInput`, compiled by `compileSetT`): without templates
-    and links the result and the artifact are those of `compilePolicySet` and
+    and links the result and the compiled policy set are those of `compilePolicySet` and
     `compilePolicySetEncoded` (`compileSetT_static`, `compilePolicySetEncodedT_static`,
     `compilePolicySetEncodedH_static`); what `cedarc` writes, `compilePolicySetEncodedH`, is
     `compilePolicySetEncodedT` with the link types section (`compilePolicySetEncodedH_T`); the
@@ -103,14 +103,14 @@
     the linked policies (`authorization_correct_t`, `decision_correct_t` in
     `Thm/Authorization.lean`, and `checked_authorization_correct_t`,
     `checked_decision_correct_t` in `Thm/CheckedAuthorization.lean`).
-  * `Thm/Relink.lean`: relinking an artifact without compiling again
+  * `Thm/Relink.lean`: relinking a compiled policy set without compiling again
     (`compileRelink`, `cedarc relink`):
     - `compileRelink_eq`: it writes the bytes of a compile of the relinked input;
     - `relinked_ok_iff`: that input compiles iff the added links are valid;
     - `compileRelink_unknown`: it fails if a removed id is not a link;
     - `compileRelink_collision`: it fails if an added id is not fresh;
     - `compileRelink_schemaId`: it fails on the compiled schema of another schema;
-    - `compileRelink_noLinkTypes`: it fails on an artifact without section 2;
+    - `compileRelink_noLinkTypes`: it fails on a compiled policy set without section 2;
     - `compileRelink_compiles`: its output is `compilePolicySetEncodedT`'s, so the `_t`
       theorems apply.
   * `Thm/Union.lean`: Cedar's response on a concatenation of policy lists, the

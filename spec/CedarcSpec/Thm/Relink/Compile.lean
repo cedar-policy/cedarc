@@ -389,7 +389,7 @@ theorem addedRow_ok_iff {tps : List (TemplateID × Template)} {schema : Schema}
         · simp only [↓reduceIte, hm, and_false, iff_false]
           intro h; cases h
 
-/-! ### The artifact of the compile -/
+/-! ### The compiled policy set of the compile -/
 
 theorem mapM_iff {α β : Type} {f g : α → Except String β} {P : α → Prop}
     (h : ∀ a y, f a = .ok y ↔ g a = .ok y ∧ P a) :
@@ -440,7 +440,7 @@ theorem uids_length {st : ScopeTemplate} {σ : SlotEnv}
     simp [hs, hu, h']
 
 /-- What a relink needs from the compile of `I` with templates: the compiled
-    set, the link types section, the links digest, the encoded artifact, its
+    set, the link types section, the links digest, the encoded compiled policy set, its
     parts as `splitPolicySet` returns them, and the facts that relate the
     compiled set to `I`. -/
 theorem relink_setup {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metadata}
@@ -669,9 +669,9 @@ theorem relink_eq {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metada
     · unfold Wire.linksDigestInput at hdi ⊢
       exact hdi
 
-/-- A relink of an artifact `cedarc` wrote succeeds only if the removed ids are
+/-- A relink of a compiled policy set `cedarc` wrote succeeds only if the removed ids are
     links of the input, the added ids are fresh, and the compiled schema is for
-    the artifact's schema. -/
+    the schema of the compiled policy set. -/
 theorem relink_ok_facts {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metadata}
     {H : ByteArray → ByteArray} {art cesc : ByteArray} {A : TemplateLinkedPolicies}
     {R : List PolicyID} {out : ByteArray}
@@ -711,7 +711,7 @@ theorem relink_ok_facts {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.
     · have h3' : a.id ∉ (cps.links.filter fun r => !R.contains r.id).map (·.id) := h3
       rw [hkept] at h3'; exact h3'
 
-/-- A relink fails on an artifact without the link types section. -/
+/-- A relink fails on a compiled policy set without the link types section. -/
 theorem relink_noLinkTypes {md : Wire.Metadata} {cps : PCompiledPolicySet} {art : ByteArray}
     (h : Wire.encodePolicySet md cps = .ok art) (hno : ∀ x ∈ md.sections, x.1 ≠ Wire.sectionLinkTypes)
     (H : ByteArray → ByteArray) (cesc : ByteArray) (A : TemplateLinkedPolicies) (R : List PolicyID)
