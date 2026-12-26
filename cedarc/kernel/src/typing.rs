@@ -354,6 +354,9 @@ pub fn type_policies(ps: &Vec<Policy>, schema: &Schema) -> Result<Vec<MTypedExpr
         Err(e) => return Err(e),
     }
     let envs = environments(schema);
+    if envs.len() == 0 {
+        return Err(Err::NoEnvironment);
+    }
     let canon = if envs.len() > 1 {
         canon_of_envs(&envs)
     } else {

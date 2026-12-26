@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-//! The `cedarx` binary (feature `cli`) on the artifacts of `tests/fixture/doc`, the example of
-//! `README.md`: the decision, the determining policies and the exit code of each kind, and the
-//! errors.
+//! The `cedarx` binary (feature `cli`) on the compiled policy sets of `tests/fixture/doc`, the
+//! example of `README.md`: the decision, the determining policies and the exit code of each kind,
+//! and the errors.
 
 use std::process::Command;
 
@@ -24,8 +24,8 @@ const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixture/doc");
 const CONTEXT: &str =
     r#"{"authenticated": true, "source_ip": {"__extn": {"fn": "ip", "arg": "10.0.0.7"}}}"#;
 
-/// The exit code, standard output and standard error of `cedarx` on the artifact `cepa` and the
-/// request of `principal` viewing `resource`, followed by `extra`.
+/// The exit code, standard output and standard error of `cedarx` on the compiled policy set `cepa`
+/// and the request of `principal` viewing `resource`, followed by `extra`.
 fn cedarx(cepa: &str, principal: &str, resource: &str, extra: &[&str]) -> (i32, String, String) {
     let o = Command::new(env!("CARGO_BIN_EXE_cedarx"))
         .args(["--policies", &format!("{DIR}/{cepa}")])

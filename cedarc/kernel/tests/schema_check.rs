@@ -218,6 +218,7 @@ fn is_err<T>(r: Result<T, cedarc_kernel::err::SchemaErr>) -> &'static str {
     match r {
         Ok(_) => "ok",
         Err(NotWellFormed(_)) => "wf",
+        Err(NoEnvironment) => "no environment",
         Err(TooDeep) => "deep",
         Err(UnsortedKeys) => "unsorted",
         Err(ActionAncestors) => "ancestors",
@@ -360,6 +361,24 @@ fn errors() {
     assert_eq!(is_err(compile_tables(&s)), "ok");
 }
 
+#[test]
+fn no_environment() {
+    // The only action applies to no principal type, so the schema has no request environment.
+    let mut a = act("Action", "view");
+    a.entry.applies_to_resource = vec![name("User")];
+    let s = Schema {
+        ets: vec![std_entry("User", &[], Vec::new(), None)],
+        acts: vec![a],
+    };
+    assert_eq!(is_err(compile_schema(&s)), "no environment");
+    assert_eq!(is_err(compile_tables(&s)), "ok");
+    let empty = Schema {
+        ets: Vec::new(),
+        acts: Vec::new(),
+    };
+    assert_eq!(is_err(compile_schema(&empty)), "no environment");
+}
+
 fn u32le(b: &mut Vec<u8>, n: u32) {
     b.extend_from_slice(&n.to_le_bytes());
 }
@@ -423,12 +442,12 @@ fn writers() {
     u32le(&mut want, 1);
     want.extend_from_slice(&id);
     want.extend_from_slice(&t);
-    match compile_schema_artifact(&id, &s) {
+    match compile_schema_encoded(&id, &s) {
         Ok(b) => assert_eq!(b, want),
-        Err(_) => panic!("compile_schema_artifact failed"),
+        Err(_) => panic!("compile_schema_encoded failed"),
     }
     assert_eq!(
-        is_err(compile_schema_artifact(&id[..31].to_vec(), &s)),
+        is_err(compile_schema_encoded(&id[..31].to_vec(), &s)),
         "idsize"
     );
     assert_eq!(is_err(wu32(Vec::new(), 1usize << 32)), "u32");

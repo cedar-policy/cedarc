@@ -143,7 +143,7 @@ const ANY: CedarType = CedarType::Bool(BoolType::AnyBool);
 
 #[test]
 fn tags() {
-    let p = Expr::Var(Var::Principal);
+    let p = Expr::Var(RequestVar::Principal);
     let k = str_lit("k");
     let none = Vec::new();
     let st = slim(CedarType::Str);
@@ -220,7 +220,7 @@ fn tags() {
 
 #[test]
 fn arith_and_order() {
-    let x = Expr::Var(Var::Context);
+    let x = Expr::Var(RequestVar::Context);
     let none = Vec::new();
     let int = slim(CedarType::Int);
     let dt = slim(CedarType::Ext(ExtType::Datetime));
@@ -243,8 +243,8 @@ fn arith_and_order() {
                 &e,
                 &Expr::BinaryApp(
                     BinaryOp::Mul,
-                    Rc::new(Expr::Var(Var::Context)),
-                    Rc::new(Expr::Var(Var::Context))
+                    Rc::new(Expr::Var(RequestVar::Context)),
+                    Rc::new(Expr::Var(RequestVar::Context))
                 )
             ));
         }
@@ -258,7 +258,7 @@ fn arith_and_order() {
 
 #[test]
 fn sets_and_mem() {
-    let x = Expr::Var(Var::Context);
+    let x = Expr::Var(RequestVar::Context);
     let none = Vec::new();
     let si = slim(set(CedarType::Int));
     let ss = slim(set(CedarType::Str));
@@ -309,7 +309,7 @@ fn sets_and_mem() {
     ));
     assert!(cty_eq(&if_lub_then_bool(&TT, &FF).unwrap().0, &ANY));
     assert!(if_lub_then_bool(&TT, &CedarType::Int).is_none());
-    let p = Expr::Var(Var::Principal);
+    let p = Expr::Var(RequestVar::Principal);
     let g = lit_uid("Group", "g");
     assert!(is(
         &app(BinaryOp::Mem, &ent("User"), &ent("Group"), &p, &g, &none),

@@ -116,9 +116,9 @@ fn to_p_instr_resolves_refs_and_hints() {
     }
     match to_p_instr(
         &refs,
-        &Instr::JmpAct(Var::Action, vec![(1, 10), (9, 11)], 12),
+        &Instr::JmpAct(RequestVar::Action, vec![(1, 10), (9, 11)], 12),
     ) {
-        PInstr::Jmpact(Var::Action, tbl, 12) => assert_eq!(tbl, vec![(7, 10), (0, 11)]),
+        PInstr::Jmpact(RequestVar::Action, tbl, 12) => assert_eq!(tbl, vec![(7, 10), (0, 11)]),
         _ => panic!(),
     }
     match to_p_instr(&refs, &Instr::MkRecord(vec![s("k"), s("k")])) {

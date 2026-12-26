@@ -28,7 +28,7 @@
 //! ancestor runs); 6. the checks `SortedIndex::check`, `check_ents`, `check_ids`
 //! and `check_parents`. The checks do not fail on an index built by steps 1–5;
 //! they make the properties the proofs need facts of the run
-//! (`KernelProofs/IndexBuild.lean`) instead of properties of the hash table,
+//! (`CedarxProofs/IndexBuild.lean`) instead of properties of the hash table,
 //! the sorts and the deduplication, which are not proved. A failed check is
 //! [`IndexError::Invalid`].
 

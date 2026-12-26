@@ -41,11 +41,12 @@
 //!   (the conversion to the kernel's types); the live heap of the `Input` and the
 //!   high-water mark while it is built. The protobuf bytes are allocated before the
 //!   measurement and not counted.
-//! - `v_compile_peak`: `compile_artifact` for the full program on that `Input` (validation,
-//!   typing, the compilation to the artifact), the high-water mark above the live heap before
-//!   the call, the artifact dropped; `v_artifact_bytes` is its size.
-//! - `v_total_peak`: the two steps above, from the protobuf bytes to the artifact, as one
-//!   measurement (`cedarc --full`, less reading the file).
+//! - `v_compile_peak`: `compile_policy_set_encoded` for the full program on that `Input`
+//!   (validation, typing, the compilation to the compiled policy set), the high-water mark above
+//!   the live heap before the call, the compiled policy set dropped; `v_artifact_bytes` is its
+//!   size.
+//! - `v_total_peak`: the two steps above, from the protobuf bytes to the compiled policy set, as
+//!   one measurement (`cedarc --full`, less reading the file).
 //! - `v_schema_live`, `v_schema_peak`: `compile_schema` on the kernel's schema, as
 //!   `cedarc --schema` does; the live heap of the compiled schema and the high-water mark.
 //!
@@ -62,7 +63,7 @@ use std::io::Write;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 use cedar_policy::{ValidationMode, Validator};
-use cedarc::{compile_artifact, compile_schema, decode_pb, from_ast, metadata};
+use cedarc::{compile_policy_set_encoded, compile_schema, decode_pb, from_ast, metadata};
 use cedarc_kernel::bytecode::Kind;
 use cedarx::cedar::validation_request;
 
@@ -220,7 +221,7 @@ fn main() {
             }
         };
         let md = metadata(&pb, &input.schema, Vec::new());
-        let artifact = match compile_artifact(&input, Kind::Full, &md) {
+        let artifact = match compile_policy_set_encoded(&input, Kind::Full, &md) {
             Ok(a) => a,
             Err(e) => {
                 skipped.push((
@@ -238,11 +239,11 @@ fn main() {
         let c_validate = peak_of(|| validator.validate(&c.policies, ValidationMode::Strict));
         drop(validator);
         let input_built = built(|| decode_pb(&pb).and_then(|(s, p)| from_ast(&p, &s)).unwrap());
-        let v_compile = peak_of(|| compile_artifact(&input, Kind::Full, &md).unwrap());
+        let v_compile = peak_of(|| compile_policy_set_encoded(&input, Kind::Full, &md).unwrap());
         let v_total = peak_of(|| {
             let i = decode_pb(&pb).and_then(|(s, p)| from_ast(&p, &s)).unwrap();
             let md = metadata(&pb, &i.schema, Vec::new());
-            compile_artifact(&i, Kind::Full, &md).unwrap()
+            compile_policy_set_encoded(&i, Kind::Full, &md).unwrap()
         });
         let schema_built = built(|| compile_schema(&input.schema).unwrap());
         let res = RESIDUAL.swap(0, Relaxed);

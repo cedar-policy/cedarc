@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-//! The Rust part of the walkthrough of `README.md`: load an artifact and its
+//! The Rust part of the walkthrough of `README.md`: load a compiled policy set and its
 //! compiled schema, answer a request, link a template with `cedarc::relink`,
-//! load the relinked artifact for the same compiled schema with `reload`, and
+//! load the relinked compiled policy set for the same compiled schema with `reload`, and
 //! answer the request again.
 //!
 //!     cargo run --release --example walkthrough -- <example-dir> <out-dir>
@@ -40,7 +40,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (example, out) = (Path::new(&args[1]), Path::new(&args[2]));
     // walkthrough:begin
     // Load the compiled schema once (it is shared, behind an Arc), then the
-    // artifact, and check the entities once.
+    // compiled policy set, and check the entities once.
     // entities.json need not list the schema's action entities: the checked
     // runs read them from the compiled schema.
     let full = read(out.join("full.cepa"))?;
@@ -81,7 +81,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     write(out.join("links.pb"), links.encode()?)?;
 
-    // Relink the artifact (no link removed), load it for the same compiled
+    // Relink the compiled policy set (no link removed), load it for the same compiled
     // schema, and ask again. The store checked above stays checked.
     let linked = cedarx_integration::relink_bytes(&full, &cesc, &links, &[])?;
     write(out.join("linked.cepa"), &linked)?;

@@ -426,7 +426,7 @@ theorem factored_ok {α : Type} (O : Ops α) {ps : Policies} {envs : List TypeEn
     rcases hF with ⟨hh, hr⟩ | ⟨hn, f1, hr, hres1, hst1⟩
     · rw [hr]
       have hcf : CedarSat req es ps false := hmF.1 (Or.inl (hCF.1 hh))
-      rw [if_neg (fun hd => (allow_iff_sat.1 hd).1 hcf)]
+      rw [ite_eq_right (fun hd => (allow_iff_sat.1 hd).1 hcf)]
       simp [stopRes, Frame.init]
     · rw [hr]
       simp only
@@ -436,13 +436,13 @@ theorem factored_ok {α : Type} (O : Ops α) {ps : Policies} {envs : List TypeEn
       rcases hA2 henv hmem f1 h01 with ⟨hh, hr2⟩ | ⟨hnF, hh, hr2⟩ | ⟨hnF, hnP, f2, hr2, hres2, hst2⟩
       · rw [hr2]
         have hcf : CedarSat req es ps false := hmF.1 (Or.inr hh)
-        rw [if_neg (fun hd => (allow_iff_sat.1 hd).1 hcf)]
+        rw [ite_eq_right (fun hd => (allow_iff_sat.1 hd).1 hcf)]
         simp [stopRes, hres1, Frame.init]
       · rw [hr2]
         have hncf : ¬ CedarSat req es ps false := fun h =>
           (hmF.2 h).elim hnCH hnF
         have hct : CedarSat req es ps true := hmP.1 (Or.inr hh)
-        rw [if_pos (allow_iff_sat.2 ⟨hncf, hct⟩)]
+        rw [ite_eq_left (allow_iff_sat.2 ⟨hncf, hct⟩)]
         simp [stopRes, hres1, Frame.init]
       · rw [hr2]
         simp only
@@ -461,12 +461,12 @@ theorem factored_ok {α : Type} (O : Ops α) {ps : Policies} {envs : List TypeEn
         rcases hP with ⟨hh, hr3⟩ | ⟨hn3, f3, hr3, hres3, -⟩
         · rw [hr3]
           have hct : CedarSat req es ps true := hmP.1 (Or.inl (hCP.1 hh))
-          rw [if_pos (allow_iff_sat.2 ⟨hncf, hct⟩)]
+          rw [ite_eq_left (allow_iff_sat.2 ⟨hncf, hct⟩)]
           simp [stopRes, hres2, hres1, Frame.init]
         · rw [hr3]
           have hnct : ¬ CedarSat req es ps true := fun h =>
             (hmP.2 h).elim (fun h' => hn3 (hCP.2 h')) hnP
-          rw [if_neg (fun hd => hnct (allow_iff_sat.1 hd).2)]
+          rw [ite_eq_right (fun hd => hnct (allow_iff_sat.1 hd).2)]
           simp [hres3, hres2, hres1, Frame.init]
   · simp only [lowerTree_seq, lowerTree_halt]
     exact ⟨leaves_indexTree O.pol envs _ _ fun it hit =>

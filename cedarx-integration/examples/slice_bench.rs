@@ -38,7 +38,7 @@ use std::time::Instant;
 
 use cedar_policy::{Context, Entities, EntityUid, Request, Schema};
 use cedarx::{
-    Decision, PackedRequest, Response, SliceWith, SliceWithHierarchy, UncheckedPolicySet,
+    Decision, LoadedRequest, Response, SliceWith, SliceWithHierarchy, UncheckedPolicySet,
     UncheckedSlicedPolicySet, UncheckedStore, Vm, cedar, kind,
 };
 use fixture::Rng;
@@ -323,7 +323,7 @@ fn program_bytes(set: &UncheckedPolicySet<kind::FullProgram>) -> (usize, usize, 
     )
 }
 
-fn per_request_ns(reqs: &[PackedRequest], mut f: impl FnMut(&PackedRequest)) -> f64 {
+fn per_request_ns(reqs: &[LoadedRequest], mut f: impl FnMut(&LoadedRequest)) -> f64 {
     for q in reqs {
         f(q);
     }
@@ -490,9 +490,9 @@ fn run(
             black_box(load(black_box(true)));
         });
         let reqs = requests(schema, nreq, c.p, c.a, c.r, 99);
-        let packed: Vec<PackedRequest> = reqs
+        let packed: Vec<LoadedRequest> = reqs
             .iter()
-            .map(|q| PackedRequest::new(&cedar::request(q).unwrap()).unwrap())
+            .map(|q| LoadedRequest::new(&cedar::request(q).unwrap()).unwrap())
             .collect();
         // Same response as the unsliced set (indices through original_index), and as cedar-policy.
         {

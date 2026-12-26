@@ -125,8 +125,8 @@ pub fn index(k: usize, mut ps: Vec<(Policy, MTypedExpr)>) -> Result<Vec<Item>, C
 pub enum Tree {
     Leaf(Vec<Env>, Vec<Item>),
     Action(Vec<(Vec<Uid>, Tree)>),
-    TypeIs(Var, Vec<(Name, Tree)>),
-    Uid(Var, Vec<(Uid, Tree)>, Box<Tree>),
+    TypeIs(RequestVar, Vec<(Name, Tree)>),
+    Uid(RequestVar, Vec<(Uid, Tree)>, Box<Tree>),
     Seq(Box<Tree>, Box<Tree>),
     Halt,
 }
@@ -429,7 +429,11 @@ pub fn drop_empty_groups(gs: &Vec<(Uid, Tree)>) -> Vec<(Uid, Tree)> {
 }
 
 /// `phaseTree (·.2.1)` (`Tree.lean`): `index_tree`, then the level 2 sequence (`drop_empty`).
-pub fn phase_tree(envs: &Vec<Env>, vs: &Vec<Var>, l: &Vec<Item>) -> Result<Tree, CompileErr> {
+pub fn phase_tree(
+    envs: &Vec<Env>,
+    vs: &Vec<RequestVar>,
+    l: &Vec<Item>,
+) -> Result<Tree, CompileErr> {
     match index_tree(envs, vs, 0, l) {
         Ok(t) => Ok(drop_empty(&t)),
         Err(e) => Err(e),
@@ -453,7 +457,7 @@ impl Class<Uid, Item> for ItemClass {
 
 /// `L.map fun it => pinOf v it.2.1`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn pins(v: &Var, l: &Vec<Item>) -> Vec<Option<Uid>> {
+pub fn pins(v: &RequestVar, l: &Vec<Item>) -> Vec<Option<Uid>> {
     let mut out = Vec::new();
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
@@ -469,7 +473,7 @@ pub fn pins(v: &Var, l: &Vec<Item>) -> Vec<Option<Uid>> {
 
 /// `L.filter fun it => (pinOf v it.2.1).isNone`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn unpinned(v: &Var, l: &Vec<Item>) -> Vec<Item> {
+pub fn unpinned(v: &RequestVar, l: &Vec<Item>) -> Vec<Item> {
     let mut out = Vec::new();
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
@@ -518,7 +522,7 @@ pub fn pinned_leaves(envs: &Vec<Env>, gs: &Vec<(Uid, Vec<Item>)>) -> Vec<(Uid, T
 ))]
 pub fn index_tree(
     envs: &Vec<Env>,
-    vs: &Vec<Var>,
+    vs: &Vec<RequestVar>,
     i: usize,
     l: &Vec<Item>,
 ) -> Result<Tree, CompileErr> {
@@ -560,7 +564,7 @@ pub trait Split {
 
 /// `envs.map (varType v · == t)`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn keep_of_type(v: &Var, envs: &Vec<Env>, t: &Name) -> Vec<bool> {
+pub fn keep_of_type(v: &RequestVar, envs: &Vec<Env>, t: &Name) -> Vec<bool> {
     let mut out = Vec::new();
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
@@ -602,7 +606,7 @@ pub fn refine_all<S: Split>(
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn split_groups<S: Split>(
     s: &S,
-    v: &Var,
+    v: &RequestVar,
     envs: &Vec<Env>,
     gs: &Vec<(Name, Vec<Env>)>,
     l: &Vec<Item>,
@@ -650,7 +654,7 @@ pub fn somes(xs: &Vec<Option<Item>>) -> Vec<Item> {
 ))]
 pub fn split_cases<S: Split>(
     s: &S,
-    vs: &Vec<Var>,
+    vs: &Vec<RequestVar>,
     i: usize,
     grp: &Vec<Group>,
 ) -> Result<Vec<(Name, Tree)>, CompileErr> {
@@ -677,7 +681,7 @@ pub fn split_cases<S: Split>(
 ))]
 pub fn split_tree<S: Split>(
     s: &S,
-    vs: &Vec<Var>,
+    vs: &Vec<RequestVar>,
     i: usize,
     envs: &Vec<Env>,
     l: &Vec<Item>,

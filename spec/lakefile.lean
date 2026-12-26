@@ -86,7 +86,7 @@ lean_exe cedarc where
 lean_exe «cedarc-dump» where
   root := `Cli.CedarcDump
 
--- `cedarx-spec`: runs the Lean VM on a `cedarc` artifact and checks it against
+-- `cedarx-spec`: runs the Lean VM on a `cedarc` compiled policy set and checks it against
 -- the Cedar Lean spec. `lake build cedarx-spec`.
 lean_exe «cedarx-spec» where
   root := `Cli.CedarxSpec
@@ -124,7 +124,7 @@ lean_exe «cedarc-merge-stats» where
 lean_exe «cedarc-guard-stats» where
   root := `Cli.GuardStats
 
--- `cedarz-spec`: runs the symbolic VM on a `cedarc` artifact and partial inputs
+-- `cedarz-spec`: runs the symbolic VM on a `cedarc` compiled policy set and partial inputs
 -- made from requests, and checks it against the Lean VM. `lake build cedarz-spec`.
 lean_exe «cedarz-spec» where
   root := `Cli.CedarzSpec

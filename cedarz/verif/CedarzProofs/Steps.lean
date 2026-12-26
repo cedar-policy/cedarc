@@ -30,7 +30,7 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data
 open Cedarz (Term)
 open Cedarx Cedarx.Packed
-open KernelProofs
+open CedarxProofs
 
 namespace CedarzProofs
 
@@ -41,7 +41,7 @@ variable {I : Type} {inst : index.Index I} {view : I → Std.U64 → List Std.U3
 theorem next_pc_ok {pc : Std.Usize} (h : pc.val < Usize.max) :
     ∃ p : Std.Usize, vm.next_pc pc = ok p ∧ p.val = pc.val + 1 := by
   have hM : core.num.Usize.MAX.val = Usize.max := by
-    simp [core.num.Usize.MAX, UScalar.max_USize_eq]
+    simp [core.num.Usize.MAX]
   obtain ⟨p, hp, hpv⟩ := usize_succ pc (by omega)
   refine ⟨p, ?_, hpv⟩
   unfold vm.next_pc
@@ -87,7 +87,7 @@ theorem lit_spec {wk : alloc.vec.Vec Std.U8} {t : term.Terms I} (hA : ArenaOK in
       have := spec_ok_imp (cbool_ocorr (memOf m wk) (cell.pay != 0#u64) b ?_) hc2
       · exact this
       · simp only [CellO, CellR] at hc
-        cases b <;> simp_all <;> exact UScalar.eq_of_val_eq (by simpa using hc.2)
+        cases b <;> simp_all; exact UScalar.eq_of_val_eq (by simpa using hc.2)
     · simp only [ok.injEq] at hc2; subst hc2; exact hc
   exact hA.intern hplat hS (.lit c2 v hc2' hv) h
 
@@ -193,7 +193,7 @@ theorem push_spec {x : vm.Mach I} (hA : ArenaOK inst view m x.wk x.t) {s : vm.SS
   rw [← take_reverse_drop S.stack hk]
   exact hs.stack.take keep.val
 
-theorem set_slot_spec {M : KernelProofs.Mem} {nodes : List term.Node} {s : vm.SState}
+theorem set_slot_spec {M : CedarxProofs.Mem} {nodes : List term.Node} {s : vm.SState}
     {S : Cedarz.SState} (hs : SR M nodes s S) (hpc : s.pc.val < Usize.max)
     {keep : Std.Usize} {n : Nat} (hk : keep.val + n = S.stack.length) {k : Std.Usize}
     {y : Std.U32} {u : Term} (hy : TR M nodes y.val u) {r : vm.Succ}
@@ -229,7 +229,7 @@ theorem set_slot_spec {M : KernelProofs.Mem} {nodes : List term.Node} {s : vm.SS
     simp only [ok.injEq] at h; subst h; trivial
 
 /-- What `branch` gives on a condition that decodes to `c`, in a state that decodes to `S`. -/
-def ForkR (M : KernelProofs.Mem) (nodes : List term.Node) (S : Cedarz.SState) (c : Term) :
+def ForkR (M : CedarxProofs.Mem) (nodes : List term.Node) (S : Cedarz.SState) (c : Term) :
     vm.Fork → Prop
   | .Drop => ∃ v, Cedarz.norm S.facts c = .lit v ∧ ∀ b, v ≠ .prim (.bool b)
   | .One s b => Cedarz.norm S.facts c = Term.bool b ∧ SR M nodes s S
@@ -255,7 +255,7 @@ theorem clone_sstate_ok {s s' : vm.SState} (h : vm.SState.Insts.CoreCloneClone.c
   subst e1 e2 e3 e4 h
   rfl
 
-theorem SR.add_fact {M : KernelProofs.Mem} {nodes : List term.Node} {s : vm.SState}
+theorem SR.add_fact {M : CedarxProofs.Mem} {nodes : List term.Node} {s : vm.SState}
     {S : Cedarz.SState} (hs : SR M nodes s S) {cn : Std.U32} {b : Bool}
     {v : alloc.vec.Vec (Std.U32 × Bool)} (hv : alloc.vec.Vec.push s.facts (cn, b) = ok v)
     {c : Term} (hc : TR M nodes cn.val c) :
@@ -429,7 +429,7 @@ theorem raise_spec {c : vm.Ctx I} (hc : c.m = m) {x : vm.Mach I}
 /-! ### Finishing an operator -/
 
 /-- The result of an operator. -/
-def OpResR (M : KernelProofs.Mem) (nodes : List term.Node) : vm.OpRes → Cedarz.OpRes → Prop
+def OpResR (M : CedarxProofs.Mem) (nodes : List term.Node) : vm.OpRes → Cedarz.OpRes → Prop
   | .Val t, .val u => TR M nodes t.val u
   | .Split t errs, .split u lerrs => TR M nodes t.val u ∧
       List.Forall₂ (fun ce le => TR M nodes ce.1.val le.1 ∧ toCedarError ce.2 = le.2) errs.val lerrs
@@ -438,7 +438,7 @@ def OpResR (M : KernelProofs.Mem) (nodes : List term.Node) : vm.OpRes → Cedarz
   | _, _ => False
 
 omit hplat hS in
-theorem OpResR.mono {M M' : KernelProofs.Mem} {nodes nodes' : List term.Node}
+theorem OpResR.mono {M M' : CedarxProofs.Mem} {nodes nodes' : List term.Node}
     (hT : ∀ i u, TR M nodes i u → TR M' nodes' i u) {r : vm.OpRes} {R : Cedarz.OpRes}
     (h : OpResR M nodes r R) : OpResR M' nodes' r R := by
   cases r <;> cases R <;> simp only [OpResR] at h ⊢
@@ -546,7 +546,7 @@ theorem finish_go_spec {c : vm.Ctx I} (hc : c.m = m) {t : Std.U32} {lt : Term}
       · simp only [↓reduceIte] at h ⊢
         obtain ⟨⟨s1, x1⟩, hs1, h⟩ := bind_eq_ok.mp h
         obtain ⟨out1, hout1, h⟩ := bind_eq_ok.mp h
-        simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at h
+        simp only [ok.injEq, Prod.mk.injEq] at h
         obtain ⟨rfl, rfl⟩ := h
         exact Emits.one (raise_spec hplat hS hc hA hs2 e hs1) hout1
     | Two st sf =>
@@ -591,7 +591,7 @@ theorem finish_op_spec {c : vm.Ctx I} (hc : c.m = m) {x : vm.Mach I}
     simp only at h
     obtain ⟨⟨s1, x1⟩, hs1, h⟩ := bind_eq_ok.mp h
     obtain ⟨out1, hout1, h⟩ := bind_eq_ok.mp h
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at h
+    simp only [ok.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     subst hr
     exact Emits.one (raise_spec hplat hS hc hA hs e hs1) hout1

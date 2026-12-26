@@ -244,7 +244,7 @@ def decodeTests (name : String) (s : Schema) (extra : List EntityUID) : TestSuit
   let id := ByteArray.mk (Array.replicate 32 7)
   let isErr : Except String (ByteArray × Cedarc.Schema.CompiledSchema) → Bool
     | .ok _ => false | .error _ => true
-  match Cedarc.Schema.compileSchema s, Cedarc.Schema.compileSchemaArtifact id s with
+  match Cedarc.Schema.compileSchema s, Cedarc.Schema.compileSchemaEncoded id s with
   | .error e, _ | _, .error e => suite name [test "compiles" ⟨fun _ => checkEq e ""⟩]
   | .ok cs, .ok b =>
     match Cedarc.Schema.decodeSchema b with

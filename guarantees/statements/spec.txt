@@ -159,8 +159,9 @@ Statements of the guarantees of package `spec`, as Lean prints them. Generated b
     ∀ {ps : Cedar.Spec.Policies} {schema : Cedar.Validation.Schema} {kind : Cedarx.Packed.Kind}
       {mode : Cedarc.FullPath.Mode},
       schema.validateWellFormed = Except.ok () →
-        Cedar.Validation.validate ps schema = Except.ok () →
-          ∃ cps, Cedarc.compilePolicySet ps schema kind mode = Except.ok cps
+        Cedarc.Schema.NonVacuous schema →
+          Cedar.Validation.validate ps schema = Except.ok () →
+            ∃ cps, Cedarc.compilePolicySet ps schema kind mode = Except.ok cps
 
 [PROTO-AGREE] Cedarx.Proto.requestMsgWith_cedarProto
     Cedarx.Proto.requestMsgWith inferInstance = inferInstance
@@ -183,7 +184,7 @@ Statements of the guarantees of package `spec`, as Lean prints them. Generated b
       {H : ByteArray → ByteArray} {art cesc : ByteArray} {cs : Cedarc.Schema.CompiledSchema}
       {A : Cedar.Spec.TemplateLinkedPolicies} {R : List Cedar.Spec.PolicyID},
       md.sections = [] →
-        Cedarc.compileArtifactH I schema kind md H = Except.ok art →
+        Cedarc.compilePolicySetEncodedH I schema kind md H = Except.ok art →
           I.templates ≠ [] →
             Cedarc.Schema.compileSchema schema = Except.ok cs →
               Cedarc.Schema.encodeSchema md.schemaId cs = Except.ok cesc →
@@ -191,7 +192,7 @@ Statements of the guarantees of package `spec`, as Lean prints them. Generated b
                   Cedarc.FreshIds I R A →
                     ∀ (out : ByteArray),
                       Cedarc.compileRelink H art cesc A R = Except.ok out ↔
-                        Cedarc.compileArtifactH (I.relinked A R) schema kind md H = Except.ok out
+                        Cedarc.compilePolicySetEncodedH (I.relinked A R) schema kind md H = Except.ok out
 
 [ROUNDTRIP] Cedarc.Proof.decodeLinkTypes_encode
     ∀ {tps : List (Cedar.Spec.TemplateID × Cedar.Spec.Template)} {schema : Cedar.Validation.Schema} {ltb : ByteArray}
@@ -299,11 +300,11 @@ Statements of the guarantees of package `spec`, as Lean prints them. Generated b
                       (∃ l, l ∈ ls ∧ Cedarz.Leaf.Holds σ es l) ∧
                         ∀ (l : Cedarz.Leaf), l ∈ ls → Cedarz.Leaf.Holds σ es l → Cedarz.Leaf.evalOut σ es l = o
 
-[TRUSTED-CESC] Cedarc.Thm.compileArtifactHC_eq
+[TRUSTED-CESC] Cedarc.Thm.compilePolicySetEncodedHC_eq
     ∀ {s : Cedar.Validation.Schema} {cs : Cedarc.Schema.CompiledSchema} (inp : Cedarc.TInput) (kind : Cedarx.Packed.Kind)
       (md : Cedarx.Packed.Wire.Metadata) (H : ByteArray → ByteArray),
       Cedarc.Schema.compileSchema s = Except.ok cs →
-        Cedarc.Schema.compileArtifactHC inp cs kind md H = Cedarc.compileArtifactH inp s kind md H
+        Cedarc.Schema.compilePolicySetEncodedHC inp cs kind md H = Cedarc.compilePolicySetEncodedH inp s kind md H
 
 [TRUSTED-CESC] Cedarc.Thm.typePoliciesC_eq
     ∀ {s : Cedar.Validation.Schema} {cs : Cedarc.Schema.CompiledSchema} (ps : Cedar.Spec.Policies),

@@ -16,7 +16,7 @@
 
 /-
   Cli.Sha256 — SHA-256 (FIPS 180-4), for the input hash `cedarc` writes in the
-  metadata of an artifact (`CedarxSpec/Exec/Wire.lean`).
+  metadata of a compiled policy set (`CedarxSpec/Exec/Wire.lean`).
 
   Not proved; `Tests/Sha256.lean` checks it against the test vectors of
   FIPS 180-4 and a long message.

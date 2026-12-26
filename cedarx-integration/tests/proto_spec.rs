@@ -39,7 +39,7 @@ use std::process::Command;
 use cedar_policy::proto::traits::Protobuf;
 use cedar_policy::{Context, Entities, Request};
 use cedarx::{
-    Entity, EntityTypeName, EntityUid, IpNet, PackedRequest, Request as XRequest, UncheckedStore,
+    Entity, EntityTypeName, EntityUid, IpNet, LoadedRequest, Request as XRequest, UncheckedStore,
     Value,
 };
 use serde_json::{Value as J, json};
@@ -437,7 +437,7 @@ fn proto_spec_requests() {
         ));
     }
     for (name, pb) in &encodings {
-        PackedRequest::from_protobuf(pb).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        LoadedRequest::from_protobuf(pb).unwrap_or_else(|e| panic!("{name}: {e:?}"));
         write(&dir, &mut n, pb);
     }
     let base = n;
@@ -531,7 +531,7 @@ fn proto_spec_requests() {
         let f = &files[cases_base + i];
         let pb = std::fs::read(f).unwrap();
         assert_eq!(
-            PackedRequest::from_protobuf(&pb).is_ok(),
+            LoadedRequest::from_protobuf(&pb).is_ok(),
             *accepted,
             "{name}"
         );
@@ -548,7 +548,7 @@ fn proto_spec_requests() {
     let (mut accepted, mut compared, mut skipped) = (0usize, 0usize, 0usize);
     for (i, f) in files.iter().enumerate() {
         let pb = std::fs::read(f).unwrap();
-        let Ok(got) = PackedRequest::from_protobuf(&pb) else {
+        let Ok(got) = LoadedRequest::from_protobuf(&pb) else {
             assert!(i >= base, "{}: the loader rejects an encoding", f.display());
             continue;
         };
@@ -564,7 +564,7 @@ fn proto_spec_requests() {
             skipped += 1;
             continue;
         }
-        let want = PackedRequest::new(&dump_request(&dump)).unwrap();
+        let want = LoadedRequest::new(&dump_request(&dump)).unwrap();
         assert!(
             got.parts() == want.parts(),
             "{}: the loader's request is not the specification's",

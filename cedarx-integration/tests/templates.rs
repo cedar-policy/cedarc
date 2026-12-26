@@ -379,7 +379,7 @@ fn cedarc_rejects() {
 #[test]
 fn checked_with_links() {
     use cedarx::kind::{DecisionProgram as Decision, FullProgram as Full};
-    use cedarx::{PackedRequest, Vm};
+    use cedarx::{LoadedRequest, Vm};
     let (schema, _) = Schema::from_cedarschema_str(SCHEMA).unwrap();
     let mut ps = PolicySet::from_str(
         r#"forbid(principal == User::"v", action, resource);
@@ -496,8 +496,8 @@ fn checked_with_links() {
         assert_eq!(ids, [cedarx_kernel::SECTION_LINK_TYPES]);
         for req in &requests {
             let exp = authorizer.is_authorized(req, &ps, &entities);
-            let preq = PackedRequest::new(&cedar::request(req).unwrap()).unwrap();
-            let got = set.is_authorized_packed(&mut vm, &store, &preq).unwrap();
+            let preq = LoadedRequest::new(&cedar::request(req).unwrap()).unwrap();
+            let got = set.is_authorized_loaded(&mut vm, &store, &preq).unwrap();
             let allow = exp.decision() == cedar_policy::Decision::Allow;
             assert_eq!(got.decision == cedarx::Decision::Allow, allow, "{req}");
             let exp_det: BTreeSet<String> =
@@ -508,14 +508,14 @@ fn checked_with_links() {
                 .map(|&i| set.inner().policy(i).id.clone())
                 .collect();
             assert_eq!(got_det, exp_det, "{req}");
-            let d = dset.decide_packed(&mut vm, &dstore, &preq).unwrap();
+            let d = dset.decide_loaded(&mut vm, &dstore, &preq).unwrap();
             assert_eq!(d == cedarx::Decision::Allow, allow, "decide, {req}");
         }
     }
 }
 
-/// The artifact `cedarc` writes for the inputs `inp` with the program of `kind` (`full` or
-/// `decision`), or `None` if it fails.
+/// The compiled policy set `cedarc` writes for the inputs `inp` with the program of `kind` (`full`
+/// or `decision`), or `None` if it fails.
 fn run_cedarc(cedarc: &std::path::Path, kind: &str, inp: &fixture::PbInputs) -> Option<Vec<u8>> {
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -562,7 +562,7 @@ fn static_bytes_unchanged() {
             continue;
         }
         // One input for both: cedar-policy's protobuf encoding is not
-        // deterministic (the order of the policies), and the artifact holds
+        // deterministic (the order of the policies), and the compiled policy set holds
         // the hash of the input.
         let dir = temp_dir("bytes-input");
         let input = fixture::PbInputs::write(&dir, "in", &f.schema, &f.policies).unwrap();

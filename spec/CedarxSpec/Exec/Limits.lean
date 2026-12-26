@@ -15,10 +15,10 @@
 -/
 
 /-
-  CedarxSpec.Exec.Limits — the size limits of an artifact
+  CedarxSpec.Exec.Limits — the size limits of a compiled policy set
   (`docs/BYTECODE_DESIGN.md` §4.5). Every runtime accepts the programs and
   links within them; the Rust runtime (`cedarx/kernel`) rejects the others
-  when it loads the artifact.
+  when it loads the compiled policy set.
 
   * `litMax`, `2^30`: the literal bytes of a program (`litBytes`,
     `Exec/VM.lean`): its literal arena, plus `5 + n` for each distinct key of
@@ -29,7 +29,7 @@
     arena (`uidsBytes`).
 
   The Lean VM returns `outOfMemory` on a program beyond `litMax` or
-  `instrMax` (`runProgFull`). `Cli/Decode.lean` rejects an artifact with such
+  `instrMax` (`runProgFull`). `Cli/Decode.lean` rejects a compiled policy set with such
   a program or with a link beyond `linkUidsMax`.
 -/
 module

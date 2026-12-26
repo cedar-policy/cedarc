@@ -15,10 +15,10 @@
 -/
 
 /-
-  Tests of the artifact metadata (`CedarxSpec/Exec/Wire.lean`): SHA-256
+  Tests of the metadata of the compiled policy set (`CedarxSpec/Exec/Wire.lean`): SHA-256
   (`Cli/Sha256.lean`) on the test vectors of FIPS 180-4 and on messages at the
   padding boundaries, and the round trip of the metadata through
-  `compileArtifact` and `Cli.Decode.decodeArtifact`.
+  `compilePolicySetEncoded` and `Cli.Decode.decodeArtifact`.
 -/
 import Tests.Examples
 import Cli.Sha256
@@ -47,13 +47,13 @@ def vectors : List (String × ByteArray × String) := [
 /-- Compile with `md`, decode, and return the decoded metadata (the hash in hexadecimal) and
     the number of policies. -/
 def roundTrip (md : Packed.Wire.Metadata) : Except String (String × String × Nat) := do
-  let b ← Cedarc.compileArtifact [readAdults, writeOrOld] sampleSchema .full md
+  let b ← Cedarc.compilePolicySetEncoded [readAdults, writeOrOld] sampleSchema .full md
   let (md', cps) ← Cli.Decode.decodeArtifact b
   pure (Cli.Sha256.hex md'.hash, md'.payload, cps.policies.length)
 
 /-- Compile with `md` and decode; the ids and the hexadecimal bytes of the sections read back. -/
 def sectionsBack (md : Packed.Wire.Metadata) : Except String (List (Nat × String)) := do
-  let b ← Cedarc.compileArtifact [readAdults, writeOrOld] sampleSchema .full md
+  let b ← Cedarc.compilePolicySetEncoded [readAdults, writeOrOld] sampleSchema .full md
   let (md', _) ← Cli.Decode.decodeArtifact b
   pure (md'.sections.map fun (i, s) => (i.toNat, Cli.Sha256.hex s))
 
@@ -63,7 +63,7 @@ def isError {α} : Except String α → Bool
 
 /-- Compile with `md`, decode, and return the schema id read back, in hexadecimal. -/
 def schemaIdBack (md : Packed.Wire.Metadata) : Except String String := do
-  let b ← Cedarc.compileArtifact [readAdults, writeOrOld] sampleSchema .full md
+  let b ← Cedarc.compilePolicySetEncoded [readAdults, writeOrOld] sampleSchema .full md
   let (md', _) ← Cli.Decode.decodeArtifact b
   pure (Cli.Sha256.hex md'.schemaId)
 

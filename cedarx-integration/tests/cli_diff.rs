@@ -23,14 +23,14 @@
 //!   (`fixture::PbInputs`), compiled to the full program, the decision program and the
 //!   compiled schema: same exit code, and the same output bytes or the same message.
 //! - The AST entry (`cedarc::from_ast` of the case's cedar-policy values, then
-//!   `cedarc::compile_artifact`) is compared with the Lean `cedarc`'s bytes by
+//!   `cedarc::compile_policy_set_encoded`) is compared with the Lean `cedarc`'s bytes by
 //!   `static_diff.rs` and `template_diff.rs`, on all cases and both kinds; it is not
 //!   repeated here.
-//! - The cases with templates: the relink inputs of `template_diff.rs`
-//!   (`support/relink_cases.rs`), with both binaries' `relink`, on the artifacts and compiled
-//!   schema the Lean `cedarc` writes for the case's base.
-//! - `--payload`, `--out-schema` and `--trusted-cesc` on one case, `--help`, and usage, read
-//!   and parse errors.
+//! - The cases with templates: the relink inputs of `template_diff.rs` (`support/relink_cases.rs`),
+//!   with both binaries' `relink`, on the compiled policy sets and compiled schema the Lean
+//!   `cedarc` writes for the case's base.
+//! - `--payload`, `--out-schema` and `--trusted-cesc` on one case, a schema with no request
+//!   environment, `--help`, and usage, read and parse errors.
 //!
 //! The compilations run on `$CEDARC_DIFF_JOBS` threads (default 4); a Rust compilation whose
 //! Lean one takes more than 5 s runs alone.
@@ -70,6 +70,10 @@ fn compile_exe(
     let _ = std::fs::remove_file(&out);
     r
 }
+
+/// The message of both binaries for a schema with no request environment.
+const NO_ENVIRONMENT: &str = "cedarc: schema has no request environment: no action applies to a \
+     principal type and a resource type";
 
 /// Compilations slower than this in Lean are run alone in Rust.
 const HEAVY_MS: u128 = 5000;
@@ -253,8 +257,8 @@ fn run() {
         }
     }
     let (s0, pp0) = (p0.schema.to_str().unwrap(), p0.policies.to_str().unwrap());
-    // `--out-schema`: the artifact and the compiled schema of one invocation, against those of
-    // the Lean `cedarc` and against the compiled schema of the schema alone.
+    // `--out-schema`: the compiled policy set and the compiled schema of one invocation, against
+    // those of the Lean `cedarc` and against the compiled schema of the schema alone.
     let alone = compile_exe(&lean, &dir, "schema", &[], p0);
     let with_schema = |exe: &Path| {
         let (out, cesc) = (fresh(&dir, "cepa"), fresh(&dir, "cesc"));
@@ -287,7 +291,7 @@ fn run() {
         )),
     }
     // `--trusted-cesc`: the compiled schema of the Lean `cedarc` in place of the schema; the
-    // artifacts are those of `--schema`.
+    // compiled policy sets are those of `--schema`.
     let cesc0 = fresh(&dir, "cesc");
     std::fs::write(&cesc0, alone.as_ref().expect("Lean cedarc --schema")).unwrap();
     let c0 = cesc0.to_str().unwrap();
@@ -312,6 +316,21 @@ fn run() {
             ));
         }
     }
+    // A schema with no request environment (its only action applies to no principal type and
+    // no resource type) is rejected in each mode, by both binaries, with the same message.
+    let (vacuous, _) = Schema::from_cedarschema_str("entity U; action a;").unwrap();
+    let vin = PbInputs::write(&dir, "vacuous", &vacuous, &plain).unwrap();
+    for mode in MODES {
+        nextra += 1;
+        let l = compile_exe(&lean, &dir, mode, &[], &vin);
+        if l != Err(NO_ENVIRONMENT.to_string()) {
+            bad.push(format!("--{mode} on a vacuous schema: lean {l:?}"));
+        }
+        if let Some(d) = compare(&l, &compile_exe(&rust, &dir, mode, &[], &vin)) {
+            bad.push(format!("--{mode} on a vacuous schema: {d}"));
+        }
+    }
+    vin.remove();
     let garbage = fresh(&dir, "pb");
     std::fs::write(&garbage, [0xffu8, 0xff, 0xff]).unwrap();
     let (g, out) = (garbage.to_str().unwrap(), fresh(&dir, "out"));

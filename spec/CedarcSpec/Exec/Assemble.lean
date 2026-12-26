@@ -87,7 +87,7 @@ termination_by l.length
 decreasing_by simp only [List.length_drop]; omega
 
 /-- The view of a key the index compares (`index::key_cmp`, and `kview` in
-    `cedarx/verif/KernelProofs/Index.lean`): its fingerprint (the `u64` of its
+    `cedarx/verif/CedarxProofs/Index.lean`): its fingerprint (the `u64` of its
     last 8 bytes, 0 if it has fewer), its length, then its full words. -/
 public def keyView (l : List UInt8) : List Nat :=
   (if 8 ≤ l.length then le64 (l.drop (l.length - 8)) else 0) :: l.length :: words64 l

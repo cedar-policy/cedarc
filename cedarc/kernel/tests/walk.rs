@@ -111,7 +111,7 @@ fn bool_(b: bool) -> Expr {
 }
 
 fn ctx() -> Expr {
-    Expr::Var(Var::Context)
+    Expr::Var(RequestVar::Context)
 }
 
 fn run(x: &Expr) -> (MTypedExpr, Vec<Out>) {
@@ -375,7 +375,7 @@ fn schema7() -> Schema {
     }
 }
 
-fn var(v: Var) -> Rc<Expr> {
+fn var(v: RequestVar) -> Rc<Expr> {
     Rc::new(Expr::Var(v))
 }
 
@@ -396,10 +396,10 @@ fn rc(x: Expr) -> Rc<Expr> {
 }
 
 fn conds() -> Vec<Expr> {
-    let p = || var(Var::Principal);
-    let r = || var(Var::Resource);
-    let c = || var(Var::Context);
-    let a = || var(Var::Action);
+    let p = || var(RequestVar::Principal);
+    let r = || var(RequestVar::Resource);
+    let c = || var(RequestVar::Context);
+    let a = || var(RequestVar::Action);
     let sx = |x: &str| rc(str_(x));
     vec![
         // getAttr and has on the principal only

@@ -30,7 +30,7 @@
     only (the decision program of the static policies denies), a static permit
     overridden by a forbid link, a static forbid over a permit link (the forbids
     program), and an erroring static policy;
-  * decoding the artifact (`Cli.Decode.decodeArtifact`) and encoding it again gives
+  * decoding the compiled policy set (`Cli.Decode.decodeArtifact`) and encoding it again gives
     the same bytes, and the templates and links read back are those compiled.
 -/
 import Tests.Template
@@ -164,7 +164,7 @@ def md : Wire.Metadata := { hash := Cli.Sha256.hash "input".toUTF8 }
     read back. -/
 def roundTrip (kind : Kind) : Except String (Bool × Nat × List (String × Nat × List EntityUID) × Bool) := do
   let ld := Cli.Sha256.hash (← Wire.linksDigestInput (← Cedarc.compileSetT inp schema kind))
-  let b ← Cedarc.compileArtifactT inp schema kind md ld
+  let b ← Cedarc.compilePolicySetEncodedT inp schema kind md ld
   let (md', cps) ← Cli.Decode.decodeArtifact b
   let b' ← Wire.encodePolicySet md' cps
   let cps₀ ← Cedarc.compileSetT inp schema kind
@@ -214,9 +214,9 @@ def tests : List (TestSuite IO) := [
       checkEq (requests.all fun r =>
         schema.environments.any (Tests.Differential.conformsTo · r entities)) true⟩,
     test "without templates the set is compilePolicySet's" ⟨fun _ =>
-      checkEq (match Cedarc.compileArtifactT (tinp statics [] []) schema .full md
+      checkEq (match Cedarc.compilePolicySetEncodedT (tinp statics [] []) schema .full md
           (Cli.Sha256.hash ByteArray.empty),
-        Cedarc.compileArtifact statics schema .full md with
+        Cedarc.compilePolicySetEncoded statics schema .full md with
         | .ok a, .ok b => a == b
         | _, _ => false) true⟩
   ],
@@ -229,7 +229,7 @@ def tests : List (TestSuite IO) := [
         (.ok (true, setTemplates.length, true))⟩,
     test "a template with no link is compiled, and its section decodes" ⟨fun _ =>
       checkEq ((do
-        let b ← Cedarc.compileArtifactT (tinp statics [("T1", find "T1")] []) schema .full md (Cli.Sha256.hash ByteArray.empty)
+        let b ← Cedarc.compilePolicySetEncodedT (tinp statics [("T1", find "T1")] []) schema .full md (Cli.Sha256.hash ByteArray.empty)
         let (_, cps) ← Cli.Decode.decodeArtifact b
         pure (cps.templates.length, cps.links.length, cps.policies.length) : Except String _))
         (.ok (1, 0, 2))⟩

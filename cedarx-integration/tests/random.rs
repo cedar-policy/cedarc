@@ -31,7 +31,7 @@ use std::str::FromStr;
 
 use cedar_policy::proto::traits::Protobuf;
 use cedar_policy::{Authorizer, Context, Entities, EntityUid, PolicySet, Request, Schema};
-use cedarx::{PackedRequest, UncheckedStore, Vm, cedar};
+use cedarx::{LoadedRequest, UncheckedStore, Vm, cedar};
 use serde_json::{Value as J, json};
 
 fn ext(f: &str, a: &str) -> J {
@@ -283,7 +283,7 @@ fn random_stores() {
         }
         for req in &reqs {
             let exp = authorizer.is_authorized(req, &policies, &entities);
-            let preq = PackedRequest::new(&cedar::request(req).unwrap()).unwrap();
+            let preq = LoadedRequest::new(&cedar::request(req).unwrap()).unwrap();
             let got = set
                 .is_authorized(&mut vm, &store, &preq)
                 .unwrap_or_else(|e| panic!("seed {seed}: {req}: {e}"));

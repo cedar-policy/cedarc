@@ -27,9 +27,9 @@ use alloc::vec::Vec;
 use vstd::prelude::*;
 
 /// The `f` of `substituteAction uid` (`Validator.lean:194-197`).
-pub fn subst_var(uid: &Uid, v: &Var) -> Expr {
+pub fn subst_var(uid: &Uid, v: &RequestVar) -> Expr {
     match v {
-        Var::Action => Expr::Lit(Prim::Uid(clone_uid(uid))),
+        RequestVar::Action => Expr::Lit(Prim::Uid(clone_uid(uid))),
         _ => Expr::Var(clone_var(v)),
     }
 }
@@ -88,7 +88,7 @@ pub fn sub_action(uid: &Uid, x: &Expr) -> Option<Expr> {
     match x {
         Expr::Lit(_) => None,
         Expr::Var(v) => match v {
-            Var::Action => Some(subst_var(uid, v)),
+            RequestVar::Action => Some(subst_var(uid, v)),
             _ => None,
         },
         Expr::Ite(a, b, c) => {
@@ -229,7 +229,7 @@ pub fn sub_action_vt(uid: &Uid, x: &Expr, vt: &VTree) -> Option<Expr> {
     match x {
         Expr::Lit(_) => None,
         Expr::Var(v) => match v {
-            Var::Action => Some(subst_var(uid, v)),
+            RequestVar::Action => Some(subst_var(uid, v)),
             _ => None,
         },
         Expr::Ite(a, b, c) => {

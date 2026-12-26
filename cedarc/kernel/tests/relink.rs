@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 
-//! The artifact readers of `relink.rs` on bytes laid out by hand after
-//! `CedarxSpec/Exec/Wire.lean` (`encodeLinks`, `encodeLinkTypes`), for the paths the
-//! artifacts of `cedarc` do not take: each error of `Relink.lean:97-237`. The artifacts the
-//! Lean `cedarc` writes are read in `cedarc/tests/relink_read.rs`. The checks and writers
-//! of `Relink.lean`: the order of the errors of `freshCheck` and
-//! `relinkCheck`, `addedRow`, and the bytes of `encodeRawLinks` and `encodeHeader`; the
-//! relink of the Lean artifacts is in `cedarc/tests/relink_write.rs`.
+//! The compiled policy set readers of `relink.rs` on bytes laid out by hand after
+//! `CedarxSpec/Exec/Wire.lean` (`encodeLinks`, `encodeLinkTypes`), for the paths the compiled
+//! policy sets of `cedarc` do not take: each error of `Relink.lean:97-237`. The compiled policy
+//! sets the Lean `cedarc` writes are read in `cedarc/tests/relink_read.rs`. The checks and writers
+//! of `Relink.lean`: the order of the errors of `freshCheck` and `relinkCheck`, `addedRow`, and the
+//! bytes of `encodeRawLinks` and `encodeHeader`; the relink of the compiled policy sets of the Lean
+//! compiler is in `cedarc/tests/relink_write.rs`.
 
 use cedarc_kernel::bytecode::{Kind, PLink, SlotTest};
 use cedarc_kernel::err::{ReadErr, RelinkErr, WireErr};
@@ -377,7 +377,7 @@ fn checks() {
         vec![row("l1", 0), row("l2", 0)],
     );
     assert!(
-        matches!(relink_check(&sp, &Vec::new(), &ids(&["l3"])), Err(RelinkErr::NotInArtifact(r)) if r == b"l3")
+        matches!(relink_check(&sp, &Vec::new(), &ids(&["l3"])), Err(RelinkErr::NotInPolicySet(r)) if r == b"l3")
     );
     // The statics are the header entries before the rows: `s`, not `l1`.
     assert!(matches!(

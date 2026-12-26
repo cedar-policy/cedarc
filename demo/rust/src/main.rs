@@ -17,7 +17,7 @@
 //! Demo driver for cedarc and cedarx.
 //!
 //!     demo encode <example-dir> <out-dir>
-//!     demo dump   <policy.cepa>                 a full or a decision artifact
+//!     demo dump   <policy.cepa>                 a compiled policy set of kind full or decision
 //!     demo run    <full.cepa> <example-dir> [iterations]
 //!     demo tui    <simple-dir> <large-dir> <work-dir> <cedarc>   the interactive demo
 //!
@@ -26,11 +26,11 @@
 //! `AuthorizationRequest` (request, policies, entities) per request of
 //! `<example>/requests.json`, for `cedarx-spec`.
 //!
-//! `dump` decodes and verifies an artifact with the Rust loader and prints its
+//! `dump` decodes and verifies a compiled policy set with the Rust loader and prints its
 //! policies with their programs, then the environments. Mnemonics are those of `PInstr`
 //! (`spec/CedarxSpec/Exec/VM.lean`).
 //!
-//! `run` loads the artifact into the Rust VM, runs every request of
+//! `run` loads the compiled policy set into the Rust VM, runs every request of
 //! `<example>/requests.json` against `<example>/entities.json`, and compares the
 //! decision with cedar-policy's authorizer and with the request's `expect`.
 
@@ -40,7 +40,7 @@ use std::str::FromStr;
 use std::time::Instant;
 
 use cedar_policy::proto::traits::Protobuf;
-use cedarx::{Decision, Op, PackedRequest, UncheckedPolicySet, UncheckedStore, Vm, cedar, kind};
+use cedarx::{Decision, LoadedRequest, Op, UncheckedPolicySet, UncheckedStore, Vm, cedar, kind};
 
 pub(crate) type Res<T> = Result<T, String>;
 
@@ -185,7 +185,7 @@ pub(crate) fn load_set<K: kind::Kind>(p: &Path) -> Res<(Vec<u8>, UncheckedPolicy
     Ok((b, set))
 }
 
-/// Print an artifact of either kind.
+/// Print a compiled policy set of either kind.
 fn dump(p: &Path) -> Res<()> {
     match load_set::<kind::FullProgram>(p) {
         Ok((b, set)) => dump_set(
@@ -296,7 +296,7 @@ fn run(p: &Path, dir: &Path, iters: u32) -> Res<bool> {
     );
     for (name, creq, expect) in &ex.requests {
         let req = cedar::request(creq).map_err(|e| e.to_string())?;
-        let packed = PackedRequest::new(&req).map_err(|e| e.to_string())?;
+        let packed = LoadedRequest::new(&req).map_err(|e| e.to_string())?;
         let resp = set
             .is_authorized(&mut vm, &store, &packed)
             .map_err(|e| format!("{name}: {e}"))?;
@@ -345,7 +345,7 @@ fn run(p: &Path, dir: &Path, iters: u32) -> Res<bool> {
         );
     }
     println!(
-        "rust ns: UncheckedPolicySet::is_authorized on a packed request; cedar ns: cedar_policy::Authorizer::is_authorized"
+        "rust ns: UncheckedPolicySet::is_authorized on a loaded request; cedar ns: cedar_policy::Authorizer::is_authorized"
     );
     Ok(ok)
 }

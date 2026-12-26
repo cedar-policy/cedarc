@@ -14,14 +14,14 @@
  * limitations under the License.
  */
 
-//! The differential test of the assembler and encoder cut: on each of the cases of
-//! `docs/DESIGN.md` §6 (`fixture::tested_cases`, with the cedar-benchmarking tasks of
-//! `$CEDAR_BENCHMARKING_CORPUS`, read in place) without templates, and both kinds, the artifact the
-//! Lean `cedarc` writes for the full or the decision program equals the bytes of `cedarc::encode_from_code` on
-//! the code of `cedarc-dump --ir` (read by `support/ir_read.rs`). Cases with templates are
-//! compared in `template_diff.rs`. Needs `cedarc`, `cedarc-dump` and `cedarx-template-check` built (`cd spec
-//! && lake build cedarc cedarc-dump cedarx-template-check`), or their paths in `$CEDARC_LEAN`,
-//! `$CEDARC_DUMP` and `$CEDARX_TEMPLATE_CHECK`.
+//! The differential test of the assembler and encoder cut: on each of the cases of `docs/DESIGN.md`
+//! §6 (`fixture::tested_cases`, with the cedar-benchmarking tasks of `$CEDAR_BENCHMARKING_CORPUS`,
+//! read in place) without templates, and both kinds, the compiled policy set the Lean `cedarc`
+//! writes for the full or the decision program equals the bytes of `cedarc::encode_from_code` on
+//! the code of `cedarc-dump --ir` (read by `support/ir_read.rs`). Cases with templates are compared
+//! in `template_diff.rs`. Needs `cedarc`, `cedarc-dump` and `cedarx-template-check` built
+//! (`cd spec && lake build cedarc cedarc-dump cedarx-template-check`), or their paths in
+//! `$CEDARC_LEAN`, `$CEDARC_DUMP` and `$CEDARX_TEMPLATE_CHECK`.
 
 use cedarx_integration::fixture;
 mod support;

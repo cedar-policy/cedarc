@@ -14,14 +14,14 @@
  * limitations under the License.
  */
 
-//! The packed request: the four request variables packed once into the
+//! The loaded request: the four request variables laid out once in the
 //! request segment (`docs/BYTECODE_DESIGN.md` §6.2).
 
 #![cfg_attr(not(feature = "internals"), allow(dead_code))]
 
 use cedarx_kernel::PValue;
 
-use crate::arena::{Addr, ArenaBuf, PackError, SEG_REQUEST, pack_pfields, pack_uid};
+use crate::arena::{Addr, ArenaBuf, LayoutError, SEG_REQUEST, pack_pfields, pack_uid};
 use crate::value::{Request, fill_record};
 
 /// The kernel values of the last request packed, kept so that the next
@@ -35,8 +35,10 @@ struct Scratch {
     stack: Vec<u32>,
 }
 
+/// A request laid out in the request segment of the VM, with the addresses of its principal,
+/// action, resource and context.
 #[derive(Clone, Debug)]
-pub struct PackedRequest {
+pub struct LoadedRequest {
     pub(crate) arena: ArenaBuf,
     pub(crate) principal: Addr,
     pub(crate) action: Addr,
@@ -45,9 +47,9 @@ pub struct PackedRequest {
     scratch: Scratch,
 }
 
-impl PackedRequest {
+impl LoadedRequest {
     fn empty() -> Self {
-        PackedRequest {
+        LoadedRequest {
             arena: ArenaBuf::new(SEG_REQUEST),
             principal: 0,
             action: 0,
@@ -57,7 +59,8 @@ impl PackedRequest {
         }
     }
 
-    pub fn new(req: &Request) -> Result<Self, PackError> {
+    /// Lays out `req` in a new request segment.
+    pub fn new(req: &Request) -> Result<Self, LayoutError> {
         let mut p = Self::empty();
         p.repack(req)?;
         Ok(p)
@@ -66,7 +69,7 @@ impl PackedRequest {
     /// Pack `req` into this request, reusing its buffers: the request is
     /// converted to kernel values in the buffers of the previous one, and
     /// packed by the kernel (`cedarx_kernel::pack`).
-    pub fn repack(&mut self, req: &Request) -> Result<(), PackError> {
+    pub fn repack(&mut self, req: &Request) -> Result<(), LayoutError> {
         let a = &mut self.arena;
         let s = &mut self.scratch;
         a.clear();
@@ -171,7 +174,7 @@ mod tests {
                 BTreeMap::new(),
             ),
         ];
-        let mut p = PackedRequest::new(&Request {
+        let mut p = LoadedRequest::new(&Request {
             principal: uid("X", ""),
             action: uid("X", ""),
             resource: uid("X", ""),
@@ -186,7 +189,7 @@ mod tests {
                 context: context.clone(),
             };
             p.repack(&req).unwrap();
-            let q = PackedRequest::new(&req).unwrap();
+            let q = LoadedRequest::new(&req).unwrap();
             assert_eq!(p.arena.data, q.arena.data);
             assert_eq!(
                 (p.principal, p.action, p.resource, p.context),
@@ -196,7 +199,7 @@ mod tests {
     }
 
     /// The request packed from the protobuf encoding of a `cedar_policy::Request` is the one
-    /// `PackedRequest::new` packs from the same request (no context holds a set with more than
+    /// `LoadedRequest::new` packs from the same request (no context holds a set with more than
     /// one element: cedar-policy writes set elements in its own order).
     #[cfg(feature = "cedar")]
     #[test]
@@ -217,8 +220,8 @@ mod tests {
             None,
         )
         .unwrap();
-        let p = PackedRequest::from_protobuf(&cp.encode().unwrap()).unwrap();
-        let q = PackedRequest::new(&crate::cedar::request(&cp).unwrap()).unwrap();
+        let p = LoadedRequest::from_protobuf(&cp.encode().unwrap()).unwrap();
+        let q = LoadedRequest::new(&crate::cedar::request(&cp).unwrap()).unwrap();
         assert_eq!(p.arena.data, q.arena.data);
         assert_eq!(
             (p.principal, p.action, p.resource, p.context),

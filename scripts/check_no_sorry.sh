@@ -17,7 +17,7 @@
 # `axiom`, outside comments. Prints each hit as file:line: text, and the number of files checked.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-dirs=(spec cedar-common/verif cedarx/verif cedarz/verif cedarc/verif)
+dirs=(spec cedar-common/verif cedarx/verif cedarz/verif cedarc/verif verif)
 hits=$(find "${dirs[@]}" -name '*.lean' -not -path '*/.lake/*' -print0 | sort -z | xargs -0 awk '
   FNR == 1 { depth = 0 }
   {

@@ -18,8 +18,8 @@
   CedarcSpec.Thm.Relink — top-level theorems: `cedarc relink` writes the bytes
   that a compile of the relinked input writes.
 
-  `compileRelink H art cesc A R` (`Exec/Relink.lean`) takes an artifact `art`
-  that `cedarc` wrote (`compileArtifactH`) for an input `I` with templates, and
+  `compileRelink H art cesc A R` (`Exec/Relink.lean`) takes a compiled policy set `art`
+  that `cedarc` wrote (`compilePolicySetEncodedH`) for an input `I` with templates, and
   the compiled schema `cesc` of its schema (`cedarc --schema`). It removes the
   links whose ids are in `R` and adds the links `A` after the others, without
   compiling the policies again. `I.relinked A R` is the input with those links.
@@ -32,10 +32,10 @@
   * `compileRelink_unknown`, `compileRelink_collision`, `compileRelink_schemaId`,
     `compileRelink_noLinkTypes`: the relink fails if a removed id is not a link of
     `I`, if an added id is not fresh, if the compiled schema is for another
-    schema, or if the artifact has no link types section.
+    schema, or if the compiled policy set has no link types section.
   * `compileRelink_compiles`: the output of a relink is the output of
-    `compileArtifactT` on the relinked input, so the theorems about
-    `compileArtifactT` apply to it.
+    `compilePolicySetEncodedT` on the relinked input, so the theorems about
+    `compilePolicySetEncodedT` apply to it.
 
   Lemmas: `Thm/Relink/`.
 -/
@@ -65,19 +65,19 @@ open Cedar.Spec Cedar.Validation Cedarx.Packed
 /-- Relinking gives the bytes of a fresh compile. Let `art` be what `cedarc`
     writes for the input `I` with templates and the metadata `md` with no
     section (`hc`), and `cesc` the compiled schema of the same schema with the
-    artifact's schema id (`hcs`, `hk`). If every removed id is the id of a link
+    schema id of the compiled policy set (`hcs`, `hk`). If every removed id is the id of a link
     of `I` (`hR`) and the added links have fresh ids (`hA`), then the relink
-    returns `out` iff `compileArtifactH` returns `out` on the relinked input, the
+    returns `out` iff `compilePolicySetEncodedH` returns `out` on the relinked input, the
     same `md` and the same hash `H` of the links digest. -/
 theorem compileRelink_eq {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metadata}
     {H : ByteArray → ByteArray} {art cesc : ByteArray} {cs : Schema.CompiledSchema}
     {A : TemplateLinkedPolicies} {R : List PolicyID}
-    (hmd : md.sections = []) (hc : compileArtifactH I schema kind md H = .ok art)
+    (hmd : md.sections = []) (hc : compilePolicySetEncodedH I schema kind md H = .ok art)
     (ht : I.templates ≠ [])
     (hcs : Schema.compileSchema schema = .ok cs) (hk : Schema.encodeSchema md.schemaId cs = .ok cesc)
     (hR : RemovesLinks I R) (hA : FreshIds I R A) :
     ∀ out, compileRelink H art cesc A R = .ok out ↔
-      compileArtifactH (I.relinked A R) schema kind md H = .ok out :=
+      compilePolicySetEncodedH (I.relinked A R) schema kind md H = .ok out :=
   Proof.relink_eq hmd hc ht hcs hk hR hA
 
 /-- When `I` compiles, the set of the relinked input compiles iff every added
@@ -87,10 +87,10 @@ theorem compileRelink_eq {I : TInput} {schema : Schema} {kind : Kind} {md : Wire
     only: the static policies and the templates are those of `I`. -/
 theorem relinked_ok_iff {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metadata}
     {H : ByteArray → ByteArray} {art : ByteArray} {A : TemplateLinkedPolicies} {R : List PolicyID}
-    (hc : compileArtifactH I schema kind md H = .ok art) :
+    (hc : compilePolicySetEncodedH I schema kind md H = .ok art) :
     (∃ cps, compileSetT (I.relinked A R) schema kind = .ok cps) ↔
       ∀ a ∈ A, LinkAcceptable I schema a := by
-  unfold compileArtifactH at hc
+  unfold compilePolicySetEncodedH at hc
   obtain ⟨cps, hcps, -⟩ := Proof.bind_ok hc
   rw [Proof.relinked_ok hcps]
   simp only [LinkAcceptable, Option.mem_def]
@@ -99,7 +99,7 @@ theorem relinked_ok_iff {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.
 theorem compileRelink_unknown {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metadata}
     {H : ByteArray → ByteArray} {art cesc : ByteArray} {A : TemplateLinkedPolicies}
     {R : List PolicyID}
-    (hc : compileArtifactH I schema kind md H = .ok art) (hR : ¬ RemovesLinks I R) :
+    (hc : compilePolicySetEncodedH I schema kind md H = .ok art) (hR : ¬ RemovesLinks I R) :
     ∀ out, compileRelink H art cesc A R ≠ .ok out :=
   fun _ h => hR (Proof.relink_ok_facts hc h).1
 
@@ -108,12 +108,12 @@ theorem compileRelink_unknown {I : TInput} {schema : Schema} {kind : Kind} {md :
 theorem compileRelink_collision {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metadata}
     {H : ByteArray → ByteArray} {art cesc : ByteArray} {A : TemplateLinkedPolicies}
     {R : List PolicyID}
-    (hc : compileArtifactH I schema kind md H = .ok art) (hA : ¬ FreshIds I R A) :
+    (hc : compilePolicySetEncodedH I schema kind md H = .ok art) (hA : ¬ FreshIds I R A) :
     ∀ out, compileRelink H art cesc A R ≠ .ok out :=
   fun _ h => hA (Proof.relink_ok_facts hc h).2.1
 
-/-- A relink fails on an artifact without the link types section (section 2):
-    any artifact `Wire.encodePolicySet` writes with metadata that has no section
+/-- A relink fails on a compiled policy set without the link types section (section 2):
+    any compiled policy set `Wire.encodePolicySet` writes with metadata that has no section
     of that id. -/
 theorem compileRelink_noLinkTypes {md : Wire.Metadata} {cps : PCompiledPolicySet} {art : ByteArray}
     (h : Wire.encodePolicySet md cps = .ok art)
@@ -122,11 +122,11 @@ theorem compileRelink_noLinkTypes {md : Wire.Metadata} {cps : PCompiledPolicySet
   Proof.relink_noLinkTypes h hno
 
 /-- A relink fails if the compiled schema holds another schema id than the
-    artifact. -/
+    compiled policy set. -/
 theorem compileRelink_schemaId {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metadata}
     {H : ByteArray → ByteArray} {art cesc : ByteArray} {A : TemplateLinkedPolicies}
     {R : List PolicyID} {id : ByteArray} {cs' : Schema.CompiledSchema}
-    (hc : compileArtifactH I schema kind md H = .ok art)
+    (hc : compilePolicySetEncodedH I schema kind md H = .ok art)
     (hd : Schema.decodeSchema cesc = .ok (id, cs')) (hid : id ≠ md.schemaId) :
     ∀ out, compileRelink H art cesc A R ≠ .ok out := by
   intro out h
@@ -136,9 +136,9 @@ theorem compileRelink_schemaId {I : TInput} {schema : Schema} {kind : Kind} {md 
   exact hid rfl
 
 /-- The output of a relink, under the hypotheses of `compileRelink_eq`, is what
-    `compileArtifactT` writes for the relinked input with the link types section
+    `compilePolicySetEncodedT` writes for the relinked input with the link types section
     `lt` as the metadata's sections and some links digest `ld`. So the theorems
-    about `compileArtifactT` apply to it: `authorization_correct_t` and
+    about `compilePolicySetEncodedT` apply to it: `authorization_correct_t` and
     `decision_correct_t` (`Thm/Authorization.lean`), the checked variants
     (`Thm/CheckedAuthorization.lean`), `compileSetT_main`, and in `cedarx/verif`
     `end_to_end_t`, `end_to_end_decision_t` and their checked and protobuf
@@ -146,15 +146,15 @@ theorem compileRelink_schemaId {I : TInput} {schema : Schema} {kind : Kind} {md 
 theorem compileRelink_compiles {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metadata}
     {H : ByteArray → ByteArray} {art cesc out : ByteArray} {cs : Schema.CompiledSchema}
     {A : TemplateLinkedPolicies} {R : List PolicyID}
-    (hmd : md.sections = []) (hc : compileArtifactH I schema kind md H = .ok art)
+    (hmd : md.sections = []) (hc : compilePolicySetEncodedH I schema kind md H = .ok art)
     (ht : I.templates ≠ [])
     (hcs : Schema.compileSchema schema = .ok cs) (hk : Schema.encodeSchema md.schemaId cs = .ok cesc)
     (hR : RemovesLinks I R) (hA : FreshIds I R A)
     (h : compileRelink H art cesc A R = .ok out) :
     ∃ lt ld, linkTypesSection (I.relinked A R) schema = .ok lt ∧
-      compileArtifactT (I.relinked A R) schema kind { md with sections := lt } ld = .ok out := by
+      compilePolicySetEncodedT (I.relinked A R) schema kind { md with sections := lt } ld = .ok out := by
   obtain ⟨lt, ld, hlt, h'⟩ :=
-    Proof.compileArtifactH_T ((Proof.relink_eq hmd hc ht hcs hk hR hA out).1 h)
+    Proof.compilePolicySetEncodedH_T ((Proof.relink_eq hmd hc ht hcs hk hR hA out).1 h)
   rw [hmd, List.nil_append] at h'
   exact ⟨lt, ld, hlt, h'⟩
 

@@ -38,7 +38,7 @@
     out of memory, in every mode. On a set of the other kind each
     entry point fails with `wrongKind` (`authorization_wrongKind`,
     `decision_wrongKind`). The Rust VM runs the same programs; its proofs are
-    in `cedarx/verif` (`KernelProofs.EndToEnd.end_to_end`,
+    in `cedarx/verif` (`CedarxProofs.EndToEnd.end_to_end`,
     `end_to_end_decision`, and `end_to_end_t`, `end_to_end_decision_t` with
     templates).
   * `Thm/CheckedAuthorization.lean`: the same with the conformance hypothesis
@@ -54,7 +54,7 @@
     the uids of a link (`uidValidIn_iff`, `cesc_uidValid`).
   * `Thm/SchemaDecompile.lean`: on the tables of `compileSchema s`, `decompileSchema` returns
     `s`, so typing policies from a `.cesc` is typing them with `s` (`typePoliciesC_eq`,
-    `compileArtifactHC_eq`), under `FromCompileSchema` (`Exec/Provenance.lean`).
+    `compilePolicySetEncodedHC_eq`), under `FromCompileSchema` (`Exec/Provenance.lean`).
   * `Thm/Evaluation.lean`: the executable VM computes Cedar's `evaluate` on an
     expression compiled from its merged typing (`vm_correct`); the VM's input
     relation follows from schema conformance (`inputs_related`).
@@ -67,7 +67,7 @@
     (`executable_eq_semantics`).
   * `Thm/Compilation.lean`: the merged typing compiles when the expression
     typechecks in each environment (`compile_total`). A policy set compiles,
-    with a well-formed schema, for the whole response and for the decision,
+    with a well-formed, non-vacuous schema, for the whole response and for the decision,
     exactly when `validatePolicies` accepts it (`accepted_compiles`,
     `accepted_compiles_decision`, `compiles_accepted`,
     `compileDecision_accepted`): Cedar's validator with `impossiblePolicy`
@@ -91,10 +91,10 @@
     guarded by its slot tests (`link_stat`), and a request whose valid link's
     tests hold is in an environment outside `failEnvs` (`live_not_failEnvs`).
   * Sets with templates (`TInput`, compiled by `compileSetT`): without templates
-    and links the result and the artifact are those of `compilePolicySet` and
-    `compileArtifact` (`compileSetT_static`, `compileArtifactT_static`,
-    `compileArtifactH_static`); what `cedarc` writes, `compileArtifactH`, is
-    `compileArtifactT` with the link types section (`compileArtifactH_T`); the
+    and links the result and the compiled policy set are those of `compilePolicySet` and
+    `compilePolicySetEncoded` (`compileSetT_static`, `compilePolicySetEncodedT_static`,
+    `compilePolicySetEncodedH_static`); what `cedarc` writes, `compilePolicySetEncodedH`, is
+    `compilePolicySetEncodedT` with the link types section (`compilePolicySetEncodedH_T`); the
     main program is always that of the static policies (`compileSetT_main`);
     acceptance is `validatePolicies` on the static policies, `hasSlot` and
     `hasValidLink` on each template and `validatePolicy` on each linked policy
@@ -103,15 +103,15 @@
     the linked policies (`authorization_correct_t`, `decision_correct_t` in
     `Thm/Authorization.lean`, and `checked_authorization_correct_t`,
     `checked_decision_correct_t` in `Thm/CheckedAuthorization.lean`).
-  * `Thm/Relink.lean`: relinking an artifact without compiling again
+  * `Thm/Relink.lean`: relinking a compiled policy set without compiling again
     (`compileRelink`, `cedarc relink`):
     - `compileRelink_eq`: it writes the bytes of a compile of the relinked input;
     - `relinked_ok_iff`: that input compiles iff the added links are valid;
     - `compileRelink_unknown`: it fails if a removed id is not a link;
     - `compileRelink_collision`: it fails if an added id is not fresh;
     - `compileRelink_schemaId`: it fails on the compiled schema of another schema;
-    - `compileRelink_noLinkTypes`: it fails on an artifact without section 2;
-    - `compileRelink_compiles`: its output is `compileArtifactT`'s, so the `_t`
+    - `compileRelink_noLinkTypes`: it fails on a compiled policy set without section 2;
+    - `compileRelink_compiles`: its output is `compilePolicySetEncodedT`'s, so the `_t`
       theorems apply.
   * `Thm/Union.lean`: Cedar's response on a concatenation of policy lists, the
     Cedar side of `MultiPolicySet` (docs/MULTI_POLICY_SET.md):

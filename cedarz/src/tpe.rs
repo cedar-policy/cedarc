@@ -55,7 +55,7 @@ use cedar_policy_core::validator::{ValidatorEntityType, ValidatorSchema};
 use cedarx::cedar::{self, ConvertError};
 use cedarx::{Entity, EntityTypeName, EntityUid, Request, Value};
 use cedarx_kernel::exec::cbool;
-use cedarx_kernel::{Cell, PackError, TAG_INT};
+use cedarx_kernel::{Cell, LayoutError, TAG_INT};
 use cedarz_kernel::input::{EX_NO, EX_UNKNOWN, PEntity};
 use cedarz_kernel::vm::Run;
 
@@ -152,7 +152,7 @@ pub struct FromTpe<I> {
     absent: Vec<EntityUid>,
 }
 
-fn pack_err(e: PackError) -> ConvertError {
+fn pack_err(e: LayoutError) -> ConvertError {
     ConvertError::Convert(format!("cannot pack a value: {e:?}"))
 }
 

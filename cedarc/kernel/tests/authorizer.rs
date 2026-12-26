@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-//! `compile_policy_set` and `compile_artifact` on the schema of `tests/typing.rs` (an entity
-//! type `User`, actions `edit` and `view`, `view` with context `n: Long`).
+//! `compile_policy_set` and `compile_policy_set_encoded` on the schema of `tests/typing.rs` (an
+//! entity type `User`, actions `edit` and `view`, `view` with context `n: Long`).
 
 use cedarc_kernel::authorizer::*;
 use cedarc_kernel::bytecode::*;
@@ -84,7 +84,7 @@ fn schema() -> Schema {
 }
 
 fn n_lt_1() -> Expr {
-    let n = Expr::GetAttr(b(Expr::Var(Var::Context)), s("n"));
+    let n = Expr::GetAttr(b(Expr::Var(RequestVar::Context)), s("n"));
     Expr::BinaryApp(BinaryOp::Less, b(n), b(Expr::Lit(Prim::Int(1))))
 }
 
@@ -167,13 +167,13 @@ fn policy_sets() {
 fn artifacts() {
     let ps = policies();
     for kind in [Kind::Full, Kind::Decision] {
-        match compile_artifact(&ps, &schema(), kind, &md(32)) {
+        match compile_policy_set_encoded(&ps, &schema(), kind, &md(32)) {
             Ok(bytes) => assert_eq!(&bytes[..4], b"CEPA"),
             Err(_) => panic!("artifact"),
         }
     }
     assert!(matches!(
-        compile_artifact(&ps, &schema(), Kind::Full, &md(31)),
+        compile_policy_set_encoded(&ps, &schema(), Kind::Full, &md(31)),
         Err(PolicySetErr::Wire(WireErr::HashSize(31, 32)))
     ));
 }

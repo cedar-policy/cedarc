@@ -30,9 +30,9 @@
 //!   or permit. The Lean
 //!   benchmark times the whole response (`isAuthorizedP`, the full program),
 //!   which is `authorize` here.
-//! - `authorize`: `UncheckedPolicySet::is_authorized` on a packed request: the full
+//! - `authorize`: `UncheckedPolicySet::is_authorized` on a loaded request: the full
 //!   program (`cedarc --full`), which runs the policies whose action scope can
-//!   match. The loading and cold-start columns use the full artifact.
+//!   match. The loading and cold-start columns use the compiled policy set of kind full.
 //! - `session`: `UncheckedSession::is_authorized`: packing the request plus `authorize`.
 //! - `cedar`: `cedar_policy::Authorizer::is_authorized`.
 //!
@@ -70,7 +70,7 @@ use std::time::{Duration, Instant};
 
 use cedar_policy::proto::traits::Protobuf;
 use cedarx::{
-    Decision, PackedRequest, PolicySet, UncheckedPolicySet, UncheckedSession, UncheckedStore, Vm,
+    Decision, LoadedRequest, PolicySet, UncheckedPolicySet, UncheckedSession, UncheckedStore, Vm,
     cedar, kind,
 };
 use std::io::Write;
@@ -199,9 +199,9 @@ fn main() {
             .iter()
             .map(|r| cedar::request(r).unwrap())
             .collect();
-        let packed: Vec<PackedRequest> = reqs
+        let packed: Vec<LoadedRequest> = reqs
             .iter()
-            .map(|r| PackedRequest::new(r).unwrap())
+            .map(|r| LoadedRequest::new(r).unwrap())
             .collect();
         let n = reqs.len();
         let mut vm = Vm::new();
@@ -379,13 +379,12 @@ fn pct_json(k: &str, p: &Pct) -> String {
     s
 }
 
-/// A cold start, timed end to end on each path, request `i` cycling through
-/// the case's requests: load the policies, the entities and the request, and
-/// authorize it, with no schema, as the cold columns of `Loading` add up.
-/// cedar-policy: policies from text (`c_json`, `c_proto`) or protobuf
-/// (`c_allproto`), entities from JSON (`c_json`) or protobuf; the VM: the
-/// artifact, then `UncheckedStore::from_json` (`v_json`) or `UncheckedStore::from_protobuf`
-/// (`v_proto`), `PackedRequest::new` and the full program.
+/// A cold start, timed end to end on each path, request `i` cycling through the case's requests:
+/// load the policies, the entities and the request, and authorize it, with no schema, as the cold
+/// columns of `Loading` add up. cedar-policy: policies from text (`c_json`, `c_proto`) or protobuf
+/// (`c_allproto`), entities from JSON (`c_json`) or protobuf; the VM: the compiled policy set, then
+/// `UncheckedStore::from_json` (`v_json`) or `UncheckedStore::from_protobuf` (`v_proto`),
+/// `LoadedRequest::new` and the full program.
 struct Cold {
     c_json: Pct,
     c_proto: Pct,
@@ -453,7 +452,7 @@ fn cold(budget: Duration, over: f64, c: &Case, artifact: &[u8]) -> Cold {
             } else {
                 UncheckedStore::from_json(black_box(&etext)).unwrap()
             };
-            let pq = PackedRequest::new(black_box(&reqs[i])).unwrap();
+            let pq = LoadedRequest::new(black_box(&reqs[i])).unwrap();
             black_box(set.is_authorized(&mut vm, &store, &pq).unwrap());
         });
     }
@@ -468,7 +467,7 @@ fn cold(budget: Duration, over: f64, c: &Case, artifact: &[u8]) -> Cold {
 
 /// Loading costs, ns per call, as in production: no schema at authorization
 /// time on either side, and no request validation. Both sides start from text:
-/// the policies (cedar-policy) or the artifact (the VM), and the entities as
+/// the policies (cedar-policy) or the compiled policy set (the VM), and the entities as
 /// JSON, written from the case's entities (so it holds the action entities the
 /// schema adds) and parsed with no schema. The VM has no entity parser of its
 /// own: its store is built from cedar-policy's parsed `Entities`, so its entity
@@ -488,18 +487,18 @@ struct Loading {
     c_validate: f64,
     /// `cedar_policy::Request::new` with no schema, mean over the requests.
     c_request: f64,
-    /// `UncheckedPolicySet::from_bytes`: decode and verify the artifact.
+    /// `UncheckedPolicySet::from_bytes`: decode and verify the compiled policy set.
     v_artifact: f64,
     /// `cedar::store` on the entities parsed with no schema: convert them and
     /// build the store.
     v_store: f64,
     /// `cedar::store_direct` on the same entities: the conversion with no protobuf.
     v_store_direct: f64,
-    /// `PackedRequest::new`, mean over the requests.
+    /// `LoadedRequest::new`, mean over the requests.
     v_pack: f64,
-    /// `PackedRequest::new(&cedar::request(r))`, mean over the requests: convert and pack.
+    /// `LoadedRequest::new(&cedar::request(r))`, mean over the requests: convert and pack.
     v_req_direct: f64,
-    /// `cedar::packed_request(r)`, mean over the requests: encode and load with `load_request`.
+    /// `cedar::loaded_request(r)`, mean over the requests: encode and load with `load_request`.
     v_req_proto: f64,
     /// `UncheckedStore::from_json` on the same JSON: the VM's own parser, straight to
     /// the store.
@@ -584,7 +583,7 @@ fn loading(budget: Duration, c: &Case, artifact: &[u8]) -> Loading {
             .decision();
         let got = authorizer.is_authorized(&q, &c.policies, &ents).decision();
         assert_eq!(got, exp, "{}: no-schema entities: {q}", c.name);
-        let pq = PackedRequest::new(&cedar::request(&q).unwrap()).unwrap();
+        let pq = LoadedRequest::new(&cedar::request(&q).unwrap()).unwrap();
         let vd = pset.is_authorized(&mut vm, &store, &pq).unwrap().decision;
         assert_eq!(
             vd == Decision::Allow,
@@ -611,10 +610,10 @@ fn loading(budget: Duration, c: &Case, artifact: &[u8]) -> Loading {
         black_box(cedar::store_direct(black_box(&ents)).unwrap());
     });
     let v_req_direct = fixture::time(budget, c.requests.len(), |i| {
-        black_box(PackedRequest::new(&cedar::request(black_box(&c.requests[i])).unwrap()).unwrap());
+        black_box(LoadedRequest::new(&cedar::request(black_box(&c.requests[i])).unwrap()).unwrap());
     });
     let v_req_proto = fixture::time(budget, c.requests.len(), |i| {
-        black_box(cedar::packed_request(black_box(&c.requests[i])).unwrap());
+        black_box(cedar::loaded_request(black_box(&c.requests[i])).unwrap());
     });
     // The direct loaders build the same store, and cedar-policy's protobuf
     // entities give the same decisions.
@@ -678,7 +677,7 @@ fn loading(budget: Duration, c: &Case, artifact: &[u8]) -> Loading {
         .map(|r| cedar::request(r).unwrap())
         .collect();
     let v_pack = fixture::time(budget, reqs.len(), |i| {
-        black_box(PackedRequest::new(black_box(&reqs[i])).unwrap());
+        black_box(LoadedRequest::new(black_box(&reqs[i])).unwrap());
     });
     Loading {
         schema,
@@ -717,9 +716,9 @@ fn loading(budget: Duration, c: &Case, artifact: &[u8]) -> Loading {
 /// schema (`Request::new(…, Some(&schema))`), which validates it.
 ///
 /// cedarx: the compiled schema (`CompiledSchema::from_bytes`, the `.cesc` of
-/// `cedarc --schema`) and the artifact, the store from protobuf
+/// `cedarc --schema`) and the compiled policy set, the store from protobuf
 /// (`UncheckedStore::from_protobuf`) checked once (`PolicySet::check_store`), and
-/// each request packed and checked (`check_packed`) before the full program
+/// each request packed and checked (`check_loaded`) before the full program
 /// (`PolicySet::is_authorized`).
 struct Valid {
     c_schema: f64,
@@ -736,8 +735,8 @@ struct Valid {
     /// (the decision program).
     authz_v: f64,
     authz_v_dec: f64,
-    /// The full program alone on the packed request, without the request check
-    /// (`PolicySet::is_authorized_packed_unchecked`).
+    /// The full program alone on the loaded request, without the request check
+    /// (`PolicySet::is_authorized_loaded_unchecked`).
     authz_v_run: f64,
     /// The cold starts above, timed end to end.
     cold_c: Pct,
@@ -827,9 +826,9 @@ fn validated(
             "{}: validated cedar-policy, request {i}",
             c.name
         );
-        let pq = PackedRequest::new(&reqs[i]).unwrap();
+        let pq = LoadedRequest::new(&reqs[i]).unwrap();
         let got = checked
-            .is_authorized_packed(&mut vm, &cstore, &pq)
+            .is_authorized_loaded(&mut vm, &cstore, &pq)
             .unwrap()
             .decision;
         assert_eq!(
@@ -861,14 +860,14 @@ fn validated(
             .check_store(black_box(&ustore))
             .unwrap();
     });
-    let packed: Vec<PackedRequest> = reqs
+    let packed: Vec<LoadedRequest> = reqs
         .iter()
-        .map(|r| PackedRequest::new(r).unwrap())
+        .map(|r| LoadedRequest::new(r).unwrap())
         .collect();
     let v_check_request = fixture::time(budget, n, |i| {
         checked
             .compiled_schema()
-            .check_packed(black_box(&packed[i]))
+            .check_loaded(black_box(&packed[i]))
             .unwrap();
     });
     let authz_c = fixture::time(budget, n, |i| {
@@ -884,23 +883,23 @@ fn validated(
             cedar_policy::Request::new(p.clone(), a.clone(), r.clone(), x.clone(), None).unwrap();
         black_box(authorizer.is_authorized(&q, &c.policies, &ents));
     });
-    let mut buf = PackedRequest::new(&reqs[0]).unwrap();
+    let mut buf = LoadedRequest::new(&reqs[0]).unwrap();
     let authz_v = fixture::time(budget, n, |i| {
         buf.repack(black_box(&reqs[i])).unwrap();
         black_box(
             checked
-                .is_authorized_packed(&mut vm, &cstore, &buf)
+                .is_authorized_loaded(&mut vm, &cstore, &buf)
                 .unwrap(),
         );
     });
     let authz_v_dec = fixture::time(budget, n, |i| {
         buf.repack(black_box(&reqs[i])).unwrap();
-        black_box(dchecked.decide_packed(&mut vm, &cstore, &buf).unwrap());
+        black_box(dchecked.decide_loaded(&mut vm, &cstore, &buf).unwrap());
     });
     let authz_v_run = fixture::time(budget, n, |i| {
         black_box(
             checked
-                .is_authorized_packed_unchecked(&mut vm, &cstore, black_box(&packed[i]))
+                .is_authorized_loaded_unchecked(&mut vm, &cstore, black_box(&packed[i]))
                 .unwrap(),
         );
     });
@@ -930,8 +929,8 @@ fn validated(
         let store = set
             .check_store(UncheckedStore::from_protobuf(black_box(&ebytes)).unwrap())
             .unwrap();
-        let pq = PackedRequest::new(black_box(&reqs[i])).unwrap();
-        black_box(set.is_authorized_packed(&mut vm, &store, &pq).unwrap());
+        let pq = LoadedRequest::new(black_box(&reqs[i])).unwrap();
+        black_box(set.is_authorized_loaded(&mut vm, &store, &pq).unwrap());
     });
     Valid {
         c_schema,
@@ -950,7 +949,7 @@ fn validated(
     }
 }
 
-/// The two artifacts and the first `max` requests of a case, for `cedarx-spec`.
+/// The two compiled policy sets and the first `max` requests of a case, for `cedarx-spec`.
 fn write_dump(dir: &Path, artifact: &[u8], dartifact: &[u8], c: &Case, max: usize) {
     let rq = dir.join("requests");
     let _ = std::fs::remove_dir_all(dir);

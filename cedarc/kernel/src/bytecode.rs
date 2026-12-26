@@ -17,7 +17,7 @@
 //! The bytecode and packed types of `CedarxSpec/Exec`: the instructions and literals the
 //! expression compiler emits (`Bytecode.lean`), the packed instructions, arena and
 //! programs the loader builds (`Arena.lean`, `VM.lean`, `Authorizer.lean`), and the
-//! artifact metadata (`Wire.lean`). A Lean `Nat` is a `usize`, a `String` its UTF-8
+//! compiled policy set metadata (`Wire.lean`). A Lean `Nat` is a `usize`, a `String` its UTF-8
 //! bytes, a `ByteArray` a `Vec<u8>`, a `List` a `Vec` in the order of the list.
 
 use crate::ext::ipaddr::IpNet;
@@ -80,16 +80,16 @@ pub enum Instr {
     PushStr(usize),
     PushUid(usize),
     PushIp(usize),
-    LoadVar(Var),
+    LoadVar(RequestVar),
     Jmp(usize),
     JmpIfFalse(usize),
     JmpIfTrue(usize),
-    JmpAct(Var, Vec<(usize, usize)>, usize),
+    JmpAct(RequestVar, Vec<(usize, usize)>, usize),
     Not,
     Neg,
     IsEmpty,
     IsType(Name),
-    Like(Vec<PatElem>),
+    Like(Vec<LikePatElem>),
     Eq,
     Less,
     LessEq,
@@ -152,17 +152,17 @@ pub enum PInstr {
     Pshint(i64),
     Pshnum(u8, i64),
     Pshref(u8, u32),
-    Ldvar(Var),
+    Ldvar(RequestVar),
     Jmpalw(usize),
     Jmpfal(usize),
     Jmptru(usize),
-    Jmpact(Var, Vec<(u32, usize)>, usize),
+    Jmpact(RequestVar, Vec<(u32, usize)>, usize),
     Retval,
     Notbol,
     Negint,
     Isempt,
     Istype(Vec<u8>),
-    Strlik(Vec<PatElem>),
+    Strlik(Vec<LikePatElem>),
     Eqcell,
     Lssint,
     Leqint,

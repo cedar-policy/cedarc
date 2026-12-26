@@ -3,7 +3,7 @@
 The overlay is experimental. It is behind the cargo feature `overlay`, which `experimental` also
 enables. It is implemented in the kernel (`cedarx/kernel/src/overlay.rs`) and the main crate
 ([Definition 4](DESIGN.md#def-main-crate): `cedarx/src/overlay.rs`, `authz.rs`), with tests, Verus
-contracts and Lean proofs (`cedarx/verif/KernelProofs/Overlay*.lean`, §10). The checks of `DESIGN.md`
+contracts and Lean proofs (`cedarx/verif/CedarxProofs/Overlay*.lean`, §10). The checks of `DESIGN.md`
 §3.6 cover it. The measurements are in §11.1.
 
 **Statements of the theorems.** For every input that the rules of §4.5 accept, running the kernel on the
@@ -95,7 +95,7 @@ Facts about the code that the design relies on:
   segment for an added entity (the doc comments of `Entities::attrs` and `tags` say so), and the VM does
   not depend on which. `op_get_attr`/`op_tag` pass the returned address to `rec_find`/`cell_from`,
   which resolve it with `seg(st, rq, li, wk, addr)` (`mem.rs:193`). The Lean relation
-  `StoreR m EI ents es` (`verif/KernelProofs/Store.lean:87`) is stated over an arbitrary memory
+  `StoreR m EI ents es` (`verif/CedarxProofs/Store.lean:87`) is stated over an arbitrary memory
   `m` and requires `OCorr m v a`, which is segment-agnostic. This is what makes decision 1 cheap.
 - The schema check is pointwise. `checkEntities cs es = es.all checkEntity ∧ cs.acts.all
   (es.contains ·.uid)` (`spec/CedarxSpec/Exec/SchemaTables.lean:144`). Kernel `check_entities`
@@ -131,7 +131,7 @@ any segment, provided the address that `attrs(id)` returns carries that segment'
 
 | Candidate | Proof | Per request | Main crate | Verdict |
 |---|---|---|---|---|
-| A. Request segment, after the context | Reuses `Pack.PackStore seg buf st items bf stf addrs` and `pack_store_spec`, which are already parametrized by `seg` and by a start buffer. Needs `ReqR` to survive buffer extension (`BExt`), which is `reqR_extend` (§7.3), and the segment-1 instance of `pack_store_spec`. | Packing the added values, which is the same work as packing a context of that size. No copy of the base. Buffer reused, no allocation after warm-up. | The calls to `pack_pfields` with segment 1: same shape as the context call in `PackedRequest::repack`. | **Chosen** |
+| A. Request segment, after the context | Reuses `Pack.PackStore seg buf st items bf stf addrs` and `pack_store_spec`, which are already parametrized by `seg` and by a start buffer. Needs `ReqR` to survive buffer extension (`BExt`), which is `reqR_extend` (§7.3), and the segment-1 instance of `pack_store_spec`. | Packing the added values, which is the same work as packing a context of that size. No copy of the base. Buffer reused, no allocation after warm-up. | The calls to `pack_pfields` with segment 1: same shape as the context call in `LoadedRequest::repack`. | **Chosen** |
 | B. Copy the base store segment per request and append | None for the values, but `Entities` is not shared state: the store segment passed to the kernel is a per-request vector. | One `memcpy` of the whole base segment per request. Cost is proportional to the base size, not to k. | A copy per request. | Rejected |
 | C. Append in place to the shared base segment | Needs an exclusive borrow of the base. | None, but the base is mutated per request and cannot be shared between threads. | — | Rejected |
 | D. A fifth segment | `seg()` and `SEG_SHIFT` have two bits, so a fifth segment needs a wider tag or a different address layout. `seg` is on the hot path of every read and every memory lemma in `Mem.lean`, `Pack.lean`, `Rec.lean` mentions the four segments. Thousands of lines of Lean change. | A wider `seg` slows every read. | — | Rejected |
@@ -145,9 +145,9 @@ Consequences of A.
 - The doc comments of `Entities::attrs` and `Entities::tags` and of `check_entity` say that the address
   is in the store segment or, for an entity of an overlay, in the request segment.
 - Tag of the addresses: `ArenaBuf::new(SEG_REQUEST)` already makes every address it returns carry
-  segment 1, and `pack_pfields` is the function `PackedRequest::repack` uses for the context.
+  segment 1, and `pack_pfields` is the function `LoadedRequest::repack` uses for the context.
 - The request segment gets a tail. Everything that reads the request reads through the four
-  variable addresses (`Vars`), so a tail is invisible to it. `check_packed` is run before the
+  variable addresses (`Vars`), so a tail is invisible to it. `check_loaded` is run before the
   tail is appended (§5.3), so the request check sees the buffer without the tail.
 
 ### 3.2 Ids, and how `Entities` answers
@@ -421,7 +421,7 @@ which cannot happen for the main-crate code that §8 describes.
 |---|---|---|---|
 | 1 | more than 16 added entities | `TooMany` | lookups are linear scans |
 | 2 | key of fewer than 8 bytes | `ShortKey(i)` | a UID key has two `u32` lengths, so a key the main crate wrote is at least 8 bytes; `fingerprint` reads the last 8 bytes and the proofs require it |
-| 3 | key equal to an earlier added key | `DuplicateAdded(i)` | one map key with two values; `Store::new` rejects it too (`PackError::DuplicateEntity`) |
+| 3 | key equal to an earlier added key | `DuplicateAdded(i)` | one map key with two values; `Store::new` rejects it too (`SchemaError::DuplicateEntity`) |
 | 4 | more than 16 entries in the parent range of `i`, duplicates counted | `TooManyParents(i)` | bounds the cost of phase B. The main crate writes one range entry per element of `Entity::parents`, so the count is the length of that list; `KDirect.par_len` (§7.1) says so |
 | 5 | `base.entity(key)` is `Some` | `InBase(i)` | the overlay must not change a base entity's data; the combined store has one entry per UID. On the checked path the base need not hold the schema's actions; adding a schema action is `InBase` all the same, as over the base with every action (`CompiledSchema::overlay_actions`, `docs/DESIGN.md` §4.1) |
 | 6 | the base names the key only as a parent (`has_data` false) and `i` has a direct parent | `NamedByBase(i)` | base entities list that UID among their closed ancestors. If it gained ancestors, every base entity below it would need them too (`Transitive`). With no parents nothing changes for base entities, so it is accepted: the UID goes from named to an entity with data |
@@ -490,12 +490,12 @@ let d = s.decide_with_entities(&req, &extra)?;                         // Sessio
 ```
 
 and the same three on `UncheckedSession` (with `internals`), and on `PolicySet` /
-`UncheckedPolicySet` taking `(vm, store, &mut PackedRequest, &[Entity])`. The policy-set methods take
-`&mut PackedRequest`, where the existing ones take `&PackedRequest`, because they append and cut back
+`UncheckedPolicySet` taking `(vm, store, &mut LoadedRequest, &[Entity])`. The policy-set methods take
+`&mut LoadedRequest`, where the existing ones take `&LoadedRequest`, because they append and cut back
 the request buffer (§5.3). `Session` and `UncheckedSession` own their request, so their callers see no
 difference. Sets with templates return `EntitiesError::Templates` (§5.4). The `Entity` type is the
 public `cedarx::Entity` that `Store::new` takes, with `parents` as direct parents. Nothing new is
-needed with artifacts: the same `.cepa`, `.cesc`, `PolicySet::from_bytes` and `Store::from_json`, with
+needed with compiled policy sets: the same `.cepa`, `.cesc`, `PolicySet::from_bytes` and `Store::from_json`, with
 no compile step and no new file. The checked methods validate
 the added entities against the compiled schema the `PolicySet` already holds.
 
@@ -512,11 +512,11 @@ sometimes has nothing to add pays nothing.
 | `Session::add_entities(&mut self, ..)` stateful, then `is_authorized` | Rejected: state that persists across calls invites stale entities in the next request. |
 
 The names are in §5.5. A schema failure uses the existing `AuthzError::Invalid(SchemaError::Entity(uid))`;
-a packing failure the existing `AuthzError::Pack`.
+a packing failure the existing `AuthzError::Layout`.
 
 `AuthzError` (`cedarx/src/authz.rs`) and the new `EntitiesError` are `#[non_exhaustive]`, so adding a
 variant does not break a downstream `match`. The alternative to a new `Entities` variant is to reuse an
-existing one (`Pack` or `Invalid` with a new `PackError` or `SchemaError` case), which would report overlay
+existing one (`Layout` or `Invalid` with a new `LayoutError` or `SchemaError` case), which would report overlay
 errors under names that do not describe them.
 
 Mapping of every kernel error. The `String` is the display form of the offending added entity's UID, built
@@ -538,9 +538,9 @@ only on the error path.
 
 ### 5.3 One call, step by step (`UncheckedPolicySet::is_authorized_with_entities_into`)
 
-Signature: `(&self, vm: &mut Vm, store: &UncheckedStore, req: &mut PackedRequest, added: &[Entity],
-out: &mut Response) -> Result<(), AuthzError>`. It takes `&mut PackedRequest`, unlike
-`is_authorized_into`, which takes `&PackedRequest`, because it appends to the request buffer and cuts it
+Signature: `(&self, vm: &mut Vm, store: &UncheckedStore, req: &mut LoadedRequest, added: &[Entity],
+out: &mut Response) -> Result<(), AuthzError>`. It takes `&mut LoadedRequest`, unlike
+`is_authorized_into`, which takes `&LoadedRequest`, because it appends to the request buffer and cuts it
 back. `Session` and `UncheckedSession` own their request, so their methods hide this.
 
 External inputs and their validation.
@@ -548,7 +548,7 @@ External inputs and their validation.
 | Input | Required | Type and limits | On violation |
 |---|---|---|---|
 | `added` | optional (empty means the existing path) | at most 16 entities, checked before anything is packed | `EntitiesError::TooMany` |
-| each `Entity` UID, attributes, tags | required | what `Store::new` accepts: the same `fill_record` and `pack_pfields` | `AuthzError::Pack(PackError)`, as `Store::new` |
+| each `Entity` UID, attributes, tags | required | what `Store::new` accepts: the same `fill_record` and `pack_pfields` | `AuthzError::Layout(LayoutError)`, as `Store::new` |
 | `Entity::parents` | optional | at most 16 per entity; a parent may be any UID | `EntitiesError::TooManyParents` |
 | the request in `req` | required | a request that `repack` has filled and `check` has accepted, as for the existing methods | as the existing methods |
 | the set | required | a set without templates | `EntitiesError::Templates`, see §5.4 |
@@ -563,16 +563,16 @@ Steps.
    do not touch `req.arena` any other way: the packing in step 4 writes through `&mut *guard`, and the
    kernel call in step 6 reads `&guard.data` as the request segment. The kernel call also needs `req.vars`
    and the store, which are other fields, so the borrow checker accepts the disjoint field borrows (the
-   code takes them by field, not through a `PackedRequest` method). The guard's `drop` truncates the
+   code takes them by field, not through a `LoadedRequest` method). The guard's `drop` truncates the
    buffer to `len0`, with no `unsafe`. Every exit below, including an unwind, restores the buffer, so a tail
-   never survives a call. A caller that reuses a `PackedRequest` without `repack` therefore sees the
+   never survives a call. A caller that reuses a `LoadedRequest` without `repack` therefore sees the
    buffer `repack` made, and `len0` is the `rq0` of the theorems.
 4. For each added entity, write its key and its direct parents' keys into `vm.ov.fe` (a `KEntities` with
    reused buffers), `fill_record` its attributes and tags into reused `PValue` scratch (one pair of
    records per position in `added`, so that two added entities of different attribute shapes do not
    reallocate the key buffers on every call), and
    `pack_pfields(&mut req.arena, .., 0, &mut stack)` for attributes then tags, pushing both addresses.
-   On `PackError` return `AuthzError::Pack`.
+   On `LayoutError` return `AuthzError::Layout`.
 5. `prepare_overlay(store.index(), &vm.ov.fe, &mut vm.ov.sc, &mut vm.ov.ov)`. On `OverlayError` map it (§5.2) and
    return.
 6. Choose the base layer. `hinted = self.reads_entities && store.entries() >= HINTED_MIN`: `Hinted` over the
@@ -583,7 +583,7 @@ Steps.
 7. Drop the guard (the buffer is cut back). Return.
 
 `Session::is_authorized_with_entities_into` (checked) runs the existing `self.check(store, req)`
-(compiled-schema id and `check_packed`, on the request without a tail) first, then the steps above, with,
+(compiled-schema id and `check_loaded`, on the request without a tail) first, then the steps above, with,
 between steps 5 and 6, `compiled_schema.check_overlay(&store.store.arena.data, &req.arena.data, &vm.ov.ov)`
 (`pub(crate)`); a rejection → `AuthzError::Invalid(SchemaError::Entity(uid))`, with the first added
 entity that the kernel's `check_entity` rejects. So the order of the errors is:
@@ -596,10 +596,10 @@ Failure table.
 | Failure | Recoverable | Caller receives | Logged |
 |---|---|---|---|
 | templates in the set | yes | `AuthzError::Entities(Templates)` | no |
-| `PackError` while packing an added entity | yes | `AuthzError::Pack(e)` | no |
+| `LayoutError` while packing an added entity | yes | `AuthzError::Layout(e)` | no |
 | rules 1 to 9 | yes | `AuthzError::Entities(..)` per §5.2 | no |
 | `check_overlay` false | yes | `AuthzError::Invalid(SchemaError::Entity(uid))`, the error the base check gives for an invalid entity | no |
-| request segment past `SEG_MAX` while packing | yes | `PackError::TooLarge` through `AuthzError::Pack` | no |
+| request segment past `SEG_MAX` while packing | yes | `LayoutError::TooLarge` through `AuthzError::Layout` | no |
 | VM failure in the run | as on the no-overlay path | `OutOfMemory`, as there | no |
 | panic inside the call (kernel or main crate; `Entity` has public fields and no accessors, so no user code runs) | the process unwinds | the guard restores the buffer (a unit test in `cedarx/src/overlay.rs` panics through a `cfg(test)` hook) | no |
 
@@ -622,7 +622,7 @@ exist only for `examples/overlay_cost.rs`, which times the phases.
 
 ### 5.5 API names
 
-Methods, on `Session`, `UncheckedSession`, and (with `(vm, store, &mut PackedRequest, &[Entity])`) on
+Methods, on `Session`, `UncheckedSession`, and (with `(vm, store, &mut LoadedRequest, &[Entity])`) on
 `PolicySet` and `UncheckedPolicySet`:
 
 - `is_authorized_with_entities(&req, &[Entity]) -> Response`: authorize with entities added for this request.
@@ -754,7 +754,7 @@ that an invalid one is accepted. The differential test (§11) checks completenes
 
 ## 7. Theorems
 
-Status of the proofs. `cedarx/verif/KernelProofs/Overlay*.lean` has 3973 lines and no `sorry`; each
+Status of the proofs. `cedarx/verif/CedarxProofs/Overlay*.lean` has 3973 lines and no `sorry`; each
 headline theorem has an `Axioms.lean` guard. The statements below are copied from the Lean files, which
 are the reference; index proofs of the form `ds[j]'(by omega)` are written `ds[j]`. Proved:
 `LinksEnd.progRunG`; `OvSem`, `ov_find_spec`, `ov_is_ancestor_spec`, `indexEI_entity_lt` (`Overlay.lean`);
@@ -910,7 +910,7 @@ hypotheses (§8).
 
 V4's closure is not stated in Verus; it is `prepare_overlay_spec` in Lean (§7.3).
 
-### 7.3 Lean lemmas (`verif/KernelProofs/Overlay*.lean`)
+### 7.3 Lean lemmas (`verif/CedarxProofs/Overlay*.lean`)
 
 The overlay as the kernel holds it:
 
@@ -1183,9 +1183,9 @@ The headline for the full program, unchecked path:
 ```lean
 theorem end_to_end_overlay (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ schema .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ schema .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {req : Request} {es_b es_a es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env)
@@ -1193,7 +1193,7 @@ theorem end_to_end_overlay (hplat : System.Platform.numBits = 64)
     {bf rq0 rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
     {ix : index.SortedIndex} {ov : overlay.Overlay}
     (hrun : OverlayRun req es_b es_a es bf rq0 rq vars ix ov) :
-    kps.kind = artifact.KIND_FULL ∧
+    kps.kind = cepa.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -1214,7 +1214,7 @@ entities `es`. Compared with `end_to_end`, `htr : es.Transitive` is replaced by 
 and `es.Transitive` is derived inside the proof. The theorem is about `isAuthorized req es ps_` for the
 `es` that `hrun.comb`, `hclos` and the closure define.
 
-Proof outline. The artifact and kind part is as in `end_to_end`. `request_facts` on `hrun.request` and then
+Proof outline. The compiled policy set and kind part is as in `end_to_end`. `request_facts` on `hrun.request` and then
 `reqR_extend` for `rq`. The base: from `hrun.base` and `hrun.added` get the base `IndexSem` by
 `IndexBuild.build_index_sem` (with `htr_b`) and `IxOK ix`. `prepare_overlay_spec` gives `OvSem ov es_a ds
 addrs us`, `ov.nbase = N ix`, `Disjoint`, `NamedNoParents`, `NoAddedParents` and `AncBounded`.
@@ -1229,9 +1229,9 @@ The decision-only program:
 ```lean
 theorem end_to_end_overlay_decision (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ schema .decision md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ schema .decision md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {req : Request} {es_b es_a es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env)
@@ -1239,7 +1239,7 @@ theorem end_to_end_overlay_decision (hplat : System.Platform.numBits = 64)
     {bf rq0 rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
     {ix : index.SortedIndex} {ov : overlay.Overlay}
     (hrun : OverlayRun req es_b es_a es bf rq0 rq vars ix ov) :
-    kps.kind = artifact.KIND_DECISION ∧
+    kps.kind = cepa.KIND_DECISION ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
         (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
@@ -1294,7 +1294,7 @@ ov` as `OverlayRun` on the checked base: the base `es_b` is packed into `bf` and
 `check_store ks bf ix0` returns `empty`, `bf'` and `ix`, and `prepare_overlay` runs on `ix`. In place of
 `hmem` and `hwf`, the theorems take the two checks of the request and the overlay (`hcr`, `hco`), the
 check of the base inside `hrun`, the compiled schema `cs` of `sch` (`hcs`), and the tables `ks` decoded
-from the bytes of `compileSchemaArtifact sid sch` (`hsc`, `hsdec`). `hnb` and `hlen` bound the first id
+from the bytes of `compileSchemaEncoded sid sch` (`hsc`, `hsdec`). `hnb` and `hlen` bound the first id
 that `WithActions` gives to an action of the table. They still take `hin`, `htr_b`, and `hanc_wf`: every
 ancestor set of the combined entities `es` is well formed (`d.ancestors.WellFormed`), which is not the
 closure A3. The run is on `WithActions` over the overlaid store, and the conclusion is on
@@ -1303,11 +1303,11 @@ closure A3. The run is on `WithActions` over the overlaid store, and the conclus
 ```lean
 theorem end_to_end_overlay_checked (hplat : System.Platform.numBits = 64)
     {sch : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ sch .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ sch .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : CompiledSchema} (hcs : compileSchema sch = .ok cs)
@@ -1322,7 +1322,7 @@ theorem end_to_end_overlay_checked (hplat : System.Platform.numBits = 64)
     (hco : overlay.check_overlay ks bf' rq ov = Result.ok true)
     {nbase : Std.U32} (hnb : ov.nbase.val + ov.k.val ≤ nbase.val)
     (hlen : nbase.val + ks.acts.val.length < 2^32) :
-    kps.kind = artifact.KIND_FULL ∧
+    kps.kind = cepa.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
       (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
       (res tres : alloc.vec.Vec Std.U8) (permits forbids : alloc.vec.Vec Std.U32)
@@ -1340,11 +1340,11 @@ theorem end_to_end_overlay_checked (hplat : System.Platform.numBits = 64)
 
 theorem end_to_end_overlay_checked_decision (hplat : System.Platform.numBits = 64)
     {sch : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ sch .decision md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ sch .decision md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
-    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaArtifact sid sch = .ok sbytes)
+    {sid sbytes : ByteArray} (hsc : Cedarc.Schema.compileSchemaEncoded sid sch = .ok sbytes)
     (sv : alloc.vec.Vec Std.U8) (hsv : sv.val.map toU8 = sbytes.data.toList)
     {ks : schema.KSchema} (hsdec : schema.decode_schema sv = Result.ok (.Ok ks))
     {cs : CompiledSchema} (hcs : compileSchema sch = .ok cs)
@@ -1359,7 +1359,7 @@ theorem end_to_end_overlay_checked_decision (hplat : System.Platform.numBits = 6
     (hco : overlay.check_overlay ks bf' rq ov = Result.ok true)
     {nbase : Std.U32} (hnb : ov.nbase.val + ov.k.val ≤ nbase.val)
     (hlen : nbase.val + ks.acts.val.length < 2^32) :
-    kps.kind = artifact.KIND_DECISION ∧
+    kps.kind = cepa.KIND_DECISION ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8)
         (stack : alloc.vec.Vec prog.Cell)
         (refs : alloc.vec.Vec Std.U32) (fields : alloc.vec.Vec (Std.U32 × Std.U32))
@@ -1387,7 +1387,7 @@ to `insertActions cs es'`, and `Cedarc.Schema.Thm.checked_instance` gives `env` 
 
 The overlay run and a run on a store built from all the entities give the same answer, for the inputs where
 the lists handed to `build_index` are closed (see the header: `MainCrateStore` requires it). The rebuilt run is `end_to_end` for the same `es`, `req`, `ps_`,
-artifact and program, with its own request buffer, store buffer and index. The two runs share `ps_`,
+compiled policy set and program, with its own request buffer, store buffer and index. The two runs share `ps_`,
 `req`, `es`, `kps`, `fp` and `links`. The rebuilt run's own variables are bundled as
 
 ```lean
@@ -1400,9 +1400,9 @@ structure RebuildRun (req : Request) (es : Entities) (bf' rq' : alloc.vec.Vec St
 ```lean
 theorem overlay_agrees_with_rebuild (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ schema .full md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ schema .full md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {req : Request} {es_b es_a es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env)
@@ -1426,9 +1426,9 @@ theorem overlay_agrees_with_rebuild (hplat : System.Platform.numBits = 64)
 
 theorem overlay_agrees_with_rebuild_decision (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps_ : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
-    (hc : Cedarc.compileArtifact ps_ schema .decision md = .ok bytes)
+    (hc : Cedarc.compilePolicySetEncoded ps_ schema .decision md = .ok bytes)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    {kps : artifact.KPolicySet} (hdec : artifact.decode_policy_set v = Result.ok (.Ok kps))
+    {kps : cepa.KPolicySet} (hdec : cepa.decode_policy_set v = Result.ok (.Ok kps))
     {fp : prog.Program} (hload : LoadProg kps.prog fp)
     {req : Request} {es_b es_a es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env)
@@ -1464,7 +1464,7 @@ outside every theorem; §4.5 defines how they differ.
 
 ## 8. Trust base change
 
-Inherited from `end_to_end`: the artifact decoder, the protobuf entity decoder, the program machine,
+Inherited from `end_to_end`: the decoder of the compiled policy set, the protobuf entity decoder, the program machine,
 `Hinted` equals `Index.EI` (the overlay path uses `Hinted` or the plain store as the base layer;
 `Memoized` is not used), `build_index` and its proofs, `MainCrateRequest` and `MainCrateStore` for the
 request and the base, `htr_b` (A3 for the base only; that of the combined map is proved by
@@ -1543,9 +1543,9 @@ into segment 1 and wrote their keys and direct parents' keys and the record addr
   own set.
 - Parents that are added entities not yet seen (forward reference): `prepare_overlay` runs after all
   keys are written, so order is not significant.
-- Request segment limit: a tail that pushes the buffer past `SEG_MAX` is `PackError::TooLarge`.
+- Request segment limit: a tail that pushes the buffer past `SEG_MAX` is `LayoutError::TooLarge`.
 - Base larger than `LARGE`: covered in §3.2.
-- Two threads: each has its own `Vm` and `PackedRequest`, so the overlay buffers are not shared.
+- Two threads: each has its own `Vm` and `LoadedRequest`, so the overlay buffers are not shared.
 - Panic safety: no overlay function indexes without a bound (reads are `rd_at`-style total reads, as
   in `SortedIndex`), and Verus checks V4 for no panic on every `fe`. An unwind between steps 3 and 7 of §5.3
   goes through the drop guard, which cuts the tail, so the request buffer is the one `repack` made. No
@@ -1563,7 +1563,7 @@ as `index_entity` does for `SortedIndex`), `overlay::prepare_overlay` and `overl
 Main crate: `cedarx/src/overlay.rs` (`EntitiesError`, `OvState`, `pack_added`, the drop guard and its
 unit test) and the `*_with_entities` methods in `cedarx/src/authz.rs` (§5).
 
-Lean, `cedarx/verif/KernelProofs/`:
+Lean, `cedarx/verif/CedarxProofs/`:
 
 | File | Theorems |
 |---|---|

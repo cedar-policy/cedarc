@@ -20,20 +20,19 @@
 //!     cargo run --release --example multi_cost -- <case>[,<case>...] [rounds] [ms per round]
 //!
 //! A case is named as for `kbench.rs`: a directory of `benches/` or `cbm/<task>`.
-//! Every artifact is loaded with `UncheckedPolicySet::from_bytes_with`. For each case,
+//! Every compiled policy set is loaded with `UncheckedPolicySet::from_bytes_with`. For each case,
 //! prints the mean time per request, in ns, the minimum over the rounds
 //! (`fixture::time`), of:
 //!
-//! - `whole`: `UncheckedPolicySet::is_authorized_into` on one artifact of the whole set;
+//! - `whole`: `UncheckedPolicySet::is_authorized_into` on one compiled policy set of the whole set;
 //! - `split k`: `UncheckedMultiPolicySet::is_authorized_into` on the static policies split
 //!   round-robin into k subsets, each compiled on its own, k = 1, 2, 4, …, 32 (fewer
 //!   if the set has fewer static policies); the templates and their links, if any,
 //!   are one more program;
-//! - `empty k`: `UncheckedMultiPolicySet::is_authorized_into` on k artifacts of one policy
-//!   whose principal scope no request satisfies (`principal == T::"__multi_cost__"`,
-//!   for the principal type T of the first request), which isolates the fixed cost
-//!   of a program: the kernel entry, the dispatch on the action and appending the
-//!   (empty) lists.
+//! - `empty k`: `UncheckedMultiPolicySet::is_authorized_into` on k compiled policy sets of one
+//!   policy whose principal scope no request satisfies (`principal == T::"__multi_cost__"`, for the
+//!   principal type T of the first request), which isolates the fixed cost of a program: the kernel
+//!   entry, the dispatch on the action and appending the (empty) lists.
 //!
 //! and, for each series, `(T_k - T_1) / (k - 1)`, the cost of one more program.
 

@@ -213,6 +213,12 @@ import CedarcSpec.OptPassesBytecode
 /-- info: 'Cedarc.Schema.Thm.compileSchema_eids_sorted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Schema.Thm.compileSchema_eids_sorted
 
+/-- info: 'Cedarc.Schema.Thm.compileSchema_nonVacuous' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Schema.Thm.compileSchema_nonVacuous
+
+/-- info: 'Cedarc.Proof.typePolicies_nonVacuous' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.typePolicies_nonVacuous
+
 /-- info: 'Cedarc.Schema.Thm.checked_response_insensitive' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Schema.Thm.checked_response_insensitive
 
@@ -321,14 +327,14 @@ import CedarcSpec.OptPassesBytecode
 /-- info: 'Cedarc.Thm.compileSetT_static' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Thm.compileSetT_static
 
-/-- info: 'Cedarc.Thm.compileArtifactT_static' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Cedarc.Thm.compileArtifactT_static
+/-- info: 'Cedarc.Thm.compilePolicySetEncodedT_static' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Thm.compilePolicySetEncodedT_static
 
-/-- info: 'Cedarc.Thm.compileArtifactH_static' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Cedarc.Thm.compileArtifactH_static
+/-- info: 'Cedarc.Thm.compilePolicySetEncodedH_static' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Thm.compilePolicySetEncodedH_static
 
-/-- info: 'Cedarc.Thm.compileArtifactH_T' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Cedarc.Thm.compileArtifactH_T
+/-- info: 'Cedarc.Thm.compilePolicySetEncodedH_T' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Thm.compilePolicySetEncodedH_T
 
 /-- info: 'Cedarc.Thm.compileRelink_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Thm.compileRelink_eq
@@ -390,8 +396,8 @@ import CedarcSpec.OptPassesBytecode
 /-- info: 'Cedarc.Thm.typePoliciesC_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Thm.typePoliciesC_eq
 
-/-- info: 'Cedarc.Thm.compileArtifactHC_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Cedarc.Thm.compileArtifactHC_eq
+/-- info: 'Cedarc.Thm.compilePolicySetEncodedHC_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Thm.compilePolicySetEncodedHC_eq
 
 /-- info: 'Cedarc.Thm.idIsTablesHash_tablesOf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Thm.idIsTablesHash_tablesOf

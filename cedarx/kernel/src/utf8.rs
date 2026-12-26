@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-//! UTF-8 validation, shared by the artifact decoder (`decode`) and the
+//! UTF-8 validation, shared by the decoder of the compiled policy set (`decode`) and the
 //! protobuf loader (`proto`).
 //!
 //! `utf8_ok` is written as Lean's `ByteArray.validateUTF8`
 //! (`Init/Data/String/Decode.lean`: `parseFirstByte`, `verify₂` to `verify₄`),
-//! so that the proof is a step-by-step match: `verif/KernelProofs/Utf8.lean`
+//! so that the proof is a step-by-step match: `verif/CedarxProofs/Utf8.lean`
 //! (`utf8_ok_eq`) proves that it returns `validateUTF8` of `b[o..q]`.
 
 #[cfg(verus_keep_ghost)]

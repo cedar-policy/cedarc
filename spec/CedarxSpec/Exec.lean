@@ -45,7 +45,7 @@
   * `Exec/Bytes.lean`, `Exec/Arena.lean`: the flat byte arena that holds strings,
     UIDs, sets, records and IP ranges, addressed by `UInt32` offsets.
   * `Exec/Store.lean`: the packed entity store.
-  * `Exec/Limits.lean`: the size limits of an artifact.
+  * `Exec/Limits.lean`: the size limits of a compiled policy set.
   * `Exec/VM.lean`: the packed instruction set `PInstr` and the VM loop (`go`,
     `runProgFull`, `runFull`, `run`).
   * `Exec/Load.lean`: bytecode → packed program and seeded literal arena
@@ -54,7 +54,7 @@
     `PCompiledPolicySet`) and authorization (`decideProg`, `isAuthorizedP`,
     `decideP`).
   * `Exec/Wire.lean`: the byte format of a compiled set, which `cedarc` writes
-    and the Rust runtime reads (`cedarx/kernel/src/artifact.rs`).
+    and the Rust runtime reads (`cedarx/kernel/src/cepa.rs`).
   * `Exec/SchemaTables.lean`: the tables of a compiled schema and the request
     and entity checks on them; `cedarc --schema` writes them.
 -/

@@ -21,8 +21,8 @@
 
   Each case has a policy set, a schema and the expected outcome. The test checks that
   `compilePolicySet` (both kinds) and `compileDecision` succeed exactly when the outcome is
-  `true`, and that so does the spec-side check: the schema is well formed and
-  `validatePolicies` accepts the set. The cases:
+  `true`, and that so does the spec-side check: the schema is well formed and non-vacuous
+  (`Cedarc.Schema.NonVacuous`), and `validatePolicies` accepts the set. The cases:
 
   * a well-typed set, and the empty set;
   * a policy that does not typecheck in one environment, and one that does not typecheck in any;
@@ -32,6 +32,7 @@
     environment, so only `checkEntities` rejects it;
   * a policy typed `false` in every environment (`impossiblePolicy`), accepted;
   * a schema that is not well formed;
+  * a schema without actions, which has no request environment and is rejected;
   * a template with no valid link, a template with a valid link, and an invalid link
     (`compileSetT`, against `validatePolicy` on the linked policy).
 -/
@@ -83,9 +84,11 @@ def illFormed : Schema :=
       (ety "Group", stdEntry [] []),
       (ety "Doc", stdEntry [] [("owner", .required (.entity (ety "User")))])] }
 
-/-- The spec-side acceptance: the schema is well formed and `validatePolicies` accepts. -/
+/-- The spec-side acceptance: the schema is well formed and non-vacuous, and `validatePolicies`
+    accepts. -/
 def specAccepts (ps : Policies) (schema : Schema) : Bool :=
-  schema.validateWellFormed.isOk && (Cedarc.validatePolicies ps schema).isOk
+  schema.validateWellFormed.isOk && !schema.environments.isEmpty &&
+    (Cedarc.validatePolicies ps schema).isOk
 
 /-- The four entry points of the compiler on a static set. -/
 def compilerAccepts (ps : Policies) (schema : Schema) : List Bool :=
@@ -115,7 +118,7 @@ def staticTests : TestSuite IO :=
     staticCase "a policy typed false in every environment (impossiblePolicy)" [never] sampleSchema true,
     staticCase "a schema that is not well formed" [never] illFormed false,
     staticCase "a schema without actions, a policy that names no action" [whenPolicy "a" (ageAtLeast 18)]
-      noActions true,
+      noActions false,
     staticCase "a schema without actions, a policy that names an action" [readAdults] noActions false
   ]
 

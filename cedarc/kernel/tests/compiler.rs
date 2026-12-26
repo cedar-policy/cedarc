@@ -54,7 +54,7 @@ fn bool2() -> Vec<Ann> {
 /// `principal.a`, typed `Int` in both environments.
 fn pa() -> MTypedExpr {
     let p = MTypedExpr::Var(
-        Var::Principal,
+        RequestVar::Principal,
         vec![typed(CedarType::Entity(name("User")), true), Ann::Dead],
     );
     MTypedExpr::GetAttr(Box::new(p), s("a"), int2())
@@ -116,7 +116,7 @@ fn hints() {
     assert!(matches!(hint_of_type(&s("c"), &rty), AttrHint::None));
     // The first typed annotation of `principal` is `User`; the dead one is skipped.
     let p = MTypedExpr::Var(
-        Var::Principal,
+        RequestVar::Principal,
         vec![Ann::Dead, typed(CedarType::Entity(name("User")), true)],
     );
     match attr_hint(&p, &s("a")) {
@@ -128,17 +128,17 @@ fn hints() {
 #[test]
 fn decided_booleans() {
     let tt = vec![typed(CedarType::Bool(BoolType::TT), true), Ann::Dead];
-    let m = MTypedExpr::Var(Var::Context, tt);
+    let m = MTypedExpr::Var(RequestVar::Context, tt);
     assert_eq!(fold_b(&m), Some(true));
     assert!(is_true(&m) && !is_false(&m));
     // Unsafe in one environment: not decided.
     let m = MTypedExpr::Var(
-        Var::Context,
+        RequestVar::Context,
         vec![typed(CedarType::Bool(BoolType::FF), false)],
     );
     assert_eq!(fold_b(&m), None);
     // Dead everywhere: both, and `foldB` answers `true` first.
-    let m = MTypedExpr::Var(Var::Context, vec![Ann::Dead, Ann::Dead]);
+    let m = MTypedExpr::Var(RequestVar::Context, vec![Ann::Dead, Ann::Dead]);
     assert!(dead_everywhere(&m));
     assert_eq!(fold_b(&m), Some(true));
     assert!(is_false(&MTypedExpr::Lit(
@@ -159,7 +159,7 @@ fn shared_subexpressions() {
     assert_eq!(left_path_len(&m).ok(), Some(2));
     assert!(matches!(
         left_at(&m, 1),
-        Some(MTypedExpr::Var(Var::Principal, _))
+        Some(MTypedExpr::Var(RequestVar::Principal, _))
     ));
     assert!(left_at(&m, 2).is_none());
     // `principal.a` occurs twice and is worth sharing; `principal` is not worth it.
@@ -181,7 +181,7 @@ fn shared_subexpressions() {
 #[test]
 fn occurrences_on_mexpr() {
     let pa_other = {
-        let p = MTypedExpr::Var(Var::Principal, vec![Ann::Dead, Ann::Error]);
+        let p = MTypedExpr::Var(RequestVar::Principal, vec![Ann::Dead, Ann::Error]);
         MTypedExpr::GetAttr(Box::new(p), s("a"), bool2())
     };
     let set = MTypedExpr::Set(vec![pa(), int(1), pa_other], int2());
@@ -205,8 +205,8 @@ fn occurrences_on_mexpr() {
         pb("c"),
         pb("d"),
         MTypedExpr::Set(Vec::new(), bool2()),
-        MTypedExpr::Var(Var::Principal, int2()),
-        MTypedExpr::Var(Var::Resource, int2()),
+        MTypedExpr::Var(RequestVar::Principal, int2()),
+        MTypedExpr::Var(RequestVar::Resource, int2()),
         MTypedExpr::Record(vec![(s("x"), eq_pa())], int2()),
         cedarc_kernel::restrict::clone_mexpr(&m),
     ];
@@ -242,7 +242,7 @@ fn jumping_code() {
     };
     let ctx_v = |v| {
         MTypedExpr::Var(
-            Var::Context,
+            RequestVar::Context,
             vec![typed(CedarType::Bool(BoolType::AnyBool), true), v],
         )
     };
@@ -271,7 +271,7 @@ fn show(v: &[Instr]) -> String {
     let mut out = Vec::new();
     for i in v {
         out.push(match i {
-            Instr::LoadVar(Var::Principal) => "load principal".to_string(),
+            Instr::LoadVar(RequestVar::Principal) => "load principal".to_string(),
             Instr::LoadVar(_) => "load".to_string(),
             Instr::GetAttr(a, AttrHint::Ety(n)) => format!(
                 "get {} @{}",
@@ -307,7 +307,7 @@ fn code(m: &MTypedExpr) -> String {
 /// `principal.x`, typed `Bool` and not decided in both environments.
 fn pb(x: &str) -> MTypedExpr {
     let p = MTypedExpr::Var(
-        Var::Principal,
+        RequestVar::Principal,
         vec![typed(CedarType::Entity(name("User")), true), Ann::Dead],
     );
     MTypedExpr::GetAttr(Box::new(p), s(x), bool2())
@@ -326,7 +326,10 @@ fn compile_shared_and_binary() {
     );
     // A dead node raises.
     assert_eq!(
-        code(&MTypedExpr::Var(Var::Context, vec![Ann::Dead, Ann::Dead])),
+        code(&MTypedExpr::Var(
+            RequestVar::Context,
+            vec![Ann::Dead, Ann::Dead]
+        )),
         "raise"
     );
 }

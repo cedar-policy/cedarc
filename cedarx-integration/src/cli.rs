@@ -43,7 +43,7 @@ fn stem(what: &str) -> String {
 }
 
 /// Runs `cedarc` on a schema and a policy set, written as protobuf files, for the program of
-/// kind `K`, and returns the artifact bytes.
+/// kind `K`, and returns the bytes of the compiled policy set.
 pub fn compile_bytes<K: Kind>(
     cedarc: &Path,
     schema: &cedar_policy::Schema,
@@ -68,7 +68,7 @@ pub fn compile_bytes<K: Kind>(
     bytes
 }
 
-/// Runs `cedarc relink` on an artifact: as `crate::relink_bytes`, through files.
+/// Runs `cedarc relink` on a compiled policy set: as `crate::relink_bytes`, through files.
 pub fn relink_bytes(
     cedarc: &Path,
     artifact: &[u8],

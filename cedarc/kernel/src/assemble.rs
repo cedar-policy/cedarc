@@ -327,7 +327,7 @@ pub fn canon_tbl(lits: &Vec<Lit>, tbl: &Vec<(usize, usize)>) -> Vec<(usize, usiz
 }
 
 /// `headVar e == some v` (`Assemble.lean:140`).
-pub fn head_var_is(e: &Code, v: &Var) -> bool {
+pub fn head_var_is(e: &Code, v: &RequestVar) -> bool {
     match e {
         Code::UidIn(w, _, _, _) => var_eq(w, v),
         _ => false,
@@ -402,7 +402,7 @@ pub fn asm_uid_in_acc(
     lits: Vec<Lit>,
     off: usize,
     b: usize,
-    v: &Var,
+    v: &RequestVar,
     us: &Vec<Uid>,
     t: &Code,
     e: &Code,
@@ -487,7 +487,7 @@ pub fn asm_type_is_acc(
     lits: Vec<Lit>,
     off: usize,
     b: usize,
-    v: &Var,
+    v: &RequestVar,
     ety: &Name,
     t: &Code,
     e: &Code,
@@ -618,7 +618,7 @@ pub fn asm_x_acc(lits: Vec<Lit>, off: usize, c: &Code, out: Vec<Instr>) -> Resul
             },
             Code::ActionEq(uid) => {
                 let (lits, r) = intern_lit_a(lits, Lit::Uid(clone_uid(uid)));
-                let out = push_instr(out, Instr::LoadVar(Var::Action));
+                let out = push_instr(out, Instr::LoadVar(RequestVar::Action));
                 let out = push_instr(out, Instr::PushUid(r));
                 Ok((lits, Vec::new(), b, push_instr(out, Instr::Eq)))
             }

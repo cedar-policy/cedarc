@@ -17,7 +17,7 @@
 /-
   CedarzSpec.Exec.VM — the symbolic VM (docs/symbolic-vm-design.md §4–§8).
 
-  It runs the packed programs of a `cedarc` artifact (`PInstr`) on a partial
+  It runs the packed programs of a `cedarc` compiled policy set (`PInstr`) on a partial
   input. A state is the state of `ProgSem` (`pc`, stack, result slots,
   handler, last error) on terms, plus a guard: the literals `facts` added at
   each fork, and `rest`, the disjunction left by merges. The machine is a

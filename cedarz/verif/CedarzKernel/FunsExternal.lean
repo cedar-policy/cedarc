@@ -18,7 +18,7 @@
 -- Hand-written from the template Aeneas generates (scripts/extract.sh checks the names).
 module
 public import Aeneas
-public import Kernel.Funs
+public import CedarxKernel.Funs
 public import CedarzKernel.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
@@ -31,7 +31,7 @@ set_option linter.style.longLine false
 set_option linter.internalConstructors false
 
 /-! The functions the cedarz kernel (`../kernel`) uses that neither Aeneas nor the translation
-of the cedarx kernel (`Kernel.Funs`, `Kernel.FunsExternal` of `../../cedarx/verif`, which
+of the cedarx kernel (`CedarxKernel.Funs`, `CedarxKernel.FunsExternal` of `../../cedarx/verif`, which
 defines `alloc.vec.Vec.truncate`) defines. The models are the documented behavior: `pop`
 removes and returns the last element (`none` on an empty vector); `clone` of an `Option`
 clones its content; `PatElem` is `Copy`, so its `clone` is the identity. They are part of what

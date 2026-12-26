@@ -1223,6 +1223,7 @@ public theorem typePolicies_eq_ref (ps : Policies) (schema : Schema) :
     Cedarc.typePolicies ps schema = (do
       schema.validateWellFormed.mapError (s!"schema is not well formed: {·}")
       ps.forM (Cedarc.checkNames schema)
+      if schema.environments.isEmpty then throw Cedarc.Schema.noEnvironmentError
       ps.mapM (Cedarc.mergedIn · schema.environments)) := by
   have : (fun p => Cedarc.mergedInC (canonTab schema.environments) p schema) =
       fun p => Cedarc.mergedIn p schema.environments :=

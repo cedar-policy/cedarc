@@ -1,14 +1,14 @@
 # cedarz
 
-cedarz is a symbolic VM for the artifacts of `cedarc`. It runs the programs that cedarx runs on a
+cedarz is a symbolic VM for the compiled policy sets of `cedarc`. It runs the programs that cedarx runs on a
 partial input, in which any part of the request or of the entity store may be unknown. A run ends
-with leaves; each leaf is a guard and an outcome, both terms over the unknowns. Artifacts with
+with leaves; each leaf is a guard and an outcome, both terms over the unknowns. Compiled policy sets with
 templates are not supported: `PolicySet::from_bytes` rejects them with
-`ArtifactLoadError::Templates`. The design is in `../docs/symbolic-vm-design.md`, and its
+`PolicySetLoadError::Templates`. The design is in `../docs/symbolic-vm-design.md`, and its
 verification in §12 of that document.
 
 **Guarantees.** The soundness theorems are `CedarzProofs.run_sym_full_sound` and
-`run_sym_decision_sound`. For an artifact without templates: if `run_sym` returns leaves, then on every concrete request and entities that
+`run_sym_decision_sound`. For a compiled policy set without templates: if `run_sym` returns leaves, then on every concrete request and entities that
 conform to the schema, are canonical and are consistent with the partial input,
 some leaf's guard holds and every leaf whose guard holds gives the policies'
 statuses (full program) or Cedar's decision (decision program). The partial
@@ -50,7 +50,7 @@ others.
 ## Use
 
 ```rust
-// an artifact of `cedarc --decision`; `PolicySet` (`kind::FullProgram`) loads one of `--full`
+// a compiled policy set of `cedarc --decision`; `PolicySet` (`kind::FullProgram`) loads one of `--full`
 let set = cedarz::PolicySet::<cedarx::kind::DecisionProgram>::from_bytes(&std::fs::read("decision.cepa")?)?;
 let (mut input, _) = cedarz::PInput::<cedarz::FastIndex>::concrete(&entities, &request)?;
 let context = input.hole();
@@ -67,9 +67,9 @@ With the tables of the compiled schema (`set_schema`), the VM uses the facts tha
 entity of a type where the store leaves a table open: the required and the undeclared attributes,
 the tags, and the allowed ancestor types (`../docs/symbolic-vm-design.md` §2.1). The runs are then
 sound for the concrete stores that pass the checks of that compiled schema
-(`cedarx::CompiledSchema`). The `.cesc` has to be the one of the artifact's
-schema: `set_schema` compares the schema id in the header of the `.cesc` with the one in the header of
-the artifact and returns `SchemaSetError::SchemaMismatch` when they differ. The comparison is tested
+(`cedarx::CompiledSchema`). The `.cesc` has to be the one of the schema of the compiled policy
+set: `set_schema` compares the schema id in the header of the `.cesc` with the one in the header of
+the compiled policy set and returns `SchemaSetError::SchemaMismatch` when they differ. The comparison is tested
 (`tests/schema_facts.rs`), not proved. The builders of `PInput` are public, its fields are read through
 accessors (`segment`, `terms`, `store`, `request`, `holes`), and the example above is the shortest
 sequence of calls; no theorem states which sequences produce an input that meets `InputR`. Unknowns
@@ -94,7 +94,7 @@ delete if Lake reports an incompatible `.olean` header.
 
 `tests/differential.rs` runs the fixtures of `cedarx-integration/tests/differential.rs`. A fixture
 with templates, such as `tax_preparer`, is checked to be rejected with
-`ArtifactLoadError::Templates` and is skipped. On each other fixture, the test checks three things:
+`PolicySetLoadError::Templates` and is skipped. On each other fixture, the test checks three things:
 on the concrete input, the run has one leaf, with the result slots of cedarx; on random partial
 inputs made from it (`CEDARZ_TRIALS`, `CEDARZ_P`), the invariant of
 `../docs/symbolic-vm-design.md` §10 holds on the concrete input; and the runs on the two indexes have

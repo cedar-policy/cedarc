@@ -45,7 +45,7 @@ fn b(x: Expr) -> std::rc::Rc<Expr> {
     std::rc::Rc::new(x)
 }
 
-fn var(v: Var) -> Expr {
+fn var(v: RequestVar) -> Expr {
     Expr::Var(v)
 }
 
@@ -82,11 +82,11 @@ fn policy1() -> Policy {
         condition: vec![
             Condition {
                 kind: ConditionKind::When,
-                body: Expr::GetAttr(b(var(Var::Principal)), s("x")),
+                body: Expr::GetAttr(b(var(RequestVar::Principal)), s("x")),
             },
             Condition {
                 kind: ConditionKind::Unless,
-                body: Expr::HasAttr(b(var(Var::Context)), s("y")),
+                body: Expr::HasAttr(b(var(RequestVar::Context)), s("y")),
             },
         ],
     }
@@ -106,8 +106,8 @@ fn policy2() -> Policy {
             body: Expr::BinaryApp(
                 BinaryOp::Eq,
                 b(Expr::Set(vec![
-                    var(Var::Action),
-                    Expr::Record(vec![(s("k"), var(Var::Action))]),
+                    var(RequestVar::Action),
+                    Expr::Record(vec![(s("k"), var(RequestVar::Action))]),
                 ])),
                 b(Expr::Set(Vec::new())),
             ),
@@ -120,13 +120,13 @@ fn policy1_to_expr() {
     let want = Expr::And(
         b(Expr::BinaryApp(
             BinaryOp::Eq,
-            b(var(Var::Principal)),
+            b(var(RequestVar::Principal)),
             b(lit_uid("User", "a")),
         )),
         b(Expr::And(
             b(Expr::BinaryApp(
                 BinaryOp::Mem,
-                b(var(Var::Action)),
+                b(var(RequestVar::Action)),
                 b(Expr::Set(vec![
                     lit_uid("Action", "r"),
                     lit_uid("Action", "w"),
@@ -135,13 +135,13 @@ fn policy1_to_expr() {
             b(Expr::And(
                 b(Expr::UnaryApp(
                     UnaryOp::Is(name("Doc")),
-                    b(var(Var::Resource)),
+                    b(var(RequestVar::Resource)),
                 )),
                 b(Expr::And(
-                    b(Expr::GetAttr(b(var(Var::Principal)), s("x"))),
+                    b(Expr::GetAttr(b(var(RequestVar::Principal)), s("x"))),
                     b(Expr::UnaryApp(
                         UnaryOp::Not,
-                        b(Expr::HasAttr(b(var(Var::Context)), s("y"))),
+                        b(Expr::HasAttr(b(var(RequestVar::Context)), s("y"))),
                     )),
                 )),
             )),
@@ -169,26 +169,26 @@ fn policy2_to_expr_and_subst() {
         b(Expr::And(
             b(Expr::BinaryApp(
                 BinaryOp::Eq,
-                b(var(Var::Action)),
+                b(var(RequestVar::Action)),
                 b(lit_uid("Action", "v")),
             )),
             b(Expr::And(
                 b(Expr::And(
                     b(Expr::UnaryApp(
                         UnaryOp::Is(name("Doc")),
-                        b(var(Var::Resource)),
+                        b(var(RequestVar::Resource)),
                     )),
                     b(Expr::BinaryApp(
                         BinaryOp::Mem,
-                        b(var(Var::Resource)),
+                        b(var(RequestVar::Resource)),
                         b(lit_uid("Folder", "f")),
                     )),
                 )),
                 b(Expr::BinaryApp(
                     BinaryOp::Eq,
                     b(Expr::Set(vec![
-                        var(Var::Action),
-                        Expr::Record(vec![(s("k"), var(Var::Action))]),
+                        var(RequestVar::Action),
+                        Expr::Record(vec![(s("k"), var(RequestVar::Action))]),
                     ])),
                     b(Expr::Set(Vec::new())),
                 )),
@@ -210,11 +210,11 @@ fn policy2_to_expr_and_subst() {
                 b(Expr::And(
                     b(Expr::UnaryApp(
                         UnaryOp::Is(name("Doc")),
-                        b(var(Var::Resource)),
+                        b(var(RequestVar::Resource)),
                     )),
                     b(Expr::BinaryApp(
                         BinaryOp::Mem,
-                        b(var(Var::Resource)),
+                        b(var(RequestVar::Resource)),
                         b(lit_uid("Folder", "f")),
                     )),
                 )),

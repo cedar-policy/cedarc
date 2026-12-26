@@ -6,12 +6,11 @@ Statements of the guarantees of package `cedarz`, as Lean prints them. Generated
         CedarzProofs.IndexSpec inst view →
           ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata}
             {bytes : ByteArray},
-            Cedarc.compileArtifact ps schema Cedarx.Packed.Kind.decision md = Except.ok bytes →
+            Cedarc.compilePolicySetEncoded ps schema Cedarx.Packed.Kind.decision md = Except.ok bytes →
               ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-                List.map KernelProofs.toU8 ↑v = bytes.data.toList →
-                  ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                    cedarx_kernel.artifact.decode_policy_set v =
-                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+                List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
+                  ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                    cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                       ∀ {m : cedarz_kernel.term.Mem},
                         m.li = kps.prog.lits →
                           ∀ {store : cedarz_kernel.input.PStore I} {req : cedarz_kernel.input.PRequest}
@@ -51,12 +50,11 @@ Statements of the guarantees of package `cedarz`, as Lean prints them. Generated
         CedarzProofs.IndexSpec inst view →
           ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata}
             {bytes : ByteArray},
-            Cedarc.compileArtifact ps schema Cedarx.Packed.Kind.full md = Except.ok bytes →
+            Cedarc.compilePolicySetEncoded ps schema Cedarx.Packed.Kind.full md = Except.ok bytes →
               ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-                List.map KernelProofs.toU8 ↑v = bytes.data.toList →
-                  ∀ {kps : cedarx_kernel.artifact.KPolicySet},
-                    cedarx_kernel.artifact.decode_policy_set v =
-                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+                List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
+                  ∀ {kps : cedarx_kernel.cepa.KPolicySet},
+                    cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
                       ∀ {nres : Aeneas.Std.Usize},
                         nres = kps.ids.len →
                           ∀ {m : cedarz_kernel.term.Mem},

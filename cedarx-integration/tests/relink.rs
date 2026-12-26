@@ -21,8 +21,8 @@
 //!
 //! * `sequences`: from the templates, the static policies and the first half of the
 //!   links of `fixture::with_links`, a random sequence of relinks, each removing up
-//!   to 3 links and adding up to 5 from those links. Each relinked artifact is the
-//!   input of the next relink, is byte-identical to the artifact `cedarc` compiles
+//!   to 3 links and adding up to 5 from those links. Each relinked compiled policy set is the
+//!   input of the next relink, is byte-identical to the compiled policy set `cedarc` compiles
 //!   from the cedar-policy set with the same links in the same order (input hash
 //!   aside), and loads, by `PolicySet::from_bytes` and by
 //!   `PolicySet::reload` / `reload_with` on one checked set. After
@@ -132,7 +132,7 @@ fn base_of(f: &fixture::Fixture) -> (PolicySet, Vec<Link>) {
     (unlinked(&f.policies, &rm), pool)
 }
 
-/// The random relinks of one case and kind; returns the last artifact and the
+/// The random relinks of one case and kind; returns the last compiled policy set and the
 /// cedar-policy set it was compared with.
 fn sequence<K: Kind>(f: &fixture::Fixture, cesc: &[u8], steps: usize) -> (Vec<u8>, PolicySet) {
     let (mut cur, pool) = base_of(f);
@@ -338,7 +338,7 @@ fn relink_raw(
     cedarc::relink(art, cesc, links_pb, remove).map_err(|e| e.to_string())
 }
 
-/// The artifact without its section `id`.
+/// The compiled policy set without its section `id`.
 fn without_section(art: &[u8], id: u32) -> Vec<u8> {
     let u32_at = |p: usize| u32::from_le_bytes(art[p..p + 4].try_into().unwrap());
     let mut p = 4 + 4 + 32 + 32;
@@ -393,7 +393,7 @@ fn errors() {
                 &links_set(&f.policies, &[]),
                 &[PolicyId::new("no such link")],
             ),
-            "is not in the artifact",
+            "is not in the compiled policy set",
         );
         checked.insert("unknown removed id");
         if let Some(p) = base.policies().find(|p| p.is_static()) {
@@ -458,7 +458,7 @@ fn errors() {
             "added twice",
         );
         checked.insert("one id added twice");
-        // A template that is not in the artifact.
+        // A template that is not in the compiled policy set.
         let mut other = links_set(&f.policies, &[]);
         let t = base
             .templates()

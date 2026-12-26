@@ -19,7 +19,7 @@
 
       runSym prog arena nres store req : SResult                  -- Exec/VM.lean
 
-  runs a packed program of a `cedarc` artifact (`PProg` of
+  runs a packed program of a `cedarc` compiled policy set (`PProg` of
   `CedarxSpec/Exec/Authorizer.lean`) on a partial store (`PStore`) and request
   (`PRequest`), `Exec/Input.lean`. The terms and their evaluation on a
   concrete input are in `Exec/Term.lean`.

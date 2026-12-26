@@ -39,7 +39,7 @@
   some link of the template passes `validatePolicy` (`hasValidLink_iff_validate`).
 
   `linkTypes t schema` lists the slot types of the valid links of `t`; `cedarc`
-  writes it in section 2 of the artifact. A link passes `linkTypeCheck` (its slot
+  writes it in section 2 of the compiled policy set. A link passes `linkTypeCheck` (its slot
   uids are valid and their types are in the table) iff it is valid
   (`linkTypes_iff`, `linkTypes_iff_validate`). Lemmas:
   `Thm/Template/LinkTypes.lean`.

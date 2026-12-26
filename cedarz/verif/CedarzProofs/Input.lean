@@ -15,8 +15,8 @@
 -/
 
 import CedarzProofs.Reduce
-import KernelProofs.SchemaCheck
-import KernelProofs.SchemaDecode
+import CedarxProofs.SchemaCheck
+import CedarxProofs.SchemaDecode
 import CedarzSpec.Thm.Schema
 
 /-!
@@ -33,7 +33,7 @@ that meets `IndexSpec`. The reads (`exists_t`, `has_attr_t`, `attr_t`, `has_tag_
 `in_t`) build the Lean terms of `existsT`, `hasAttrT`, `attrT`, `hasTagT`, `tagT`, `inT`, and
 `in_k` is `(inT u v).asBool?`.
 
-The store's schema tables are related by `KSR` (`KernelProofs.SchemaCheck`), what
+The store's schema tables are related by `KSR` (`CedarxProofs.SchemaCheck`), what
 `decode_schema_correct` gives on the bytes `cedarc --schema` writes; `attr_by`, `tag_by` and
 `anc_by` compute `attrBy`, `tagBy` and `ancBy` on them.
 -/
@@ -43,7 +43,7 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data
 open Cedarz (Term)
 open Cedarx Cedarx.Packed
-open KernelProofs
+open CedarxProofs
 
 namespace CedarzProofs
 
@@ -75,7 +75,7 @@ def KeyR (bs : alloc.vec.Vec Std.U8) (u : EntityUID) : Prop :=
   bs.val.map toU8 = uidKeyBytes (encName u.ty) u.eid ∧ (utf8 (encName u.ty)).length < 2^32
 
 /-- A Rust entity is the Lean entity `e` of the UID `u`; its values decode in `nodes`. -/
-structure EntR (M : KernelProofs.Mem) (nodes : List term.Node) (p : input.PEntity) (u : EntityUID)
+structure EntR (M : CedarxProofs.Mem) (nodes : List term.Node) (p : input.PEntity) (u : EntityUID)
     (e : Cedarz.PEntity) : Prop where
   key : KeyR p.key u
   ex : ExR p.exists e.exists?
@@ -93,7 +93,7 @@ def SchemaR : Option cedarx_kernel.schema.KSchema → Option Cedarc.Schema.Compi
   | _, _ => False
 
 /-- The Rust partial store `st` is the Lean one `S`, with the index `view`. -/
-structure PStoreR (view : I → Std.U64 → List Std.U32) (M : KernelProofs.Mem)
+structure PStoreR (view : I → Std.U64 → List Std.U32) (M : CedarxProofs.Mem)
     (nodes : List term.Node) (st : input.PStore I) (S : Cedarz.PStore) : Prop where
   isOpen : st.is_open = S.isOpen
   schema : SchemaR st.schema S.schema
@@ -106,14 +106,14 @@ structure PStoreR (view : I → Std.U64 → List Std.U32) (M : KernelProofs.Mem)
   lean : ∀ u e, S.ents.find? u = some e → ∃ j, ∃ hj : j < st.ents.val.length,
     (st.ents.val[j]).key.val.map toU8 = uidKeyBytes (encName u.ty) u.eid
 
-theorem EntR.mono {M M' : KernelProofs.Mem} {nodes nodes' : List term.Node} {p : input.PEntity}
+theorem EntR.mono {M M' : CedarxProofs.Mem} {nodes nodes' : List term.Node} {p : input.PEntity}
     {u : EntityUID} {e : Cedarz.PEntity} (hT : ∀ i t, TR M nodes i t → TR M' nodes' i t)
     (h : EntR M nodes p u e) : EntR M' nodes' p u e :=
   { h with
     attrs := h.attrs.imp fun _ _ hf => ⟨hf.1, hT _ _ hf.2⟩
     tags := h.tags.imp fun _ _ hf => ⟨hf.1, hT _ _ hf.2⟩ }
 
-theorem PStoreR.mono {M M' : KernelProofs.Mem} {nodes nodes' : List term.Node}
+theorem PStoreR.mono {M M' : CedarxProofs.Mem} {nodes nodes' : List term.Node}
     {st : input.PStore I} {S : Cedarz.PStore} (hT : ∀ i t, TR M nodes i t → TR M' nodes' i t)
     (h : PStoreR view M nodes st S) : PStoreR view M' nodes' st S :=
   { h with
@@ -138,13 +138,13 @@ theorem KeyR.eq {a b : alloc.vec.Vec Std.U8} {u : EntityUID} (ha : KeyR a u) (hb
 /-! ### What the schema tables say of a type -/
 
 section Schema
-open KernelProofs.SchemaCheck (KSR EntryR FieldR NodeR NodesR SpR find?_of_first find?_none_of
+open CedarxProofs.SchemaCheck (KSR EntryR FieldR NodeR NodesR SpR find?_of_first find?_none_of
   find_entry_loop_ok key_starts_uid key_starts_eq key_is_eq)
 
 /-- The whole of a key, as the range `0..len` the schema searches read. -/
 theorem KeyR.vbytes {k : alloc.vec.Vec Std.U8} {u : EntityUID} (hk : KeyR k u) :
-    KernelProofs.vbytes k (0#usize).val (alloc.vec.Vec.len k).val = Index.ukb u := by
-  simp only [KernelProofs.vbytes, UScalar.ofNatCore_val_eq, List.drop_zero, alloc.vec.Vec.len_val,
+    CedarxProofs.vbytes k (0#usize).val (alloc.vec.Vec.len k).val = Index.ukb u := by
+  simp only [CedarxProofs.vbytes, UScalar.ofNatCore_val_eq, List.drop_zero, alloc.vec.Vec.len_val,
     alloc.vec.Vec.length]
   rw [List.take_of_length_le (le_refl _)]
   exact hk.1
@@ -159,8 +159,8 @@ theorem key_is_field {bf a : alloc.vec.Vec Std.U8} {f : cedarx_kernel.schema.SFi
     b = true ↔ g.1 = an := by
   obtain ⟨b', hb', hP⟩ := key_is_eq a 0#usize (alloc.vec.Vec.len a) bf f.key
   rw [h] at hb'; simp only [ok.injEq] at hb'; subst hb'
-  have hall : KernelProofs.vbytes a 0 a.length = utf8 an := by
-    rw [← ha]; simp [KernelProofs.vbytes, alloc.vec.Vec.length]
+  have hall : CedarxProofs.vbytes a 0 a.length = utf8 an := by
+    rw [← ha]; simp [CedarxProofs.vbytes, alloc.vec.Vec.length]
   simp only [UScalar.ofNatCore_val_eq, alloc.vec.Vec.len_val, Nat.zero_add] at hP
   rw [hP, hall, hr.1.2]
   constructor
@@ -479,7 +479,7 @@ theorem by_schema_of {st : input.PStore I} {S : Cedarz.PStore} (hR : SchemaR st.
     {r : Option Bool} (h : input.by_schema st k tb nm = ok r) : r = S.schema.bind f := by
   unfold input.by_schema at h
   revert hR h
-  cases st.schema <;> cases S.schema <;> simp only [SchemaR, false_imp_iff, imp_self, true_imp_iff]
+  cases st.schema <;> cases S.schema <;> simp only [SchemaR, false_imp_iff, true_imp_iff]
   · intro h; simp only [ok.injEq] at h; exact h.symm
   · intro hK h; exact hsome _ _ hK _ (by cases tb <;> exact h)
 
@@ -523,7 +523,7 @@ theorem ty_key_spec (hplat : System.Platform.numBits = 64) {ty : alloc.vec.Vec S
     match r with
     | some k => KeyR k { ty := T, eid := "" }
     | none => 2^32 ≤ (utf8 (encName T)).length := by
-  have hm := KernelProofs.usize_max_of hplat
+  have hm := CedarxProofs.usize_max_of hplat
   have hlen : ty.val.length = (utf8 (encName T)).length := by
     rw [← hb]; simp
   unfold input.ty_key at h
@@ -539,7 +539,7 @@ theorem ty_key_spec (hplat : System.Platform.numBits = 64) {ty : alloc.vec.Vec S
       rw [toU32_toNat, UScalar.cast_val_eq]
       simp [UScalarTy.numBits, alloc.vec.Vec.length]
     obtain ⟨v1, hv1, h⟩ := bind_eq_ok.mp h
-    obtain ⟨xs1, e1, l1⟩ := SchemaCheck.ok_spec (KernelProofs.push_u32_spec _ _ (by simp; omega)) hv1
+    obtain ⟨xs1, e1, l1⟩ := SchemaCheck.ok_spec (CedarxProofs.push_u32_spec _ _ (by simp; omega)) hv1
     have hl1 : xs1.length = 4 := by have := congrArg List.length l1; simpa [le32] using this
     obtain ⟨v2, hv2, h⟩ := bind_eq_ok.mp h
     have e2 := SchemaCheck.ok_spec (DecodeInstr.push_bytes_spec v1 ty 0#usize _ (by simp)
@@ -550,7 +550,7 @@ theorem ty_key_spec (hplat : System.Platform.numBits = 64) {ty : alloc.vec.Vec S
     have hl2 : v2.length = 4 + ty.length := by
       simp [alloc.vec.Vec.length, e2, e1, hl1]
     obtain ⟨xs3, e3, l3⟩ := SchemaCheck.ok_spec
-      (KernelProofs.push_u32_spec _ _ (by rw [hl2]; simp [alloc.vec.Vec.length]; omega)) hv3
+      (CedarxProofs.push_u32_spec _ _ (by rw [hl2]; simp [alloc.vec.Vec.length]; omega)) hv3
     simp only [ok.injEq] at h; subst h
     refine ⟨?_, show (utf8 (encName T)).length < 2^32 by omega⟩
     have hb' : ty.val.map toU8 = utf8 (encName T) := hb
@@ -687,7 +687,7 @@ theorem find_key_loop_ok (ents : alloc.vec.Vec input.PEntity) (cands : alloc.vec
 
 /-- `find` on the key bytes of `u` finds the entity of `u`, for every index that meets
     `IndexSpec`. -/
-theorem find_spec (hS : IndexSpec inst view) {M : KernelProofs.Mem} {nodes : List term.Node}
+theorem find_spec (hS : IndexSpec inst view) {M : CedarxProofs.Mem} {nodes : List term.Node}
     {st : input.PStore I} {S : Cedarz.PStore} (hR : PStoreR view M nodes st S)
     {k : alloc.vec.Vec Std.U8} {u : EntityUID} (hk : KeyR k u) {r : Option Std.Usize}
     (h : input.find inst st k = ok r) :

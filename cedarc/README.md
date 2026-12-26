@@ -1,8 +1,8 @@
 # cedarc
 
-`cedarc` compiles a Cedar policy set and its schema to an artifact (`.cepa`) that `cedarx` and
-`cedarz` run, and a schema to a compiled schema (`.cesc`). In this documentation, an *artifact* is
-always a compiled policy set; the `.cesc` is the compiled schema, never an artifact.
+`cedarc` compiles a Cedar policy set and its schema to a compiled policy set (`.cepa`) that `cedarx` and
+`cedarz` run, and a schema to a compiled schema (`.cesc`). In this documentation, the *compiled policy set* is
+the `.cepa` file, and the *compiled schema* is the `.cesc` file.
 
 `cedarc` is a command-line tool and a Rust library. The compiler passes are in the kernel crate
 `cedarc-kernel` (`kernel/`), which is proved against the Lean specification in `verif/`. The rest of
@@ -32,19 +32,26 @@ $ cedarc --schema schema.cedarschema --policies policy.cedar --out-schema schema
 
 compiles the policy set to `full.cepa` and the schema to `schema.cesc`.
 
-With `--policies`, `cedarc` compiles the policy set to an artifact, for the schema of `--schema` or
-of `--trusted-cesc`. The program of the artifact is the full program
+With `--policies`, `cedarc` compiles the policy set to a compiled policy set, for the schema of `--schema` or
+of `--trusted-cesc`. The program of the compiled policy set is the full program
 (`cedarx::kind::FullProgram`), which leaves the status of each policy; with `--decision` it is the
 decision program (`cedarx::kind::DecisionProgram`), which leaves the decision. `--full` selects the
 default. `--out-schema` also writes the compiled schema of `--schema`; the schema id in the
-metadata of the artifact is the id in the header of that compiled schema. Without `--policies`,
+metadata of the compiled policy set is the id in the header of that compiled schema. Without `--policies`,
 `cedarc` compiles the schema of `--schema` alone, to the output file or to `--out-schema`.
 
-`cedarc relink` adds the links of a links file to an artifact with templates, and removes the links
+We say that a schema is *non-vacuous* if it has at least one request environment: some action of
+the schema applies to some principal type and some resource type. No request conforms to a schema
+that is not non-vacuous, and every compile form rejects such a schema, even with an empty policy
+set, with the error `cedarc: schema has no request environment: no action applies to a principal
+type and a resource type`. The schema `entity U; action a;` is an example: the action `a` has no
+`appliesTo`.
+
+`cedarc relink` adds the links of a links file to a compiled policy set with templates, and removes the links
 of the `--remove` ids, without compiling the policies again. The links file is a protobuf
 `PolicySet`, or a `links.json` (see `--links` below) when the file name ends in `.json`. A
 `--remove <id>` may come before, between or after the files. `<schema.cesc>` is the compiled schema
-of the schema the artifact was compiled for.
+of the schema the compiled policy set was compiled for.
 
 - The options of the compile forms come in any order, each at most once.
 - The format of a file comes from its extension: policies `.cedar` (Cedar text), `.json`
@@ -53,12 +60,12 @@ of the schema the artifact was compiled for.
 - `--links` is a JSON array in the shape of the template links of the JSON policy-set format
   (`templateId`, `newId`, `values`). It is read only with Cedar text policies; the JSON and protobuf
   policy sets carry their links.
-- The input hash in the metadata of the artifact is the SHA-256 of the policies file as given; with
+- The input hash in the metadata of the compiled policy set is the SHA-256 of the policies file as given; with
   `--links`, the SHA-256 of `u64 len(policies) ‖ policies ‖ u64 len(links) ‖ links`, lengths
-  little-endian (`cedarc::input_hash`). The schema is not hashed; the schema id ties the artifact to
+  little-endian (`cedarc::input_hash`). The schema is not hashed; the schema id ties the compiled policy set to
   its schema.
 - `--trusted-cesc` types the policies with the schema decompiled from the tables of a `.cesc`
-  (`cedarc::schema_of_cesc`), and the schema id of the artifact is the one in the header of the
+  (`cedarc::schema_of_cesc`), and the schema id of the compiled policy set is the one in the header of the
   `.cesc`. The `.cesc` is assumed to come from `cedarc`, that is, to hold the tables of a
   well-formed schema (`FromCompileSchema`, `../spec/CedarcSpec/Exec/Provenance.lean`). `cedarc` does
   not check it: the typing pass uses the tables to omit run-time checks, so other tables can change
@@ -76,11 +83,11 @@ exit codes, and reads only the protobuf format (`pb`): a schema, a policy set or
 another format is an error, and so is `--links`. On protobuf inputs, the two write the same bytes;
 `../cedarx-integration/tests/cli_diff.rs` compares them.
 
-Before an artifact is written, `cedarc::check_limits` decodes it with the decoder of the `cedarx`
-kernel. The check rejects an artifact whose programs exceed the limits of the format
+Before a compiled policy set is written, `cedarc::check_limits` decodes it with the decoder of the `cedarx`
+kernel. The check rejects a compiled policy set whose programs exceed the limits of the format
 (`../docs/BYTECODE_DESIGN.md` §4.5) or do not verify, whose program is not of the requested kind,
-or whose strings are not UTF-8. The compiler can write such an artifact, since its encoder fails only
-on what the format cannot express. A failure is reported as `the artifact exceeds the limits`, as in
+or whose strings are not UTF-8. The compiler can write such a compiled policy set, since its encoder fails only
+on what the format cannot express. A failure is reported as `the compiled policy set exceeds the limits`, as in
 the Lean tool.
 
 ## Library
@@ -93,14 +100,14 @@ let artifact: Vec<u8> = cedarc::compile(&policies, &schema, cedarc::Kind::Decisi
 let cesc: Vec<u8> = cedarc::compile_schema_from(&schema)?;
 ```
 
-- `compile(&PolicySet, &Schema, Kind, [u8; 32])` returns the artifact of the policy set, with no
+- `compile(&PolicySet, &Schema, Kind, [u8; 32])` returns the compiled policy set of the policy set, with no
   payload. The caller provides a 32-byte hash of its input, which is written as the input hash of the
-  artifact. To get the bytes of `cedarc --policies <p.pb> --schema <s>`, pass
+  compiled policy set. To get the bytes of `cedarc --policies <p.pb> --schema <s>`, pass
   `cedarc::input_hash(&contents_of_p_pb, None)`, a `Vec<u8>` of 32 bytes, converted with `try_into()`.
 - `compile_schema_from(&Schema)` returns the bytes that `cedarc --schema <s> <output.cesc>` writes.
 - `Format` (`Cedar`, `Json`, `Protobuf`; `FromStr` and `as_str` use the names `cedar`, `json`, `pb`), `parse_policies`
   and `parse_schema` read the formats of the command line.
-- `compile` is `from_ast`, then `compile_artifact`, then `check_limits`. `from_pb` replaces
+- `compile` is `from_ast`, then `compile_policy_set_encoded`, then `check_limits`. `from_pb` replaces
   `from_ast` for a protobuf `ValidationRequest` (the input of the Lean tools of `../spec`, not of
   the command line). `compile_schema` and `relink` are the other two modes of the command line. `relink` returns `RelinkError`; the other functions return
   `CompileError`, an enum of `Input`, `Schema`, `Compile`, `Limits` and `Relink`, whose `Display`

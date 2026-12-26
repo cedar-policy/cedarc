@@ -61,6 +61,20 @@ package mathlib fc4f59e577feb1a4956671bc04ac18aaaf8cd842 https://github.com/lean
 package plausible 054b228ce0ac61d767c6e71ba73a24728f191b72 https://github.com/leanprover-community/plausible
 package proofwidgets 2f0f3520daeac2d9310ff25b7a877a0e5cdaa203 https://github.com/leanprover-community/ProofWidgets4
 
+[verif]
+lean-toolchain leanprover/lean4:v4.36.0
+package Cedar 68abdbe136886c14b50596dc57917adf69e08283 https://github.com/cedar-policy/cedar-spec
+package Cli 50810f72af7618bee62fe9800dc26e806c188703 https://github.com/leanprover/lean4-cli
+package LeanSearchClient 4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9 https://github.com/leanprover-community/LeanSearchClient
+package Qq ff055a2fcc835935e0ae607339b455a5f5896b4b https://github.com/leanprover-community/quote4
+package aeneas 2e3d4488280bb8a95411db81019a7854a784861f https://github.com/AeneasVerif/aeneas
+package aesop 66ff77cf0c4c898799e4b94d14db55f7a02d0c5a https://github.com/leanprover-community/aesop
+package batteries b4b25a3886a16daacaf6615c2eea7170a6e8f458 https://github.com/leanprover-community/batteries
+package importGraph 8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0 https://github.com/leanprover-community/import-graph
+package mathlib fc4f59e577feb1a4956671bc04ac18aaaf8cd842 https://github.com/leanprover-community/mathlib4.git
+package plausible 054b228ce0ac61d767c6e71ba73a24728f191b72 https://github.com/leanprover-community/plausible
+package proofwidgets 2f0f3520daeac2d9310ff25b7a877a0e5cdaa203 https://github.com/leanprover-community/ProofWidgets4
+
 [.github/workflows/proofs.yml]
 VERUS_RELEASE release/0.2026.10.18.7d82994
 VERUS_RUST_TOOLCHAIN 1.99.1

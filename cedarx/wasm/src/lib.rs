@@ -143,9 +143,9 @@ fn disassembly<K: kind::Kind>(b: &[u8], full: bool) -> Result<Disassembly, Strin
     })
 }
 
-/// The disassembly of an artifact (`kind` is `"full"` or `"decision"`): the header, the
+/// The disassembly of a compiled policy set (`kind` is `"full"` or `"decision"`): the header, the
 /// policy table and each instruction with its comment and jump targets. The loader decodes
-/// and verifies the artifact first.
+/// and verifies the compiled policy set first.
 #[wasm_bindgen]
 pub fn disassemble(cepa: &[u8], kind: &str) -> Result<JsValue, JsError> {
     let d = match kind {
@@ -194,10 +194,10 @@ fn dec(d: Decision) -> &'static str {
     }
 }
 
-/// Authorize the requests, a JSON array of `{name, principal, action, resource, context,
-/// expect?}` (the format of `demo/example/requests.json`), against the entities, a JSON array
-/// in Cedar's entity format. `policies` and `schema` are the Cedar text the artifacts were
-/// compiled from; `cesc`, `full` and `decision` are the compiled files.
+/// Authorize the requests, a JSON array of `{name, principal, action, resource, context, expect?}`
+/// (the format of `demo/example/requests.json`), against the entities, a JSON array in Cedar's
+/// entity format. `policies` and `schema` are the Cedar text the compiled policy sets were compiled
+/// from; `cesc`, `full` and `decision` are the compiled files.
 #[wasm_bindgen]
 pub fn authorize(
     cesc: &[u8],

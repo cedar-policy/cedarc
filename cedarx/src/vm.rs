@@ -25,7 +25,7 @@ use cedarx_kernel::{Vars, exec, exec_prog};
 pub use cedarx_kernel::{Cell, Outcome, VmFailure};
 
 use crate::program::{CedarError, Program};
-use crate::request::PackedRequest;
+use crate::request::LoadedRequest;
 use crate::store::{HintTable, UncheckedStore};
 
 /// The result of one policy: Cedar's two outcomes.
@@ -70,7 +70,7 @@ pub struct Vm {
     pub(crate) ov: crate::overlay::OvState,
 }
 
-pub(crate) fn vars(req: &PackedRequest) -> Vars {
+pub(crate) fn vars(req: &LoadedRequest) -> Vars {
     Vars {
         principal: req.principal,
         action: req.action,
@@ -88,7 +88,7 @@ impl Vm {
     pub fn run(
         &mut self,
         prog: &Program,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         store: &UncheckedStore,
     ) -> Result<Outcome, VmFailure> {
         exec(
@@ -110,7 +110,7 @@ impl Vm {
         &mut self,
         prog: &Program,
         nres: usize,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         store: &UncheckedStore,
     ) -> Result<(), VmFailure> {
         exec_prog(

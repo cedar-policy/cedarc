@@ -103,7 +103,7 @@ IMPORT = re.compile(r"^\s*(?:public\s+|meta\s+)*import\s+(?:all\s+)?([A-Za-z0-9_
 
 
 def orphans(files, problems):
-    for lakefile in [f for f in files if re.fullmatch(r"cedar[a-z-]*/verif/lakefile\.lean", f)]:
+    for lakefile in [f for f in files if re.fullmatch(r"(cedar[a-z-]*/)?verif/lakefile\.lean", f)]:
         d = os.path.dirname(lakefile)
         roots = re.findall(r"roots := #\[`(\w+)\]", open(os.path.join(REPO, lakefile)).read())
         lean = {f for f in files if f.startswith(d + "/") and f.endswith(".lean")}

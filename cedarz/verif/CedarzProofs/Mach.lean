@@ -37,7 +37,7 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data
 open Cedarz (Term)
 open Cedarx Cedarx.Packed
-open KernelProofs
+open CedarxProofs
 
 namespace CedarzProofs
 
@@ -147,7 +147,7 @@ def HndR : Option (Std.Usize × Std.Usize) → Option (Nat × Nat) → Prop
   | _, _ => False
 
 /-- A Rust state decodes to a Lean state. -/
-structure SR (M : KernelProofs.Mem) (nodes : List term.Node) (s : vm.SState) (S : Cedarz.SState) :
+structure SR (M : CedarxProofs.Mem) (nodes : List term.Node) (s : vm.SState) (S : Cedarz.SState) :
     Prop where
   pc : s.pc.val = S.pc
   facts : FactsR M nodes s.facts.val S.facts.reverse
@@ -158,26 +158,26 @@ structure SR (M : KernelProofs.Mem) (nodes : List term.Node) (s : vm.SState) (S 
   err : TR M nodes s.err.val S.err
 
 /-- The outcome of a leaf. -/
-def SOutR (M : KernelProofs.Mem) (nodes : List term.Node) : vm.SOut → Cedarz.SOut → Prop
+def SOutR (M : CedarxProofs.Mem) (nodes : List term.Node) : vm.SOut → Cedarz.SOut → Prop
   | .Done res, .done lres => IdsR (TR M nodes) res.val lres.toList
   | .Err e, .err le => toCedarError e = le
   | .Ok v, .ok lv => TR M nodes v.val lv
   | _, _ => False
 
-structure LeafR (M : KernelProofs.Mem) (nodes : List term.Node) (l : vm.Leaf) (L : Cedarz.Leaf) :
+structure LeafR (M : CedarxProofs.Mem) (nodes : List term.Node) (l : vm.Leaf) (L : Cedarz.Leaf) :
     Prop where
   guard : TR M nodes l.guard.val L.guard
   out : SOutR M nodes l.out L.out
 
 /-- A successor. -/
-def SuccR (M : KernelProofs.Mem) (nodes : List term.Node) : vm.Succ → Cedarz.Succ → Prop
+def SuccR (M : CedarxProofs.Mem) (nodes : List term.Node) : vm.Succ → Cedarz.Succ → Prop
   | .Next s, .next S => SR M nodes s S
   | .Leaf l, .leaf L => LeafR M nodes l L
   | .Drop, .drop => True
   | _, _ => False
 
 section Mono
-variable {M M' : KernelProofs.Mem} {nodes nodes' : List term.Node}
+variable {M M' : CedarxProofs.Mem} {nodes nodes' : List term.Node}
   (hT : ∀ i u, TR M nodes i u → TR M' nodes' i u)
 include hT
 

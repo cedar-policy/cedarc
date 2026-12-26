@@ -351,19 +351,23 @@ theorem compileSchema_tables {schema : Schema} {cs : CompiledSchema}
     (h : compileSchema schema = .ok cs) :
     cs.ets.map (fun x => (x.ety, x.eids)) = schema.ets.toList.map (fun p => (p.1, entryEids p.2)) ∧
     cs.acts.map (·.uid) = schema.acts.toList.map (·.1) := by
-  simp only [compileSchema, bind, Except.bind] at h
-  split at h
-  · cases h
-  · simp only [compileTables, bind, Except.bind] at h
+  replace h : compileTables schema = .ok cs := by
+    simp only [compileSchema, bind, Except.bind] at h
     split at h
     · cases h
-    · next r hr =>
-      split at h
-      · cases h
-      · next r' hr' =>
-        simp only [Except.ok.injEq] at h
-        subst h
-        exact ⟨compileEntries_map hr, compileActions_map hr'⟩
+    · by_cases he : schema.environments.isEmpty
+      · simp [he, throw, throwThe, MonadExceptOf.throw] at h
+      · simpa only [he, Bool.false_eq_true, ↓reduceIte] using h
+  simp only [compileTables, bind, Except.bind] at h
+  split at h
+  · cases h
+  · next r hr =>
+    split at h
+    · cases h
+    · next r' hr' =>
+      simp only [Except.ok.injEq] at h
+      subst h
+      exact ⟨compileEntries_map hr, compileActions_map hr'⟩
 
 /-- On the tables of a schema, `uidValidIn` is `isValidEntityUID` on the entity types
     or `contains` on the actions. -/

@@ -22,7 +22,7 @@
 
 use cedarx_integration::fixture;
 
-use cedarx::{PackedRequest, UncheckedPolicySet, Vm, cedar, kind};
+use cedarx::{LoadedRequest, UncheckedPolicySet, Vm, cedar, kind};
 
 const MAX_REQUESTS: usize = 2_000;
 
@@ -111,7 +111,7 @@ fn memo_choice_does_not_change_responses() {
         d_off.set_memo_hits(0.0);
         let (mut vm_on, mut vm_off) = (Vm::new(), Vm::new());
         for req in &f.requests {
-            let preq = PackedRequest::new(&cedar::request(req).unwrap()).unwrap();
+            let preq = LoadedRequest::new(&cedar::request(req).unwrap()).unwrap();
             for (label, on, off) in &sets {
                 let a = format!("{:?}", on.is_authorized(&mut vm_on, &store, &preq));
                 let b = format!("{:?}", off.is_authorized(&mut vm_off, &store, &preq));
@@ -147,7 +147,7 @@ fn probe_does_not_change_responses() {
         doff.set_memo_hits(0.0);
         let (mut vm, mut vm_off) = (Vm::new(), Vm::new());
         for req in f.requests.iter().cycle().take(300) {
-            let preq = PackedRequest::new(&cedar::request(req).unwrap()).unwrap();
+            let preq = LoadedRequest::new(&cedar::request(req).unwrap()).unwrap();
             let a = format!("{:?}", set.is_authorized(&mut vm, &store, &preq));
             let b = format!("{:?}", off.is_authorized(&mut vm_off, &store, &preq));
             assert_eq!(a, b, "{}", f.name);

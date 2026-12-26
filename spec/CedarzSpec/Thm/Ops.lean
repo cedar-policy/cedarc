@@ -558,7 +558,7 @@ theorem uidhHas_ok {st : PStore} (hst : StoreOK σ es st) {t : Term} (hw : WF σ
     obtain ⟨cs, hc, hb⟩ := schema_bind hst hb
     have hex : (Term.app .exists_ [.uidh n ty]).eval σ es =
         .prim (.bool (es.contains { ty, eid })) := by
-      simp [eval_app, evalList_eq, Term.eval, he, evalOp]
+      simp [evalList_eq, Term.eval, he, evalOp]
     refine ⟨{ ty, eid }, by simp [Term.eval, he], ?_, ?_⟩
     · cases hd : es.find? { ty, eid } with
       | none =>
@@ -1038,7 +1038,7 @@ theorem uidhGet_ok {st : PStore} (hst : StoreOK σ es st) {t : Term} (hw : WF σ
       simp [Term.eval, he]
     have hex : (Term.app .exists_ [.uidh n ty]).eval σ es =
         .prim (.bool (es.contains { ty, eid })) := by
-      simp [eval_app, evalList_eq, Term.eval, he, evalOp]
+      simp [evalList_eq, Term.eval, he, evalOp]
     rw [ht]
     cases hd : es.find? { ty, eid } with
     | none =>
@@ -1051,7 +1051,7 @@ theorem uidhGet_ok {st : PStore} (hst : StoreOK σ es st) {t : Term} (hw : WF σ
       | true =>
         obtain ⟨w, hw'⟩ := Map.contains_iff_some_find?.mp hab
         refine .inr ⟨by simp [eval_mkNot, hex, hcon], ?_, wf_app _ _⟩
-        simp [evalOp, getAttr_entity, hd, Map.findOrErr, hw', Except.map, eval_app, evalList_eq,
+        simp [evalOp, getAttr_entity, hd, Map.findOrErr, hw', Except.map, evalList_eq,
           Term.eval, he]
       | false =>
         have hn : d.attrs.find? a = none := by
@@ -1353,7 +1353,7 @@ theorem symEq_ok (ts : List Term) (hwf : ∀ t ∈ ts, WF σ es t) :
             obtain ⟨eid, he⟩ := hwa
             intro _
             refine ⟨?_, wf_bool _⟩
-            simp only [List.map_cons, List.map_nil, Term.eval, he, eval_lit', evalOp, apply₂, Except.map,
+            simp only [List.map_cons, List.map_nil, Term.eval, he, evalOp, apply₂, Except.map,
               erase_prim, eval_bool]
             congr 3
             simp only [beq_eq_false_iff_ne, ne_eq, Value.prim.injEq, Prim.entityUID.injEq]
@@ -1365,7 +1365,7 @@ theorem symEq_ok (ts : List Term) (hwf : ∀ t ∈ ts, WF σ es t) :
             obtain ⟨eid, he⟩ := hwb
             intro _
             refine ⟨?_, wf_bool _⟩
-            simp only [List.map_cons, List.map_nil, Term.eval, he, eval_lit', evalOp, apply₂, Except.map,
+            simp only [List.map_cons, List.map_nil, Term.eval, he, evalOp, apply₂, Except.map,
               erase_prim, eval_bool]
             congr 3
             simp only [beq_eq_false_iff_ne, ne_eq, Value.prim.injEq, Prim.entityUID.injEq]

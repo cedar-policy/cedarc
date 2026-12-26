@@ -19,7 +19,7 @@
 #   scripts/verify_all.sh [--skip-extract] [--skip-tests]
 #
 # THIS RUNS LONG. With the Lake build caches in place (spec/.lake, cedarx/verif/.lake,
-# cedarz/verif/.lake, cedarc/verif/.lake, cedar-common/verif/.lake) it takes about 13 minutes on
+# cedarz/verif/.lake, cedarc/verif/.lake, cedar-common/verif/.lake, verif/.lake) it takes about 13 minutes on
 # 8 cores (3 for the Aeneas extraction of the four kernels, 3 for the cedarx and cedarz `cargo test` runs, 7 for
 # the cedarx-integration one, whose differential tests run cedarc-dump and both cedarc binaries on the
 # benchmark cases). On a
@@ -28,10 +28,11 @@
 # cedarz/verif and cedarc/verif.
 #
 # The checks, in order:
-#   1  toolchains   spec, cedar-common/verif, cedarx/verif, cedarz/verif and cedarc/verif pin
-#                   the same Lean; the
+#   1  toolchains   spec, cedar-common/verif, cedarx/verif, cedarz/verif, cedarc/verif and verif
+#                   pin the same Lean; the
 #                   Aeneas and Charon in $AENEAS_DIR are the revisions cedarx/verif/lakefile.lean
-#                   and charon-pin name, and cedarc/verif/lakefile.lean pins the same Aeneas
+#                   and charon-pin name, and cedarc/verif/lakefile.lean and verif/lakefile.lean pin
+#                   the same Aeneas
 #   2  spec         `lake build` in spec/: CedarxSpec, CedarcSpec, CedarzSpec, CedarxProto,
 #                   with their axiom guards (CedarcSpec/Axioms.lean, CedarzSpec/Axioms.lean)
 #   3  spec-exes    the Lean executables the Rust tests run (cedarc, the reference of the
@@ -41,9 +42,11 @@
 #                   translation) gives the Lean files that are checked in
 #   6  common-verif `lake build` in cedar-common/verif/ (with CommonProofs/Axioms.lean): the
 #                   extension parsers that cedarc, cedarx and cedarz use
-#   7  cedarx-verif `lake build` in cedarx/verif/ (with KernelProofs/Axioms.lean)
+#   7  cedarx-verif `lake build` in cedarx/verif/ (with CedarxProofs/Axioms.lean)
 #   8  cedarz-verif `lake build` in cedarz/verif/ (with CedarzProofs/Axioms.lean)
-#   9  cedarc-verif `lake build` in cedarc/verif/ (with KernelProofs/Axioms.lean)
+#   9  cedarc-verif `lake build` in cedarc/verif/ (with CedarcProofs/Axioms.lean)
+#   9a verif        `lake build` in verif/ (with Verif/Axioms.lean): the theorems that compose
+#                   cedarc/verif and cedarx/verif
 #  10  no-sorry     no sorry, admit, native_decide or axiom in the sources of the Lean packages
 #  11  guarantees   scripts/check_guarantees.sh: every backticked name of GUARANTEES.md occurs in the
 #                   sources, the theorems it names are Lean theorems or Verus proof fns, and the
@@ -73,8 +76,8 @@
 #                   (the tests that need both cedarc and cedarx: the cedarx differential tests, and the
 #                   differential tests of cedarc on the cases of docs/DESIGN.md §6: typing_diff against
 #                   cedarc-dump --typing, ir_dump and backend_diff against cedarc-dump --ir and
-#                   the artifacts of the Lean cedarc, static_diff of the whole pipeline against
-#                   the artifacts of the Lean cedarc, template_diff of the artifacts with
+#                   the compiled policy sets of the Lean cedarc, static_diff of the whole pipeline against
+#                   the compiled policy sets of the Lean cedarc, template_diff of the compiled policy sets with
 #                   templates and of relink against the Lean cedarc and cedarc relink,
 #                   schema_diff of the compiled schema against cedarc --schema, cli_diff of
 #                   the Rust cedarc binary against the Lean one; the Lean cedarc is
@@ -142,7 +145,7 @@ run() {
 jobs_of() { grep -o 'Build completed successfully ([0-9]* jobs)' "$1" | tail -n 1 | grep -o '[0-9]* jobs'; }
 
 # 1 toolchains
-toolchains=$(cat "$repo"/spec/lean-toolchain "$repo"/cedar-common/verif/lean-toolchain "$repo"/cedarx/verif/lean-toolchain "$repo"/cedarz/verif/lean-toolchain "$repo"/cedarc/verif/lean-toolchain | sort -u)
+toolchains=$(cat "$repo"/spec/lean-toolchain "$repo"/cedar-common/verif/lean-toolchain "$repo"/cedarx/verif/lean-toolchain "$repo"/cedarz/verif/lean-toolchain "$repo"/cedarc/verif/lean-toolchain "$repo"/verif/lean-toolchain | sort -u)
 [ "$(echo "$toolchains" | wc -l)" = 1 ] || { echo "FAIL toolchains     the Lake packages pin different Lean versions:"; echo "$toolchains"; exit 1; }
 if [ "$skip_extract" = 0 ]; then
   pin=$(grep -oE '"[0-9a-f]{40}"' "$repo/cedarx/verif/lakefile.lean" | head -n 1 | tr -d '"')
@@ -150,6 +153,8 @@ if [ "$skip_extract" = 0 ]; then
   [ "$pin" = "$have" ] || { echo "FAIL toolchains     $AENEAS_DIR is at Aeneas $have; cedarx/verif/lakefile.lean pins $pin (.github/workflows/nightly.yml builds it)"; exit 1; }
   cpin_c=$(grep -oE '"[0-9a-f]{40}"' "$repo/cedarc/verif/lakefile.lean" | head -n 1 | tr -d '"')
   [ "$pin" = "$cpin_c" ] || { echo "FAIL toolchains     cedarc/verif/lakefile.lean pins Aeneas $cpin_c; cedarx/verif/lakefile.lean pins $pin"; exit 1; }
+  cpin_v=$(grep -oE '"[0-9a-f]{40}"' "$repo/verif/lakefile.lean" | head -n 1 | tr -d '"')
+  [ "$pin" = "$cpin_v" ] || { echo "FAIL toolchains     verif/lakefile.lean pins Aeneas $cpin_v; cedarx/verif/lakefile.lean pins $pin"; exit 1; }
   cpin=$(tail -n 1 "$AENEAS_DIR/charon-pin")
   chave=$(git -C "$AENEAS_DIR/charon" rev-parse HEAD 2>/dev/null || echo none)
   [ "$cpin" = "$chave" ] || { echo "FAIL toolchains     Charon in $AENEAS_DIR is at $chave; charon-pin names $cpin"; exit 1; }
@@ -176,27 +181,27 @@ fi
 # 5 extract
 if [ "$skip_extract" = 0 ]; then
   snap="$(mktemp -d)"; trap 'rm -rf "$snap"' EXIT
-  cp -r "$repo/cedarx/verif/Kernel" "$snap/Kernel"; cp -r "$repo/cedarz/verif/CedarzKernel" "$snap/CedarzKernel"
-  cp -r "$repo/cedarc/verif/Kernel" "$snap/CedarcKernel"
+  cp -r "$repo/cedarx/verif/CedarxKernel" "$snap/CedarxKernel"; cp -r "$repo/cedarz/verif/CedarzKernel" "$snap/CedarzKernel"
+  cp -r "$repo/cedarc/verif/CedarcKernel" "$snap/CedarcKernel"
   cp -r "$repo/cedar-common/verif/CommonKernel" "$snap/CommonKernel"
   run extract extract-common "$repo/cedar-common/verif/scripts/extract.sh"
   run extract extract-cedarx "$repo/cedarx/verif/scripts/extract.sh"
   run extract extract-cedarz "$repo/cedarz/verif/scripts/extract.sh"
   run extract extract-cedarc "$repo/cedarc/verif/scripts/extract.sh"
-  if ! diff -r "$snap/Kernel" "$repo/cedarx/verif/Kernel" > "$logs/extract-diff.log" 2>&1 ||
+  if ! diff -r "$snap/CedarxKernel" "$repo/cedarx/verif/CedarxKernel" > "$logs/extract-diff.log" 2>&1 ||
      ! diff -r "$snap/CedarzKernel" "$repo/cedarz/verif/CedarzKernel" >> "$logs/extract-diff.log" 2>&1 ||
-     ! diff -r "$snap/CedarcKernel" "$repo/cedarc/verif/Kernel" >> "$logs/extract-diff.log" 2>&1 ||
+     ! diff -r "$snap/CedarcKernel" "$repo/cedarc/verif/CedarcKernel" >> "$logs/extract-diff.log" 2>&1 ||
      ! diff -r "$snap/CommonKernel" "$repo/cedar-common/verif/CommonKernel" >> "$logs/extract-diff.log" 2>&1; then
     echo "FAIL extract        Aeneas gives different files than the ones checked in; they are now in"
-    echo "                    cedar-common/verif/CommonKernel, cedarx/verif/Kernel,"
-    echo "                    cedarz/verif/CedarzKernel and cedarc/verif/Kernel"
+    echo "                    cedar-common/verif/CommonKernel, cedarx/verif/CedarxKernel,"
+    echo "                    cedarz/verif/CedarzKernel and cedarc/verif/CedarcKernel"
     echo "                    (diff: $logs/extract-diff.log)"
     exit 1
   fi
-  ok extract "CommonKernel, cedarx/verif/Kernel, cedarz/verif/CedarzKernel and cedarc/verif/Kernel are what Aeneas gives"
+  ok extract "CommonKernel, cedarx/verif/CedarxKernel, cedarz/verif/CedarzKernel and cedarc/verif/CedarcKernel are what Aeneas gives"
 fi
 
-# 6 common-verif, 7 cedarx-verif, 8 cedarz-verif, 9 cedarc-verif
+# 6 common-verif, 7 cedarx-verif, 8 cedarz-verif, 9 cedarc-verif, 9a verif
 cd "$repo/cedar-common/verif"
 run common-verif common-verif-lake lake_env lake build; ok common-verif "$(jobs_of "$LOG")"
 cd "$repo/cedarx/verif"
@@ -205,6 +210,8 @@ cd "$repo/cedarz/verif"
 run cedarz-verif cedarz-verif-lake lake_env lake build; ok cedarz-verif "$(jobs_of "$LOG")"
 cd "$repo/cedarc/verif"
 run cedarc-verif cedarc-verif-lake lake_env lake build; ok cedarc-verif "$(jobs_of "$LOG")"
+cd "$repo/verif"
+run verif verif-lake lake_env lake build; ok verif "$(jobs_of "$LOG")"
 
 # 10 no-sorry
 cd "$repo"

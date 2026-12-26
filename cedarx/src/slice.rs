@@ -17,25 +17,27 @@
 //! Experimental, feature `slicing`: a policy set sliced to fixed request variables
 //! (`docs/SLICING_DESIGN.md`). The names and the behavior may change.
 //!
-//! A host that always serves one principal, action or resource names it in a [`SliceWith`]
-//! and loads the artifact with [`SlicedPolicySet::from_bytes`]. The set keeps only the code
-//! that can run for those UIDs (`cedarx_kernel::slice_program`), so it holds fewer
-//! instructions and policies in memory. It answers only requests whose fixed variables are
-//! those UIDs: any other request is `AuthzError::InvalidForSlice`, before the program runs.
+//! A host that always serves one principal, action or resource names it in a [`SliceWith`] and
+//! loads the compiled policy set with [`SlicedPolicySet::from_bytes`]. The set keeps only the code
+//! that can run for those UIDs (`cedarx_kernel::slice_program`), so it holds fewer instructions and
+//! policies in memory. It answers only requests whose fixed variables are those UIDs: any other
+//! request is `AuthzError::InvalidForSlice`, before the program runs.
 //!
-//! The policy indices of a response are those of the sliced set; [`SlicedPolicySet::original_index`]
-//! maps one back to the artifact's header. A set with templates is loaded unfiltered, with
-//! the same check of the requests. `PolicySet::from_bytes` and its tests do not depend on
-//! this module.
+//! The policy indices of a response are those of the sliced set;
+//! [`SlicedPolicySet::original_index`] maps one back to the header of the compiled policy set. A
+//! set with templates is loaded unfiltered, with the same check of the requests.
+//! `PolicySet::from_bytes` and its tests do not depend on this module.
 //!
-//! The loaders keep nothing of the artifact bytes: `from_bytes` copies the slice once to give the
-//! kernel's decoder the `&Vec<u8>` it takes, and `from_vec` hands it the `Vec` without a copy.
+//! The loaders keep nothing of the bytes of the compiled policy set: `from_bytes` copies the slice
+//! once to give the kernel's decoder the `&Vec<u8>` it takes, and `from_vec` hands it the `Vec`
+//! without a copy.
 //!
-//! A decision artifact is sliced by [`SlicedDecisionSet`]: `slice_program` runs on the decision
-//! program with a one-byte effects vector (the decision is one result slot), the policy table is
-//! left as it is, and `decide` runs the sliced program at the artifact's fuel (`exec_prog_f`)
-//! and reads result slot 0. If no permit survives, the sliced program never writes the slot and
-//! `decide` returns `Deny` without running it. A set with templates is loaded unfiltered.
+//! A compiled policy set of kind decision is sliced by [`SlicedDecisionSet`]: `slice_program` runs
+//! on the decision program with a one-byte effects vector (the decision is one result slot), the
+//! policy table is left as it is, and `decide` runs the sliced program at the fuel of the compiled
+//! policy set (`exec_prog_f`) and reads result slot 0. If no permit survives, the sliced program
+//! never writes the slot and `decide` returns `Deny` without running it. A set with templates is
+//! loaded unfiltered.
 //!
 //! A [`SliceWithHierarchy`] also gives the ancestors of each fixed entity (its transitive
 //! closure). The set then drops the `principal in G`, `action in G` and `resource in G` tests
@@ -54,17 +56,17 @@ use cedarx_kernel::{Pin, SliceError, SliceFix, Sliced};
 
 use crate::authz::kind::Kind;
 
-use crate::arena::{PackError, pack_uid};
+use crate::arena::{LayoutError, pack_uid};
 use crate::authz::{
     AuthzError, Decision, LinkInfo, Metadata, PolicyInfo, PolicySet, Response, Store, TemplateInfo,
     UncheckedPolicySet, kind, pack_slot,
 };
-use crate::request::PackedRequest;
+use crate::request::LoadedRequest;
 use crate::schema::CompiledSchema;
 use crate::store::{Acts, Hinted, UncheckedStore, with_actions};
 use crate::value::{EntityUid, Request};
 use crate::vm::{Vm, VmFailure, vars};
-use crate::wire::{LoadError, artifact_error};
+use crate::wire::{LoadError, cepa_error};
 
 /// A request variable that a set can be sliced by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -139,9 +141,9 @@ impl SliceWith {
 
     /// The request that holds the fixed UIDs. A variable that is not fixed gets a placeholder
     /// that the kernel does not read.
-    fn pack(&self) -> Result<PackedRequest, PackError> {
+    fn pack(&self) -> Result<LoadedRequest, LayoutError> {
         let other = || EntityUid::parse_type("X", "");
-        PackedRequest::new(&Request {
+        LoadedRequest::new(&Request {
             principal: self.principal.clone().unwrap_or_else(other),
             action: self.action.clone().unwrap_or_else(other),
             resource: self.resource.clone().unwrap_or_else(other),
@@ -242,7 +244,7 @@ impl SliceWithHierarchy {
 
     /// The request that holds the fixed UIDs, then the ancestors of each fixed variable; the
     /// pin lists their addresses.
-    fn pack(&self) -> Result<(PackedRequest, Pin), PackError> {
+    fn pack(&self) -> Result<(LoadedRequest, Pin), LayoutError> {
         let mut fixed = self.uids().pack()?;
         let mut pin = Pin {
             hier: true,
@@ -282,13 +284,13 @@ pub struct SliceOptions {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum SlicingError {
-    /// The artifact was rejected: it is not an artifact, it is a decision artifact, or its schema
-    /// id is not the id of the compiled schema.
+    /// The compiled policy set was rejected: it is not a compiled policy set, it is a compiled
+    /// policy set of kind decision, or its schema id is not the id of the compiled schema.
     Load(LoadError),
     /// The `SliceWith` or `SliceWithHierarchy` fixes no variable.
     Empty,
-    /// A fixed UID or an ancestor does not pack.
-    Pack(PackError),
+    /// A fixed UID or an ancestor cannot be laid out in the memory of the VM.
+    Layout(LayoutError),
     /// The kernel rejected the program.
     Kernel(SliceError),
     /// `SliceOptions::hierarchy` fixes other UIDs than the `SliceWith` it was given with.
@@ -300,7 +302,7 @@ impl fmt::Display for SlicingError {
         match self {
             SlicingError::Load(e) => write!(f, "{e}"),
             SlicingError::Empty => f.write_str("no variable to slice by"),
-            SlicingError::Pack(e) => write!(f, "{e}"),
+            SlicingError::Layout(e) => write!(f, "{e}"),
             SlicingError::Kernel(e) => write!(f, "slicing failed: {e:?}"),
             SlicingError::HierarchyMismatch => {
                 f.write_str("the hierarchy fixes other UIDs than the SliceWith")
@@ -326,17 +328,18 @@ impl From<LoadError> for SlicingError {
 /// `artifact_ops`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SliceReport {
-    /// The number of entries of the policy table of the artifact: the static policies, then the
-    /// links.
+    /// The number of entries of the policy table of the compiled policy set: the static policies,
+    /// then the links.
     pub artifact_policies: usize,
     /// The number of entries of the policy table of the set (its `len()`).
     pub kept: usize,
     /// `artifact_policies - kept`.
     pub dropped: usize,
-    /// The ids of the dropped policies, in the order of the artifact's header. `Some` only if
-    /// requested, `None` otherwise.
+    /// The ids of the dropped policies, in the order of the header of the compiled policy set.
+    /// `Some` only if requested, `None` otherwise.
     pub dropped_ids: Option<Vec<String>>,
-    /// The instruction count of the artifact's program. It is the fuel of every run.
+    /// The instruction count of the program of the compiled policy set. It is the fuel of every
+    /// run.
     pub artifact_ops: usize,
     /// The instruction count of the program the set keeps (after the load-time rewrites, which
     /// do not change the count).
@@ -353,8 +356,8 @@ struct Fixed {
     /// The ancestors the set was sliced by, `None` for a set built from a `SliceWith`.
     hier: Option<SliceWithHierarchy>,
     fix: SliceFix,
-    /// The packed request that holds the fixed UIDs and, with `hier`, their ancestors.
-    fixed: PackedRequest,
+    /// The loaded request that holds the fixed UIDs and, with `hier`, their ancestors.
+    fixed: LoadedRequest,
     /// The addresses in `fixed` of the ancestors. Read by `check` only if `hier` is `Some`.
     pin: Pin,
 }
@@ -375,7 +378,7 @@ impl Fixed {
     }
 
     fn plain(with: &SliceWith) -> Result<Self, SlicingError> {
-        let fixed = with.pack().map_err(SlicingError::Pack)?;
+        let fixed = with.pack().map_err(SlicingError::Layout)?;
         Ok(Fixed {
             with: with.clone(),
             hier: None,
@@ -386,7 +389,7 @@ impl Fixed {
     }
 
     fn hier(with: &SliceWithHierarchy) -> Result<Self, SlicingError> {
-        let (fixed, pin) = with.pack().map_err(SlicingError::Pack)?;
+        let (fixed, pin) = with.pack().map_err(SlicingError::Layout)?;
         let uids = with.uids();
         Ok(Fixed {
             fix: uids.fix(),
@@ -404,7 +407,7 @@ impl Fixed {
     fn check(
         &self,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         ks: Option<&cedarx_kernel::KSchema>,
     ) -> Result<(), AuthzError> {
         let r = cedarx_kernel::slice_matches(
@@ -451,7 +454,7 @@ impl Fixed {
     }
 }
 
-/// The artifact bytes `load_core` decodes.
+/// The bytes of the compiled policy set `load_core` decodes.
 #[derive(Clone, Copy)]
 enum Input<'a> {
     /// A slice: the decoder takes a `&Vec<u8>`, so it is copied once.
@@ -463,10 +466,10 @@ enum Input<'a> {
 /// The result of `load_core`.
 struct Loaded<K: Kind> {
     set: UncheckedPolicySet<K>,
-    /// The instruction count of the artifact's program.
+    /// The instruction count of the program of the compiled policy set.
     fuel: usize,
-    /// For each policy of `set`, its position in the artifact's header. `None` if the policy
-    /// table is not filtered: the set has templates, or the kind is the decision kind.
+    /// For each policy of `set`, its position in the header of the compiled policy set. `None` if
+    /// the policy table is not filtered: the set has templates, or the kind is the decision kind.
     keep: Option<Box<[u32]>>,
     /// Decision kind only: no permit survived the slice, so the sliced program never writes
     /// result slot 0.
@@ -476,10 +479,11 @@ struct Loaded<K: Kind> {
 
 /// Decode `bytes`, slice the program for the fixed request of `fx`, and build the set.
 ///
-/// Full kind: `slice_program` gets the artifact's effects, and the policy table keeps the
-/// policies of `keep`. Decision kind: it gets a one-byte effects vector (the decision is one
-/// result slot), and the ids and effects of the table are left as they are. A set with
-/// templates is not sliced. `fuel` is the artifact's instruction count in all cases.
+/// Full kind: `slice_program` gets the effects of the compiled policy set, and the policy table
+/// keeps the policies of `keep`. Decision kind: it gets a one-byte effects vector (the decision is
+/// one result slot), and the ids and effects of the table are left as they are. A set with
+/// templates is not sliced. `fuel` is the instruction count of the compiled policy set in all
+/// cases.
 fn load_core<K: Kind>(
     input: Input<'_>,
     fx: &Fixed,
@@ -494,11 +498,11 @@ fn load_core<K: Kind>(
     // statement, before the slice and `finish` allocate
     let (mut table, bytes) = match input {
         Input::Borrowed(b) => (
-            cedarx_kernel::decode_policy_set(&b.to_vec()).map_err(artifact_error)?,
+            cedarx_kernel::decode_policy_set(&b.to_vec()).map_err(cepa_error)?,
             b,
         ),
         Input::Owned(v) => (
-            cedarx_kernel::decode_policy_set(v).map_err(artifact_error)?,
+            cedarx_kernel::decode_policy_set(v).map_err(cepa_error)?,
             &v[..],
         ),
     };
@@ -573,18 +577,17 @@ fn load_core<K: Kind>(
 /// Without the schema check: the sliced set under the `internals` feature, and the part of
 /// [`SlicedPolicySet`] that runs requests.
 ///
-/// The program kept is `sp.prog` of `KernelProofs.SliceEnd.end_to_end_sliced` (`cedarx/verif`),
-/// fused if `optims`, with `fuel` the instruction count of the artifact's program; the
-/// effects, the ids and `keep` are those `slice_program` returned. This link and the
-/// check of the request before each run are stated here, not proved: this crate is not
-/// translated.
+/// The program kept is `sp.prog` of `CedarxProofs.SliceEnd.end_to_end_sliced` (`cedarx/verif`),
+/// fused if `optims`, with `fuel` the instruction count of the program of the compiled policy set;
+/// the effects, the ids and `keep` are those `slice_program` returned. This link and the check of
+/// the request before each run are stated here, not proved: this crate is not translated.
 #[derive(Clone, Debug)]
 pub struct UncheckedSlicedPolicySet {
     set: UncheckedPolicySet<kind::FullProgram>,
-    /// The instruction count of the artifact's program, the fuel of every run.
+    /// The instruction count of the program of the compiled policy set, the fuel of every run.
     fuel: usize,
-    /// For each policy of `set`, its position in the artifact's header. `None` if the set was
-    /// loaded unfiltered (it has templates).
+    /// For each policy of `set`, its position in the header of the compiled policy set. `None` if
+    /// the set was loaded unfiltered (it has templates).
     keep: Option<Box<[u32]>>,
     fx: Fixed,
     report: SliceReport,
@@ -608,8 +611,8 @@ impl UncheckedSlicedPolicySet {
         )
     }
 
-    /// Experimental. `from_bytes` on an owned `Vec`: the artifact is not copied, so the peak of
-    /// the load is lower by its size.
+    /// Experimental. `from_bytes` on an owned `Vec`: the compiled policy set is not copied, so the
+    /// peak of the load is lower by its size.
     pub fn from_vec(
         bytes: Vec<u8>,
         with: &SliceWith,
@@ -654,8 +657,8 @@ impl UncheckedSlicedPolicySet {
         &self.report
     }
 
-    /// The position in the artifact's header of policy `i` of this set. Panics if `i` is not
-    /// below `self.len()`. A set with templates is not filtered: the position is `i`.
+    /// The position in the header of the compiled policy set of policy `i` of this set. Panics if
+    /// `i` is not below `self.len()`. A set with templates is not filtered: the position is `i`.
     pub fn original_index(&self, i: u32) -> u32 {
         match &self.keep {
             Some(k) => k[i as usize],
@@ -663,7 +666,7 @@ impl UncheckedSlicedPolicySet {
         }
     }
 
-    /// The metadata of the artifact.
+    /// The metadata of the compiled policy set.
     pub fn metadata(&self) -> &Metadata {
         self.set.metadata()
     }
@@ -674,13 +677,13 @@ impl UncheckedSlicedPolicySet {
     }
 
     /// The policy at position `i` of the sliced set, the index of `Response::determining`. It is
-    /// not a position in the artifact's header: `original_index` maps it back.
+    /// not a position in the header of the compiled policy set: `original_index` maps it back.
     pub fn policy(&self, i: u32) -> &PolicyInfo {
         self.set.policy(i)
     }
 
-    /// `(original_index(i), policy(i))`: the artifact's position of the policy and its id and
-    /// effect. Panics if `i` is not below `self.len()`.
+    /// `(original_index(i), policy(i))`: the position of the compiled policy set of the policy and
+    /// its id and effect. Panics if `i` is not below `self.len()`.
     pub fn policy_original(&self, i: u32) -> (u32, &PolicyInfo) {
         (self.original_index(i), self.policy(i))
     }
@@ -707,7 +710,7 @@ impl UncheckedSlicedPolicySet {
         &self.set
     }
 
-    /// The instruction count of the artifact's program.
+    /// The instruction count of the program of the compiled policy set.
     pub fn fuel(&self) -> usize {
         self.fuel
     }
@@ -737,7 +740,7 @@ impl UncheckedSlicedPolicySet {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Response, AuthzError> {
         let mut out = Response::default();
         self.is_authorized_into(vm, store, req, &mut out)?;
@@ -749,7 +752,7 @@ impl UncheckedSlicedPolicySet {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
         self.is_authorized_into_acts(vm, store, req, None, out)
@@ -761,7 +764,7 @@ impl UncheckedSlicedPolicySet {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         acts: Option<Acts<'_>>,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
@@ -833,7 +836,7 @@ fn sliced_hinted(
     s: &UncheckedSlicedPolicySet,
     vm: &mut Vm,
     store: &UncheckedStore,
-    req: &PackedRequest,
+    req: &LoadedRequest,
     acts: Option<Acts<'_>>,
     permits: &mut Vec<u32>,
     forbids: &mut Vec<u32>,
@@ -869,14 +872,14 @@ fn sliced_hinted(
     )
 }
 
-/// Experimental. A [`PolicySet`] sliced to fixed request variables, for the full program. The
-/// set keeps only what can run for the UIDs of a [`SliceWith`]. It authorizes a request whose
-/// fixed variables are those UIDs with the response of the unsliced set, but with the policy
-/// indices of the sliced set ([`SlicedPolicySet::original_index`] maps them to the artifact's).
-/// It rejects any other request with `AuthzError::InvalidForSlice`. See
+/// Experimental. A [`PolicySet`] sliced to fixed request variables, for the full program. The set
+/// keeps only what can run for the UIDs of a [`SliceWith`]. It authorizes a request whose fixed
+/// variables are those UIDs with the response of the unsliced set, but with the policy indices of
+/// the sliced set ([`SlicedPolicySet::original_index`] maps them to the positions in the compiled
+/// policy set). It rejects any other request with `AuthzError::InvalidForSlice`. See
 /// `docs/SLICING_DESIGN.md`.
 ///
-/// The guarantee is `KernelProofs.SliceEnd.end_to_end_sliced` (`cedarx/verif`), about the sliced
+/// The guarantee is `CedarxProofs.SliceEnd.end_to_end_sliced` (`cedarx/verif`), about the sliced
 /// program. That this type runs the program of the theorem, and the check of the request before
 /// each run, are not proved.
 #[derive(Clone, Debug)]
@@ -901,7 +904,7 @@ impl SlicedPolicySet {
     }
 
     /// Experimental. Same as [`SlicedPolicySet::from_bytes`] on an owned `Vec`, without the copy of
-    /// the artifact.
+    /// the compiled policy set.
     pub fn from_vec(
         compiled_schema: &Arc<CompiledSchema>,
         artifact: Vec<u8>,
@@ -936,8 +939,8 @@ impl SlicedPolicySet {
         self.set.slice_with_hierarchy()
     }
 
-    /// Returns the position in the artifact's header of policy `i` of this set. Panics if `i` is not
-    /// below [`SlicedPolicySet::len`].
+    /// Returns the position in the header of the compiled policy set of policy `i` of this set.
+    /// Panics if `i` is not below [`SlicedPolicySet::len`].
     pub fn original_index(&self, i: u32) -> u32 {
         self.set.original_index(i)
     }
@@ -947,7 +950,7 @@ impl SlicedPolicySet {
         &self.compiled_schema
     }
 
-    /// Returns the metadata of the artifact.
+    /// Returns the metadata of the compiled policy set.
     pub fn metadata(&self) -> &Metadata {
         self.set.metadata()
     }
@@ -958,8 +961,8 @@ impl SlicedPolicySet {
     }
 
     /// Returns the policy at position `i` of the sliced set, the index used in
-    /// [`Response::determining`]. It is not a position in the artifact's header (unlike
-    /// [`PolicySet::get`]): [`SlicedPolicySet::original_index`] maps it back.
+    /// [`Response::determining`]. It is not a position in the header of the compiled policy set
+    /// (unlike [`PolicySet::get`]): [`SlicedPolicySet::original_index`] maps it back.
     pub fn policy(&self, i: u32) -> &PolicyInfo {
         self.set.policy(i)
     }
@@ -1003,14 +1006,14 @@ impl SlicedPolicySet {
 
     /// The schema check of `PolicySet::is_authorized`. The check of the fixed variables and of
     /// their ancestors is that of `UncheckedSlicedPolicySet::is_authorized`.
-    fn check(&self, store: &Store, req: &PackedRequest) -> Result<(), AuthzError> {
+    fn check(&self, store: &Store, req: &LoadedRequest) -> Result<(), AuthzError> {
         if store.compiled_schema != self.compiled_schema.id {
             return Err(AuthzError::Invalid(
                 crate::schema::SchemaError::OtherCompiledSchema,
             ));
         }
         self.compiled_schema
-            .check_packed_impl(req)
+            .check_loaded_impl(req)
             .map_err(AuthzError::Invalid)
     }
 
@@ -1037,7 +1040,7 @@ impl SlicedPolicySet {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Response, AuthzError> {
         self.check(store, req)?;
         let mut out = Response::default();
@@ -1051,7 +1054,7 @@ impl SlicedPolicySet {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
         self.check(store, req)?;
@@ -1066,7 +1069,7 @@ pub struct SlicedSession<'a> {
     policies: &'a SlicedPolicySet,
     store: &'a Store,
     vm: Vm,
-    req: Option<PackedRequest>,
+    req: Option<LoadedRequest>,
 }
 
 impl<'a> SlicedSession<'a> {
@@ -1107,19 +1110,19 @@ impl<'a> SlicedSession<'a> {
 /// Without the schema check: a decision program sliced to fixed request variables, the part of
 /// [`SlicedDecisionSet`] that runs requests.
 ///
-/// The program kept is `sp.prog` of `KernelProofs.SliceDecision.end_to_end_sliced_decision`
-/// (`cedarx/verif`), fused if `optims`. `slice_program` ran with a one-byte effects vector, and
-/// the ids and effects of the policy table are those of the artifact: `policies()` lists every
-/// policy of the artifact, not the ones that survive. The fuel of a run is the instruction count
-/// of the artifact's program. A set with templates is not sliced and runs as
-/// `UncheckedPolicySet::decide`. The theorem ends at `exec_prog_f` on the sliced program; the
-/// read of result slot 0, the shortcut for a program that cannot write it (`keep` empty), and
-/// the check of the request before each run are stated here, not proved: this crate is not
-/// translated.
+/// The program kept is `sp.prog` of `CedarxProofs.SliceDecision.end_to_end_sliced_decision`
+/// (`cedarx/verif`), fused if `optims`. `slice_program` ran with a one-byte effects vector, and the
+/// ids and effects of the policy table are those of the compiled policy set: `policies()` lists
+/// every policy of the compiled policy set, not the ones that survive. The fuel of a run is the
+/// instruction count of the program of the compiled policy set. A set with templates is not sliced
+/// and runs as `UncheckedPolicySet::decide`. The theorem ends at `exec_prog_f` on the sliced
+/// program; the read of result slot 0, the shortcut for a program that cannot write it (`keep`
+/// empty), and the check of the request before each run are stated here, not proved: this crate is
+/// not translated.
 #[derive(Clone, Debug)]
 pub struct UncheckedSlicedDecisionSet {
     set: UncheckedPolicySet<kind::DecisionProgram>,
-    /// The instruction count of the artifact's program, the fuel of every run.
+    /// The instruction count of the program of the compiled policy set, the fuel of every run.
     fuel: usize,
     /// No permit survived the slice. The sliced program never writes result slot 0, so every
     /// request that passes the check is a deny.
@@ -1146,8 +1149,8 @@ impl UncheckedSlicedDecisionSet {
         )
     }
 
-    /// Experimental. `from_bytes` on an owned `Vec`: the artifact is not copied, so the peak of
-    /// the load is lower by its size.
+    /// Experimental. `from_bytes` on an owned `Vec`: the compiled policy set is not copied, so the
+    /// peak of the load is lower by its size.
     pub fn from_vec(
         bytes: Vec<u8>,
         with: &SliceWith,
@@ -1192,17 +1195,17 @@ impl UncheckedSlicedDecisionSet {
         &self.report
     }
 
-    /// The metadata of the artifact.
+    /// The metadata of the compiled policy set.
     pub fn metadata(&self) -> &Metadata {
         self.set.metadata()
     }
 
-    /// Every policy of the artifact, then the links. The table is not filtered.
+    /// Every policy of the compiled policy set, then the links. The table is not filtered.
     pub fn policies(&self) -> &[PolicyInfo] {
         self.set.policies()
     }
 
-    /// The policy at position `i` of the artifact's table.
+    /// The policy at position `i` of the table of the compiled policy set.
     pub fn policy(&self, i: u32) -> &PolicyInfo {
         self.set.policy(i)
     }
@@ -1229,7 +1232,7 @@ impl UncheckedSlicedDecisionSet {
         &self.set
     }
 
-    /// The instruction count of the artifact's program.
+    /// The instruction count of the program of the compiled policy set.
     pub fn fuel(&self) -> usize {
         self.fuel
     }
@@ -1251,12 +1254,12 @@ impl UncheckedSlicedDecisionSet {
     /// Experimental. Check that the request's fixed variables are the set's (and, with a
     /// hierarchy, that the store holds their ancestors), then decide on the sliced program.
     /// A request that fails the check does not touch `vm`. The decision is that of
-    /// `UncheckedPolicySet::<kind::DecisionProgram>::decide` on the unsliced artifact.
+    /// `UncheckedPolicySet::<kind::DecisionProgram>::decide` on the unsliced compiled policy set.
     pub fn decide(
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Decision, AuthzError> {
         self.decide_acts(vm, store, req, None)
     }
@@ -1267,7 +1270,7 @@ impl UncheckedSlicedDecisionSet {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         acts: Option<Acts<'_>>,
     ) -> Result<Decision, AuthzError> {
         self.fx.check(store, req, acts.map(|a| a.ks))?;
@@ -1313,7 +1316,7 @@ fn sliced_decision_hinted(
     s: &UncheckedSlicedDecisionSet,
     vm: &mut Vm,
     store: &UncheckedStore,
-    req: &PackedRequest,
+    req: &LoadedRequest,
     acts: Option<Acts<'_>>,
 ) -> Result<(), VmFailure> {
     with_actions!(
@@ -1344,9 +1347,9 @@ fn sliced_decision_hinted(
 /// The set keeps only what can run for the UIDs of a [`SliceWith`]. It decides a request whose
 /// fixed variables are those UIDs as the unsliced set does, and rejects any other request with
 /// `AuthzError::InvalidForSlice`. [`SlicedDecisionSet::policies`] lists every policy of the
-/// artifact.
+/// compiled policy set.
 ///
-/// The guarantee is `KernelProofs.SliceDecision.end_to_end_sliced_decision` (`cedarx/verif`),
+/// The guarantee is `CedarxProofs.SliceDecision.end_to_end_sliced_decision` (`cedarx/verif`),
 /// about the sliced program. That this type runs the program of the theorem, and the check of the
 /// request before each run, are not proved.
 #[derive(Clone, Debug)]
@@ -1371,7 +1374,7 @@ impl SlicedDecisionSet {
     }
 
     /// Experimental. Same as [`SlicedDecisionSet::from_bytes`] on an owned `Vec`, without the copy
-    /// of the artifact.
+    /// of the compiled policy set.
     pub fn from_vec(
         compiled_schema: &Arc<CompiledSchema>,
         artifact: Vec<u8>,
@@ -1416,28 +1419,28 @@ impl SlicedDecisionSet {
         &self.compiled_schema
     }
 
-    /// Returns the metadata of the artifact.
+    /// Returns the metadata of the compiled policy set.
     pub fn metadata(&self) -> &Metadata {
         self.set.metadata()
     }
 
-    /// Returns the id and effect of every policy of the artifact, then of the links. The table is
-    /// not filtered.
+    /// Returns the id and effect of every policy of the compiled policy set, then of the links. The
+    /// table is not filtered.
     pub fn policies(&self) -> &[PolicyInfo] {
         self.set.policies()
     }
 
-    /// Returns the policy at position `i` of the artifact's table.
+    /// Returns the policy at position `i` of the table of the compiled policy set.
     pub fn policy(&self, i: u32) -> &PolicyInfo {
         self.set.policy(i)
     }
 
-    /// Returns the number of policies of the artifact.
+    /// Returns the number of policies of the compiled policy set.
     pub fn len(&self) -> usize {
         self.set.len()
     }
 
-    /// Returns `true` if the artifact has no policies.
+    /// Returns `true` if the compiled policy set has no policies.
     pub fn is_empty(&self) -> bool {
         self.set.is_empty()
     }
@@ -1459,14 +1462,14 @@ impl SlicedDecisionSet {
         &self.set
     }
 
-    fn check(&self, store: &Store, req: &PackedRequest) -> Result<(), AuthzError> {
+    fn check(&self, store: &Store, req: &LoadedRequest) -> Result<(), AuthzError> {
         if store.compiled_schema != self.compiled_schema.id {
             return Err(AuthzError::Invalid(
                 crate::schema::SchemaError::OtherCompiledSchema,
             ));
         }
         self.compiled_schema
-            .check_packed_impl(req)
+            .check_loaded_impl(req)
             .map_err(AuthzError::Invalid)
     }
 
@@ -1489,7 +1492,7 @@ impl SlicedDecisionSet {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Decision, AuthzError> {
         self.check(store, req)?;
         self.set
@@ -1503,7 +1506,7 @@ pub struct SlicedDecisionSession<'a> {
     policies: &'a SlicedDecisionSet,
     store: &'a Store,
     vm: Vm,
-    req: Option<PackedRequest>,
+    req: Option<LoadedRequest>,
 }
 
 impl<'a> SlicedDecisionSession<'a> {

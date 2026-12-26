@@ -15,11 +15,11 @@
 -/
 
 /-
-  cedarx-spec — run the Lean VM (CedarxSpec) on a `cedarc` artifact.
+  cedarx-spec — run the Lean VM (CedarxSpec) on a `cedarc` compiled policy set.
 
       cedarx-spec <policy.cepa> <request.pb>... [--iters N]
 
-  The artifact is the policy set compiled to a full or a decision program
+  The compiled policy set is the policy set compiled to a full or a decision program
   (`CedarxSpec/Exec/Wire.lean`), the same bytes the Rust runtime (cedarx)
   runs. `cedarx-spec` decodes it (`Cli/Decode.lean`) and
   checks that re-encoding gives the file back. Each request file is a protobuf `AuthorizationRequest` (request
@@ -38,7 +38,7 @@
 
       cedarx-spec --summary <name> <budget-ms> <full.cepa> <decision.cepa> <request.pb>...
 
-  takes the artifacts of both kinds, checks the same agreement on every
+  takes the compiled policy sets of both kinds, checks the same agreement on every
   request for both, then prints one line,
   `summary <name> <requests> <full ns> <decision ns> <spec ns> <agree>
   <full p50> <full p99> <decision p50> <decision p99> <spec p50> <spec p99>`:
@@ -55,7 +55,7 @@
   and re-encodes to the same bytes, `reencodes` if it decodes to something
   that encodes to other bytes (a field with a second encoding), `error <msg>`
   if it does not decode. `cedarx/tests/format.rs` compares it with the Rust
-  decoder on mutated artifacts.
+  decoder on mutated compiled policy sets.
 
       cedarx-spec --limits <file.cepa>...
 
@@ -252,10 +252,10 @@ def main (args : List String) : IO UInt32 := do
     match Wire.encodePolicySet md cps with
     | .ok b' =>
       if b' != bytes then
-        IO.eprintln "cedarx-spec: decoded artifact does not re-encode to the input"; return 1
+        IO.eprintln "cedarx-spec: decoded compiled policy set does not re-encode to the input"; return 1
     | .error e => IO.eprintln s!"cedarx-spec: re-encoding: {e}"; return 1
     let kindS := match cps.kind with | .full => "full" | .decision => "decision"
-    IO.println s!"Lean VM on {cepa}: {cps.policies.length} policies; {kindS} program of {cps.prog.prog.size} instructions; the decoded artifact re-encodes to the same {bytes.size} bytes; {iters} iterations per timing"
+    IO.println s!"Lean VM on {cepa}: {cps.policies.length} policies; {kindS} program of {cps.prog.prog.size} instructions; the decoded compiled policy set re-encodes to the same {bytes.size} bytes; {iters} iterations per timing"
     IO.println s!"input hash {Cli.Sha256.hex md.hash}; payload of {md.payload.utf8ByteSize} bytes"
     IO.println s!"{pad "request" 30} {pad "lean" 7} {pad "spec" 7} {pad "determining policies" 34} {padL "lean ns" 9}"
     let mut ok := true
@@ -265,7 +265,7 @@ def main (args : List String) : IO UInt32 := do
       catch e =>
         IO.eprintln s!"cedarx-spec: {e}"
         ok := false
-    IO.println s!"lean: {match cps.kind with | .full => "isAuthorizedP" | .decision => "decideP"} on the artifact's program; spec: Cedar.Spec.isAuthorized on the source policies"
+    IO.println s!"lean: {match cps.kind with | .full => "isAuthorizedP" | .decision => "decideP"} on the program of the compiled policy set; spec: Cedar.Spec.isAuthorized on the source policies"
     return (if ok then 0 else 2)
   | _ =>
     IO.eprintln "usage: cedarx-spec <policy.cepa> <request.pb>... [--iters N] | cedarx-spec --summary <name> <budget-ms> <full.cepa> <decision.cepa> <request.pb>..."

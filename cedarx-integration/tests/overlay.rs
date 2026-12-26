@@ -31,7 +31,7 @@ use std::sync::{Arc, OnceLock};
 
 use cedar_policy::{PolicyId, Schema};
 use cedarx::{
-    AuthzError, CompiledSchema, Decision, EntitiesError, Entity, EntityUid, PackedRequest,
+    AuthzError, CompiledSchema, Decision, EntitiesError, Entity, EntityUid, LoadedRequest,
     PolicySet, Request, Response, SchemaError, Session, Store, UncheckedSession, UncheckedStore,
     Value, Vm, kind,
 };
@@ -84,7 +84,7 @@ fn allocations<R>(f: impl FnOnce() -> R) -> (R, usize) {
 /// The number of entries from which a store is searched with hints (`HINTED_MIN` of the crate).
 const HINTED_MIN: usize = 48;
 
-// The schema, the policies, the artifacts.
+// The schema, the policies, the compiled policy sets.
 
 const SCHEMA: &str = r#"
 entity Group in [Group];
@@ -470,7 +470,7 @@ fn with_entities(
     full: bool,
     b: &Base,
     vm: &mut Vm,
-    p: &mut PackedRequest,
+    p: &mut LoadedRequest,
     added: &[Entity],
 ) -> Res {
     match (checked, full) {
@@ -502,7 +502,7 @@ fn rebuilt(
     full: bool,
     b: &Base,
     vm: &mut Vm,
-    p: &PackedRequest,
+    p: &LoadedRequest,
     added: &[Entity],
 ) -> Res {
     let all: Vec<Entity> = b.ents.iter().chain(added).cloned().collect();
@@ -512,9 +512,9 @@ fn rebuilt(
             Err(err) => return Err(AuthzError::Invalid(err)),
         };
         if full {
-            e.full.is_authorized_packed(vm, &store, p).map(Out::Full)
+            e.full.is_authorized_loaded(vm, &store, p).map(Out::Full)
         } else {
-            e.dec.decide_packed(vm, &store, p).map(Out::Dec)
+            e.dec.decide_loaded(vm, &store, p).map(Out::Dec)
         }
     } else {
         let store = UncheckedStore::new(all).unwrap();
@@ -577,7 +577,7 @@ fn differential(e: &Env, b: &Base, seed: u64, cases: usize) -> usize {
         let added = gen_added(&mut r, b, true);
         let reqs = requests(&mut r, b, &added, 8);
         for q in &reqs {
-            let mut p = PackedRequest::new(q).unwrap();
+            let mut p = LoadedRequest::new(q).unwrap();
             let before = format!("{p:?}");
             for checked in [false, true] {
                 for full in [true, false] {
@@ -684,7 +684,7 @@ fn added_entities_are_read_by_the_policies() {
             resource: res,
             context: BTreeMap::new(),
         };
-        let mut pr = PackedRequest::new(&q).unwrap();
+        let mut pr = LoadedRequest::new(&q).unwrap();
         for checked in [false, true] {
             for full in [true, false] {
                 let got = with_entities(&e, checked, full, &b, &mut vm, &mut pr, &added);
@@ -759,7 +759,7 @@ fn rejections_follow_the_rules() {
         let q = requests(&mut r, &b, &added, 1).remove(0);
         for checked in [false, true] {
             let want = expected_error(&b, checked, &added);
-            let mut p = PackedRequest::new(&q).unwrap();
+            let mut p = LoadedRequest::new(&q).unwrap();
             let before = format!("{p:?}");
             let got = with_entities(&e, checked, true, &b, &mut vm, &mut p, &added);
             assert_eq!(format!("{p:?}"), before);
@@ -845,7 +845,7 @@ fn each_rule_through_the_methods() {
     ];
     for (added, want) in &cases {
         let mut vm = Vm::new();
-        let mut p = PackedRequest::new(&q).unwrap();
+        let mut p = LoadedRequest::new(&q).unwrap();
         let before = format!("{p:?}");
         for checked in [false, true] {
             for full in [true, false] {
@@ -894,7 +894,7 @@ fn each_rule_through_the_methods() {
         .attr("level", Value::Long(1))
         .parent(uid("Group", "c0"))];
     let mut vm = Vm::new();
-    let mut p = PackedRequest::new(&q).unwrap();
+    let mut p = LoadedRequest::new(&q).unwrap();
     assert_eq!(
         e.full
             .inner()
@@ -940,14 +940,14 @@ fn pack_error() {
         resource: uid("Doc", "d0"),
         context: BTreeMap::new(),
     };
-    let mut p = PackedRequest::new(&q).unwrap();
+    let mut p = LoadedRequest::new(&q).unwrap();
     let before = format!("{p:?}");
     let mut vm = Vm::new();
     let got = e
         .full
         .inner()
         .is_authorized_with_entities(&mut vm, &b.ustore, &mut p, &added);
-    assert_eq!(got, Err(AuthzError::Pack(cedarx::PackError::TooDeep)));
+    assert_eq!(got, Err(AuthzError::Layout(cedarx::LayoutError::TooDeep)));
     assert_eq!(format!("{p:?}"), before);
 }
 
@@ -968,7 +968,7 @@ fn schema_check_agrees_with_check_store() {
             continue;
         }
         let q = requests(&mut r, &b, &added, 1).remove(0);
-        let mut p = PackedRequest::new(&q).unwrap();
+        let mut p = LoadedRequest::new(&q).unwrap();
         let all: Vec<Entity> = b.ents.iter().chain(&added).cloned().collect();
         let whole = Store::new(&e.cs, all);
         let got = with_entities(&e, true, true, &b, &mut vm, &mut p, &added);
@@ -1025,7 +1025,7 @@ fn added_action() {
     };
     let added = [Entity::new(uid("Action", "read"))];
     let mut vm = Vm::new();
-    let mut p = PackedRequest::new(&q).unwrap();
+    let mut p = LoadedRequest::new(&q).unwrap();
     let in_store = AuthzError::Entities(EntitiesError::InStore(r#"Action::"read""#.into()));
     assert_eq!(
         with_entities(&e, true, true, &b, &mut vm, &mut p, &added),
@@ -1037,7 +1037,7 @@ fn added_action() {
     let mut ents = b.ents.clone();
     ents.push(Entity::new(uid("Action", "read")));
     let with_read = Store::new(&e.cs, ents).unwrap();
-    let mut p = PackedRequest::new(&q).unwrap();
+    let mut p = LoadedRequest::new(&q).unwrap();
     assert_eq!(
         e.full
             .is_authorized_with_entities(&mut vm, &with_read, &mut p, &added)
@@ -1060,7 +1060,7 @@ fn templates_are_refused() {
         resource: uid("Doc", "d0"),
         context: BTreeMap::new(),
     };
-    let mut p = PackedRequest::new(&q).unwrap();
+    let mut p = LoadedRequest::new(&q).unwrap();
     let before = format!("{p:?}");
     let mut vm = Vm::new();
     let added = [Entity::new(a_user(0)).attr("level", Value::Long(1))];
@@ -1084,7 +1084,7 @@ fn templates_are_refused() {
     // no added entity: the existing path
     assert_eq!(
         set.is_authorized_with_entities(&mut vm, &b.cstore, &mut p, &[]),
-        set.is_authorized_packed(&mut vm, &b.cstore, &p)
+        set.is_authorized_loaded(&mut vm, &b.cstore, &p)
     );
 }
 
@@ -1104,7 +1104,7 @@ fn sessions() {
     for _ in 0..60 {
         let added = gen_added(&mut r, &b, true);
         let q = requests(&mut r, &b, &added, 1).remove(0);
-        let mut p = PackedRequest::new(&q).unwrap();
+        let mut p = LoadedRequest::new(&q).unwrap();
         let want = with_entities(&e, true, true, &b, &mut vm, &mut p, &added);
         assert_eq!(
             s.is_authorized_with_entities(&q, &added).map(Out::Full),
@@ -1129,7 +1129,7 @@ fn sessions() {
         assert_eq!(ud.decide_with_entities(&q, &added).map(Out::Dec), want);
         // the plain methods are unaffected
         assert_eq!(s.is_authorized(&q).map(Out::Full), {
-            let mut p = PackedRequest::new(&q).unwrap();
+            let mut p = LoadedRequest::new(&q).unwrap();
             with_entities(&e, true, true, &b, &mut vm, &mut p, &[])
         });
     }
@@ -1207,7 +1207,7 @@ fn memoized_set() {
     for _ in 0..80 {
         let added = gen_added(&mut r, &b, true);
         let q = requests(&mut r, &b, &added, 1).remove(0);
-        let mut p = PackedRequest::new(&q).unwrap();
+        let mut p = LoadedRequest::new(&q).unwrap();
         let all: Vec<Entity> = b.ents.iter().chain(&added).cloned().collect();
         let whole = UncheckedStore::new(all).unwrap();
         let got = set.is_authorized_with_entities(&mut vm, &b.ustore, &mut p, &added);
@@ -1280,7 +1280,7 @@ fn added_actions_do_not_depend_on_the_store() {
     };
     for p in ["alice", "bob"] {
         for a in ["read", "view", "edit"] {
-            let mut pr = PackedRequest::new(&req(p, a)).unwrap();
+            let mut pr = LoadedRequest::new(&req(p, a)).unwrap();
             let creq = cedar_policy::Request::new(
                 cedar_policy::EntityUid::from_str(&format!(r#"User::"{p}""#)).unwrap(),
                 cedar_policy::EntityUid::from_str(&format!(r#"Action::"{a}""#)).unwrap(),
@@ -1362,7 +1362,7 @@ fn added_actions_do_not_depend_on_the_store() {
     ];
     for (added, want) in &cases {
         for store in [&bare, &all] {
-            let mut pr = PackedRequest::new(&req("alice", "read")).unwrap();
+            let mut pr = LoadedRequest::new(&req("alice", "read")).unwrap();
             assert_eq!(
                 full.is_authorized_with_entities(&mut vm, store, &mut pr, added)
                     .map(|_| ()),

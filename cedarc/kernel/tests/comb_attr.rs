@@ -142,10 +142,10 @@ fn ctx_ty() -> CedarType {
 
 #[test]
 fn or() {
-    let x = Expr::Var(Var::Context);
-    let p = Expr::Var(Var::Principal);
+    let x = Expr::Var(RequestVar::Context);
+    let p = Expr::Var(RequestVar::Principal);
     let c1 = vec![Cap {
-        e: Expr::Var(Var::Principal),
+        e: Expr::Var(RequestVar::Principal),
         k: Key::Attr(s("boss")),
     }];
     let none = Vec::new();
@@ -175,7 +175,7 @@ fn or() {
             Rc::new(slim(FF)),
             cl(&x),
             &none,
-            typed(CedarType::Int, Expr::Var(Var::Context))
+            typed(CedarType::Int, Expr::Var(RequestVar::Context))
         ),
         Out::Error
     ));
@@ -185,7 +185,7 @@ fn or() {
             Rc::new(slim(ANY)),
             cl(&x),
             &c1,
-            typed(TT, Expr::Var(Var::Context))
+            typed(TT, Expr::Var(RequestVar::Context))
         ),
         &TT,
         0
@@ -195,7 +195,7 @@ fn or() {
             Rc::new(slim(ANY)),
             cl(&x),
             &c1,
-            typed(FF, Expr::Var(Var::Context))
+            typed(FF, Expr::Var(RequestVar::Context))
         ),
         &ANY,
         1
@@ -205,7 +205,7 @@ fn or() {
             Rc::new(slim(ANY)),
             cl(&x),
             &c1,
-            typed(ANY, Expr::Var(Var::Context))
+            typed(ANY, Expr::Var(RequestVar::Context))
         ),
         &ANY,
         0
@@ -213,9 +213,9 @@ fn or() {
     let r2 = || {
         Out::Typed(
             Rc::new(slim(ANY)),
-            Expr::Var(Var::Context),
+            Expr::Var(RequestVar::Context),
             vec![Cap {
-                e: Expr::Var(Var::Principal),
+                e: Expr::Var(RequestVar::Principal),
                 k: Key::Attr(s("boss")),
             }],
         )
@@ -238,13 +238,13 @@ fn or() {
         Rc::new(slim(ANY)),
         cl(&x),
         &c1,
-        typed(FF, Expr::Var(Var::Principal)),
+        typed(FF, Expr::Var(RequestVar::Principal)),
     ) {
         Out::Typed(sl, e, _) => {
             assert!(sl.guards.is_empty());
             assert!(expr_eq(
                 &e,
-                &Expr::Or(Rc::new(Expr::Var(Var::Context)), Rc::new(p))
+                &Expr::Or(Rc::new(Expr::Var(RequestVar::Context)), Rc::new(p))
             ));
         }
         _ => panic!(),
@@ -254,7 +254,7 @@ fn or() {
 #[test]
 fn has_attr() {
     let e = env();
-    let p = Expr::Var(Var::Principal);
+    let p = Expr::Var(RequestVar::Principal);
     let none = Vec::new();
     let user = slim(CedarType::Entity(name("User")));
     // A required attribute of an entity is not known to exist: `anyBool` and the capability.
@@ -267,7 +267,7 @@ fn has_attr() {
             );
             assert!(expr_eq(
                 ex,
-                &Expr::HasAttr(Rc::new(Expr::Var(Var::Principal)), s("name"))
+                &Expr::HasAttr(Rc::new(Expr::Var(RequestVar::Principal)), s("name"))
             ));
         }
         _ => panic!(),
@@ -347,7 +347,7 @@ fn clone_ty(t: &CedarType) -> CedarType {
 #[test]
 fn ext_has_attr() {
     let e = env();
-    let x = Expr::Var(Var::Context);
+    let x = Expr::Var(RequestVar::Context);
     let none = Vec::new();
     let ctx = slim(ctx_ty());
     // `context has a.b`: both optional, `anyBool`, capabilities for `context.a` and
@@ -359,7 +359,11 @@ fn ext_has_attr() {
             assert!(sl.guards.is_empty());
             assert!(expr_eq(
                 ex,
-                &Expr::ExtHasAttr(Rc::new(Expr::Var(Var::Context)), s("a"), vec![s("b")])
+                &Expr::ExtHasAttr(
+                    Rc::new(Expr::Var(RequestVar::Context)),
+                    s("a"),
+                    vec![s("b")]
+                )
             ));
         }
         _ => panic!(),
@@ -401,7 +405,7 @@ fn ext_has_attr() {
 
 #[test]
 fn sets() {
-    let x = Expr::Var(Var::Context);
+    let x = Expr::Var(RequestVar::Context);
     assert!(matches!(type_of_set(Vec::new()), Out::Error));
     assert!(is(
         &type_of_set(vec![
@@ -429,7 +433,7 @@ fn sets() {
     ));
     // Reads concatenate in order; one unsafe element makes the set unsafe.
     let r = |a: &str| Read {
-        e: Expr::Var(Var::Principal),
+        e: Expr::Var(RequestVar::Principal),
         a: s(a),
     };
     let s1 = Slim {
@@ -454,7 +458,10 @@ fn sets() {
             assert!(rs.len() == 2 && rs[0].a == s("a") && rs[1].a == s("b"));
             assert!(expr_eq(
                 &e,
-                &Expr::Set(vec![Expr::Var(Var::Context), Expr::Var(Var::Context)])
+                &Expr::Set(vec![
+                    Expr::Var(RequestVar::Context),
+                    Expr::Var(RequestVar::Context)
+                ])
             ));
         }
         _ => panic!(),
@@ -505,8 +512,8 @@ fn canon() {
 
 #[test]
 fn records() {
-    let x = Expr::Var(Var::Context);
-    let p = Expr::Var(Var::Principal);
+    let x = Expr::Var(RequestVar::Context);
+    let p = Expr::Var(RequestVar::Principal);
     let o = type_of_record(&vec![
         (s("y"), typed(CedarType::Int, cl(&x))),
         (s("x"), typed(CedarType::Str, cl(&p))),
@@ -525,8 +532,8 @@ fn records() {
             assert!(expr_eq(
                 e,
                 &Expr::Record(vec![
-                    (s("y"), Expr::Var(Var::Context)),
-                    (s("x"), Expr::Var(Var::Principal))
+                    (s("y"), Expr::Var(RequestVar::Context)),
+                    (s("x"), Expr::Var(RequestVar::Principal))
                 ])
             ));
         }

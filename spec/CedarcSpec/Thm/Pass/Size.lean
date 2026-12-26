@@ -861,10 +861,10 @@ theorem restrict_size (keep : List Bool) : ∀ L : List Item,
     simp only [List.map_cons, List.sum_cons]
     cases hr : DecisionPath.restrictItem keep it with
     | none =>
-      simp only [List.map_cons, List.filterMap_cons, hr, id_eq]
+      simp only [List.filterMap_cons, id_eq]
       omega
     | some it' =>
-      simp only [List.map_cons, List.filterMap_cons, hr, id_eq, List.sum_cons]
+      simp only [List.map_cons, List.filterMap_cons, id_eq, List.sum_cons]
       have : it'.2.2 = Merged.restrict keep it.2.2 := by
         unfold DecisionPath.restrictItem at hr
         split at hr

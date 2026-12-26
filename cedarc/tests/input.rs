@@ -23,7 +23,7 @@ use std::str::FromStr;
 
 use cedar_policy::proto::traits::Protobuf;
 use cedar_policy::{EntityUid, PolicyId, PolicySet, Schema as CSchema, SlotId};
-use cedarc::{Input, compile_artifact, from_ast, from_pb, metadata};
+use cedarc::{Input, compile_policy_set_encoded, from_ast, from_pb, metadata};
 use cedarc_kernel::bytecode::Kind;
 use cedarc_kernel::eq::*;
 use cedarc_kernel::err::{Err, LinkErr, SetTErr};
@@ -213,14 +213,14 @@ fn template_shapes() {
             ("?resource", r#"Doc::"d""#.to_string())
         ]
     );
-    // Both entry points give the same artifact, of both kinds.
+    // Both entry points give the same compiled policy set, of both kinds.
     let pb = validation_request(&ps, &sc);
     let j = from_pb(&pb).unwrap();
     for full in [true, false] {
         let kind = || if full { Kind::Full } else { Kind::Decision };
         let md = metadata(&pb, &j.schema, Vec::new());
-        let x = compile_artifact(&i, kind(), &md).expect("compile_artifact");
-        let y = compile_artifact(&j, kind(), &md).expect("compile_artifact");
+        let x = compile_policy_set_encoded(&i, kind(), &md).expect("compile_policy_set_encoded");
+        let y = compile_policy_set_encoded(&j, kind(), &md).expect("compile_policy_set_encoded");
         assert_eq!(x, y);
         assert_eq!(&x[..4], b"CEPA");
     }

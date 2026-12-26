@@ -381,15 +381,15 @@ def compilePolicySetTests : TestSuite IO :=
         | .ok cps, .ok dps => cps.prog.nres == 1 && cps.policies.length == 1 &&
                               nTry cps.prog.prog == 0 && dps.prog.nres == 1
         | _, _ => false) true⟩,
-    test "a schema without environments: a policy compiles to the end alone" ⟨fun _ =>
-      -- `read-adults` names `Action::"read"`, which `checkEntities` rejects here;
-      -- `adults` names no entity, and with no environment it is dropped
+    test "a schema without environments is rejected" ⟨fun _ =>
+      -- `read-adults` names `Action::"read"`, which `checkEntities` rejects first;
+      -- `adults` names no entity, and the schema has no request environment
       let adults := whenPolicy "adults" (ageAtLeast 18)
       checkEq ((Cedarc.mergedIn readAdults noActions.environments).isOk,
                (Cedarc.compilePolicySet [readAdults] noActions .full).isOk,
                match Cedarc.compilePolicySet [adults] noActions .full with
-               | .ok cps => cps.prog.nres == 1 && cps.prog.prog.size == 1
-               | .error _ => false) (true, false, true)⟩,
+               | .ok _ => false
+               | .error e => e == Cedarc.Schema.noEnvironmentError) (true, false, true)⟩,
     test "err-false: impossiblePolicy for the validator, accepted by compilePolicySet" ⟨fun _ =>
       checkEq ((match Cedar.Validation.validate [errFalse] sampleSchema with
                 | .error (.impossiblePolicy _) => true | _ => false),
@@ -448,7 +448,7 @@ def compilePolicySetTests : TestSuite IO :=
                    (p.prog.filter fun | .trybeg .. => true | _ => false).size == 1
         | .error _ => false) true⟩,
     test "the artifact of a compiled set" ⟨fun _ =>
-      checkEq (match Cedarc.compileArtifact [readAdults, writeOrOld] sampleSchema .full
+      checkEq (match Cedarc.compilePolicySetEncoded [readAdults, writeOrOld] sampleSchema .full
           { hash := ByteArray.mk (Array.replicate 32 0) } with
         | .ok b => b.extract 0 8 == ByteArray.mk #[67, 69, 80, 65, 1, 0, 0, 0]
         | .error _ => false) true⟩

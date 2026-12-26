@@ -20,7 +20,7 @@ import CommonKernel
 # Lemmas on Aeneas's `Result` and the relation between byte vectors and strings
 
 Every lemma has the form "if the translated function returns `ok r`, then …". `RStr v s`
-says `v` holds the UTF-8 bytes of `s`. These are the items of `cedarc/verif/KernelProofs`
+says `v` holds the UTF-8 bytes of `s`. These are the items of `cedarc/verif/CedarcProofs`
 (`Basic.lean`, `Rel.lean`) that the parser proofs use; `cedarc/verif` and `cedarx/verif`
 export them from there.
 -/

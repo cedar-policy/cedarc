@@ -39,7 +39,7 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data
 open Cedarz (Term)
 open Cedarx Cedarx.Packed
-open KernelProofs
+open CedarxProofs
 
 namespace CedarzProofs
 
@@ -99,7 +99,7 @@ theorem Built.refl {m : term.Mem} {wk : alloc.vec.Vec Std.U8} {t : term.Terms I}
   ⟨Grows.refl hA, u, h, fun _ => rfl⟩
 
 /-- An id of `t` keeps its term in an arena that extends `t`. -/
-theorem TR.ext {M : KernelProofs.Mem} {nodes nodes' : List term.Node} {i : Nat} {u : Term}
+theorem TR.ext {M : CedarxProofs.Mem} {nodes nodes' : List term.Node} {i : Nat} {u : Term}
     (h : TR M nodes i u) (he : ∃ more, nodes' = nodes ++ more) : TR M nodes' i u := by
   obtain ⟨more, rfl⟩ := he; exact h.append
 
@@ -121,7 +121,7 @@ theorem ArenaOK.intern (hplat : System.Platform.numBits = 64) (hS : IndexSpec in
 
 /-! ### Reading a node -/
 
-theorem as_lit_some {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem as_lit_some {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u) :
     term.as_lit t x = ok (match t.nodes.val[x.val]'hx.lt with
       | .Lit c => some c
@@ -180,11 +180,11 @@ theorem clone_sop_ok {o o' : term.SOp} (h : term.SOp.Insts.CoreCloneClone.clone 
     | (obtain ⟨v, hv, h⟩ := bind_eq_ok.mp h
        simp only [ok.injEq] at h; subst h
        rw [clone_vec_ok _ (fun _ => rfl) hv])
-    | (simp only [ok.injEq] at h; subst h; rfl)
+
 
 /-! ### Reading a node -/
 
-theorem is_lit_eq {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem is_lit_eq {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u) : term.is_lit t x = ok u.isLit := by
   unfold term.is_lit
   rw [as_lit_some hx, bind_ok]
@@ -235,7 +235,7 @@ theorem not_arg_eq {t : term.Terms I} {x : Std.U32} (hl : x.val < t.nodes.val.le
     ⟨o, ts, er⟩ | ⟨a, b, c⟩ | a | ⟨a, b⟩ | ⟨a, b⟩ <;> rfl
 
 /-- `eq_args`: the two operands of an `==` term. -/
-theorem eq_args_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem eq_args_spec {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u) {r : Option (Std.U32 × Std.U32)}
     (h : term.eq_args t x = ok r) :
     match (generalizing := false) r with
@@ -260,7 +260,7 @@ theorem eq_args_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u 
   all_goals (intro ty tz e; cases e)
 
 /-- `not_arg`: the operand of a `!` term. -/
-theorem not_arg_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem not_arg_spec {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u) {r : Option Std.U32} (h : term.not_arg t x = ok r) :
     match (generalizing := false) r with
     | some c => ∃ tc, u = .not tc ∧ TR M t.nodes.val c.val tc
@@ -275,7 +275,7 @@ theorem not_arg_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u 
 
 /-! ### The nodes the reducer reads -/
 
-theorem and_args_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem and_args_spec {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u) {r : Option (Std.U32 × Std.U32)}
     (h : reduce.and_args t x = ok r) :
     match (generalizing := false) r with
@@ -292,7 +292,7 @@ theorem and_args_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u
   case and a b ta tb ha hb => exact ⟨ta, tb, rfl, ha, hb⟩
   all_goals (intro ty tz e; cases e)
 
-theorem or_args_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem or_args_spec {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u) {r : Option (Std.U32 × Std.U32)}
     (h : reduce.or_args t x = ok r) :
     match (generalizing := false) r with
@@ -309,7 +309,7 @@ theorem or_args_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u 
   case or a b ta tb ha hb => exact ⟨ta, tb, rfl, ha, hb⟩
   all_goals (intro ty tz e; cases e)
 
-theorem ite_args_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem ite_args_spec {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u) {r : Option (Std.U32 × Std.U32 × Std.U32)}
     (h : reduce.ite_args t x = ok r) :
     match (generalizing := false) r with
@@ -326,7 +326,7 @@ theorem ite_args_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u
   case ite a b c ta tb tc ha hb hc => exact ⟨ta, tb, tc, rfl, ha, hb, hc⟩
   all_goals (intro tc ty tz e; cases e)
 
-theorem app_not_arg_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem app_not_arg_spec {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u) {r : Option Std.U32} (h : reduce.app_not_arg t x = ok r) :
     match (generalizing := false) r with
     | some y => ∃ ty, u = .app .notbol [ty] ∧ TR M t.nodes.val y.val ty
@@ -364,7 +364,7 @@ theorem app_not_arg_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem}
     all_goals (simp only [ok.injEq] at h; subst h; intro ty e; cases e)
   all_goals (simp only [ok.injEq] at h; subst h; intro ty e; cases e)
 
-theorem fails_of_spec {t : term.Terms I} {x : Std.U32} {M : KernelProofs.Mem} {u : Term}
+theorem fails_of_spec {t : term.Terms I} {x : Std.U32} {M : CedarxProofs.Mem} {u : Term}
     (hx : TR M t.nodes.val x.val u)
     {r : Option (term.SOp × alloc.vec.Vec Std.U32 × prog.CedarError)}
     (h : reduce.fails_of t x = ok r) :
@@ -472,12 +472,12 @@ theorem neg_of_spec {m : term.Mem} {wk : alloc.vec.Vec Std.U8} {t : term.Terms I
         else ok none) = ok r at h
       have hzf := hA.arena.canon.id_iff hz hA.false''
       by_cases hz' : z = term.FALSE
-      · rw [if_pos hz'] at h
+      · rw [ite_eq_left hz'] at h
         rw [is_bool_eq hy, bind_ok] at h
         rw [hzf.mp hz', negOf?_eqcell_false]
         cases hbt : ty.isBool <;> simp only [hbt, Bool.false_eq_true, ↓reduceIte, ok.injEq] at h <;>
           subst h <;> simp [OptR, hy]
-      · rw [if_neg hz', ok.injEq] at h; subst h
+      · rw [ite_eq_right hz', ok.injEq] at h; subst h
         rw [negOf?_eqcell_ne (fun e => hz' (hzf.mpr e))]; trivial
     | none =>
       simp only at h
@@ -605,7 +605,7 @@ theorem implies_eq {m : term.Mem} {wk : alloc.vec.Vec Std.U8} {t : term.Terms I}
   have hab := hA.arena.canon.id_iff ha hb
   split at h
   · rename_i e; simp only [ok.injEq] at h; subst h
-    rw [hab.mp e]; simp [term_beq_iff.mpr rfl]
+    rw [hab.mp e]; simp
   · rename_i e
     have hne : (ta == tb) = false := term_beq_false.mpr (fun e' => e (hab.mpr e'))
     simp only [hne, Bool.false_or]
@@ -951,10 +951,10 @@ theorem tail_eq_spec (xs ys : alloc.vec.Vec Std.U32) (j : Std.Usize) {r : Bool}
   have hlen : (alloc.vec.Vec.len xs = alloc.vec.Vec.len ys) ↔ xs.val.length = ys.val.length := by
     constructor
     · intro e; have := congrArg UScalar.val e; simpa [alloc.vec.Vec.len_val] using this
-    · intro e; apply UScalar.eq_of_val_eq; simp [alloc.vec.Vec.len_val, e]
+    · intro e; apply UScalar.eq_of_val_eq; simp [e]
   rw [tail_eq_loop_spec xs ys _ _ j rfl (fun e => hlen.mp (of_decide_eq_true e)) h]
   by_cases e : xs.val.length = ys.val.length
-  · simp [hlen.mpr e, e]
+  · simp [e]
   · simp [show ¬ alloc.vec.Vec.len xs = alloc.vec.Vec.len ys from fun e' => e (hlen.mp e'), e]
 
 theorem without_loop_spec (xs : alloc.vec.Vec Std.U32) (j : Std.Usize) :
@@ -1057,7 +1057,7 @@ theorem resolve_loop_spec (hA : ArenaOK inst view m wk t) {xs ys : alloc.vec.Vec
           simp only [bne_iff_ne, ne_eq, not_not] at hne; exact hne
         rw [hi5, bind_ok] at h
         have hbeq : (lxs[i.val] == lys[i.val]) = true := term_beq_iff.mpr (hxy.mp he)
-        rw [if_pos hbeq, Option.map_map]
+        rw [ite_eq_left hbeq, Option.map_map]
         have := ih i5 (by omega) (by omega) h
         rw [hv] at this
         rwa [show ((lxs.take i.val ++ ·) ∘ (lxs[i.val] :: ·)) = (lxs.take (i.val + 1) ++ ·) by
@@ -1085,7 +1085,7 @@ theorem resolve_loop_spec (hA : ArenaOK inst view m wk t) {xs ys : alloc.vec.Vec
             · intro e; refine ⟨?_, e⟩
               have := congrArg List.length e; simp at this; omega
           by_cases hd : lxs.drop (i.val + 1) = lys.drop (i.val + 1)
-          · simp only [hiff.mpr hd, decide_true, ↓reduceIte] at h
+          · simp only [hiff.mpr hd] at h
             obtain ⟨v, hv', h⟩ := bind_eq_ok.mp h
             simp only [ok.injEq] at h; subst h
             simp only [beq_iff_eq.mpr hd, Bool.true_and, ↓reduceIte, Option.map_some, OptLR]
@@ -1412,7 +1412,7 @@ theorem filter_in_loop_spec {C : Nat → Term → Prop} (hC : Canon C) {xs ys : 
     rw [List.drop_eq_getElem_cons hi', List.filter_cons]
     by_cases hc : lys.contains lxs[i.val] = keep
     · have hc' : (lys.contains lxs[i.val] == keep) = true := by rw [hc]; exact beq_self_eq_true keep
-      simp only [hc, ↓reduceIte, hc'] at hout1 ⊢
+      simp only [hc, ↓reduceIte] at hout1 ⊢
       have := ih out1 (lo ++ [lxs[i.val]]) i3 (by omega)
         (by rw [push_ok hout1]; exact IdsR.append hout (.cons hx .nil)) h
       rw [hv] at this; simpa using this
@@ -1451,12 +1451,12 @@ theorem ite_branch_spec (hA : ArenaOK inst view m wk t) {c x : Std.U32} {tc tx :
     simp only [Cedarz.iteBranch]
     have hcc := hA.arena.canon.id_iff hc2 hc
     by_cases e : c2 = c
-    · rw [if_pos e] at h
+    · rw [ite_eq_left e] at h
       simp only [term_beq_iff.mpr (hcc.mp e), ↓reduceIte]
       cases b <;> simp only [Bool.false_eq_true, ↓reduceIte, ok.injEq] at h ⊢ <;> subst h
       · exact hy2
       · exact hx2
-    · rw [if_neg e, ok.injEq] at h; subst h
+    · rw [ite_eq_right e, ok.injEq] at h; subst h
       simp only [term_beq_false.mpr (fun e' => e (hcc.mpr e')), Bool.false_eq_true, ↓reduceIte]
       exact hx
 
@@ -1777,7 +1777,7 @@ theorem mk_or1_spec {m : term.Mem} {wk : alloc.vec.Vec Std.U8} {t : term.Terms I
                 (Cedarz.conjs Cedarz.spine tb).length
             · have : alloc.vec.Vec.len cb2 < alloc.vec.Vec.len cb := by
                 rw [UScalar.lt_equiv]; simp only [alloc.vec.Vec.len_val, alloc.vec.Vec.length]; omega
-              rw [if_pos this] at h; rw [if_pos hlt]
+              rw [ite_eq_left this] at h; rw [ite_eq_left hlt]
               obtain ⟨⟨r1, t1⟩, hm, h⟩ := bind_eq_ok.mp h
               have B1 := mk_ands_spec hplat hS hA hcb2' hm
               obtain ⟨w, hw, ew⟩ := B1.dec
@@ -1788,7 +1788,7 @@ theorem mk_or1_spec {m : term.Mem} {wk : alloc.vec.Vec Std.U8} {t : term.Terms I
               exact ⟨v, hv, fun hf => by rw [ev hf, ew (B2.grows.not_full hf)]⟩
             · have : ¬ (alloc.vec.Vec.len cb2 < alloc.vec.Vec.len cb) := by
                 rw [UScalar.lt_equiv]; simp only [alloc.vec.Vec.len_val, alloc.vec.Vec.length]; omega
-              rw [if_neg this] at h; rw [if_neg hlt]
+              rw [ite_eq_right this] at h; rw [ite_eq_right hlt]
               obtain ⟨db, hdb, h⟩ := bind_eq_ok.mp h
               have hdb' := disjs_spec hb hdb
               obtain ⟨ca2, hca2, h⟩ := bind_eq_ok.mp h
@@ -1800,7 +1800,7 @@ theorem mk_or1_spec {m : term.Mem} {wk : alloc.vec.Vec Std.U8} {t : term.Terms I
                   (Cedarz.conjs Cedarz.spine ta).length
               · have : alloc.vec.Vec.len ca2 < alloc.vec.Vec.len ca := by
                   rw [UScalar.lt_equiv]; simp only [alloc.vec.Vec.len_val, alloc.vec.Vec.length]; omega
-                rw [if_pos this] at h; rw [if_pos hlt']
+                rw [ite_eq_left this] at h; rw [ite_eq_left hlt']
                 obtain ⟨⟨r1, t1⟩, hm, h⟩ := bind_eq_ok.mp h
                 have B1 := mk_ands_spec hplat hS hA hca2' hm
                 obtain ⟨w, hw, ew⟩ := B1.dec
@@ -1811,7 +1811,7 @@ theorem mk_or1_spec {m : term.Mem} {wk : alloc.vec.Vec Std.U8} {t : term.Terms I
                 exact ⟨v, hv, fun hf => by rw [ev hf, ew (B2.grows.not_full hf)]⟩
               · have : ¬ (alloc.vec.Vec.len ca2 < alloc.vec.Vec.len ca) := by
                   rw [UScalar.lt_equiv]; simp only [alloc.vec.Vec.len_val, alloc.vec.Vec.length]; omega
-                rw [if_neg this] at h; rw [if_neg hlt']
+                rw [ite_eq_right this] at h; rw [ite_eq_right hlt']
                 obtain ⟨o1, ho1, h⟩ := bind_eq_ok.mp h
                 have hs1 := strengthen_spec hA hca' hcb' ho1
                 cases o1 <;> cases hst1 : Cedarz.strengthen (Cedarz.conjs Cedarz.spine ta)
@@ -1886,9 +1886,9 @@ theorem mk_or_spec {m : term.Mem} {wk : alloc.vec.Vec Std.U8} {t : term.Terms I}
       · intro e; apply UScalar.eq_of_val_eq; simp [e]
     by_cases h0 : (Cedarz.filterIn (Cedarz.conjs Cedarz.spine ta)
         (Cedarz.conjs Cedarz.spine tb) true).length = 0
-    · rw [if_pos ((hz cs _ hl).mpr h0)] at h; rw [if_pos h0]
+    · rw [ite_eq_left ((hz cs _ hl).mpr h0)] at h; rw [ite_eq_left h0]
       exact mk_or1_spec hplat hS hA ha hb h
-    · rw [if_neg (fun e => h0 ((hz cs _ hl).mp e))] at h; rw [if_neg h0]
+    · rw [ite_eq_right (fun e => h0 ((hz cs _ hl).mp e))] at h; rw [ite_eq_right h0]
       obtain ⟨ra, hra, h⟩ := bind_eq_ok.mp h
       obtain ⟨rb, hrb, h⟩ := bind_eq_ok.mp h
       have hra' := filter_in_spec hC hca' hcb' hra
@@ -1897,16 +1897,16 @@ theorem mk_or_spec {m : term.Mem} {wk : alloc.vec.Vec Std.U8} {t : term.Terms I}
       have hl2 := List.Forall₂.length_eq hrb'
       by_cases hz1 : (Cedarz.filterIn (Cedarz.conjs Cedarz.spine ta)
           (Cedarz.conjs Cedarz.spine tb) false).length = 0
-      · rw [if_pos ((hz ra _ hl1).mpr hz1)] at h
+      · rw [ite_eq_left ((hz ra _ hl1).mpr hz1)] at h
         simp only [hz1, decide_true, Bool.true_or, ↓reduceIte]
         exact mk_ands_spec hplat hS hA hcs' h
-      · rw [if_neg (fun e => hz1 ((hz ra _ hl1).mp e))] at h
+      · rw [ite_eq_right (fun e => hz1 ((hz ra _ hl1).mp e))] at h
         by_cases hz2 : (Cedarz.filterIn (Cedarz.conjs Cedarz.spine tb)
             (Cedarz.conjs Cedarz.spine ta) false).length = 0
-        · rw [if_pos ((hz rb _ hl2).mpr hz2)] at h
+        · rw [ite_eq_left ((hz rb _ hl2).mpr hz2)] at h
           simp only [hz1, hz2, decide_true, decide_false, Bool.or_true, ↓reduceIte]
           exact mk_ands_spec hplat hS hA hcs' h
-        · rw [if_neg (fun e => hz2 ((hz rb _ hl2).mp e))] at h
+        · rw [ite_eq_right (fun e => hz2 ((hz rb _ hl2).mp e))] at h
           simp only [hz1, hz2, decide_false, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
           obtain ⟨⟨x1, t1⟩, hm1, h⟩ := bind_eq_ok.mp h
           have B1 := mk_ands_spec hplat hS hA hra' hm1
@@ -1961,12 +1961,12 @@ theorem fact_term_spec {m : term.Mem} {wk : alloc.vec.Vec Std.U8} {t : term.Term
     exact Built.refl hA hx
 
 /-- The Rust facts `facts` decode to `lf`, in the same (oldest-first) order. -/
-def FactsR (M : KernelProofs.Mem) (nodes : List term.Node)
+def FactsR (M : CedarxProofs.Mem) (nodes : List term.Node)
     (facts : List (Std.U32 × Bool)) (lf : List (Term × Bool)) : Prop :=
   List.Forall₂ (fun f g => TR M nodes f.1.val g.1 ∧ f.2 = g.2) facts lf
 
 omit hplat hS in
-theorem FactsR.ext {M : KernelProofs.Mem} {nodes nodes' : List term.Node}
+theorem FactsR.ext {M : CedarxProofs.Mem} {nodes nodes' : List term.Node}
     {facts : List (Std.U32 × Bool)} {lf : List (Term × Bool)} (h : FactsR M nodes facts lf)
     (he : ∃ more, nodes' = nodes ++ more) : FactsR M nodes' facts lf :=
   h.imp fun _ _ hf => ⟨hf.1.ext he, hf.2⟩

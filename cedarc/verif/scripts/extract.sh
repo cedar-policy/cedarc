@@ -14,7 +14,7 @@
 # limitations under the License.
 
 # Translate the kernel crate (../kernel) to Lean with Charon and Aeneas, into
-# Kernel/{Types,Funs}.lean. Kernel/{Types,Funs}External.lean (the models of the
+# CedarcKernel/{Types,Funs}.lean. CedarcKernel/{Types,Funs}External.lean (the models of the
 # standard-library types and functions Aeneas has no model for) are hand-written;
 # the script checks that they define every type and function Aeneas lists as
 # external.
@@ -24,7 +24,7 @@
 # types of that crate it uses and lists its functions as external; the script drops the
 # types from Types.lean (they come from `CommonKernel.Types` of ../../cedar-common/verif) and
 # checks that every external function is defined, either by ../../cedar-common/verif
-# (`CommonKernel.Funs`) or by Kernel/FunsExternal.lean.
+# (`CommonKernel.Funs`) or by CedarcKernel/FunsExternal.lean.
 #
 # Needs `charon` and `aeneas` on PATH, or AENEAS_DIR pointing at a build of
 # https://github.com/AeneasVerif/aeneas at the revision pinned in lakefile.lean
@@ -362,7 +362,7 @@ starts=(
   cedarc_kernel::authorizer::kind_prog
   cedarc_kernel::authorizer::compile_typed
   cedarc_kernel::authorizer::compile_policy_set
-  cedarc_kernel::authorizer::compile_artifact
+  cedarc_kernel::authorizer::compile_policy_set_encoded
   cedarc_kernel::tinput::TInput
   cedarc_kernel::tinput::tinput_linked
   cedarc_kernel::tinput::tinput_of_lists
@@ -403,8 +403,8 @@ starts=(
   cedarc_kernel::wire::slot_test_code
   cedarc_kernel::wire::encode_links
   cedarc_kernel::wire::encode_set_body
-  cedarc_kernel::authorizer::compile_artifact_h_1
-  cedarc_kernel::authorizer::compile_artifact_h_2
+  cedarc_kernel::authorizer::compile_policy_set_encoded_h_1
+  cedarc_kernel::authorizer::compile_policy_set_encoded_h_2
   cedarc_kernel::read::u8
   cedarc_kernel::read::u32
   cedarc_kernel::read::bytes
@@ -422,7 +422,7 @@ starts=(
   cedarc_kernel::schema_check::intern
   cedarc_kernel::schema_check::keys_sorted
   cedarc_kernel::schema_check::compile_schema
-  cedarc_kernel::schema_check::compile_schema_artifact
+  cedarc_kernel::schema_check::compile_schema_encoded
   cedarc_kernel::schema_check::tables_of
   cedarc_kernel::schema_decode::dec_name
   cedarc_kernel::schema_decode::rd_name
@@ -448,7 +448,7 @@ starts=(
   cedarc_kernel::relink::rd_links
   cedarc_kernel::relink::row_effect
   cedarc_kernel::relink::rd_split
-  cedarc_kernel::relink::split_artifact
+  cedarc_kernel::relink::split_policy_set
   cedarc_kernel::relink::rd_sigs
   cedarc_kernel::relink::rd_types_entry
   cedarc_kernel::relink::decode_link_types
@@ -469,11 +469,11 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 (cd "$here/../kernel" && charon cargo --preset=aeneas "${args[@]}" \
-   --dest-file "$work/kernel.llbc")
-aeneas -backend lean "$work/kernel.llbc" -split-files -loops-to-rec -dest "$work/out" 2>&1 \
+   --dest-file "$work/cedarcKernel.llbc")
+aeneas -backend lean "$work/cedarcKernel.llbc" -split-files -loops-to-rec -dest "$work/out" 2>&1 \
   | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' | tr '\r' '\n' | tee "$work/log" | grep -E "Error|Warn|Generated" || true
 if grep -q "Error" "$work/log"; then
-  echo "aeneas reported errors; Kernel/ not updated" >&2
+  echo "aeneas reported errors; CedarcKernel/ not updated" >&2
   exit 1
 fi
 # Drop the re-emitted cedar-common-kernel types; import them from ../../cedar-common/verif.
@@ -489,22 +489,22 @@ s = head.replace('public import Aeneas\n', 'public import Aeneas\npublic import 
     + sep + '\n'.join(kept)
 open(p, 'w').write(s)
 EOF
-mkdir -p "$here/Kernel"
+mkdir -p "$here/CedarcKernel"
 # The source paths of crates outside the kernel are absolute; write them from the repository root.
 repo="$(cd "$here/../.." && pwd)"
 repo_phys="$(cd "$here/../.." && pwd -P)"
 sed -i -e "s|Source: '$repo/|Source: '|" -e "s|Source: '$repo_phys/|Source: '|" "$work/out/Types.lean" "$work/out/Funs.lean"
-cp "$work/out/Types.lean" "$work/out/Funs.lean" "$here/Kernel/"
+cp "$work/out/Types.lean" "$work/out/Funs.lean" "$here/CedarcKernel/"
 # Aeneas leaves a space at the end of some wrapped lines.
-sed -i 's/[[:space:]]*$//' "$here/Kernel/Types.lean" "$here/Kernel/Funs.lean"
+sed -i 's/[[:space:]]*$//' "$here/CedarcKernel/Types.lean" "$here/CedarcKernel/Funs.lean"
 for kind in Types Funs; do
   if [ -f "$work/out/${kind}External_Template.lean" ]; then
     for name in $(grep '^axiom' "$work/out/${kind}External_Template.lean" | awk '{print $2}'); do
       short="${name#cedar_common_kernel.}"
-      grep -q "def $name\b" "$here/Kernel/${kind}External.lean" && continue
+      grep -q "def $name\b" "$here/CedarcKernel/${kind}External.lean" && continue
       [ "$short" != "$name" ] && grep -qE "def $short\b" "$common/CommonKernel/${kind}.lean" && continue
-      echo "Kernel/${kind}External.lean has no definition of $name" >&2; exit 1
+      echo "CedarcKernel/${kind}External.lean has no definition of $name" >&2; exit 1
     done
   fi
 done
-echo "Kernel/ updated"
+echo "CedarcKernel/ updated"

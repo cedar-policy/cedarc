@@ -17,8 +17,8 @@
 /-
   CedarcSpec.Thm.Relink.Shift — the encoders of the wire format after a prefix.
 
-  A copy of the lemmas of `cedarx/verif/KernelProofs/Shift.lean` (and of the
-  recursive forms of `KernelProofs/DecodeInstr.lean` they use) needed here:
+  A copy of the lemmas of `cedarx/verif/CedarxProofs/Shift.lean` (and of the
+  recursive forms of `CedarxProofs/DecodeInstr.lean` they use) needed here:
   `spec` cannot import `cedarx/verif`. The encoders of `CedarxSpec/Exec/Wire.lean`
   append to a buffer, and what they append does not depend on the buffer:
   `X ++ b` encodes as `b` does, after `X` (`*_shift`).

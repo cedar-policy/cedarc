@@ -227,13 +227,13 @@ fn differential() {
     for dir in fixture::fixture_dirs() {
         let f = fixture::load(&dir, max_requests);
         if f.policies.templates().next().is_some() {
-            // cedarz does not run templates: its loader rejects the artifact.
+            // cedarz does not run templates: its loader rejects the compiled policy set.
             let e = compile(&f.schema, &f.policies, &f.entities)
                 .err()
                 .unwrap_or_else(|| panic!("{}: cedarz accepts an artifact with templates", f.name));
             assert_eq!(e, "Templates", "{}", f.name);
             eprintln!(
-                "{}: templates, rejected by cedarz (ArtifactLoadError::Templates)",
+                "{}: templates, rejected by cedarz (PolicySetLoadError::Templates)",
                 f.name
             );
             continue;

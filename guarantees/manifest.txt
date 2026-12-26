@@ -2,19 +2,20 @@
 
 # Modules whose first name component is listed here belong to this repository. Constants of other
 # packages (Lean, Aeneas, cedar-spec) are recorded by name only.
-repo-roots CedarcSpec CedarxSpec CedarzSpec CedarxProto CommonKernel CommonProofs Kernel KernelProofs CedarzKernel CedarzProofs
+repo-roots CedarcSpec CedarxSpec CedarzSpec CedarxProto CommonKernel CommonProofs CedarcKernel CedarcProofs CedarxKernel CedarxProofs CedarzKernel CedarzProofs Verif
 
 # Functions defined in these modules are the implementation: the lock records their type, not their
 # body. A theorem that says what such a function computes keeps its fingerprint when the function is
 # rewritten. Definitions that are not functions (limits, tables) and all types are recorded in full.
-impl-modules Kernel CommonKernel CedarzKernel CedarcSpec.Exec CedarcSpec.OptPasses CedarxSpec.Exec CedarzSpec.Exec
+impl-modules CedarcKernel CedarxKernel CommonKernel CedarzKernel CedarcSpec.Exec CedarcSpec.OptPasses CedarxSpec.Exec CedarzSpec.Exec
 
 # `package KEY import MODULES`: the modules to load to see the theorems that an entry names under KEY.
 package spec   import-all CedarcSpec CedarxSpec CedarzSpec CedarxProto
 package common import CommonProofs
-package cedarx import KernelProofs
+package cedarx import CedarxProofs
 package cedarz import CedarzProofs
-package cedarc import KernelProofs
+package cedarc import CedarcProofs
+package verif  import Verif
 
 # Each section is one tag of GUARANTEES.md §7, followed by the theorems that state it: the package
 # key and the full name of the theorem.
@@ -29,14 +30,14 @@ spec Cedarc.Thm.decision_correct
 spec Cedarc.Thm.decision_correct_t
 
 [STEPS]
-cedarc KernelProofs.decision_code_rel_steps
-cedarc KernelProofs.decision_items_rel
-cedarc KernelProofs.decision_policy_rel
-cedarc KernelProofs.dedup_conj_refines
-cedarc KernelProofs.drop_dominated_refines
-cedarc KernelProofs.full_code_rel_steps
-cedarc KernelProofs.full_policy_rel
-cedarc KernelProofs.norm_step_refines
+cedarc CedarcProofs.decision_code_rel_steps
+cedarc CedarcProofs.decision_items_rel
+cedarc CedarcProofs.decision_policy_rel
+cedarc CedarcProofs.dedup_conj_refines
+cedarc CedarcProofs.drop_dominated_refines
+cedarc CedarcProofs.full_code_rel_steps
+cedarc CedarcProofs.full_policy_rel
+cedarc CedarcProofs.norm_step_refines
 spec Cedarc.OptPasses.decisionCode_ok
 spec Cedarc.OptPasses.decisionItemSteps_run
 spec Cedarc.OptPasses.decisionItemSteps_sim
@@ -50,132 +51,138 @@ spec Cedarc.OptPasses.policiesAll_inv
 spec Cedarc.Thm.compileRelink_eq
 
 [TRUSTED-CESC]
-cedarc KernelProofs.rust_cedarc_artifact_c
-cedarc KernelProofs.rust_cedarc_decompile
-spec Cedarc.Thm.compileArtifactHC_eq
+cedarc CedarcProofs.rust_cedarc_policy_set_encoded_c
+cedarc CedarcProofs.rust_cedarc_decompile
+spec Cedarc.Thm.compilePolicySetEncodedHC_eq
 spec Cedarc.Thm.typePoliciesC_eq
 
 [ARITY]
-cedarx KernelProofs.ArtifactComplete.pathOK_heights
-cedarx KernelProofs.HArity.typeOfCall_arity
-cedarx KernelProofs.HDischarge.decisionProg_heights
-cedarx KernelProofs.HDischarge.forbidsProg_heights
-cedarx KernelProofs.HDischarge.fullProg_heights
-cedarx KernelProofs.HDischarge.templateBlock_heights
-cedarx KernelProofs.HDischarge.templateDecisionBlock_heights
-cedarx KernelProofs.JmpActAsm.sortOK_of_assembled
+cedarx CedarxProofs.ArtifactComplete.pathOK_heights
+cedarx CedarxProofs.HArity.typeOfCall_arity
+cedarx CedarxProofs.HDischarge.decisionProg_heights
+cedarx CedarxProofs.HDischarge.forbidsProg_heights
+cedarx CedarxProofs.HDischarge.fullProg_heights
+cedarx CedarxProofs.HDischarge.templateBlock_heights
+cedarx CedarxProofs.HDischarge.templateDecisionBlock_heights
+cedarx CedarxProofs.JmpActAsm.sortOK_of_assembled
 
 [AST-ERROR]
 spec Cedarx.evaluate_error_isAst
 
 [RUST-CEDARC]
-cedarc KernelProofs.rust_cedarc_artifact
-cedarc KernelProofs.rust_cedarc_relink
-cedarc KernelProofs.rust_cedarc_schema
+cedarc CedarcProofs.rust_cedarc_policy_set_encoded
+cedarc CedarcProofs.rust_cedarc_relink
+cedarc CedarcProofs.rust_cedarc_schema
+
+[E2E-CEDARC]
+verif Verif.cedarc_cedarx_end_to_end
+verif Verif.cedarc_cedarx_end_to_end_decision
+verif Verif.cedarc_cedarx_end_to_end_decision_t
+verif Verif.cedarc_cedarx_end_to_end_t
 
 [RUST-TOTAL]
-cedarc KernelProofs.compile_relink_total
-cedarc KernelProofs.rust_cedarc_schema_total
-cedarc KernelProofs.rust_tables_of_fails
-cedarc KernelProofs.rust_tables_of_ok_iff
-cedarc KernelProofs.rust_tables_of_total
+cedarc CedarcProofs.compile_relink_total
+cedarc CedarcProofs.rust_cedarc_schema_total
+cedarc CedarcProofs.rust_tables_of_fails
+cedarc CedarcProofs.rust_tables_of_ok_iff
+cedarc CedarcProofs.rust_tables_of_total
 
 [DIGEST]
-cedarc KernelProofs.decideP_linksDigest
-cedarc KernelProofs.isAuthorizedP_linksDigest
+cedarc CedarcProofs.decideP_linksDigest
+cedarc CedarcProofs.isAuthorizedP_linksDigest
 
 [TYPING-TOTAL]
-cedarc KernelProofs.atype_all_c_spec
-cedarc KernelProofs.atype_all_spec
-cedarc KernelProofs.type_policies_complete
-cedarc KernelProofs.type_policies_total
-cedarc KernelProofs.typingMeas_eq
+cedarc CedarcProofs.atype_all_c_spec
+cedarc CedarcProofs.atype_all_spec
+cedarc CedarcProofs.type_policies_complete
+cedarc CedarcProofs.type_policies_total
+cedarc CedarcProofs.typingMeas_eq
 
 [TOTAL-PARTS]
-cedarc KernelProofs.append_sections_total
-cedarc KernelProofs.canon_tbl_spec
-cedarc KernelProofs.clone_loop_total
-cedarc KernelProofs.drop_nop_jumps_spec
-cedarc KernelProofs.enc_names_total
-cedarc KernelProofs.enc_sigs_total
-cedarc KernelProofs.encode_instr_total
-cedarc KernelProofs.encode_policies_total
-cedarc KernelProofs.encode_program_total
-cedarc KernelProofs.prefix_counts_spec
-cedarc KernelProofs.seed_lits_total
-cedarc KernelProofs.sort_tbl_spec
-cedarc KernelProofs.to_packed_prog_total
+cedarc CedarcProofs.append_sections_total
+cedarc CedarcProofs.canon_tbl_spec
+cedarc CedarcProofs.clone_loop_total
+cedarc CedarcProofs.drop_nop_jumps_spec
+cedarc CedarcProofs.enc_names_total
+cedarc CedarcProofs.enc_sigs_total
+cedarc CedarcProofs.encode_instr_total
+cedarc CedarcProofs.encode_policies_total
+cedarc CedarcProofs.encode_program_total
+cedarc CedarcProofs.prefix_counts_spec
+cedarc CedarcProofs.seed_lits_total
+cedarc CedarcProofs.sort_tbl_spec
+cedarc CedarcProofs.to_packed_prog_total
 
 [E2E]
-cedarx KernelProofs.EndToEnd.end_to_end
-cedarx KernelProofs.EndToEnd.end_to_end_decision
-cedarx KernelProofs.ProtoLoad.end_to_end_proto
+cedarx CedarxProofs.EndToEnd.end_to_end
+cedarx CedarxProofs.EndToEnd.end_to_end_decision
+cedarx CedarxProofs.ProtoLoad.end_to_end_proto
 
 [FUSE]
-cedarx KernelProofs.loadProg_correct
+cedarx CedarxProofs.loadProg_correct
 
 [E2E-CHECKED]
-cedarx KernelProofs.CheckedEndToEnd.end_to_end_checked
-cedarx KernelProofs.ProtoLoad.end_to_end_proto_checked
+cedarx CedarxProofs.CheckedEndToEnd.end_to_end_checked
+cedarx CedarxProofs.ProtoLoad.end_to_end_proto_checked
 
 [E2E-PACKED]
-cedarx KernelProofs.CheckedEndToEnd.end_to_end_checked_decision_packed
-cedarx KernelProofs.CheckedEndToEnd.end_to_end_checked_packed
-cedarx KernelProofs.ProtoLoad.end_to_end_proto_checked_packed
+cedarx CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_packed
+cedarx CedarxProofs.CheckedEndToEnd.end_to_end_checked_packed
+cedarx CedarxProofs.ProtoLoad.end_to_end_proto_checked_packed
 
 [E2E-PROTO]
-cedarx KernelProofs.CheckedEndToEnd.end_to_end_checked_decision_preq
-cedarx KernelProofs.CheckedEndToEnd.end_to_end_checked_preq
-cedarx KernelProofs.ProtoLoad.end_to_end_proto_checked_ctx
-cedarx KernelProofs.ProtoLoad.end_to_end_proto_checked_decision_preq
-cedarx KernelProofs.ProtoLoad.end_to_end_proto_checked_preq
+cedarx CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_preq
+cedarx CedarxProofs.CheckedEndToEnd.end_to_end_checked_preq
+cedarx CedarxProofs.ProtoLoad.end_to_end_proto_checked_ctx
+cedarx CedarxProofs.ProtoLoad.end_to_end_proto_checked_decision_preq
+cedarx CedarxProofs.ProtoLoad.end_to_end_proto_checked_preq
 
 [MANY]
-cedarx KernelProofs.ManyEndToEnd.end_to_end_many
-cedarx KernelProofs.ManyEndToEnd.end_to_end_many_checked
-cedarx KernelProofs.ManyEndToEnd.end_to_end_many_checked_packed
-cedarx KernelProofs.ManyEndToEnd.end_to_end_many_checked_preq
-cedarx KernelProofs.ManyEndToEnd.end_to_end_many_union
+cedarx CedarxProofs.ManyEndToEnd.end_to_end_many
+cedarx CedarxProofs.ManyEndToEnd.end_to_end_many_checked
+cedarx CedarxProofs.ManyEndToEnd.end_to_end_many_checked_packed
+cedarx CedarxProofs.ManyEndToEnd.end_to_end_many_checked_preq
+cedarx CedarxProofs.ManyEndToEnd.end_to_end_many_union
 
 [OVERLAY]
-cedarx KernelProofs.Overlay.end_to_end_overlay_checked
-cedarx KernelProofs.Overlay.overlay_agrees_with_rebuild
+cedarx CedarxProofs.Overlay.end_to_end_overlay_checked
+cedarx CedarxProofs.Overlay.overlay_agrees_with_rebuild
 
 [SLICE]
-cedarx KernelProofs.SliceDecision.end_to_end_sliced_decision
-cedarx KernelProofs.SliceEnd.end_to_end_sliced
-cedarx KernelProofs.SliceEnd.end_to_end_sliced_checked
-cedarx KernelProofs.SliceEnd.slice_hier_matches_complete
-cedarx KernelProofs.SliceEnd.slice_hier_matches_sound
-cedarx KernelProofs.SliceEnd.slice_matches_complete
-cedarx KernelProofs.SliceEnd.slice_matches_sound
+cedarx CedarxProofs.SliceDecision.end_to_end_sliced_decision
+cedarx CedarxProofs.SliceEnd.end_to_end_sliced
+cedarx CedarxProofs.SliceEnd.end_to_end_sliced_checked
+cedarx CedarxProofs.SliceEnd.slice_hier_matches_complete
+cedarx CedarxProofs.SliceEnd.slice_hier_matches_sound
+cedarx CedarxProofs.SliceEnd.slice_matches_complete
+cedarx CedarxProofs.SliceEnd.slice_matches_sound
 
 [SCHEMA-DEC]
-cedarx KernelProofs.CheckedEndToEnd.decode_schema_correct
+cedarx CedarxProofs.CheckedEndToEnd.decode_schema_correct
 
 [SCHEMA-COMPLETE]
-cedarx KernelProofs.CheckedEndToEnd.decode_schema_complete
-cedarx KernelProofs.SchemaDecode.decode_schema_enc_complete
+cedarx CedarxProofs.CheckedEndToEnd.decode_schema_complete
+cedarx CedarxProofs.SchemaDecode.decode_schema_enc_complete
 
 [CHECK-IFF]
-cedarx KernelProofs.SchemaComplete.check_entities_iff
-cedarx KernelProofs.SchemaComplete.check_request_iff
+cedarx CedarxProofs.SchemaComplete.check_entities_iff
+cedarx CedarxProofs.SchemaComplete.check_request_iff
 spec Cedarc.Schema.Thm.checkEntities_iff
 spec Cedarc.Schema.Thm.checkRequest_iff
 
 [ACTIONS]
-cedarx KernelProofs.SchemaCheck.find_action_sorted_ok
-cedarx KernelProofs.SchemaComplete.find_action_sorted_true
-cedarx KernelProofs.SliceEnd.checked_hier_matches_complete
-cedarx KernelProofs.SliceEnd.checked_hier_matches_complete_store
-cedarx KernelProofs.SliceEnd.checked_hier_matches_sound
-cedarx KernelProofs.SliceEnd.checked_hier_matches_sound_sem
-cedarx KernelProofs.StoreCheck.check_entities_closed_iff
-cedarx KernelProofs.StoreCheck.check_store_complete
-cedarx KernelProofs.StoreCheck.check_store_sound
-cedarx KernelProofs.StoreCheck.check_store_total
-cedarx KernelProofs.StoreCheck.insertActions_dropActions
-cedarx KernelProofs.WithActions.withActions_storeR
+cedarx CedarxProofs.SchemaCheck.find_action_sorted_ok
+cedarx CedarxProofs.SchemaComplete.find_action_sorted_true
+cedarx CedarxProofs.SliceEnd.checked_hier_matches_complete
+cedarx CedarxProofs.SliceEnd.checked_hier_matches_complete_store
+cedarx CedarxProofs.SliceEnd.checked_hier_matches_sound
+cedarx CedarxProofs.SliceEnd.checked_hier_matches_sound_sem
+cedarx CedarxProofs.StoreCheck.check_entities_closed_iff
+cedarx CedarxProofs.StoreCheck.check_store_complete
+cedarx CedarxProofs.StoreCheck.check_store_sound
+cedarx CedarxProofs.StoreCheck.check_store_total
+cedarx CedarxProofs.StoreCheck.insertActions_dropActions
+cedarx CedarxProofs.WithActions.withActions_storeR
 spec Cedarc.Schema.Thm.checked_response_insensitive
 spec Cedarc.Schema.Thm.checked_store_decision_insensitive
 spec Cedarc.Schema.Thm.checked_store_insensitive
@@ -185,33 +192,33 @@ spec Cedarc.Schema.Thm.insertActions_find?
 spec Cedarc.Schema.Thm.insertActions_insensitive
 
 [DECODE]
-cedarx KernelProofs.Artifact.decode_policy_set_correct
+cedarx CedarxProofs.Artifact.decode_policy_set_correct
 
 [ROUNDTRIP]
-cedarx KernelProofs.ArtifactComplete.artifact_roundtrip
-cedarx KernelProofs.ArtifactComplete.decode_policy_set_complete
-cedarx KernelProofs.SchemaDecode.decode_schema_enc_complete
+cedarx CedarxProofs.ArtifactComplete.artifact_roundtrip
+cedarx CedarxProofs.ArtifactComplete.decode_policy_set_complete
+cedarx CedarxProofs.SchemaDecode.decode_schema_enc_complete
 spec Cedarc.Proof.decodeLinkTypes_encode
 spec Cedarc.Thm.decodeSchema_encodeSchema
 
 [HEIGHTS]
-cedarx KernelProofs.HFinal.decisionCodeOf_assembled
-cedarx KernelProofs.HFinal.decisionCode_assembled
-cedarx KernelProofs.HFinal.fullCodeOf_assembled
-cedarx KernelProofs.HFinal.fullCode_assembled
-cedarx KernelProofs.HVerify.verify_accepts
-cedarx KernelProofs.Heights.verify_complete
+cedarx CedarxProofs.HFinal.decisionCodeOf_assembled
+cedarx CedarxProofs.HFinal.decisionCode_assembled
+cedarx CedarxProofs.HFinal.fullCodeOf_assembled
+cedarx CedarxProofs.HFinal.fullCode_assembled
+cedarx CedarxProofs.HVerify.verify_accepts
+cedarx CedarxProofs.Heights.verify_complete
 
 [DECODE-COMPLETE]
-cedarx KernelProofs.ArtifactComplete.decode_policy_set_complete
-cedarx KernelProofs.DecodeComplete.decode_instr_complete
-cedarx KernelProofs.DecodeComplete.rd_chain_complete
-cedarx KernelProofs.DecodeComplete.rd_table_complete
-cedarx KernelProofs.DecodeComplete.scan_lits_complete
-cedarx KernelProofs.DecodeProgComplete.decode_program_complete
+cedarx CedarxProofs.ArtifactComplete.decode_policy_set_complete
+cedarx CedarxProofs.DecodeComplete.decode_instr_complete
+cedarx CedarxProofs.DecodeComplete.rd_chain_complete
+cedarx CedarxProofs.DecodeComplete.rd_table_complete
+cedarx CedarxProofs.DecodeComplete.scan_lits_complete
+cedarx CedarxProofs.DecodeProgComplete.decode_program_complete
 
 [EXT]
-cedarx KernelProofs.ProtoExpr.ext_complete
+cedarx CedarxProofs.ProtoExpr.ext_complete
 common CommonProofs.datetime_parse_complete
 common CommonProofs.datetime_parse_rel
 common CommonProofs.datetime_parse_total
@@ -226,100 +233,100 @@ common CommonProofs.ip_rel
 common CommonProofs.ip_total
 
 [PACK-COMPLETE]
-cedarx KernelProofs.Pack.pack_record_complete
-cedarx KernelProofs.Pack.pack_record_in_complete
-cedarx KernelProofs.Pack.pack_set_in_complete
-cedarx KernelProofs.Pack.pack_str_complete
-cedarx KernelProofs.Pack.pack_uid_complete
-cedarx KernelProofs.Pack.pack_value_complete
-cedarx KernelProofs.Pack.pack_value_in_complete
+cedarx CedarxProofs.Pack.pack_record_complete
+cedarx CedarxProofs.Pack.pack_record_in_complete
+cedarx CedarxProofs.Pack.pack_set_in_complete
+cedarx CedarxProofs.Pack.pack_str_complete
+cedarx CedarxProofs.Pack.pack_uid_complete
+cedarx CedarxProofs.Pack.pack_value_complete
+cedarx CedarxProofs.Pack.pack_value_in_complete
 
 [PACK-EXISTS]
-cedarx KernelProofs.EndToEnd.request_exists
-cedarx KernelProofs.EndToEnd.store_exists
+cedarx CedarxProofs.EndToEnd.request_exists
+cedarx CedarxProofs.EndToEnd.store_exists
 
 [LOAD-REQ]
-cedarx KernelProofs.ProtoRequest.load_request_correct
-cedarx KernelProofs.ProtoRequest.load_request_exists
+cedarx CedarxProofs.ProtoRequest.load_request_correct
+cedarx CedarxProofs.ProtoRequest.load_request_exists
 
 [LOAD-CANON]
-cedarx KernelProofs.ProtoLoad.load_entities_canonical
-cedarx KernelProofs.ProtoRequest.load_request_canonical
+cedarx CedarxProofs.ProtoLoad.load_entities_canonical
+cedarx CedarxProofs.ProtoRequest.load_request_canonical
 
 [PROTO-COMPLETE]
-cedarx KernelProofs.ProtoStrict.entities_loop_complete
-cedarx KernelProofs.ProtoStrict.entity_complete
-cedarx KernelProofs.ProtoStrict.entity_loop_complete
-cedarx KernelProofs.ProtoStrict.ext_both_complete
-cedarx KernelProofs.ProtoStrict.ext_fn_complete
-cedarx KernelProofs.ProtoStrict.insert_field_complete
-cedarx KernelProofs.ProtoStrict.len_complete
-cedarx KernelProofs.ProtoStrict.lit_str_complete
-cedarx KernelProofs.ProtoStrict.literal_complete
-cedarx KernelProofs.ProtoStrict.load_entities_complete
-cedarx KernelProofs.ProtoStrict.load_request_complete
-cedarx KernelProofs.ProtoStrict.map_entry_complete
-cedarx KernelProofs.ProtoStrict.name_into_complete
-cedarx KernelProofs.ProtoStrict.push_shifted_loop_total
-cedarx KernelProofs.ProtoStrict.record_value_complete
-cedarx KernelProofs.ProtoStrict.reqFits_of
-cedarx KernelProofs.ProtoStrict.request_end_complete
-cedarx KernelProofs.ProtoStrict.request_loop_complete
-cedarx KernelProofs.ProtoStrict.request_uid_complete
-cedarx KernelProofs.ProtoStrict.set_value_complete
-cedarx KernelProofs.ProtoStrict.skip_complete
-cedarx KernelProofs.ProtoStrict.string_complete
-cedarx KernelProofs.ProtoStrict.sub_complete
-cedarx KernelProofs.ProtoStrict.tag_complete
-cedarx KernelProofs.ProtoStrict.uidKey_length
-cedarx KernelProofs.ProtoStrict.uid_key_complete
-cedarx KernelProofs.ProtoStrict.val_both_complete
-cedarx KernelProofs.ProtoStrict.value_complete
-cedarx KernelProofs.ProtoStrict.varint_complete
+cedarx CedarxProofs.ProtoStrict.entities_loop_complete
+cedarx CedarxProofs.ProtoStrict.entity_complete
+cedarx CedarxProofs.ProtoStrict.entity_loop_complete
+cedarx CedarxProofs.ProtoStrict.ext_both_complete
+cedarx CedarxProofs.ProtoStrict.ext_fn_complete
+cedarx CedarxProofs.ProtoStrict.insert_field_complete
+cedarx CedarxProofs.ProtoStrict.len_complete
+cedarx CedarxProofs.ProtoStrict.lit_str_complete
+cedarx CedarxProofs.ProtoStrict.literal_complete
+cedarx CedarxProofs.ProtoStrict.load_entities_complete
+cedarx CedarxProofs.ProtoStrict.load_request_complete
+cedarx CedarxProofs.ProtoStrict.map_entry_complete
+cedarx CedarxProofs.ProtoStrict.name_into_complete
+cedarx CedarxProofs.ProtoStrict.push_shifted_loop_total
+cedarx CedarxProofs.ProtoStrict.record_value_complete
+cedarx CedarxProofs.ProtoStrict.reqFits_of
+cedarx CedarxProofs.ProtoStrict.request_end_complete
+cedarx CedarxProofs.ProtoStrict.request_loop_complete
+cedarx CedarxProofs.ProtoStrict.request_uid_complete
+cedarx CedarxProofs.ProtoStrict.set_value_complete
+cedarx CedarxProofs.ProtoStrict.skip_complete
+cedarx CedarxProofs.ProtoStrict.string_complete
+cedarx CedarxProofs.ProtoStrict.sub_complete
+cedarx CedarxProofs.ProtoStrict.tag_complete
+cedarx CedarxProofs.ProtoStrict.uidKey_length
+cedarx CedarxProofs.ProtoStrict.uid_key_complete
+cedarx CedarxProofs.ProtoStrict.val_both_complete
+cedarx CedarxProofs.ProtoStrict.value_complete
+cedarx CedarxProofs.ProtoStrict.varint_complete
 
 [PACK-SIZE]
-cedarx KernelProofs.ProtoSize.literal_size
-cedarx KernelProofs.ProtoSize.map_entry_size
-cedarx KernelProofs.ProtoSize.record_value_size
-cedarx KernelProofs.ProtoSize.set_value_size
-cedarx KernelProofs.ProtoSize.uid_parts_size
-cedarx KernelProofs.ProtoSize.value_size
-cedarx KernelProofs.ProtoStrict.collE_fit
-cedarx KernelProofs.ProtoStrict.collE_size
-cedarx KernelProofs.ProtoStrict.collR_size
+cedarx CedarxProofs.ProtoSize.literal_size
+cedarx CedarxProofs.ProtoSize.map_entry_size
+cedarx CedarxProofs.ProtoSize.record_value_size
+cedarx CedarxProofs.ProtoSize.set_value_size
+cedarx CedarxProofs.ProtoSize.uid_parts_size
+cedarx CedarxProofs.ProtoSize.value_size
+cedarx CedarxProofs.ProtoStrict.collE_fit
+cedarx CedarxProofs.ProtoStrict.collE_size
+cedarx CedarxProofs.ProtoStrict.collR_size
 
 [INDEX-SEM]
-cedarx KernelProofs.IndexBuild.build_index_sem
+cedarx CedarxProofs.IndexBuild.build_index_sem
 
 [INDEX-PARTS]
-cedarx KernelProofs.Index.check_complete
-cedarx KernelProofs.IndexBuild.check_ents_complete
-cedarx KernelProofs.IndexBuild.check_ids_complete
-cedarx KernelProofs.IndexBuild.check_parents_complete
-cedarx KernelProofs.IndexBuild.closure_complete
-cedarx KernelProofs.IndexBuild.dedup_spec
-cedarx KernelProofs.IndexBuild.first_items_spec
-cedarx KernelProofs.IndexBuild.flat_keys_complete
-cedarx KernelProofs.IndexBuild.item_cmp_check
-cedarx KernelProofs.IndexBuild.item_cmp_eq_one
-cedarx KernelProofs.IndexBuild.item_cmp_total_preorder
-cedarx KernelProofs.IndexBuild.item_hash_eq
-cedarx KernelProofs.IndexBuild.item_hash_spec
-cedarx KernelProofs.IndexBuild.key_index_spec
-cedarx KernelProofs.IndexBuild.merge_sort_spec_key
-cedarx KernelProofs.IndexBuild.merge_sort_spec_num
-cedarx KernelProofs.IndexBuild.search_spec
-cedarx KernelProofs.IndexBuild.sort_run_spec
+cedarx CedarxProofs.Index.check_complete
+cedarx CedarxProofs.IndexBuild.check_ents_complete
+cedarx CedarxProofs.IndexBuild.check_ids_complete
+cedarx CedarxProofs.IndexBuild.check_parents_complete
+cedarx CedarxProofs.IndexBuild.closure_complete
+cedarx CedarxProofs.IndexBuild.dedup_spec
+cedarx CedarxProofs.IndexBuild.first_items_spec
+cedarx CedarxProofs.IndexBuild.flat_keys_complete
+cedarx CedarxProofs.IndexBuild.item_cmp_check
+cedarx CedarxProofs.IndexBuild.item_cmp_eq_one
+cedarx CedarxProofs.IndexBuild.item_cmp_total_preorder
+cedarx CedarxProofs.IndexBuild.item_hash_eq
+cedarx CedarxProofs.IndexBuild.item_hash_spec
+cedarx CedarxProofs.IndexBuild.key_index_spec
+cedarx CedarxProofs.IndexBuild.merge_sort_spec_key
+cedarx CedarxProofs.IndexBuild.merge_sort_spec_num
+cedarx CedarxProofs.IndexBuild.search_spec
+cedarx CedarxProofs.IndexBuild.sort_run_spec
 
 [INDEX-COMPLETE]
-cedarx KernelProofs.IndexBuild.build_index_complete
-cedarx KernelProofs.IndexBuild.build_index_complete_sized
-cedarx KernelProofs.IndexBuild.ixOK_of_parts
+cedarx CedarxProofs.IndexBuild.build_index_complete
+cedarx CedarxProofs.IndexBuild.build_index_complete_sized
+cedarx CedarxProofs.IndexBuild.ixOK_of_parts
 
 [LOAD-BUILD]
-cedarx KernelProofs.ProtoLoad.load_entities_build_complete
-cedarx KernelProofs.ProtoLoad.load_entities_krel
-cedarx KernelProofs.ProtoLoad.load_entities_valid
+cedarx CedarxProofs.ProtoLoad.load_entities_build_complete
+cedarx CedarxProofs.ProtoLoad.load_entities_krel
+cedarx CedarxProofs.ProtoLoad.load_entities_valid
 
 [PROTO-AGREE]
 spec Cedarx.Proto.requestMsgWith_cedarProto

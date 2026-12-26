@@ -25,7 +25,7 @@ use alloc::vec::Vec;
 use vstd::prelude::*;
 
 /// `Var.eqEntityUID` (`Policy.lean:85`).
-pub fn var_eq_entity_uid(v: &Var, uid: &Uid) -> Expr {
+pub fn var_eq_entity_uid(v: &RequestVar, uid: &Uid) -> Expr {
     Expr::BinaryApp(
         BinaryOp::Eq,
         Rc::new(Expr::Var(clone_var(v))),
@@ -34,7 +34,7 @@ pub fn var_eq_entity_uid(v: &Var, uid: &Uid) -> Expr {
 }
 
 /// `Var.inEntityUID` (`Policy.lean:88`).
-pub fn var_in_entity_uid(v: &Var, uid: &Uid) -> Expr {
+pub fn var_in_entity_uid(v: &RequestVar, uid: &Uid) -> Expr {
     Expr::BinaryApp(
         BinaryOp::Mem,
         Rc::new(Expr::Var(clone_var(v))),
@@ -43,7 +43,7 @@ pub fn var_in_entity_uid(v: &Var, uid: &Uid) -> Expr {
 }
 
 /// `Var.isEntityType` (`Policy.lean:91`).
-pub fn var_is_entity_type(v: &Var, ety: &Name) -> Expr {
+pub fn var_is_entity_type(v: &RequestVar, ety: &Name) -> Expr {
     Expr::UnaryApp(
         UnaryOp::Is(clone_name(ety)),
         Rc::new(Expr::Var(clone_var(v))),
@@ -51,7 +51,7 @@ pub fn var_is_entity_type(v: &Var, ety: &Name) -> Expr {
 }
 
 /// `Scope.toExpr` (`Policy.lean:94`).
-pub fn scope_to_expr(s: &Scope, v: &Var) -> Expr {
+pub fn scope_to_expr(s: &Scope, v: &RequestVar) -> Expr {
     match s {
         Scope::Any => Expr::Lit(Prim::Bool(true)),
         Scope::Eq(uid) => var_eq_entity_uid(v, uid),
@@ -66,12 +66,12 @@ pub fn scope_to_expr(s: &Scope, v: &Var) -> Expr {
 
 /// `PrincipalScope.toExpr` (`Policy.lean:102`) on the scope inside the `PrincipalScope`.
 pub fn principal_scope_to_expr(s: &Scope) -> Expr {
-    scope_to_expr(s, &Var::Principal)
+    scope_to_expr(s, &RequestVar::Principal)
 }
 
 /// `ResourceScope.toExpr` (`Policy.lean:105`) on the scope inside the `ResourceScope`.
 pub fn resource_scope_to_expr(s: &Scope) -> Expr {
-    scope_to_expr(s, &Var::Resource)
+    scope_to_expr(s, &RequestVar::Resource)
 }
 
 /// `es.map (fun e => .lit (.entityUID e))` of `ActionScope.toExpr`.
@@ -93,10 +93,10 @@ pub fn uid_lits(es: &Vec<Uid>) -> Vec<Expr> {
 /// `ActionScope.toExpr` (`Policy.lean:108`).
 pub fn action_scope_to_expr(s: &ActionScope) -> Expr {
     match s {
-        ActionScope::ActionScope(s) => scope_to_expr(s, &Var::Action),
+        ActionScope::ActionScope(s) => scope_to_expr(s, &RequestVar::Action),
         ActionScope::ActionInAny(es) => Expr::BinaryApp(
             BinaryOp::Mem,
-            Rc::new(Expr::Var(Var::Action)),
+            Rc::new(Expr::Var(RequestVar::Action)),
             Rc::new(Expr::Set(uid_lits(es))),
         ),
     }

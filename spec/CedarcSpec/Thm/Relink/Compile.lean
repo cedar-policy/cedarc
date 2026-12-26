@@ -202,6 +202,9 @@ theorem relinked_ok {I : TInput} {schema : Schema} {kind : Kind} {mode : FullPat
     exact ⟨x, hx, ⟨p, hlink⟩, hv⟩
   · intro hA
     obtain ⟨hw, hs, htp, lps, hlps, hv⟩ := compileSetT_accepted h
+    obtain ⟨c, hc, -⟩ := compileSetT_inv h
+    obtain ⟨-, -, ms, hms, -⟩ := compilePolicySet_inv hc
+    have hnv := typePolicies_nonVacuous hms
     have hF := List.mapM_ok_iff_forall₂.1 hlps
     have hlA : ∀ a ∈ A, ∃ p, linkWith I.templates a = .ok p ∧ validatePolicy p schema = .ok () := by
       intro a ha
@@ -218,7 +221,7 @@ theorem relinked_ok {I : TInput} {schema : Schema} {kind : Kind} {mode : FullPat
         exact ⟨p, hp⟩
       · obtain ⟨p, hp, -⟩ := hlA l hl
         exact ⟨p, hp⟩
-    refine compileSetT_ok_of_accepted (lps := lps') hw hs htp hlps' fun p hp => ?_
+    refine compileSetT_ok_of_accepted (lps := lps') hw hnv hs htp hlps' fun p hp => ?_
     obtain ⟨l, hl, hlp⟩ := forall₂_mem_right (List.mapM_ok_iff_forall₂.1 hlps') hp
     simp only [TInput.relinked, List.mem_append, List.mem_filter] at hl
     rcases hl with ⟨hl, -⟩ | hl
@@ -386,7 +389,7 @@ theorem addedRow_ok_iff {tps : List (TemplateID × Template)} {schema : Schema}
         · simp only [↓reduceIte, hm, and_false, iff_false]
           intro h; cases h
 
-/-! ### The artifact of the compile -/
+/-! ### The compiled policy set of the compile -/
 
 theorem mapM_iff {α β : Type} {f g : α → Except String β} {P : α → Prop}
     (h : ∀ a y, f a = .ok y ↔ g a = .ok y ∧ P a) :
@@ -437,12 +440,12 @@ theorem uids_length {st : ScopeTemplate} {σ : SlotEnv}
     simp [hs, hu, h']
 
 /-- What a relink needs from the compile of `I` with templates: the compiled
-    set, the link types section, the links digest, the encoded artifact, its
-    parts as `splitArtifact` returns them, and the facts that relate the
+    set, the link types section, the links digest, the encoded compiled policy set, its
+    parts as `splitPolicySet` returns them, and the facts that relate the
     compiled set to `I`. -/
 theorem relink_setup {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metadata}
     {H : ByteArray → ByteArray} {art : ByteArray}
-    (hc : compileArtifactH I schema kind md H = .ok art) (ht : I.templates ≠ []) :
+    (hc : compilePolicySetEncodedH I schema kind md H = .ok art) (ht : I.templates ≠ []) :
     ∃ cps ltb di0 ts fb P, compileSetT I schema kind = .ok cps ∧
       linkTypesSection I schema = .ok [(Wire.sectionLinkTypes, ltb)] ∧
       Wire.encodeLinkTypes (I.templates.map fun x =>
@@ -452,10 +455,10 @@ theorem relink_setup {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Met
         { cps with linksDigest := H di0 } = .ok art ∧
       List.Forall₂ RawOf cps.templates ts ∧ FbOf cps fb ∧
       Wire.encodeProg ByteArray.empty cps.prog = .ok P ∧
-      (∀ sp, splitArtifact art = .ok sp →
+      (∀ sp, splitPolicySet art = .ok sp →
         sp = ⟨{ md with sections := md.sections ++ [(Wire.sectionLinkTypes, ltb)] }, cps.policies,
           cps.kind, P, ⟨H di0, ts, cps.links, fb⟩⟩) ∧
-      (md.sections = [] → splitArtifact art =
+      (md.sections = [] → splitPolicySet art =
         .ok ⟨{ md with sections := md.sections ++ [(Wire.sectionLinkTypes, ltb)] }, cps.policies,
           cps.kind, P, ⟨H di0, ts, cps.links, fb⟩⟩) ∧
       cps.templates ≠ [] ∧
@@ -464,7 +467,7 @@ theorem relink_setup {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Met
       List.Forall₂ (fun x ct => compileTemplate x.1 x.2 schema kind .dispatch = .ok ct)
         I.templates cps.templates ∧
       List.Forall₂ (fun l row => linkRow I.templates l = .ok row) I.links cps.links := by
-  unfold compileArtifactH at hc
+  unfold compilePolicySetEncodedH at hc
   obtain ⟨cps, hcps, hc⟩ := bind_ok hc
   obtain ⟨lt, hlt, hc⟩ := bind_ok hc
   obtain ⟨c, hc0, -, -, -, hcases⟩ := compileSetT_inv hcps
@@ -510,13 +513,13 @@ theorem relink_setup {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Met
         (r.id, (tps[r.tpl]?.map (·.effect)).getD .permit)) := by
     simp only [hpol0]
   obtain ⟨ts, fb, P, hts, hfb, hP, hsplit, hsplit'⟩ :=
-    splitArtifact_encode (ps := I.statics.map (fun p => (p.id, p.effect))) hart hne hslot hrows hpol
+    splitPolicySet_encode (ps := I.statics.map (fun p => (p.id, p.effect))) hart hne hslot hrows hpol
   refine ⟨_, ltb, di0, ts, fb, P, hcps, hlt0, hltb, hdi0, hart, hts, hfb, hP, hsplit,
     fun hmd => hsplit' ltb (by rw [hmd]; rfl), hne, hpol, hF1, hF2⟩
 
-theorem compileArtifactH_ok_iff {J : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metadata}
+theorem compilePolicySetEncodedH_ok_iff {J : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metadata}
     {H : ByteArray → ByteArray} {out : ByteArray} (ht : J.templates ≠ []) :
-    compileArtifactH J schema kind md H = .ok out ↔ ∃ cps lt di,
+    compilePolicySetEncodedH J schema kind md H = .ok out ↔ ∃ cps lt di,
       compileSetT J schema kind = .ok cps ∧ linkTypesSection J schema = .ok lt ∧
       Wire.linksDigestInput cps = .ok di ∧
       Wire.encodePolicySet { md with sections := md.sections ++ lt } { cps with linksDigest := H di } =
@@ -527,7 +530,7 @@ theorem compileArtifactH_ok_iff {J : TInput} {schema : Schema} {kind : Kind} {md
     rcases hcases with ⟨ht', -⟩ | ⟨-, tps, rows, fb, hF1, -, -, rfl⟩
     · exact absurd ht' ht
     · simpa using forall₂_ne_nil hF1 ht
-  unfold compileArtifactH
+  unfold compilePolicySetEncodedH
   constructor
   · intro h
     obtain ⟨cps, hcps, h⟩ := bind_ok h
@@ -543,7 +546,7 @@ theorem compileArtifactH_ok_iff {J : TInput} {schema : Schema} {kind : Kind} {md
 
 theorem relink_split {art cesc : ByteArray} {H : ByteArray → ByteArray}
     {A : TemplateLinkedPolicies} {R : List PolicyID} {out : ByteArray}
-    (h : compileRelink H art cesc A R = .ok out) : ∃ sp, splitArtifact art = .ok sp := by
+    (h : compileRelink H art cesc A R = .ok out) : ∃ sp, splitPolicySet art = .ok sp := by
   unfold compileRelink at h
   obtain ⟨sp, hs, -⟩ := bind_ok h
   exact ⟨sp, hs⟩
@@ -605,19 +608,19 @@ theorem ids_raw {I : TInput} {schema : Schema} {kind : Kind} {cps : PCompiledPol
 theorem relink_eq {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metadata}
     {H : ByteArray → ByteArray} {art cesc : ByteArray} {cs : Schema.CompiledSchema}
     {A : TemplateLinkedPolicies} {R : List PolicyID}
-    (hmd : md.sections = []) (hc : compileArtifactH I schema kind md H = .ok art)
+    (hmd : md.sections = []) (hc : compilePolicySetEncodedH I schema kind md H = .ok art)
     (ht : I.templates ≠ [])
     (hcs : Schema.compileSchema schema = .ok cs) (hk : Schema.encodeSchema md.schemaId cs = .ok cesc)
     (hR : ∀ r ∈ R, ∃ l ∈ I.links, l.id = r) (hA : FreshIds I R A) (out : ByteArray) :
     compileRelink H art cesc A R = .ok out ↔
-      compileArtifactH (I.relinked A R) schema kind md H = .ok out := by
+      compilePolicySetEncodedH (I.relinked A R) schema kind md H = .ok out := by
   obtain ⟨cps, ltb, di0, ts, fb, P, hcps, hlts, henc, -, hart, hts, hfb, hP, -, hsplit, hne, hpol,
     hF1, hF2⟩ := relink_setup hc ht
   have hs := hsplit hmd
   have hcrit := encodePolicySet_crit hart
   rw [compileRelink_of_split (cps := { cps with linksDigest := H di0 }) hs hts hfb hP hcrit hne hpol
     H cesc A R out]
-  rw [compileArtifactH_ok_iff (J := I.relinked A R) ht]
+  rw [compilePolicySetEncodedH_ok_iff (J := I.relinked A R) ht]
   obtain ⟨hids, hcnt⟩ := ids_raw hF1 hts
   obtain ⟨lt0, hlt0, hrel⟩ := decodeLinkTypes_encode henc hcnt
   have hdec := Thm.decodeSchema_encodeSchema hk
@@ -666,26 +669,26 @@ theorem relink_eq {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metada
     · unfold Wire.linksDigestInput at hdi ⊢
       exact hdi
 
-/-- A relink of an artifact `cedarc` wrote succeeds only if the removed ids are
+/-- A relink of a compiled policy set `cedarc` wrote succeeds only if the removed ids are
     links of the input, the added ids are fresh, and the compiled schema is for
-    the artifact's schema. -/
+    the schema of the compiled policy set. -/
 theorem relink_ok_facts {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metadata}
     {H : ByteArray → ByteArray} {art cesc : ByteArray} {A : TemplateLinkedPolicies}
     {R : List PolicyID} {out : ByteArray}
-    (hc : compileArtifactH I schema kind md H = .ok art) (h : compileRelink H art cesc A R = .ok out) :
+    (hc : compilePolicySetEncodedH I schema kind md H = .ok art) (h : compileRelink H art cesc A R = .ok out) :
     (∀ r ∈ R, ∃ l ∈ I.links, l.id = r) ∧ FreshIds I R A ∧
       ∃ cs', Schema.decodeSchema cesc = .ok (md.schemaId, cs') := by
   obtain ⟨sp, hs⟩ := relink_split h
   by_cases ht : I.templates = []
   · exfalso
-    unfold compileArtifactH at hc
+    unfold compilePolicySetEncodedH at hc
     obtain ⟨cps, hcps, hc⟩ := bind_ok hc
     obtain ⟨lt, -, hc⟩ := bind_ok hc
     obtain ⟨c, hc0, -, -, -, hcases⟩ := compileSetT_inv hcps
     rcases hcases with ⟨-, rfl⟩ | ⟨ht', -⟩
     · have hte : cps.templates.isEmpty = true := by simp [compilePolicySet_templates hc0]
       simp only [hte, ↓reduceIte] at hc
-      exact (splitArtifact_md hc hs).1 (compilePolicySet_templates hc0)
+      exact (splitPolicySet_md hc hs).1 (compilePolicySet_templates hc0)
     · exact ht' ht
   obtain ⟨cps, ltb, di0, ts, fb, P, hcps, -, -, -, hart, hts, hfb, hP, hsplit, -, hne, hpol,
     hF1, hF2⟩ := relink_setup hc ht
@@ -708,7 +711,7 @@ theorem relink_ok_facts {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.
     · have h3' : a.id ∉ (cps.links.filter fun r => !R.contains r.id).map (·.id) := h3
       rw [hkept] at h3'; exact h3'
 
-/-- A relink fails on an artifact without the link types section. -/
+/-- A relink fails on a compiled policy set without the link types section. -/
 theorem relink_noLinkTypes {md : Wire.Metadata} {cps : PCompiledPolicySet} {art : ByteArray}
     (h : Wire.encodePolicySet md cps = .ok art) (hno : ∀ x ∈ md.sections, x.1 ≠ Wire.sectionLinkTypes)
     (H : ByteArray → ByteArray) (cesc : ByteArray) (A : TemplateLinkedPolicies) (R : List PolicyID)
@@ -716,7 +719,7 @@ theorem relink_noLinkTypes {md : Wire.Metadata} {cps : PCompiledPolicySet} {art 
   intro hr
   unfold compileRelink at hr
   obtain ⟨sp, hs, hr⟩ := bind_ok hr
-  rw [(splitArtifact_md h hs).2] at hr
+  rw [(splitPolicySet_md h hs).2] at hr
   split at hr
   · rename_i fst lts hf
     have h1 := List.find?_some hf

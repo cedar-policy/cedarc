@@ -16,7 +16,7 @@
 
 //! Cedar values, entities and requests as the VM's callers give them.
 //!
-//! These are plain data. [`crate::UncheckedStore`] and [`crate::PackedRequest`] convert
+//! These are plain data. [`crate::UncheckedStore`] and [`crate::LoadedRequest`] convert
 //! them to the kernel's [`PValue`] and pack that into byte arenas once; the VM
 //! never reads these types.
 
@@ -25,7 +25,7 @@ use std::fmt;
 
 use cedarx_kernel::PValue;
 
-use crate::arena::{MAX_DEPTH, PackError};
+use crate::arena::{LayoutError, MAX_DEPTH};
 
 /// The name of an entity type. It is stored as an encoded string: each path component and the
 /// basename, with every `:` doubled, joined by `:/`. For a type without a namespace, this is the
@@ -444,9 +444,9 @@ impl Value {
     /// The kernel value: decimals, datetimes and durations keep their kind; the
     /// record fields are in key order (that of the `BTreeMap`, which is the
     /// order of the key bytes); the set elements are in order. A value that nests sets and
-    /// records deeper than `MAX_DEPTH` is `PackError::TooDeep`, found before the recursion goes
+    /// records deeper than `MAX_DEPTH` is `LayoutError::TooDeep`, found before the recursion goes
     /// deeper, so that a deep value is an error and not a stack overflow.
-    pub fn to_pvalue(&self) -> Result<PValue, PackError> {
+    pub fn to_pvalue(&self) -> Result<PValue, LayoutError> {
         self.pvalue()
     }
 }
@@ -483,12 +483,12 @@ impl EntityUid {
 
 impl Value {
     /// The kernel value (`to_pvalue`).
-    pub(crate) fn pvalue(&self) -> Result<PValue, PackError> {
+    pub(crate) fn pvalue(&self) -> Result<PValue, LayoutError> {
         self.to_pvalue_at(0)
     }
 
     /// `to_pvalue` of a value nested `depth` deep.
-    fn to_pvalue_at(&self, depth: u32) -> Result<PValue, PackError> {
+    fn to_pvalue_at(&self, depth: u32) -> Result<PValue, LayoutError> {
         Ok(match self {
             Value::Bool(b) => PValue::Bool(*b),
             Value::Long(i) => PValue::Long(*i),
@@ -514,7 +514,7 @@ impl Value {
     }
 
     /// `*dst = self.to_pvalue_at(depth)?`, reusing the buffers of `dst`.
-    fn fill_pvalue(&self, dst: &mut PValue, depth: u32) -> Result<(), PackError> {
+    fn fill_pvalue(&self, dst: &mut PValue, depth: u32) -> Result<(), LayoutError> {
         match (self, &mut *dst) {
             (Value::Bool(b), PValue::Bool(d)) => *d = *b,
             (Value::Long(i), PValue::Long(d))
@@ -544,9 +544,9 @@ impl Value {
 
 /// The depth of the elements of a set or record nested `depth` deep: `TooDeep` if the set or
 /// record is past the packer's limit.
-fn deeper(depth: u32) -> Result<u32, PackError> {
+fn deeper(depth: u32) -> Result<u32, LayoutError> {
     if depth >= MAX_DEPTH {
-        Err(PackError::TooDeep)
+        Err(LayoutError::TooDeep)
     } else {
         Ok(depth + 1)
     }
@@ -555,14 +555,14 @@ fn deeper(depth: u32) -> Result<u32, PackError> {
 /// The kernel fields of a record, from fields in increasing key order.
 pub(crate) fn record_to_pvalue<'a>(
     fields: impl Iterator<Item = (&'a String, &'a Value)>,
-) -> Result<Vec<(Vec<u8>, PValue)>, PackError> {
+) -> Result<Vec<(Vec<u8>, PValue)>, LayoutError> {
     fields_at(fields, 0)
 }
 
 fn fields_at<'a>(
     fields: impl Iterator<Item = (&'a String, &'a Value)>,
     depth: u32,
-) -> Result<Vec<(Vec<u8>, PValue)>, PackError> {
+) -> Result<Vec<(Vec<u8>, PValue)>, LayoutError> {
     fields
         .map(|(k, v)| Ok((k.as_bytes().to_vec(), v.to_pvalue_at(depth)?)))
         .collect()
@@ -572,7 +572,7 @@ fn fields_at<'a>(
 pub(crate) fn fill_record(
     dst: &mut Vec<(Vec<u8>, PValue)>,
     m: &BTreeMap<String, Value>,
-) -> Result<(), PackError> {
+) -> Result<(), LayoutError> {
     fill_fields(dst, m, 0)
 }
 
@@ -580,7 +580,7 @@ fn fill_fields(
     dst: &mut Vec<(Vec<u8>, PValue)>,
     m: &BTreeMap<String, Value>,
     depth: u32,
-) -> Result<(), PackError> {
+) -> Result<(), LayoutError> {
     dst.truncate(m.len());
     for (i, (k, v)) in m.iter().enumerate() {
         match dst.get_mut(i) {

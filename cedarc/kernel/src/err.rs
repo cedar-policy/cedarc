@@ -27,6 +27,8 @@ pub enum Err {
     SchemaNotWellFormed(WfErr),
     /// `checkEntities` failed on policy `p` with the undeclared entity type.
     UndeclaredName(usize, Name),
+    /// The schema has no request environment (`noEnvironmentError`).
+    NoEnvironment,
     /// Policy `p` is typed, but not as a boolean, in environment `e` (`checkRoot`).
     NotBoolean(usize, usize),
     /// Policy `p` does not typecheck in environment `e` (`checkRoot`).
@@ -96,11 +98,13 @@ pub enum CompileErr {
     NoNode,
 }
 
-/// Why `compileSchema` (`SchemaCheck.lean:232`), `compileSchemaArtifact` (333) or `tablesOf`
+/// Why `compileSchema` (`SchemaCheck.lean:232`), `compileSchemaEncoded` (333) or `tablesOf`
 /// (341) failed: one variant per message of `SchemaCheck.lean:146-360`.
 pub enum SchemaErr {
     /// `schema is not well formed: {·}` (217).
     NotWellFormed(WfErr),
+    /// The schema has no request environment (`noEnvironmentError`).
+    NoEnvironment,
     /// `schema: type nested too deeply` (133).
     TooDeep,
     /// `schema: record type with unsorted keys` (151).
@@ -120,7 +124,7 @@ pub enum DecompileErr {
     Malformed,
 }
 
-/// Why the artifact encoder failed (`Except String` of `CedarxSpec/Exec/Wire.lean`): one
+/// Why the encoder of the compiled policy set failed (`Except String` of `CedarxSpec/Exec/Wire.lean`): one
 /// variant per message of `Wire.lean:137-393`.
 pub enum WireErr {
     /// `value {n} does not fit in u32` (123, 170).
@@ -142,7 +146,7 @@ pub enum WireErr {
 }
 
 /// Why compiling a policy set failed (`Except String` of `compilePolicySet` and
-/// `compileArtifact`, `CedarcSpec/Exec/Authorizer.lean:133-141`): the typing pass, the code
+/// `compilePolicySetEncoded`, `CedarcSpec/Exec/Authorizer.lean:133-141`): the typing pass, the code
 /// construction and assembler, or the encoder.
 pub enum PolicySetErr {
     Typing(Err),
@@ -150,7 +154,7 @@ pub enum PolicySetErr {
     Wire(WireErr),
 }
 
-/// Why compiling a policy set with templates failed (`compileSetT` and `compileArtifactT`,
+/// Why compiling a policy set with templates failed (`compileSetT` and `compilePolicySetEncodedT`,
 /// `CedarcSpec/Exec/Authorizer.lean:237-269`). A template index is its position in
 /// `inp.templates`, a link index its position in `inp.links`.
 pub enum SetTErr {
@@ -174,7 +178,7 @@ pub enum SetTErr {
     /// `mergedIn` of the block of a template: the policy index of the `Err` is the template
     /// index, the environment index is a position in `envsLive`.
     TemplateTyping(Err),
-    /// The encoder (`compileArtifactT` only).
+    /// The encoder (`compilePolicySetEncodedT` only).
     Wire(WireErr),
 }
 
@@ -186,7 +190,7 @@ pub enum LinkErr {
     MissingSlot(Vec<u8>),
 }
 
-/// Why reading a compiled schema or an artifact (`Read.lean`, `SchemaDecode.lean`,
+/// Why reading a compiled schema or a compiled policy set (`Read.lean`, `SchemaDecode.lean`,
 /// `Relink.lean`) failed: one variant per message, with the values the message prints.
 pub enum ReadErr {
     /// `truncated at byte {p}` (`Read.lean:37`).
@@ -233,11 +237,11 @@ pub enum ReadErr {
     NoTemplate,
     /// `{nl} links and {np} policies in the header` (153).
     TooManyLinks(usize, usize),
-    /// `not a CEPA artifact (bad magic)` (166).
+    /// `not a CEPA compiled policy set (bad magic)` (166).
     NotCepa,
     /// `format version {v}, expected {Wire.version}` (168).
     CepaVersion(usize),
-    /// `no templates: the artifact has no links section` (174).
+    /// `no templates: the compiled policy set has no links section` (174).
     NoLinksSection,
     /// `the last entries of the header are not the links' ids and template effects` (183).
     HeaderLinks,
@@ -247,21 +251,21 @@ pub enum ReadErr {
     LinkTypesCount(usize, usize),
 }
 
-/// Why `compileRelink` (`Relink.lean:316`) failed: reading the artifact, the link types or
+/// Why `compileRelink` (`Relink.lean:316`) failed: reading the compiled policy set, the link types or
 /// the compiled schema, writing it again, or one variant per message of `Relink.lean:243-330`,
 /// with the values the message prints. An id is a link id unless the variant says otherwise.
 pub enum RelinkErr {
-    /// `splitArtifact`, `decodeLinkTypes` or `Schema.decodeSchema`.
+    /// `splitPolicySet`, `decodeLinkTypes` or `Schema.decodeSchema`.
     Read(ReadErr),
     /// The writers, `Wire.linksDigestInputRows`, and `link {id}: template index {t} out of
     /// range` (314), which is the message of `WireErr::TplRange`.
     Wire(WireErr),
-    /// `no linkTypes section: the artifact cannot be relinked` (304).
+    /// `no linkTypes section: the compiled policy set cannot be relinked` (304).
     NoLinkTypes,
     /// `the compiled schema is for another schema` (308).
     OtherSchema,
-    /// `link {r} is not in the artifact` (243): the removed id.
-    NotInArtifact(Vec<u8>),
+    /// `link {r} is not in the compiled policy set` (243): the removed id.
+    NotInPolicySet(Vec<u8>),
     /// `link {a} is added twice` (230).
     AddedTwice(Vec<u8>),
     /// `link {a} is a static policy` (231).

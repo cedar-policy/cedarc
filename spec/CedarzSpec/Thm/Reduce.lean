@@ -617,8 +617,8 @@ theorem eval_mkIte_none {c : Term} (t e : Term) (hc : c.asBool? = none) :
   cases hv : valBool (c.eval σ es)
   · have he := eval_iteBranch (σ := σ) (es := es) false hv e
     by_cases hte : (iteBranch c true t == iteBranch c false e) = true
-    · rw [if_pos hte, beq_eq hte]; simp
-    · rw [if_neg hte]
+    · rw [ite_eq_left hte, beq_eq hte]; simp
+    · rw [ite_eq_right hte]
       rcases h1 : (iteBranch c true t).asBool? with _ | ⟨_ | _⟩ <;>
         rcases h2 : (iteBranch c false e).asBool? with _ | ⟨_ | _⟩ <;>
         simp only [Bool.false_eq_true, ↓reduceIte]
@@ -631,8 +631,8 @@ theorem eval_mkIte_none {c : Term} (t e : Term) (hc : c.asBool? = none) :
              rw [asBool?_eval h2, hb']; rw [hb'] at hv; simp at hv; simp [hv]
            · simp [Term.eval, hv])
   · by_cases hte : (iteBranch c true t == iteBranch c false e) = true
-    · rw [if_pos hte]; simp
-    · rw [if_neg hte]
+    · rw [ite_eq_left hte]; simp
+    · rw [ite_eq_right hte]
       rcases h1 : (iteBranch c true t).asBool? with _ | ⟨_ | _⟩ <;>
         rcases h2 : (iteBranch c false e).asBool? with _ | ⟨_ | _⟩ <;>
         simp only [↓reduceIte]

@@ -61,7 +61,7 @@ pub struct PbInputs {
     pub schema: PathBuf,
     pub policies: PathBuf,
     /// The contents of the policies file. `cedarc` writes their SHA-256 as the input hash of
-    /// the artifact (`cedarc::metadata` of these bytes).
+    /// the compiled policy set (`cedarc::metadata` of these bytes).
     pub policies_bytes: Vec<u8>,
 }
 
@@ -86,8 +86,8 @@ impl PbInputs {
         Ok(inputs)
     }
 
-    /// Returns the arguments of `cedarc` that compile these inputs to `out`: with `mode` `full`
-    /// or `decision`, the policy set to an artifact of that kind; with `schema`, the schema
+    /// Returns the arguments of `cedarc` that compile these inputs to `out`: with `mode` `full` or
+    /// `decision`, the policy set to a compiled policy set of that kind; with `schema`, the schema
     /// alone to a compiled schema.
     pub fn args(&self, mode: &str, out: &Path) -> Vec<String> {
         let s = self.schema.display().to_string();
@@ -958,7 +958,7 @@ pub fn tested_cases(max_requests: usize) -> Vec<Result<Fixture, (String, String)
 }
 
 impl Fixture {
-    /// The full and the decision artifacts `cedarc` compiles.
+    /// The compiled policy sets of kind full and of kind decision that `cedarc` compiles.
     pub fn artifacts(&self) -> Result<(Vec<u8>, Vec<u8>), crate::Error> {
         use crate::compile_bytes;
         use cedarx::kind;
@@ -969,14 +969,14 @@ impl Fixture {
         ))
     }
 
-    /// The store and the packed requests, with the `cedar` conversions.
-    pub fn packed(&self) -> (cedarx::UncheckedStore, Vec<cedarx::PackedRequest>) {
-        use cedarx::{PackedRequest, cedar};
+    /// The store and the loaded requests, with the `cedar` conversions.
+    pub fn packed(&self) -> (cedarx::UncheckedStore, Vec<cedarx::LoadedRequest>) {
+        use cedarx::{LoadedRequest, cedar};
         let store = cedar::store(&self.entities).unwrap();
         let packed = self
             .requests
             .iter()
-            .map(|r| PackedRequest::new(&cedar::request(r).unwrap()).unwrap())
+            .map(|r| LoadedRequest::new(&cedar::request(r).unwrap()).unwrap())
             .collect();
         (store, packed)
     }

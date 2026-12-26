@@ -16,7 +16,7 @@
 
 /-
   CedarcSpec.Exec.Read — a byte reader for the formats `cedarc` writes: the
-  compiled schema (`Exec/SchemaDecode.lean`) and the artifact it relinks.
+  compiled schema (`Exec/SchemaDecode.lean`) and the compiled policy set it relinks.
 
   A reader is a function of the byte offset that returns a value and the next
   offset, or an error. Integers are little-endian, as `Cedarx.Packed.pushU32`

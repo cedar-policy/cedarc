@@ -78,7 +78,7 @@ STEPS = [
     ("policies", "policies: parse or protobuf decode (cedar-policy) / artifact decode (cedarx)",
      "#4c72b0"),
     ("entities", "entities: parse or decode (cedar-policy) / store build (cedarx)", "#dd8452"),
-    ("request", "request: Request::new (cedar-policy) / PackedRequest::new (cedarx)", "#55a868"),
+    ("request", "request: Request::new (cedar-policy) / LoadedRequest::new (cedarx)", "#55a868"),
     ("authz", "authorization (cedarx: full program)", "#c44e52"),
 ]
 

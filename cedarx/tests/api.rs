@@ -14,27 +14,27 @@
  * limitations under the License.
  */
 
-//! Unit tests that do not need `cedarc`: artifacts built by hand, load-time
+//! Unit tests that do not need `cedarc`: compiled policy sets built by hand, load-time
 //! verification, the store, and the API entry points.
 
 use std::collections::BTreeMap;
 
 use cedarx::*;
 
-/// A tiny artifact writer (the format of `spec/CedarxSpec/Exec/Wire.lean`).
+/// A tiny compiled policy set writer (the format of `spec/CedarxSpec/Exec/Wire.lean`).
 struct W(Vec<u8>);
 
 impl W {
     /// The magic and the metadata: a hash of zeros and an empty payload.
     fn new() -> Self {
-        let z = [0; cedarx_kernel::artifact::HASH_LEN];
+        let z = [0; cedarx_kernel::cepa::HASH_LEN];
         Self::with_metadata(&z, &z, "", &[])
     }
     /// The magic and the metadata: `hash`, the schema id `sid`, `payload` and the
     /// sections `ss`.
     fn with_metadata(hash: &[u8], sid: &[u8], payload: &str, ss: &[(u32, &[u8])]) -> Self {
         let mut w = W(b"CEPA".to_vec());
-        w.u32(cedarx_kernel::artifact::ARTIFACT_VERSION);
+        w.u32(cedarx_kernel::cepa::CEPA_VERSION);
         w.0.extend_from_slice(hash);
         w.0.extend_from_slice(sid);
         w.str(payload);
@@ -95,7 +95,7 @@ fn table(policies: &[Pol], kind: u8) -> (W, Vec<u8>) {
     (w, lits)
 }
 
-/// The full artifact of the policy set `policies`, as `compilePolicySet` lays
+/// The compiled policy set of kind full of the policy set `policies`, as `compilePolicySet` lays
 /// it out in `plain` mode (`spec/CedarcSpec/Exec/FullPath.lean`,
 /// `spec/CedarcSpec/Exec/Assemble.lean`). The program is, per policy `i` with
 /// condition code `c` (`L` instructions) at `b`: `trybeg H; c; setres i;
@@ -124,7 +124,7 @@ fn artifact(policies: &[Pol]) -> Vec<u8> {
     w.0
 }
 
-/// The decision artifact of the policy set `policies`: the program runs the
+/// The compiled policy set of kind decision of the policy set `policies`: the program runs the
 /// forbids, then the permits; a satisfied forbid halts, a satisfied permit
 /// sets slot 0 and halts.
 fn decision_artifact(policies: &[Pol]) -> Vec<u8> {
@@ -359,7 +359,7 @@ fn authorize_hand_built() {
     let store = store();
     let mut vm = Vm::new();
 
-    let alice = PackedRequest::new(&request("alice")).unwrap();
+    let alice = LoadedRequest::new(&request("alice")).unwrap();
     let r = set.is_authorized(&mut vm, &store, &alice).unwrap();
     assert_eq!(r.decision, Decision::Deny);
     assert_eq!(r.determining, vec![1]);
@@ -370,7 +370,7 @@ fn authorize_hand_built() {
     );
 
     // bob is not an entity: p0 false, p1 errors (entity does not exist).
-    let bob = PackedRequest::new(&request("bob")).unwrap();
+    let bob = LoadedRequest::new(&request("bob")).unwrap();
     let r = set.is_authorized(&mut vm, &store, &bob).unwrap();
     assert_eq!(r.decision, Decision::Allow);
     assert_eq!(r.determining, vec![2, 3]);
@@ -442,7 +442,7 @@ fn authorize_hand_built() {
         .is_err()
     );
 
-    // An artifact of the other kind is rejected at load.
+    // A compiled policy set of the other kind is rejected at load.
     let e = UncheckedPolicySet::<kind::DecisionProgram>::from_bytes(&bytes).unwrap_err();
     assert!(
         e.message()
@@ -467,7 +467,7 @@ fn authorize_hand_built() {
     assert_eq!(s.is_authorized(&other).unwrap().decision, Decision::Deny);
 }
 
-/// A full artifact of one permit policy whose program is `full`, of `n`
+/// A compiled policy set of kind full of one permit policy whose program is `full`, of `n`
 /// instructions.
 fn one_prog(full: &[u8], n: u32) -> Vec<u8> {
     let mut w = W::new();
@@ -520,7 +520,7 @@ fn metadata() {
         let mut b = art(&[]);
         b[4] = v;
         let e = UncheckedPolicySet::<kind::FullProgram>::from_bytes(&b).unwrap_err();
-        let want = format!("artifact version {v}, expected 1 to 1");
+        let want = format!("compiled policy set version {v}, expected 1 to 1");
         assert!(e.message().contains(&want), "{e}");
     }
 }
@@ -529,7 +529,7 @@ fn metadata() {
 fn program_structure() {
     let store = store();
     let mut vm = Vm::new();
-    let req = PackedRequest::new(&request("alice")).unwrap();
+    let req = LoadedRequest::new(&request("alice")).unwrap();
     let run = |b: &[u8], n: u32, vm: &mut Vm| {
         let set: UncheckedPolicySet = UncheckedPolicySet::from_bytes(&one_prog(b, n)).unwrap();
         set.is_authorized(vm, &store, &req)
@@ -607,7 +607,7 @@ fn faults_on_ill_typed_operands() {
             .unwrap();
     let store = store();
     let mut vm = Vm::new();
-    let req = PackedRequest::new(&request("alice")).unwrap();
+    let req = LoadedRequest::new(&request("alice")).unwrap();
     assert_eq!(
         set.is_authorized(&mut vm, &store, &req),
         Err(AuthzError::Vm(VmFailure::Fault))
@@ -630,7 +630,7 @@ fn faults_on_ill_typed_operands() {
 fn number_kinds() {
     let store = store();
     let mut vm = Vm::new();
-    let req = PackedRequest::new(&request("alice")).unwrap();
+    let req = LoadedRequest::new(&request("alice")).unwrap();
     let run = |code: Code, vm: &mut Vm| {
         let set = UncheckedPolicySet::<kind::FullProgram>::from_bytes(&artifact(&[
             code.policy(0, vec![])
@@ -799,7 +799,7 @@ fn rejects_bad_programs() {
     // A boolean other than 0 and 1.
     let e = load_err(Code::default().op(PSHBOL).arg_u8(2).policy(0, vec![]));
     assert!(e.contains("pshbol 2, not 0 or 1"), "{e}");
-    // Truncated artifact and bad magic.
+    // Truncated compiled policy set and bad magic.
     let mut b = artifact(&[Code::default().op(PSHBOL).arg_u8(1).policy(0, vec![])]);
     b.pop();
     assert!(UncheckedPolicySet::<kind::FullProgram>::from_bytes(&b).is_err());
@@ -825,7 +825,7 @@ fn shareable() {
     fn send<T: Send>() {}
     send_sync::<UncheckedPolicySet>();
     send_sync::<UncheckedStore>();
-    send_sync::<PackedRequest>();
+    send_sync::<LoadedRequest>();
     send::<Vm>();
 }
 
@@ -843,7 +843,7 @@ fn lit_actions() -> Vec<u8> {
     a
 }
 
-/// An artifact of one permit policy whose full program is `jmpact` on
+/// A compiled policy set of one permit policy whose full program is `jmpact` on
 /// `entries` (literal offset, target), default 7, then `1: pshbol 1; setres 0;
 /// haltpg`, `4: pshbol 0; setres 0; haltpg`, `7: haltpg`.
 fn jmpact_prog(entries: &[(u32, u32)]) -> Vec<u8> {
@@ -874,7 +874,7 @@ fn jmpact_dispatch() {
     let decide = |a: &str, vm: &mut Vm| {
         let mut r = request("alice");
         r.action = uid("Action", a);
-        let req = PackedRequest::new(&r).unwrap();
+        let req = LoadedRequest::new(&r).unwrap();
         set.is_authorized(vm, &store, &req).unwrap().decision
     };
     assert_eq!(decide("read", &mut vm), Decision::Allow);
@@ -918,7 +918,7 @@ fn lit_users() -> Vec<u8> {
     a
 }
 
-/// An artifact of one permit policy whose full program is `jmpuid v` on `entries`
+/// A compiled policy set of one permit policy whose full program is `jmpuid v` on `entries`
 /// (literal offset, target), default 7, then `1: pshbol 1; setres 0; haltpg`,
 /// `4: pshbol 0; setres 0; haltpg`, `7: haltpg`; `v` is the variable byte.
 fn jmpuid_prog(v: u8, entries: &[(u32, u32)]) -> Vec<u8> {
@@ -955,7 +955,7 @@ fn jmpuid_dispatch() {
     let store = store();
     let mut vm = Vm::new();
     let decide = |p: &str, vm: &mut Vm| {
-        let req = PackedRequest::new(&request(p)).unwrap();
+        let req = LoadedRequest::new(&request(p)).unwrap();
         set.is_authorized(vm, &store, &req).unwrap().decision
     };
     assert_eq!(decide("alice", &mut vm), Decision::Allow);
@@ -968,7 +968,7 @@ fn jmpuid_dispatch() {
         .unwrap();
     let on_res =
         UncheckedPolicySet::<kind::FullProgram>::from_bytes(&jmpuid_prog(2, order)).unwrap();
-    let req = PackedRequest::new(&request("alice")).unwrap();
+    let req = LoadedRequest::new(&request("alice")).unwrap();
     assert_eq!(
         on_res
             .is_authorized(&mut vm, &store, &req)
@@ -1013,13 +1013,13 @@ fn deny(w: &mut W) {
     w.u32(1).bytes(&[]).u32(1).u8(HALTPG);
 }
 
-/// An artifact with the links section (`Wire.encodeLinks`): the static permit
+/// A compiled policy set with the links section (`Wire.encodeLinks`): the static permit
 /// `s0` (`false`); the templates `T` (permit, `principal in ?principal`) and
 /// `F` (forbid, `principal == ?principal`), whose blocks are `true`; the links
 /// `L0` (`T`, `Group::"top"`), `L1` (`T`, `Group::"other"`) and `L2` (`F`,
 /// `User::"bob"`).
 fn links_artifact(kind: u8) -> Vec<u8> {
-    let mut s = W(vec![9u8; cedarx_kernel::artifact::HASH_LEN]);
+    let mut s = W(vec![9u8; cedarx_kernel::cepa::HASH_LEN]);
     s.u32(2);
     // each block: its length, then its program
     let mut blk = W(Vec::new());
@@ -1042,7 +1042,7 @@ fn links_artifact(kind: u8) -> Vec<u8> {
         // the forbids program: no static forbid
         deny(&mut s);
     }
-    let z = [0; cedarx_kernel::artifact::HASH_LEN];
+    let z = [0; cedarx_kernel::cepa::HASH_LEN];
     let mut w = W::with_metadata(&z, &z, "", &[(cedarx_kernel::SECTION_LINKS, &s.0)]);
     w.u32(4)
         .str("s0")
@@ -1106,7 +1106,7 @@ fn links_hand_built() {
         assert_eq!((ls[2].policy, ls[2].template), (3, 1));
         assert_eq!(ls[2].principal, Some(uid("User", "bob")));
         // alice is in `Group::"top"` through `Group::"g"`: `L0` holds
-        let alice = PackedRequest::new(&request("alice")).unwrap();
+        let alice = LoadedRequest::new(&request("alice")).unwrap();
         let r = set.is_authorized(&mut vm, &store, &alice).unwrap();
         assert_eq!(
             (r.decision, r.determining.clone()),
@@ -1118,7 +1118,7 @@ fn links_hand_built() {
             Decision::Allow
         );
         // bob is not an entity: only `L2` holds
-        let bob = PackedRequest::new(&request("bob")).unwrap();
+        let bob = LoadedRequest::new(&request("bob")).unwrap();
         let r = set.is_authorized(&mut vm, &store, &bob).unwrap();
         assert_eq!(
             (r.decision, r.determining.clone()),
@@ -1126,7 +1126,7 @@ fn links_hand_built() {
         );
         assert_eq!(dset.decide(&mut vm, &store, &bob).unwrap(), Decision::Deny);
         // carol: no link holds
-        let carol = PackedRequest::new(&request("carol")).unwrap();
+        let carol = LoadedRequest::new(&request("carol")).unwrap();
         let r = set.is_authorized(&mut vm, &store, &carol).unwrap();
         assert_eq!(
             (r.decision, r.determining.clone()),
@@ -1136,7 +1136,7 @@ fn links_hand_built() {
             dset.decide(&mut vm, &store, &carol).unwrap(),
             Decision::Deny
         );
-        let ev = |vm: &mut Vm, q: &PackedRequest| -> Vec<PolicyResult> {
+        let ev = |vm: &mut Vm, q: &LoadedRequest| -> Vec<PolicyResult> {
             (0..4)
                 .map(|p| set.evaluate(vm, &store, q, p).unwrap())
                 .collect()
@@ -1145,7 +1145,7 @@ fn links_hand_built() {
         assert_eq!(ev(&mut vm, &alice), [f, t, f, f]);
         assert_eq!(ev(&mut vm, &bob), [f, f, f, t]);
     }
-    // the main program of a full artifact with links has one slot per static
+    // the main program of a compiled policy set of kind full with links has one slot per static
     // policy: a program of four slots is rejected
     let mut b = full.clone();
     let at = b.len() - 20;
@@ -1173,7 +1173,11 @@ fn display_of_answers_and_load_errors() {
     assert!(e.offset().is_some());
     assert_eq!(
         e.to_string(),
-        format!("artifact byte {}: {}", e.offset().unwrap(), e.message())
+        format!(
+            "byte {} of the compiled policy set: {}",
+            e.offset().unwrap(),
+            e.message()
+        )
     );
     let m = LoadError::Mismatch("different schemas".to_string());
     assert_eq!(m.offset(), None);

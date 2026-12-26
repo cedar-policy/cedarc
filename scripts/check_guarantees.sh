@@ -27,7 +27,7 @@ set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo"
 
-lean_dirs=(spec cedar-common/verif cedarx/verif cedarz/verif cedarc/verif)
+lean_dirs=(spec cedar-common/verif cedarx/verif cedarz/verif cedarc/verif verif)
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 
 lean_files() { find "${lean_dirs[@]}" -name '*.lean' -not -path '*/.lake/*' -print0; }
@@ -50,7 +50,7 @@ find "${lean_dirs[@]}" cedar-common cedarx cedarz cedarc scripts docs demo -type
 
 grep -oE '`[A-Za-z_][A-Za-z0-9_.'"'"'*]*`' GUARANTEES.md | tr -d '`' | sort -u > "$tmp/names"
 
-theorem_like='(_correct|_correct_t|_iff|_sound|_complete|_eq|_rel|_wrongKind)$|^end_to_end|^rust_cedarc_|^overlay_agrees'
+theorem_like='(_correct|_correct_t|_iff|_sound|_complete|_eq|_rel|_wrongKind)$|^end_to_end|^rust_cedarc_|^cedarc_cedarx_|^overlay_agrees'
 bad=0
 complain() { echo "GUARANTEES.md: \`$1\` $2"; bad=$((bad + 1)); }
 

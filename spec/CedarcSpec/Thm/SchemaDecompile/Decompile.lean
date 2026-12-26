@@ -126,7 +126,7 @@ theorem decAction_of {s : Schema} {ns : Array Node} {x : ActionEntry} {p : Entit
   cases a with
   | mk p r anc ctx =>
     simp only [Set.toList] at *
-    simp [decAction, h1, h2, h3, hu, hanc, set_eta, bind, Except.bind]
+    simp [decAction, h1, h2, h3, hu, hanc, bind, Except.bind]
 
 theorem mapM_of_forall₂ {α β ε} {f : α → Except ε β} :
     ∀ {xs : List α} {ys : List β}, List.Forall₂ (fun x y => f x = .ok y) xs ys → xs.mapM f = .ok ys

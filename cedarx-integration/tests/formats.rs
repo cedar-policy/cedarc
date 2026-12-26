@@ -20,13 +20,13 @@
 //!
 //! - `formats_agree`: on the cases of `docs/DESIGN.md` §6 (`fixture::tested_cases`, with the
 //!   cedar-benchmarking tasks of `$CEDAR_BENCHMARKING_CORPUS`, read in place), the Rust `cedarc`
-//!   compiles each case from protobuf, from Cedar text (with `links.json` for the cases with
-//!   links) and from JSON, to the full program, the decision program and the compiled schema.
-//!   The artifacts are byte-identical to those of the protobuf form except for the 32 bytes of
-//!   the input hash (the `cesc` form reads the policies as protobuf and the schema from the
-//!   `.cesc` that `--schema` writes, `--trusted-cesc`), and each hash is the SHA-256 of its
-//!   input as `cedarc::input_hash` defines it (recomputed here with `sha2`); the compiled
-//!   schemas are byte-identical.
+//!   compiles each case from protobuf, from Cedar text (with `links.json` for the cases with links)
+//!   and from JSON, to the full program, the decision program and the compiled schema. The compiled
+//!   policy sets are byte-identical to those of the protobuf form except for the 32 bytes of the
+//!   input hash (the `cesc` form reads the policies as protobuf and the schema from the `.cesc`
+//!   that `--schema` writes, `--trusted-cesc`), and each hash is the SHA-256 of its input as
+//!   `cedarc::input_hash` defines it (recomputed here with `sha2`); the compiled schemas are
+//!   byte-identical.
 //! - `flags`: format overrides, flag order, the default kind, `--payload`, `--out-schema`,
 //!   `relink` with `links.json`, and the errors.
 //!
@@ -47,7 +47,7 @@ use cedar_policy::proto::traits::Protobuf;
 use cedar_policy::{EntityUid, PolicyId, PolicySet, Schema, SchemaFragment, SlotId};
 use sha2::{Digest, Sha256};
 
-/// The input hash: bytes 8 to 40 of an artifact (`HASH_AT`, `BYTECODE_DESIGN.md` §4.2).
+/// The input hash: bytes 8 to 40 of a compiled policy set (`HASH_AT`, `BYTECODE_DESIGN.md` §4.2).
 const HASH: std::ops::Range<usize> = 8..40;
 
 /// Compilations slower than this are run alone.
@@ -538,7 +538,8 @@ fn flags() {
     let oc = p("o.cesc");
     run_exe(&rust(), &["--schema", &sc, "--out-schema", &oc]).unwrap();
     assert_eq!(std::fs::read(&oc).unwrap(), cesc);
-    // `--out-schema` with `--policies`: the artifact and the compiled schema of one invocation.
+    // `--out-schema` with `--policies`: the compiled policy set and the compiled schema of one
+    // invocation.
     let (oa, oc) = (p("both.cepa"), p("both.cesc"));
     run_exe(
         &rust(),
@@ -560,7 +561,7 @@ fn flags() {
     assert_eq!(std::fs::read(&oa).unwrap(), cedar);
     assert_eq!(std::fs::read(&oc).unwrap(), cesc);
 
-    // `--trusted-cesc`: the schema from the `.cesc`, the same artifact as `--schema`.
+    // `--trusted-cesc`: the schema from the `.cesc`, the same compiled policy set as `--schema`.
     let cs = p("c.cesc");
     w("c.cesc", &cesc);
     let from_cesc = ok(&[

@@ -15,7 +15,7 @@
 -/
 
 /-
-  Cli.Decode — read back the artifact that `cedarc` writes
+  Cli.Decode — read back the compiled policy set that `cedarc` writes
   (`CedarxSpec/Exec/Wire.lean`).
 
   The inverse of `Wire.encodePolicySet`: the result is the metadata and the
@@ -328,11 +328,11 @@ def linksSection (s : ByteArray) (kind : Kind) (pols : Array (PolicyID × Effect
   if p != s.size then throw s!"{s.size - p} trailing bytes in the links section"
   pure (digest, tpls.toList, rows.toList, forbids)).run' 0
 
-/-- The artifact: the metadata, the policy table, then the kind and the
+/-- The compiled policy set: the metadata, the policy table, then the kind and the
     program, and the links section if present. -/
 def artifact (b : ByteArray) : D (Wire.Metadata × PCompiledPolicySet) := do
   let magic ← bytes b 4
-  if magic != "CEPA".toUTF8 then throw "not a CEPA artifact (bad magic)"
+  if magic != "CEPA".toUTF8 then throw "not a CEPA compiled policy set (bad magic)"
   let version ← u32 b
   if version < Wire.minVersion.toNat || version > Wire.version.toNat then
     throw s!"format version {version}, expected {Wire.minVersion} to {Wire.version}"
@@ -355,7 +355,7 @@ def artifact (b : ByteArray) : D (Wire.Metadata × PCompiledPolicySet) := do
   if prog.nres != (match kind with | .full => ns | .decision => 1) then
     throw s!"{prog.nres} result slots for a {repr kind} program of {ns} {if lfields.isSome then "static " else ""}policies"
   let p ← get
-  if p != b.size then throw s!"{b.size - p} trailing bytes after the artifact"
+  if p != b.size then throw s!"{b.size - p} trailing bytes after the compiled policy set"
   match lfields with
   | none => pure (md, { kind, prog, policies := pols.toList })
   | some (linksDigest, templates, links, forbids) =>

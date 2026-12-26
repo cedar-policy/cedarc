@@ -14,45 +14,45 @@
  * limitations under the License.
  */
 
-//! cedarx, the Cedar executable runtime: it loads a policy artifact (`.cepa`)
+//! cedarx, the Cedar executable runtime: it loads a compiled policy set (`.cepa`)
 //! that `cedarc` compiled from a policy set and a schema, and authorizes requests with it.
 //!
-//! In this documentation, an *artifact* is always a compiled policy set: the `.cepa` file
-//! written by `cedarc --full` or `cedarc --decision`. The `.cesc` file written by
-//! `cedarc --schema` is the *compiled schema*, never an artifact.
+//! In this documentation, the *compiled policy set* is the `.cepa` file written by
+//! `cedarc --full` or `cedarc --decision`, and the *compiled schema* is the `.cesc` file
+//! written by `cedarc --schema`.
 //!
-//! An artifact holds one program: the full program (`cedarc --full`), for
+//! A compiled policy set holds one program: the full program (`cedarc --full`), for
 //! Cedar's whole response, or the decision program (`cedarc --decision`).
 //! [`PolicySet`] is `PolicySet<kind::FullProgram>`; `PolicySet<kind::DecisionProgram>` runs
-//! the decision program. Loading an artifact of the other kind fails.
+//! the decision program. Loading a compiled policy set of the other kind fails.
 //!
 //! The default API is the checked path: a policy set is loaded from its
-//! artifact and its compiled schema (`cedarc --schema`), the store is checked
+//! compiled policy set and its compiled schema (`cedarc --schema`), the store is checked
 //! against that compiled schema when it is built, and every request is checked
 //! before it is authorized.
 //!
 //! ```text
 //! CompiledSchema::from_bytes(cesc)?.into_shared()  the compiled schema, loaded once, an Arc
-//! PolicySet::from_bytes(&schema, artifact)     the artifact, checked against that schema
-//! PolicySet::from_bytes_with(&schema, artifact, &LoadOptions { optimize: true })   longer load, shorter requests
+//! PolicySet::from_bytes(&schema, cepa)         the compiled policy set, checked against that schema
+//! PolicySet::from_bytes_with(&schema, cepa, &LoadOptions { optimize: true })   longer load, shorter requests
 //! Store::from_json(&schema, text)              entities checked against the schema
 //! set.is_authorized(&store, &request)          one request; dset.decide(&store, &request)
 //! Session::new(&set, &store)                   one per thread; checks each request
 //! session.is_authorized(&request)              Cedar's response (full); is_authorized_into reuses one
 //! session.decide(&request)                     Cedar's decision (decision kind)
-//! set.reload(artifact)                         another artifact (e.g. relinked), same compiled schema
+//! set.reload(cepa)                             another compiled policy set (e.g. relinked), same compiled schema
 //! Store::from_protobuf(&schema, bytes), Store::new(&schema, entities)
 //! Store::from_cedar(&schema, &entities)        cedar-policy's `Entities` (feature `cedar`)
 //! MultiPolicySet::new(&[&set1, &set2])         several checked full sets of one schema, run as their union
 //! MultiSession::new(&multi, &store)            one per thread
 //! ```
 //!
-//! With default features a program can load an artifact and a compiled schema, build a checked
-//! [`Store`], authorize and decide on a [`Session`], reload an artifact (drop the `Session` first,
-//! since it borrows the set), and swap a whole set by keeping it in an `ArcSwap<PolicySet>` and making a
-//! new `Session` after each swap. It cannot compile policies: `cedarc` does that, as a binary or as the
-//! `cedarc` crate's `cedarc::compile`. The README of this crate has the section "Capabilities with
-//! default features".
+//! With default features a program can load a compiled policy set and a compiled schema, build a
+//! checked [`Store`], authorize and decide on a [`Session`], reload a compiled policy set (drop the
+//! `Session` first, since it borrows the set), and swap a whole set by keeping it in an
+//! `ArcSwap<PolicySet>` and making a new `Session` after each swap. It cannot compile policies:
+//! `cedarc` does that, as a binary or as the `cedarc` crate's `cedarc::compile`. The README of this
+//! crate has the section "Capabilities with default features".
 //!
 //! Features: `cedar` converts cedar-policy values. The experimental features
 //! `slicing` (`SlicedPolicySet`, `SlicedDecisionSet`: only what a request for fixed principal,
@@ -62,7 +62,7 @@
 //! The non-default `internals` feature exposes the unchecked path and the
 //! low-level items for benchmarking and external testing: `UncheckedPolicySet`,
 //! `UncheckedSession`, `UncheckedStore`, `UncheckedMultiPolicySet`,
-//! `UncheckedMultiSession`, the `Vm`, `PackedRequest`, the decoded `Program`
+//! `UncheckedMultiSession`, the `Vm`, `LoadedRequest`, the decoded `Program`
 //! and its `Op`s.
 //! Without it there is no public way to authorize without the compiled-schema
 //! checks.
@@ -71,7 +71,7 @@
 //! response refers to either by that index. A [`PolicySet`] and a [`Store`] are
 //! immutable and `Sync`; a session is per thread.
 //!
-//! Which enums can grow: the error enums (`SchemaError`, `PackError`, `LoadError`,
+//! Which enums can grow: the error enums (`SchemaError`, `LayoutError`, `StoreError`, `LoadError`,
 //! `EntitiesError` (feature `overlay`), `AuthzError`, `SlicingError` (feature `slicing`),
 //! `ConvertError`), `Value` and `VmFailure` are `#[non_exhaustive]`, since a new failure mode
 //! or Cedar extension type can be added, so a
@@ -81,14 +81,14 @@
 //! `run_prog`; `Session::is_authorized` and `Session::decide` fail with `Fault` or
 //! `OutOfMemory` only.
 //!
-//! The error variants that wrap another error (such as `AuthzError::Invalid`, `AuthzError::Pack`,
+//! The error variants that wrap another error (such as `AuthzError::Invalid`, `AuthzError::Layout`,
 //! `SchemaError::Load`) are transparent: their `Display` is that of the wrapped error and
 //! `source()` is `None`. Match on the variant to reach the wrapped error.
 //!
-//! Limits: every runtime loads an artifact within the limits of the format
+//! Limits: every runtime loads a compiled policy set within the limits of the format
 //! (`docs/BYTECODE_DESIGN.md` §4.5: per program `2^30` literal bytes and
 //! `2^32 - 2` instructions, per link `2^30 - 1` bytes of uids), and loading
-//! rejects one beyond them. A caller with smaller limits measures the artifact:
+//! rejects one beyond them. A caller with smaller limits measures the compiled policy set:
 //! its length, the policy, template and link counts ([`PolicySet::len`],
 //! [`PolicySet::templates`], [`PolicySet::links`]), and, with the `internals`
 //! feature, each program's instructions and literal bytes.
@@ -102,7 +102,7 @@
 //! and entities that conform to the schema the policies were compiled for, the
 //! kernel's `is_authorized` returns Cedar's decision and policy lists and its
 //! `decide` Cedar's decision, or the VM fails with `VmFailure::OutOfMemory`, for
-//! both load paths and with templates (`KernelProofs.EndToEnd.end_to_end`,
+//! both load paths and with templates (`CedarxProofs.EndToEnd.end_to_end`,
 //! `end_to_end_decision`, their `_t` variants; all in `cedarx/verif`). The
 //! theorems also assume that the inputs are *canonical*: as Cedar values, their
 //! sets and maps are sorted and duplicate-free (as Cedar's `Set.make` and
@@ -119,7 +119,7 @@
 //! the action table of the compiled schema (`cedarx_kernel::WithActions`). The theorem is about
 //! that run, and gives Cedar's response on the given entities with the ancestors of their action
 //! entities closed over the schema's action hierarchy and the missing schema action entities
-//! added. This crate is not translated: its packing of requests and entities and the choice of
+//! added. This crate is not translated: its layout of requests and entities and the choice of
 //! program are stated as hypotheses (`docs/DESIGN.md` §3.1 lists them, §3.5 what is trusted),
 //! and building [`Response`] from the kernel's lists, the JSON loader and the `cedar`
 //! conversions are tested, not proved.
@@ -156,7 +156,7 @@ pub mod cedar;
 #[doc(hidden)]
 pub mod disasm;
 
-pub use arena::PackError;
+pub use arena::LayoutError;
 pub use authz::{
     AuthzError, Decision, Effect, LinkInfo, LoadOptions, Metadata, PolicyInfo, PolicySet, Response,
     Session, Store, TemplateInfo, kind,
@@ -172,6 +172,7 @@ pub use slice::{
     SliceOptions, SliceReport, SliceVar, SliceWith, SliceWithHierarchy, SlicedDecisionSession,
     SlicedDecisionSet, SlicedPolicySet, SlicedSession, SlicingError,
 };
+pub use store::StoreError;
 pub use value::{Entity, EntityTypeName, EntityUid, ExtensionParseError, IpNet, Request, Value};
 pub use vm::VmFailure;
 pub use wire::LoadError;
@@ -179,7 +180,7 @@ pub use wire::LoadError;
 /// Low-level items for benchmarking and external testing of cedarx's
 /// internals, behind the non-default `internals` feature. They give an
 /// unchecked path (no compiled-schema checks) and expose the VM and the
-/// artifact format; the default API checks every request and store. The
+/// compiled policy set format; the default API checks every request and store. The
 /// `arena` module is public under this feature too.
 #[cfg(feature = "internals")]
 #[doc(hidden)]
@@ -192,7 +193,7 @@ pub use multi::{UncheckedMultiPolicySet, UncheckedMultiSession};
 pub use program::{Op, PatElem, Program, Var};
 #[cfg(feature = "internals")]
 #[doc(hidden)]
-pub use request::PackedRequest;
+pub use request::LoadedRequest;
 #[cfg(all(feature = "internals", feature = "slicing"))]
 #[doc(hidden)]
 pub use slice::{UncheckedSlicedDecisionSet, UncheckedSlicedPolicySet};

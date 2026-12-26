@@ -182,7 +182,7 @@ pub enum Op {
     Nip,
     /// `haltpg`: end the program with the result slots.
     Halt,
-    // Superinstructions. The compiler does not emit them and the artifact has no
+    // Superinstructions. The compiler does not emit them and the compiled policy set has no
     // opcode for them: `fuse` writes one over the first of two instructions of a
     // decoded program (and `fuse_var_eq` one over the first of three). The other
     // instructions stay where they are, since a jump may reach them, and `t` is the

@@ -29,7 +29,7 @@ use crate::authz::{
     pack_slot_protobuf,
 };
 use crate::program::CedarError;
-use crate::request::PackedRequest;
+use crate::request::LoadedRequest;
 use crate::schema::{CompiledSchema, SchemaError};
 #[cfg(feature = "turbo-memo")]
 use crate::store::Memoized;
@@ -214,7 +214,7 @@ impl<'a> UncheckedMultiPolicySet<'a> {
     /// global indices. If the request and the store conform to the schema the
     /// sets were compiled for, the decision and the policy lists are Cedar's on
     /// the concatenation of the sets' policies and the only VM failure is
-    /// `OutOfMemory` (`KernelProofs.ManyEndToEnd.end_to_end_many`, for both
+    /// `OutOfMemory` (`CedarxProofs.ManyEndToEnd.end_to_end_many`, for both
     /// load paths and with templates). That the schema ids stand for one schema
     /// is not proved (they are hashes, as for [`crate::PolicySet`]), and
     /// the conversion of the kernel's lists into a `Response` is tested, not
@@ -223,7 +223,7 @@ impl<'a> UncheckedMultiPolicySet<'a> {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Response, AuthzError> {
         let mut out = Response::default();
         self.is_authorized_into(vm, store, req, &mut out)?;
@@ -238,7 +238,7 @@ impl<'a> UncheckedMultiPolicySet<'a> {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
         self.is_authorized_into_acts(vm, store, req, None, out)
@@ -250,7 +250,7 @@ impl<'a> UncheckedMultiPolicySet<'a> {
         &self,
         vm: &mut Vm,
         store: &UncheckedStore,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         acts: Option<Acts<'_>>,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
@@ -321,7 +321,7 @@ fn is_authorized_many_hinted(
     m: &UncheckedMultiPolicySet<'_>,
     vm: &mut Vm,
     store: &UncheckedStore,
-    req: &PackedRequest,
+    req: &LoadedRequest,
     acts: Option<Acts<'_>>,
     permits: &mut Vec<u32>,
     forbids: &mut Vec<u32>,
@@ -396,7 +396,7 @@ fn is_authorized_many_hinted(
 /// The programs the kernel runs: set `i`'s program, links, index of the links
 /// and effects, as `UncheckedPolicySet::is_authorized_into` passes them to
 /// `cedarx_kernel::is_authorized`. This, and that the programs are those of the
-/// load paths (`PartFrom` in `KernelProofs.ManyEndToEnd`), are stated in the
+/// load paths (`PartFrom` in `CedarxProofs.ManyEndToEnd`), are stated in the
 /// docstring of `end_to_end_many`, not proved: this crate is not translated.
 impl cedarx_kernel::Parts for UncheckedMultiPolicySet<'_> {
     fn count(&self) -> usize {
@@ -410,14 +410,14 @@ impl cedarx_kernel::Parts for UncheckedMultiPolicySet<'_> {
     }
 }
 
-/// A `UncheckedMultiPolicySet` and a store with a `Vm` and a `PackedRequest`
+/// A `UncheckedMultiPolicySet` and a store with a `Vm` and a `LoadedRequest`
 /// whose buffers are reused, as [`crate::UncheckedSession`]. One per worker thread. It
 /// does not check the request against a schema; [`MultiSession`] does.
 pub struct UncheckedMultiSession<'a> {
     policies: &'a UncheckedMultiPolicySet<'a>,
     store: &'a UncheckedStore,
     vm: Vm,
-    req: Option<PackedRequest>,
+    req: Option<LoadedRequest>,
 }
 
 impl<'a> UncheckedMultiSession<'a> {
@@ -436,7 +436,7 @@ impl<'a> UncheckedMultiSession<'a> {
         self.store = store;
     }
 
-    /// Pack the request, then `UncheckedMultiPolicySet::is_authorized`.
+    /// Lay out the request, then `UncheckedMultiPolicySet::is_authorized`.
     pub fn is_authorized(&mut self, req: &Request) -> Result<Response, AuthzError> {
         let preq = &*pack_slot(&mut self.req, req)?;
         self.policies.is_authorized(&mut self.vm, self.store, preq)
@@ -486,7 +486,7 @@ impl<'a> UncheckedMultiSession<'a> {
 /// and its index in the set. A `MultiPolicySet` borrows the sets, so building one for each
 /// combination of sets (for example, the sets fetched for a request) costs two small vectors.
 ///
-/// The guarantee is `KernelProofs.ManyEndToEnd.end_to_end_many_checked` (`cedarx/verif`): on a
+/// The guarantee is `CedarxProofs.ManyEndToEnd.end_to_end_many_checked` (`cedarx/verif`): on a
 /// request and a store that pass the checks, the response is Cedar's on the concatenation of the
 /// policies of the sets. That equal schema ids stand for one schema is not proved: the ids are
 /// hashes, as for [`crate::PolicySet`].
@@ -554,12 +554,12 @@ impl<'a> MultiPolicySet<'a> {
         self.multi.locate(i)
     }
 
-    fn check(&self, store: &Store, req: &PackedRequest) -> Result<(), AuthzError> {
+    fn check(&self, store: &Store, req: &LoadedRequest) -> Result<(), AuthzError> {
         if store.compiled_schema != self.compiled_schema.id {
             return Err(AuthzError::Invalid(SchemaError::OtherCompiledSchema));
         }
         self.compiled_schema
-            .check_packed_impl(req)
+            .check_loaded_impl(req)
             .map_err(AuthzError::Invalid)
     }
 
@@ -567,7 +567,7 @@ impl<'a> MultiPolicySet<'a> {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Response, AuthzError> {
         self.check(store, req)?;
         let mut out = Response::default();
@@ -585,7 +585,7 @@ impl<'a> MultiPolicySet<'a> {
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
         self.check(store, req)?;
@@ -600,7 +600,7 @@ impl<'a> MultiPolicySet<'a> {
         MultiSession::new(self, store).is_authorized(req)
     }
 
-    /// Check the request (`CompiledSchema::check_packed`) and that the store
+    /// Check the request (`CompiledSchema::check_loaded`) and that the store
     /// was checked with this compiled schema, then
     /// `UncheckedMultiPolicySet::is_authorized`. On a request the compiled schema
     /// accepts and a store built for this schema, this has the guarantee of
@@ -608,11 +608,11 @@ impl<'a> MultiPolicySet<'a> {
     /// (`end_to_end_many_checked`).
     #[cfg(feature = "internals")]
     #[doc(hidden)]
-    pub fn is_authorized_packed(
+    pub fn is_authorized_loaded(
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
     ) -> Result<Response, AuthzError> {
         self.run_checked(vm, store, req)
     }
@@ -620,11 +620,11 @@ impl<'a> MultiPolicySet<'a> {
     /// Check the request, then `UncheckedMultiPolicySet::is_authorized_into`.
     #[cfg(feature = "internals")]
     #[doc(hidden)]
-    pub fn is_authorized_packed_into(
+    pub fn is_authorized_loaded_into(
         &self,
         vm: &mut Vm,
         store: &Store,
-        req: &PackedRequest,
+        req: &LoadedRequest,
         out: &mut Response,
     ) -> Result<(), AuthzError> {
         self.run_checked_into(vm, store, req, out)
@@ -632,14 +632,14 @@ impl<'a> MultiPolicySet<'a> {
 }
 
 /// A session for authorizing requests on one [`MultiPolicySet`] and one [`Store`]. Each request
-/// is checked against the compiled schema. The session holds a VM and the buffers of the packed
+/// is checked against the compiled schema. The session holds a VM and the buffers of the loaded
 /// request, which are reused from one request to the next; a server keeps one session per worker
 /// thread.
 pub struct MultiSession<'a> {
     policies: &'a MultiPolicySet<'a>,
     store: &'a Store,
     vm: Vm,
-    req: Option<PackedRequest>,
+    req: Option<LoadedRequest>,
 }
 
 impl<'a> MultiSession<'a> {

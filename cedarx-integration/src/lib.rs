@@ -19,11 +19,12 @@
 //! below, which call the `cedarc` library in process. Neither `cedarc` nor `cedarx` depends on
 //! this crate.
 //!
-//! The artifacts are those of `cedarc::compile`, `cedarc::compile_schema_from` and
-//! `cedarc::relink`, which write what the `cedarc` command line writes for the same inputs,
-//! except that the input hash of the metadata is `cedarc::input_hash` of the policy set's
-//! protobuf encoding (the command line hashes the whole `ValidationRequest`, schema included). The tests that run
-//! the `cedarc` binary (`cli_diff`, `formats`) find it with [`fixture::cedarc`].
+//! The compiled policy sets and schemas are those of `cedarc::compile`,
+//! `cedarc::compile_schema_from` and `cedarc::relink`, which write what the `cedarc` command line
+//! writes for the same inputs, except that the input hash of the metadata is `cedarc::input_hash`
+//! of the policy set's protobuf encoding (the command line hashes the whole `ValidationRequest`,
+//! schema included). The tests that run the `cedarc` binary (`cli_diff`, `formats`) find it with
+//! [`fixture::cedarc`].
 
 use std::fmt;
 use std::sync::Arc;
@@ -67,8 +68,9 @@ fn cedarc_kind<K: Kind>() -> cedarc::Kind {
     }
 }
 
-/// The artifact of `policies` for `schema`, for the program of kind `K` (`cedarc::compile`).
-/// The input hash is `cedarc::input_hash` of the protobuf encoding of `policies`.
+/// The compiled policy set of `policies` for `schema`, for the program of kind `K`
+/// (`cedarc::compile`). The input hash is `cedarc::input_hash` of the protobuf encoding of
+/// `policies`.
 pub fn compile_bytes<K: Kind>(
     schema: &cedar_policy::Schema,
     policies: &cedar_policy::PolicySet,
@@ -115,20 +117,20 @@ pub fn compile_unchecked<K: Kind>(
     UncheckedPolicySet::from_bytes(&b).map_err(Error::Load)
 }
 
-/// Relink an artifact with templates that `cedarc` wrote: remove the links of the ids in
-/// `remove`, then add the links of `links`, after the others; return the new artifact's bytes
-/// (`cedarc::relink`, then the limits check that the command line makes). `compiled_schema` is
-/// the compiled schema of the schema the artifact was compiled for ([`compile_schema_bytes`]).
-/// `links` holds the links to add and the templates they name (cedar-policy encodes a link with
-/// its template; the templates are ignored, a link names a template of the artifact by id), and
-/// no static policy.
+/// Relink a compiled policy set with templates that `cedarc` wrote: remove the links of the ids in
+/// `remove`, then add the links of `links`, after the others; return the bytes of the new compiled
+/// policy set (`cedarc::relink`, then the limits check that the command line makes).
+/// `compiled_schema` is the compiled schema of the schema the compiled policy set was compiled for
+/// ([`compile_schema_bytes`]). `links` holds the links to add and the templates they name
+/// (cedar-policy encodes a link with its template; the templates are ignored, a link names a
+/// template of the compiled policy set by id), and no static policy.
 ///
-/// The result is the artifact a fresh compile of the set with the new links gives, except the
-/// input hash, which is kept from `artifact` (`Cedarc.Thm.compileRelink_eq`). It is an error if
-/// a removed id is not a link of the artifact, if an added id is used twice or is that of a
-/// static policy, a template or a remaining link, if an added link is not valid for the schema,
-/// and if `compiled_schema` is for another schema. Load the result for the same compiled schema
-/// with `PolicySet::reload`.
+/// The result is the compiled policy set a fresh compile of the set with the new links gives,
+/// except the input hash, which is kept from `artifact` (`Cedarc.Thm.compileRelink_eq`). It is an
+/// error if a removed id is not a link of the compiled policy set, if an added id is used twice or
+/// is that of a static policy, a template or a remaining link, if an added link is not valid for
+/// the schema, and if `compiled_schema` is for another schema. Load the result for the same
+/// compiled schema with `PolicySet::reload`.
 pub fn relink_bytes(
     artifact: &[u8],
     compiled_schema: &[u8],
@@ -141,8 +143,9 @@ pub fn relink_bytes(
         .map_err(|e| Error::Convert(ConvertError::Convert(format!("links: {e}"))))?;
     let b = cedarc::relink(artifact, compiled_schema, &lpb, remove)
         .map_err(|e| Error::Cedarc(e.to_string()))?;
-    // The relinked artifact has the kind of the input artifact (as in `cedarc relink`).
-    let kind = match cedarc_kernel::relink::split_artifact(&artifact.to_vec()) {
+    // The relinked compiled policy set has the kind of the input compiled policy set (as in
+    // `cedarc relink`).
+    let kind = match cedarc_kernel::relink::split_policy_set(&artifact.to_vec()) {
         Ok(sp) if matches!(sp.kind, cedarc::Kind::Full) => cedarc::Kind::Full,
         _ => cedarc::Kind::Decision,
     };

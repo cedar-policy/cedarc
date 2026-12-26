@@ -53,7 +53,7 @@
 //!   allocates: `cedar_policy::Request::new` on clones of the parts (the call
 //!   the loading table of `bench` times; the clones share their heap parts
 //!   through `Arc`s), with no schema and with the schema, against
-//!   `PackedRequest::new` on a `cedarx::Request`.
+//!   `LoadedRequest::new` on a `cedarx::Request`.
 //!
 //! `MEM_JSON=<file>` writes one JSON object per case; `BENCH_CASES=a,b` runs
 //! only those cases. `scripts/memory_table.py` runs it and renders the table.
@@ -68,7 +68,7 @@ use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 use cedar_policy::proto::traits::Protobuf;
 use cedarx::{
-    CompiledSchema, Decision, PackedRequest, PolicySet, Response, UncheckedPolicySet,
+    CompiledSchema, Decision, LoadedRequest, PolicySet, Response, UncheckedPolicySet,
     UncheckedSession, UncheckedStore, Vm, cedar, kind,
 };
 
@@ -512,9 +512,9 @@ fn measure(c: &Case, artifact: &[u8], dartifact: &[u8], cesc: &[u8]) -> Row {
     row.put("op_size", std::mem::size_of::<cedarx::Op>());
     row.put("full_lits", prog.lits.capacity());
     row.put("full_heights", prog.heights.capacity());
-    let packed: Vec<PackedRequest> = reqs
+    let packed: Vec<LoadedRequest> = reqs
         .iter()
-        .map(|r| PackedRequest::new(r).unwrap())
+        .map(|r| LoadedRequest::new(r).unwrap())
         .collect();
     {
         // The same decisions as cedar-policy, before measuring.
@@ -594,7 +594,7 @@ fn measure(c: &Case, artifact: &[u8], dartifact: &[u8], cesc: &[u8]) -> Row {
     );
     row.request(
         "v_pack",
-        per_request(n, |i| PackedRequest::new(&reqs[i]).unwrap()),
+        per_request(n, |i| LoadedRequest::new(&reqs[i]).unwrap()),
     );
     row.put("residual", RESIDUAL.load(Relaxed));
     row

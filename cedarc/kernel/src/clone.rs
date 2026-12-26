@@ -69,24 +69,24 @@ pub fn clone_prim(p: &Prim) -> Prim {
     }
 }
 
-pub fn clone_var(v: &Var) -> Var {
+pub fn clone_var(v: &RequestVar) -> RequestVar {
     match v {
-        Var::Principal => Var::Principal,
-        Var::Action => Var::Action,
-        Var::Resource => Var::Resource,
-        Var::Context => Var::Context,
+        RequestVar::Principal => RequestVar::Principal,
+        RequestVar::Action => RequestVar::Action,
+        RequestVar::Resource => RequestVar::Resource,
+        RequestVar::Context => RequestVar::Context,
     }
 }
 
-pub fn clone_pat_elem(p: &PatElem) -> PatElem {
+pub fn clone_pat_elem(p: &LikePatElem) -> LikePatElem {
     match p {
-        PatElem::Star => PatElem::Star,
-        PatElem::JustChar(c) => PatElem::JustChar(*c),
+        LikePatElem::Star => LikePatElem::Star,
+        LikePatElem::JustChar(c) => LikePatElem::JustChar(*c),
     }
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn clone_pattern(a: &Vec<PatElem>) -> Vec<PatElem> {
+pub fn clone_pattern(a: &Vec<LikePatElem>) -> Vec<LikePatElem> {
     let mut out = Vec::new();
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(

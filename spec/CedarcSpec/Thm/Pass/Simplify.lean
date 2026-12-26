@@ -115,8 +115,8 @@ theorem chainBuild_exec (req : Request) (es : Entities) :
     · have hm : req.action ∈ us := List.contains_iff_mem.1 ha
       simp [chainBuild, pick, Code.exec, entityVar, Cedarx.varUid, hm]
     · have hm : req.action ∉ us := fun h => ha (List.contains_iff_mem.2 h)
-      simp only [chainBuild, pick, Code.exec, entityVar, Cedarx.varUid, ha, hm, Bool.false_eq_true,
-        ↓reduceIte, List.contains_iff_mem]
+      simp only [chainBuild, pick, Code.exec, entityVar, Cedarx.varUid, ha, Bool.false_eq_true,
+        ↓reduceIte]
       exact chainBuild_exec req es bs f t fr
 
 theorem chainBuild_leavesOK (E : Env) :
@@ -127,10 +127,10 @@ theorem chainBuild_leavesOK (E : Env) :
     have ih := chainBuild_leavesOK E bs f
     by_cases ha : us.contains E.req.action = true
     · have hm : E.req.action ∈ us := List.contains_iff_mem.1 ha
-      simp [chainBuild, pick, LeavesOK, entityVar, Cedarx.varUid, ha, hm]
+      simp [chainBuild, pick, LeavesOK, entityVar, Cedarx.varUid, hm]
     · have hb : us.contains E.req.action = false := by simpa using ha
       have hm : E.req.action ∉ us := fun h => ha (List.contains_iff_mem.2 h)
-      simp [chainBuild, pick, LeavesOK, entityVar, Cedarx.varUid, hb, hm, ih]
+      simp [chainBuild, pick, LeavesOK, entityVar, Cedarx.varUid, hm, ih]
 
 theorem chainBuild_compile :
     ∀ (bs : List (List EntityUID × Code)) (f : Code),
@@ -157,7 +157,7 @@ theorem pick_eq {bs : List (List EntityUID × Code)} {f c : Code} {a : EntityUID
     obtain ⟨us, c0⟩ := b0
     by_cases ha : us.contains a = true
     · have := hc (us, c0) (by simp) (List.contains_iff_mem.1 ha)
-      rw [pick, if_pos ha]
+      rw [pick, ite_eq_left ha]
       exact this
     · have hb : us.contains a = false := by simpa using ha
       have hn : a ∉ us := fun h => ha (List.contains_iff_mem.2 h)
@@ -262,10 +262,10 @@ theorem pairwiseDisj_unique : ∀ {bs : List (List EntityUID × Code)}, pairwise
     · rw [hb0, hb0']
     · rw [hb0] at ha
       have h2 := hrest b' hbr' a ha
-      simp [List.contains_iff_mem, ha'] at h2
+      simp [ha'] at h2
     · rw [hb0'] at ha'
       have h2 := hrest b hbr a ha'
-      simp [List.contains_iff_mem, ha] at h2
+      simp [ha] at h2
     · exact ih hd b hbr b' hbr' a ha ha'
 
 /-- The merged chain picks the code the original does, if its classes are disjoint. -/

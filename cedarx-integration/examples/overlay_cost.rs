@@ -43,7 +43,7 @@ use std::time::{Duration, Instant};
 
 use cedar_policy::Schema;
 use cedarx::{
-    CompiledSchema, Entity, EntityUid, PackedRequest, PolicySet, Request, Response, Store,
+    CompiledSchema, Entity, EntityUid, LoadedRequest, PolicySet, Request, Response, Store,
     UncheckedStore, Value, Vm, kind,
 };
 
@@ -217,7 +217,7 @@ fn request(p: EntityUid, a: &str, r: EntityUid) -> Request {
 }
 
 /// Sixteen requests on entities of the base.
-fn base_requests() -> Vec<PackedRequest> {
+fn base_requests() -> Vec<LoadedRequest> {
     (0..16)
         .map(|i| {
             let q = request(
@@ -225,14 +225,14 @@ fn base_requests() -> Vec<PackedRequest> {
                 ["read", "write"][i % 2],
                 uid("Doc", format!("d{}", (i * 5) % 26)),
             );
-            PackedRequest::new(&q).unwrap()
+            LoadedRequest::new(&q).unwrap()
         })
         .collect()
 }
 
 /// Sixteen requests whose principal is the added user, and whose resource is the added document
 /// if `k == 2`.
-fn added_requests(k: usize) -> Vec<PackedRequest> {
+fn added_requests(k: usize) -> Vec<LoadedRequest> {
     (0..16)
         .map(|i| {
             let r = if k == 2 {
@@ -240,7 +240,7 @@ fn added_requests(k: usize) -> Vec<PackedRequest> {
             } else {
                 uid("Doc", format!("d{}", (i * 5) % 26))
             };
-            PackedRequest::new(&request(uid("User", "n0"), ["read", "write"][i % 2], r)).unwrap()
+            LoadedRequest::new(&request(uid("User", "n0"), ["read", "write"][i % 2], r)).unwrap()
         })
         .collect()
 }
@@ -339,10 +339,10 @@ fn main() {
                     black_box(dec.inner().decide(&mut vm, &ustore, &breq[i % 16]).unwrap());
                 }
                 (true, true) => full
-                    .is_authorized_packed_into(&mut vm, &cstore, &breq[i % 16], &mut resp)
+                    .is_authorized_loaded_into(&mut vm, &cstore, &breq[i % 16], &mut resp)
                     .unwrap(),
                 (true, false) => {
-                    black_box(dec.decide_packed(&mut vm, &cstore, &breq[i % 16]).unwrap());
+                    black_box(dec.decide_loaded(&mut vm, &cstore, &breq[i % 16]).unwrap());
                 }
             };
             row(&o, "no added entity (existing method)", ex);
@@ -406,10 +406,10 @@ fn main() {
                         if checked {
                             let s = Store::new(&cs, all).unwrap();
                             if is_full {
-                                full.is_authorized_packed_into(&mut vm, &s, p, &mut resp)
+                                full.is_authorized_loaded_into(&mut vm, &s, p, &mut resp)
                                     .unwrap();
                             } else {
-                                black_box(dec.decide_packed(&mut vm, &s, p).unwrap());
+                                black_box(dec.decide_loaded(&mut vm, &s, p).unwrap());
                             }
                         } else {
                             let s = UncheckedStore::new(all).unwrap();

@@ -45,7 +45,7 @@
   `InputsCanonical`; `compileSchema` checks the record types' keys are
   (`keysSorted`). Correctness: `Thm/SchemaCheck.lean` (`checkRequest_iff`,
   `checkEntities_iff`). The kernel's checker (`cedarx/kernel/src/schema.rs`)
-  is proved sound against this one (`cedarx/verif`, `KernelProofs/SchemaCheck.lean`)
+  is proved sound against this one (`cedarx/verif`, `CedarxProofs/SchemaCheck.lean`)
   and tested against cedar-policy (`cedarx/tests/schema.rs`).
 
   `encodeSchema` writes the tables in the format the kernel's `decode_schema`
@@ -228,9 +228,19 @@ public def compileTables (s : Schema) : Except String CompiledSchema := do
   let (ns, acts) ← compileActions s ns s.acts.toList
   .ok { nodes := ns.nodes, ets, acts }
 
-/-- Compile a well-formed schema to its checking tables. -/
+/-- A schema is *non-vacuous* when it has at least one request environment: some action of the
+    schema applies to some principal type and some resource type. `compileSchema` and the policy
+    compilers reject a schema that is not non-vacuous. -/
+@[expose] public def NonVacuous (s : Schema) : Prop := s.environments ≠ []
+
+/-- The message of the rejection of a schema with no request environment. -/
+public def noEnvironmentError : String :=
+  "schema has no request environment: no action applies to a principal type and a resource type"
+
+/-- Compiles a well-formed, non-vacuous schema to its checking tables. -/
 public def compileSchema (s : Schema) : Except String CompiledSchema := do
   s.validateWellFormed.mapError (s!"schema is not well formed: {·}")
+  if s.environments.isEmpty then throw noEnvironmentError
   compileTables s
 
 /-! ### The schema's action entities
@@ -268,7 +278,7 @@ public def closeActions (cs : CompiledSchema) (es : Entities) : Entities :=
 
 /-! ### Encoding
 
-The writers are those of the artifact (`CedarxSpec/Exec/Wire.lean`): a length or an index
+The writers are those of the compiled policy set (`CedarxSpec/Exec/Wire.lean`): a length or an index
 that does not fit in a `u32` is an error, not truncated. -/
 
 open Cedarx.Packed
@@ -370,7 +380,7 @@ public def encodeTables (b : ByteArray) (cs : CompiledSchema) : Except String By
 /-- The compiled schema the Rust kernel reads (`decode_schema` in `cedarx/kernel/src/schema.rs`):
     the header, with the schema id `id`, then the tables. `cedarc` writes as `id` the
     SHA-256 hash of `encodeTables .empty cs` (`tablesOf`), and the same id in the
-    metadata of the artifacts it compiles for the schema (`Wire.Metadata.schemaId`);
+    metadata of the compiled policy sets it compiles for the schema (`Wire.Metadata.schemaId`);
     no decoder checks the hash. Fails if `id` is not `idSize` bytes. -/
 public def encodeSchema (id : ByteArray) (cs : CompiledSchema) : Except String ByteArray := do
   if id.size = idSize then
@@ -379,11 +389,11 @@ public def encodeSchema (id : ByteArray) (cs : CompiledSchema) : Except String B
   else .error s!"a schema id of {id.size} bytes, expected {idSize}"
 
 /-- `compileSchema`, then `encodeSchema id`: what `cedarc --schema` writes. -/
-public def compileSchemaArtifact (id : ByteArray) (s : Schema) : Except String ByteArray :=
+public def compileSchemaEncoded (id : ByteArray) (s : Schema) : Except String ByteArray :=
   compileSchema s >>= encodeSchema id
 
 /-- The tables of the compiled schema of `s` alone, the bytes whose hash `cedarc` writes as the
-    schema id: those `compileSchemaArtifact` writes after the header when `s` is well
+    schema id: those `compileSchemaEncoded` writes after the header when `s` is well
     formed. The check of well-formedness (`Schema.validateWellFormed`) is not repeated
     here: it is most of the time of `compileSchema` on large schemas, and
     `cedarc --full` runs Cedar's validator on the schema already. -/

@@ -17,10 +17,10 @@
 //! Experimental: sets sliced to fixed request variables (`SlicedPolicySet`,
 //! `docs/SLICING_DESIGN.md` §9).
 //!
-//! The reference is the unsliced set loaded from the same artifact. For each way to fix the
-//! principal, the action and the resource, the test runs a grid of requests on both: a request
-//! that matches the fixed UIDs gets the same response (decision, determining policies,
-//! erroring policies, with the sliced indices mapped through `original_index`); any other is
+//! The reference is the unsliced set loaded from the same compiled policy set. For each way to fix
+//! the principal, the action and the resource, the test runs a grid of requests on both: a request
+//! that matches the fixed UIDs gets the same response (decision, determining policies, erroring
+//! policies, with the sliced indices mapped through `original_index`); any other is
 //! `AuthzError::InvalidForSlice` naming the first variable that differs. Checked and unchecked
 //! sets, `from_bytes` and `from_bytes_with`.
 
@@ -33,7 +33,7 @@ use std::sync::{Arc, OnceLock};
 
 use cedar_policy::{PolicyId, Schema};
 use cedarx::{
-    AuthzError, CompiledSchema, Decision, Entity, EntityUid, PackedRequest, PolicySet, Request,
+    AuthzError, CompiledSchema, Decision, Entity, EntityUid, LoadedRequest, PolicySet, Request,
     Response, SliceVar, SliceWith, SliceWithHierarchy, SlicedDecisionSession, SlicedDecisionSet,
     SlicedPolicySet, SlicedSession, SlicingError, Store, UncheckedPolicySet,
     UncheckedSlicedDecisionSet, UncheckedSlicedPolicySet, UncheckedStore, Value, Vm, cedar, kind,
@@ -142,7 +142,8 @@ struct Arts {
     tpl: Vec<u8>,
     hier: Vec<u8>,
     dec: Vec<u8>,
-    /// The decision artifacts of the same policy sets as `many`, `pinned`, `tpl` and `hier`.
+    /// The compiled policy sets of kind decision of the same policy sets as `many`, `pinned`, `tpl`
+    /// and `hier`.
     dec_many: Vec<u8>,
     dec_pinned: Vec<u8>,
     dec_tpl: Vec<u8>,
@@ -396,7 +397,7 @@ fn differential(art: &[u8], fixed: &(EntityUid, EntityUid, EntityUid), optims: b
                 for r in &resources() {
                     let req = request(p, ac, r);
                     let want = psess.is_authorized(&req).unwrap();
-                    let packed = PackedRequest::new(&req).unwrap();
+                    let packed = LoadedRequest::new(&req).unwrap();
                     match mismatch(&with, &req, fixed, m) {
                         None => {
                             seen.matched += 1;
@@ -896,7 +897,7 @@ fn differential_hier(art: &[u8], fixed: &(EntityUid, EntityUid, EntityUid), opti
             for ac in &actions() {
                 for r in &resources() {
                     let req = request(p, ac, r);
-                    let packed = PackedRequest::new(&req).unwrap();
+                    let packed = LoadedRequest::new(&req).unwrap();
                     match mismatch(&with, &req, fixed, m) {
                         None => {
                             seen.matched += 1;
@@ -1065,7 +1066,7 @@ fn hier_outcome(
     let cs = CompiledSchema::from_bytes(&a.cesc).unwrap().into_shared();
     let cstore = Store::new(&cs, ents.to_vec()).unwrap();
     let ustore = UncheckedStore::new(ents.to_vec()).unwrap();
-    let packed = PackedRequest::new(req).unwrap();
+    let packed = LoadedRequest::new(req).unwrap();
     let mut vm = Vm::new();
     let mut res = Vec::new();
     for optims in [false, true] {
@@ -1659,7 +1660,7 @@ fn report_counts() {
     assert_eq!(r.ops, ops(s.inner()));
     assert!(r.filtered && r.ops < r.artifact_ops);
     assert_eq!(r.dropped_ids, None);
-    // with the flag, the ids of the dropped policies, in the artifact's order
+    // with the flag, the ids of the dropped policies, in the order of the compiled policy set
     let s = UncheckedSlicedPolicySet::from_bytes(
         &a.pinned,
         &with.clone().report_dropped_ids(),
@@ -2082,7 +2083,7 @@ fn dload(
     }
 }
 
-/// The artifacts of one policy set for the decision tests.
+/// The compiled policy sets of one policy set for the decision tests.
 struct DecCase<'a> {
     full: &'a [u8],
     dec: &'a [u8],
@@ -2123,7 +2124,7 @@ fn decision_differential(
                 for ac in &actions() {
                     for r in &resources() {
                         let req = request(p, ac, r);
-                        let packed = PackedRequest::new(&req).unwrap();
+                        let packed = LoadedRequest::new(&req).unwrap();
                         match mismatch(&with, &req, fixed, m) {
                             None => {
                                 seen.matched += 1;
@@ -2236,7 +2237,8 @@ fn decision_hierarchy_same_decision() {
     );
 }
 
-/// The decision program shrinks, the policy table does not, and the fuel is the artifact's.
+/// The decision program shrinks, the policy table does not, and the fuel is that of the compiled
+/// policy set.
 #[test]
 fn decision_shrinks() {
     let a = arts();
@@ -2265,7 +2267,7 @@ fn decision_shrinks() {
         assert_eq!(s.fuel(), r.artifact_ops);
         assert!(r.filtered && r.ops < r.artifact_ops, "{r:?}");
         assert_eq!(r.ops, s.inner().program().ops.len());
-        // the policy table is the artifact's
+        // the policy table is that of the compiled policy set
         assert_eq!(s.len(), plain.policies().len());
         assert_eq!(
             (r.kept, r.dropped, r.artifact_policies),
@@ -2283,7 +2285,8 @@ fn decision_shrinks() {
                 .any(|o| matches!(o, cedarx::Op::JmpUid(cedarx::Var::Principal, ..)))
         );
     }
-    // a full artifact is refused by the decision loaders, a decision artifact by the full ones
+    // a compiled policy set of kind full is refused by the decision loaders, a compiled policy set
+    // of kind decision by the full ones
     let with = SliceWith::new().principal(uid("User", "u3"));
     assert!(matches!(
         UncheckedSlicedDecisionSet::from_bytes(&a.many, &with, &cedarx::SliceOptions::default()),
@@ -2402,7 +2405,7 @@ fn hier_decisions(
     let cs = CompiledSchema::from_bytes(&a.cesc).unwrap().into_shared();
     let cstore = Store::new(&cs, ents.to_vec()).unwrap();
     let ustore = UncheckedStore::new(ents.to_vec()).unwrap();
-    let packed = PackedRequest::new(req).unwrap();
+    let packed = LoadedRequest::new(req).unwrap();
     let mut vm = Vm::new();
     let mut res = Vec::new();
     for optims in [false, true] {

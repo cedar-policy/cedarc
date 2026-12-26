@@ -15,7 +15,7 @@
 -/
 
 import CedarzProofs.Hash
-import KernelProofs.SchemaCheck
+import CedarxProofs.SchemaCheck
 
 /-!
 # Comparing nodes
@@ -32,7 +32,7 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data
 open Cedarz (Term)
 open Cedarx Cedarx.Packed
-open KernelProofs
+open CedarxProofs
 
 namespace CedarzProofs
 
@@ -313,7 +313,7 @@ theorem OpR.inj {o o' : term.SOp} {lo : Cedarz.Op} (h : OpR o lo) (h' : OpR o' l
     cases h' <;> simp at hlo
     rename_i m
     rw [UScalar.eq_of_val_eq hlo]
-  all_goals cases h' <;> first
+  all_goals cases h'; first
     | rfl
     | (rename_i h1 _ h2; rw [BytesR.inj h1 h2])
     | (rename_i h1 _ h2; rw [PatCorr.inj h1 h2])

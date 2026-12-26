@@ -32,7 +32,8 @@ overlay = []
 experimental = ["slicing", "overlay"]
 # Low-level items for benchmarking and external testing of cedarx's internals:
 # the unchecked policy sets, sessions and store, the VM, the program and the
-# artifact format. The default API is the checked path and does not need this.
+# format of the compiled policy set. The default API is the checked path and does not
+# need this.
 internals = []
 # Builds on a 32-bit `usize` (wasm32), which the proofs of the kernels do not cover. For the
 # browser demo only.

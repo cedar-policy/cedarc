@@ -247,15 +247,15 @@ pub fn lit_outs(p: &Prim, envs: &Vec<Env>, sts: &Vec<In>) -> Vec<Out> {
 }
 
 /// The `var` case: `typeOfLit` of the environment's action for `action`, `typeOfVar` otherwise.
-pub fn var_out(v: &Var, env: &Env) -> Out {
+pub fn var_out(v: &RequestVar, env: &Env) -> Out {
     match v {
-        Var::Action => type_of_lit(&Prim::Uid(clone_uid(&env.reqty.action)), env),
+        RequestVar::Action => type_of_lit(&Prim::Uid(clone_uid(&env.reqty.action)), env),
         _ => type_of_var(v, env),
     }
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(r => requires envs.len() == sts.len() ensures r.len() == sts.len()))]
-pub fn var_outs(v: &Var, envs: &Vec<Env>, sts: &Vec<In>) -> Vec<Out> {
+pub fn var_outs(v: &RequestVar, envs: &Vec<Env>, sts: &Vec<In>) -> Vec<Out> {
     let mut out = Vec::with_capacity(sts.len());
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(

@@ -32,7 +32,7 @@ fn str_lit(x: &str) -> Expr {
 
 fn read(a: &str) -> Read {
     Read {
-        e: Expr::Var(Var::Principal),
+        e: Expr::Var(RequestVar::Principal),
         a: s(a),
     }
 }
@@ -55,7 +55,7 @@ fn ext(e: ExtType) -> Out {
         CedarType::Ext(e),
         true,
         Some(Vec::new()),
-        Expr::Var(Var::Context),
+        Expr::Var(RequestVar::Context),
     )
 }
 
@@ -140,10 +140,10 @@ fn constructors() {
         }
     }
     // A constructor needs exactly one string literal.
-    let v = Expr::Var(Var::Context);
+    let v = Expr::Var(RequestVar::Context);
     assert!(!type_of_constructor(
         &ExtFun::Decimal,
-        &vec![Expr::Var(Var::Context)]
+        &vec![Expr::Var(RequestVar::Context)]
     ));
     assert!(!type_of_constructor(
         &ExtFun::Decimal,
@@ -173,7 +173,7 @@ fn constructors() {
 #[test]
 fn methods() {
     use ExtType::*;
-    let x = Expr::Var(Var::Context);
+    let x = Expr::Var(RequestVar::Context);
     let none: Vec<Expr> = Vec::new();
     let cases: Vec<(ExtFun, Vec<ExtType>, CedarType, bool)> = vec![
         (ExtFun::LessThan, vec![Decimal, Decimal], ANY, true),
@@ -283,13 +283,13 @@ fn slim() {
         CedarType::Ext(ExtType::Decimal),
         true,
         Some(vec![read("a")]),
-        Expr::Var(Var::Context),
+        Expr::Var(RequestVar::Context),
     );
     let b = arg(
         CedarType::Ext(ExtType::Decimal),
         false,
         Some(vec![read("b")]),
-        Expr::Var(Var::Principal),
+        Expr::Var(RequestVar::Principal),
     );
     let o = type_of_call(&ExtFun::LessThan, &vec![a, b], &Vec::new());
     let (sl, e, _) = typed(&o);
@@ -298,8 +298,8 @@ fn slim() {
     assert!(r.len() == 2 && r[0].a == s("a") && r[1].a == s("b"));
     match e {
         Expr::Call(_, es) => assert!(
-            expr_eq(&es[0], &Expr::Var(Var::Context))
-                && expr_eq(&es[1], &Expr::Var(Var::Principal))
+            expr_eq(&es[0], &Expr::Var(RequestVar::Context))
+                && expr_eq(&es[1], &Expr::Var(RequestVar::Principal))
         ),
         _ => panic!(),
     }
@@ -308,7 +308,7 @@ fn slim() {
         CedarType::Ext(ExtType::IpAddr),
         true,
         None,
-        Expr::Var(Var::Context),
+        Expr::Var(RequestVar::Context),
     );
     let o = type_of_call(&ExtFun::IsIpv4, &vec![a], &Vec::new());
     let (sl, _, _) = typed(&o);

@@ -24,7 +24,7 @@
       isAuthorizedChecked cps cs req store : Except CheckError Response
       decideChecked cps cs req store : Except CheckError Decision
 
-  `cs` is the compiled schema (`compileSchema`, the second artifact of `cedarc`),
+  `cs` is the compiled schema (`compileSchema`, the second compiled policy set of `cedarc`),
   `cps` the compiled policy set. `addActions` closes the ancestors of the action
   entities `es` has (`closeActions`), then adds the schema's action entities that
   `es` lacks (`insertActions`). The entities of a checked run are `addActions cs es`.

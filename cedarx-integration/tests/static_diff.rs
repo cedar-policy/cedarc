@@ -18,8 +18,8 @@
 //! `docs/DESIGN.md` §6 (`fixture::tested_cases`, with the cedar-benchmarking tasks of
 //! `$CEDAR_BENCHMARKING_CORPUS`, read in place), both kinds, and the input read from the
 //! `ValidationRequest` (`from_pb`) and from cedar-policy's AST (`from_ast`):
-//! - without templates, the artifact the Lean `cedarc --full|--decision` writes equals the
-//!   bytes of `cedarc::compile_artifact`, with the schema id of `cedarc::schema_id`;
+//! - without templates, the compiled policy set the Lean `cedarc --full|--decision` writes equals
+//!   the bytes of `cedarc::compile_policy_set_encoded`, with the schema id of `cedarc::schema_id`;
 //! - with templates, the encoding of the Rust `compile_policy_set` of the static policies
 //!   equals the encoding of the code `cedarc-dump --ir` prints for them (read by
 //!   `support/ir_read.rs`, encoded by `cedarc::encode_from_code`), the same metadata in both.
@@ -34,7 +34,7 @@ mod support;
 
 use std::process::Command;
 
-use cedarc::{Input, compile_artifact, encode_from_code, from_ast, from_pb, metadata};
+use cedarc::{Input, compile_policy_set_encoded, encode_from_code, from_ast, from_pb, metadata};
 use cedarc_kernel::authorizer::compile_policy_set;
 use cedarc_kernel::bytecode::{Kind, Metadata};
 use cedarc_kernel::full_path::Mode;
@@ -143,7 +143,8 @@ fn run() {
                 let rust = match inp {
                     Err(e) => Err(format!("input error: {e}")),
                     Ok(inp) if has_tpl => statics_bytes(inp, kind_of(full), &md),
-                    Ok(inp) => compile_artifact(inp, kind_of(full), &md).map_err(|e| e.to_string()),
+                    Ok(inp) => compile_policy_set_encoded(inp, kind_of(full), &md)
+                        .map_err(|e| e.to_string()),
                 };
                 let ms = t.elapsed().as_millis();
                 let res = compare(&reference, &rust);

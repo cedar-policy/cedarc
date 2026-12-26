@@ -91,7 +91,7 @@ fn slim(ty: &BoolType) -> Ann {
 fn pm(p: Policy, a: BoolType, n: usize) -> (Policy, MTypedExpr) {
     (
         p,
-        MTypedExpr::Var(Var::Context, (0..n).map(|_| slim(&a)).collect()),
+        MTypedExpr::Var(RequestVar::Context, (0..n).map(|_| slim(&a)).collect()),
     )
 }
 

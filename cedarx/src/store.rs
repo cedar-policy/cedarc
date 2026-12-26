@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! The packed entity store: every attribute and tag value packed once into the
+//! The entity store: every attribute and tag value laid out once in the
 //! store segment by the kernel's packers, and an index from UID key bytes to
 //! entity data, the kernel's [`SortedIndex`] (sorted keys, binary search).
 
@@ -23,14 +23,41 @@
 use cedarx_kernel::{IndexError, PValue, SortedIndex};
 use cedarx_kernel::{KEntities, build_index};
 
-use crate::arena::{ArenaBuf, PackError, SEG_STORE, le_u32, le_u64, pack_pfields};
+use crate::arena::{ArenaBuf, LayoutError, SEG_STORE, le_u32, le_u64, pack_pfields};
 use std::collections::BTreeSet;
 
 use crate::value::{Entity, EntityTypeName, EntityUid, fill_record};
 
-/// A packed entity store. Immutable once built, so it can be shared between
-/// threads (`&UncheckedStore` or `Arc<UncheckedStore>`) while each thread runs its own
-/// [`crate::Vm`].
+/// The errors of building an `UncheckedStore` (feature `internals`) from entities.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum StoreError {
+    /// Two entities have the same UID.
+    DuplicateEntity(String),
+    /// The entities cannot be laid out in the memory of the VM.
+    Layout(LayoutError),
+}
+
+impl std::fmt::Display for StoreError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            StoreError::DuplicateEntity(u) => write!(f, "duplicate entity {u}"),
+            StoreError::Layout(e) => write!(f, "{e}"),
+        }
+    }
+}
+
+impl std::error::Error for StoreError {}
+
+impl From<LayoutError> for StoreError {
+    fn from(e: LayoutError) -> Self {
+        StoreError::Layout(e)
+    }
+}
+
+/// An entity store laid out in the store segment of the VM. Immutable once built, so it can be
+/// shared between threads (`&UncheckedStore` or `Arc<UncheckedStore>`) while each thread runs its
+/// own [`crate::Vm`].
 #[derive(Clone, Debug)]
 pub struct UncheckedStore {
     pub(crate) arena: ArenaBuf,
@@ -101,7 +128,7 @@ impl StoreBuilder {
         &mut self,
         attrs: &Vec<(Vec<u8>, PValue)>,
         tags: &Vec<(Vec<u8>, PValue)>,
-    ) -> Result<(), PackError> {
+    ) -> Result<(), LayoutError> {
         let a = pack_pfields(&mut self.arena, attrs, 0, &mut self.st)?;
         let t = pack_pfields(&mut self.arena, tags, 0, &mut self.st)?;
         self.attrs.push(a);
@@ -112,7 +139,7 @@ impl StoreBuilder {
 
     /// The store: the kernel's `build_index` builds the index and checks
     /// it.
-    pub(crate) fn finish(self) -> Result<UncheckedStore, PackError> {
+    pub(crate) fn finish(self) -> Result<UncheckedStore, StoreError> {
         let ne = self.attrs.len();
         assert_eq!(self.eoff.len(), ne + 1, "one key per entity");
         let shift = self.ekeys.len() as u32;
@@ -133,12 +160,12 @@ impl StoreBuilder {
             IndexError::DuplicateEntity(k) => {
                 let k = k as usize;
                 let (a, b) = (self.eoff[k] as usize, self.eoff[k + 1] as usize);
-                PackError::DuplicateEntity(key_display(&self.ekeys[a..b]))
+                StoreError::DuplicateEntity(key_display(&self.ekeys[a..b]))
             }
-            IndexError::TooLarge => PackError::TooLarge,
+            IndexError::TooLarge => StoreError::Layout(LayoutError::TooLarge),
             // UID keys have at least 8 bytes, and the checks hold on the
             // index the kernel builds.
-            IndexError::ShortKey | IndexError::Invalid => PackError::IndexInvariant,
+            IndexError::ShortKey | IndexError::Invalid => StoreError::Layout(LayoutError::Internal),
         })?;
         Ok(UncheckedStore {
             arena: self.arena,
@@ -151,11 +178,11 @@ impl UncheckedStore {
     /// The store of the store segment `seg` and the entities `fe` that the
     /// kernel's `load_entities` returns: `build_index` builds the index and
     /// checks it. A duplicate entity is reported by its position.
-    pub(crate) fn from_loaded(seg: Vec<u8>, fe: KEntities) -> Result<UncheckedStore, PackError> {
+    pub(crate) fn from_loaded(seg: Vec<u8>, fe: KEntities) -> Result<UncheckedStore, StoreError> {
         let index = build_index(fe).map_err(|err| match err {
-            IndexError::DuplicateEntity(k) => PackError::DuplicateEntity(format!("number {k}")),
-            IndexError::TooLarge => PackError::TooLarge,
-            IndexError::ShortKey | IndexError::Invalid => PackError::IndexInvariant,
+            IndexError::DuplicateEntity(k) => StoreError::DuplicateEntity(format!("number {k}")),
+            IndexError::TooLarge => StoreError::Layout(LayoutError::TooLarge),
+            IndexError::ShortKey | IndexError::Invalid => StoreError::Layout(LayoutError::Internal),
         })?;
         Ok(UncheckedStore {
             arena: ArenaBuf::from_vec(SEG_STORE, seg),
@@ -163,15 +190,16 @@ impl UncheckedStore {
         })
     }
 
-    /// Pack `entities`. Ancestors are the transitive closure of the given
+    /// Lays out `entities` in a new store. Ancestors are the transitive closure of the given
     /// parents; a parent that is not itself an entity of the store has no
-    /// parents. A UID may appear as at most one entity.
+    /// parents. A UID may appear as at most one entity: a UID that appears as two entities gives
+    /// `StoreError::DuplicateEntity`.
     ///
     /// The attributes and tags are packed in the order of `entities`, then the
     /// kernel's `build_index` builds the index (hashing, sorting,
     /// deduplication, the ancestor closure) and checks it
-    /// (`KernelProofs/IndexBuild.lean`).
-    pub fn new(entities: impl IntoIterator<Item = Entity>) -> Result<UncheckedStore, PackError> {
+    /// (`CedarxProofs/IndexBuild.lean`).
+    pub fn new(entities: impl IntoIterator<Item = Entity>) -> Result<UncheckedStore, StoreError> {
         let mut b = StoreBuilder::new();
         // The kernel values of the attributes or tags of an entity are reused.
         let (mut attrs, mut tags) = (Vec::new(), Vec::new());
@@ -196,8 +224,8 @@ impl UncheckedStore {
     /// The ancestors of `uid`: the entries the index lists for it, which are the transitive
     /// closure of its parents. Empty for a UID that is not in the index, the same meaning as in
     /// the hierarchy check of a sliced set (`slice_hier_matches`). The keys of the index are UID
-    /// keys; a key that is not one gives `PackError::IndexInvariant` and no partial set.
-    pub fn ancestors(&self, uid: &EntityUid) -> Result<BTreeSet<EntityUid>, PackError> {
+    /// keys; a key that is not one gives `LayoutError::Internal` and no partial set.
+    pub fn ancestors(&self, uid: &EntityUid) -> Result<BTreeSet<EntityUid>, LayoutError> {
         let ix = &self.index;
         let mut key = Vec::new();
         push_key(&mut key, uid.ty.encoded().as_bytes(), uid.eid.as_bytes());
@@ -211,7 +239,7 @@ impl UncheckedStore {
             .map(|&id| {
                 let k =
                     &ix.keys[ix.starts[id as usize] as usize..ix.starts[id as usize + 1] as usize];
-                uid_of_key(k).ok_or(PackError::IndexInvariant)
+                uid_of_key(k).ok_or(LayoutError::Internal)
             })
             .collect()
     }
@@ -516,7 +544,7 @@ impl Default for HintTable {
 ///
 /// The kernel's `SortedIndex::entity_hint` takes the hint as a position to try first and
 /// returns what `entity` returns without one (the keys are strictly increasing, so an entry
-/// with the key bytes is the one `find` returns; `KernelProofs/Index.lean`,
+/// with the key bytes is the one `find` returns; `CedarxProofs/Index.lean`,
 /// `entity_hint_spec`). So the table is not trusted: it can hold any numbers, and `Hinted`
 /// only has to return what `entity_hint` returned, as `impl Entities for UncheckedStore` has to. It uses interior mutability, so it is `!Sync`; a
 /// `Hinted` lives for one call.
@@ -775,7 +803,7 @@ mod tests {
         let e = || Entity::new(uid("A", "a12345678"));
         assert!(matches!(
             UncheckedStore::new([e(), Entity::new(uid("B", "a12345678")), e()]),
-            Err(PackError::DuplicateEntity(_))
+            Err(StoreError::DuplicateEntity(_))
         ));
     }
 }

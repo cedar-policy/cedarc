@@ -88,7 +88,7 @@ theorem pexec_replace (c : CompiledProg) (p : Nat) (j i : Instr) (hi : c.instrs[
             by_contra hlt
             rw [Array.getElem?_eq_none (by omega)] at hi
             cases hi
-          simp [Array.set!, Array.getElem?_set, this]
+          simp [Array.set!, this]
         have hi' : c.instrs[s.pc]? = some i := by rw [hp]; exact hi
         show (match (c.instrs.set! p j)[s.pc]? with
             | some i => pstepI (Env.ofProg { c with instrs := c.instrs.set! p j } req es) s i
@@ -105,7 +105,7 @@ theorem pexec_replace (c : CompiledProg) (p : Nat) (j i : Instr) (hi : c.instrs[
           | some i => pstepI (Env.ofProg c req es) s i
           | none => .halt .fault
         have : (c.instrs.set! p j)[s.pc]? = c.instrs[s.pc]? := by
-          simp [Array.set!, Array.getElem?_set, Ne.symm hp]
+          simp [Array.set!, Ne.symm hp]
         rw [this]
         cases c.instrs[s.pc]? with
         | none => rfl
@@ -143,7 +143,7 @@ theorem relStep_raise {f : Nat → Nat} {s s' : PState} (R : Rel f s s') (e : Er
     obtain ⟨t, h⟩ := x
     simp only [Option.map_some]
     split
-    · exact ⟨rfl, rfl, by simp [R.res], by simp [R.err], rfl⟩
+    · exact ⟨rfl, rfl, by simp [R.res], by simp, rfl⟩
     · exact rfl
 
 theorem relStep_lift {f : Nat → Nat} {s s' : PState} (R : Rel f s s') (hk : f (s.pc + 1) = f s.pc + 1)
@@ -231,7 +231,7 @@ theorem pstepI_reloc {f : Nat → Nat} {env : Env} (q : Program) {s s' : PState}
     | .prim (.bool b) :: rest =>
       simp only
       split
-      · exact ⟨by simp [R.pc, hk], rfl, by simp [R.res], R.err, R.hnd⟩
+      · exact ⟨by simp [R.pc, hk], rfl, by simp, R.err, R.hnd⟩
       · exact rfl
     | [] => exact rfl
     | .prim (.int _) :: _ | .prim (.string _) :: _ | .prim (.entityUID _) :: _ | .set _ :: _
@@ -239,19 +239,19 @@ theorem pstepI_reloc {f : Nat → Nat} {env : Env} (q : Program) {s s' : PState}
   | setErr k =>
     simp only [remapInstr, pstepI, R.res]
     split
-    · exact ⟨by simp [R.pc, hk], R.stack, by simp [R.res, R.err], R.err, R.hnd⟩
+    · exact ⟨by simp [R.pc, hk], R.stack, by simp [R.err], R.err, R.hnd⟩
     · exact rfl
   | tryBeg t =>
     simp only [remapInstr, pstepI, R.hnd, R.stack]
     cases hh : s.hnd with
     | none => exact ⟨by simp [R.pc, hk], rfl, R.res, R.err, rfl⟩
     | some x => exact rfl
-  | tryEnd => exact ⟨by simp [pstepI, R.pc, hk], R.stack, R.res, R.err, rfl⟩
+  | tryEnd => exact ⟨by simp [R.pc, hk], R.stack, R.res, R.err, rfl⟩
   | pick d =>
     simp only [remapInstr, pstepI, R.stack]
     cases s.stack.reverse[d]? with
     | none => exact rfl
-    | some v => exact ⟨by simp [R.pc, hk], by simp [R.stack], R.res, R.err, R.hnd⟩
+    | some v => exact ⟨by simp [R.pc, hk], by simp, R.res, R.err, R.hnd⟩
   | halt => exact congrArg POut.done R.res.symm
   | pushBool _ | pushInt _ | pushNum _ _ | pushStr _ | pushUid _ | pushIp _ | loadVar _ | not | neg
   | isEmpty | isType _ | like _ | eq | less | lessEq | add | sub | mul | mem | contains
@@ -456,7 +456,7 @@ theorem prefixCounts_eq (keep : Nat → Bool) : ∀ k,
     rw [List.range_succ (n := k + 1), List.map_append]
     simp only [List.map_cons, List.map_nil]
     have : (((List.range (k + 1)).map (cnt keep)).toArray).getD k 0 = cnt keep k := by
-      simp [Array.getD, List.getElem?_map]
+      simp [Array.getD]
     rw [this, ← List.push_toArray]
     rfl
 
@@ -466,9 +466,9 @@ theorem newPos_eq (keep : Nat → Bool) (n : Nat) (hn : ∀ p, n ≤ p → keep 
   unfold newPos prefixCounts
   rw [prefixCounts_eq keep n]
   by_cases ht : t < n + 1
-  · simp [Array.getD, List.getElem?_map, ht]
+  · simp [Array.getD, ht]
   · rw [cnt_ge hn t (by omega)]
-    simp [Array.getD, List.getElem?_map]
+    simp [Array.getD]
     omega
 
 /-- The positions `del` are deleted from `c` by `deleteAt` if each is a no-op. -/

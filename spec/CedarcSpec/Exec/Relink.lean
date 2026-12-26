@@ -15,27 +15,27 @@
 -/
 
 /-
-  CedarcSpec.Exec.Relink — relink an artifact: remove links from it and add
+  CedarcSpec.Exec.Relink — relink a compiled policy set: remove links from it and add
   links to it, without compiling the policies again (`cedarc relink`).
 
-  `compileRelink H art cesc A R` takes an artifact `art` with templates, written
-  by `cedarc` (`compileArtifactH`), and the compiled schema `cesc` of the schema
+  `compileRelink H art cesc A R` takes a compiled policy set `art` with templates, written
+  by `cedarc` (`compilePolicySetEncodedH`), and the compiled schema `cesc` of the schema
   it was compiled for. It removes the links whose ids are in `R`, adds the links
-  `A` after the others, and writes the artifact again. The programs, the
+  `A` after the others, and writes the compiled policy set again. The programs, the
   templates' blocks, the metadata and the other sections are copied as bytes;
   the rows, the header entries of the links and the links digest (`H` of
   `Wire.linksDigestInputRows` of the new rows) are written again. The intent is
-  that the result is the artifact `compileArtifactH` writes for the input with
+  that the result is the compiled policy set `compilePolicySetEncodedH` writes for the input with
   the new links, `TInput.relinked I A R`.
 
-  It reads the artifact with `splitArtifact`, and the link check of an added
+  It reads the compiled policy set with `splitPolicySet`, and the link check of an added
   link uses the link types section (section 2, `decodeLinkTypes`) and the uid
   check on the decoded compiled schema (`Schema.uidValidIn`): the slot uids are
   valid and their types are a signature of the table of the template
-  (`linkTypes_iff`). It fails if a removed id is not a link of the artifact, if
+  (`linkTypes_iff`). It fails if a removed id is not a link of the compiled policy set, if
   an added id is used twice, or is the id of a static policy, a template or a
-  link that is kept, if an added link names no template of the artifact or does
-  not bind a slot of it, if the artifact has no section 2, and if the compiled
+  link that is kept, if an added link names no template of the compiled policy set or does
+  not bind a slot of it, if the compiled policy set has no section 2, and if the compiled
   schema is for another schema.
 
   The functions are recursive or use `mapM`, `forM` and `foldlM`, so that the
@@ -82,9 +82,9 @@ public structure RawLinks where
   rows : List PLink
   forbids : ByteArray
 
-/-- An artifact with templates: its metadata, whose sections are all but the
+/-- A compiled policy set with templates: its metadata, whose sections are all but the
     links section, its policy table, its kind, its program as bytes (the rest
-    of the artifact after the kind byte) and its links section. -/
+    of the compiled policy set after the kind byte) and its links section. -/
 public structure Split where
   md : Wire.Metadata
   policies : List (PolicyID × Effect)
@@ -92,7 +92,7 @@ public structure Split where
   prog : ByteArray
   links : RawLinks
 
-/-! ### Reading the artifact -/
+/-! ### Reading the compiled policy set -/
 
 def rdEffect (b : ByteArray) : R Effect := do
   match ← u8 b with
@@ -179,7 +179,7 @@ def rowEffect (ts : List RawTemplate) (r : PLink) : Effect :=
 
 def rdSplit (b : ByteArray) : R Split := do
   let m ← bytes b 4
-  unless m.data == "CEPA".toUTF8.data do throw "not a CEPA artifact (bad magic)"
+  unless m.data == "CEPA".toUTF8.data do throw "not a CEPA compiled policy set (bad magic)"
   let v ← u32 b
   unless v == Wire.version.toNat do throw s!"format version {v}, expected {Wire.version}"
   let hash ← bytes b Wire.hashSize
@@ -187,7 +187,7 @@ def rdSplit (b : ByteArray) : R Split := do
   let payload ← str b
   let n ← u32 b
   let (sections, lsec) ← rdSections b n 0
-  let some ls := lsec | throw "no templates: the artifact has no links section"
+  let some ls := lsec | throw "no templates: the compiled policy set has no links section"
   let np ← u32 b
   let policies ← items (rdPolicy b) np
   let kind ← rdKind b
@@ -199,8 +199,8 @@ def rdSplit (b : ByteArray) : R Split := do
     throw "the last entries of the header are not the links' ids and template effects"
   pure { md := { hash, schemaId, payload, sections }, policies, kind, prog, links }
 
-/-- Split an artifact with templates of the current version into its parts. -/
-public def splitArtifact (b : ByteArray) : Except String Split :=
+/-- Split a compiled policy set with templates of the current version into its parts. -/
+public def splitPolicySet (b : ByteArray) : Except String Split :=
   (rdSplit b).run' 0
 
 /-! ### The link types section -/
@@ -249,14 +249,14 @@ def freshCheck (statics tids kept : List String) : List String → Except String
     else if kept.contains a then .error s!"link {a} is a link"
     else freshCheck statics tids kept as
 
-/-- The checks on the ids: every id of `R` is a link of the artifact, and the ids
+/-- The checks on the ids: every id of `R` is a link of the compiled policy set, and the ids
     of `A` are pairwise distinct and none is the id of a static policy, a
     template or a link that is kept. -/
 public def relinkCheck (sp : Split) (A : TemplateLinkedPolicies) (R : List PolicyID) :
     Except String Unit := do
   let rows := sp.links.rows
   R.forM fun r =>
-    if rows.any (·.id == r) then .ok () else .error s!"link {r} is not in the artifact"
+    if rows.any (·.id == r) then .ok () else .error s!"link {r} is not in the compiled policy set"
   let ns := sp.policies.length - rows.length
   freshCheck ((sp.policies.take ns).map (·.1)) (sp.links.templates.map (·.id))
     ((rows.filter fun r => !R.contains r.id).map (·.id)) (A.map (·.id))
@@ -279,7 +279,7 @@ public def addedRow (ts : List RawTemplate) (lt : List (List SlotID × List (Lis
   if sigs.contains (uids.map (·.ty)) then .ok { id := a.id, tpl := i, uids }
   else .error s!"link {a.id} is not valid"
 
-/-! ### Writing the artifact -/
+/-! ### Writing the compiled policy set -/
 
 def encRawTemplate (b : ByteArray) (t : RawTemplate) : Except String ByteArray := do
   let b ← Wire.str b t.id
@@ -310,14 +310,14 @@ def encodeHeader (b : ByteArray) (ps : List (PolicyID × Effect)) : Except Strin
   let b ← Wire.u32 b ps.length
   ps.foldlM (fun b (id, e) => do .ok (pushU8 (← Wire.str b id) (Wire.effectCode e))) b
 
-/-- Relink the artifact `art`, whose compiled schema is `cesc`: remove the links
+/-- Relink the compiled policy set `art`, whose compiled schema is `cesc`: remove the links
     of ids in `R`, then add the links `A`, after the others. `H` is the hash of
     the links digest (SHA-256 in `cedarc`). -/
 public def compileRelink (H : ByteArray → ByteArray) (art cesc : ByteArray)
     (A : TemplateLinkedPolicies) (R : List PolicyID) : Except String ByteArray := do
-  let sp ← splitArtifact art
+  let sp ← splitPolicySet art
   let some (_, lts) := sp.md.sections.find? (·.1 == Wire.sectionLinkTypes)
-    | throw "no linkTypes section: the artifact cannot be relinked"
+    | throw "no linkTypes section: the compiled policy set cannot be relinked"
   let ts := sp.links.templates
   let lt ← decodeLinkTypes lts ts
   let (sid, cs) ← Schema.decodeSchema cesc

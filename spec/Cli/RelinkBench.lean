@@ -21,9 +21,9 @@
       cedarc-relink-bench <ms> <input.pb> <art.cepa> <schema.cesc> <links.pb> [--remove <id>]...
 
   `<input.pb>` is the `ValidationRequest` of the relinked set, `<art.cepa>` the
-  artifact to relink, `<schema.cesc>` its compiled schema and `<links.pb>` the
+  compiled policy set to relink, `<schema.cesc>` its compiled schema and `<links.pb>` the
   links to add, as `cedarc relink` takes them. It times `compileRelink` and
-  `compileArtifactH` of `<input.pb>` (with the SHA-256 of its bytes as input hash),
+  `compilePolicySetEncodedH` of `<input.pb>` (with the SHA-256 of its bytes as input hash),
   each repeated for at least `<ms>` milliseconds, and prints
 
       relink <ns> compile <ns> equal <true|false>
@@ -78,13 +78,13 @@ def main (args : List String) : IO UInt32 := do
   let .ok (p : Cedar.Spec.Proto.PolicySet) := Proto.Message.interpret? lbytes
     | fail s!"cannot parse {lpb}"
   let .ok ti := Cedarc.TInput.ofProto v.policies | fail s!"cannot split {inp}"
-  let .ok sp := Cedarc.splitArtifact abytes | fail s!"cannot split {art}"
+  let .ok sp := Cedarc.splitPolicySet abytes | fail s!"cannot split {art}"
   let .ok t := Cedarc.Schema.tablesOf v.schema | fail "the schema does not compile (`tablesOf` fails)"
   let md : Wire.Metadata := { hash := Cli.Sha256.hash ibytes, schemaId := Cli.Sha256.hash t }
   let A := p.links.toList.filter fun l => l.id != l.templateId
   let relink := fun (_ : Unit) => Cedarc.compileRelink Cli.Sha256.hash abytes compiledSchema A rm
   let compile := fun (_ : Unit) =>
-    Cedarc.compileArtifactH ti v.schema sp.kind md Cli.Sha256.hash
+    Cedarc.compilePolicySetEncodedH ti v.schema sp.kind md Cli.Sha256.hash
   let .ok r := relink () | fail "relink failed"
   let .ok c := compile () | fail "compile failed"
   -- The relink keeps the input hash of `art`; the compile hashes `<input.pb>`.

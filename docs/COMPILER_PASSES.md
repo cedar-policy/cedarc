@@ -34,7 +34,7 @@ is the list of all passes of §2.
 | P5 `simplify` | `Code` to `Code` | `mergeAction` (`Exec/Simplify.lean`) |
 | P6 `lower`, P7 `select` | structured code to jumps; instruction selection for the expression leaves | `Assemble.lean`, `Compiler.lean` |
 | P8 `peephole` | `[Instr]` to `[Instr]` | `progCode`: `dropNopJumps` (`Exec/Steps.lean`) |
-| P9 `pack`, `encode` | hints resolved, arena, artifact | `resolveHints`, `toPackedProg`, `Wire` |
+| P9 `pack`, `encode` | hints resolved, arena, compiled policy set | `resolveHints`, `toPackedProg`, `Wire` |
 | `load` (Rust) | the passes that run at load time | `prog::verify`, `prog::fuse_program` |
 
 ## 2. The pipeline
@@ -61,8 +61,8 @@ L3  IR.Code                              Code.exec
  │  P6 lower          Code → [Instr] with expression leaves compiled by P7 (Assemble.lean)
 L4  Instr + literals                     InstrSem
  │  P8 peephole       dropNopJumps: delete `jmp (pc+1)` (Steps.progCode, run on both paths)
- │  P9 pack, encode   hints resolved, arena, artifact
-L5  artifact          [load: decode, verify, fuse, specialize to a store]
+ │  P9 pack, encode   hints resolved, arena, compiled policy set
+L5  .cepa             [load: decode, verify, fuse, specialize to a store]
 ```
 
 ### 2.1 The typing pass
@@ -369,7 +369,7 @@ grouping requests by action, a columnar loop, a JIT) are not compiler passes; `B
   [`COMPILER_DESIGN.md`](COMPILER_DESIGN.md) §12.
 - **Equality of the two compilers.** `cedarc` is deterministic. The Lean and the Rust `cedarc` write the same
   bytes for the benchmark cases (`--full` and `--decision`), which the differential test `static_diff`
-  (`cedarx-integration/tests/static_diff.rs`) checks; `rust_cedarc_artifact` proves it for the Rust
+  (`cedarx-integration/tests/static_diff.rs`) checks; `rust_cedarc_policy_set_encoded` proves it for the Rust
   functions that the kernel translates, when they return ([`CEDARC_RUST.md`](CEDARC_RUST.md) §1).
 
 ## 5. OptPasses steps
@@ -416,7 +416,7 @@ keeps `Inv`) and `sim` (the output is `Sim` to the input, when the input satisfi
   has no `seq`, so on a phase the pass is the identity (`dropEmpty_indexTree`, `phaseTree_eq`), and
   the existing theorems about `branchTree` rewrite with `phaseTree_eq`. In Rust: `tree::drop_empty` (and the
   `drop_empty_classes`, `_cases`, `_groups` loops), `tree::phase_tree`, with `drop_empty_rel` and
-  `phase_tree_rel` (`KernelProofs/Tree.lean`).
+  `phase_tree_rel` (`CedarcProofs/Tree.lean`).
 - `dropNopJumpsStep` deletes every `jmp (pc+1)` and remaps jump targets, the `jmpAct` table and the
   `tryBeg` target. Its function `Steps.dropNopJumps` is `Steps.deleteAt (nopAt instrs)`: one pass
   counts the kept positions (`prefixCounts`), one pass copies the kept instructions with their targets
@@ -471,7 +471,7 @@ prove. The properties of the sequences are `fullPolicySteps_sim`, `decisionPolic
 `fullProg_inv`, `decisionProg_inv`, `isAuthorizedP_correct` and `decisionCode_ok`.
 
 On the Rust side every step has the type `(envs, x) -> Result<x, CompileErr>`. The refinement theorems
-are in `cedarc/verif/KernelProofs/Steps.lean` and `Rewrite.lean`:
+are in `cedarc/verif/CedarcProofs/Steps.lean` and `Rewrite.lean`:
 
 | Step or sequence | Rust function | Refinement theorem |
 |---|---|---|
@@ -485,7 +485,7 @@ are in `cedarc/verif/KernelProofs/Steps.lean` and `Rewrite.lean`:
 | `fullCode`, `decisionCode` | `steps::full_code`, `steps::decision_code` | `full_code_rel_steps`, `decision_code_rel_steps` (and `full_code_rel`, `decision_code_rel` against the `Step` lists) |
 | `mergeActionStep` | `steps::merge_action_step` | `merge_action_step_refines` (from `merge_action_rel`) |
 | `decisionCodeSteps`, `fullCodeSteps` | `steps::decision_code3`, `steps::full_code3` | `decision_code3_rel`, `full_code3_rel` |
-| `phaseSteps` (`[dropEmptyLeaves]`), `phaseTree` | `tree::drop_empty`, `tree::phase_tree` | `drop_empty_rel`, `phase_tree_rel` (`KernelProofs/Tree.lean`) |
+| `phaseSteps` (`[dropEmptyLeaves]`), `phaseTree` | `tree::drop_empty`, `tree::phase_tree` | `drop_empty_rel`, `phase_tree_rel` (`CedarcProofs/Tree.lean`) |
 | `dropNopJumpsStep`, `progSteps` | `steps::drop_nop_jumps_step`, `steps::prog_code` (`prog::drop_nop_jumps`, with `nop_at`, `prefix_counts`, `new_pos`, `remap_instr`, `remap_tbl`) | `drop_nop_jumps_step_refines`, `prog_code_rel` (`Steps.lean`), from `drop_nop_jumps_rel` (`Authorizer.lean`) |
 | `lowerItems` | `decision_path::lower_items` | `decision_path_lower_items_rel` |
 | `codeOfItems` (templates, `forbidsProg`) | `decision_path::code_of_items` | `decision_path_code_of_items_rel` |
@@ -493,9 +493,9 @@ are in `cedarc/verif/KernelProofs/Steps.lean` and `Rewrite.lean`:
 A sequence is related to its Lean list with `Refines.seq`: it chains the refinement of the first
 function with that of the second, and the arguments `s` and `t` have to be the `run` of the steps in the
 order of the list. A Rust function that calls the steps in another order does not satisfy `IsSeq` for
-that list, so the theorem does not typecheck. `rust_cedarc_artifact` and its siblings
+that list, so the theorem does not typecheck. `rust_cedarc_policy_set_encoded` and its siblings
 (`EndToEnd.lean`) do not mention the steps: `decision_prog_rel` and `full_prog_rel` (`Pipeline.lean`)
-compose the two code theorems, and `compileArtifactH` is the Lean function that runs the sequences.
+compose the two code theorems, and `compilePolicySetEncodedH` is the Lean function that runs the sequences.
 
 ### 5.3 The parts of a step
 
@@ -525,15 +525,15 @@ In Rust:
 2. The call in the fixed function in `cedarc/kernel/src/steps.rs`, in the position of the Lean sequence. There is
    no list, enum or `dyn`.
 3. An entry in `starts` of `cedarc/verif/scripts/extract.sh` when the function is a new entry point of the
-   translation to `Kernel/Types.lean` and `Funs.lean`.
-4. `<name>_rel` in `cedarc/verif/KernelProofs/Rewrite.lean`, against the Lean function, and
-   `<name>_refines : RefinesStep REnvs R <Step> <rust fn>` in `KernelProofs/Steps.lean`.
-5. The driver theorem of the sequence in `KernelProofs/Steps.lean`: `full_policy_seq` or `decision_policy_seq`
+   translation to `CedarcKernel/Types.lean` and `Funs.lean`.
+4. `<name>_rel` in `cedarc/verif/CedarcProofs/Rewrite.lean`, against the Lean function, and
+   `<name>_refines : RefinesStep REnvs R <Step> <rust fn>` in `CedarcProofs/Steps.lean`.
+5. The driver theorem of the sequence in `CedarcProofs/Steps.lean`: `full_policy_seq` or `decision_policy_seq`
    (the `IsSeq` shape) and `full_policy_rel` or `decision_policy_rel` (`Refines.seq`), or `decision_items_rel`
    for level 1.
-6. Guards for the new theorems in `cedarc/verif/KernelProofs/Axioms.lean`.
+6. Guards for the new theorems in `cedarc/verif/CedarcProofs/Axioms.lean`.
 
-The differential test `static_diff` (`cedarx-integration/tests/static_diff.rs`) compares the artifacts of the Lean
+The differential test `static_diff` (`cedarx-integration/tests/static_diff.rs`) compares the compiled policy sets of the Lean
 and the Rust `cedarc` byte by byte, with `CEDARC_LEAN` set to the Lean `cedarc`.
 
 ### 5.4 An example: `dropDominated`
@@ -546,6 +546,6 @@ and the Rust `cedarc` byte by byte, with `CEDARC_LEAN` set to the Lean `cedarc`.
   and `dropDom_sub` and `dropDom_sublist` are among its lemmas.
 - Its position is `decisionItemSteps` (the list `[dropDominated]`) and `decisionItems` (`Exec/Steps.lean`, the
   call `Rewrite.dropDom [] its`), and `decisionItemSteps_run` states that they agree.
-- In Rust, `steps::drop_dominated` calls `drop_dom`. `drop_dominated_rel` (`KernelProofs/Rewrite.lean`) relates
-  it to `dropDom`, `drop_dominated_refines` (`KernelProofs/Steps.lean`) states it as a `RefinesStep` of
+- In Rust, `steps::drop_dominated` calls `drop_dom`. `drop_dominated_rel` (`CedarcProofs/Rewrite.lean`) relates
+  it to `dropDom`, `drop_dominated_refines` (`CedarcProofs/Steps.lean`) states it as a `RefinesStep` of
   `dropDominated`, and `decision_items_rel` is the sequence theorem for level 1.

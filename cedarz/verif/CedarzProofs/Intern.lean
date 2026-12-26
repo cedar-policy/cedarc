@@ -37,17 +37,17 @@ open cedarz_kernel cedarx_kernel
 open Cedar.Spec Cedar.Data
 open Cedarz (Term)
 open Cedarx Cedarx.Packed
-open KernelProofs
+open CedarxProofs
 
 namespace CedarzProofs
 
 /-! ### `TR` -/
 
-theorem TR.lt {M : KernelProofs.Mem} {nodes : List term.Node} {i : Nat} {t : Term}
+theorem TR.lt {M : CedarxProofs.Mem} {nodes : List term.Node} {i : Nat} {t : Term}
     (h : TR M nodes i t) : i < nodes.length := (TR_iff.mp h).1
 
 /-- `TR` on a prefix of the arena: an id below its length decodes the same in both. -/
-theorem TR.prefix_iff {M : KernelProofs.Mem} {nodes more : List term.Node} :
+theorem TR.prefix_iff {M : CedarxProofs.Mem} {nodes more : List term.Node} :
     ∀ (i : Nat) {t : Term}, i < nodes.length → (TR M (nodes ++ more) i t ↔ TR M nodes i t) := by
   intro i
   induction i using Nat.strong_induction_on with
@@ -65,12 +65,12 @@ theorem TR.prefix_iff {M : KernelProofs.Mem} {nodes more : List term.Node} :
       rw [hget]
       exact hn.mono (fun _ _ h => h) (fun j u ⟨hj, hu⟩ => ⟨hj, (ih j hj (by omega)).mpr hu⟩)
 
-theorem TR.append {M : KernelProofs.Mem} {nodes more : List term.Node} {i : Nat} {t : Term}
+theorem TR.append {M : CedarxProofs.Mem} {nodes more : List term.Node} {i : Nat} {t : Term}
     (h : TR M nodes i t) : TR M (nodes ++ more) i t :=
   (TR.prefix_iff i h.lt).mpr h
 
 /-- `TR` grows with the memory. -/
-theorem TR.mono_mem {M M' : KernelProofs.Mem} {nodes : List term.Node}
+theorem TR.mono_mem {M M' : CedarxProofs.Mem} {nodes : List term.Node}
     (hM : ∀ v c, CellO M v c → CellO M' v c) :
     ∀ (i : Nat) {t : Term}, TR M nodes i t → TR M' nodes i t := by
   intro i
@@ -81,14 +81,14 @@ theorem TR.mono_mem {M M' : KernelProofs.Mem} {nodes : List term.Node}
     exact TR_iff.mpr ⟨hi, hn.mono hM (fun j u ⟨hj, hu⟩ => ⟨hj, ih j hj hu⟩)⟩
 
 /-- The node at `i` relates to the term of `i`, with the arena as the child relation. -/
-theorem TR.node {M : KernelProofs.Mem} {nodes : List term.Node} {i : Nat} {t : Term}
+theorem TR.node {M : CedarxProofs.Mem} {nodes : List term.Node} {i : Nat} {t : Term}
     (h : TR M nodes i t) : NodeR M (TR M nodes) (nodes[i]'h.lt) t := by
   obtain ⟨_, hn⟩ := TR_iff.mp h
   exact hn.mono (fun _ _ h => h) (fun _ _ ⟨_, hu⟩ => hu)
 
 /-- A node whose children decode in the arena decodes at the end of the arena it is pushed
     onto. -/
-theorem TR.push {M : KernelProofs.Mem} {nodes : List term.Node} {n : term.Node} {t : Term}
+theorem TR.push {M : CedarxProofs.Mem} {nodes : List term.Node} {n : term.Node} {t : Term}
     (h : NodeR M (TR M nodes) n t) : TR M (nodes ++ [n]) nodes.length t := by
   rw [TR_iff]
   refine ⟨by simp, ?_⟩

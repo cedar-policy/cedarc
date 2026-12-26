@@ -320,37 +320,37 @@ theorem compileSetT_static {inp : TInput} {schema : Schema} {kind : Kind} {mode 
     simp only
     cases compileTyped inp.statics ms schema kind mode <;> rfl
 
-/-- Without templates and links, `compileArtifactT` is `compileArtifact`. -/
-theorem compileArtifactT_static {inp : TInput} {schema : Schema} {kind : Kind}
+/-- Without templates and links, `compilePolicySetEncodedT` is `compilePolicySetEncoded`. -/
+theorem compilePolicySetEncodedT_static {inp : TInput} {schema : Schema} {kind : Kind}
     {md : Wire.Metadata} {ld : ByteArray} (ht : inp.templates = []) (hl : inp.links = []) :
-    compileArtifactT inp schema kind md ld = compileArtifact inp.statics schema kind md := by
-  unfold compileArtifactT compileArtifact
+    compilePolicySetEncodedT inp schema kind md ld = compilePolicySetEncoded inp.statics schema kind md := by
+  unfold compilePolicySetEncodedT compilePolicySetEncoded
   rw [compileSetT_static ht hl]
   simp only [bind, Except.bind]
   cases hc : compilePolicySet inp.statics schema kind with
   | error e => rfl
   | ok c => simp [compilePolicySet_templates hc]
 
-/-- Without templates and links, `compileArtifactH` is `compileArtifact`. -/
-theorem compileArtifactH_static {inp : TInput} {schema : Schema} {kind : Kind}
+/-- Without templates and links, `compilePolicySetEncodedH` is `compilePolicySetEncoded`. -/
+theorem compilePolicySetEncodedH_static {inp : TInput} {schema : Schema} {kind : Kind}
     {md : Wire.Metadata} {H : ByteArray → ByteArray} (ht : inp.templates = []) (hl : inp.links = []) :
-    compileArtifactH inp schema kind md H = compileArtifact inp.statics schema kind md := by
-  unfold compileArtifactH compileArtifact linkTypesSection
+    compilePolicySetEncodedH inp schema kind md H = compilePolicySetEncoded inp.statics schema kind md := by
+  unfold compilePolicySetEncodedH compilePolicySetEncoded linkTypesSection
   rw [compileSetT_static ht hl]
-  simp only [ht, ↓reduceIte, List.append_nil, bind, Except.bind, pure, Except.pure]
+  simp only [ht, ↓reduceIte, List.append_nil, bind, Except.bind]
   cases hc : compilePolicySet inp.statics schema kind with
   | error e => rfl
   | ok c => simp [compilePolicySet_templates hc]
 
-/-- `compileArtifactH` is `compileArtifactT` with the link types section added
+/-- `compilePolicySetEncodedH` is `compilePolicySetEncodedT` with the link types section added
     to the metadata, for some links digest. -/
-theorem compileArtifactH_T {inp : TInput} {schema : Schema} {kind : Kind}
+theorem compilePolicySetEncodedH_T {inp : TInput} {schema : Schema} {kind : Kind}
     {md : Wire.Metadata} {H : ByteArray → ByteArray} {b : ByteArray}
-    (h : compileArtifactH inp schema kind md H = .ok b) :
+    (h : compilePolicySetEncodedH inp schema kind md H = .ok b) :
     ∃ lt ld, linkTypesSection inp schema = .ok lt ∧
-      compileArtifactT inp schema kind { md with sections := md.sections ++ lt } ld = .ok b := by
-  unfold compileArtifactH at h
-  unfold compileArtifactT
+      compilePolicySetEncodedT inp schema kind { md with sections := md.sections ++ lt } ld = .ok b := by
+  unfold compilePolicySetEncodedH at h
+  unfold compilePolicySetEncodedT
   cases hc : compileSetT inp schema kind with
   | error e => rw [hc] at h; cases h
   | ok cps =>
@@ -574,18 +574,18 @@ theorem linkRow_total {ts : List (TemplateID × Template)} {l : TemplateLinkedPo
   · exact ⟨_, rfl⟩
 
 /-- A set compiles with templates, to either kind and in every mode, if its
-    schema is well formed, its static policies pass `validatePolicies`, every
+    schema is well formed and non-vacuous, its static policies pass `validatePolicies`, every
     template has a slot and a valid link, and every link links to a policy that passes
     `validatePolicy`. -/
 theorem compileSetT_ok_of_accepted {inp : TInput} {schema : Schema} {kind : Kind}
     {mode : FullPath.Mode} {lps : Policies} (hw : schema.validateWellFormed = .ok ())
-    (hs : validatePolicies inp.statics schema = .ok ())
+    (hnv : Cedarc.Schema.NonVacuous schema) (hs : validatePolicies inp.statics schema = .ok ())
     (ht : ∀ x ∈ inp.templates, hasSlot x.2 = true ∧ hasValidLink x.2 schema = true)
     (hl : inp.linked = .ok lps)
     (hv : ∀ p ∈ lps, validatePolicy p schema = .ok ()) :
     ∃ cps, compileSetT inp schema kind mode = .ok cps := by
-  obtain ⟨ms, hms⟩ := typePolicies_ok_of_accepted hw hs
-  obtain ⟨c, hc⟩ := compilePolicySet_ok_of_accepted (kind := kind) (mode := mode) hw hs
+  obtain ⟨ms, hms⟩ := typePolicies_ok_of_accepted hw hnv hs
+  obtain ⟨c, hc⟩ := compilePolicySet_ok_of_accepted (kind := kind) (mode := mode) hw hnv hs
   have hc' : compileTyped inp.statics ms schema kind mode = .ok c := by
     unfold compilePolicySet at hc
     simp only [hms, bind, Except.bind] at hc

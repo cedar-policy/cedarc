@@ -58,7 +58,7 @@
 
 [COMPILES] Cedarc.Thm.validated_compiles
   axioms: Classical.choice Quot.sound propext
-  closure: a4ed3c40a2f48272cd0209759117c2b42401f52cf6f8f3b9e9499d8fde44a8fd (84 repository constants, 1 implementation, 32 external)
+  closure: f33a04219aa82e97269bc2baeff1c84c7b7edd5c3c9e7f4a9a0e95357f25921e (85 repository constants, 2 implementation, 32 external)
 
 [PROTO-AGREE] Cedarx.Proto.requestMsgWith_cedarProto
   axioms: Classical.choice Quot.sound propext
@@ -78,7 +78,7 @@
 
 [RELINK] Cedarc.Thm.compileRelink_eq
   axioms: Classical.choice Quot.sound propext
-  closure: 65e0f298e8f973b6af42f1a630c1bb93122e991f39b82e74da3bd4f3c6c15646 (41 repository constants, 10 implementation, 30 external)
+  closure: 1a9c6a8b3c2f49f6e4a72a7308da4e84c758077e4521dc46d8b554d2256bfcba (41 repository constants, 10 implementation, 30 external)
 
 [ROUNDTRIP] Cedarc.Proof.decodeLinkTypes_encode
   axioms: Classical.choice Quot.sound propext
@@ -136,9 +136,9 @@
   axioms: Classical.choice Quot.sound propext
   closure: 8b731b36d7f4f778f73eed18f7015a0bc44a346e11609140e569dc6109a70510 (388 repository constants, 39 implementation, 191 external)
 
-[TRUSTED-CESC] Cedarc.Thm.compileArtifactHC_eq
+[TRUSTED-CESC] Cedarc.Thm.compilePolicySetEncodedHC_eq
   axioms: Classical.choice Quot.sound propext
-  closure: 0d4448e00b07d3249fdd7d92fd7ebb4f1ac3d85cf0413e12be822e8bc9d9f4dd (33 repository constants, 3 implementation, 20 external)
+  closure: 610a936617544f48f6f65fe3a1c8735d760be4b33b8f544b7c3adc43ef5ae96c (33 repository constants, 3 implementation, 20 external)
 
 [TRUSTED-CESC] Cedarc.Thm.typePoliciesC_eq
   axioms: Classical.choice Quot.sound propext
@@ -303,6 +303,7 @@ ctor Cedarc.Schema.Node.long 3ea5704bbd9d484d ACTIONS CHECK-IFF RELINK ROUNDTRIP
 ctor Cedarc.Schema.Node.record ad898ca6468af5b9 ACTIONS CHECK-IFF RELINK ROUNDTRIP SYM TRUSTED-CESC
 ctor Cedarc.Schema.Node.set d6680387da1c5361 ACTIONS CHECK-IFF RELINK ROUNDTRIP SYM TRUSTED-CESC
 ctor Cedarc.Schema.Node.string 9ffb21270310d453 ACTIONS CHECK-IFF RELINK ROUNDTRIP SYM TRUSTED-CESC
+impl Cedarc.Schema.NonVacuous 024b083425e4401b COMPILES
 def Cedarc.Schema.Thm.AgreeOffActions 0fa297622c0fb443 ACTIONS
 def Cedarc.Schema.Thm.EidsSorted 3bc1a020439ebeae ACTIONS
 def Cedarc.Schema.Thm.EidsSorted.match_1 a224c929be00047b ACTIONS
@@ -320,7 +321,7 @@ impl Cedarc.Schema.addActions 5145e20cba11ac18 ACTIONS
 impl Cedarc.Schema.checkEntities ff13a30db6736024 ACTIONS CHECK-IFF SYM
 impl Cedarc.Schema.checkRequest 606aae595b0800d0 CHECK-IFF
 impl Cedarc.Schema.checkStore 6924ac6741dce028 ACTIONS
-impl Cedarc.Schema.compileArtifactHC 61fca8da563bd992 TRUSTED-CESC
+impl Cedarc.Schema.compilePolicySetEncodedHC bad085bb1cb3cbca TRUSTED-CESC
 impl Cedarc.Schema.compileSchema d0dc058329d0a5ce ACTIONS CHECK-IFF RELINK TRUSTED-CESC
 impl Cedarc.Schema.decideChecked e132e88eb1a656ef ACTIONS
 impl Cedarc.Schema.decodeSchema b28abe98081df851 ROUNDTRIP
@@ -342,15 +343,15 @@ impl Cedarc.TInput.statics 2c9671b7d4fbbae1 AUTHZ
 impl Cedarc.TInput.templates e0ec439b8b81e1ae RELINK
 theorem Cedarc.Thm.authorization_correct 880e1eed396f5207 AUTHZ
 theorem Cedarc.Thm.authorization_correct_t 25817568cad41376 AUTHZ
-theorem Cedarc.Thm.compileArtifactHC_eq b0caeec178c17a00 TRUSTED-CESC
-theorem Cedarc.Thm.compileRelink_eq 2d0ba6228a1fa101 RELINK
+theorem Cedarc.Thm.compilePolicySetEncodedHC_eq 155044e56ab54b51 TRUSTED-CESC
+theorem Cedarc.Thm.compileRelink_eq 486ea1f3f4ffd025 RELINK
 theorem Cedarc.Thm.decision_correct b49cec6c499ed4fa AUTHZ
 theorem Cedarc.Thm.decision_correct_t bec6a5a18c3587f5 AUTHZ
 theorem Cedarc.Thm.decodeSchema_encodeSchema a9db36ccce816a4e ROUNDTRIP
 theorem Cedarc.Thm.typePoliciesC_eq e171c005bf8911a2 TRUSTED-CESC
-theorem Cedarc.Thm.validated_compiles 73291230e2107de9 COMPILES
-impl Cedarc.compileArtifactH 83b6f3d72a401c10 RELINK TRUSTED-CESC
+theorem Cedarc.Thm.validated_compiles 7249272acde2fea5 COMPILES
 impl Cedarc.compilePolicySet 76af9ca871f8ae41 ACTIONS AUTHZ COMPILES
+impl Cedarc.compilePolicySetEncodedH a3fe1c698342534c RELINK TRUSTED-CESC
 impl Cedarc.compileRelink a4619a8c298eaa39 RELINK
 impl Cedarc.compileSetT 67c0fa083667670d AUTHZ
 impl Cedarc.decodeLinkTypes a1a81b4e502d0421 ROUNDTRIP

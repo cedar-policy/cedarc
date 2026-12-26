@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-//! The two decoders of the artifact on mutated artifacts.
+//! The two decoders of the compiled policy set on mutated compiled policy sets.
 //!
 //! For each fixture (`cedarx_integration::fixture`), the full and the decision
-//! artifacts are compiled with `cedarc`, then mutated (one byte replaced, one
+//! compiled policy sets are compiled with `cedarc`, then mutated (one byte replaced, one
 //! bit flipped, one byte incremented or decremented, a byte inserted, a
 //! truncation). Each mutant is given to the Rust decoder
 //! (`UncheckedPolicySet::from_bytes`, of either kind) and to the Lean decoder
@@ -29,14 +29,14 @@
 //! `docs/BYTECODE_DESIGN.md` §4.3 need: every mutant the Rust decoder accepts
 //! is decoded by the Lean decoder and re-encodes to the same bytes. A mutant
 //! that decodes to something encoded by other bytes is a field with a second
-//! encoding; one that only Rust accepts is an artifact the two runtimes do not
+//! encoding; one that only Rust accepts is a compiled policy set the two runtimes do not
 //! agree on.
 //!
 //! A fixture with templates (`tax_preparer` of cedar-examples, with the links of
-//! `fixture::with_links`) gives artifacts with the links section, whose
+//! `fixture::with_links`) gives compiled policy sets with the links section, whose
 //! mutants are checked the same way.
 //!
-//! `decoders_measure_the_same` checks, on the artifacts of every bench case,
+//! `decoders_measure_the_same` checks, on the compiled policy sets of every bench case,
 //! that the two decoders give each program the same size, in instructions and
 //! in literal bytes, the measures of the limits of `docs/BYTECODE_DESIGN.md`
 //! §4.5 (`cedarx-spec --limits`).
@@ -47,7 +47,7 @@
 //!
 //! Requires `cedarx-spec`
 //! (`lake build cedarx-spec` in `spec/`), or `$CEDARX_SPEC`. `FORMAT_MUTANTS` sets the
-//! number of mutants per artifact (default 200).
+//! number of mutants per compiled policy set (default 200).
 
 use cedarx_integration::fixture;
 
@@ -55,7 +55,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use cedarx::{Program, UncheckedPolicySet, kind};
-use cedarx_kernel::{ArtifactError, DecodeError, VerifyError};
+use cedarx_kernel::{CepaError, DecodeError, VerifyError};
 use fixture::Rng;
 
 /// One mutant of `b`.
@@ -129,7 +129,7 @@ fn decoders_agree_on_mutants() {
             with_links += 2;
         }
         for (k, b) in [("full", full), ("decision", dec)] {
-            // The artifact itself, then its mutants.
+            // The compiled policy set itself, then its mutants.
             let mut ms = vec![b.clone()];
             ms.extend((0..per).map(|_| mutate(&mut r, &b)));
             for (j, m) in ms.into_iter().enumerate() {
@@ -245,13 +245,13 @@ fn decoders_measure_the_same() {
     assert_eq!(lean.lines().collect::<Vec<_>>(), rust);
 }
 
-/// A decision artifact with no policy whose program has an arena of one
+/// A compiled policy set of kind decision with no policy whose program has an arena of one
 /// string of `n` bytes and the instructions `ops`.
 fn one_program(n: usize, ops: &[u8], nops: u32) -> Vec<u8> {
-    use cedarx_kernel::{TAG_STR, artifact};
+    use cedarx_kernel::{TAG_STR, cepa};
     let mut b = b"CEPA".to_vec();
-    b.extend_from_slice(&artifact::ARTIFACT_VERSION.to_le_bytes());
-    b.extend_from_slice(&[0; 2 * artifact::HASH_LEN]);
+    b.extend_from_slice(&cepa::CEPA_VERSION.to_le_bytes());
+    b.extend_from_slice(&[0; 2 * cepa::HASH_LEN]);
     b.extend_from_slice(&[0; 12]); // payload, sections, policies
     b.push(cedarx_kernel::KIND_DECISION);
     b.extend_from_slice(&1u32.to_le_bytes());
@@ -290,8 +290,8 @@ fn limits_at_the_boundary() {
         drop(b);
         match (name, &rust) {
             ("at", Ok(s)) => assert_eq!(s.prog.lits.len(), max),
-            ("above", Err(ArtifactError::Decode(DecodeError::LitsTooLarge(_))))
-            | ("empty", Err(ArtifactError::Decode(DecodeError::Verify(_, VerifyError::Size)))) => {}
+            ("above", Err(CepaError::Decode(DecodeError::LitsTooLarge(_))))
+            | ("empty", Err(CepaError::Decode(DecodeError::Verify(_, VerifyError::Size)))) => {}
             _ => panic!("{name}: rust {:?}", rust.err()),
         }
         let o = Command::new(&spec)

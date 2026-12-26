@@ -1,16 +1,16 @@
 # cedarx
 
 cedarx is the Cedar executable runtime: a stack-based bytecode VM for Cedar policy sets compiled by
-`cedarc` (`../cedarc`). It loads an artifact and authorizes requests with it. In this documentation, an
-*artifact* is always a compiled policy set (`.cepa`); the `.cesc` written by `cedarc --schema` is the
-compiled schema, never an artifact.
+`cedarc` (`../cedarc`). It loads a compiled policy set and authorizes requests with it. In this documentation, the
+*compiled policy set* is the `.cepa` file written by `cedarc --full` or `--decision`, and the *compiled
+schema* is the `.cesc` file written by `cedarc --schema`.
 
 The VM core is the kernel crate `cedarx-kernel` (`kernel/`). It is verified with Verus and translated
 to Lean with Aeneas, where it is proved to simulate cedarx-spec, the Lean semantics of compiled
 programs (`../spec/CedarxSpec`). The Rust design is described in §6 of `../docs/BYTECODE_DESIGN.md`
 and the proofs in §7. The assumptions of the theorems and the gaps are listed in `../GUARANTEES.md`.
 
-The format of the artifact is version 1; the rules for later versions are in §4.3 of
+The format of the compiled policy set is version 1; the rules for later versions are in §4.3 of
 `../docs/BYTECODE_DESIGN.md`.
 
 ## Compile a policy set
@@ -26,13 +26,13 @@ $ cd ../cedarc && cargo build --release   # target/release/cedarc
   compiled schema, which `CompiledSchema::from_bytes` loads; cedarx never reads the schema itself;
 - the same with `--decision`: the decision program, whose one slot holds the decision;
 - `cedarc --schema <file> <output.cesc>`: the compiled schema alone;
-- `cedarc relink [--remove <id>]... <input.cepa> <schema.cesc> <links.pb> <output.cepa>`: the artifact
+- `cedarc relink [--remove <id>]... <input.cepa> <schema.cesc> <links.pb> <output.cepa>`: the compiled policy set
   with the links of `<links.pb>` added and the links `<id>` removed, without compiling the policies again.
   `<links.pb>` can also be a `links.json`.
 
 `../cedarc/README.md` has the grammar, the formats, the input hash and `--trusted-cesc`, which types the
 policies from a `.cesc` and trusts the file: a `.cesc` that `cedarc` did not write can change the
-decisions (`../GUARANTEES.md` §2). The artifacts compiled from the three formats are the same bytes
+decisions (`../GUARANTEES.md` §2). The compiled policy sets compiled from the three formats are the same bytes
 except for the input hash in the metadata (`../docs/BYTECODE_DESIGN.md` §4.2), and the compiled
 schemas are the same bytes; `../cedarx-integration/tests/formats.rs` checks this on the cases of
 `../docs/DESIGN.md` §6.
@@ -63,7 +63,7 @@ in Cedar syntax and the context is a JSON object in Cedar's context format, pars
 without a schema. A value of an extension type is therefore written in its escape form
 (`{"__extn": {"fn": "ip", "arg": "10.0.0.7"}}`), not as a plain string. The entities are read by
 `Store::from_json`, and the request and the entities are checked against the compiled schema. For an
-artifact with the full program, the tool prints the decision, the determining policies and one line
+compiled policy set with the full program, the tool prints the decision, the determining policies and one line
 per policy that raised an error; for the decision program, the decision only. The exit code is 0 for
 `ALLOW`, 2 for `DENY`, as in the Cedar CLI, and 1 on an error.
 
@@ -71,14 +71,14 @@ per policy that raised an error; for the decision program, the decision only. Th
 
 With no features enabled, `cedarx` has no dependency but the two kernel crates, and a program can:
 
-- load a compiled schema, and a full or decision artifact with `PolicySet::from_bytes` (or the `LoadOptions`
-  forms), and reject an artifact that does not fit the schema;
+- load a compiled schema, and a compiled policy set of kind full or decision with `PolicySet::from_bytes` (or the `LoadOptions`
+  forms), and reject a compiled policy set that does not fit the schema;
 - build a `Store` from `Store::new`, `Store::from_json` or `Store::from_protobuf`, checked against the schema;
 - authorize and decide on `Session` (`is_authorized`, `is_authorized_into`, `decide`), and, on a request that
   is the protobuf encoding of a `cedar_policy::Request`, with `is_authorized_protobuf`,
   `is_authorized_protobuf_into` and `decide_protobuf`; and read ids from the
   response with `determining_ids` and `erroring_ids`;
-- reload an artifact (for example a relinked one) with `set.reload` or `reload_with`. A `Session` borrows the
+- reload a compiled policy set (for example a relinked one) with `set.reload` or `reload_with`. A `Session` borrows the
   set, so drop it before `reload` and make a new one after; `Session::set_store` does not change this;
 - swap a whole set while requests run: keep the set in an `ArcSwap<PolicySet>` (the `arc-swap` crate), and
   make a new `Session` from the loaded `Arc` after each swap;
@@ -86,7 +86,7 @@ With no features enabled, `cedarx` has no dependency but the two kernel crates, 
 
 Other uses need more than the default features. Compiling is not part of `cedarx`: run the `cedarc`
 binary (`../cedarc/README.md`), or call `cedarc::compile` from the `cedarc` crate.
-`cedarc::compile(&policy_set, &schema, Kind::Full, hash)` returns the bytes of the artifact, with the
+`cedarc::compile(&policy_set, &schema, Kind::Full, hash)` returns the bytes of the compiled policy set, with the
 caller's hash of its input as input hash. `cedarx` does not depend on `cedarc`, so a program that
 compiles and runs policies depends on both. `Store::from_cedar` and the conversions of cedar-policy
 values need the feature `cedar`. Slicing and the per-request entity overlay need the experimental
@@ -105,7 +105,7 @@ use cedarx::{CompiledSchema, Decision, EntityUid, LoadOptions, PolicySet, Reques
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The compiled schema is loaded once and shared (an Arc, no lifetime).
     let schema = CompiledSchema::from_bytes(&std::fs::read("tests/fixture/doc/doc_example.cesc")?)?.into_shared();
-    // `cedarc` and `cedarc --decision`; the artifact's schema id must be the schema's.
+    // `cedarc` and `cedarc --decision`; the schema id of the compiled policy set must be the schema's.
     let set: PolicySet = PolicySet::from_bytes(&schema, &std::fs::read("tests/fixture/doc/doc_example.cepa")?)?;
     let dset = PolicySet::<kind::DecisionProgram>::from_bytes(
         &schema, &std::fs::read("tests/fixture/doc/doc_example_decision.cepa")?)?;
@@ -168,7 +168,7 @@ same options.
 `Arc<CompiledSchema>` loaded once is shared by every set of the schema and by many threads
 (`../cedarx-integration/tests/schema.rs`, `shared_compiled_schema_across_threads`). `Session` holds reusable buffers and is per
 thread. `PolicySet<kind::FullProgram>` (the default) has `is_authorized`; `PolicySet<kind::DecisionProgram>` has
-`decide`. `from_bytes` rejects an artifact of the other kind, and a call on the wrong kind does not compile.
+`decide`. `from_bytes` rejects a compiled policy set of the other kind, and a call on the wrong kind does not compile.
 
 A request can also be given as the protobuf `Request` message of cedar-policy (`Request::encode` of
 `cedar_policy::proto::traits::Protobuf`): `session.is_authorized_protobuf(&bytes)`, `is_authorized_protobuf_into`
@@ -194,13 +194,15 @@ are `#[non_exhaustive]`, so a `match` on them outside the crate needs a `_` arm;
 `SchemaError::Load(EntityLoadError)`, ...) prints that error and has no `source()`.
 
 A request that does not conform to the schema gives `SchemaError::UnknownAction`, `Principal`,
-`Resource` or `Context`, and a store `SchemaError::Entity` (with the UID of an entity that fails). The
+`Resource` or `Context`, and a store `SchemaError::Entity` (with the UID of an entity that fails).
+`Store::new` rejects two entities with the same UID with `SchemaError::DuplicateEntity`, and a request
+or entities that cannot be laid out in the memory of the VM give `SchemaError::Layout(LayoutError)`. The
 checks run in the kernel and return a boolean. When one rejects, the kernel checks are run again on the
 parts of the input to report the part that fails. The error does not name the
 attribute that fails.
 
-`PolicySet::from_bytes` rejects an artifact and a compiled schema compiled from different schemas (their
-schema ids differ), and an artifact with no schema id. The store loaders do not add the schema's action
+`PolicySet::from_bytes` rejects a compiled policy set and a compiled schema compiled from different schemas (their
+schema ids differ), and a compiled policy set with no schema id. The store loaders do not add the schema's action
 entities, and a checked run reads every schema action from the compiled schema, as an entity with no
 attributes or tags and the schema's ancestors. So building a store costs time in its own entities, not
 in the number of actions. An action entity given in the store is checked and then read from the
@@ -215,11 +217,11 @@ schema that checked it, and a set of another compiled schema rejects it
 (`SchemaError::OtherCompiledSchema`).
 
 The checks run in the kernel, on the packed values, and are proved sound.
-`KernelProofs.CheckedEndToEnd.end_to_end_checked` (`verif/`) has the conclusion of `end_to_end`, with
+`CedarxProofs.CheckedEndToEnd.end_to_end_checked` (`verif/`) has the conclusion of `end_to_end`, with
 the checks in place of the hypothesis that the request and the entities conform to the schema, and
 `end_to_end_checked_decision` has the conclusion of `end_to_end_decision` in the same way.
 
-Two conditions outside the hypotheses of the theorems are the caller's: the `.cepa` and the `.cesc` come from a source you trust (the artifact
+Two conditions outside the hypotheses of the theorems are the caller's: the `.cepa` and the `.cesc` come from a source you trust (the compiled policy set
 carries no checksum of its bytes, and a corrupted instruction operand can change decisions), and the `.cesc`
 was written by `cedarc --schema`. The details are in §2 of `../GUARANTEES.md`.
 
@@ -229,7 +231,7 @@ only: the deny of a decision program does not distinguish a satisfied forbid fro
 of several sets do not give the decision of their union. A templated set has
 `templates()` and `links()`; `policies()` lists the static policies, then the links
 (`../docs/BYTECODE_DESIGN.md` §4.2 for the format, `../docs/DESIGN.md` §9 for templates). Links are changed
-only by `cedarc relink`; the runtime then loads the new artifact. A runtime reads the artifacts of every
+only by `cedarc relink`; the runtime then loads the new compiled policy set. A runtime reads the compiled policy sets of every
 version from 1 to its own (`../docs/BYTECODE_DESIGN.md` §4.3).
 
 ### Features
@@ -266,12 +268,12 @@ The theorems do not cover `MultiPolicySet`, `reload`, `evaluate` and `Memoized` 
 Feature `slicing` (part of `experimental`). Add `features = ["slicing"]` or `features = ["experimental"]` to the dependency.
 
 `SlicedPolicySet::from_bytes(&schema, &artifact, &SliceWith::new().principal(uid), &SliceOptions::default())`
-(`SliceOptions::optimize` applies the load-time rewrites) loads a full artifact keeping only the code that can run when the principal (and
+(`SliceOptions::optimize` applies the load-time rewrites) loads a compiled policy set of kind full keeping only the code that can run when the principal (and
 the action, the resource, as given) is that UID. A policy whose scope is `principal == u` (or `action ==`,
 `resource ==`) for another UID is dropped from memory, and so are its instructions; anything that is not
 `==` in the scope is kept. `SlicedSession` runs requests on it. A request whose fixed variables differ from
 the `SliceWith` is rejected with `AuthzError::InvalidForSlice`; there is no fallback. Policy indices in a
-response are those of the sliced set; `original_index(i)` gives the position in the artifact
+response are those of the sliced set; `original_index(i)` gives the position in the compiled policy set
 (`policy_original(i)` returns both; `policy(i)` takes a position in the sliced set, unlike
 `PolicySet::policy`). A set with templates is loaded unfiltered, with the same check. The API is
 experimental and may change. `PolicySet::from_bytes` and the other existing paths are unchanged. The design,
@@ -291,7 +293,7 @@ O(k log n) for k ancestors, once per fixed variable and request. `SliceWith` doe
 entity has none. The tests that are
 the only test of a policy (a value, not a branch) and `in` under `||` are kept.
 
-The loaders keep nothing of the artifact bytes. `from_bytes` copies its slice once for the decoder and drops
+The loaders keep nothing of the bytes of the compiled policy set. `from_bytes` copies its slice once for the decoder and drops
 the copy after the decode; `from_vec(.., Vec<u8>)` (on the plain and the sliced sets) takes the `Vec` and does not copy. `report()`
 returns a `SliceReport` with the policies kept and dropped and the instruction counts;
 `SliceWith::report_dropped_ids()` also records the ids of the dropped policies.
@@ -301,8 +303,8 @@ returns `InvalidHierarchyForSlice` as a request would. `principal_from_store(&st
 slice error (`InvalidForSlice`, `InvalidHierarchyForSlice`) means the request was sent to the wrong set or the
 store changed; it is not a property of the request.
 
-A decision artifact is sliced by `SlicedDecisionSet::from_bytes(&schema, &artifact, &with, &options)` (and `from_vec`) and run with `SlicedDecisionSession::decide(&request)`.
-The policy table is not filtered: `policies()` lists every policy of the artifact, and `SliceReport::ops`
+A compiled policy set of kind decision is sliced by `SlicedDecisionSet::from_bytes(&schema, &artifact, &with, &options)` (and `from_vec`) and run with `SlicedDecisionSession::decide(&request)`.
+The policy table is not filtered: `policies()` lists every policy of the compiled policy set, and `SliceReport::ops`
 against `artifact_ops` shows what the program lost. A set with templates is not sliced.
 `../docs/SLICING_DESIGN.md` §14 has the details and what the theorem `end_to_end_sliced_decision` states.
 
@@ -311,7 +313,7 @@ against `artifact_ops` shows what the program lost. A set with templates is not 
 ```console
 $ kernel/verus/verify.sh          # Verus: no panic, termination, verify ⇒ wf, when exec can fail
 $ cd verif && lake build          # Lean: the translated kernel against Cedar's spec (end_to_end)
-$ verif/scripts/extract.sh        # regenerate verif/Kernel/{Types,Funs}.lean after editing kernel/
+$ verif/scripts/extract.sh        # regenerate verif/CedarxKernel/{Types,Funs}.lean after editing kernel/
 ```
 
 `verify.sh` needs a Z3 that runs on the host (`VERUS_Z3_PATH`, default the `z3` on `PATH`; the
@@ -323,18 +325,18 @@ file '….olean', incompatible header`, delete the `.lake/build` directory the m
 header of `kernel/src/lib.rs`). The top-level Lean theorems hold on a request and a store that conform to the
 schema and are canonical, with closed entities (`../README.md`, "Proven guarantees"; `../GUARANTEES.md` A3):
 
-- `KernelProofs.EndToEnd.end_to_end` (`verif/KernelProofs/EndToEnd.lean`): `is_authorized` on the program
-  decoded from the artifact bytes returns Cedar's response or runs out of memory; `end_to_end_decision` the
-  same for `decide`; `end_to_end_t`, `end_to_end_decision_t` for an artifact with templates. All hold for
+- `CedarxProofs.EndToEnd.end_to_end` (`verif/CedarxProofs/EndToEnd.lean`): `is_authorized` on the program
+  decoded from the bytes of the compiled policy set returns Cedar's response or runs out of memory; `end_to_end_decision` the
+  same for `decide`; `end_to_end_t`, `end_to_end_decision_t` for a compiled policy set with templates. All hold for
   both load paths (`from_bytes`, `from_bytes_with` with `optimize`: the hypotheses `Fuse.LoadProg`,
   `LinksEnd.LoadLinks`).
-- `KernelProofs.CheckedEndToEnd.end_to_end_checked` and its variants: the same with the compiled schema's
+- `CedarxProofs.CheckedEndToEnd.end_to_end_checked` and its variants: the same with the compiled schema's
   checks in place of conformance (`PolicySet`).
-- `KernelProofs.ProtoLoad.end_to_end_proto` and its variants: the same with the store loaded by
+- `CedarxProofs.ProtoLoad.end_to_end_proto` and its variants: the same with the store loaded by
   `proto::load_entities` (`Store::from_protobuf`) from the bytes `Cedarx.Proto.entities` decodes. The parsers
   of the extension strings are those of `cedar-common-kernel` (`../cedar-common`), proved equal to Cedar's
   (`ext_agree`); the main crate's loaders and `cedar::value` call the same ones.
-- `KernelProofs.ProtoLoad.end_to_end_proto_checked_preq` and `KernelProofs.CheckedEndToEnd.end_to_end_checked_preq`
+- `CedarxProofs.ProtoLoad.end_to_end_proto_checked_preq` and `CedarxProofs.CheckedEndToEnd.end_to_end_checked_preq`
   and their variants: the same with the request loaded by `proto::load_request`
   (`Session::is_authorized_protobuf`) from the bytes `Cedarx.Proto.request` decodes
   (`ProtoRequest.load_request_correct`, `load_request_canonical`).
@@ -355,13 +357,13 @@ checked API does not need it.
 
 The non-default `internals` feature exposes the unchecked path and the low-level items, `#[doc(hidden)]`, for
 benchmarking and external testing: `UncheckedPolicySet`, `UncheckedSession`, `UncheckedStore`,
-`UncheckedMultiPolicySet`, `UncheckedMultiSession`, `Vm`, `Op`, `Cell`, `Program`, `PackedRequest`,
+`UncheckedMultiPolicySet`, `UncheckedMultiSession`, `Vm`, `Op`, `Cell`, `Program`, `LoadedRequest`,
 `Outcome`, `PolicyResult`, `Var`, `PatElem`, `EntityLoadError`, `pub mod arena`, the `PolicySet::new`
-method and `CompiledSchema::check_store`, `PolicySet::is_authorized_packed_unchecked` and
-`decide_packed_unchecked` (authorization alone, for benchmarks), `evaluate` on the unchecked sets, and the helpers of
-the `cedar` feature (`cedar::store`, `cedar::store_direct`, `cedar::packed_request`). The unchecked types assume that the request and the entities conform
-to the schema the policies were compiled with, assumption A1 of the theorems (`../GUARANTEES.md` §2). The methods of the default types that take `Vm`, `PackedRequest` or `UncheckedStore` as arguments
-(`PolicySet::is_authorized_packed`, `decide_packed` and `CompiledSchema::check_packed`,
+method and `CompiledSchema::check_store`, `PolicySet::is_authorized_loaded_unchecked` and
+`decide_loaded_unchecked` (authorization alone, for benchmarks), `evaluate` on the unchecked sets, and the helpers of
+the `cedar` feature (`cedar::store`, `cedar::store_direct`, `cedar::loaded_request`). The unchecked types assume that the request and the entities conform
+to the schema the policies were compiled with, assumption A1 of the theorems (`../GUARANTEES.md` §2). The methods of the default types that take `Vm`, `LoadedRequest` or `UncheckedStore` as arguments
+(`PolicySet::is_authorized_loaded`, `decide_loaded` and `CompiledSchema::check_loaded`,
 `check_store`) exist only with this feature; `Session` and the one-request `PolicySet::is_authorized` and
 `decide` are the checked entry points.
 

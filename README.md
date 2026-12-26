@@ -33,7 +33,7 @@ $ cargo install --git https://github.com/cedar-policy/cedarc cedarc
 $ cedarc --schema schema.cedarschema --policies policy.cedar --out-schema schema.cesc full.cepa
 ```
 
-We call the compiled policy set (`full.cepa`) an *artifact*, and the compiled schema
+We call the `.cepa` file (`full.cepa`) a *compiled policy set*, and the `.cesc` file
 (`schema.cesc`) a *compiled schema*. The runtime needs both: it checks entities and requests
 against the compiled schema. Besides Cedar text, `cedarc` reads cedar-policy's JSON and protobuf
 formats ([`cedarc/README.md`](cedarc/README.md)).
@@ -45,7 +45,7 @@ Add `cedarx` to a Rust program:
 cedarx = { git = "https://github.com/cedar-policy/cedarc" }
 ```
 
-Load the artifact with its compiled schema, load the entities, and ask whether alice can view her
+Load the compiled policy set with its compiled schema, load the entities, and ask whether alice can view her
 photo:
 
 ```rust
@@ -69,14 +69,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Every input is checked against the compiled schema. `PolicySet::from_bytes` rejects an artifact
+Every input is checked against the compiled schema. `PolicySet::from_bytes` rejects a compiled policy set
 compiled for another schema, `Store::from_json` rejects entities that do not conform to the
 schema, and `is_authorized` rejects a request that does not conform before it runs the program.
 [`cedarx/README.md`](cedarx/README.md) describes the rest of the API: the decision program,
-reloading a relinked artifact, swapping sets while requests run, and the loader options.
+reloading a relinked compiled policy set, swapping sets while requests run, and the loader options.
 "Compile, run and relink a policy set" below covers templates and links.
 
-The artifact format is version 1. The theorems assume a 64-bit target. The Rust crates pin
+The format of the compiled policy set is version 1. The theorems assume a 64-bit target. The Rust crates pin
 `cedar-policy =4.16.0`. The slicing and entity-overlay APIs of `cedarx` are experimental and may
 change; they are off by default, and the cargo features `slicing`, `overlay` or `experimental`
 enable them.
@@ -92,14 +92,14 @@ a *main crate* around it, which we test and do not verify.
   the *full program* (`cedarc --full`), whose result is Cedar's whole response (the decision, the
   determining policies and the erroring policies), or the *decision program*
   (`cedarc --decision`), whose result is the decision only. For a set with templates,
-  `cedarc relink` changes the links without compiling the policies again; the artifact it
-  writes is the artifact of a compile of the new set, with the input hash of the starting
-  artifact (under the conditions of `GUARANTEES.md` §3). The Lean implementation is cedarc-spec (`spec/CedarcSpec`), about which we state the
+  `cedarc relink` changes the links without compiling the policies again; the compiled policy set it
+  writes is the compiled policy set of a compile of the new set, with the input hash of the starting
+  compiled policy set (under the conditions of `GUARANTEES.md` §3). The Lean implementation is cedarc-spec (`spec/CedarcSpec`), about which we state the
   compiler theorems. The Rust implementation is the `cedarc` executable (`cedarc/`). We prove
   that its kernel `cedarc-kernel`, when it returns, returns the bytes cedarc-spec returns. The
   differential tests compare the Rust `cedarc` with the Lean `cedarc` executable
   (`spec/.lake/build/bin/cedarc`).
-- **cedarx**, the runtime. It loads an artifact and authorizes requests with it. The VM runs
+- **cedarx**, the runtime. It loads a compiled policy set and authorizes requests with it. The VM runs
   programs in a loop with its own stack, and the loaders reject values nested more than 128 levels
   deep, so authorization does not overflow the native stack however deep the policies are; only
   compiling with `cedarc` recurses on them. The Rust
@@ -107,7 +107,7 @@ a *main crate* around it, which we test and do not verify.
   (`spec/CedarxSpec`, the `cedarx-spec` executable). We prove that the kernel `cedarx-kernel`
   simulates the semantics of the bytecode (`InstrSem`, `ProgSem`), and that the Lean VM
   implements that semantics.
-- **cedarz**, the symbolic VM. It runs an artifact on a *partial input*, in which any part of
+- **cedarz**, the symbolic VM. It runs a compiled policy set on a *partial input*, in which any part of
   the request or of the entity store may be unknown, and returns *leaves*: pairs of a guard and
   an outcome, both terms over the unknowns. It does on compiled programs what TPE, Cedar's
   partial evaluation, does on policies (`docs/symbolic-vm-design.md` §15 compares the two). We
@@ -128,13 +128,18 @@ theorems assume it. We say that the entities are *closed*
 (`es.Transitive`) if the ancestors of an ancestor of an entity are ancestors of that entity
 ([Definition 11](docs/DESIGN.md#def-closed)).
 
-**Compilation.** We prove that the Lean compiler (`compilePolicySet`) accepts every policy set
-that cedar-spec's validator (`validate`) accepts on a well-formed schema (`validated_compiles`,
-`spec/CedarcSpec/Thm/Compilation.lean`). We do not prove that writing the
-artifact succeeds. The encoder (`Wire.encodePolicySet`) fails, for example, on a count, a length
+**Compilation.** We say that a schema is *non-vacuous* if it has at least one request
+environment: some action of the schema applies to some principal type and some resource type.
+The Lean and the Rust `cedarc` reject a schema that is not non-vacuous, with the error "schema has
+no request environment: no action applies to a principal type and a resource type", for
+`--schema` and for `--policies`, even for an empty policy set; no request conforms to such a
+schema. We prove that, for every well-formed, non-vacuous schema and every policy set that
+validates (cedar-spec's validator `validate` accepts it), the Lean compiler (`compilePolicySet`)
+accepts the policy set (`validated_compiles`, `spec/CedarcSpec/Thm/Compilation.lean`). We do not
+prove that writing the compiled policy set succeeds. The encoder (`Wire.encodePolicySet`) fails, for example, on a count, a length
 or an operand of `2^32` or more, which the `u32` fields of the format cannot hold
 (`docs/BYTECODE_DESIGN.md` §4.5 lists every case). The `cedarc` executables also do not write
-an artifact beyond the limits of the same section, for example more than `2^30` literal bytes in
+a compiled policy set beyond the limits of the same section, for example more than `2^30` literal bytes in
 one program. For templates and links, `cedarc` follows cedar-spec's link
 check `validatePolicy`, which applies the definition for static policies to the linked policy.
 cedar-policy 4.16 disagrees with it in both directions: it accepts some links that
@@ -149,27 +154,32 @@ conform to the schema the policies were compiled for and are canonical.
   (`authorization_correct`, `decision_correct`, and `authorization_correct_t`,
   `decision_correct_t` for a set with templates and links;
   `spec/CedarcSpec/Thm/Authorization.lean`).
-- The cedarx kernel does the same from the artifact bytes, when its decoder accepts them, if the
-  entities are also closed (`KernelProofs.EndToEnd.end_to_end`, `end_to_end_decision` and their
+- The cedarx kernel does the same from the bytes of the compiled policy set, when its decoder accepts them, if the
+  entities are also closed (`CedarxProofs.EndToEnd.end_to_end`, `end_to_end_decision` and their
   `_t` variants, `cedarx/verif`). This holds for both load paths: `PolicySet::from_bytes`, and
   `from_bytes_with` with `optimize: true`, which adds load-time superinstructions. cedar-policy's
   `Entities` are closed, and the loaders of `Store` compute the closure (`build_index`), but we
   prove nothing about entities that are not closed. Two variants change the hypotheses.
-  `KernelProofs.CheckedEndToEnd.end_to_end_checked` replaces conformance by the kernel's checks
-  against the compiled schema, which `PolicySet` runs. `KernelProofs.ProtoLoad.end_to_end_proto`
+  `CedarxProofs.CheckedEndToEnd.end_to_end_checked` replaces conformance by the kernel's checks
+  against the compiled schema, which `PolicySet` runs. `CedarxProofs.ProtoLoad.end_to_end_proto`
   starts from the protobuf bytes of the entities (`Store::from_protobuf`), and
   `end_to_end_proto_checked_preq` also from those of the request
   (`Session::is_authorized_protobuf`); the extension-string
   parsers on that path are those of `cedar-common-kernel`, which we prove equal to Cedar's
   (`ext_agree`).
 - The cedarc kernel, if it returns bytes, returns the bytes of the Lean function of the same mode
-  (`compileArtifactH`, `compileSchemaArtifact` after `tablesOf`, `compileRelink`), for any hash
-  and on inputs related to the Lean ones (`KernelProofs.EndToEnd.rust_cedarc_artifact`,
+  (`compilePolicySetEncodedH`, `compileSchemaEncoded` after `tablesOf`, `compileRelink`), for any hash
+  and on inputs related to the Lean ones (`CedarcProofs.EndToEnd.rust_cedarc_policy_set_encoded`,
   `rust_cedarc_schema`, `rust_cedarc_relink`, `cedarc/verif`). Both `cedarc` executables use
   SHA-256 as the hash (the `sha2` crate and `spec/Cli/Sha256.lean`), so the Rust `cedarc` writes
-  the bytes the Lean `cedarc` writes, and the theorems above hold of them. No single theorem
-  composes this result with the cedarx theorems yet; the composition is planned
-  (`docs/RENAMING_PLAN.md`). We test, and do not
+  the bytes the Lean `cedarc` writes, and the theorems above hold of them. We state the
+  composition with the cedarx theorems in the package `verif/`: for the compiled policy set and
+  the compiled schema that the Rust `cedarc` writes, the cedarx kernel decodes both (for a policy
+  set with templates, the decoding of the compiled policy set is a hypothesis), and on every
+  request and store that pass the checks of the compiled schema it returns Cedar's response or
+  decision, or runs out of memory (`Verif.cedarc_cedarx_end_to_end`,
+  `cedarc_cedarx_end_to_end_decision` and their `_t` variants, `verif/Verif/EndToEnd.lean`). The
+  conversion of the inputs by the main crate of `cedarc` remains a hypothesis. We test, and do not
   prove, that the two SHA-256 implementations compute the same function. On related inputs and under
   size bounds, we also prove the converse for the compilation of a schema and for `cedarc relink`: when the Lean function
   returns bytes, so does the kernel (`rust_cedarc_schema_total`, `compile_relink_total`). We do
@@ -178,7 +188,7 @@ conform to the schema the policies were compiled for and are canonical.
   guard holds, and the outcome of every leaf whose guard holds is the program's outcome
   (`Cedarz.Thm.runSym_sound`, `spec/CedarzSpec/Thm/Sound.lean`).
   `CedarzProofs.run_sym_full_sound` and `run_sym_decision_sound` (`cedarz/verif`) state this of
-  `cedarz-kernel` from the artifact bytes, down to the policies' statuses and Cedar's decision,
+  `cedarz-kernel` from the bytes of the compiled policy set, down to the policies' statuses and Cedar's decision,
   if `run_sym` returns leaves and the partial input meets the assumptions `InputR` and
   `ArenaOK`. For the full program, the theorems end at the policies' statuses, not at the
   determining and erroring policies. We verify none of the code around the kernel:
@@ -187,7 +197,7 @@ conform to the schema the policies were compiled for and are canonical.
 
 **Completeness.** The theorems above say nothing when a decoder or a kernel rejects its input.
 We prove the converse, under size bounds and the hypotheses of `GUARANTEES.md` §3, for the decoder
-of the compiled schema, the packers, the four extension parsers, `decode_policy_set` on artifacts
+of the compiled schema, the packers, the four extension parsers, `decode_policy_set` on compiled policy sets
 without templates, `build_index`, and the value layer of the protobuf loader.
 
 **Not proved.** We do not prove the following; the theorems take it as a hypothesis or do not
@@ -195,24 +205,24 @@ cover it.
 
 - What the main crates (`cedarx/src`, `cedarz/src`) do around the kernel calls. The theorems take
   it as hypotheses: the `MainCrate*` structures, `LoadProg`, the partial input of cedarz.
-- The completeness of `decode_policy_set` on artifacts with templates, and of the entity and request
+- The completeness of `decode_policy_set` on compiled policy sets with templates, and of the entity and request
   layers of the protobuf loader above the size bounds of `GUARANTEES.md` G12 (2).
-- That `cedarc-kernel` returns bytes whenever `compileArtifactH` does (the compilation of a
+- That `cedarc-kernel` returns bytes whenever `compilePolicySetEncodedH` does (the compilation of a
   policy set, with `--schema` or `--trusted-cesc`).
 - What the Rust `cedarc` does around its kernel: the decoding with cedar-policy, the conversion
   into the kernel's types, the SHA-256 and the limits check.
-- The protobuf decoding of the Lean `cedarc` executable, and the artifact reader of the
+- The protobuf decoding of the Lean `cedarc` executable, and the reader of the compiled policy set of the
   `cedarx-spec` executable (`spec/Cli/Decode.lean`).
 - The tools: Lean, Charon, Aeneas and Verus.
 
 **The caller's side.** Two conditions are not hypotheses of the theorems, and the caller has to
 ensure them.
 
-- The artifact comes from a trusted source. The `.cepa` has no checksum: its metadata hash is
+- The compiled policy set comes from a trusted source. The `.cepa` has no checksum: its metadata hash is
   the hash of the compiler's input, and a flipped instruction operand can decode, pass the
   verifier and change answers.
 - The compiled schema comes from `cedarc --schema`. The runtime checks only that the schema id in
-  the header of the artifact is equal to the schema id in the header of the `.cesc`. It does not
+  the header of the compiled policy set is equal to the schema id in the header of the `.cesc`. It does not
   check the tables of the `.cesc` against its schema id. Making sure that the files are the ones
   `cedarc` wrote, not corrupted or changed, is the caller's responsibility.
 
@@ -220,8 +230,9 @@ ensure them.
 gap with its size. `docs/DESIGN.md` §3.1 has the hypotheses, and §3.5 what is not proved and
 what is trusted; `docs/symbolic-vm-design.md` §12.5 has what the cedarz theorems do not cover. We
 check the axioms of the top-level theorems on every build (`spec/CedarcSpec/Axioms.lean`,
-`spec/CedarzSpec/Axioms.lean`, `cedarx/verif/KernelProofs/Axioms.lean`,
-`cedarz/verif/CedarzProofs/Axioms.lean`, `cedarc/verif/KernelProofs/Axioms.lean`), and
+`spec/CedarzSpec/Axioms.lean`, `cedarx/verif/CedarxProofs/Axioms.lean`,
+`cedarz/verif/CedarzProofs/Axioms.lean`, `cedarc/verif/CedarcProofs/Axioms.lean`,
+`verif/Verif/Axioms.lean`), and
 `scripts/verify_all.sh` runs every proof check ("Build and test" below).
 
 ## Compile, run and relink a policy set
@@ -242,13 +253,13 @@ wrote 8 requests to demo/out/requests
 $ cedarc/target/release/cedarc --schema demo/example/schema.cedarschema --policies demo/out/policies.pb --out-schema demo/out/schema.cesc demo/out/full.cepa
 ```
 
-The first half of `cedarx-integration/examples/walkthrough.rs` loads the artifact with its
+The first half of `cedarx-integration/examples/walkthrough.rs` loads the compiled policy set with its
 compiled schema and the entities, with the default features of `cedarx`, and computes the
 decision for bob viewing alice's private photo:
 
 ```rust
     // Load the compiled schema once (it is shared, behind an Arc), then the
-    // artifact, and check the entities once.
+    // compiled policy set, and check the entities once.
     // entities.json need not list the schema's action entities: the checked
     // runs read them from the compiled schema.
     let full = read(out.join("full.cepa"))?;
@@ -272,8 +283,8 @@ decision for bob viewing alice's private photo:
 The links file is a cedar-policy `PolicySet` in protobuf that holds the link and its template.
 "Relink from Rust" below writes one for this example, and the commands below need it. The first
 relink adds the link. The second removes it, and its output is `full.cepa` byte for byte: we
-prove that a relink writes the artifact of a compile of the new set, with the input hash of the
-starting artifact (`compileRelink_eq`, `docs/DESIGN.md` §3.1), for the artifacts and ids that
+prove that a relink writes the compiled policy set of a compile of the new set, with the input hash of the
+starting compiled policy set (`compileRelink_eq`, `docs/DESIGN.md` §3.1), for the compiled policy sets and ids that
 `GUARANTEES.md` §3 lists under `cedarc relink`.
 
 ```console
@@ -288,7 +299,7 @@ $ cmp demo/out/unlinked.cepa demo/out/full.cepa
 Relinking from Rust calls the `cedarc` library. `cedarx` does not depend on `cedarc`, so the
 example is in `cedarx-integration`, the crate for code that uses both. The second half of
 `cedarx-integration/examples/walkthrough.rs` writes the links file, relinks through
-`cedarx_integration::relink_bytes` (`cedarc::relink` in process), reloads the new artifact for
+`cedarx_integration::relink_bytes` (`cedarc::relink` in process), reloads the new compiled policy set for
 the same compiled schema (`PolicySet::reload`), and computes the decision again. From the repo
 root, after the commands above:
 
@@ -299,7 +310,7 @@ Allow
 $ cmp demo/out/linked.cepa demo/out/linked-cli.cepa
 ```
 
-The `cmp` shows that this artifact and the one of the command line above are the same bytes.
+The `cmp` shows that this compiled policy set and the one of the command line above are the same bytes.
 
 ```rust
     // Link the template shared-view to bob and the photo.
@@ -320,7 +331,7 @@ The `cmp` shows that this artifact and the one of the command line above are the
     )?;
     write(out.join("links.pb"), links.encode()?)?;
 
-    // Relink the artifact (no link removed), load it for the same compiled
+    // Relink the compiled policy set (no link removed), load it for the same compiled
     // schema, and ask again. The store checked above stays checked.
     let linked = cedarx_integration::relink_bytes(&full, &cesc, &links, &[])?;
     write(out.join("linked.cepa"), &linked)?;
@@ -328,7 +339,7 @@ The `cmp` shows that this artifact and the one of the command line above are the
     println!("{:?}", set.is_authorized(&store, &request)?.decision);
 ```
 
-With the default features, a program can load an artifact, authorize, decide and reload, and
+With the default features, a program can load a compiled policy set, authorize, decide and reload, and
 can swap a set by keeping it in an `ArcSwap<PolicySet>`. Drop the `Session` before a reload,
 since it borrows the set. Compiling is not part of the default API of `cedarx`: run the `cedarc`
 binary, or call `cedarc::compile` from the `cedarc` crate. The full list is in the section
@@ -337,7 +348,7 @@ binary, or call `cedarc::compile` from the `cedarc` crate. The full list is in t
 `cedarc --decision` writes the decision program, which `PolicySet::<kind::DecisionProgram>` loads
 and `decide` runs. The Rust API is described in `cedarx/README.md`. In `docs/DESIGN.md`, §3.1 states
 the theorems, §4 describes the checks of `PolicySet` and §9.2 the compilation of templates and
-links. The artifact format is in §4.2 of `docs/BYTECODE_DESIGN.md`.
+links. The format of the compiled policy set is in §4.2 of `docs/BYTECODE_DESIGN.md`.
 
 ## Layout
 
@@ -348,6 +359,7 @@ links. The artifact format is in §4.2 of `docs/BYTECODE_DESIGN.md`.
 | `cedarx/` | the Rust runtime: crate `cedarx` and its kernel `cedarx-kernel` (`kernel/`, checked with Verus); `verif/`, the Lean package that proves the kernel, translated by Aeneas, against `CedarxSpec` and Cedar's spec; tests and benchmarks. See `cedarx/README.md`. |
 | `cedarz/` | the Rust symbolic VM: crate `cedarz` and its kernel `cedarz-kernel` (`kernel/`, checked with Verus), which reuses the cedarx kernel; `verif/`, the Lean package that proves the kernel against `CedarzSpec`; the example catalog of partial inputs (`catalog/`), tests and a comparison with TPE. See `cedarz/README.md`. |
 | `cedar-common/` | the parsers of the extension types (`decimal`, `ip`, `datetime`, `duration`) shared by the kernels: crate `cedar-common-kernel` (`kernel/`, checked with Verus) and `verif/`, the Lean package that proves them equal to Cedar's parsers. |
+| `verif/` | the Lean package `Verif`, which requires `cedarc/verif` and `cedarx/verif` and proves the theorems that compose them: the cedarx kernel on the compiled policy set and the compiled schema of the Rust `cedarc` (`Verif/EndToEnd.lean`). |
 | `cedarx-integration/` | the tests, examples and benchmarks that need both `cedarc` and `cedarx`, among them the differential tests against cedar-policy and the Lean executables, and the walkthrough above. See `cedarx-integration/README.md`. |
 | `benches/` | the fixtures of the differential tests and the benchmarks: a schema, a policy set, entities, and requests (`queries/`) or one request (`request.json`). |
 | `demo/` | a demo that compiles a policy set with `cedarc` and runs it on both runtimes; its policy set, `demo/example`, is the one of the walkthrough above. See `demo/README.md`. |
@@ -359,8 +371,8 @@ links. The artifact format is in §4.2 of `docs/BYTECODE_DESIGN.md`.
 
 `scripts/verify_all.sh` runs every proof and test check below, in order and with the environment
 each needs. It stops at the first failure and prints one line per check. It also checks that the
-Aeneas translations in `cedarx/verif/Kernel`, `cedarz/verif/CedarzKernel` and
-`cedarc/verif/Kernel` are the output of Aeneas on the current Rust. With the Lake caches in place
+Aeneas translations in `cedarx/verif/CedarxKernel`, `cedarz/verif/CedarzKernel` and
+`cedarc/verif/CedarcKernel` are the output of Aeneas on the current Rust. With the Lake caches in place
 it takes about 13 minutes; on a clean cache it takes hours, because Lake builds Mathlib.
 `docs/DESIGN.md` §3.6 lists what each check covers and its numbers.
 
@@ -381,6 +393,7 @@ $ cd cedarz/verif && lake build                 # the kernel against CedarzSpec
 $ cd cedarc && cargo test --release --workspace   # the kernel's tests, the input readers and the dump
 $ cd cedarc && kernel/verus/verify.sh           # Verus on the kernel
 $ cd cedarc/verif && lake build                 # the kernel against CedarcSpec
+$ cd verif && lake build                        # the Rust cedarc and the cedarx kernel, end to end
 ```
 
 The tests and benchmarks of `cedarx` are in "Benchmarks and internals" below.

@@ -33,9 +33,9 @@
 
   The policies are split into static policies, templates and links
   (`TInput.ofProto`, `CedarxProto/TInput.lean`): a link whose id is its
-  template's id is a static policy. The output is the artifact described in
+  template's id is a static policy. The output is the compiled policy set described in
   `CedarxSpec/Exec/Wire.lean`, with the full program (the default, or `--full`)
-  or the decision program (`--decision`), compiled by `compileArtifactH`. With
+  or the decision program (`--decision`), compiled by `compilePolicySetEncodedH`. With
   templates, it has the link types section (section 2) and the links section,
   whose links digest is the SHA-256 of `Wire.linksDigestInput` of the rows. A
   template without a valid link and an invalid link are compile errors. Its
@@ -44,11 +44,11 @@
   the schema id, the SHA-256 hash of the tables of the compiled schema
   (`tablesOf`), which is also written in the header of the compiled schema.
   `--out-schema` also writes the compiled schema of `CedarcSpec/Exec/SchemaCheck.lean`
-  (`compileSchemaArtifact`); without `--policies`, the compiled schema is the
-  only output. An artifact beyond the limits of every runtime
+  (`compileSchemaEncoded`); without `--policies`, the compiled schema is the
+  only output. A compiled policy set beyond the limits of every runtime
   (`CedarxSpec/Exec/Limits.lean`) is not written: `cedarc` decodes it
   (`Cli/Decode.lean`) first. Exit code 0 on success, 1 on a usage, parse or
-  compile error or an artifact beyond the limits (message on stderr).
+  compile error or a compiled policy set beyond the limits (message on stderr).
 
   With `--trusted-cesc`, the schema is the one decompiled from the tables of the
   `.cesc` (`decompileSchema`, `CedarcSpec/Exec/SchemaDecompile.lean`), and the
@@ -56,15 +56,14 @@
   `cedarc` (`FromCompileSchema`, `CedarcSpec/Exec/Provenance.lean`); the one
   check made is that the id is the SHA-256 of the tables (`IdIsTablesHash`).
 
-  With `relink`, the input is an artifact with templates that `cedarc` wrote,
-  and the output is that artifact with the links of the `--remove` ids removed
-  and the links of `<links.pb>` added after the others (`compileRelink`,
-  `CedarcSpec/Exec/Relink.lean`). `<schema.cesc>` is the compiled schema of the
-  schema the artifact was compiled for; its schema id must be the artifact's.
-  `<links.pb>` is Cedar's protobuf `PolicySet`: its links are added in message
-  order, its templates are ignored (a link names a template of the artifact by
-  id), and a static policy in it is an error. The kind, the input hash, the
-  schema id, the payload and the programs are those of the input artifact.
+  With `relink`, the input is a compiled policy set with templates that `cedarc` wrote, and the
+  output is that compiled policy set with the links of the `--remove` ids removed and the links of
+  `<links.pb>` added after the others (`compileRelink`, `CedarcSpec/Exec/Relink.lean`).
+  `<schema.cesc>` is the compiled schema of the schema the compiled policy set was compiled for; its
+  schema id must be that of the compiled policy set. `<links.pb>` is Cedar's protobuf `PolicySet`:
+  its links are added in message order, its templates are ignored (a link names a template of the
+  compiled policy set by id), and a static policy in it is an error. The kind, the input hash, the
+  schema id, the payload and the programs are those of the input compiled policy set.
 -/
 import CedarcSpec.Exec
 import CedarProto
@@ -84,7 +83,7 @@ def usage : String := String.intercalate "\n" [
   "       cedarc --schema <file> [--schema-format cedar|json|pb] <output.cesc>",
   "       cedarc relink [--remove <id>]... <input.cepa> <schema.cesc> <links.pb|links.json> <output.cepa>",
   "       cedarc -h | --help | -V | --version",
-  "The format of a file is taken from its extension (.cedar or .cedarschema, .json, .pb), unless --schema-format or --policies-format gives it. --trusted-cesc takes a .cesc written by cedarc and does not check where it comes from (see cedarc/README.md)."]
+  "The format of a file is taken from its extension (.cedar or .cedarschema, .json, .pb), unless --schema-format or --policies-format gives it. --trusted-cesc takes a .cesc written by cedarc and does not check where it comes from (see cedarc/README.md). The schema must have a request environment: an action that applies to a principal type and a resource type."]
 
 /-- The computations of the command line: an error is a message, printed after
     `cedarc: `, or `usage`, printed alone. -/
@@ -215,7 +214,7 @@ def schemaOfCesc (b : ByteArray) : Except String (Cedar.Validation.Schema × Byt
 
 /-- The compiled schema of `s`, with the SHA-256 of its tables as schema id. -/
 def compileSchemaBytes (s : Cedar.Validation.Schema) : Except String ByteArray :=
-  Cedarc.Schema.tablesOf s >>= fun t => Cedarc.Schema.compileSchemaArtifact (H t) s
+  Cedarc.Schema.tablesOf s >>= fun t => Cedarc.Schema.compileSchemaEncoded (H t) s
 
 /-! ### Modes -/
 
@@ -243,7 +242,7 @@ def relink (args : List String) : M Unit := do
     let A := p.links.toList.filter fun l => l.id != l.templateId
     let b ← liftE (Cedarc.compileRelink H art compiledSchema A rm)
     if let .error e := Cli.Decode.decodeArtifact b then
-      throw s!"the artifact exceeds the limits: {e}"
+      throw s!"the compiled policy set exceeds the limits: {e}"
     IO.FS.writeBinFile out b
 
 /-- `cedarc --schema <file> <output.cesc>`: the schema alone. The output is the
@@ -300,9 +299,9 @@ def compile (f : Flags) (pp : String) : M Unit := do
     | none => match Cedarc.Schema.tablesOf schema with
       | .ok t => { md0 with schemaId := H t }
       | .error _ => md0
-  let b ← liftE (Cedarc.TInput.ofProto p >>= fun ti => Cedarc.compileArtifactH ti schema kind md H)
+  let b ← liftE (Cedarc.TInput.ofProto p >>= fun ti => Cedarc.compilePolicySetEncodedH ti schema kind md H)
   if let .error e := Cli.Decode.decodeArtifact b then
-    throw s!"the artifact exceeds the limits: {e}"
+    throw s!"the compiled policy set exceeds the limits: {e}"
   let cesc ← match f.outSchema with
     | some o => do pure (some (o, ← liftE (compileSchemaBytes schema)))
     | none => pure none
