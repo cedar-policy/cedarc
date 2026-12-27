@@ -460,14 +460,12 @@ def forbidsMeasI (ps : Policies) (s : Schema) : Nat :=
 /-- Returns the measure of the compilation stages of the Rust `cedarc --full` and `--decision` on
     the sizes of the Lean input `inp` and schema `s`: the maximum of the typing measure of the
     static policies (`typingMeasL`), the template bound of `setTMeas` (`setTplBound`: the sizes
-    of the templates, `schemaSize s + 1`, the square of the number of slot candidates, and the
-    number of static policies plus the number of links), the bound of the typed program
+    of the templates, `schemaSize s + 1`, and the number of static policies plus the number of
+    links), the bound of the typed program
     (`typedMeasI`), the bound of each template block (`blockMeasI`), on `.decision` the bound of
     the forbids program (`forbidsMeasI`), and the bound of the link types section
     (`linkTypesBound`). Every component is a function of the sizes of the input listed in the
-    module docstring. One of these sizes, the number of slot candidates
-    `(slotCandidates s).length`, is computed by the spec function `slotCandidates` on the schema;
-    it is at most `schemaSize s` (`slotCandidates_length_le`). -/
+    module docstring. -/
 def cedarcCompileMeasI (inp : Cedarc.TInput) (s : Schema) (kind : Kind) : Nat :=
   max (max (typingMeasL inp.statics s) (max (setTplBound inp s)
     (max (typedMeasI inp.statics s kind)

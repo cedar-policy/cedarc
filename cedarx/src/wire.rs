@@ -102,6 +102,16 @@ impl fmt::Display for LoadError {
 
 impl std::error::Error for LoadError {}
 
+/// Formats the error on a compiled policy set of `n` bytes, more than
+/// [`cedarx_kernel::cepa::POLICY_SET_MAX`]. The message is that of `Wire.checkPolicySetSize` in the
+/// Lean spec, which the Lean and the Rust `cedarc` print when their output would be that large.
+fn too_large(n: usize) -> String {
+    format!(
+        "a compiled policy set of {n} bytes, above the limit of {} bytes",
+        cedarx_kernel::cepa::POLICY_SET_MAX
+    )
+}
+
 /// The compiled policy set offset and message of a kernel compiled policy set error.
 pub(crate) fn cepa_error(e: CepaError) -> LoadError {
     let (offset, msg) = match e {
@@ -128,6 +138,7 @@ pub(crate) fn cepa_error(e: CepaError) -> LoadError {
         CepaError::Slots(o, n) => (o, format!("program with {n} result slots")),
         CepaError::Links(o) => (o, "malformed links section".to_string()),
         CepaError::Trailing(o) => (o, "trailing bytes".to_string()),
+        CepaError::TooLarge(n) => (0, too_large(n)),
     };
     LoadError::decode(offset, msg)
 }

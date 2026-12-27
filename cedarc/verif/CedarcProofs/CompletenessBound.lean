@@ -28,8 +28,7 @@ states them with the hypotheses on two measures of the input:
   and `cedarcCompileMeasU` (`SizeCompileU.lean`), which bounds `cedarcCompileMeas`
   (`cedarcCompileMeas_le_B`);
 * `cedarcWireMeasP inp s kind md` (`SizeWirePay.lean`), which bounds `cedarcFormatMeas`
-  (`cedarcFormatMeas_le_P`) and the number of bytes that `compilePolicySetEncodedH` returns
-  (`compilePolicySetEncodedH_size_le_P`).
+  (`cedarcFormatMeas_le_P`), and so every `u32` field and the size of the compiled policy set.
 
 Both are explicit functions of the sizes of the input listed in the docstring of
 `CompletenessInput.lean`, with in addition the payload `polPay` of the static policies and
@@ -130,7 +129,7 @@ theorem rust_cedarc_policy_set_encoded_c_complete_i {inp : cedarc_kernel.tinput.
     stated on the Lean input instead of on the values that the Lean compiler computes: `hfit`
     states that `cedarcCompileMeasB` of the Lean input `inp'`, schema `s'` and kind is at most
     `Usize.max`, and `hfmt` states that `cedarcWireMeasP` of the same input and the metadata `md'`
-    is below `2^32`. The other hypotheses and the conclusion are those of
+    is at most `2^30`. The other hypotheses and the conclusion are those of
     `rust_cedarc_accepted_complete`: the Lean `compilePolicySetEncodedH` returns bytes `b`, the
     Rust compiler returns bytes `r` on `inp`, `s`, `kind` and `md` with the hash `H`, and `r`
     holds the bytes of `b`.
@@ -148,14 +147,15 @@ theorem rust_cedarc_accepted_complete_i {inp : cedarc_kernel.tinput.TInput}
     (hw : s'.validateWellFormed = .ok ()) (hnv : Cedarc.Schema.NonVacuous s')
     (hst : validatePolicies inp'.statics s' = .ok ())
     (ht : ∀ x ∈ inp'.templates, hasSlot x.2 = true ∧ hasValidLink x.2 s' = true)
+    (hcand : ∀ x ∈ inp'.templates, slotCandidatesFit x.2 s' = true)
     {lps : Policies} (hl : inp'.linked = .ok lps) (hv : ∀ p ∈ lps, validatePolicy p s' = .ok ())
     (hcrit : ∀ x ∈ md'.sections, x.1 < Wire.sectionCritical)
     (hmd32 : md'.hash.size = 32 ∧ md'.schemaId.size = 32)
     (hfit : cedarcCompileMeasB inp' s' (absProgKind kind) ≤ Usize.max)
-    (hfmt : cedarcWireMeasP inp' s' (absProgKind kind) md' ≤ 2^32 - 1) :
+    (hfmt : cedarcWireMeasP inp' s' (absProgKind kind) md' ≤ 2^30) :
     ∃ b r, compilePolicySetEncodedH inp' s' (absProgKind kind) md' H = .ok b ∧
       RustCompilePolicySet inp s kind md H r ∧ RBytes r b :=
-  rust_cedarc_accepted_complete hi hs kind hmd H hH hw hnv hst ht hl hv hcrit hmd32
+  rust_cedarc_accepted_complete hi hs kind hmd H hH hw hnv hst ht hcand hl hv hcrit hmd32
     (cedarcCompileMeas_le_B hfit) (le_trans (cedarcFormatMeas_le_P _ _ _ _) hfmt)
 
 /-- **The Rust `cedarc --trusted-cesc` returns bytes on every accepted policy set whose input
@@ -175,15 +175,16 @@ theorem rust_cedarc_accepted_c_complete_i {inp : cedarc_kernel.tinput.TInput}
     (hw : s'.validateWellFormed = .ok ()) (hnv : Cedarc.Schema.NonVacuous s')
     (hst : validatePolicies inp'.statics s' = .ok ())
     (ht : ∀ x ∈ inp'.templates, hasSlot x.2 = true ∧ hasValidLink x.2 s' = true)
+    (hcand : ∀ x ∈ inp'.templates, slotCandidatesFit x.2 s' = true)
     {lps : Policies} (hl : inp'.linked = .ok lps) (hv : ∀ p ∈ lps, validatePolicy p s' = .ok ())
     (hcrit : ∀ x ∈ md'.sections, x.1 < Wire.sectionCritical)
     (hmd32 : md'.hash.size = 32 ∧ md'.schemaId.size = 32)
     (hfit : cedarcCompileMeasB inp' s' (absProgKind kind) ≤ Usize.max)
-    (hfmt : cedarcWireMeasP inp' s' (absProgKind kind) md' ≤ 2^32 - 1) :
+    (hfmt : cedarcWireMeasP inp' s' (absProgKind kind) md' ≤ 2^30) :
     ∃ b s r, Cedarc.Schema.compilePolicySetEncodedHC inp' cs' (absProgKind kind) md' H = .ok b ∧
       cedarc_kernel.schema_decompile.decompile_schema cs = ok (.Ok s) ∧
       RustCompilePolicySet inp s kind md H r ∧ RBytes r b :=
-  rust_cedarc_accepted_c_complete hi hcs hsc kind hmd H hH hw hnv hst ht hl hv hcrit hmd32
+  rust_cedarc_accepted_c_complete hi hcs hsc kind hmd H hH hw hnv hst ht hcand hl hv hcrit hmd32
     (cedarcCompileMeas_le_B hfit) (le_trans (cedarcFormatMeas_le_P _ _ _ _) hfmt)
 
 end CedarcProofs

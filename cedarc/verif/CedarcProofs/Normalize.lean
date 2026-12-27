@@ -89,7 +89,7 @@ theorem cost_e_rel_n : ∀ (n : Nat) (x : cedarc_kernel.types.Expr), esz x < n �
           simp [absVar, Normalize.costE]
       | _ =>
         rw [h1 _ _ _ hs ha h]
-        cases a' <;> simp only [RExpr] at ha; simp [Normalize.costE] <;> omega
+        cases a' <;> simp only [RExpr] at ha; simp +arith [Normalize.costE]
     have hlist : ∀ (xs : alloc.vec.Vec cedarc_kernel.types.Expr) (xs' : List Expr),
         evsz xs < n → RExprs xs.val xs' → ∀ {r}, cost_e_list xs = ok (.Ok r) →
         r.val = Normalize.costEList xs' := by
@@ -287,12 +287,10 @@ theorem left_child_e_rel {x : cedarc_kernel.types.Expr} {x' : Expr} (hx : RExpr 
   cases x with
   | Lit p =>
     dsimp only [left_child_e] at h
-    try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h
     cases x' <;> simp only [RExpr] at hx
     simp only [Result.ok.injEq] at h; subst h; left; exact ⟨rfl, by simp [Normalize.leftPathE]⟩
   | Var v =>
     dsimp only [left_child_e] at h
-    try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h
     cases x' <;> simp only [RExpr] at hx
     simp only [Result.ok.injEq] at h; subst h; left; exact ⟨rfl, by simp [Normalize.leftPathE]⟩
   | Ite a b c =>
@@ -345,7 +343,6 @@ theorem left_child_e_rel {x : cedarc_kernel.types.Expr} {x' : Expr} (hx : RExpr 
     right; exact ⟨_, _, rfl, by simp only [esz]; omega, hx.1, by simp [Normalize.leftPathE]⟩
   | Set xs =>
     dsimp only [left_child_e] at h
-    try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h
     cases x' <;> simp only [RExpr] at hx
     rename_i xs'
     have hx := (RExprs_iff _ _).mp hx
@@ -371,7 +368,6 @@ theorem left_child_e_rel {x : cedarc_kernel.types.Expr} {x' : Expr} (hx : RExpr 
       | cons => have := hx.length_eq; simp at this; omega
   | Call f xs =>
     dsimp only [left_child_e] at h
-    try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h
     cases x' <;> simp only [RExpr] at hx
     rename_i f' xs'
     have hx := (RExprs_iff _ _).mp hx.2
@@ -397,7 +393,6 @@ theorem left_child_e_rel {x : cedarc_kernel.types.Expr} {x' : Expr} (hx : RExpr 
       | cons => have := hx.length_eq; simp at this; omega
   | Record xs =>
     dsimp only [left_child_e] at h
-    try simp only [deref_bind, rc_clone_bind, rc_new_bind] at h
     cases x' <;> simp only [RExpr] at hx
     rename_i xs'
     have hx := (RAttrExprs_iff _ _).mp hx

@@ -69,7 +69,8 @@
   Entity types are written as `encName`; a node refers only to nodes of a
   smaller index. The last list is the positions of the actions sorted by their
   keys, by length then bytes (`actionOrder`), which the kernel searches by bisection
-  for the action of a request; the checks of this file do not use it.
+  for the action of a request; the checks of this file do not use it. A compiled schema has at
+  most `schemaMax` (`2^32 - 1`) bytes: `encodeSchema` fails on a larger result.
 
   The tables (`CompiledSchema`) and the checks are in
   `CedarxSpec/Exec/SchemaTables.lean`, which the runtimes import.
@@ -351,6 +352,32 @@ public def version : Nat := 1
 /-- The size in bytes of the schema id in the header. -/
 public def idSize : Nat := 32
 
+/-- The largest size in bytes of a compiled schema, `2^32 - 1`. -/
+public def schemaMax : Nat := 4294967295
+
+/-- Returns the compiled schema `b` if it has at most `schemaMax` bytes, and an error
+    otherwise. -/
+public def checkSchemaSize (b : ByteArray) : Except String ByteArray :=
+  if b.size ≤ schemaMax then .ok b
+  else .error s!"a compiled schema of {b.size} bytes, above the limit of {schemaMax} bytes"
+
+/-- If `x` followed by `checkSchemaSize` returns `b`, then `x` returns `b` and `b` has at most
+    `schemaMax` bytes. -/
+public theorem checkSchemaSize_bind {x : Except String ByteArray} {b : ByteArray}
+    (h : (x >>= checkSchemaSize) = .ok b) : x = .ok b ∧ b.size ≤ schemaMax := by
+  cases x with
+  | error e => cases h
+  | ok c =>
+    simp only [bind, Except.bind, checkSchemaSize] at h
+    split at h
+    · rename_i hc; cases h; exact ⟨rfl, hc⟩
+    · cases h
+
+/-- `checkSchemaSize` returns its argument `b` when `b` has at most `schemaMax` bytes. -/
+public theorem checkSchemaSize_of_le {b : ByteArray} (h : b.size ≤ schemaMax) :
+    checkSchemaSize b = .ok b := by
+  simp [checkSchemaSize, h]
+
 /-- The key bytes of `u` in the kernel: `[u32 tlen][type][u32 elen][eid]`, as
     `wuid` writes them. -/
 public def uidKey (u : EntityUID) : List UInt8 :=
@@ -381,16 +408,38 @@ public def encodeTables (b : ByteArray) (cs : CompiledSchema) : Except String By
     the header, with the schema id `id`, then the tables. `cedarc` writes as `id` the
     SHA-256 hash of `encodeTables .empty cs` (`tablesOf`), and the same id in the
     metadata of the compiled policy sets it compiles for the schema (`Wire.Metadata.schemaId`);
-    no decoder checks the hash. Fails if `id` is not `idSize` bytes. -/
+    no decoder checks the hash. Fails if `id` is not `idSize` bytes, if a count, an index or a
+    string length does not fit in `u32`, or if the result has more than `schemaMax` bytes
+    (`checkSchemaSize`). -/
 public def encodeSchema (id : ByteArray) (cs : CompiledSchema) : Except String ByteArray := do
   if id.size = idSize then
     let b ← wu32 "CESC".toUTF8 version
-    encodeTables (pushBytes b id) cs
+    encodeTables (pushBytes b id) cs >>= checkSchemaSize
   else .error s!"a schema id of {id.size} bytes, expected {idSize}"
+
+/-- Every compiled schema that `encodeSchema` returns has at most `schemaMax` bytes. -/
+public theorem encodeSchema_size_le {id : ByteArray} {cs : CompiledSchema} {b : ByteArray}
+    (h : encodeSchema id cs = .ok b) : b.size ≤ schemaMax := by
+  simp only [encodeSchema] at h
+  split at h
+  · cases hw : wu32 "CESC".toUTF8 version with
+    | error e => simp only [hw, bind, Except.bind] at h; cases h
+    | ok c =>
+      simp only [hw, bind, Except.bind] at h
+      exact (checkSchemaSize_bind h).2
+  · cases h
 
 /-- `compileSchema`, then `encodeSchema id`: what `cedarc --schema` writes. -/
 public def compileSchemaEncoded (id : ByteArray) (s : Schema) : Except String ByteArray :=
   compileSchema s >>= encodeSchema id
+
+/-- Every compiled schema that `compileSchemaEncoded` returns has at most `schemaMax` bytes. -/
+public theorem compileSchemaEncoded_size_le {id : ByteArray} {s : Schema} {b : ByteArray}
+    (h : compileSchemaEncoded id s = .ok b) : b.size ≤ schemaMax := by
+  simp only [compileSchemaEncoded] at h
+  cases hc : compileSchema s with
+  | error e => simp only [hc, bind, Except.bind] at h; cases h
+  | ok cs => simp only [hc, bind, Except.bind] at h; exact encodeSchema_size_le h
 
 /-- The tables of the compiled schema of `s` alone, the bytes whose hash `cedarc` writes as the
     schema id: those `compileSchemaEncoded` writes after the header when `s` is well

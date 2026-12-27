@@ -25,7 +25,7 @@ the input (`CP/SizeDefs.lean`):
   and the atom measure of the template (`trueified_size`, `trueified_atoms`);
 * the length of `freshEid s` is at most `schemaSize s + 1` (`freshEid_length_le`), the number of
   `slotCandidates s` is at most `schemaSize s` (`slotCandidates_length_le`), and
-  `typeCandidates s` is no longer (`typeCandidates_length_le`);
+  `typeCandidates s` is no longer (`typeCandidates_length_le`, in `CompleteTemplatesSet.lean`);
 * `candidateEnvs t cs` has at most `max 1 (cs.length * cs.length)` elements
   (`candidateEnvs_length_le`), and `envsLive t s` at most `s.environments.length`
   (`envsLive_length_le`);
@@ -305,17 +305,6 @@ theorem slotCandidates_length_le (s : Schema) : (slotCandidates s).length ≤ Sc
 
 namespace SzT
 
-theorem eraseDupsBy_length_le {α : Type} (r : α → α → Bool) :
-    ∀ (l : List α), (l.eraseDupsBy r).length ≤ l.length
-  | [] => by simp
-  | a :: l => by
-    rw [List.eraseDupsBy_cons]
-    have := eraseDupsBy_length_le r (l.filter fun b => r b a = false)
-    have := List.length_filter_le (fun b => decide (r b a = false)) l
-    simp only [List.length_cons]; omega
-termination_by l => l.length
-decreasing_by simp only [List.length_cons]; exact Nat.lt_succ_of_le (List.length_filter_le _ _)
-
 theorem mem_of_mem_eraseDupsBy {α : Type} (r : α → α → Bool) :
     ∀ (l : List α) (x : α), x ∈ l.eraseDupsBy r → x ∈ l
   | [], x, h => by simp at h
@@ -334,13 +323,6 @@ theorem mem_slotCandidates_of_typeCandidates {s : Schema} {u : EntityUID}
   (List.mem_filter.1 (mem_of_mem_eraseDupsBy _ _ _ h)).1
 
 end SzT
-
-/-- For every schema `s`, the number of `typeCandidates s` is at most the number of
-    `slotCandidates s`: `typeCandidates` filters `slotCandidates` and removes duplicates. -/
-theorem typeCandidates_length_le (s : Schema) :
-    (typeCandidates s).length ≤ (slotCandidates s).length := by
-  unfold typeCandidates
-  exact Nat.le_trans (eraseDupsBy_length_le _ _) (List.length_filter_le _ _)
 
 /-- For every template `t` and list of uids `cs`, the number of slot environments
     `candidateEnvs t cs` is at most `max 1 (cs.length * cs.length)`: one without a slot, one per

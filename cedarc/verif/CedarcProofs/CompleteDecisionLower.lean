@@ -18,11 +18,11 @@ import CedarcProofs.CompleteDecisionTree
 /-!
 # Completeness of `lower_tree` for every measure
 
-`lower_tree` (the generic tree engine of the full piece) has no `usize` limit of its own: the
+`lower_tree` (the generic tree engine of the full part) has no `usize` limit of its own: the
 loops over the items, classes, cases and groups push one code per element, and `seqs`,
 `dispatch_in`, `type_chain` and `uid_chain` only move codes out of a vector. It fails only where
 a method of its `Lower` instance does. We prove `LowerTreeComplete M` for every measure `M`
-(`lower_tree_complete_any`), a private copy in the sense of the plan.
+(`lower_tree_complete_any`), a local copy (`CompleteDefs.lean`).
 -/
 
 open Aeneas Aeneas.Std Result

@@ -26,11 +26,11 @@ inputs whose typings are compilable, when the measures `decisionCodeOfMeas` and 
 of the Lean inputs fit in a `usize` (`decision_path_code_of_complete`,
 `decision_code_complete`).
 
-Both theorems take `AsmComplete M.asm` (the completeness of `assemble.asm`, encoder piece).
+Both theorems take `AsmComplete M.asm` (the completeness of `assemble.asm`, encoder part).
 `decision_code_complete` also takes `NormStepComplete M.normStep` and the completeness of
-`rewrite.dedup_conj` for a measure `Md` (`DedupConjComplete Md`), both of the full piece. The
-other functions of the full piece that the decision path calls are proved complete in this
-piece: `split_tree`, `index_tree`, `lower_tree`, `tree.index` at position `0`,
+`rewrite.dedup_conj` for a measure `Md` (`DedupConjComplete Md`), both of the full part. The
+other functions of the full part that the decision path calls are proved complete in this
+part: `split_tree`, `index_tree`, `lower_tree`, `tree.index` at position `0`,
 `structure.decision_block`, `rewrite.drop_dom`, `irhelp.group_by_key`, `irhelp.largest_last`.
 -/
 
@@ -43,7 +43,7 @@ namespace CedarcProofs
 
 open Dec
 
-/-- The helpers of the full piece that the decision path calls, and that return on every
+/-- The helpers of the full part that the decision path calls, and that return on every
     argument: `structure.decision_block` and `rewrite.drop_dom`. -/
 def DecHelpers : Prop :=
   DecisionBlockTotal ∧ ∀ its, ∃ r, cedarc_kernel.rewrite.drop_dom its = ok r

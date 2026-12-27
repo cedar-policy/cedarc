@@ -362,6 +362,9 @@ theorem decode_gen_complete_l (hplat : System.Platform.numBits = 64) {md : Wire.
   obtain ⟨_, h3⟩ := hbyte 3 65 (by omega) rfl
   unfold cepa.decode_policy_set
   dsimp only
+  have hmx : ¬ (alloc.vec.Vec.len v > cepa.POLICY_SET_MAX) := by
+    simp only [cepa.POLICY_SET_MAX]; scalar_tac
+  rw [ite_eq_right_of_eq_false _ _ (eq_false hmx)]
   have hn4 : ¬ (alloc.vec.Vec.len v < 4#usize) := by scalar_tac
   rw [ite_eq_right_of_eq_false _ _ (eq_false hn4)]
   simp only [UInt8.toNat_ofNat] at h0 h1 h2 h3
@@ -580,18 +583,33 @@ theorem pathOK_heights {schema : Schema} {ps : Policies} {kind : Kind} {cp : Com
     obtain ⟨ms, hms, ha⟩ := h
     exact HDischarge.decisionProg_heights hms ha
 
+/-- Every vector `v` that holds the bytes of a compiled policy set returned by `encodePolicySet`
+    has at most `2^30` elements: `encodePolicySet` rejects a larger result (`policySetMax`). -/
+theorem length_le_of_encodePolicySet {md : Wire.Metadata} {cps : PCompiledPolicySet}
+    {bytes : ByteArray} (h : Wire.encodePolicySet md cps = .ok bytes) (v : alloc.vec.Vec Std.U8)
+    (hv : v.val.map toU8 = bytes.data.toList) : v.val.length ≤ 2^30 := by
+  have hs := Cedarc.Proof.encodePolicySet_size_le h
+  have := congrArg List.length hv
+  simp only [List.length_map] at this
+  rw [this, ← DecodeLits.size_eq_length]
+  exact hs
+
 /-- **`decode_policy_set` returns `Ok` on the bytes of
-    `compilePolicySetEncoded ps schema kind md`.** Hypotheses: the sections of `md` have strictly
+    `compilePolicySetEncoded ps schema kind md`.** Hypothesis: the sections of `md` have strictly
     increasing ids (`hord`; the decoder rejects a compiled policy set whose section ids do not
-    increase, and `encodePolicySet` does not check it), and the input has at most `2^30` bytes
-    (`hvb`; the kernel rejects a literal arena above `SEG_MAX`). The `jmpact` tables are sorted by
-    construction (`JmpActAsm.sortOK_of_assembled`). -/
+    increase, and `encodePolicySet` does not check it). The bound of `2^30` bytes that the decoder
+    checks is given by `encodePolicySet` (`length_le_of_encodePolicySet`). The `jmpact` tables are
+    sorted by construction (`JmpActAsm.sortOK_of_assembled`). -/
 theorem decode_policy_set_complete (hplat : System.Platform.numBits = 64) {schema : Schema}
     {ps : Policies} {kind : Kind} {md : Wire.Metadata} {bytes : ByteArray}
     (h : Cedarc.compilePolicySetEncoded ps schema kind md = .ok bytes) (hord : Incr 0 md.sections)
-    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    (hvb : v.val.length ≤ 2^30) :
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList) :
     cepa.decode_policy_set v ⦃ r => ∃ kps, r = .Ok kps ⦄ := by
+  have hvb : v.val.length ≤ 2^30 := by
+    have h' := h
+    unfold Cedarc.compilePolicySetEncoded at h'
+    obtain ⟨_, -, he⟩ := except_bind_ok h'
+    exact length_le_of_encodePolicySet he v hv
   obtain ⟨cp, b2, hpath, hl1, ⟨b0, hmd, hb2⟩, hb3, hcrit⟩ := compilePolicySetEncoded_ok h
   obtain ⟨_, _, hasm⟩ := hpath.assemble
   have hlk := Decode.resolveHints_litKind (ets := schema.ets) (Decode.assembleProg_litKind hasm)
@@ -623,10 +641,9 @@ abbrev DecodedArtifact (schema : Schema) (ps : Policies) (kind : Kind) (md : Wir
 theorem artifact_roundtrip (hplat : System.Platform.numBits = 64) {schema : Schema}
     {ps : Policies} {kind : Kind} {md : Wire.Metadata} {bytes : ByteArray}
     (h : Cedarc.compilePolicySetEncoded ps schema kind md = .ok bytes) (hord : Incr 0 md.sections)
-    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    (hvb : v.val.length ≤ 2^30) :
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList) :
     ∃ kps, cepa.decode_policy_set v = Result.ok (.Ok kps) ∧ DecodedArtifact schema ps kind md v kps := by
-  obtain ⟨r, hr, kps, rfl⟩ := of_spec (decode_policy_set_complete hplat h hord v hv hvb)
+  obtain ⟨r, hr, kps, rfl⟩ := of_spec (decode_policy_set_complete hplat h hord v hv)
   exact ⟨kps, hr, ok_of_spec (decode_policy_set_correct hplat h v hv) hr kps rfl⟩
 
 end CedarxProofs.ArtifactComplete

@@ -76,16 +76,14 @@ theorem ref_span_spec (base : index.SortedIndex) (hb : IxOK base) (fe : build_in
   by_cases hlt : r < ni
   · rw [ite_eq_left hlt]
     step with item_at fe hs r (by scalar_tac) as ⟨o, n, ho, hn, hbb⟩
-    try simp only [WP.spec_ok]
     refine ⟨by simpa [SpanOK] using ho, hn, ?_⟩
-    simp only [spanBytes, refk, ite_eq_right, Bool.false_eq_true, ite_false]
+    simp only [spanBytes, refk, Bool.false_eq_true, ite_false]
     rw [ite_eq_left (by scalar_tac)]
     exact hbb
   · rw [ite_eq_right hlt]
     step as ⟨i, hi⟩
     have hiN : i.val < N base := by scalar_tac
     step with key_spec base i (by scalar_tac) as ⟨o, n, ho, hn⟩
-    try simp only [WP.spec_ok]
     have hk := hb.key_in hiN
     refine ⟨by simp only [SpanOK, ite_true]; rw [ho, hn]; scalar_tac, by rw [hn]; have := hb.key8 _ hiN; scalar_tac, ?_⟩
     simp only [spanBytes, refk, ite_true]
@@ -102,16 +100,12 @@ theorem span_eq_spec (base : index.SortedIndex) (fe : build_index.KEntities)
   unfold overlay.span_eq
   cases ba <;> cases bb <;> simp only [SpanOK, spanBytes, ite_true, Bool.false_eq_true, ite_false] at ha hb ⊢
   · step with key_cmp_eq_iff fe.buf oa na fe.buf ob nb ha ha8 hb hb8 as ⟨c, hc⟩
-    try simp only [WP.spec_ok]
     simpa using hc
   · step with key_cmp_eq_iff fe.buf oa na base.keys ob nb ha ha8 hb hb8 as ⟨c, hc⟩
-    try simp only [WP.spec_ok]
     simpa using hc
   · step with key_cmp_eq_iff base.keys oa na fe.buf ob nb ha ha8 hb hb8 as ⟨c, hc⟩
-    try simp only [WP.spec_ok]
     simpa using hc
   · step with key_cmp_eq_iff base.keys oa na base.keys ob nb ha ha8 hb hb8 as ⟨c, hc⟩
-    try simp only [WP.spec_ok]
     simpa using hc
 
 theorem contains_ref_loop_spec (base : index.SortedIndex) (hb : IxOK base)
@@ -570,7 +564,6 @@ theorem close_one_loop_spec (base : index.SortedIndex) (hb : IxOK base) (fe : bu
         simp only at hr3 ⊢
         cases r1 with
         | Ok u1 =>
-          try simp only
           step as ⟨t1, ht1⟩
           have hbao := hr3 rfl
           apply WP.spec_mono (close_one_loop_spec base hb fe hs ni hni hrange a3 cnt3 ne hne j tot3 pe
@@ -596,7 +589,6 @@ theorem close_one_loop_spec (base : index.SortedIndex) (hb : IxOK base) (fe : bu
               · exact Or.inl (Or.inr h)
             · exact Or.inr ⟨p, by scalar_tac, hp2, hp3⟩
         | Err e1 =>
-          try simp only
           step as ⟨t1, ht1⟩
           apply WP.spec_mono (close_one_loop_spec base hb fe hs ni hni hrange a3 cnt3 ne hne j tot3 pe
             _ false t1 (fun h => by cases h) (fun h => by cases h) hj hpe (by scalar_tac)

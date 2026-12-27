@@ -74,9 +74,8 @@ def forbidsMeas (M : StageMeas) (ps : Policies) (ms : List Merged.MTypedExpr) (s
 /-- The bound of `compile_set_t_i` on the Lean input `inp`, schema `s`, kind and mode, given the
     measures `M` of the stages. It is the maximum of: the typing measure of the static policies
     (`typingMeasL`: the number of environments and the size of each policy); the size of the
-    expression of each trueified template; with templates, the length of `freshEid s`, the number of `slotCandidates
-    s`, and for each template the number of its `candidateEnvs` over them (the slot environments
-    that `hasValidLink` tries); the stage measure of
+    expression of each trueified template; with templates, the length of `freshEid s` and the
+    number of `slotCandidates s`; the stage measure of
     `compileTyped` on the static policies; the number of static policy heads plus the number of
     links (the header of the set); the stage measures of each template block; on `.decision`,
     the stage measures of the forbids program. -/
@@ -84,9 +83,7 @@ def setTMeas (M : StageMeas) (inp : Cedarc.TInput) (s : Schema) (kind : Kind)
     (mode : FullPath.Mode) : Nat :=
   max (typingMeasL inp.statics s)
   (max (inp.templates.foldr (fun p n => max (exprMeas (trueified default p.2).toExpr) n) 0)
-  (max (if inp.templates = [] then 0 else
-      max (freshEid s).length (max (slotCandidates s).length
-        (inp.templates.foldr (fun p n => max (candidateEnvs p.2 (slotCandidates s)).length n) 0)))
+  (max (if inp.templates = [] then 0 else max (freshEid s).length (slotCandidates s).length)
   (match typePolicies inp.statics s with
    | .ok ms =>
      max (M.typed inp.statics ms s kind mode)
@@ -105,7 +102,8 @@ def setTMeas (M : StageMeas) (inp : Cedarc.TInput) (s : Schema) (kind : Kind)
 theorem compileSetT_inv {inp : Cedarc.TInput} {s : Schema} {kind : Kind} {mode : FullPath.Mode}
     {q : PCompiledPolicySet} (h : compileSetT inp s kind mode = .ok q) :
     ∃ ms cps, typePolicies inp.statics s = .ok ms ∧ compileTyped inp.statics ms s kind mode = .ok cps ∧
-      (∀ p ∈ inp.templates, hasSlot p.2 = true ∧ hasValidLinkWith (templateInfo p.2 s) p.2 s = true) ∧
+      (∀ p ∈ inp.templates, hasSlot p.2 = true ∧ slotCandidatesFit p.2 s = true ∧
+        hasValidLinkWith (templateInfo p.2 s) p.2 s = true) ∧
       (∃ lps, inp.linked = .ok lps) ∧
       (∀ l ∈ inp.links, ∃ x, (inp.templates.map fun (p : TemplateID × Template) =>
           (p.1, p.2, templateInfo p.2 s)).find? (·.1 == l.templateId) = some x ∧
@@ -129,8 +127,12 @@ theorem compileSetT_inv {inp : Cedarc.TInput} {s : Schema} {kind : Kind} {mode :
     · simp at this
     · rename_i hs
       split at this
-      · rename_i hv; simp only [Bool.not_eq_true', Bool.not_eq_false] at hs; exact ⟨hs, hv⟩
       · simp at this
+      · rename_i hf
+        split at this
+        · rename_i hv
+          simp only [Bool.not_eq_true', Bool.not_eq_false] at hs hf; exact ⟨hs, hf, hv⟩
+        · simp at this
   · intro l hl
     have := forM_ok_all _ _ hu2 l hl
     dsimp only at this
@@ -215,8 +217,50 @@ theorem template_infos_live_loop_s
 
 /-! ### `check_templates` and `check_links` -/
 
+namespace SzT
+
+theorem eraseDupsBy_length_le {α : Type} (r : α → α → Bool) :
+    ∀ (l : List α), (l.eraseDupsBy r).length ≤ l.length
+  | [] => by simp
+  | a :: l => by
+    rw [List.eraseDupsBy_cons]
+    have := eraseDupsBy_length_le r (l.filter fun b => r b a = false)
+    have := List.length_filter_le (fun b => decide (r b a = false)) l
+    simp only [List.length_cons]; omega
+termination_by l => l.length
+decreasing_by simp only [List.length_cons]; exact Nat.lt_succ_of_le (List.length_filter_le _ _)
+
+end SzT
+
+open SzT in
+/-- For every schema `s`, the number of `typeCandidates s` is at most the number of
+    `slotCandidates s`: `typeCandidates` filters `slotCandidates` and removes duplicates. -/
+theorem typeCandidates_length_le (s : Schema) :
+    (typeCandidates s).length ≤ (slotCandidates s).length := by
+  unfold typeCandidates
+  exact Nat.le_trans (eraseDupsBy_length_le _ _) (List.length_filter_le _ _)
+
+/-- For every template `t`, schema `s` and list of uids `cs` with at most as many uids as
+    `slotCandidates s`: if `slotCandidatesFit t s` holds and `slotCandidates s` has at most
+    `Usize.max` uids, then `candidateEnvs t cs` has at most `Usize.max` slot environments. With
+    two slots there are at most `65535 * 65535 < 2^32 - 1` of them, otherwise at most
+    `max 1 cs.length`. -/
+theorem candidateEnvs_length_usize {t : Template} {s : Schema} {cs : List EntityUID}
+    (hcs : cs.length ≤ (slotCandidates s).length) (hfit : slotCandidatesFit t s = true)
+    (hc : (slotCandidates s).length ≤ Usize.max) : (candidateEnvs t cs).length ≤ Usize.max := by
+  have hu : 4294967295 ≤ Usize.max := by
+    rcases Usize.bounds_eq with h | h <;> rw [h] <;> simp [U32.max, U64.max, U32.numBits, U64.numBits]
+  obtain ⟨e, ⟨ps⟩, a, ⟨rs⟩, c⟩ := t
+  simp only [slotCandidatesFit, slotCandidatesMax, slotIds, candidateEnvs] at hfit ⊢
+  rcases hp : scopeSlot ps with _ | x <;> rcases hr : scopeSlot rs with _ | y <;>
+    simp [hp, hr, List.length_flatMap, List.map_const', List.sum_replicate] at hfit ⊢ <;> try omega
+  have hf : (slotCandidates s).length ≤ 65535 := of_decide_eq_true hfit
+  have := Nat.mul_le_mul (hcs.trans hf) (hcs.trans hf)
+  omega
+
 open TplC in
-/-- `check_templates` returns `Ok` when every Lean template has a slot and a valid link. -/
+/-- `check_templates` returns `Ok` when every Lean template has a slot, fits the limit on the
+    slot candidates and has a valid link. -/
 theorem check_templates_complete
     {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.tinput.Template)}
     {ts' : List (TemplateID × Template)} (hts : RTemplates ts ts')
@@ -225,9 +269,9 @@ theorem check_templates_complete
     (hinf : List.Forall₂ RTemplateInfo infos.val (ts'.map fun p => templateInfo p.2 s'))
     (hf : ts' ≠ [] → (freshEid s').length ≤ Usize.max)
     (hc : ts' ≠ [] → (slotCandidates s').length ≤ Usize.max)
-    (hce : ∀ p ∈ ts', (candidateEnvs p.2 (slotCandidates s')).length ≤ Usize.max)
     (htp : ∀ j (hj : j < ts.val.length), tpolMeas ts.val[j].2 ≤ Usize.max)
-    (hL : ∀ p ∈ ts', hasSlot p.2 = true ∧ hasValidLinkWith (templateInfo p.2 s') p.2 s' = true) :
+    (hL : ∀ p ∈ ts', hasSlot p.2 = true ∧ slotCandidatesFit p.2 s' = true ∧
+      hasValidLinkWith (templateInfo p.2 s') p.2 s' = true) :
     cedarc_kernel.authorizer.check_templates ts infos s = ok (.Ok ()) := by
   have hlen := hts.length_eq
   have hli : infos.val.length = ts'.length := by simpa using hinf.length_eq
@@ -253,16 +297,25 @@ theorem check_templates_complete
     have ec := forall₂_get hts i.val hlt' hil
     obtain ⟨b, hb, -⟩ := spec_ok_exists (has_slot_s ts.val[i.val].2)
     have eb := has_slot_rel ec.2 hb
-    rw [hb, Std.bind_ok, eb, (hL _ (List.getElem_mem hil)).1]
+    have hLi := hL _ (List.getElem_mem hil)
+    rw [hb, Std.bind_ok, eb, hLi.1]
     simp only [↓reduceIte]
+    obtain ⟨o, ho, -⟩ := spec_ok_exists (too_many_candidates_s ts.val[i.val].2 hs (hf hne) (hc hne))
+    have eo := too_many_candidates_rel ec.2 hs ho
+    rw [hLi.2.1] at eo
+    rcases o with _ | n
+    swap
+    · simp at eo
+    rw [ho, Std.bind_ok]
+    dsimp only
     rw [index_ok infos i hj', Std.bind_ok]
     obtain ⟨b1, hb1, -⟩ := spec_ok_exists
       (has_valid_link_with_s infos.val[i.val] ec.2 hs (hf hne) (hc hne)
-        (hce _ (List.getElem_mem hil)) (htp _ hlt'))
+        (candidateEnvs_length_usize (Nat.le_refl _) hLi.2.1 (hc hne)) (htp _ hlt'))
     have ei := forall₂_get hinf i.val hj' (by simpa using hil)
     rw [List.getElem_map] at ei
     have eb1 := has_valid_link_with_rel ei ec.2 hs hb1
-    rw [hb1, Std.bind_ok, eb1, (hL _ (List.getElem_mem hil)).2]
+    rw [hb1, Std.bind_ok, eb1, hLi.2.2]
     simp only [↓reduceIte]
     obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by omega)
     rw [hi1, Std.bind_ok]
@@ -655,12 +708,7 @@ theorem compile_set_t_i_complete (M : StageMeas) (hM : StageComplete' M)
   have hf : inp'.templates ≠ [] → (freshEid s').length ≤ Usize.max := by
     intro h; simp only [h, ↓reduceIte] at h3; exact le_of_max_le_left' h3
   have hc : inp'.templates ≠ [] → (slotCandidates s').length ≤ Usize.max := by
-    intro h; simp only [h, ↓reduceIte] at h3; exact le_of_max_le_left' (le_of_max_le_right' h3)
-  have hce : ∀ p ∈ inp'.templates, (candidateEnvs p.2 (slotCandidates s')).length ≤ Usize.max := by
-    intro p hp
-    have h : inp'.templates ≠ [] := by intro e; rw [e] at hp; cases hp
-    simp only [h, ↓reduceIte] at h3
-    exact foldr_max_mem _ (le_of_max_le_right' (le_of_max_le_right' h3)) p hp
+    intro h; simp only [h, ↓reduceIte] at h3; exact le_of_max_le_right' h3
   -- The typing of the static policies.
   obtain ⟨ms, hms_r, et⟩ := type_policies_complete hst hs h1 hms
   unfold cedarc_kernel.authorizer.compile_set_t_i
@@ -680,7 +728,7 @@ theorem compile_set_t_i_complete (M : StageMeas) (hM : StageComplete' M)
     (template_infos_live_loop_s inp.templates s he htp (alloc.vec.Vec.new _) (alloc.vec.Vec.new _)
       0#usize (by simp) (by simp))
   obtain ⟨einf, elive⟩ := template_infos_live_rel hts hs hinfos
-  have hct := check_templates_complete hts hs einf hf hc hce htp hslots
+  have hct := check_templates_complete hts hs einf hf hc htp hslots
   obtain ⟨r3, hr3, -⟩ := spec_ok_exists (tinput_linked_s inp)
   have elk := tinput_linked_rel ⟨hst, hts, hls⟩ hr3
   rw [hlps] at elk

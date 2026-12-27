@@ -117,124 +117,53 @@ a *main crate* around it, which we test and do not verify.
 
 ## Proven guarantees
 
-We say that a request and entities *conform* to a schema if they are an instance of one of its
-request environments, that is, of one of the (principal type, action, resource type) tuples the
-schema allows ([`docs/DESIGN.md` Definition 9](docs/DESIGN.md#def-conform)). We say that they
-are *canonical* (`InputsCanonical`) if the sets and maps of the context, the attributes, the tags
-and the entity map are sorted and duplicate-free, as Cedar's `Set.make` and `Map.make` build them
-([Definition 10](docs/DESIGN.md#def-canonical)). The `_packed` theorems of the checked path
-(`end_to_end_checked_packed` and others) prove it from the packed request and entities; the other
-theorems assume it. We say that the entities are *closed*
-(`es.Transitive`) if the ancestors of an ancestor of an entity are ancestors of that entity
-([Definition 11](docs/DESIGN.md#def-closed)).
+We use the terms of [`docs/DESIGN.md`](docs/DESIGN.md#15-definitions) §1.5: a request and entities
+*conform* to a schema if they are an instance of one of its request environments, they are
+*canonical* if their sets and maps are sorted and duplicate-free (`InputsCanonical`), and the
+entities are *closed* if the ancestors of an ancestor of an entity are ancestors of that entity
+(`es.Transitive`). A schema is *non-vacuous* if it has at least one request environment; both
+`cedarc` executables reject every other schema, since no request conforms to it.
 
-**Compilation.** We say that a schema is *non-vacuous* if it has at least one request
-environment: some action of the schema applies to some principal type and some resource type.
-The Lean and the Rust `cedarc` reject a schema that is not non-vacuous, with the error "schema has
-no request environment: no action applies to a principal type and a resource type", for
-`--schema` and for `--policies`, even for an empty policy set; no request conforms to such a
-schema. We prove that, for every well-formed, non-vacuous schema and every policy set that
-validates (cedar-spec's validator `validate` accepts it), the Lean compiler (`compilePolicySet`)
-accepts the policy set (`validated_compiles`, `spec/CedarcSpec/Thm/Compilation.lean`). We do not
-prove that writing the compiled policy set succeeds. The encoder (`Wire.encodePolicySet`) fails, for example, on a count, a length
-or an operand of `2^32` or more, which the `u32` fields of the format cannot hold
-(`docs/BYTECODE_DESIGN.md` §4.5 lists every case). The `cedarc` executables also do not write
-a compiled policy set beyond the limits of the same section, for example more than `2^30` literal bytes in
-one program. For templates and links, `cedarc` follows cedar-spec's link
-check `validatePolicy`, which applies the definition for static policies to the linked policy.
-cedar-policy 4.16 disagrees with it in both directions: it accepts some links that
-`validatePolicy` rejects, and rejects some templates whose links `validatePolicy` accepts
-(`GUARANTEES.md` §2).
+- **Compilation.** For every well-formed, non-vacuous schema and every policy set that
+  cedar-spec's `validate` accepts, the Lean compiler accepts the policy set
+  (`validated_compiles`). Writing the compiled policy set fails beyond the limits of
+  `GUARANTEES.md` §5. For links, `cedarc` follows cedar-spec's `validatePolicy`, which disagrees
+  with cedar-policy 4.16 in both directions (`GUARANTEES.md` C3).
+- **Authorization.** On every request and every set of entities that conform to the schema and are
+  canonical, the Lean VM, on the program of the Lean compiler, returns the response of the Cedar
+  Lean spec's `isAuthorized` (full program) or its decision (decision program), or runs out of
+  memory (`authorization_correct`, `decision_correct` and their `_t` variants for templates and
+  links). The cedarx kernel does the same from the bytes of the compiled policy set, for closed
+  entities and both load paths (`end_to_end`, `end_to_end_decision`). On the checked path
+  (`PolicySet`, `Store`, `Session`) the kernel's checks against the compiled schema replace
+  conformance, the response is Cedar's on the entities with the schema's action entities added
+  (`GUARANTEES.md` §1), and canonical Cedar inputs related to the packed request and store exist
+  (`end_to_end_checked_packed`); `end_to_end_proto_checked_preq` starts from the protobuf bytes
+  of the request and the entities.
+- **Rust compiler.** If `cedarc-kernel` returns bytes, they are the bytes of the Lean function of
+  the same mode, for any hash (`rust_cedarc_policy_set_encoded`, `rust_cedarc_schema`,
+  `rust_cedarc_relink`). Conversely, under the limits and size bounds of `GUARANTEES.md` A7, the
+  kernel returns bytes whenever the Lean function does (`rust_cedarc_policy_set_encoded_complete`,
+  `rust_cedarc_schema_total`, `compile_relink_total`), and in particular on every policy set that
+  validates for a well-formed, non-vacuous schema (`rust_cedarc_accepted_complete`). Composed with
+  cedarx in `verif/`, under the same bounds and for metadata with no section: the Rust `cedarc`
+  returns the compiled schema and policy set, and the cedarx kernel decodes them and, on every
+  canonical request and canonical, closed store that pass the checks, returns Cedar's response or
+  decision on the same store with the schema's action entities added, or runs out of memory
+  (`cedarc_cedarx_end_to_end_complete` and its three variants).
+- **Symbolic VM.** On every concrete input consistent with the partial one, the guard of some leaf
+  holds, and every leaf whose guard holds has the outcome of the program (`runSym_sound`;
+  `run_sym_full_sound` and `run_sym_decision_sound` for `cedarz-kernel`, under the assumptions
+  `InputR` and `ArenaOK` on the partial input).
 
-**Authorization.** We prove the following on every request and every set of entities that
-conform to the schema the policies were compiled for and are canonical.
-
-- The Lean VM, on the program of the Lean compiler, returns the response of the Cedar Lean
-  spec's `isAuthorized` (full program) or its decision (decision program), or runs out of memory
-  (`authorization_correct`, `decision_correct`, and `authorization_correct_t`,
-  `decision_correct_t` for a set with templates and links;
-  `spec/CedarcSpec/Thm/Authorization.lean`).
-- The cedarx kernel does the same from the bytes of the compiled policy set, when its decoder accepts them, if the
-  entities are also closed (`CedarxProofs.EndToEnd.end_to_end`, `end_to_end_decision` and their
-  `_t` variants, `cedarx/verif`). This holds for both load paths: `PolicySet::from_bytes`, and
-  `from_bytes_with` with `optimize: true`, which adds load-time superinstructions. cedar-policy's
-  `Entities` are closed, and the loaders of `Store` compute the closure (`build_index`), but we
-  prove nothing about entities that are not closed. Two variants change the hypotheses.
-  `CedarxProofs.CheckedEndToEnd.end_to_end_checked` replaces conformance by the kernel's checks
-  against the compiled schema, which `PolicySet` runs. `CedarxProofs.ProtoLoad.end_to_end_proto`
-  starts from the protobuf bytes of the entities (`Store::from_protobuf`), and
-  `end_to_end_proto_checked_preq` also from those of the request
-  (`Session::is_authorized_protobuf`); the extension-string
-  parsers on that path are those of `cedar-common-kernel`, which we prove equal to Cedar's
-  (`ext_agree`).
-- The cedarc kernel, if it returns bytes, returns the bytes of the Lean function of the same mode
-  (`compilePolicySetEncodedH`, `compileSchemaEncoded` after `tablesOf`, `compileRelink`), for any hash
-  and on inputs related to the Lean ones (`CedarcProofs.EndToEnd.rust_cedarc_policy_set_encoded`,
-  `rust_cedarc_schema`, `rust_cedarc_relink`, `cedarc/verif`). Both `cedarc` executables use
-  SHA-256 as the hash (the `sha2` crate and `spec/Cli/Sha256.lean`), so the Rust `cedarc` writes
-  the bytes the Lean `cedarc` writes, and the theorems above hold of them. We state the
-  composition with the cedarx theorems in the package `verif/`: for the compiled policy set and
-  the compiled schema that the Rust `cedarc` writes, the cedarx kernel decodes both, and on every
-  request and store that pass the checks of the compiled schema it returns Cedar's response or
-  decision, or runs out of memory (`Verif.cedarc_cedarx_end_to_end`,
-  `cedarc_cedarx_end_to_end_decision` and their `_t` variants, `verif/Verif/EndToEnd.lean`). The
-  conversion of the inputs by the main crate of `cedarc` remains a hypothesis. We test, and do not
-  prove, that the two SHA-256 implementations compute the same function. We also prove the
-  converse for every mode: when the Lean function returns bytes, the kernel returns the same
-  bytes. For every policy set that the validator accepts for a well-formed, non-vacuous schema,
-  the Rust `cedarc` returns the compiled schema and the compiled policy set, and the cedarx kernel
-  decodes and runs them as above (the `_complete` variants of the four theorems). These
-  theorems take the format limits and the size bounds of `GUARANTEES.md` A7.
-- The symbolic VM is sound: on every concrete input consistent with the partial one, some leaf's
-  guard holds, and the outcome of every leaf whose guard holds is the program's outcome
-  (`Cedarz.Thm.runSym_sound`, `spec/CedarzSpec/Thm/Sound.lean`).
-  `CedarzProofs.run_sym_full_sound` and `run_sym_decision_sound` (`cedarz/verif`) state this of
-  `cedarz-kernel` from the bytes of the compiled policy set, down to the policies' statuses and Cedar's decision,
-  if `run_sym` returns leaves and the partial input meets the assumptions `InputR` and
-  `ArenaOK`. For the full program, the theorems end at the policies' statuses, not at the
-  determining and erroring policies. We verify none of the code around the kernel:
-  `cedarz/src/input.rs` builds the partial input, `leaf_decision` and `eval.rs` read the leaves,
-  and the index `FastIndex` meets its specification by an argument that is not mechanized.
-
-**Completeness.** The theorems above say nothing when a decoder or a kernel rejects its input.
-We prove the converse, under size bounds and the hypotheses of `GUARANTEES.md` §3, for the decoder
-of the compiled schema, the packers, the four extension parsers, `decode_policy_set` on compiled policy sets
-with and without templates, `build_index`, and the value layer of the protobuf loader.
-
-**Not proved.** We do not prove the following; the theorems take it as a hypothesis or do not
-cover it.
-
-- What the main crates (`cedarx/src`, `cedarz/src`) do around the kernel calls. The theorems take
-  it as hypotheses: the `MainCrate*` structures, `LoadProg`, the partial input of cedarz.
-- The completeness of the entity and request layers of the protobuf loader above the size bounds
-  of `GUARANTEES.md` G12 (2).
-- That `cedarc-kernel` returns bytes whenever the Lean compiler does, on inputs above the size
-  bounds of `GUARANTEES.md` G24.
-- What the Rust `cedarc` does around its kernel: the decoding with cedar-policy, the conversion
-  into the kernel's types, the SHA-256 and the limits check.
-- The protobuf decoding of the Lean `cedarc` executable, and the reader of the compiled policy set of the
-  `cedarx-spec` executable (`spec/Cli/Decode.lean`).
-- The tools: Lean, Charon, Aeneas and Verus.
-
-**The caller's side.** Two conditions are not hypotheses of the theorems, and the caller has to
-ensure them.
-
-- The compiled policy set comes from a trusted source. The `.cepa` has no checksum: its metadata hash is
-  the hash of the compiler's input, and a flipped instruction operand can decode, pass the
-  verifier and change answers.
-- The compiled schema comes from `cedarc --schema`. The runtime checks only that the schema id in
-  the header of the compiled policy set is equal to the schema id in the header of the `.cesc`. It does not
-  check the tables of the `.cesc` against its schema id. Making sure that the files are the ones
-  `cedarc` wrote, not corrupted or changed, is the caller's responsibility.
-
-`GUARANTEES.md` has the assumptions (A1 to A7), the conditions on the caller's side, and every
-gap with its size. `docs/DESIGN.md` §3.1 has the hypotheses, and §3.5 what is not proved and
-what is trusted; `docs/symbolic-vm-design.md` §12.5 has what the cedarz theorems do not cover. We
-check the axioms of the top-level theorems on every build (`spec/CedarcSpec/Axioms.lean`,
-`spec/CedarzSpec/Axioms.lean`, `cedarx/verif/CedarxProofs/Axioms.lean`,
-`cedarz/verif/CedarzProofs/Axioms.lean`, `cedarc/verif/CedarcProofs/Axioms.lean`,
-`verif/Verif/Axioms.lean`), and
-`scripts/verify_all.sh` runs every proof check ("Build and test" below).
+The main crates around the kernels, the conversion of the inputs of `cedarc`, the protobuf
+encoder of cedar-policy, the readers of the Lean reference executables, and the tools (Lean, Charon,
+Aeneas, Verus) are tested or trusted, not proved. The caller has to ensure that the `.cepa` and
+the `.cesc` are the files that `cedarc` wrote, since the runtime checks no checksum of the
+content of either file. [`GUARANTEES.md`](GUARANTEES.md) states every assumption (A1 to A7), the
+conditions on the caller's side (C1 to C3) and every known gap; `scripts/verify_all.sh` runs every
+proof check ("Build and test" below), and the axioms of the top-level theorems are checked on every
+build (the `Axioms.lean` files).
 
 ## Compile, run and relink a policy set
 

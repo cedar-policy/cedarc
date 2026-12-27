@@ -325,6 +325,7 @@ theorem encodePolicySet_sizeLe {md : Wire.Metadata} {cps : PCompiledPolicySet} {
   cases hT : cps.templates.isEmpty
   · have hne : cps.templates ≠ [] := by intro e; rw [e] at hT; simp at hT
     simp only [hT, Bool.false_eq_true, ↓reduceIte] at h
+    obtain ⟨h, -⟩ := checkPolicySetSize_bind h
     obtain ⟨lb, hlb, h⟩ := ebind_ok h
     obtain ⟨hd, elb⟩ := encodeLinks_sizeLe hlb
     have e := setBody_sizeLe h
@@ -337,6 +338,7 @@ theorem encodePolicySet_sizeLe {md : Wire.Metadata} {cps : PCompiledPolicySet} {
     exact ⟨by omega, fun _ => hd⟩
   · have he : cps.templates = [] := List.isEmpty_iff.mp hT
     simp only [hT, ↓reduceIte] at h
+    obtain ⟨h, -⟩ := checkPolicySetSize_bind h
     simp only [he, ↓reduceIte]
     exact ⟨by have := setBody_sizeLe h; omega, fun h => absurd rfl h⟩
 

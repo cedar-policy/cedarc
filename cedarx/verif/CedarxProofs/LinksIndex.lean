@@ -620,19 +620,16 @@ theorem link_index_loop0_spec (dg : alloc.vec.Vec Std.U8)
     rw [hc, Std.bind_ok]
     split
     · step as ⟨n22, h22⟩
-      try simp only [Std.bind_ok, uncurry_apply_pair]
       step as ⟨k1, hk1⟩
       exact ih _ _ _ _ (by scalar_tac) (by scalar_tac) (by scalar_tac) (by scalar_tac)
         (by scalar_tac)
     · split
       · step as ⟨np2, h22⟩
-        try simp only [Std.bind_ok, uncurry_apply_pair]
         step as ⟨k1, hk1⟩
         exact ih _ _ _ _ (by scalar_tac) (by scalar_tac) (by scalar_tac) (by scalar_tac)
           (by scalar_tac)
       · split
         · step as ⟨nr2, h22⟩
-          try simp only [Std.bind_ok, uncurry_apply_pair]
           step as ⟨k1, hk1⟩
           exact ih _ _ _ _ (by scalar_tac) (by scalar_tac) (by scalar_tac) (by scalar_tac)
             (by scalar_tac)

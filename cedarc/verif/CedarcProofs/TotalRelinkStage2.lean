@@ -452,7 +452,7 @@ theorem encode_raw_links_total_w {d f : alloc.vec.Vec Std.U8} {d' f' : ByteArray
   have hmax := vec_len_le d
   have hzs' : (pushBytes b4 f').size = b4.size + f'.size := size_pushBytes _ _
   have e0 : RBytes (alloc.vec.Vec.new Std.U8) ByteArray.empty := rfl
-  obtain ⟨v, hv, -⟩ := spec_ok_exists (push_bytes_spec (alloc.vec.Vec.new Std.U8) d (by simpa using hmax))
+  obtain ⟨v, hv, -⟩ := spec_ok_exists (push_bytes_spec (alloc.vec.Vec.new Std.U8) d (by simp))
   have ev : RBytes v (pushBytes ByteArray.empty d') := rbytes_push_bytes e0 hd hv
   have hl1 : (alloc.vec.Vec.len ts).val = tl.length := by simp [alloc.vec.Vec.len, ht.length_eq]
   have hl2 : (alloc.vec.Vec.len rows).val = rl.length := by simp [alloc.vec.Vec.len, hr.length_eq]

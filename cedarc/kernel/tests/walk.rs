@@ -24,7 +24,6 @@ use cedarc_kernel::types::*;
 use cedarc_kernel::typing::*;
 use cedarc_kernel::validate::*;
 use cedarc_kernel::walk::*;
-use cedarc_kernel::walk_c::*;
 use std::rc::Rc;
 
 #[path = "support/mcmp.rs"]
@@ -487,47 +486,6 @@ fn pol(cond: Expr) -> Policy {
 }
 
 #[test]
-fn canon_matches_the_definition() {
-    let envs = environments(&schema7());
-    assert_eq!(envs.len(), 7);
-    let canon = canon_of_envs(&envs);
-    assert_eq!(canon.len(), 16);
-    for code in 0..16usize {
-        for i in 0..envs.len() {
-            let agree = |j: usize| {
-                let (a, b) = (&envs[i].reqty, &envs[j].reqty);
-                (code & 1 == 0 || name_eq(&a.principal, &b.principal))
-                    && (code & 2 == 0 || uid_eq(&a.action, &b.action))
-                    && (code & 4 == 0 || name_eq(&a.resource, &b.resource))
-                    && (code & 8 == 0 || fields_eq(&a.context, &b.context))
-            };
-            let first = (0..envs.len()).find(|&j| agree(j)).unwrap();
-            assert_eq!(canon[code][i], first, "code {code} env {i}");
-        }
-    }
-}
-
-#[test]
-fn class_walk_equals_atype_all() {
-    let sc = schema7();
-    let envs = environments(&sc);
-    let canon = canon_of_envs(&envs);
-    for (k, cond) in conds().into_iter().enumerate() {
-        let p = pol(cond);
-        let (m, rs) = type_all_in(&p, &envs);
-        let (mc, rsc, mem) = type_all_in_c(&p, &envs, &canon);
-        assert!(mcmp::m_eq(&m, &mc), "policy {k}: annotations differ");
-        assert_eq!(mem.len(), envs.len());
-        for e in 0..envs.len() {
-            assert!(
-                mcmp::out_eq(&rs[e], &rsc[mem[e]]),
-                "policy {k} env {e}: root result differs"
-            );
-        }
-    }
-}
-
-#[test]
 fn class_count_follows_the_variables() {
     let sc = schema7();
     let envs = environments(&sc);
@@ -564,32 +522,5 @@ fn merged_in_c_equals_merged_in() {
             (Err(a), Err(b)) => assert_eq!(err_str(&a), err_str(&b), "policy {k}"),
             _ => panic!("policy {k}: one accepts and the other rejects"),
         }
-    }
-}
-
-#[test]
-fn walk_on_all_entries() {
-    // The walk on a table with one entry per environment: the class results are expanded back
-    // to every entry.
-    let sc = schema7();
-    let envs = environments(&sc);
-    let canon = canon_of_envs(&envs);
-    let x = conds().remove(0);
-    let vt = vtree_of(&x);
-    let n = envs.len();
-    let idx: Vec<usize> = (0..n).collect();
-    let sts = (0..n)
-        .map(|_| In::Live(cl(&x), Vec::new()))
-        .collect::<Vec<_>>();
-    let mem: Vec<usize> = (0..n).collect();
-    let (mc, rsc) = atype_all_c(&x, &vt, &envs, n, &canon, &idx, sts, &mem);
-    assert_eq!(rsc.len(), n);
-    let sts = (0..n)
-        .map(|_| In::Live(cl(&x), Vec::new()))
-        .collect::<Vec<_>>();
-    let (m, rs) = atype_all(cl(&x), &envs, &sts);
-    assert!(mcmp::m_eq(&m, &mc));
-    for e in 0..n {
-        assert!(mcmp::out_eq(&rs[e], &rsc[e]));
     }
 }

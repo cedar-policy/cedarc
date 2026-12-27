@@ -55,7 +55,6 @@ theorem as_bool_rel {t : cedarc_kernel.types.CedarType} {t' : CedarType} (ht : R
   unfold cedarc_kernel.lub.as_bool at h
   cases t <;> cases t' <;> simp only [RTy] at ht <;> dsimp only at h <;>
     (try (simp only [Result.ok.injEq] at h; subst h; rfl))
-  try (simp only [Result.ok.injEq] at h; subst h; simp [boolOf])
   obtain ⟨b, hb, h1⟩ := bind_eq_ok h
   simp only [Result.ok.injEq] at h1; subst h1
   rw [clone_bt_ok _ _ hb]; simp [ht, boolOf]
@@ -214,7 +213,6 @@ theorem ite_slim_rel {s1 s2 s3 : cedarc_kernel.types.Slim} {a b c : TypedExpr}
   have e : t = (s2, s3, s1.safe && s2.safe && s3.safe) := by
     revert ht'; cases s1.safe <;> cases s2.safe <;> simp <;> (intro h; exact h.symm)
   subst e
-  try dsimp only at h4
   obtain ⟨o, ho, h5⟩ := bind_eq_ok h4
   obtain ⟨o1, ho1, h6⟩ := bind_eq_ok h5
   simp only [Result.ok.injEq] at h6; subst h6
@@ -233,7 +231,6 @@ theorem ite_slim_tt_rel {s1 s2 : cedarc_kernel.types.Slim} {a b : TypedExpr}
   have e : t = (s2, s1.safe && s2.safe) := by
     revert ht'; cases s1.safe <;> cases s2.safe <;> simp <;> (intro h; exact h.symm)
   subst e
-  try dsimp only at h4
   obtain ⟨o, ho, h5⟩ := bind_eq_ok h4
   simp only [Result.ok.injEq] at h5; subst h5
   rw [slimT_ite_tt _ _ _ _ ha]
@@ -250,7 +247,6 @@ theorem ite_slim_ff_rel {s1 s3 : cedarc_kernel.types.Slim} {a c : TypedExpr}
   have e : t = (s3, s1.safe && s3.safe) := by
     revert ht'; cases s1.safe <;> cases s3.safe <;> simp <;> (intro h; exact h.symm)
   subst e
-  try dsimp only at h4
   obtain ⟨o, ho, h5⟩ := bind_eq_ok h4
   simp only [Result.ok.injEq] at h5; subst h5
   rw [slimT_ite_ff _ _ _ _ ha]
@@ -266,7 +262,6 @@ theorem and_slim_rel {s1 s2 : cedarc_kernel.types.Slim} {a b : TypedExpr}
   have e : t = (s2, s1.safe && s2.safe) := by
     revert ht'; cases s1.safe <;> simp <;> (intro h; exact h.symm)
   subst e
-  try dsimp only at h4
   obtain ⟨o, ho, h5⟩ := bind_eq_ok h4
   obtain ⟨v, hv, h6⟩ := bind_eq_ok h5
   simp only [Result.ok.injEq] at h6; subst h6

@@ -352,8 +352,9 @@ theorem rust_cedarc_decision {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.
     Thm.decision_correct_t hc hmem henv hin hst⟩
 
 /-- **Compilation of valid policy sets.** If the schema is well formed (`hw`) and non-vacuous
-    (`hnv`) and the policy set is valid (the conclusions of `rust_cedarc_accepted`: `hst`, `ht`,
-    `hl`, `hv`), then `compileSetT` returns a compiled set, and whenever the Rust compiler returns
+    (`hnv`), the policy set is valid (the conclusions of `rust_cedarc_accepted`: `hst`, `ht`,
+    `hl`, `hv`) and every template with two slots has a schema with at most `slotCandidatesMax`
+    slot candidates (`hcand`), then `compileSetT` returns a compiled set, and whenever the Rust compiler returns
     bytes (`RustCompilePolicySet`), they are the bytes of `compilePolicySetEncodedH`. That the Rust
     compiler returns bytes is not proved: the refinement is partial.
 
@@ -366,11 +367,12 @@ theorem rust_cedarc_accepted_compiles {inp : cedarc_kernel.tinput.TInput} {inp' 
     {lps : Policies} (hw : s'.validateWellFormed = .ok ())
     (hnv : Cedarc.Schema.NonVacuous s') (hst : validatePolicies inp'.statics s' = .ok ())
     (ht : ∀ x ∈ inp'.templates, hasSlot x.2 = true ∧ hasValidLink x.2 s' = true)
+    (hcand : ∀ x ∈ inp'.templates, slotCandidatesFit x.2 s' = true)
     (hl : inp'.linked = .ok lps) (hv : ∀ p ∈ lps, validatePolicy p s' = .ok ()) :
     (∃ c, compileSetT inp' s' (absProgKind kind) = .ok c) ∧
     ∀ {r : alloc.vec.Vec Std.U8}, RustCompilePolicySet inp s kind md H r →
       ∃ b, compilePolicySetEncodedH inp' s' (absProgKind kind) md' H = .ok b ∧ RBytes r b :=
-  ⟨Thm.acceptedT_compiles hw hnv hst ht hl hv, fun hr =>
+  ⟨Thm.acceptedT_compiles hw hnv hst ht hcand hl hv, fun hr =>
     rust_cedarc_policy_set_encoded hi hs kind hmd H hr⟩
 
 end CedarcProofs

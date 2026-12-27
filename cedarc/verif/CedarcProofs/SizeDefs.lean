@@ -21,8 +21,8 @@ import CedarcProofs.CompleteSchemaSize
 /-!
 # Sizes of the input and atom measures of the generated code
 
-We define the sizes of a compiler input by which the size lemmas of round 3 bound the generated
-code and its encoding.
+We define the sizes of a compiler input by which the size lemmas bound the generated code and its
+encoding.
 
 An *atom* is a part of a term whose size is written to the output as one piece: a string, an
 entity uid, an entity type name, a pattern, or the number of elements of a set, record or call
@@ -47,7 +47,7 @@ the largest size of an atom of the term, and 0 if the term has none.
 
 `AsmAtomBound` states that the assembler `IR.asm` produces instructions and literals whose atoms
 are at most the atom measure of the code, and jump targets at most the length of the code. It is
-proved by the assembler piece and taken as a hypothesis by the encoder piece.
+proved by `asm_atom_bound` (`SizeAsm3.lean`).
 -/
 
 open Cedar.Spec Cedar.Data Cedar.Validation

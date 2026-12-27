@@ -22,7 +22,7 @@ import CedarcProofs.CompleteDecisionIndexTree
 `decision_tree envs all` builds one branch per class of actions (`branch_classes`), or the
 factored tree (`factored_tree`) when the classes share items. We define the measure
 `decisionTreeMeas M envs all` on the Lean arguments, from the measures `M` of the functions of
-the other pieces at the Lean arguments of each of their calls, and show that `decision_tree`
+the other parts at the Lean arguments of each of their calls, and show that `decision_tree`
 succeeds on compilable items when the measure fits (`decision_tree_complete`), and so does
 `lower_items` (`lower_items_complete`).
 -/

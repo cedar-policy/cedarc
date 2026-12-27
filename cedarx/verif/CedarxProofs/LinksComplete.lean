@@ -823,17 +823,19 @@ theorem templates_tplC {inp : TInput} {schema : Schema} {kind : Kind} {tps : Lis
     exact this
 
 set_option maxHeartbeats 1000000 in
-/-- **`decode_policy_set` returns `Ok` on the bytes of `compilePolicySetEncodedT`.** Hypotheses:
-    the sections of `md` have strictly increasing ids (`hord`), and the input has at most `2^30`
-    bytes (`hvb`). -/
+/-- **`decode_policy_set` returns `Ok` on the bytes of `compilePolicySetEncodedT`.** Hypothesis:
+    the sections of `md` have strictly increasing ids (`hord`). The bound of `2^30` bytes that the
+    decoder checks is given by `encodePolicySet` (`length_le_of_encodePolicySet`). -/
 theorem decode_policy_set_complete_t (hplat : System.Platform.numBits = 64) {schema : Schema}
     {inp : TInput} {kind : Kind} {md : Wire.Metadata} {ld bytes : ByteArray}
     (h : Cedarc.compilePolicySetEncodedT inp schema kind md ld = .ok bytes)
     (hord : ArtifactComplete.Incr 0 md.sections)
-    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    (hvb : v.val.length ≤ 2^30) :
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList) :
     cepa.decode_policy_set v ⦃ r => ∃ kps, r = .Ok kps ⦄ := by
   unfold Cedarc.compilePolicySetEncodedT at h
+  have hvb : v.val.length ≤ 2^30 := by
+    obtain ⟨_, -, he⟩ := except_bind_ok h
+    exact ArtifactComplete.length_le_of_encodePolicySet he v hv
   obtain ⟨cps0, hcps0, h⟩ := except_bind_ok h
   obtain ⟨c, hc, -, ⟨lps, hlps⟩, hlv, hcases⟩ := Proof.compileSetT_inv hcps0
   obtain ⟨hk, hpol, -⟩ := Proof.compilePolicySet_inv hc
@@ -844,7 +846,7 @@ theorem decode_policy_set_complete_t (hplat : System.Platform.numBits = 64) {sch
     simp only [hte, ↓reduceIte] at h
     have h' : Cedarc.compilePolicySetEncoded inp.statics schema kind md = .ok bytes := by
       unfold Cedarc.compilePolicySetEncoded; rw [hc]; exact h
-    exact ArtifactComplete.decode_policy_set_complete hplat h' hord v hv hvb
+    exact ArtifactComplete.decode_policy_set_complete hplat h' hord v hv
   have htps : tps ≠ [] := by
     intro e; subst e
     exact hne (List.eq_nil_of_length_eq_zero (by simpa using hF1.length_eq))

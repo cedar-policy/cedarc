@@ -1076,6 +1076,20 @@ theorem type_candidates_s {s : types.Schema} {s' : Cedar.Validation.Schema} (hs 
     obtain ⟨w2, hw2, ew2⟩ := push_ok w y (by rw [ew]; simp; omega)
     simp [hw, hw2, ew2, ew]
 
+/-- `too_many_candidates t s` returns `ok` when `freshEid` and `slotCandidates` of the Lean schema
+    fit. -/
+theorem too_many_candidates_s (t : tinput.Template) {s : types.Schema} {s' : Cedar.Validation.Schema}
+    (hs : RSchema s s') (hf : (Cedarc.freshEid s').length ≤ Usize.max)
+    (h : (Cedarc.slotCandidates s').length ≤ Usize.max) :
+    template.too_many_candidates t s ⦃ _ => True ⦄ := by
+  unfold template.too_many_candidates
+  obtain ⟨v, hv, -⟩ := spec_ok_exists (slot_ids_s t)
+  obtain ⟨c, hc, -⟩ := spec_ok_exists (slot_candidates_s hs hf h)
+  simp only [hv, Std.bind_ok]
+  split
+  · simp
+  · simp only [hc, Std.bind_ok]; split <;> simp
+
 theorem slot_types_loop_s (senv : alloc.vec.Vec (alloc.vec.Vec Std.U8 × types.Uid))
     (ids : alloc.vec.Vec (alloc.vec.Vec Std.U8)) :
     ∀ (out : alloc.vec.Vec types.Name) (i : Usize), out.val.length ≤ i.val →

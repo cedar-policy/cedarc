@@ -72,7 +72,7 @@ theorem restrict_items_loop_spec (keep : alloc.vec.Vec Bool) (all : alloc.vec.Ve
   have := vec_len_le all
   loop_tot_out all i out decision_path.restrict_items_loop.eq_1
 
-/-! ### Copies and lookups (helpers of the full and encoder pieces, copied here) -/
+/-! ### Copies and lookups (helpers of the full and encoder parts, copied here) -/
 
 @[step] theorem clone_item_spec (it : tree.Item) : tree.clone_item it ⦃ _ => True ⦄ := by
   unfold tree.clone_item; tot2

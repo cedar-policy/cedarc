@@ -440,7 +440,7 @@ theorem canon_tab_loop_tot (ids : classes.EnvIds) (n : Usize) :
     have hlt : c < 16#usize := by scalar_tac
     simp only [hlt, ↓reduceIte]
     step*
-    (simp_all; try omega)
+    simp_all
 
 @[step] theorem canon_tab_spec (ids : classes.EnvIds) (n : Usize) :
     classes.canon_tab ids n ⦃ r => r.val.length = 16 ⦄ := by
@@ -630,7 +630,7 @@ theorem group_first_fit_loop0_tot (ns : Usize) :
     have hlt : s < ns := by scalar_tac
     simp only [hlt, ↓reduceIte]
     step*
-    (simp_all; try omega)
+    simp_all
 
 theorem group_first_fit_loop1_tot (canon : alloc.vec.Vec (alloc.vec.Vec Usize))
     (idx : alloc.vec.Vec Usize) (sts : alloc.vec.Vec types.In) (code : Usize) :

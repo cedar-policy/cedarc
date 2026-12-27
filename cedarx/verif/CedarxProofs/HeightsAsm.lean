@@ -306,7 +306,7 @@ theorem Closed.straights : ∀ {code : List Instr} {base : Nat}, (∀ i ∈ code
     have h1' : Closed base [i] (base + (i :: is).length) (fun _ => False) :=
       h1.mono (by simp) (fun _ h => h)
     have h2' : Closed (base + [i].length) is (base + (i :: is).length) (fun _ => False) := by
-      have := h2.mono (hi' := base + (i :: is).length) (by simp <;> omega) (fun _ h => h)
+      have := h2.mono (hi' := base + (i :: is).length) (by simp; omega) (fun _ h => h)
       simpa [Nat.add_comm 1] using this
     exact Closed.append h1' h2'
 
@@ -362,20 +362,20 @@ theorem guard_hw {b k : Nat} {ci ti : List Instr} {m : Option Nat}
         HwC.jf (by omega)
       have hcl1 : Closed b ci (b + ci.length) (· = b + ci.length + 1 + ti.length) :=
         clci.mono (by omega) (fun _ h => h.elim)
-      have h3 := HwC.seq hcl1 (by simp <;> omega) (fun a b h1 h2 => by simp_all) h1 h2
+      have h3 := HwC.seq hcl1 (by simp; omega) (fun a b h1 h2 => by simp_all) h1 h2
       simp only [Option.some_or] at h3
       have hcl2 : Closed b (ci ++ [Instr.jmpIfFalse (b + ci.length + 1 + ti.length)])
           (b + (ci ++ [Instr.jmpIfFalse (b + ci.length + 1 + ti.length)]).length)
           (· = b + ci.length + 1 + ti.length) := by
-        refine Closed.append (clci.mono (by simp <;> omega) (fun _ h => h.elim))
+        refine Closed.append (clci.mono (by simp) (fun _ h => h.elim))
           (Closed.single (fun s hs => ?_))
         simp only [succs, List.mem_cons, List.not_mem_nil, or_false] at hs
         rcases hs with rfl | rfl
         · right; rfl
-        · left; simp <;> omega
+        · left; simp; omega
       have h4 := Hw.join_end (c1 := ci ++ [Instr.jmpIfFalse (b + ci.length + 1 + ti.length)])
         (c2 := ti) (l := b + ci.length + 1 + ti.length) (ht := some k) (h := some k) (m := some k)
-        (e2 := e) hcl2 (by simpa [Nat.add_assoc] using clti) (by simp <;> omega) (by simp) h3
+        (e2 := e) hcl2 (by simpa [Nat.add_assoc] using clti) (by simp; omega) (by simp) h3
         (by simpa [Nat.add_assoc] using hw) (fun a b h1 h2 => by
           rcases he with rfl | rfl <;> simp_all)
       refine ⟨some k, Or.inr rfl, ?_⟩
@@ -567,8 +567,8 @@ theorem asmX_hw : ∀ (c : Code) {lits : Array Lit} {b : Nat} {lits' : Array Lit
     have cx := (withHead_hw (lits := l₁) (base := b) shx AsmHw.ofNone).1
     have cy := (withHead_hw (lits := l₂) (base := b + (withHead l₁ x xt xd xb).length) shy
       AsmHw.ofNone).1
-    refine ⟨AsmShape.of_closed (Closed.append (cx.mono (by simp <;> omega) (fun _ h => h))
-      (cy.mono (by simp <;> omega) (fun _ h => h))), fun k z hc => ?_⟩
+    refine ⟨AsmShape.of_closed (Closed.append (cx.mono (by simp) (fun _ h => h))
+      (cy.mono (by simp; omega) (fun _ h => h))), fun k z hc => ?_⟩
     obtain ⟨z1, hc1, hc2⟩ := Cht.seq_inv hc
     obtain ⟨e1, he1, hn1, hw1⟩ := hx k z1 hc1
     have w1 := (withHead_hw (lits := l₁) (base := b) shx hw1).2
@@ -679,9 +679,9 @@ theorem asmX_hw : ∀ (c : Code) {lits : Array Lit} {b : Nat} {lits' : Array Lit
       have hlen : ([Instr.loadVar v, Instr.isType ety] ++
         branchCode (b + 2) [Instr.jmpIfFalse (b + 3 + ti.length + 1)] ti ei).length =
         2 + (branchCode (b + 2) [Instr.jmpIfFalse (b + 3 + ti.length + 1)] ti ei).length := by
-        simp only [List.length_append, List.length_cons, List.length_nil] <;> omega
+        simp only [List.length_append, List.length_cons, List.length_nil]
       rw [hlen]
-      refine Closed.append (hpre.mono (by simp <;> omega) (fun _ h => h)) ?_
+      refine Closed.append (hpre.mono (by simp) (fun _ h => h)) ?_
       have := hbr.mono (hi' := b + (2 + (branchCode (b + 2) [Instr.jmpIfFalse
         (b + 3 + ti.length + 1)] ti ei).length)) (by omega) (fun _ h => h)
       simpa using this
@@ -760,19 +760,19 @@ theorem asmX_hw : ∀ (c : Code) {lits : Array Lit} {b : Nat} {lits' : Array Lit
         AsmHw.ofNone).1
     have ctc : Closed (b + 1) (xi ++ [Instr.tryEnd]) (b + 1 + (xi ++ [Instr.tryEnd]).length)
         (fun _ => False) :=
-      Closed.append (cx.mono (by simp <;> omega) (fun _ h => h)) (Closed.straight (i := Instr.tryEnd) trivial
-        |>.mono (by simp <;> omega) (fun _ h => h))
+      Closed.append (cx.mono (by simp) (fun _ h => h)) (Closed.straight (i := Instr.tryEnd) trivial
+        |>.mono (by simp; omega) (fun _ h => h))
     have clc : Closed b [Instr.tryBeg (b + 1 + xi.length + 2)] (b + 1)
         (· = b + 1 + (xi ++ [Instr.tryEnd]).length + 1) :=
       Closed.single (fun s hs => by
         simp only [succs, List.mem_cons, List.not_mem_nil, or_false] at hs
         rcases hs with rfl | rfl
-        · right; simp <;> omega
-        · left; simp <;> omega)
+        · right; simp; omega
+        · left; simp)
     have hcode : [Instr.tryBeg (b + 1 + xi.length + 2)] ++ xi ++ [Instr.tryEnd,
         Instr.jmp (b + 1 + xi.length + 2 + hi.length)] ++ hi =
         branchCode b [Instr.tryBeg (b + 1 + xi.length + 2)] (xi ++ [Instr.tryEnd]) hi := by
-      simp [branchCode] <;> omega
+      simp [branchCode]; omega
     rw [hcode]
     have clc' : Closed b [Instr.tryBeg (b + 1 + xi.length + 2)]
         (b + [Instr.tryBeg (b + 1 + xi.length + 2)].length)
@@ -787,7 +787,7 @@ theorem asmX_hw : ∀ (c : Code) {lits : Array Lit} {b : Nat} {lits' : Array Lit
         (b + [Instr.tryBeg (b + 1 + xi.length + 2)].length + (xi ++ [Instr.tryEnd]).length + 1 +
         hi.length) (fun _ => False) := by
       have : b + [Instr.tryBeg (b + 1 + xi.length + 2)].length + (xi ++ [Instr.tryEnd]).length + 1 =
-          b + 1 + xi.length + 2 := by simp <;> omega
+          b + 1 + xi.length + 2 := by simp; omega
       rw [this]; exact chh
     refine ⟨AsmShape.of_closed (Closed.branch clc' ctc' chh'), fun k z hc => ?_⟩
     obtain ⟨rfl, hc1, hc2⟩ := Cht.handle_inv hc
@@ -807,13 +807,13 @@ theorem asmX_hw : ∀ (c : Code) {lits : Array Lit} {b : Nat} {lits' : Array Lit
     have wh' : Hw (b + [Instr.tryBeg (b + 1 + xi.length + 2)].length +
         (xi ++ [Instr.tryEnd]).length + 1) hi (some 0) e2 := by
       have : b + [Instr.tryBeg (b + 1 + xi.length + 2)].length + (xi ++ [Instr.tryEnd]).length + 1 =
-          b + 1 + xi.length + 2 := by simp <;> omega
+          b + 1 + xi.length + 2 := by simp; omega
       rw [this]; exact w2
     have hcc : HwC b [Instr.tryBeg (b + 1 + xi.length + 2)]
         (b + [Instr.tryBeg (b + 1 + xi.length + 2)].length + (xi ++ [Instr.tryEnd]).length + 1)
         (some 0) (some 0) (some 0) := by
       have : b + [Instr.tryBeg (b + 1 + xi.length + 2)].length + (xi ++ [Instr.tryEnd]).length + 1 =
-          b + 1 + xi.length + 2 := by simp <;> omega
+          b + 1 + xi.length + 2 := by simp; omega
       rw [this]; exact HwC.tryBeg (by omega)
     exact ⟨e1.or e2, or_z he1 he2, fun hN => by rw [hn1 hN.1, hn2 hN.2]; rfl, AsmHw.ofHw
       (Hw.branchAny clc' ctc' chh' (by simp) hcc wtc' wh' (compat_z he1 he2))⟩

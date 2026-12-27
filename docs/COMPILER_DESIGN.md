@@ -168,7 +168,8 @@ its id with `Template.link?`, and fails if there is none or a slot is unbound.
    and its errors come first and are those of the static policies alone
    (`compileSetT_main`);
 2. for each template, `hasSlot` (`Exec/Authorizer.lean`: the principal or the
-   resource scope has a slot), or the error `template <id> has no slot`, then
+   resource scope has a slot), or the error `template <id> has no slot`, then the limit
+   `slotCandidatesFit` on a template with two slots (`GUARANTEES.md` §5), then
    `hasValidLink` (`Exec/Template.lean`), or the error
    `template <id> has no valid link`. The links section has no encoding for a
    template without a slot (both decoders reject two slot tests `none`).

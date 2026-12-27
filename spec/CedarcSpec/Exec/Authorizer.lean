@@ -236,8 +236,9 @@ public def linkRow (ts : List (TemplateID × Template)) (l : TemplateLinkedPolic
 
 /-- Compile a policy set with templates for a schema, to the program of `kind`.
     The static policies are typed once (`typePolicies`) and compiled as `compilePolicySet`
-    does (`compileTyped`; its errors first). Then it fails if a template has no slot (`hasSlot`) or no valid link
-    (`hasValidLink`), if a link
+    does (`compileTyped`; its errors first). Then it fails if a template has no slot (`hasSlot`),
+    has two slots over a schema with more than `slotCandidatesMax` slot candidates
+    (`slotCandidatesFit`), or has no valid link (`hasValidLink`), if a link
     does not link (`TInput.linked`: a missing template or an unbound slot) or is
     not valid (`linkValid`). Without templates the result is
     `compilePolicySet`'s. With templates it adds a block per template, a row per
@@ -250,6 +251,7 @@ public def compileSetT (inp : TInput) (schema : Schema) (kind : Kind)
   let infos := inp.templates.map fun (id, t) => (id, t, templateInfo t schema)
   infos.forM fun (id, t, info) =>
     if !hasSlot t then .error s!"template {id} has no slot"
+    else if !slotCandidatesFit t schema then .error s!"template {id} has two slots and the schema has {(slotCandidates schema).length} slot candidates, above the limit of 65535"
     else if hasValidLinkWith info t schema then .ok () else .error s!"template {id} has no valid link"
   let _ ← inp.linked
   inp.links.forM fun l => match infos.find? (·.1 == l.templateId) with

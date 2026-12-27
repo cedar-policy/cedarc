@@ -513,7 +513,6 @@ theorem lower_tree_rel_n (hL : LowerRel LI l codeIn code) : ∀ (n : Nat) (t : c
           generalize cs.val[i.val] = q at h1 e hsz
           obtain ⟨us, tt⟩ := q
           simp only [RTClass] at e hsz
-          try dsimp only at h1
           obtain ⟨rc, hrc, h2⟩ := bind_eq_ok h1
           cases rc with
           | Ok c =>
@@ -560,7 +559,6 @@ theorem lower_tree_rel_n (hL : LowerRel LI l codeIn code) : ∀ (n : Nat) (t : c
           generalize cs.val[i.val] = q at h1 e hsz
           obtain ⟨nm, tt⟩ := q
           simp only [RTCase] at e hsz
-          try dsimp only at h1
           obtain ⟨rc, hrc, h2⟩ := bind_eq_ok h1
           cases rc with
           | Ok c =>
@@ -611,7 +609,6 @@ theorem lower_tree_rel_n (hL : LowerRel LI l codeIn code) : ∀ (n : Nat) (t : c
             generalize gs.val[i.val] = q at h1 e hsz
             obtain ⟨u, tt⟩ := q
             simp only [RTGroup] at e hsz
-            try dsimp only at h1
             obtain ⟨rc, hrc, h2⟩ := bind_eq_ok h1
             cases rc with
             | Ok c =>
@@ -725,7 +722,6 @@ theorem leaf_items_into_rel_n : ∀ (n : Nat) (t : cedarc_kernel.tree.Tree), trs
         generalize cs.val[i.val] = q at h1 e hsz
         obtain ⟨us, tt⟩ := q
         simp only [RTClass] at e hsz
-        try dsimp only at h1
         obtain ⟨acc1, hacc, h2⟩ := bind_eq_ok h1
         obtain ⟨i2, hi2, h3⟩ := bind_eq_ok h2
         exact Or.inl ⟨by omega, acc1, i2, add1_eq_ok hi2,
@@ -758,7 +754,6 @@ theorem leaf_items_into_rel_n : ∀ (n : Nat) (t : cedarc_kernel.tree.Tree), trs
         generalize cs.val[i.val] = q at h1 e hsz
         obtain ⟨nm, tt⟩ := q
         simp only [RTCase] at e hsz
-        try dsimp only at h1
         obtain ⟨acc1, hacc, h2⟩ := bind_eq_ok h1
         obtain ⟨i2, hi2, h3⟩ := bind_eq_ok h2
         exact Or.inl ⟨by omega, acc1, i2, add1_eq_ok hi2,
@@ -793,7 +788,6 @@ theorem leaf_items_into_rel_n : ∀ (n : Nat) (t : cedarc_kernel.tree.Tree), trs
         generalize gs.val[i.val] = q at h1 e hsz
         obtain ⟨u, tt⟩ := q
         simp only [RTGroup] at e hsz
-        try dsimp only at h1
         obtain ⟨acc1, hacc, h2⟩ := bind_eq_ok h1
         obtain ⟨i2, hi2, h3⟩ := bind_eq_ok h2
         exact Or.inl ⟨by omega, acc1, i2, add1_eq_ok hi2,
@@ -911,7 +905,6 @@ theorem pinned_leaves_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' 
     generalize gs.val[i.val] = q at h1 e
     obtain ⟨u, its⟩ := q
     simp only [RGroup] at e
-    try dsimp only at h1
     obtain ⟨u1, hu1, h2⟩ := bind_eq_ok h1
     obtain ⟨v1, hv1, h3⟩ := bind_eq_ok h2
     obtain ⟨v2, hv2, h4⟩ := bind_eq_ok h3
@@ -1110,7 +1103,6 @@ theorem split_groups_rel (hS : SplitRel SI s base refine pays) (v : cedarc_kerne
     generalize gs.val[i.val] = q at h1 e
     obtain ⟨n, genvs⟩ := q
     simp only [REnvGroup] at e
-    try dsimp only at h1
     obtain ⟨keep, hk, h2⟩ := bind_eq_ok h1
     obtain ⟨ro, hro, h3⟩ := bind_eq_ok h2
     cases ro with
@@ -1248,7 +1240,6 @@ theorem split_tree_rel (hS : SplitRel SI s base refine pays) (vs : alloc.vec.Vec
                   generalize grp.val[j.val] = q at h1 e
                   obtain ⟨⟨n, genvs⟩, os⟩ := q
                   simp only [RGrp, REnvGroup] at e
-                  try dsimp only at h1
                   obtain ⟨its, hits, h2⟩ := bind_eq_ok h1
                   obtain ⟨rt, hrt, h3⟩ := bind_eq_ok h2
                   cases rt with
@@ -1316,9 +1307,7 @@ theorem is_empty_leaf_rel {x : cedarc_kernel.tree.Tree} {x' : Pass.Tree Pass.Ite
       simp only [Tree.leaf.injEq] at he
       obtain ⟨-, rfl⟩ := he
       exact h0 (by simpa using hl)
-  all_goals first
-    | (simp only [Result.ok.injEq] at h; subst h; exact Or.inr ⟨rfl, fun _ => by simp⟩)
-    | skip
+  all_goals (simp only [Result.ok.injEq] at h; subst h; exact Or.inr ⟨rfl, fun _ => by simp⟩)
 
 theorem drop_empty_rel_n : ∀ (n : Nat) (t : cedarc_kernel.tree.Tree), trsz t < n →
     ∀ {t'}, RTree t t' → ∀ {r}, cedarc_kernel.tree.drop_empty t = ok r → RTree r (dropEmpty t')
@@ -1361,7 +1350,6 @@ theorem drop_empty_rel_n : ∀ (n : Nat) (t : cedarc_kernel.tree.Tree), trsz t <
         generalize cs.val[i.val] = q at h1 e hsz
         obtain ⟨us, tt⟩ := q
         simp only [RTClass] at e hsz
-        try dsimp only at h1
         obtain ⟨v1, hv1, h2⟩ := bind_eq_ok h1
         obtain ⟨t1, ht1, h3⟩ := bind_eq_ok h2
         obtain ⟨out1, ho, h4⟩ := bind_eq_ok h3
@@ -1401,7 +1389,6 @@ theorem drop_empty_rel_n : ∀ (n : Nat) (t : cedarc_kernel.tree.Tree), trsz t <
         generalize cs.val[i.val] = q at h1 e hsz
         obtain ⟨nm, tt⟩ := q
         simp only [RTCase] at e hsz
-        try dsimp only at h1
         obtain ⟨n1, hn1, h2⟩ := bind_eq_ok h1
         obtain ⟨t1, ht1, h3⟩ := bind_eq_ok h2
         obtain ⟨out1, ho, h4⟩ := bind_eq_ok h3
@@ -1443,7 +1430,6 @@ theorem drop_empty_rel_n : ∀ (n : Nat) (t : cedarc_kernel.tree.Tree), trsz t <
         generalize gs.val[i.val] = q at h1 e hsz
         obtain ⟨u, tt⟩ := q
         simp only [RTGroup] at e hsz
-        try dsimp only at h1
         obtain ⟨u1, hu1, h2⟩ := bind_eq_ok h1
         obtain ⟨t2, ht2, h3⟩ := bind_eq_ok h2
         obtain ⟨out1, ho, h4⟩ := bind_eq_ok h3

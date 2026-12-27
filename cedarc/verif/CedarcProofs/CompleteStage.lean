@@ -22,7 +22,7 @@ The Rust `decision_path.code_of` fails on typings that are not compilable (`Pass
 `block_cost` returns the error of `assemble.asm` where the Lean `blockCost` returns `0`, so the
 Lean `codeOf` returns code. The Lean `compileTyped` on
 `.decision` succeeds on every typing. So the completeness of these two stages holds only on the
-typings that the Lean compiler computes. We define `CompileTypedComplete'`, which asks
+typings that the Lean compiler computes. We define `CompileTypedComplete'`, which requires
 `compile_typed` to succeed on the typings of `mergedIn` over the environments of the schema (those
 of `typePolicies`), and `StageComplete'`, the completeness of the five stages that
 `compile_set_t_i` calls, with `DecisionCodeOfComplete'` (`CompleteDecisionMain.lean`) for the

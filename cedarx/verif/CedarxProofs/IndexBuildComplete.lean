@@ -75,7 +75,7 @@ theorem flat_drop_take {α : Type} (f : Nat → List α) (j n : Nat) (hj : j < n
 theorem getD32 {v : List Std.U32} {f : Nat → Nat} {n : Nat}
     (h : v.map (·.val) = (List.range n).map f) {i : Nat} (hi : i < n) : (v.getD i 0#u32).val = f i := by
   have := congrArg (fun l => l[i]?) h
-  simp only [List.getElem?_map, List.getElem?_range, hi, ite_true] at this
+  simp only [List.getElem?_map, List.getElem?_range, hi] at this
   rw [List.getD_eq_getElem?_getD]
   cases hv : v[i]? with
   | none => simp [hv] at this
@@ -84,7 +84,7 @@ theorem getD32 {v : List Std.U32} {f : Nat → Nat} {n : Nat}
 theorem getD64 {v : List Std.U64} {f : Nat → Nat} {n : Nat}
     (h : v.map (·.val) = (List.range n).map f) {i : Nat} (hi : i < n) : (v.getD i 0#u64).val = f i := by
   have := congrArg (fun l => l[i]?) h
-  simp only [List.getElem?_map, List.getElem?_range, hi, ite_true] at this
+  simp only [List.getElem?_map, List.getElem?_range, hi] at this
   rw [List.getD_eq_getElem?_getD]
   cases hv : v[i]? with
   | none => simp [hv] at this

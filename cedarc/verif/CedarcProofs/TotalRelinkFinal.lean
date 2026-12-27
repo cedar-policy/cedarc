@@ -149,7 +149,8 @@ theorem encodeRawLinks_rows_le {d : ByteArray} {tl : List RawTemplate} {rl : Lis
   omega
 
 /-- `compileRelink` returns bytes only when `relinkStage1` and the writers of the second stage
-do, with the intermediate bytes `y`, `y1` and `y2`. -/
+do, with the intermediate bytes `y`, `y1` and `y2`, and the bytes have at most `policySetMax`
+bytes. -/
 theorem compileRelink_ok_inv {H : ByteArray → ByteArray} {art cesc : ByteArray}
     {A : Cedar.Spec.TemplateLinkedPolicies} {R : List Cedar.Spec.PolicyID} {b : ByteArray}
     (h : compileRelink H art cesc A R = .ok b) :
@@ -159,7 +160,7 @@ theorem compileRelink_ok_inv {H : ByteArray → ByteArray} {art cesc : ByteArray
         { sp.md with sections := sp.md.sections ++ [(Wire.sectionLinks, y)] } = .ok y1 ∧
       (rl% encodeHeader) y1 (sp.policies.take (sp.policies.length - sp.links.rows.length) ++
         rows.map fun x => (x.id, (rl% rowEffect) sp.links.templates x)) = .ok y2 ∧
-      b = pushBytes (pushU8 y2 (Wire.kindCode sp.kind)) sp.prog := by
+      b = pushBytes (pushU8 y2 (Wire.kindCode sp.kind)) sp.prog ∧ b.size ≤ policySetMax := by
   unfold compileRelink at h
   dsimp only [Bind.bind, Except.bind] at h
   split at h
@@ -204,32 +205,33 @@ theorem compileRelink_ok_inv {H : ByteArray → ByteArray} {art cesc : ByteArray
   split at h
   next e => simp at h
   next y2 hy2 =>
-  simp only [Except.ok.injEq] at h
-  refine ⟨sp, _, di, y, y1, y2, ?_, hy, hy1, hy2, h.symm⟩
+  obtain ⟨rfl, hs⟩ := checkPolicySetSize_ok.1 h
+  refine ⟨sp, _, di, y, y1, y2, ?_, hy, hy1, hy2, rfl, hs⟩
   simp only [relinkStage1, Bind.bind, Except.bind, hsp, hq, hlt, hds, hsid, ↓reduceIte, hchk, hadd]
   erw [hdr]
   dsimp only
   rw [hdi]
 
-/-- When `compileRelink` returns `b` with at most `Usize.max` bytes, `compile_relink_1` returns the
-split compiled policy set, the rows and the input `di` of `H`, and for every digest `d` that holds
-`H` of the bytes of `di`, `compile_relink_2` returns the bytes `b`.
+/-- When `compileRelink` returns `b`, `compile_relink_1` returns the split compiled policy set, the
+rows and the input `di` of `H`, and for every digest `d` that holds `H` of the bytes of `di`,
+`compile_relink_2` returns the bytes `b`.
 
-Hypotheses beyond the size of `b`: `decode_schema` returns `ok` on the compiled schema (its
-totality is not proved here), the input of `H` fits in a `Vec`, and the old rows and the added
-links together fit in a `Vec`. -/
+Hypotheses: `decode_schema` returns `ok` on the compiled schema (its totality is not proved here),
+and the input of `H` fits in a `Vec`. -/
 theorem compile_relink_total_of_decode {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : ByteArray}
     (hart : RBytes art art') (hc : RBytes cesc cesc')
     {a : alloc.vec.Vec tinput.TemplateLinkedPolicy} {A : Cedar.Spec.TemplateLinkedPolicies}
     (ha : List.Forall₂ RLink a.val A) {rm : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
     {R : List String} (hR : List.Forall₂ RStr rm.val R) (H : ByteArray → ByteArray)
-    {b : ByteArray} (hb : compileRelink H art' cesc' A R = .ok b) (hbsz : b.size ≤ Usize.max)
+    {b : ByteArray} (hb : compileRelink H art' cesc' A R = .ok b)
     (hdec : ∃ x, schema_decode.decode_schema cesc = ok (.Ok x))
     (hdisz : ∀ x, relinkStage1 art' cesc' A R = .ok x → x.2.2.size ≤ Usize.max) :
     ∃ sp rows di, relink.compile_relink_1 art cesc a rm = ok (.Ok (sp, rows, di)) ∧
       ∀ d : alloc.vec.Vec Std.U8, (∀ y, RBytes di y → RBytes d (H y)) →
         ∃ r, relink.compile_relink_2 sp rows d = ok (.Ok r) ∧ RBytes r b := by
-  obtain ⟨sp', rows', di', y, y1, y2, h1, hy, hy1, hy2, hbe⟩ := compileRelink_ok_inv hb
+  obtain ⟨sp', rows', di', y, y1, y2, h1, hy, hy1, hy2, hbe, hbmax⟩ := compileRelink_ok_inv hb
+  have hbsz : b.size ≤ Usize.max :=
+    le_trans hbmax (by unfold policySetMax; scalar_tac)
   obtain ⟨sec, lt, sid, cs, added, drows, hsp, hsec, hlt, hds, hsid, hchk, hadd, hrows, hdr, hdi⟩ :=
     relinkStage1_inv h1
   subst hrows
@@ -272,8 +274,8 @@ theorem compile_relink_total_of_decode {art cesc : alloc.vec.Vec Std.U8} {art' c
   rw [hdi] at hdi2
   simp only [Except.ok.injEq] at hdi2
   subst hdi2
-  have hz : (pushBytes (pushU8 y2 (Wire.kindCode sp'.kind)) sp'.prog).size ≤ Usize.max := by
-    rw [← hbe]; exact hbsz
+  have hz : (pushBytes (pushU8 y2 (Wire.kindCode sp'.kind)) sp'.prog).size ≤ policySetMax := by
+    rw [← hbe]; exact hbmax
   obtain ⟨r, h2r, er⟩ := compile_relink_2_tot hrs erows (hd _ edi) hy hy1 hy2 hz
   exact ⟨r, h2r, hbe ▸ er⟩
 

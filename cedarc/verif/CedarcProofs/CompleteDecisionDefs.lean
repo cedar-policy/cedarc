@@ -24,7 +24,7 @@ decision path do not succeed on every argument whose items satisfy a predicate:
 indexes the items (`phase_tree`), and `pays` of all three adds costs (`covers`), and each of these
 has a `usize` limit that depends on the whole list of items and on the environments. We define
 here `SplitOkB`, in which `base` and `pays` succeed on arguments that satisfy a condition on
-their Lean arguments, and `SplitTreeCompleteB`, the completeness of `split_tree` that asks for
+their Lean arguments, and `SplitTreeCompleteB`, the completeness of `split_tree` that requires
 that condition only at the calls the Lean `splitTree` makes (`SplitCallsOk`).
 -/
 

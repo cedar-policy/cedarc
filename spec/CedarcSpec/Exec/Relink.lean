@@ -312,7 +312,8 @@ def encodeHeader (b : ByteArray) (ps : List (PolicyID × Effect)) : Except Strin
 
 /-- Relink the compiled policy set `art`, whose compiled schema is `cesc`: remove the links
     of ids in `R`, then add the links `A`, after the others. `H` is the hash of
-    the links digest (SHA-256 in `cedarc`). -/
+    the links digest (SHA-256 in `cedarc`). Fails, as `Wire.encodePolicySet`, if the result has
+    more than `policySetMax` bytes. -/
 public def compileRelink (H : ByteArray → ByteArray) (art cesc : ByteArray)
     (A : TemplateLinkedPolicies) (R : List PolicyID) : Except String ByteArray := do
   let sp ← splitPolicySet art
@@ -334,6 +335,6 @@ public def compileRelink (H : ByteArray → ByteArray) (art cesc : ByteArray)
   let b ← Wire.encodeMetadata "CEPA".toUTF8
     { sp.md with sections := sp.md.sections ++ [(Wire.sectionLinks, links)] }
   let b ← encodeHeader b header
-  .ok (pushBytes (pushU8 b (Wire.kindCode sp.kind)) sp.prog)
+  Wire.checkPolicySetSize (pushBytes (pushU8 b (Wire.kindCode sp.kind)) sp.prog)
 
 end Cedarc

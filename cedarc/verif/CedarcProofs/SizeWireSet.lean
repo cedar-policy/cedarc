@@ -26,8 +26,7 @@ wire measures of the programs of `cps` (`wireMeasL_le_input`). The programs of `
 program that `compileTyped` returns, one block per template (`compileTemplate`) and, on the
 decision kind with templates, the forbids program (`forbidsProg`) (`compileSetT_progs`); each is
 the result of `compileProg` on a code given by `fullProg_code`, `decisionProg_code`,
-`templateBlock_code`, `templateDecisionBlock_code` and `forbidsProg_code`. The number of bytes that `compilePolicySetEncodedH` returns is at most the same bound
-(`compilePolicySetEncodedH_size_le_input`).
+`templateBlock_code`, `templateDecisionBlock_code` and `forbidsProg_code`.
 -/
 open Cedar.Spec Cedar.Data Cedar.Validation
 open Cedarx Cedarx.Packed
@@ -368,34 +367,6 @@ theorem wireInput_le (inp : TInput) (s : Schema) :
     rw [show 12 + A = (11 + A) + 1 by omega, Nat.mul_succ]
   unfold wireInput
   split <;> omega
-
-/-- **Size of the output of `compilePolicySetEncodedH`.** For every input `inp`, schema `s`, kind
-    `kind`, metadata `md`, hash function `H` and bytes `b` that `compilePolicySetEncodedH inp s kind
-    md H` returns, `compileSetT inp s kind` returns a set `cps`, `linkTypesSection inp s` returns
-    sections `lt`, and `b` has at most
-    `wMeta md + lt.length + (lt.map wSec).sum + wireInput inp + progSum cps` bytes. -/
-theorem compilePolicySetEncodedH_size_le_input {inp : TInput} {s : Schema} {kind : Kind}
-    {md : Wire.Metadata} {H : ByteArray → ByteArray} {b : ByteArray}
-    (hb : compilePolicySetEncodedH inp s kind md H = .ok b) :
-    ∃ cps lt, compileSetT inp s kind = .ok cps ∧ linkTypesSection inp s = .ok lt ∧
-      b.size ≤ wMeta md + lt.length + (lt.map wSec).sum + wireInput inp + progSum cps := by
-  unfold compilePolicySetEncodedH at hb
-  cases hcq : compileSetT inp s kind with
-  | error _ => simp [hcq, Bind.bind, Except.bind] at hb
-  | ok cps =>
-  cases hlq : linkTypesSection inp s with
-  | error _ => simp [hcq, hlq, Bind.bind, Except.bind] at hb
-  | ok lt =>
-  simp only [hcq, hlq, Bind.bind, Except.bind] at hb
-  have hw : b.size ≤ wireMeasL md cps lt := by
-    split at hb
-    · exact encodePolicySet_size_le_wireMeasL (ld := cps.linksDigest) hb
-    · cases hdq : Wire.linksDigestInput cps with
-      | error _ => simp [hdq] at hb
-      | ok y =>
-        simp only [hdq] at hb
-        exact encodePolicySet_size_le_wireMeasL hb
-  exact ⟨cps, lt, rfl, rfl, Nat.le_trans hw (wireMeasL_le_input hcq md lt)⟩
 
 end SzW
 end CedarcProofs

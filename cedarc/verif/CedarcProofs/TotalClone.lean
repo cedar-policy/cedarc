@@ -80,11 +80,7 @@ theorem clone_bytes_total (a : alloc.vec.Vec Std.U8) : clone_bytes a = ok a := b
         (fun _ _ => rfl)
       obtain ⟨s', hs, -⟩ := spec_ok_exists hsp
       rw [hs]
-      first
-
-        | exact ⟨_, Std.bind_ok _ _⟩
-
-        | (refine ⟨alloc.vec.Vec.from _ ?_, ?_⟩ <;> [skip; skip]; done)
+      exact ⟨_, Std.bind_ok _ _⟩
     · rename_i hn
       exfalso; apply hn
       simp [alloc.vec.Vec.with_capacity]

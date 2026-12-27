@@ -344,7 +344,8 @@ theorem rust_cedarc_policy_set_encoded_complete {inp : cedarc_kernel.tinput.TInp
   simp only [absMode, hcq, Except.ok.injEq] at hq
   subst hq
   dsimp only at hc einf
-  obtain ⟨ltr, hltr⟩ := link_types_section_with_complete hi hs einf ⟨lt', hlq⟩ (by omega)
+  obtain ⟨ltr, hltr⟩ := link_types_section_with_complete hi hs einf ⟨lt', hlq⟩
+    (Cedarc.Proof.compileSetT_slotCandidatesFit hcq) (by omega)
   obtain ⟨lt'', hlt'', elt⟩ := link_types_section_with_rel hi hs einf hltr
   rw [hlq, Except.ok.injEq] at hlt''
   subst hlt''
@@ -419,14 +420,14 @@ theorem rust_cedarc_policy_set_encoded_complete {inp : cedarc_kernel.tinput.TInp
 /-- **Success of the Lean `compilePolicySetEncodedH` on a compiled set.** For every set `cps`
     that `compileSetT inp s kind` returns, every metadata `md` with no critical section and a
     hash and a schema id of 32 bytes, and every hash `H` that returns 32 bytes: if
-    `cedarcFormatMeas inp s kind md` is below `2^32`, then
+    `cedarcFormatMeas inp s kind md` is at most `2^30` (`policySetMax`), then
     `compilePolicySetEncodedH inp s kind md H` returns bytes. -/
 theorem compilePolicySetEncodedH_ok {inp : TInput} {s : Schema} {kind : Kind}
     {md : Wire.Metadata} {H : ByteArray → ByteArray} (hH : HashOut32 H)
     {cps : PCompiledPolicySet} (hc : compileSetT inp s kind = .ok cps)
     (hcrit : ∀ x ∈ md.sections, x.1 < Wire.sectionCritical)
     (hmd32 : md.hash.size = 32 ∧ md.schemaId.size = 32)
-    (hfit : cedarcFormatMeas inp s kind md ≤ 2^32 - 1) :
+    (hfit : cedarcFormatMeas inp s kind md ≤ 2^30) :
     ∃ b, compilePolicySetEncodedH inp s kind md H = .ok b := by
   obtain ⟨lt, hlt, -⟩ := linkTypesSection_ok inp s (by simp only [cedarcFormatMeas] at hfit; omega)
   simp only [cedarcFormatMeas, hc, hlt] at hfit
@@ -435,7 +436,7 @@ theorem compilePolicySetEncodedH_ok {inp : TInput} {s : Schema} {kind : Kind}
   by_cases hT : cps.templates = []
   · simp only [hT, List.isEmpty_nil, ↓reduceIte]
     obtain ⟨b, hb⟩ := encodePolicySet_ok hc hlt hcrit hmd32.1 hmd32.2 cps.linksDigest
-      (fun h => absurd hT h) (by omega)
+      (fun h => absurd hT h) (by unfold policySetMax; omega)
     exact ⟨b, hb⟩
   · have hT' : cps.templates.isEmpty = false := by
       cases e : cps.templates with
@@ -445,18 +446,22 @@ theorem compilePolicySetEncodedH_ok {inp : TInput} {s : Schema} {kind : Kind}
     obtain ⟨y, hy⟩ := linksDigestInput_ok hc (by omega)
     simp only [hy]
     obtain ⟨b, hb⟩ := encodePolicySet_ok hc hlt hcrit hmd32.1 hmd32.2 (H y) (fun _ => hH y)
-      (by omega)
+      (by unfold policySetMax; omega)
     exact ⟨b, hb⟩
 
 /-- **The Rust `cedarc --full` and `--decision` return bytes on every accepted policy set.** Let
     the Rust input `inp`, schema `s` and metadata `md` be related to the Lean `inp'`, `s'` and
     `md'`, and let the hash `H` return 32 bytes on every input. Assume that the schema `s'` is
     well formed and non-vacuous (it has a request environment), that the Cedar validator accepts
-    the static policies of `inp'`, that every template has a slot and a valid link, and that the
-    links of `inp'` give policies that the validator accepts. Assume that the metadata `md'` has
+    the static policies of `inp'`, that every template has a slot and a valid link, that every
+    template with two slots has a schema with at most `slotCandidatesMax` slot candidates
+    (`hcand`, the limit that `compileSetT` checks), and that the links of `inp'` give policies
+    that the validator accepts. Assume that the metadata `md'` has
     no critical section and a hash and a schema id of 32 bytes, that the measure of the
     compilation stages `cedarcCompileMeas` of the Lean inputs is at most `Usize.max`, and that
-    their format measure `cedarcFormatMeas` is below `2^32`. Then the Lean `compilePolicySetEncodedH`
+    their format measure `cedarcFormatMeas` is at most `2^30`. The format measure bounds every
+    `u32` field and the size of the compiled policy set, which `encodePolicySet` limits to
+    `2^30` bytes (`policySetMax`). Then the Lean `compilePolicySetEncodedH`
     returns bytes `b`, the Rust compiler returns bytes `r` on `inp`, `s`, `kind` and `md` with
     the hash `H`, and `r` holds the bytes of `b`.
 
@@ -470,18 +475,19 @@ theorem rust_cedarc_accepted_complete {inp : cedarc_kernel.tinput.TInput}
     (hw : s'.validateWellFormed = .ok ()) (hnv : Cedarc.Schema.NonVacuous s')
     (hst : validatePolicies inp'.statics s' = .ok ())
     (ht : ∀ x ∈ inp'.templates, hasSlot x.2 = true ∧ hasValidLink x.2 s' = true)
+    (hcand : ∀ x ∈ inp'.templates, slotCandidatesFit x.2 s' = true)
     {lps : Policies} (hl : inp'.linked = .ok lps) (hv : ∀ p ∈ lps, validatePolicy p s' = .ok ())
     (hcrit : ∀ x ∈ md'.sections, x.1 < Wire.sectionCritical)
     (hmd32 : md'.hash.size = 32 ∧ md'.schemaId.size = 32)
     (hfit : cedarcCompileMeas inp' s' (absProgKind kind) ≤ Usize.max)
-    (hfmt : cedarcFormatMeas inp' s' (absProgKind kind) md' ≤ 2^32 - 1) :
+    (hfmt : cedarcFormatMeas inp' s' (absProgKind kind) md' ≤ 2^30) :
     ∃ b r, compilePolicySetEncodedH inp' s' (absProgKind kind) md' H = .ok b ∧
       RustCompilePolicySet inp s kind md H r ∧ RBytes r b := by
   obtain ⟨cps, hc⟩ := Thm.acceptedT_compiles (kind := absProgKind kind) (mode := .dispatch)
-    hw hnv hst ht hl hv
+    hw hnv hst ht hcand hl hv
   obtain ⟨b, hb⟩ := compilePolicySetEncodedH_ok hH hc hcrit hmd32 hfmt
   obtain ⟨r, hr, er⟩ := rust_cedarc_policy_set_encoded_complete hi hs kind hmd H hH hb
-    (cedarcMeas_le_usize hfit hfmt)
+    (cedarcMeas_le_usize hfit (le_trans hfmt (by decide)))
   exact ⟨b, r, hb, hr, er⟩
 
 /-! ### `--trusted-cesc` -/
@@ -540,22 +546,23 @@ theorem rust_cedarc_accepted_c_complete {inp : cedarc_kernel.tinput.TInput}
     (hw : s'.validateWellFormed = .ok ()) (hnv : Cedarc.Schema.NonVacuous s')
     (hst : validatePolicies inp'.statics s' = .ok ())
     (ht : ∀ x ∈ inp'.templates, hasSlot x.2 = true ∧ hasValidLink x.2 s' = true)
+    (hcand : ∀ x ∈ inp'.templates, slotCandidatesFit x.2 s' = true)
     {lps : Policies} (hl : inp'.linked = .ok lps) (hv : ∀ p ∈ lps, validatePolicy p s' = .ok ())
     (hcrit : ∀ x ∈ md'.sections, x.1 < Wire.sectionCritical)
     (hmd32 : md'.hash.size = 32 ∧ md'.schemaId.size = 32)
     (hfit : cedarcCompileMeas inp' s' (absProgKind kind) ≤ Usize.max)
-    (hfmt : cedarcFormatMeas inp' s' (absProgKind kind) md' ≤ 2^32 - 1) :
+    (hfmt : cedarcFormatMeas inp' s' (absProgKind kind) md' ≤ 2^30) :
     ∃ b s r, Cedarc.Schema.compilePolicySetEncodedHC inp' cs' (absProgKind kind) md' H = .ok b ∧
       cedarc_kernel.schema_decompile.decompile_schema cs = ok (.Ok s) ∧
       RustCompilePolicySet inp s kind md H r ∧ RBytes r b := by
   obtain ⟨cps, hc⟩ := Thm.acceptedT_compiles (kind := absProgKind kind) (mode := .dispatch)
-    hw hnv hst ht hl hv
+    hw hnv hst ht hcand hl hv
   obtain ⟨b, hb⟩ := compilePolicySetEncodedH_ok hH hc hcrit hmd32 hfmt
   have hbC : Cedarc.Schema.compilePolicySetEncodedHC inp' cs' (absProgKind kind) md' H = .ok b := by
     rw [Cedarc.Thm.compilePolicySetEncodedHC_eq inp' _ md' H hsc]; exact hb
   obtain ⟨s, r, hd, hr, er⟩ := rust_cedarc_policy_set_encoded_c_complete hi hcs kind hmd H hH hbC
     (by simp only [cedarcMeasC, Cedarc.Thm.decompileSchema_compileSchema hsc]
-        exact cedarcMeas_le_usize hfit hfmt)
+        exact cedarcMeas_le_usize hfit (le_trans hfmt (by decide)))
   exact ⟨b, s, r, hbC, hd, hr, er⟩
 
 end CedarcProofs

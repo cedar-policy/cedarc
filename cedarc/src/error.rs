@@ -199,6 +199,10 @@ pub fn wire(e: &WireErr) -> String {
         WireErr::TplRange(id, t) => format!("link {}: template index {t} out of range", text(id)),
         WireErr::DigestSize(n) => format!("a links digest of {n} bytes, expected 32"),
         WireErr::NoForbids => "a decision set with templates and no forbids program".to_string(),
+        WireErr::SetTooLarge(n) => format!(
+            "a compiled policy set of {n} bytes, above the limit of {} bytes",
+            cedarc_kernel::wire::POLICY_SET_MAX
+        ),
     }
 }
 
@@ -228,6 +232,10 @@ pub fn schema(e: &SchemaErr) -> String {
         }
         SchemaErr::NotU32(n) => format!("value {n} does not fit in u32"),
         SchemaErr::IdSize(n) => format!("a schema id of {n} bytes, expected 32"),
+        SchemaErr::TooLarge(n) => format!(
+            "a compiled schema of {n} bytes, above the limit of {} bytes",
+            cedarc_kernel::schema_check::SCHEMA_MAX
+        ),
     }
 }
 
@@ -265,6 +273,10 @@ pub fn set_t(e: &SetTErr, inp: &TInput, schema: &Schema) -> String {
         SetTErr::Typing(e) => type_policies(e, &inp.statics, schema),
         SetTErr::Compile(e) => compile(e),
         SetTErr::NoSlot(i) => format!("template {} has no slot", tid(*i)),
+        SetTErr::TooManyCandidates(i, n) => format!(
+            "template {} has two slots and the schema has {n} slot candidates, above the limit of 65535",
+            tid(*i)
+        ),
         SetTErr::NoValidLink(i) => format!("template {} has no valid link", tid(*i)),
         SetTErr::Link(e) => link(e),
         SetTErr::LinkNotValid(i) => format!("link {} is not valid", lid(*i)),

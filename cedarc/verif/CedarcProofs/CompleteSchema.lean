@@ -732,12 +732,14 @@ theorem compileSchemaEncoded_total {s : Schema} (hw : s.validateWellFormed = .ok
     rw [st]; simp
   · obtain ⟨h1, e1, s1⟩ := wu32_ok "CESC".toUTF8 (n := version) (by simp [version])
     obtain ⟨b, hb, sb⟩ := encodeTables_ok (pushBytes h1 id) (cs := cs) (by omega) hi
-    refine ⟨b, ?_, ?_⟩
-    · simp only [compileSchemaEncoded, hcs', bind, Except.bind, encodeSchema, idSize, hid,
-        ↓reduceIte, e1, hb]
-    · rw [sb, size_pushBytes, s1, hid]
+    have hsz : b.size = 40 + tablesSize cs := by
+      rw [sb, size_pushBytes, s1, hid]
       have : "CESC".toUTF8.size = 4 := by decide
       omega
+    refine ⟨b, ?_, hsz⟩
+    simp only [compileSchemaEncoded, hcs', bind, Except.bind, encodeSchema, idSize, hid,
+      ↓reduceIte, e1, hb, checkSchemaSize_of_le (show b.size ≤ schemaMax by
+        rw [hsz]; simp only [schemaMax]; omega)]
 
 end CedarcProofs.SchOk
 
@@ -754,7 +756,8 @@ theorem environments_le_cedarcCompileMeas {inp s kind} :
 /-- **Completeness of the Rust `cedarc --schema`.** Let the Rust schema `s` be related to the
     Lean schema `s'` (`hs`). Assume that `s'` is well formed (`hw`) and non-vacuous (`hnv`), that
     every type of `s'` is nested at most `maxDepth` deep (`hd`), that its compiled schema has at
-    most `2^32 - 1` bytes (`hfit`), that `s'` has at most `Usize.max` environments (`henv`), and
+    most `2^32 - 1` bytes (`hfit`, the limit `schemaMax` that both writers check), that `s'` has
+    at most `Usize.max` environments (`henv`), and
     that the hash `H` returns 32 bytes on every input (`hH`). Then the Rust `cedarc --schema`
     returns bytes `r` with the hash `H`:
 
@@ -770,11 +773,10 @@ theorem rust_cedarc_schema_complete {s : cedarc_kernel.types.Schema} {s' : Schem
     (henv : s'.environments.length ≤ Usize.max) (H : ByteArray → ByteArray) (hH : HashOut32 H) :
     ∃ r, RustCompileSchema s H r := by
   obtain ⟨⟨t', ht', st'⟩, hc⟩ := SchOk.compileSchemaEncoded_total hw hnv hd hfit
-  obtain ⟨b, hb, sb⟩ := hc (H t') (hH t')
-  have hle : b.size ≤ Usize.max := by have := usize_max_ge_u32; omega
+  obtain ⟨b, hb, -⟩ := hc (H t') (hH t')
   obtain ⟨t, h1, h2⟩ := rust_cedarc_schema_total hs H
     (show (tablesOf s' >>= fun t => compileSchemaEncoded (H t) s') = .ok b by
-      simp only [ht', Bind.bind, Except.bind, hb]) hle henv
+      simp only [ht', Bind.bind, Except.bind, hb]) henv
   obtain ⟨t2, h1', et⟩ := rust_tables_of_total hs ht'
     (by have := usize_max_ge_u32; omega)
   rw [h1] at h1'

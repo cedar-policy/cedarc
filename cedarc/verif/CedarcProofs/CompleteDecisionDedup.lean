@@ -26,8 +26,8 @@ are the conjuncts it collects (`spine_list`, and the vector `seen` of `dedup_con
 the conjuncts of each condition) and the typing of the new policy (`type_all_in`, under
 `polMeas`). We define the measure `dedupMeas a'`: twice the size of the expression of the Lean
 policy, and the size of the expression of the Lean `dedupPolicy`. `dedup_conj` succeeds when it
-fits (`dedup_conj_complete : DedupConjComplete dedupMeas`). A private copy, in the sense of the
-plan, of a lemma of the full piece.
+fits (`dedup_conj_complete : DedupConjComplete dedupMeas`). A local copy (`CompleteDefs.lean`) of a
+lemma of the full part.
 -/
 
 open Aeneas Aeneas.Std Result

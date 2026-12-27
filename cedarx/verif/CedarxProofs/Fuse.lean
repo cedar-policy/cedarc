@@ -500,7 +500,6 @@ theorem FusedRel.first {li : alloc.vec.Vec Std.U8} {la : Array UInt32} {pc : Nat
   all_goals first
     | (cases h1; simp)
     | (split at h1 <;> simp_all; ((cases h1; simp)))
-    | skip
 
 /-- The first instruction of a pair stops only by a fault (a bad literal index). -/
 theorem FusedRel.first_halt {li : alloc.vec.Vec Std.U8} {la : Array UInt32} {pc : Nat}
@@ -526,7 +525,7 @@ theorem FusedRel.second {li : alloc.vec.Vec Std.U8} {la : Array UInt32} {pc : Na
     simp only [InstrSem.exec1, InstrSem.push, InstrSem.StepResult.next.injEq] at h1
     subst h1
     simp only [InstrSem.exec1, InstrSem.finish] at h2
-    split at h2 <;> (try split at h2) <;> simp_all [Heights.effN, Heights.succN]; (subst h2; simp)
+    split at h2 <;> simp_all [Heights.effN, Heights.succN]; (subst h2; simp)
   | ltInt k t ht | leInt k t ht =>
     simp only [InstrSem.exec1, InstrSem.push, InstrSem.StepResult.next.injEq] at h1
     subst h1
@@ -534,7 +533,7 @@ theorem FusedRel.second {li : alloc.vec.Vec Std.U8} {la : Array UInt32} {pc : Na
     rcases hs : s.stack with _ | ⟨v1, rest⟩ <;> simp only [hs] at h2
     · cases h2
     · simp only [InstrSem.finish] at h2
-      split at h2 <;> (try split at h2) <;> simp_all [Heights.effN, Heights.succN];
+      split at h2 <;> simp_all [Heights.effN, Heights.succN];
         (subst h2; simp)
   | eqStr l a t _ ht | eqUid l a t _ ht | eqIp l a t _ ht =>
     simp only [InstrSem.exec1, InstrSem.pushLit] at h1
@@ -545,7 +544,7 @@ theorem FusedRel.second {li : alloc.vec.Vec Std.U8} {la : Array UInt32} {pc : Na
       rcases hs : s.stack with _ | ⟨v1, rest⟩ <;> simp only [hs] at h2
       · cases h2
       · simp only [InstrSem.finish] at h2
-        split at h2 <;> (try split at h2) <;> simp_all [Heights.effN, Heights.succN];
+        split at h2 <;> simp_all [Heights.effN, Heights.succN];
           (subst h2; simp)
     · cases h1
   | setResLit k b t _ => simp [InstrSem.exec1] at h2

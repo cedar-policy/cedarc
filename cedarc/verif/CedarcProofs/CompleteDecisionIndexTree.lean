@@ -19,12 +19,12 @@ import CedarcSpec.Thm.Pass.Size
 /-!
 # Completeness of `index_tree` for every measure
 
-`index_tree` (the generic tree engine of the full piece) has one `usize` limit: `pays_pinned`
+`index_tree` (the generic tree engine of the full part) has one `usize` limit: `pays_pinned`
 sums the sizes of the pinned groups (`sum_lens`, `CompileErr::Overflow`). The groups of
 `pinnedGroups` have distinct keys and each item is in the group of its key, so the sum is at most
 the number of items (`pinnedGroups_sum_le`), which fits in a `Vec`. The other loops push one value
 per element. We prove `IndexTreeComplete M` for every measure `M` (`index_tree_complete_any`),
-a private copy in the sense of the plan.
+a local copy (`CompleteDefs.lean`).
 -/
 
 open Aeneas Aeneas.Std Result

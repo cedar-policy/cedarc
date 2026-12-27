@@ -41,9 +41,9 @@
 //! in literal bytes, the measures of the limits of `docs/BYTECODE_DESIGN.md`
 //! §4.5 (`cedarx-spec --limits`).
 //!
-//! `limits_at_the_boundary` checks that both decoders accept a program of
-//! `SEG_MAX` literal bytes, its `mkrec_` keys included, and reject one of
-//! `SEG_MAX + 1` and one with no instruction.
+//! `limits_at_the_boundary` checks that both decoders accept a compiled policy
+//! set of `POLICY_SET_MAX` bytes, and reject one of `POLICY_SET_MAX + 1` bytes
+//! and a program with no instruction.
 //!
 //! Requires `cedarx-spec`
 //! (`lake build cedarx-spec` in `spec/`), or `$CEDARX_SPEC`. `FORMAT_MUTANTS` sets the
@@ -276,12 +276,15 @@ fn limits_at_the_boundary() {
     let mut ops = vec![1];
     ops.extend_from_slice(&[0; 8]);
     ops.extend_from_slice(&[29, 1, 0, 0, 0, 1, 1, 0, 0, 0, b'k', 53]);
-    let max = cedarx_kernel::SEG_MAX;
+    // A compiled policy set of `POLICY_SET_MAX` bytes, and one of one byte more: the literal
+    // arena takes the bytes that the rest of the file leaves.
+    let max = cedarx_kernel::cepa::POLICY_SET_MAX;
+    let n = max - one_program(0, &ops, 3).len();
     let dir = std::env::temp_dir().join(format!("cedarx-boundary-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     for (name, b) in [
-        ("at", one_program(max - 11, &ops, 3)),
-        ("above", one_program(max - 10, &ops, 3)),
+        ("at", one_program(n, &ops, 3)),
+        ("above", one_program(n + 1, &ops, 3)),
         ("empty", one_program(0, &[], 0)),
     ] {
         let p = dir.join(format!("{name}.cepa"));
@@ -289,9 +292,10 @@ fn limits_at_the_boundary() {
         let rust = cedarx_kernel::decode_policy_set(&b);
         drop(b);
         match (name, &rust) {
-            ("at", Ok(s)) => assert_eq!(s.prog.lits.len(), max),
-            ("above", Err(CepaError::Decode(DecodeError::LitsTooLarge(_))))
-            | ("empty", Err(CepaError::Decode(DecodeError::Verify(_, VerifyError::Size)))) => {}
+            // the arena of `n` bytes plus the `str` header and the key "k"
+            ("at", Ok(s)) => assert_eq!(s.prog.lits.len(), n + 11),
+            ("above", Err(CepaError::TooLarge(m))) => assert_eq!(*m, max + 1),
+            ("empty", Err(CepaError::Decode(DecodeError::Verify(_, VerifyError::Size)))) => {}
             _ => panic!("{name}: rust {:?}", rust.err()),
         }
         let o = Command::new(&spec)
@@ -302,9 +306,9 @@ fn limits_at_the_boundary() {
         let _ = std::fs::remove_file(&p);
         let lean = String::from_utf8(o.stdout).unwrap();
         let want = match name {
-            "at" => format!("limits {} main 3 {max}", p.display()),
+            "at" => format!("limits {} main 3 {}", p.display(), n + 11),
             "above" => format!(
-                "error {} program: 3 instructions and {} literal bytes, beyond the limits",
+                "error {} a compiled policy set of {} bytes, above the limit of {max} bytes",
                 p.display(),
                 max + 1
             ),

@@ -127,7 +127,6 @@ theorem prepare_overlay_facts (hplat : System.Platform.numBits = 64) (base : ind
               step with build_spec base hb fe hs ni hniv (alloc.vec.Vec.len fe.attrs) (by rw [hnev]; exact hne16)
                 (by rw [hnev]) v7 v8 (by rw [hnev]; exact hC.wf)
                 (by rw [hnev, hniv]; exact hC.refs) ov as ⟨r2, ov1, hr2⟩
-              try simp only [WP.spec_ok]
               intro h
               have hB := hr2 h
               rw [hnev, hniv] at hB

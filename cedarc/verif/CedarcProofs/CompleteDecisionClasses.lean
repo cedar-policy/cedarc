@@ -21,7 +21,7 @@ import CedarcProofs.CompleteDecisionSplit
 `class_list` succeeds when the profile of every item of every action fits in a `Vec`
 (`class_list_complete`); it takes the totality of `irhelp.group_by_key` and `irhelp.largest_last`
 at the instances of the decision path as hypotheses (`ClassHelpers`; both functions belong to
-the full piece). `shared_in leaves all` succeeds when the profile of every item of `all` and of
+the full part). `shared_in leaves all` succeeds when the profile of every item of `all` and of
 the leaves fits (`shared_in_complete`).
 -/
 

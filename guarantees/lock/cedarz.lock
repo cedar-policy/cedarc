@@ -2,11 +2,11 @@
 
 [SYM-RUST] CedarzProofs.run_sym_decision_sound
   axioms: Classical.choice Quot.sound propext
-  closure: 64d3079a1f368c446184fa283c93f93cf2bf6ac28a3de7f639b08106175b2c3c (701 repository constants, 110 implementation, 258 external)
+  closure: ec7a616fc1be97a3b100b31aa6b4fdbe5a4db739b0dc38946ae13309e4507222 (702 repository constants, 110 implementation, 258 external)
 
 [SYM-RUST] CedarzProofs.run_sym_full_sound
   axioms: Classical.choice Quot.sound propext
-  closure: 2e20cc6033d1ffe9372305dd425320386fbdd45ad3c67925e88c685a28ef6234 (708 repository constants, 112 implementation, 262 external)
+  closure: 8b0777004b017a76ad8e2db56c0bf14ee9e889b6f4d891820b5f1301ec117f18 (709 repository constants, 112 implementation, 262 external)
 
 ## repository constants reached (kind, name, hash, guarantees)
 def Cedarc.Compiler.EsCanonical da43e3f36d6aec8e SYM-RUST
@@ -410,7 +410,7 @@ def _private.CedarzSpec.Thm.Defs.0.Cedarz.Thm.WFFields.match_1 ff28739c7a1ea62a 
 def _private.CedarzSpec.Thm.Defs.0.Cedarz.Thm.toSlot._sparseCasesOn_1 d62e61feafa661ff SYM-RUST
 def _private.CedarzSpec.Thm.Defs.0.Cedarz.Thm.toSlot._sparseCasesOn_2 38ca1dc6e028f14f SYM-RUST
 def _private.CedarzSpec.Thm.Defs.0.Cedarz.Thm.toSlot.match_1 0a3c7c9b9b93b182 SYM-RUST
-inductive cedarx_kernel.cepa.CepaError 0f0461e16aac6f2d SYM-RUST
+inductive cedarx_kernel.cepa.CepaError 4ca2c44de0040bc6 SYM-RUST
 ctor cedarx_kernel.cepa.CepaError.Critical 3ab15bd91dcacbe0 SYM-RUST
 ctor cedarx_kernel.cepa.CepaError.Decode 55249fc9684233df SYM-RUST
 ctor cedarx_kernel.cepa.CepaError.Effect 13c7bc8ff284aa1f SYM-RUST
@@ -419,6 +419,7 @@ ctor cedarx_kernel.cepa.CepaError.Links ed4808483854ee7a SYM-RUST
 ctor cedarx_kernel.cepa.CepaError.Magic 4ac66132c8ef5126 SYM-RUST
 ctor cedarx_kernel.cepa.CepaError.SectionOrder 221a18f68a3abe65 SYM-RUST
 ctor cedarx_kernel.cepa.CepaError.Slots 67ab8b15f26a8352 SYM-RUST
+ctor cedarx_kernel.cepa.CepaError.TooLarge ee7b0af50d23a73a SYM-RUST
 ctor cedarx_kernel.cepa.CepaError.Trailing fcadec60a3300872 SYM-RUST
 ctor cedarx_kernel.cepa.CepaError.Version 3f24987fd0b0f057 SYM-RUST
 inductive cedarx_kernel.cepa.KPolicySet 20897d0e49cdcdcb SYM-RUST

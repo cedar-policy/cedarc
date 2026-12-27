@@ -1081,6 +1081,7 @@ theorem decode_tables_enc_both (hplat : System.Platform.numBits = 64) {sid : Byt
   · cases henc
   rename_i hsid
   obtain ⟨b0, hb0, h1⟩ := except_bind_ok henc
+  obtain ⟨h1, -⟩ := checkSchemaSize_bind h1
   unfold encodeTables at h1
   obtain ⟨b1, hb1, h2⟩ := except_bind_ok h1
   obtain ⟨b2, hb2, h3⟩ := except_bind_ok h2
@@ -1335,6 +1336,7 @@ theorem encodeSchema_anc_eid {sid : ByteArray} {cs : CompiledSchema} {bytes : By
   swap
   · cases henc
   obtain ⟨b0, -, h1⟩ := except_bind_ok henc
+  obtain ⟨h1, -⟩ := checkSchemaSize_bind h1
   unfold encodeTables at h1
   obtain ⟨b1, -, h2⟩ := except_bind_ok h1
   obtain ⟨b2, -, h3⟩ := except_bind_ok h2

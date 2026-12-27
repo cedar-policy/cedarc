@@ -108,7 +108,7 @@ theorem encChars_lt : ∀ {l1 l2 : List Char}, l1 < l2 → encChars l1 < encChar
 
 /-- Lean's order on strings is the lexicographic order of their UTF-8 bytes. -/
 theorem utf8_lt_iff {s1 s2 : String} : s1 < s2 ↔ utf8 s1 < utf8 s2 := by
-  rw [String.lt_iff, utf8_eq_encChars, utf8_eq_encChars]
+  rw [← String.toList_lt_toList_iff, utf8_eq_encChars, utf8_eq_encChars]
   constructor
   · exact encChars_lt
   · intro h
@@ -306,7 +306,7 @@ theorem wf_keys_lt {kvs : List (Attr × Value)} (hwf : (Map.mk kvs).WellFormed)
   exact List.pairwise_iff_getElem.mp h i j (by omega) hj hij
 
 theorem string_ne_of_lt {s t : String} (h : s < t) : s ≠ t := by
-  rintro rfl; exact String.lt_irrefl _ h
+  rintro rfl; exact Std.lt_irrefl h
 
 /-- The field `rec_find_at_loop` compares is between the bounds. -/
 theorem probe_spec (lo hi g : Std.U32) (h : lo.val < hi.val) :
@@ -385,7 +385,7 @@ theorem rec_find_loop_spec (hplat : System.Platform.numBits = 64) (ks : alloc.ve
       rcases Nat.lt_or_ge i lo.val with h | h
       · exact Hlo i h
       rcases Nat.lt_or_eq_of_le (show i ≤ mid.val by omega) with h' | h'
-      · exact string_ne_of_lt (String.lt_trans (hsort i mid.val h' (by omega)) hc)
+      · exact string_ne_of_lt (Std.lt_trans (hsort i mid.val h' (by omega)) hc)
       · subst h'; exact string_ne_of_lt hc
     split
     · rename_i _ _ h2
@@ -396,7 +396,7 @@ theorem rec_find_loop_spec (hplat : System.Platform.numBits = 64) (ks : alloc.ve
       intro i hi1 hi2
       rcases Nat.lt_or_ge i hi.val with h | h
       · rcases Nat.lt_or_eq_of_le hi1 with h' | h'
-        · exact (string_ne_of_lt (String.lt_trans hc (hsort mid.val i h' hi2))).symm
+        · exact (string_ne_of_lt (Std.lt_trans hc (hsort mid.val i h' hi2))).symm
         · subst h'; exact (string_ne_of_lt hc).symm
       · exact Hhi i h hi2
     · rename_i h1 h0 h2

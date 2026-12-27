@@ -1916,8 +1916,7 @@ theorem lit_end_term (lits : alloc.vec.Vec Std.U8) (o : Std.Usize) (ho : o.val <
     simp only [core.result.Result.Ok.injEq] at he
     subst he
     constructor <;> scalar_tac
-  all_goals
-    split <;> simp only [bind_ok] <;> step*
+  split <;> simp only [bind_ok] <;> step*
 
 theorem no_tags_term (n : Std.Usize) : decode.no_tags n ⦃ r => r.val.length = n.val ⦄ := by
   unfold decode.no_tags

@@ -149,7 +149,6 @@ theorem push_key_spec (ix : index.SortedIndex) (ks : List (List UInt8)) (hk : Ke
           have hfl : ix.fps.length = ks.length := hk.fps_len
           step as ⟨v2, hv2⟩
           intro _
-          try refine ⟨?_, rfl, rfl, rfl, rfl, rfl⟩
           have hpre : ix.keys.val <+: v.val := ⟨_, hv.symm⟩
           have hnew : vbytes v ix.keys.length n.val = vbytes src o.val n.val := by
             simp only [vbytes, hv]
@@ -231,7 +230,6 @@ theorem added_at_spec (fe : build_index.KEntities) (hs : FeShape fe) (i : Std.Us
   step with item_at fe hs i (by omega) as ⟨o, n, ho, hn, hb⟩
   step as ⟨x, hx⟩
   step as ⟨y, hy⟩
-  try simp only [WP.spec_ok]
   exact ⟨ho, hn, hb, hx, hy⟩
 
 theorem take_succ_getD {α : Type} (l : List α) (i : Nat) (d : α) (h : i < l.length) :
@@ -445,7 +443,6 @@ theorem build_run_loop_spec (base : index.SortedIndex) (hb : IxOK base) (fe : bu
         cases pushed with
         | Ok u =>
           obtain ⟨hk, hd, ha, htg, has, hanc⟩ := hpush rfl
-          try simp only
           set K := Occ base fe ni.val a cnt j.val ++ (Akeys base fe ni.val a cnt j.val).take t.val with hK
           have hKl : K.length = (Occ base fe ni.val a cnt j.val).length + t.val := by
             rw [hK, List.length_append, List.length_take, Akeys_length]; omega
@@ -505,7 +502,6 @@ theorem build_run_loop_spec (base : index.SortedIndex) (hb : IxOK base) (fe : bu
           obtain ⟨h1, h2⟩ := hy hy0
           exact ⟨h1, fun h => by have := h2 h; simpa using this⟩
         | Err e =>
-          try simp only
           step as ⟨t1, ht1⟩
           apply WP.spec_mono (build_run_loop_spec base hb fe hs ni hni a cnt ne hne hw hA j c total hj hc
             _ _ false t1 (by scalar_tac) (fun h => by cases h) (fun h => by cases h) (fun h => by cases h))
@@ -769,7 +765,6 @@ theorem build_spec (base : index.SortedIndex) (hb : IxOK base) (fe : build_index
       have hOl := Occ_length_le base fe ni.val a cnt ne.val hw ne.val (le_refl _)
       step with build_loop1_spec ov2 total 0#usize (by scalar_tac) (by simp)
         (by rw [hastl]; simp; omega) as ⟨ov3, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
-      try simp only [WP.spec_ok]
       intro _
       have hl0 := hL.ast_len
       simp only [alloc.vec.Vec.length] at hl0

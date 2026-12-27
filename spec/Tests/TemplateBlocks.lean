@@ -160,6 +160,12 @@ def link (id tid : String) (us : List (SlotID × EntityUID)) : TemplateLinkedPol
 
 def md : Wire.Metadata := { hash := Cli.Sha256.hash "input".toUTF8 }
 
+/-- The schema with an enumeration `Big` of 65535 members, so that it has more than
+    `slotCandidatesMax` slot candidates. -/
+def bigSchema : Schema :=
+  { schema with ets := Map.make (schema.ets.toList ++
+      [(ety "Big", .enum (Set.make ((List.range 65535).map toString)))]) }
+
 /-- Compile, encode, decode and encode again; the two encodings, and what was
     read back. -/
 def roundTrip (kind : Kind) : Except String (Bool × Nat × List (String × Nat × List EntityUID) × Bool) := do
@@ -200,6 +206,12 @@ def tests : List (TestSuite IO) := [
     test "a link to a missing template" ⟨fun _ =>
       checkEq (isErr (Cedarc.compileSetT (tinp [] [("T4", find "T4")] [link "L" "T0" []])
         schema .full) "not found") true⟩,
+    test "T7, which has two slots, over a schema with more than 65535 slot candidates" ⟨fun _ =>
+      checkEq (Cedarc.compileSetT (tinp [] [("T7", find "T7")] []) bigSchema .full |>.toOption.isNone,
+        isErr (Cedarc.compileSetT (tinp [] [("T7", find "T7")] []) bigSchema .full)
+          s!"template T7 has two slots and the schema has {(Cedarc.slotCandidates bigSchema).length} slot candidates, above the limit of 65535",
+        isErr (Cedarc.compileSetT (tinp [] [("T5", find "T5")] []) bigSchema .full) "slot candidates")
+        (true, true, false)⟩,
     test "a link with an unbound slot" ⟨fun _ =>
       checkEq (isErr (Cedarc.compileSetT (tinp [] [("T4", find "T4")] [link "L" "T4" []])
         schema .full) "missing binding") true⟩

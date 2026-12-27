@@ -141,26 +141,30 @@ theorem bind_err {α β : Type} {x : Except Error α} {f : α → Except Error �
 theorem wt_ite {env : TypeEnv} {c t e : TypedExpr} {ty : CedarType}
     (h : TypedExpr.WellTyped env (.ite c t e ty)) :
     TypedExpr.WellTyped env c ∧ TypedExpr.WellTyped env t ∧ TypedExpr.WellTyped env e := by
-  cases h <;> refine ⟨?_, ?_, ?_⟩ <;> assumption
+  cases h
+  refine ⟨?_, ?_, ?_⟩ <;> assumption
 
 theorem wt_and {env : TypeEnv} {a b : TypedExpr} {ty : CedarType}
     (h : TypedExpr.WellTyped env (.and a b ty)) :
     TypedExpr.WellTyped env a ∧ TypedExpr.WellTyped env b := by
-  cases h <;> refine ⟨?_, ?_⟩ <;> assumption
+  cases h
+  refine ⟨?_, ?_⟩ <;> assumption
 
 theorem wt_or {env : TypeEnv} {a b : TypedExpr} {ty : CedarType}
     (h : TypedExpr.WellTyped env (.or a b ty)) :
     TypedExpr.WellTyped env a ∧ TypedExpr.WellTyped env b := by
-  cases h <;> refine ⟨?_, ?_⟩ <;> assumption
+  cases h
+  refine ⟨?_, ?_⟩ <;> assumption
 
 theorem wt_unaryApp {env : TypeEnv} {op : UnaryOp} {x : TypedExpr} {ty : CedarType}
     (h : TypedExpr.WellTyped env (.unaryApp op x ty)) : TypedExpr.WellTyped env x := by
-  cases h <;> assumption
+  cases h; assumption
 
 theorem wt_binaryApp {env : TypeEnv} {op : BinaryOp} {a b : TypedExpr} {ty : CedarType}
     (h : TypedExpr.WellTyped env (.binaryApp op a b ty)) :
     TypedExpr.WellTyped env a ∧ TypedExpr.WellTyped env b := by
-  cases h <;> refine ⟨?_, ?_⟩ <;> assumption
+  cases h
+  refine ⟨?_, ?_⟩ <;> assumption
 
 theorem wt_getAttr {env : TypeEnv} {x : TypedExpr} {a : Attr} {ty : CedarType}
     (h : TypedExpr.WellTyped env (.getAttr x a ty)) : TypedExpr.WellTyped env x := by

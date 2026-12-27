@@ -110,7 +110,7 @@ theorem vs_code_abs (v : cedarc_kernel.classes.VarSet) {r : Usize}
   unfold cedarc_kernel.classes.vs_code at h
   cases a <;> cases b <;> cases c <;> cases d <;>
     simp only [Cedarc.Merged.VarSet.code, absVS] at h ⊢ <;> simp at h ⊢ <;>
-    first | (have := usize_add_ok h; simpa using this) | skip
+    (have := usize_add_ok h; simpa using this)
 
 /-! ### Folds over the elements of a vector -/
 
@@ -182,7 +182,7 @@ end
 
 theorem RVT_vs {vt : cedarc_kernel.classes.VTree} {x : Expr} (h : RVT vt x) :
     absVS vt.vs = varsOf x := by
-  cases x <;> simp only [RVT] at h <;> first | exact h.1 | skip
+  cases x <;> simp only [RVT] at h <;> exact h.1
 
 theorem RVTs_iff : ∀ (ks : List cedarc_kernel.classes.VTree) (xs : List Expr),
     RVTs ks xs ↔ List.Forall₂ RVT ks xs
@@ -1843,14 +1843,14 @@ theorem class_of_spec {canon canon' code idx idx' sts ins} (g : GC canon code id
           have hsl1 : slotL (back (some (alloc.vec.Vec.len reps))) =
               (slotL slot).set n.val (some (reps.val.map (·.val)).length) := by
             simp only [slotL, hback, List.map_set, Option.map_some, hv, hlenR]
-          refine ⟨by rw [hback]; simp, Or.inr ⟨hnone, by simpa using hv, ?_, hdead'⟩⟩
+          refine ⟨by rw [hback]; simp, Or.inr ⟨hnone, by simp, ?_, hdead'⟩⟩
           rw [hsl1]
           exact slotInv_set i.val n.val hslot hn1 hn2 ⟨c', hKi'⟩
         · have hf' : fresh = false := by simpa using hf
           rw [hf'] at hs1
           simp only [Bool.false_eq_true, ↓reduceIte, Result.ok.injEq] at hs1
           subst hs1
-          refine ⟨rfl, Or.inr ⟨hnone, by simpa using hv, ?_, hdead'⟩⟩
+          refine ⟨rfl, Or.inr ⟨hnone, by simp, ?_, hdead'⟩⟩
           refine slotInv_push i.val hslot (fun m hm hmn c hc => ?_)
           rw [hKi'] at hc
           simp only [Option.some.injEq, Prod.mk.injEq] at hc

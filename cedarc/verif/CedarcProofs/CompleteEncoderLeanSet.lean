@@ -185,15 +185,21 @@ theorem encodeLinks_fit (cps : PCompiledPolicySet) (hd : cps.linksDigest.size = 
     `cps`: if `md` has a hash and a schema id of `hashSize` bytes and no section with the
     critical bit, `cps` with templates has a links digest of `hashSize` bytes and, on the
     decision kind, a forbids program, every program of `cps` has the shape the writer accepts,
-    and `wSet md cps < 2^32`, then `encodePolicySet md cps` returns bytes of at most
+    and `wSet md cps ≤ policySetMax`, then `encodePolicySet md cps` returns bytes of at most
     `wSet md cps` bytes. -/
 theorem encodePolicySet_fit (md : Wire.Metadata) (cps : PCompiledPolicySet)
     (hcrit : ∀ s ∈ md.sections, s.1 < Wire.sectionCritical)
     (hh : md.hash.size = Wire.hashSize) (hs : md.schemaId.size = Wire.hashSize)
     (hd : cps.templates ≠ [] → cps.linksDigest.size = Wire.hashSize)
     (hfb : cps.templates ≠ [] → cps.kind = .decision → cps.forbids.isSome)
-    (hsh : SetShape cps) (h : wSet md cps < 4294967296) :
+    (hsh : SetShape cps) (hmax : wSet md cps ≤ policySetMax) :
     ∃ b, Wire.encodePolicySet md cps = .ok b ∧ b.size ≤ wSet md cps := by
+  have h : wSet md cps < 4294967296 := by unfold policySetMax at hmax; omega
+  have hck : ∀ y : ByteArray, y.size ≤ wSet md cps →
+      (Except.ok y : Except String ByteArray).bind Wire.checkPolicySetSize = .ok y := by
+    intro y hy
+    have : y.size ≤ policySetMax := by omega
+    simp [Except.bind, Wire.checkPolicySetSize, this]
   have hnc : md.sections.any (fun s => decide (Wire.sectionCritical ≤ s.1)) = false := by
     rw [List.any_eq_false]
     intro x hx
@@ -202,6 +208,7 @@ theorem encodePolicySet_fit (md : Wire.Metadata) (cps : PCompiledPolicySet)
     intro hle
     exact absurd (UInt32.lt_of_lt_of_le this hle) (UInt32.lt_irrefl _)
   rw [encodePolicySet_eq md cps hnc]
+  have hw := h
   unfold wSet at h
   cases hT : cps.templates.isEmpty
   · have hne : cps.templates ≠ [] := by intro e; rw [e] at hT; simp at hT
@@ -217,11 +224,13 @@ theorem encodePolicySet_fit (md : Wire.Metadata) (cps : PCompiledPolicySet)
       omega
     obtain ⟨y, hy, e⟩ := setBody_fit { md with sections := md.sections ++ [(Wire.sectionLinks, lb)] } cps
       hh hs hsh.1 (by omega)
-    exact ⟨y, hy, by unfold wSet; simp only [hne, ↓reduceIte]; omega⟩
+    have ey : y.size ≤ wSet md cps := by unfold wSet; simp only [hne, ↓reduceIte]; omega
+    exact ⟨y, by rw [hy]; exact hck y ey, ey⟩
   · simp only [↓reduceIte]
     have he : cps.templates = [] := List.isEmpty_iff.mp hT
     simp only [he, ↓reduceIte, Nat.add_zero] at h
     obtain ⟨y, hy, e⟩ := setBody_fit md cps hh hs hsh.1 (by omega)
-    exact ⟨y, hy, by unfold wSet; simp only [he, ↓reduceIte]; omega⟩
+    have ey : y.size ≤ wSet md cps := by unfold wSet; simp only [he, ↓reduceIte]; omega
+    exact ⟨y, by rw [hy]; exact hck y ey, ey⟩
 
 end CedarcProofs

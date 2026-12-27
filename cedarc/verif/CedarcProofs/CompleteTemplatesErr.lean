@@ -35,7 +35,8 @@ open Cedarx Cedarx.Packed Cedarc
 
 namespace CedarcProofs
 
-/-- If `check_templates` returns `Err`, some Lean template has no slot or no valid link. -/
+/-- If `check_templates` returns `Err`, some Lean template has no slot, does not fit the limit on
+    the slot candidates, or has no valid link. -/
 theorem check_templates_err_rel
     {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.tinput.Template)}
     {ts' : List (TemplateID × Template)} (hts : RTemplates ts ts')
@@ -43,11 +44,13 @@ theorem check_templates_err_rel
     {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
     (hinf : List.Forall₂ RTemplateInfo infos.val (ts'.map fun p => templateInfo p.2 s')) {e}
     (h : cedarc_kernel.authorizer.check_templates ts infos s = ok (.Err e)) :
-    ∃ p ∈ ts', ¬ (hasSlot p.2 = true ∧ hasValidLinkWith (templateInfo p.2 s') p.2 s' = true) := by
+    ∃ p ∈ ts', ¬ (hasSlot p.2 = true ∧ slotCandidatesFit p.2 s' = true ∧
+      hasValidLinkWith (templateInfo p.2 s') p.2 s' = true) := by
   have hlen := hts.length_eq
   have hli : infos.val.length = ts'.length := by simpa using hinf.length_eq
   by_contra hc0
-  have hc : ∀ p ∈ ts', hasSlot p.2 = true ∧ hasValidLinkWith (templateInfo p.2 s') p.2 s' = true :=
+  have hc : ∀ p ∈ ts', hasSlot p.2 = true ∧ slotCandidatesFit p.2 s' = true ∧
+      hasValidLinkWith (templateInfo p.2 s') p.2 s' = true :=
     fun p hp => by by_contra hn; exact hc0 ⟨p, hp, hn⟩
   suffices ∀ (i : Usize) r, cedarc_kernel.authorizer.check_templates_loop ts infos s i = ok r →
       r = .Ok () by
@@ -77,13 +80,20 @@ theorem check_templates_err_rel
         rw [hp.1] at eb
         subst eb
         simp only [↓reduceIte] at h2
+        obtain ⟨o, ho, h2⟩ := bind_eq_ok h2
+        have eo := too_many_candidates_rel ec.2 hs ho
+        rw [hp.2.1] at eo
+        rcases o with _ | n
+        swap
+        · simp at eo
+        dsimp only at h2
         obtain ⟨ti, hti, h3⟩ := bind_eq_ok h2
         obtain ⟨b1, hb1, h4⟩ := bind_eq_ok h3
         obtain ⟨_, hti⟩ := index_eq_ok hti
         have ei := forall₂_get hinf i.val hj (by simpa using hil)
         rw [← hti, List.getElem_map] at ei
         have eb1 := has_valid_link_with_rel ei ec.2 hs hb1
-        rw [hp.2] at eb1
+        rw [hp.2.2] at eb1
         subst eb1
         simp only [↓reduceIte] at h4
         obtain ⟨i1, hi1, h5⟩ := bind_eq_ok h4

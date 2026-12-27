@@ -1126,18 +1126,17 @@ theorem decode_instr_jmp_complete (hplat : System.Platform.numBits = 64) (refs :
       rintro r ⟨x, rfl, hx⟩
       rsimp
       cases x <;> simp only [toVar] at hx <;> try (exfalso; cases hx; done)
-      all_goals
-        rsimp
-        simp only [Bool.false_eq_true, ↓reduceIte]
-        apply WP.spec_bind (rd_table_complete hplat (by simpa using ha) hc hr2 h q2
-          (by rw [hq2]; simp only [size_pushU8]) tags lits hE' hsort)
-        rintro r ⟨op, q', rfl, e1, rt, rd, rfl, hrd, hS, hF⟩
-        rsimp
-        refine ⟨_, _, rfl, e1, (by trivial), fun li hli _ => ?_⟩
-        rw [← hrd]
-        first
-          | exact .jmpUid .Principal tbl rt rd (.inl rfl) (forall₂_lits href hF) (hS.mono hli)
-          | exact .jmpUid .Resource tbl rt rd (.inr rfl) (forall₂_lits href hF) (hS.mono hli)
+      rsimp
+      simp only [Bool.false_eq_true, ↓reduceIte]
+      apply WP.spec_bind (rd_table_complete hplat (by simpa using ha) hc hr2 h q2
+        (by rw [hq2]; simp only [size_pushU8]) tags lits hE' hsort)
+      rintro r ⟨op, q', rfl, e1, rt, rd, rfl, hrd, hS, hF⟩
+      rsimp
+      refine ⟨_, _, rfl, e1, (by trivial), fun li hli _ => ?_⟩
+      rw [← hrd]
+      first
+        | exact .jmpUid .Principal tbl rt rd (.inl rfl) (forall₂_lits href hF) (hS.mono hli)
+        | exact .jmpUid .Resource tbl rt rd (.inr rfl) (forall₂_lits href hF) (hS.mono hli)
 
 open CedarxProofs.JmpAct CedarxProofs.Index in
 /-- What a `jmpAct` needs of the arena for `decode_instr` to accept it: its entries name UIDs
@@ -1678,7 +1677,7 @@ theorem encodeInstr_pos {b b' : ByteArray} {pi : PInstr} (h : Wire.encodeInstr b
       exact grow (((u32_ext ha).trans (entries_ext hc)).trans (u32_ext hr2))
     all_goals
       exact grow ((((BExt.pushU8 _ _).trans (u32_ext ha)).trans (entries_ext hc)).trans (u32_ext hr2))
-  cases pi <;> first | exact absurd ⟨_, _, _, rfl⟩ hj | skip
+  cases pi <;> try exact absurd ⟨_, _, _, rfl⟩ hj
   case errhlt e =>
     simp only [Wire.encodeInstr] at h
     split at h

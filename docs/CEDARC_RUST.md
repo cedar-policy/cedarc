@@ -25,49 +25,25 @@ each pass.
   `cedarc/verif/CedarcKernel/{Types,Funs}.lean`.
 - A [**refinement theorem**](DESIGN.md#def-refinement) for each ported function states: if the translated
   function returns `ok y` on inputs related to the Lean inputs, then `y` is related to what the Lean
-  function returns. It is an ordinary Lean proof about the translated code.
+  function returns.
 - Composing the refinement theorems of the passes gives `rust_cedarc_policy_set_encoded`,
   `rust_cedarc_policy_set_encoded_c`, `rust_cedarc_schema` and `rust_cedarc_relink`
-  (`cedarc/verif/CedarcProofs/EndToEnd.lean`; `rust_cedarc_decompile` is in `SchemaDecompile.lean`). Each
-  holds for any hash `H`: if the inputs are related and the Rust function of the mode returns bytes with
-  the hash `H`, then they are the bytes of the Lean function of that mode. We state "the Rust function
-  returns bytes" as one hypothesis `hr`, with one definition for each mode (`RustCompilePolicySet`,
-  `RustCompileSchema`, `RustRelink`): both kernel stages return `ok`, and the digest that the main
-  crate passes to the second stage is `H` of the bytes that the first stage returned. The Lean functions
-  are `compilePolicySetEncodedH` (`--policies` with
-  `--schema`), `compilePolicySetEncodedHC` (`--policies` with `--trusted-cesc`), `tablesOf` followed by
-  `compileSchemaEncoded` (the compiled schema), and `compileRelink` (`cedarc relink`). With `H` the SHA-256 (`Cli.Sha256.hash`) they are the
-  bytes the Lean `cedarc` writes, so every theorem stated over those bytes holds of the Rust output
-  whenever the Rust tool returns one.
-- `compilePolicySetEncodedHC_eq` gives `compilePolicySetEncodedHC` as `compilePolicySetEncodedH` on the schema the tables were
-  compiled from, given `FromCompileSchema`, which the Rust tool assumes and does not check.
-  `rust_cedarc_relink` has no hypothesis on templates or ids; what `cedarc relink` writes equals the
-  compilation of the relinked set only under the conditions of `compileRelink_eq` (templates, metadata
-  without sections, removed ids that are links, fresh added ids; [`DESIGN.md`](DESIGN.md) §9).
+  (`cedarc/verif/CedarcProofs/EndToEnd.lean`). Each holds for any hash `H`: if the inputs are
+  related and the Rust function of the mode returns bytes, they are the bytes of the Lean function
+  of that mode. The hypothesis "the Rust function returns bytes" has one definition per mode
+  (`RustCompilePolicySet`, `RustCompileSchema`, `RustRelink`): both kernel stages return `ok`, and
+  the digest that the main crate passes to the second stage is `H` of the bytes that the first
+  stage returned. The Lean functions are `compilePolicySetEncodedH` (`--policies` with
+  `--schema`), `compilePolicySetEncodedHC` (`--policies` with `--trusted-cesc`), `tablesOf`
+  followed by `compileSchemaEncoded` (`--schema`), and `compileRelink` (`cedarc relink`). With `H`
+  the SHA-256 of `Cli.Sha256.hash` they are the bytes that the Lean `cedarc` writes.
 - `rust_cedarc_accepted`, `rust_cedarc_authorization`, `rust_cedarc_decision` and
   `rust_cedarc_accepted_compiles` restate `compilesT_accepted`, `authorization_correct_t`,
-  `decision_correct_t` and `acceptedT_compiles` of the Rust output. The second and third keep the
-  hypotheses of the Lean theorems (the request and entities conform, [`DESIGN.md` Definition
-  9](DESIGN.md#def-conform), and are canonical, [Definition 10](DESIGN.md#def-canonical)) and conclude, as
-  they do, a response or decision equal to Cedar's, or `OutOfMemory`. `rust_cedarc_accepted_compiles`
-  says that `compileSetT` succeeds on an accepted set and that any bytes the Rust stages return are those
-  of `compilePolicySetEncodedH`; it does not say that the Rust stages return. It takes, as
-  `acceptedT_compiles` does, a well-formed schema with at least one request environment
-  (`Cedarc.Schema.NonVacuous`): both compilers reject a schema with no request environment.
-- `Verif.cedarc_cedarx_end_to_end`, `cedarc_cedarx_end_to_end_decision` and their `_t` variants
-  (`verif/Verif/EndToEnd.lean`, in the package `verif/`, which requires `cedarc/verif` and
-  `cedarx/verif`) compose `rust_cedarc_policy_set_encoded` and `rust_cedarc_schema` with the theorems
-  of the cedarx kernel on checked inputs (`end_to_end_checked` and its variants). Under
-  `RustCompilePolicySet` and `RustCompileSchema`, on inputs related to the Lean ones, the cedarx kernel
-  decodes the compiled schema, and the compiled policy set when it has no templates (with templates,
-  the decoding is a hypothesis); on every request and store that pass the checks of the compiled
-  schema it returns Cedar's response or decision, or `OutOfMemory`. `verif/Verif/Axioms.lean` checks
-  their axioms.
-- Each top-level theorem has a `#print axioms` check in `cedarc/verif/CedarcProofs/Axioms.lean`.
-
-The refinement theorems are partial: they say nothing when the Rust returns an error (Aeneas's
-`Vec.push` can fail). That Rust does not fail where Lean succeeds is proved for `--schema` (§3) and
-checked by the differential tests of `cedarx-integration/tests` and `cedarc/tests` for the rest.
+  `decision_correct_t` and `acceptedT_compiles` of the Rust output, with the same hypotheses.
+- The converse of each refinement theorem, completeness, is stated in `GUARANTEES.md` A7; its
+  lemmas are in the files `Total*.lean`, `Complete*.lean`, `Completeness.lean` and
+  `CompletenessBound.lean` of `cedarc/verif/CedarcProofs`. The composition with the cedarx kernel
+  is in the package `verif/` (`GUARANTEES.md` §1).
 
 ## 2. Layout
 
@@ -128,90 +104,27 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
   These models are trusted like Aeneas's own models of `Vec` and the integers (`GUARANTEES.md` G3).
 - **Tools.** Charon, Aeneas, Verus and Z3.
 
-**Totality.** The files `Total*.lean` of `cedarc/verif/CedarcProofs` prove the converse of
-`rust_cedarc_schema` (`Totality.lean`, with the byte reader of `read.rs` in `TotalRead.lean`) and of
-`rust_cedarc_relink` (`TotalRelink*.lean`), and the totality of single functions below
-`compilePolicySetEncodedH`. The converse of `rust_cedarc_policy_set_encoded` is below
-(completeness of the compilation of a policy set).
+**Totality and completeness.** The files `Total*.lean` prove the converse of `rust_cedarc_schema`
+(`rust_cedarc_schema_total`, `rust_tables_of_total`), of `rust_cedarc_relink`
+(`compile_relink_total`), and of single functions below `compilePolicySetEncodedH`, each of the
+form "if the Lean counterpart returns, the kernel function returns `ok`" under a bound on the
+lengths of its arguments. `compile_relink_total` is split in two stages because the main crate
+hashes the digest input between the calls ("The hash" above). The files `Complete*.lean` prove,
+for each part of the policy compile path and for `decompile_schema`, that the kernel function
+returns `ok (.Ok _)` on inputs related to Lean inputs on which the Lean function succeeds, under a
+bound on a measure of the Lean inputs; the relation of the results comes from the soundness lemma
+of the same function. They are grouped as `CompleteFull*.lean` (the full path),
+`CompleteDecision*.lean` (the decision path), `CompleteTemplates*.lean` (templates and the link
+types section), `CompleteEncoder*.lean` (the expression compiler, the assembler and the writer),
+`CompleteSchema*.lean` and `CompleteDecompile.lean`; the `Size*.lean` files bound the measures by
+measures of the input. The hypotheses of these theorems are in the table of hypotheses of
+`GUARANTEES.md` §3, and the measures are defined in the docstrings of `Completeness.lean` and
+`CompletenessBound.lean`.
 
-- `rust_cedarc_schema_total`: for any hash `H`, if `tablesOf s'` followed by `compileSchemaEncoded` returns
-  the bytes `b`, then `tables_of` returns `ok (.Ok t)` with the bytes of `tablesOf s'`, and
-  `compile_schema_encoded`, given a digest that holds `H` of them, returns `ok (.Ok r)` with
-  `RBytes r b`. It assumes `b.size ≤ Usize.max`, since a `Vec<u8>` has no more elements and the Lean
-  `ByteArray` has no bound, and `s'.environments.length ≤ Usize.max`, since `schema_wf` builds the list
-  of environments in a `Vec` and its length is not in the output. The bounds on the intermediate vectors
-  (the byte buffers, the node table, the eids of an entity node, the keys of `action_order`) follow from
-  the bound on the bytes, and the bound on the bytes of `tablesOf` follows from the bound on the
-  compiled schema (`tablesOf_size_le`).
-- `rust_tables_of_total`: if `tablesOf s'` returns `t'` and `t'.size ≤ Usize.max`, then `tables_of s` returns
-  `ok (.Ok t)` with `RBytes t t'`. `rust_tables_of_ok_iff`: `tables_of` returns bytes exactly when `tablesOf`
-  returns bytes that fit in a `Vec`. `rust_tables_of_fails`: where `tablesOf` fails, `tables_of` does
-  not return `ok (.Ok _)`. The last does not show that it returns `ok (.Err _)` and not a panic or
-  a divergence: on an error path there are no Lean bytes to bound the vectors.
-- `isAuthorizedP_linksDigest` and `decideP_linksDigest`: `isAuthorizedP` and `decideP` do not
-  depend on the `linksDigest` field of the compiled set.
-
-- `compile_relink_total` (`TotalRelinkNameEnc.lean`): for any function `H` on byte arrays, if
-  `compileRelink H art' cesc' A R` returns `b`, then `compile_relink_1 art cesc a rm` returns
-  `ok (.Ok (sp, rows, di))`, and for every digest `d` that is `H` of `di`, `compile_relink_2 sp rows d`
-  returns `ok (.Ok r)` with `RBytes r b`. The function is split in two because the main crate hashes
-  `di` between the calls (§3, "The hash"). The hypotheses are `b.size ≤ Usize.max` and `hdisz`:
-  `di.size ≤ Usize.max` for the digest input of `relinkStage1`. `hdisz` does not follow from the
-  first, since the digest input repeats the id of a template once per row that uses it, while the
-  output has it once; if `di` exceeds `Usize.max`, the `Vec` push of the kernel fails and the Lean
-  function returns. The proof covers the readers of `relink.rs` and `read.rs` (`TotalRelinkRead.lean`,
-  `TotalRelinkWire.lean`), the decoder of the compiled schema (`decode_schema_tot`), and the choice
-  of rows (`new_rows_tot'`); the chain is `compile_relink_total` from `compile_relink_total_of_bound`
-  (the action key bound, proved by `decodeSchema_acts_bound`), from `compile_relink_total_of_decode`
-  (that `decode_schema` returns).
-- The totality of single functions below `compilePolicySetEncodedH`, each of the form "if the Lean
-  counterpart returns, the kernel function returns `ok`", or "returns `ok`" under a bound on the
-  lengths of its arguments (`clone_loop_total` instead assumes that the element clone returns each
-  element unchanged and that the loop satisfies its unfolding equation):
-  - `clone.rs`: the clone functions (`TotalClone.lean`, `clone_loop_total`).
-  - `arena.rs`, `wire.rs`: the arena appenders, and the writers of a compiled policy set (`encode_program_total`,
-    `encode_instr_total`, `encode_policies_total` and the writers of templates, link types and
-    links, `TotalWire*.lean`), under `y.size ≤ Usize.max` for the bytes `y` of the Lean writer.
-  - `authorizer.rs`: `enc_names`, `enc_sigs`, `policy_heads`, `append_sections`
-    (`TotalArtifactH.lean`).
-  - `load.rs`, `prog.rs`: `to_packed_prog_total`, the hints, `prefix_counts_spec`, `new_pos`, the
-    `remap_*` functions, `drop_nop_jumps_spec`, `resolve_hints` (`TotalLoad*.lean`,
-    `TotalProg.lean`).
-  - `assemble.rs`, `canon.rs`: the canonicalization of jump tables (`sort_tbl_spec`,
-    `canon_tbl_spec`) and `canonicalize` (`TotalAssemble.lean`, `TotalCanon.lean`).
-  - `eq.rs`, `lub.rs`, `caps.rs`: the equality functions other than `cty_eq` and `fields_eq` (which
-    `TotalWellFormed.lean` covers), `lub`, `subty`, the capability searches and the set operations on
-    capabilities (`TotalEq.lean`, `TotalLub.lean`, `TotalCaps.lean`).
-
-  The bounds are: the output of the Lean writer fits in a `Vec`; each escaped name fits in a `Vec`;
-  the sum of the lengths of two vectors that a function concatenates is at most `Usize.max`; the arena
-  fits; `instrs.length < Usize.max` for `prefix_counts_spec` and `drop_nop_jumps_spec`; and
-  `UidKeysOk lits`, that the key of every uid literal (`8 + |encName ty| + |eid|` bytes) fits, for the
-  two table functions. The bound on `instrs.length` does not follow from the output size, since
-  `drop_nop_jumps` removes instructions from the output. We do not prove that `UidKeysOk` follows from
-  the arena bound. These theorems do not state a platform assumption: `usize_max_ge`, that
-  `Usize.max ≥ 2^32 - 1`, comes from `Usize.bounds_eq`.
-
-**Completeness of the compilation of a policy set.** The files `Complete*.lean`,
-`Completeness.lean` and `CompletenessBound.lean` of `cedarc/verif/CedarcProofs` prove the converse
-of `rust_cedarc_policy_set_encoded`, of `rust_cedarc_policy_set_encoded_c` and, for every
-well-formed, non-vacuous schema, of `rust_cedarc_schema`. `GUARANTEES.md` A7 states the theorems
-and their hypotheses, and the docstrings of `Completeness.lean` and `CompletenessBound.lean`
-define the measures that the hypotheses bound. The lemmas are grouped by part of the kernel:
-`CompleteFull*.lean` (the full path, normalisation and the tree engine), `CompleteDecision*.lean`
-(the decision path, `restrict`, `schedule`), `CompleteTemplates*.lean` (`compile_set_t_i` and the
-link types section), `CompleteEncoder*.lean` (the expression compiler, the assembler,
-`compile_prog` and the writer), `CompleteSchema*.lean` and `CompleteDecompile.lean`. Each lemma
-states that the kernel function returns `ok (.Ok _)` on inputs related to Lean inputs on which
-the Lean function succeeds, under a bound on a measure of the Lean inputs; the relation of the
-results comes from the soundness lemma of the same function. The `Size*.lean` files bound these
-measures by measures of the input.
-
-Not proved, besides: the relation between a kernel error code and the Lean message.
-`spec/CedarcSpec/Exec/Checked.lean` (`addActions`, `checkStore`, `isAuthorizedChecked`) is not ported: no path from
-`compilePolicySetEncodedH`, `compileRelink` or `compileSchemaEncoded` reaches it. It is the semantics of the
-checked runtime, whose Rust is `cedarx/kernel/src/schema.rs`, proved in
-`cedarx/verif/CedarxProofs/CheckedEndToEnd.lean`.
+The relation between a kernel error code and the Lean message is not proved.
+`spec/CedarcSpec/Exec/Checked.lean` (`addActions`, `checkStore`, `isAuthorizedChecked`) is not
+ported, since no path from the compiler entry points reaches it; its Rust counterpart is
+`cedarx/kernel/src/schema.rs`, proved in `cedarx/verif/CedarxProofs/CheckedEndToEnd.lean`.
 
 ## 4. How the Lean code maps to Rust
 
@@ -269,22 +182,12 @@ The Verus annotations are `cfg_attr(verus_keep_ghost, …)` attributes, `proof!`
 `#[cfg(verus_keep_ghost)]` items, which Charon does not see.
 
 In Lean the translations of the recursive functions and loops of `CedarcKernel/Funs.lean` are
-`partial_fixpoint`s, so a refinement theorem starts from a Rust `ok`. That the translations do not
-diverge follows from the Verus proof only through Charon and Aeneas, which are trusted. Proving it in
-Lean takes a lemma per `partial_fixpoint` (576 in `CedarcKernel/Funs.lean`) that the function does not
-diverge, by induction on the measure above and bottom-up, since each needs the lemmas of its callees.
-`clone_expr_ok_n` (`CedarcProofs/Clone.lean`) has that shape for one group of three functions, and the
-`Total*.lean` files have it for the functions that `tables_of`, `compile_schema_encoded` and
-`compile_relink_1`, `compile_relink_2` call, and for the functions at the bottom of the call graph
-of `compilePolicySetEncodedH` (§3). The typing pass (`type_policies`, `typing.rs` and the functions it calls in
-`walk.rs`, `walk_c.rs`, `classes.rs`, `comb*.rs`, `subst.rs`, `validate.rs`) has them too
-(`type_policies_total`, `type_policies_complete`), and the remaining functions of the policy
-compile path and of `decompile_schema` have them in the `Complete*.lean` files (§3), in a
-stronger form: under a bound on a measure of the Lean inputs, the function returns `ok (.Ok _)`
-wherever the Lean function succeeds. The bounds exist because `Vec.push` fails at `Usize.max` in
-Aeneas. The completeness theorems of `GUARANTEES.md` A7 compose these lemmas, so on the inputs
-that satisfy their hypotheses every `partial_fixpoint` definition that the entry points call
-returns. `GUARANTEES.md` G7 lists the functions of which a theorem states that they return `ok`.
+`partial_fixpoint`s (576 of them), so a refinement theorem starts from a Rust `ok`. That a
+translation does not diverge follows from the Verus proof only through Charon and Aeneas, which are
+trusted. The totality and completeness theorems of §3 state it in Lean for the functions that the
+entry points call, on the inputs that satisfy their hypotheses; the bounds exist because
+`Vec.push` fails at `Usize.max` in Aeneas. `GUARANTEES.md` G7 lists the functions of which a
+theorem states that they return `ok`.
 
 ## 6. Compile time and memory
 

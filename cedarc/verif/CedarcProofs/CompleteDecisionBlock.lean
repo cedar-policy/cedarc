@@ -19,10 +19,10 @@ import CedarcProofs.TotalEq
 /-!
 # Totality of `structure.decision_block`
 
-`decision_block it` (a helper of the full piece) returns on every item: it reads the annotations
+`decision_block it` (a helper of the full part) returns on every item: it reads the annotations
 of the typing (`stops`, `safe_item`, `compiler.is_true`) and copies typings into the code
-(`peel`, by induction on the typing). This is a private copy, in the sense of the plan, of the
-totality the full piece proves; it closes `DecisionBlockTotal`.
+(`peel`, by induction on the typing). This is a local copy (`CompleteDefs.lean`) of the
+totality that the full part proves; it closes `DecisionBlockTotal`.
 -/
 
 open Aeneas Aeneas.Std Result

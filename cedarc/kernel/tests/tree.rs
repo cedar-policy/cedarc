@@ -84,14 +84,14 @@ fn leaf(items: Vec<Item>) -> Tree {
     Tree::Leaf(Vec::new(), items)
 }
 
-fn positions(l: &Vec<Item>) -> Vec<usize> {
+fn positions(l: &[Item]) -> Vec<usize> {
     l.iter().map(|it| it.pos).collect()
 }
 
 fn leaves(t: &Tree) -> Vec<Vec<usize>> {
     leaf_items_into(t, Vec::new())
         .iter()
-        .map(positions)
+        .map(|l| positions(l))
         .collect()
 }
 

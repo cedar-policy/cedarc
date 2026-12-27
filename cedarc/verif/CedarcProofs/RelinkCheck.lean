@@ -1275,6 +1275,7 @@ theorem compile_relink_rel {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : ByteA
   obtain ⟨c, hcd, h2⟩ := bind_eq_ok h2
   obtain ⟨v1, hv1, h2⟩ := bind_eq_ok h2
   obtain ⟨v2, hv2, h2⟩ := bind_eq_ok h2
+  wok h2 b2 hb2
   have := okOk_inj h2; subst this
   obtain ⟨hmd, hpol, hkind, hprog, hdig, hts, hrows, hforb⟩ := hrs
   obtain ⟨y, hy, ey⟩ := encode_raw_links_wrel (hd di' edi) hts erows hforb hl
@@ -1317,6 +1318,7 @@ theorem compile_relink_rel {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : ByteA
   rw [hy2]
   dsimp only
   rw [← hkind]
-  exact wrel_ok (rbytes_push_bytes (push_u8_lit e2 hv1 _ (kind_code_rel hcd)) hprog hv2)
+  exact check_policy_set_size_wrel
+    (rbytes_push_bytes (push_u8_lit e2 hv1 _ (kind_code_rel hcd)) hprog hv2) hb2
 
 end CedarcProofs

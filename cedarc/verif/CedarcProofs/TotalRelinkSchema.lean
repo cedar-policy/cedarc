@@ -506,18 +506,18 @@ theorem decode_schema_tot {b : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RByt
   obtain ⟨x, q', hx⟩ := rd_schema_tot0 hb hq hbnd
   exact ⟨x, by unfold cedarc_kernel.schema_decode.decode_schema; simp only [hx, Std.bind_ok, Std.uncurry_apply_pair]⟩
 
-/-- When `compileRelink` returns `b` with at most `Usize.max` bytes, `compile_relink_1` returns the
-split compiled policy set, the rows and the input `di` of `H`, and for every digest `d` that holds
-`H` of the bytes of `di`, `compile_relink_2` returns the bytes `b`.
+/-- When `compileRelink` returns `b`, `compile_relink_1` returns the split compiled policy set, the
+rows and the input `di` of `H`, and for every digest `d` that holds `H` of the bytes of `di`,
+`compile_relink_2` returns the bytes `b`.
 
-Hypotheses beyond the size of `b`, each a bound on a buffer of the kernel: the input of `H`
-fits in a `Vec`, and the key of every action of the compiled schema fits in a `Vec`. -/
+Hypotheses, each a bound on a buffer of the kernel: the input of `H` fits in a `Vec`, and the key
+of every action of the compiled schema fits in a `Vec`. -/
 theorem compile_relink_total_of_bound {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : ByteArray}
     (hart : RBytes art art') (hc : RBytes cesc cesc')
     {a : alloc.vec.Vec tinput.TemplateLinkedPolicy} {A : Cedar.Spec.TemplateLinkedPolicies}
     (ha : List.Forall₂ RLink a.val A) {rm : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
     {R : List String} (hR : List.Forall₂ RStr rm.val R) (H : ByteArray → ByteArray)
-    {b : ByteArray} (hb : compileRelink H art' cesc' A R = .ok b) (hbsz : b.size ≤ Usize.max)
+    {b : ByteArray} (hb : compileRelink H art' cesc' A R = .ok b)
     (hbnd : ∀ x, decodeSchema cesc' = .ok x → ∀ a ∈ x.2.acts,
       8 + (encName a.uid.ty).toUTF8.size + a.uid.eid.toUTF8.size ≤ Usize.max)
     (hdisz : ∀ x, relinkStage1 art' cesc' A R = .ok x → x.2.2.size ≤ Usize.max) :
@@ -527,6 +527,6 @@ theorem compile_relink_total_of_bound {art cesc : alloc.vec.Vec Std.U8} {art' ce
   obtain ⟨sp', rows', di', y, y1, y2, h1, -⟩ := compileRelink_ok_inv hb
   obtain ⟨sec, lt, sid, cs, added, drows, hsp, hsec, hlt, hds, -⟩ := relinkStage1_inv h1
   have hdec := decode_schema_tot hc hds (hbnd _ hds)
-  exact compile_relink_total_of_decode hart hc ha hR H hb hbsz hdec hdisz
+  exact compile_relink_total_of_decode hart hc ha hR H hb hdec hdisz
 
 end CedarcProofs

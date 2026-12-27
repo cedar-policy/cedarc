@@ -538,26 +538,35 @@ in the arena layout (§5.2, `uidsBytes`).
 | uid bytes of a link | at most `2^30 - 1` | `rd_rows`: `CepaError::Links` | `linkUidsMax`: `Cli/Decode.lean` rejects |
 | stack height | below `2^32 - 1` | `heights`: `VerifyError::TooHigh` | follows from the instruction limit: an instruction pushes at most one cell |
 | counts and lengths (policies, sections, templates, links, instructions, operands, strings) | `u32`, at most the bytes left | `rd_count`, `rd_word` | `Cli/Decode.lean` fails at the end of the input |
+| the whole compiled policy set | at most `2^30` bytes (`POLICY_SET_MAX`) | `decode_policy_set`: `CepaError::TooLarge` | `policySetMax`: `Wire.encodePolicySet` and `compileRelink` fail, `Cli/Decode.lean` rejects |
 
-`compilePolicySetEncoded` does not check these limits. `Wire.encodePolicySet` fails only
-on what the encoding cannot express: a count or length beyond `u32`, a metadata
-section with the critical bit, a hash or schema id that is not 32 bytes, a
-`jmpact` on the context, an `errhlt` of a CST error, a link whose template index
-is out of range, and a decision set with templates and no forbids program. So
-`compilePolicySetEncoded` can return bytes that a runtime rejects, and it can fail on
-its own limits; `validated_compiles` (`DESIGN.md` §3.1) is about
-`compilePolicySet` and does not say that `compilePolicySetEncoded` returns bytes. The
-`cedarc` executables apply the limits after it. The Lean `cedarc` decodes each
-compiled policy set it compiles with `Cli/Decode.lean`, and the Rust `cedarc` runs
-`check_limits`, which calls the kernel's `decode_policy_set`; neither writes an
-compiled policy set that fails.
+`compilePolicySetEncoded` checks only the last limit: `Wire.encodePolicySet` and
+`compileRelink` fail on a result of more than `2^30` bytes, with the message "a compiled policy
+set of `n` bytes, above the limit of 1073741824 bytes" (`checkPolicySetSize`; in the Rust
+kernel, `check_policy_set_size`, `WireErr::SetTooLarge`). Otherwise `Wire.encodePolicySet` fails
+only on what the encoding cannot express: a count or length beyond `u32`, a metadata section
+with the critical bit, a hash or schema id that is not 32 bytes, a `jmpact` on the context, an
+`errhlt` of a CST error, a link whose template index is out of range, and a decision set with
+templates and no forbids program. The `cedarc` executables apply the other limits after it: the
+Lean `cedarc` decodes each compiled policy set with `Cli/Decode.lean`, and the Rust `cedarc` runs
+`check_limits`, which calls the kernel's `decode_policy_set`; neither writes a compiled policy set
+that fails.
+
+The size limit implies the others on every compiled policy set within it. The literal bytes of
+a program are fewer than the bytes that encode it, since a key of an `mkrec_` takes `5 + n`
+bytes in the instruction and `5 + n` literal bytes, and the program has its counts besides; a uid
+takes `9` plus its lengths in the arena and `8` plus its lengths in its row, and a row holds at most
+two uids and at least `8` other bytes, so the uid bytes of a link are fewer than the bytes of its
+row; and an instruction takes at least one byte. The decoders still check every limit. The
+limits of the compilers that are not limits of this format (the size of the compiled schema, the
+nesting of schema types, the slot candidates of a template) are in the table of `GUARANTEES.md`
+§5.
 
 `cedarx-integration/tests/format.rs` checks that the two decoders give
 every program of the compiled policy sets of the bench cases the same instructions and
-literal bytes (`decoders_measure_the_same`), and that both accept a program of `2^30` literal bytes, its `mkrec_` keys
-included, and reject one of `2^30 + 1` and one with no instruction
-(`limits_at_the_boundary`). The limits on instructions and uid bytes are not
-tested at the boundary.
+literal bytes (`decoders_measure_the_same`), and that both accept a compiled policy set of
+`2^30` bytes and reject one of `2^30 + 1` bytes and a program with no instruction
+(`limits_at_the_boundary`).
 
 The other limits of cedarx are not part of the format. They bound the
 inputs of a run and the memory it uses, and another runtime may set them
@@ -1901,43 +1910,25 @@ The gaps are listed once, with their size and where the detail is, in
   and durations by evaluating them with cedar-policy; and the encoding of the
   `ValidationRequest` that `cedar::compile` passes to `cedarc`. Tested by the
   differential tests.
-- The `cedarc` executable. The Lean `cedarc` (`spec/Cli/Cedarc.lean`)
-  decodes the `ValidationRequest` with cedar-spec's `CedarProto` and runs
-  `compilePolicySetEncoded` or `compileSchemaEncoded` on the policies and schema it
-  decodes. The theorems are about those decoded values; that they are the
-  policies and schema cedar-policy encoded is trusted, as are the Lean
-  compiler and runtime that run `cedarc`. The Rust `cedarc` (`cedarc/src`),
-  which the tools run, decodes it with cedar-policy and converts it into the
-  kernel's types; that conversion is trusted, and the kernel's bytes, when
-  it returns bytes, are proved to be those of the Lean functions (`DESIGN.md` §3, §3.5; the theorems are partial refinements, `CEDARC_RUST.md` §1).
-- The schema ids (§4.2): the Lean `cedarc` computes them with `Cli/Sha256.lean`
-  (tested on the FIPS 180-4 vectors), the Rust `cedarc`, which the tools run,
-  with the `sha2` crate (trusted; `cedarx-integration/tests/cli_diff.rs` compares its
-  outputs with the Lean ones on the 55 benchmark cases), and `PolicySet::from_bytes` compares
-  them in the main crate. The check only rejects: a wrong id can make a pair
-  of the same schema rejected, or a pair of different schemas accepted, as
-  every pair would be without the check.
+- The `cedarc` executables. The Lean `cedarc` decodes the `ValidationRequest` with cedar-spec's
+  `CedarProto` (G23 of `GUARANTEES.md`); the Rust `cedarc` decodes it with cedar-policy and
+  converts it into the kernel's types (G16). The theorems start from the decoded values.
+- The schema ids (§4.2) and the metadata hash: SHA-256, computed by `Cli/Sha256.lean` in the Lean
+  `cedarc` (tested on the FIPS 180-4 vectors, `Tests/Artifact.lean`) and by the `sha2` crate in the
+  Rust `cedarc` (compared with the Lean hashes by `cedarx-integration/tests/cli_diff.rs` on the 55
+  benchmark cases); `PolicySet::from_bytes` compares the ids in the main crate. The check only
+  rejects: a wrong id can make a pair of the same schema rejected, or a pair of different schemas
+  accepted, as every pair would be without the check.
 - `Store::from_json`: tested against `cedar::store_direct`, not proved; the store it
   builds is then packed and indexed by the proved kernel code.
-- Of the protobuf loader, completeness: that it accepts every encoding the
-  decoder accepts is false (§6.4), and is not stated for the encodings
-  cedar-policy writes. Its four extension-string parsers are proved complete
-  (`ProtoExpr.ext_complete`: if Cedar's parser returns a value on `b[o..q]`, the
-  loader's returns `ok (some v)` with the same value). The value layer is proved
-  complete against a Lean model of the fragment it decodes (`val_both_complete`,
-  `ProtoStrictVal.lean`; the model and its hypotheses are in `GUARANTEES.md` G12 (2)), and so
-  are `load_entities` and `load_request` against its extension to entities and requests
-  (`load_entities_complete`, `load_request_complete`), for inputs `b` with `10 * b.length ≤ 2^30`
-  and `13 * b.length + 32 ≤ 2^30`; the limits `MAX_DEPTH` and `SEG_MAX` of `pack_record_in` follow
-  from these bounds (`ProtoPackSize.lean`). Not proved: what the loaders return above them. Trusted: that the copies of the expression
-  parser and of `exprToValue` in `Cedarx.Proto` equal `CedarProto`'s, and that the entity
-  messages of `Cedarx.Proto` agree with `CedarProto`'s (tested, §7.5); the main-crate code of
-  `Store::from_protobuf`
-  and `Store::from_loaded` (`src/load.rs`, `src/store.rs`), which passes the
-  slice to `load_entities` and its result to `build_index`, and of `LoadedRequest::from_protobuf`
-  (`src/request.rs`), which moves the segment and the addresses of `load_request` into the packed
-  request. The extension-string parsers it
-  calls are proved equal to Cedar's (`ext_agree`, §7.5).
+- Completeness of the protobuf loader, the decoders and the index builder: what is proved, under
+  which bounds, and what is not, is in `GUARANTEES.md` G12. That the loader accepts every encoding
+  that cedar-policy's decoder accepts is false (§6.4). Trusted: that the copies of the expression
+  parser and of `exprToValue` in `Cedarx.Proto` equal `CedarProto`'s, and that the entity messages
+  of `Cedarx.Proto` agree with `CedarProto`'s (tested, §7.5); and the main-crate code of
+  `Store::from_protobuf`, `Store::from_loaded` and `LoadedRequest::from_protobuf`, which passes
+  the slice to `load_entities` and its result to `build_index`, and moves the segment and the
+  addresses of `load_request` into the packed request.
 - The main-crate code of the entity overlay (`cedarx/src/overlay.rs`, `pack_added`, and the methods of
   `authz.rs`): the hypothesis `MainCrateOverlay` of `end_to_end_overlay` says it packed the added records
   after the request and wrote their keys, direct parents and record addresses into the `KEntities` it passed
@@ -1953,22 +1944,8 @@ The gaps are listed once, with their size and where the detail is, in
   complete (a wrong marking returns `Internal`, never a wrong program), the order of the schema check and the
   slice check. Not covered: the decision kind, filtering of template sets (they load unfiltered),
   `MultiSession`, `reload`, the overlay, `evaluate`.
-- Completeness of the decoders, the packers and the index builder. The schema checks are proved
-  complete from the decoded tables (§7.4), and `decode_schema` is proved to return `Ok` on the
-  bytes `encodeSchema` writes. What is not proved is that the decoded `order` is `actionOrder`
-  (the completeness of `check_request` takes it as `OrderR`).
-  For `decode_policy_set` we prove that it returns `Ok` on the bytes of `compilePolicySetEncoded`
-  (`decode_policy_set_complete`), and, under `CodeAr`, that `verify` accepts the compiler's programs
-  (`verify_accepts`, `decisionCode_assembled`, `fullCode_assembled`); `CodeAr` itself is proved from
-  the typing pass (`typeOfCall_arity`, `decisionProg_heights`, `fullProg_heights`). The hypotheses
-  are a 64-bit platform, strictly increasing section ids in the metadata and an input of at most
-  `2^30` bytes (`GUARANTEES.md` §3). We do not prove that the readers of the templates, rows,
-  forbids and links sections return `Ok` (`rd_templates`, `rd_rows`, `rd_forbids`, `rd_links`).
-  For `build_index` we prove that it returns an index or `Err TooLarge` (`build_index_complete`),
-  and that it returns an index when the buffer, the item count and the number of ancestor ids are
-  within the `u32` limits (`build_index_complete_sized`, on closed entities). We do not prove that
-  the loader produces an input for `build_index` that satisfies the hypotheses of these theorems
-  (`ValidOff`, the lengths of `pst` and `tags`). The end-to-end theorems assume a
+- The decoded action `order` of the compiled schema is not proved to be `actionOrder`; the
+  completeness of `check_request` takes it as `OrderR`. The end-to-end theorems assume a
   successful `build_index`. Out of memory is allowed by every theorem; Verus bounds when it can
   happen (§7.3).
 - Fault-freedom without the typing: Lean proves it on well-typed programs and
@@ -1979,10 +1956,6 @@ The gaps are listed once, with their size and where the detail is, in
   what `compilePolicySet` returns in memory; `cedarc` writes it with
   `Wire.encodePolicySet`, and `cedarx-spec` reads it back with
   `Cli/Decode.lean`, which is not proved. The Rust side starts from the bytes.
-  The SHA-256 of the metadata is, in the Lean `cedarc`, `Cli/Sha256.lean`,
-  tested against the FIPS 180-4 vectors (`Tests/Artifact.lean`) and not proved;
-  in the Rust `cedarc`, which the tools run, the `sha2` crate, trusted and
-  compared with the Lean hashes by `cedarx-integration/tests/cli_diff.rs` on the 55 benchmark cases.
 - The trusted base of the Rust proofs: Charon and Aeneas, the Aeneas models of
   `Vec` and scalars, the three models in `FunsExternal.lean` (`Vec::truncate`, `Vec::clear`, `Vec::as_slice`), Verus and Z3
   (with `smt.case_split=0`), the `proof!` erasure macro, and the untranslated

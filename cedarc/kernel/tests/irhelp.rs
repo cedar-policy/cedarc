@@ -246,7 +246,7 @@ impl Class<Uid, char> for ByNum {
 
 #[test]
 fn pinned() {
-    let ps = vec![
+    let ps = [
         policy(
             Scope::Eq(uid("U", "x")),
             ActionScope::ActionScope(Scope::Any),

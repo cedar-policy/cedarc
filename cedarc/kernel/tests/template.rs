@@ -301,6 +301,7 @@ fn set_t_err(r: Result<PCompiledPolicySet, SetTErr>) -> String {
         Err(SetTErr::Typing(_)) => "typing".to_string(),
         Err(SetTErr::Compile(_)) => "compile".to_string(),
         Err(SetTErr::NoSlot(i)) => format!("no slot {i}"),
+        Err(SetTErr::TooManyCandidates(i, n)) => format!("too many candidates {i} {n}"),
         Err(SetTErr::NoValidLink(i)) => format!("no valid link {i}"),
         Err(SetTErr::Link(LinkErr::TemplateNotFound(id))) => {
             format!("link: no template {}", String::from_utf8_lossy(&id))
@@ -377,14 +378,8 @@ fn compiled_set_with_templates() {
     assert_eq!(dec.prog.nres, 1);
     assert!(dec.forbids.is_some());
     for kind in [Kind::Full, Kind::Decision] {
-        let k2 = match kind {
-            Kind::Full => Kind::Full,
-            Kind::Decision => Kind::Decision,
-        };
-        let k3 = match kind {
-            Kind::Full => Kind::Full,
-            Kind::Decision => Kind::Decision,
-        };
+        let k2 = copy_kind(&kind);
+        let k3 = copy_kind(&kind);
         let (cps, md2, di) = match compile_policy_set_encoded_h_1(&inp, &sc, kind, md()) {
             Ok(r) => r,
             Err(_) => panic!("compile_policy_set_encoded_h_1"),
@@ -477,4 +472,12 @@ fn compiled_set_errors() {
         set_t_err(compile_set_t(&unused, &sc, Kind::Decision, &Mode::Dispatch)),
         "ok 0 1 0"
     );
+}
+
+/// Returns a copy of `k`; `Kind` does not implement `Clone`.
+fn copy_kind(k: &Kind) -> Kind {
+    match k {
+        Kind::Full => Kind::Full,
+        Kind::Decision => Kind::Decision,
+    }
 }

@@ -30,7 +30,7 @@ each, for the atom measure `K` and the payload `P` (`wProg_LQ`), instead of
 `instrWire K = 10 + 9 K + K²` per instruction. With the uid count of `SizeUidSum.lean` and the
 literal sums of `SizeLitInput.lean`, this gives the bound `progSumP` on the wire measure of the
 programs of a compiled set (`progSum_le_P`) and the input measure `cedarcWireMeasP`
-(`cedarcFormatMeas_le_P`, `compilePolicySetEncodedH_size_le_P`).
+(`cedarcFormatMeas_le_P`).
 -/
 
 open Aeneas Aeneas.Std Result
@@ -650,19 +650,6 @@ theorem cedarcFormatMeas_le_P (inp : Cedarc.TInput) (s : Schema) (kind : Kind)
       omega
     · omega
   · omega
-
-/-- **The output size is bounded by the input measure, payload form.** For every Lean input
-    `inp`, schema `s`, kind `kind`, metadata `md` and hash `H`, every byte array `b` that
-    `compilePolicySetEncodedH inp s kind md H` returns has at most
-    `cedarcWireMeasP inp s kind md` bytes. -/
-theorem compilePolicySetEncodedH_size_le_P {inp : Cedarc.TInput} {s : Schema} {kind : Kind}
-    {md : Wire.Metadata} {H : ByteArray → ByteArray} {b : ByteArray}
-    (hb : compilePolicySetEncodedH inp s kind md H = .ok b) :
-    b.size ≤ cedarcWireMeasP inp s kind md := by
-  obtain ⟨cps, lt, hc, hl, hs⟩ := SzW.compilePolicySetEncodedH_size_le_input hb
-  have := SzP.wire_le_P hc hl md
-  unfold cedarcWireMeasP
-  omega
 
 end CedarcProofs
 

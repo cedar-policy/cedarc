@@ -481,7 +481,7 @@ fn sets() {
     }
 }
 
-fn attrs(fs: &Vec<Field>) -> Vec<Vec<u8>> {
+fn attrs(fs: &[Field]) -> Vec<Vec<u8>> {
     fs.iter().map(|f| f.attr.clone()).collect()
 }
 

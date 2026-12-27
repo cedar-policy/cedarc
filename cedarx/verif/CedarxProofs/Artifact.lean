@@ -15,6 +15,7 @@
 -/
 
 import CedarxProofs.Decode
+import CedarcSpec.Thm.Relink.Split
 import CedarcSpec.Thm.Authorization.PolicyP
 import CedarcSpec.Thm.Authorization.StepsP
 
@@ -146,8 +147,8 @@ theorem encodeTail_ok {md' : Wire.Metadata} {cps : PCompiledPolicySet} {bytes : 
       let __s ← forIn cps.policies __x fun x __s => do
         let __x ← (wire% str) __s x.1
         pure (ForInStep.yield (pushU8 __x ((wire% effectCode) x.2)))
-      Wire.encodeProg (pushU8 __s (Wire.kindCode cps.kind)) cps.prog : Except String ByteArray) =
-        .ok bytes) :
+      Wire.encodeProg (pushU8 __s (Wire.kindCode cps.kind)) cps.prog >>= Wire.checkPolicySetSize :
+        Except String ByteArray) = .ok bytes) :
     ∃ b0 b2, Wire.encodeMetadata "CEPA".toUTF8 md' = .ok b0 ∧
       cps.policies.length < 2^32 ∧
       foldEx pairF cps.policies (pushU32 b0 cps.policies.length.toUInt32) = .ok b2 ∧
@@ -162,7 +163,9 @@ theorem encodeTail_ok {md' : Wire.Metadata} {cps : PCompiledPolicySet} {bytes : 
     obtain ⟨y, hy, hr⟩ := except_bind_ok hr
     cases hr
     exact ⟨_, rfl, by simp only [pairF, hy, Except.bind]⟩) _ _ _ hb2
-  exact ⟨b0, b2, hb0, hl1, hb2', h⟩
+  obtain ⟨b3, hb3, hck⟩ := except_bind_ok h
+  obtain ⟨rfl, -⟩ := Cedarc.Proof.checkPolicySetSize_ok.1 hck
+  exact ⟨b0, b2, hb0, hl1, hb2', hb3⟩
 
 /-- `encodePolicySet md cps` writes `CEPA` and the metadata with the sections `secs` (`SecsOf`),
     the policy table, the kind byte and the program; no section of `md` is critical. -/
@@ -710,6 +713,11 @@ theorem decode_gen (hplat : System.Platform.numBits = 64) {md : Wire.Metadata}
   obtain ⟨_, h3⟩ := hbyte 3 65 (by omega) rfl
   unfold cepa.decode_policy_set
   dsimp only
+  by_cases hmx : alloc.vec.Vec.len v > cepa.POLICY_SET_MAX
+  · simp only [hmx, ↓reduceIte]
+    rsimp
+    intro kps h; cases h
+  rw [ite_eq_right_of_eq_false _ _ (eq_false hmx)]
   have hn4 : ¬ (alloc.vec.Vec.len v < 4#usize) := by scalar_tac
   rw [ite_eq_right_of_eq_false _ _ (eq_false hn4)]
   simp only [UInt8.toNat_ofNat] at h0 h1 h2 h3

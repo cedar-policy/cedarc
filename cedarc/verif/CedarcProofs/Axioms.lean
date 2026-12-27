@@ -1219,6 +1219,9 @@ import CedarcProofs.CompletenessBound
 /-- info: 'CedarcProofs.has_valid_link_with_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.has_valid_link_with_rel
 
+/-- info: 'CedarcProofs.too_many_candidates_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.too_many_candidates_rel
+
 /-- info: 'CedarcProofs.slot_types_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.slot_types_rel
 
@@ -1540,8 +1543,6 @@ import CedarcProofs.CompletenessBound
 /-- info: 'CedarcProofs.cedarcFormatMeas_le_P' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.cedarcFormatMeas_le_P
 
-/-- info: 'CedarcProofs.compilePolicySetEncodedH_size_le_P' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.compilePolicySetEncodedH_size_le_P
 
 /-- info: 'CedarcProofs.SzP.wProg_le_of_PA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.SzP.wProg_le_of_PA
@@ -1695,6 +1696,9 @@ import CedarcProofs.CompletenessBound
 
 /-- info: 'CedarcProofs.slotCandidates_length_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.slotCandidates_length_le
+
+/-- info: 'CedarcProofs.candidateEnvs_length_usize' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.candidateEnvs_length_usize
 
 /-- info: 'CedarcProofs.rust_cedarc_decompile_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rust_cedarc_decompile_complete

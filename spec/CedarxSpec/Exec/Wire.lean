@@ -372,6 +372,12 @@ public def encodeLinks (cps : PCompiledPolicySet) : Except String ByteArray := d
   | .decision, some f => encodeProg b f
   | .decision, none => .error "a decision set with templates and no forbids program"
 
+/-- Returns the compiled policy set `b` if it has at most `policySetMax` bytes,
+    and an error otherwise. -/
+public def checkPolicySetSize (b : ByteArray) : Except String ByteArray :=
+  if b.size ≤ policySetMax then .ok b
+  else .error s!"a compiled policy set of {b.size} bytes, above the limit of {policySetMax} bytes"
+
 /-- Encode a compiled policy set: the metadata, the id and effect of each
     policy, then the kind and the program. With templates, the links section
     (`encodeLinks`) is added to the sections of `md`, with the id
@@ -379,8 +385,9 @@ public def encodeLinks (cps : PCompiledPolicySet) : Except String ByteArray := d
     `sectionCritical` (the links section is the only critical section of
     version 1, and the encoder writes it itself), if the hash or the links
     digest is not `hashSize` bytes, if a decision set with templates has no
-    forbids program, or if a count, an operand or a string length does not fit
-    in `u32`. -/
+    forbids program, if a count, an operand or a string length does not fit
+    in `u32`, or if the result has more than `policySetMax` bytes
+    (`checkPolicySetSize`). -/
 public def encodePolicySet (md : Metadata) (cps : PCompiledPolicySet) :
     Except String ByteArray := do
   if md.sections.any (fun s => sectionCritical ≤ s.1) then
@@ -392,6 +399,6 @@ public def encodePolicySet (md : Metadata) (cps : PCompiledPolicySet) :
   for (id, eff) in cps.policies do
     b ← str b id
     b := pushU8 b (effectCode eff)
-  encodeProg (pushU8 b (kindCode cps.kind)) cps.prog
+  encodeProg (pushU8 b (kindCode cps.kind)) cps.prog >>= checkPolicySetSize
 
 end Cedarx.Packed.Wire

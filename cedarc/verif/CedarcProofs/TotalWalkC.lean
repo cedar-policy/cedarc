@@ -102,7 +102,7 @@ theorem compose_mem_loop_tot (mem own : alloc.vec.Vec Usize) :
     simp only [hlt, ↓reduceIte]
     rw [usize_lt_len] at hlt
     step*
-    (simp_all; try omega)
+    simp_all
 
 @[step] theorem compose_mem_spec (mem own : alloc.vec.Vec Usize) :
     walk_c.compose_mem mem own ⦃ r => r.val.length = mem.val.length ⦄ := by

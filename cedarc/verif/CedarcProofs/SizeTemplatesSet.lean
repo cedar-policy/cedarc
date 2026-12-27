@@ -20,8 +20,8 @@ import CedarcProofs.SizeTemplatesBasic
 
 `setTMeas_tpl_le` replaces, in the bound `setTMeas` of the compilation of a set with templates,
 the components that come from the templates and the header (the sizes of the trueified
-templates, the length of `freshEid s`, the number of `slotCandidates s` and of the
-`candidateEnvs` of each template, and the header count) by one function of the input,
+templates, the length of `freshEid s`, the number of `slotCandidates s`, and the header count)
+by one function of the input,
 `setTplBound`. The other components of `setTMeas` are kept as they are.
 -/
 
@@ -34,12 +34,10 @@ open SzT
 
 /-- Returns the bound of the template components and of the header count of `setTMeas` on the
     input `inp` and the schema `s`: the largest `templateSize` of a template; with templates,
-    `schemaSize s + 1` and `max 1 (C * C)` with `C = (slotCandidates s).length`; and the number of
-    static policies plus the number of links. -/
+    `schemaSize s + 1`; and the number of static policies plus the number of links. -/
 def setTplBound (inp : TInput) (s : Schema) : Nat :=
   max (inp.templates.foldr (fun p n => max (templateSize p.2) n) 0)
-    (max (if inp.templates = [] then 0 else
-        max (SchOk.schemaSize s + 1) (max 1 ((slotCandidates s).length * (slotCandidates s).length)))
+    (max (if inp.templates = [] then 0 else SchOk.schemaSize s + 1)
       (inp.statics.length + inp.links.length))
 
 /-- For all stage measures `M`, inputs `inp`, schema `s`, kind and mode, `setTMeas M inp s kind
@@ -61,18 +59,12 @@ theorem setTMeas_tpl_le (M : StageMeas) (inp : TInput) (s : Schema) (kind : Kind
          | .error _ => 0)) := by
   unfold setTMeas setTplBound
   have h1 := foldr_max_mono (fun p : TemplateID × Template => trueified_size default p.2) inp.templates
-  have h2 : (if inp.templates = [] then 0 else
-      max (freshEid s).length (max (slotCandidates s).length
-        (inp.templates.foldr (fun p n => max (candidateEnvs p.2 (slotCandidates s)).length n) 0))) ≤
-      (if inp.templates = [] then 0 else
-        max (SchOk.schemaSize s + 1) (max 1 ((slotCandidates s).length * (slotCandidates s).length))) := by
+  have h2 : (if inp.templates = [] then 0 else max (freshEid s).length (slotCandidates s).length) ≤
+      (if inp.templates = [] then 0 else SchOk.schemaSize s + 1) := by
     split
     · exact Nat.le_refl _
     · have := freshEid_length_le s
       have := slotCandidates_length_le s
-      have : inp.templates.foldr (fun p n => max (candidateEnvs p.2 (slotCandidates s)).length n) 0 ≤
-          max 1 ((slotCandidates s).length * (slotCandidates s).length) :=
-        (foldr_max_le _ _ _).2 (fun p _ => candidateEnvs_length_le p.2 (slotCandidates s))
       omega
   cases hty : typePolicies inp.statics s with
   | error e => simp only; omega

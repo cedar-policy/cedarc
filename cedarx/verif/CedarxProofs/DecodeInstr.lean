@@ -1185,23 +1185,22 @@ theorem decode_instr_core (hplat : System.Platform.numBits = 64) (refs : Array R
       rcases r with x | e
       · have hxv := hr3 x rfl
         cases x <;> simp only [toVar] at hxv <;> try (exfalso; cases hxv; done)
-        all_goals
+        rsimp
+        simp only [Bool.false_eq_true, ↓reduceIte]
+        apply WP.spec_bind (rd_table_enc hplat (by simpa using ha) hc hr2 h q2
+          (by rw [hq2]; simp only [size_pushU8]) tags lits)
+        rintro r hr4
+        rcases r with ⟨o, p2⟩ | e
+        · obtain ⟨e1, rt, rd, rfl, hrd, hS, hF⟩ := hr4 _ _ rfl
           rsimp
-          simp only [Bool.false_eq_true, ↓reduceIte]
-          apply WP.spec_bind (rd_table_enc hplat (by simpa using ha) hc hr2 h q2
-            (by rw [hq2]; simp only [size_pushU8]) tags lits)
-          rintro r hr4
-          rcases r with ⟨o, p2⟩ | e
-          · obtain ⟨e1, rt, rd, rfl, hrd, hS, hF⟩ := hr4 _ _ rfl
-            rsimp
-            intro op q' hq'
-            cases hq'
-            refine ⟨e1, (by trivial), fun li hli _ => ?_⟩
-            rw [← hrd]
-            first
-              | exact .jmpUid .Principal tbl rt rd (.inl rfl) (forall₂_lits href hF) (hS.mono hli)
-              | exact .jmpUid .Resource tbl rt rd (.inr rfl) (forall₂_lits href hF) (hS.mono hli)
-          · rsimp; intro op q' hq'; cases hq'
+          intro op q' hq'
+          cases hq'
+          refine ⟨e1, (by trivial), fun li hli _ => ?_⟩
+          rw [← hrd]
+          first
+            | exact .jmpUid .Principal tbl rt rd (.inl rfl) (forall₂_lits href hF) (hS.mono hli)
+            | exact .jmpUid .Resource tbl rt rd (.inr rfl) (forall₂_lits href hF) (hS.mono hli)
+        · rsimp; intro op q' hq'; cases hq'
       · rsimp; intro op q' hq'; cases hq'
   | not => noarg 8, .not
   | neg => noarg 9, .neg
@@ -1561,7 +1560,7 @@ theorem encodeInstr_ext {b b' : ByteArray} {pi : PInstr} (h : Wire.encodeInstr b
     all_goals
       exact ((((BExt.pushU8 _ _).trans (BExt.pushU8 _ _)).trans (u32_ext ha)).trans
         (entries_ext hc)).trans (u32_ext hr2)
-  cases pi <;> first | exact absurd ⟨_, _, _, rfl⟩ hj | skip
+  cases pi <;> try exact absurd ⟨_, _, _, rfl⟩ hj
   case errhlt e =>
     simp only [Wire.encodeInstr] at h
     split at h

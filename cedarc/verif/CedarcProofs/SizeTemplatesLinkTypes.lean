@@ -267,15 +267,13 @@ theorem encodeLinkTypes_entries_size_le {ts : List (TemplateID × Template)} {s 
   exact ltW_le p.2 s
 
 /-- Returns the bound of `linkTypesMeas inp s`: `0` without templates; with templates, the
-    maximum of the largest `templateSize` of a template, `schemaSize s + 1`, `max 1 (C * C)`
-    with `C = (slotCandidates s).length`, `schemaAtomMax s`, and
-    `linkTypesBytesBound inp.templates s`. -/
+    maximum of the largest `templateSize` of a template, `schemaSize s + 1`, `schemaAtomMax s`,
+    and `linkTypesBytesBound inp.templates s`. -/
 def linkTypesBound (inp : TInput) (s : Schema) : Nat :=
   if inp.templates = [] then 0 else
   max (inp.templates.foldr (fun p n => max (templateSize p.2) n) 0)
   (max (SchOk.schemaSize s + 1)
-  (max (max 1 ((slotCandidates s).length * (slotCandidates s).length))
-  (max (schemaAtomMax s) (linkTypesBytesBound inp.templates s))))
+  (max (schemaAtomMax s) (linkTypesBytesBound inp.templates s)))
 
 /-- For every input `inp` and schema `s`, `linkTypesMeas inp s ≤ linkTypesBound inp s`. -/
 theorem linkTypesMeas_le (inp : TInput) (s : Schema) : linkTypesMeas inp s ≤ linkTypesBound inp s := by
@@ -285,13 +283,6 @@ theorem linkTypesMeas_le (inp : TInput) (s : Schema) : linkTypesMeas inp s ≤ l
   have h1 := foldr_max_mono (fun p : TemplateID × Template => trueified_size default p.2) inp.templates
   have h2 := freshEid_length_le s
   have h3 := slotCandidates_length_le s
-  have h4 : inp.templates.foldr (fun p n => max (candidateEnvs p.2 (typeCandidates s)).length n) 0 ≤
-      max 1 ((slotCandidates s).length * (slotCandidates s).length) := by
-    refine (foldr_max_le _ _ _).2 (fun p _ => ?_)
-    have := candidateEnvs_length_le p.2 (typeCandidates s)
-    have h3 := typeCandidates_length_le s
-    have := Nat.mul_le_mul h3 h3
-    omega
   have h5 : inp.templates.foldr (fun p n => max ((linkTypes p.2 s).foldr (fun l n =>
       max (l.foldr (fun e n => max (encName e).toUTF8.size n) 0) n) 0) n) 0 ≤ schemaAtomMax s := by
     refine (foldr_max_le _ _ _).2 (fun p _ => ?_)

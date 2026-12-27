@@ -329,8 +329,10 @@ def linksSection (s : ByteArray) (kind : Kind) (pols : Array (PolicyID × Effect
   pure (digest, tpls.toList, rows.toList, forbids)).run' 0
 
 /-- The compiled policy set: the metadata, the policy table, then the kind and the
-    program, and the links section if present. -/
+    program, and the links section if present. Rejects first a compiled policy set of more than
+    `policySetMax` bytes, with the message of `Wire.checkPolicySetSize`. -/
 def artifact (b : ByteArray) : D (Wire.Metadata × PCompiledPolicySet) := do
+  if let .error e := Wire.checkPolicySetSize b then throw e
   let magic ← bytes b 4
   if magic != "CEPA".toUTF8 then throw "not a CEPA compiled policy set (bad magic)"
   let version ← u32 b

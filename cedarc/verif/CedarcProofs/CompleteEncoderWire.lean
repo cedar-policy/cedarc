@@ -204,6 +204,15 @@ theorem encode_policy_set_complete {md : cedarc_kernel.bytecode.Metadata}
       simp [hany, throw, throwThe, MonadExceptOf.throw, Bind.bind, Except.bind] at hb
   have hcr := any_critical_complete hmd.2.2.2 hnc
   rw [encodePolicySet_eq md' cps' hnc] at hb
+  obtain ⟨hb, hbmax⟩ := checkPolicySetSize_bind hb
+  have hck : ∀ {m : cedarc_kernel.bytecode.Metadata} {md'' : Wire.Metadata} {r2 : alloc.vec.Vec Std.U8},
+      RMetadata m md'' → setBody md'' cps' = .ok b →
+      cedarc_kernel.wire.encode_set_body m cps = ok (.Ok r2) →
+      cedarc_kernel.wire.check_policy_set_size r2 = ok (.Ok r2) := by
+    intro m md'' r2 hm hs hr2
+    obtain ⟨y, hy, ey⟩ := encode_set_body_wrel hm hc hr2
+    rw [hs] at hy; simp only [Except.ok.injEq] at hy; subst hy
+    exact check_policy_set_size_ok (by rw [← rbytes_size ey]; exact hbmax)
   unfold cedarc_kernel.wire.encode_policy_set
   rw [hcr, Std.bind_ok]
   simp only [Bool.false_eq_true, ↓reduceIte]
@@ -239,7 +248,7 @@ theorem encode_policy_set_complete {md : cedarc_kernel.bytecode.Metadata}
       have hmr := with_section_rel hmd (id' := Wire.sectionLinks) (by
         simp [cedarc_kernel.wire.SECTION_LINKS, Wire.sectionLinks]) e1 hm
       obtain ⟨r2, hr2⟩ := encode_set_body_complete hmr hc hb hfit'
-      exact ⟨r2, by simp only [hr1, hm, hr2, Std.bind_ok]⟩
+      exact ⟨r2, by simp only [hr1, hm, hr2, Std.bind_ok, hck hmr hb hr2]⟩
   · simp only [hlen, Bool.false_eq_true, ↓reduceIte]
     have hT : cps'.templates = [] := by
       simp only [bne_iff_ne, ne_eq, Decidable.not_not] at hlen
@@ -250,7 +259,8 @@ theorem encode_policy_set_complete {md : cedarc_kernel.bytecode.Metadata}
       rw [this] at hl
       exact List.eq_nil_of_length_eq_zero hl.symm
     simp only [hT, List.isEmpty_nil, ↓reduceIte] at hb
-    exact encode_set_body_complete hmd hc hb hfit'
+    obtain ⟨r2, hr2⟩ := encode_set_body_complete hmd hc hb hfit'
+    exact ⟨r2, by simp only [hr2, Std.bind_ok, hck hmd hb hr2]⟩
 
 theorem push_bind_ex {α β γ : Type} (out : alloc.vec.Vec α) (x : α) (h : out.val.length < Usize.max)
     {f : γ → β} {k : alloc.vec.Vec α → Std.Result β}

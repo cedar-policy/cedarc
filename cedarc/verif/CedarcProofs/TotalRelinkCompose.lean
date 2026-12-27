@@ -49,12 +49,13 @@ theorem compile_relink_2_tot {sp : relink.Split} {sp' : Split} (hs : RSplit sp s
       { sp'.md with sections := sp'.md.sections ++ [(Wire.sectionLinks, y)] } = .ok y1)
     (hy2 : (rl% encodeHeader) y1 (sp'.policies.take (sp'.policies.length - sp'.links.rows.length) ++
       rl.map fun x => (x.id, (rl% rowEffect) sp'.links.templates x)) = .ok y2)
-    (hz : (pushBytes (pushU8 y2 (Wire.kindCode sp'.kind)) sp'.prog).size ≤ Usize.max) :
+    (hz : (pushBytes (pushU8 y2 (Wire.kindCode sp'.kind)) sp'.prog).size ≤ policySetMax) :
     ∃ r, relink.compile_relink_2 sp rows d = ok (.Ok r) ∧
       RBytes r (pushBytes (pushU8 y2 (Wire.kindCode sp'.kind)) sp'.prog) := by
   obtain ⟨hmd, hpol, hkind, hprog, hdig, hts, hrows, hforb⟩ := hs
   have hz2 : y2.size + 1 + sp'.prog.size ≤ Usize.max := by
-    simpa [size_pushBytes, size_pushU8] using hz
+    have : policySetMax ≤ Usize.max := by unfold policySetMax; scalar_tac
+    simpa [size_pushBytes, size_pushU8] using le_trans hz this
   have hge2 := encode_header_ge hy2
   obtain ⟨hs1, hs2⟩ := encodeMetadata_sections_le hy1
   have hyle : y.size ≤ y1.size := hs2 (Wire.sectionLinks, y) (by simp)
@@ -84,10 +85,12 @@ theorem compile_relink_2_tot {sp : relink.Split} {sp' : Split} (hs : RSplit sp s
   obtain ⟨v1, hv1, ev1⟩ := spec_ok_exists (push_u8_spec b1 c (by have := rbytes_size e1; omega))
   obtain ⟨v2, hv2, ev2⟩ := spec_ok_exists (push_bytes_spec v1 sp.prog (by
     have := rbytes_size e1; have := rbytes_size hprog; omega))
-  refine ⟨v2, ?_, ?_⟩
-  · unfold relink.compile_relink_2
-    simp only [hl, Std.bind_ok, hns, hh, hmd2, hm, hb, hb1, hc, hv1, hv2]
-  · rw [← hkind]
+  have ev2 : RBytes v2 (pushBytes (pushU8 y2 (Wire.kindCode sp'.kind)) sp'.prog) := by
+    rw [← hkind]
     exact rbytes_push_bytes (push_u8_lit e1 hv1 _ (kind_code_rel hc)) hprog hv2
+  have hck := check_policy_set_size_ok (b := v2) (by rw [← rbytes_size ev2]; exact hz)
+  refine ⟨v2, ?_, ev2⟩
+  unfold relink.compile_relink_2
+  simp only [hl, Std.bind_ok, hns, hh, hmd2, hm, hb, hb1, hc, hv1, hv2, hck]
 
 end CedarcProofs

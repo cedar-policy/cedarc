@@ -90,11 +90,11 @@
 
 [DECODE] CedarxProofs.Artifact.decode_policy_set_correct
   axioms: Classical.choice Quot.sound propext
-  closure: 751117aed09dc3c2e23cf5010b9ad995f7335e3f6eb348b6c87b0aee4394ca50 (510 repository constants, 45 implementation, 237 external)
+  closure: 638cade56fcc94ed2f168c0bb49c30a268c4d109638d1eef88932764d80333a2 (511 repository constants, 45 implementation, 237 external)
 
 [DECODE-COMPLETE] CedarxProofs.ArtifactComplete.decode_policy_set_complete
   axioms: Classical.choice Quot.sound propext
-  closure: ea3e69eeb0c4531da150269bd142c1a2c4f9acb27b548b505e035e2e4b08cc37 (157 repository constants, 3 implementation, 55 external)
+  closure: 7a27d0c66dca4cc4b9c50d83664bd08b9003894ad27baf373885457d65866e23 (158 repository constants, 3 implementation, 47 external)
 
 [DECODE-COMPLETE] CedarxProofs.DecodeComplete.decode_instr_complete
   axioms: Classical.choice Quot.sound propext
@@ -118,59 +118,59 @@
 
 [DECODE-COMPLETE] CedarxProofs.LinksComplete.decode_policy_set_complete_t
   axioms: Classical.choice Quot.sound propext
-  closure: ea896da4dbc2dac29f403bd6cb08e177f50dfa22f798afc9aec9dcf6eb7fad01 (159 repository constants, 3 implementation, 58 external)
+  closure: c561ff7effca9368e2991213b1ea0af0579600801bb9f179c131a80b10ecef64 (160 repository constants, 3 implementation, 50 external)
 
 [E2E] CedarxProofs.EndToEnd.end_to_end
   axioms: Classical.choice Quot.sound propext
-  closure: 152e8af9a6664c9563762e4df1a17298061d752406c5c9cfbe1775981d6c2a04 (273 repository constants, 28 implementation, 193 external)
+  closure: 1d67545e23fe12e0ca89230b9883daebefae9d1794288854d4858bed51e032aa (274 repository constants, 28 implementation, 193 external)
 
 [E2E] CedarxProofs.EndToEnd.end_to_end_decision
   axioms: Classical.choice Quot.sound propext
-  closure: da7b8ac21073a7d56817a0df9183f29fa222f7a6dfdaa091d9d23c462bb969a4 (266 repository constants, 26 implementation, 167 external)
+  closure: 5c6b1ad551a6fe92c8f7150fd4536e079d8a77e726fe2aafdc27af56fef395ee (267 repository constants, 26 implementation, 167 external)
 
 [E2E] CedarxProofs.ProtoLoad.end_to_end_proto
   axioms: Classical.choice Quot.sound propext
-  closure: 0fedf93d636cacda1bd9923db4cf693554e1697b7d271e57a73bd91fa8a1ca96 (345 repository constants, 24 implementation, 432 external)
+  closure: 0a50be3ba3f0b3fd34cb85550921cd15b420741af8dceb2f09e88836b0b89e07 (346 repository constants, 24 implementation, 432 external)
 
 [E2E-CHECKED] CedarxProofs.CheckedEndToEnd.end_to_end_checked
   axioms: Classical.choice Quot.sound propext
-  closure: b80c193ebdeee1282ca2325c948acf93f03cc5d0051a40fb97fee10995d4fa25 (345 repository constants, 37 implementation, 197 external)
+  closure: b1f2c141114e05a0247053112d2f1d297102476ba27032fafa8541c5e6b7e98c (346 repository constants, 37 implementation, 197 external)
 
 [E2E-CHECKED] CedarxProofs.ProtoLoad.end_to_end_proto_checked
   axioms: Classical.choice Quot.sound propext
-  closure: 40b616f2ae21fff84e2d9b0f5091df5c83d7346d78ea073910b772b18f97a456 (417 repository constants, 33 implementation, 438 external)
+  closure: 445b96598226f113e1ec2c3724b8ff4c6b827d7bc57729242c3a30a47bdc36eb (418 repository constants, 33 implementation, 438 external)
 
 [E2E-PACKED] CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_packed
   axioms: Classical.choice Quot.sound propext
-  closure: c05570dd31337de8af67723d997ce20dfdf6bd63f1573745d803720a00c62f15 (352 repository constants, 35 implementation, 174 external)
+  closure: 11e656f1b007b88ea73a55da67c26221ec39a7a08fee267771e0a1b63f19552e (353 repository constants, 35 implementation, 174 external)
 
 [E2E-PACKED] CedarxProofs.CheckedEndToEnd.end_to_end_checked_packed
   axioms: Classical.choice Quot.sound propext
-  closure: 4268b196d135ef6013cec5022e09914f9c1e1a23b370fcba9e995bba7a4d4593 (359 repository constants, 37 implementation, 200 external)
+  closure: f970e7d4b40347f581f964f243fc9d4b15bac03883a1225c510c6aa42b7c056f (360 repository constants, 37 implementation, 200 external)
 
 [E2E-PACKED] CedarxProofs.ProtoLoad.end_to_end_proto_checked_packed
   axioms: Classical.choice Quot.sound propext
-  closure: 7accf4f5a90cf9ecfd8dcb5fd4a26249564036d950dfdada3485e39bc691af2e (428 repository constants, 33 implementation, 437 external)
+  closure: 78ee91757e25302ca891ee56588968e145cbdbab6fb99f144bb4b6b32ae338d0 (429 repository constants, 33 implementation, 437 external)
 
 [E2E-PROTO] CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_preq
   axioms: Classical.choice Quot.sound propext
-  closure: cfd08bdb1de3796b8c3ee64da7fd11ff751cf250164730335b6070e6f17ebdb2 (419 repository constants, 36 implementation, 423 external)
+  closure: f3c3da63bd4ace8dd494a07811dab4471a09123aa8333c15fdab5419bee5b162 (420 repository constants, 36 implementation, 423 external)
 
 [E2E-PROTO] CedarxProofs.CheckedEndToEnd.end_to_end_checked_preq
   axioms: Classical.choice Quot.sound propext
-  closure: 6caa982f2f7458573f91883c1d3fbb96bdf29fccf8fe100804e95d5382ef3cdf (426 repository constants, 38 implementation, 448 external)
+  closure: c338368ef5b5f70af50b048153f4a2a24402d2048b28620c0e71ddde3d410219 (427 repository constants, 38 implementation, 448 external)
 
 [E2E-PROTO] CedarxProofs.ProtoLoad.end_to_end_proto_checked_ctx
   axioms: Classical.choice Quot.sound propext
-  closure: 657c927edf2c937f3d126117173c36d4b76a272a58d3a43a8c17cb33494d2b3f (415 repository constants, 33 implementation, 434 external)
+  closure: 4f4de7ed352134429d9122c823c75f0e22a94939c66e2b04ebe5c2987e7d06b7 (416 repository constants, 33 implementation, 434 external)
 
 [E2E-PROTO] CedarxProofs.ProtoLoad.end_to_end_proto_checked_decision_preq
   axioms: Classical.choice Quot.sound propext
-  closure: 6601de4bd57a3328f3fec7f8041bf66109e3060c2af5212cfc16ad35dc5f1ae3 (417 repository constants, 32 implementation, 420 external)
+  closure: eb70be0eda5264d5fe09d0612c7d7b1d7d3380b296957f8ebcf42f9dad96d020 (418 repository constants, 32 implementation, 420 external)
 
 [E2E-PROTO] CedarxProofs.ProtoLoad.end_to_end_proto_checked_preq
   axioms: Classical.choice Quot.sound propext
-  closure: ed439bcc0f6d513f996a41c3bbb0ede619855516c33e3aebab8a704383ce9f5a (424 repository constants, 34 implementation, 445 external)
+  closure: a136d2e377656bb5ea40e1a472fe457aaf2f40934ec0425fcbd26cda67e566d4 (425 repository constants, 34 implementation, 445 external)
 
 [EXT] CedarxProofs.ProtoExpr.ext_complete
   axioms: Classical.choice Quot.sound propext
@@ -322,31 +322,31 @@
 
 [MANY] CedarxProofs.ManyEndToEnd.end_to_end_many
   axioms: Classical.choice Quot.sound propext
-  closure: 7498308a42f199c716c8bbf0bcb8cd7107c37fd87be634df848a21ccb23751f2 (304 repository constants, 42 implementation, 207 external)
+  closure: e2b9f4f786d00bd379209f3f993168def8efa75ddb2de38aa7abb2bba0081369 (305 repository constants, 42 implementation, 207 external)
 
 [MANY] CedarxProofs.ManyEndToEnd.end_to_end_many_checked
   axioms: Classical.choice Quot.sound propext
-  closure: 5a013f38b5c92ced0a8d30cb9af7c231686ad93b096198e4f4beed50ca89526a (376 repository constants, 51 implementation, 206 external)
+  closure: 7b538291fc414c64731299571a66c6a8d4677fa186c5908926e44439b9ab5e8b (377 repository constants, 51 implementation, 206 external)
 
 [MANY] CedarxProofs.ManyEndToEnd.end_to_end_many_checked_packed
   axioms: Classical.choice Quot.sound propext
-  closure: a3e75ed0a7db1e7c31bc9fef87e109b55bf2ab518160fc071bdeb8a067d604a7 (390 repository constants, 51 implementation, 209 external)
+  closure: 78e551466f1bfc4db562dd32f39adf1b97acddcac33f4482ea0ded5103078dd1 (391 repository constants, 51 implementation, 209 external)
 
 [MANY] CedarxProofs.ManyEndToEnd.end_to_end_many_checked_preq
   axioms: Classical.choice Quot.sound propext
-  closure: 1e0c0359b6e4e4ae1a34eef6d338edac8f3e3e2eac1a12ad6514e6ceed8979fa (457 repository constants, 52 implementation, 455 external)
+  closure: 9b1d7b29dbcb4832172995182c7b64707a3585c7f031ed098a5dd59f7e2f4174 (458 repository constants, 52 implementation, 455 external)
 
 [MANY] CedarxProofs.ManyEndToEnd.end_to_end_many_union
   axioms: Classical.choice Quot.sound propext
-  closure: f07fbf3443db9675bfa134536a734c9fb627ffcbe6aed382fb2abed6d6c993d2 (298 repository constants, 41 implementation, 196 external)
+  closure: 2122d37c5cd5f1766d9cb2ec934561033497797eb391d15597ac3ccc1d97df9c (299 repository constants, 41 implementation, 196 external)
 
 [OVERLAY] CedarxProofs.Overlay.end_to_end_overlay_checked
   axioms: Classical.choice Quot.sound propext
-  closure: 33318621c8ab0ea738fd3d368f0f48d0e6d0ba119bba29741b4181f593ddbe48 (375 repository constants, 41 implementation, 202 external)
+  closure: 6d7f077de0b96f158ef9f39029fb71066c83524ff43a5087af859c040f2d3a0e (376 repository constants, 41 implementation, 202 external)
 
 [OVERLAY] CedarxProofs.Overlay.overlay_agrees_with_rebuild
   axioms: Classical.choice Quot.sound propext
-  closure: 76ee522593c52943de2e3fbb33b2f8c5abd463b64316524c605662ed5e097c3f (296 repository constants, 28 implementation, 170 external)
+  closure: e99ee822b379c8b1557945efb5c5a9a09bb25b15371ef675c3a82bdd142b458c (297 repository constants, 28 implementation, 170 external)
 
 [PACK-COMPLETE] CedarxProofs.Pack.pack_record_complete
   axioms: Classical.choice Quot.sound propext
@@ -538,11 +538,11 @@
 
 [ROUNDTRIP] CedarxProofs.ArtifactComplete.artifact_roundtrip
   axioms: Classical.choice Quot.sound propext
-  closure: 4b1afa2be1b1522beb3edd636a9e49268252aa136ac129098c8e3c2e9e60d57d (514 repository constants, 45 implementation, 238 external)
+  closure: 18f8764b159a8291ef316ec6fa4f71e5536e5a7d64dc60aada24f40df0622d42 (515 repository constants, 45 implementation, 238 external)
 
 [ROUNDTRIP] CedarxProofs.ArtifactComplete.decode_policy_set_complete
   axioms: Classical.choice Quot.sound propext
-  closure: ea3e69eeb0c4531da150269bd142c1a2c4f9acb27b548b505e035e2e4b08cc37 (157 repository constants, 3 implementation, 55 external)
+  closure: 7a27d0c66dca4cc4b9c50d83664bd08b9003894ad27baf373885457d65866e23 (158 repository constants, 3 implementation, 47 external)
 
 [ROUNDTRIP] CedarxProofs.SchemaDecode.decode_schema_enc_complete
   axioms: Classical.choice Quot.sound propext
@@ -562,15 +562,15 @@
 
 [SLICE] CedarxProofs.SliceDecision.end_to_end_sliced_decision
   axioms: Classical.choice Quot.sound propext
-  closure: 362d9fe71c0f343bfd5cd8427e3622f3d47b16a9aa0a0e287df20c42a606124b (304 repository constants, 40 implementation, 182 external)
+  closure: 738e2977e269b140b2471a1bb8c5d84191ff0baca124d2d9abba4018970b8224 (305 repository constants, 40 implementation, 182 external)
 
 [SLICE] CedarxProofs.SliceEnd.end_to_end_sliced
   axioms: Classical.choice Quot.sound propext
-  closure: e5f8b784d3bdd7babedc1274667886256ce04f9b8c4b57f3d933800bf9f2a8a9 (313 repository constants, 42 implementation, 202 external)
+  closure: 80c3ec08352a349122ddc679925f2ded36ae8842018e3b4520c97beccd5c0dba (314 repository constants, 42 implementation, 202 external)
 
 [SLICE] CedarxProofs.SliceEnd.end_to_end_sliced_checked
   axioms: Classical.choice Quot.sound propext
-  closure: 69937dce2d0e94294baadc0a804142184e7965c3254b082852d2bf4257bdf742 (376 repository constants, 48 implementation, 201 external)
+  closure: 7de200fec53fa701601b74beeb9c05344b166f737839ca6dd9865f5eb6c97f31 (377 repository constants, 48 implementation, 201 external)
 
 [SLICE] CedarxProofs.SliceEnd.slice_hier_matches_complete
   axioms: Classical.choice Quot.sound propext
@@ -1002,8 +1002,8 @@ def CedarxProofs.ArtifactComplete.DecodedArtifact 4e517f0b2a3eeee5 ROUNDTRIP
 def CedarxProofs.ArtifactComplete.Incr f4100353255cca45 DECODE-COMPLETE ROUNDTRIP
 def CedarxProofs.ArtifactComplete.Incr._f ffce8aedbe65045c DECODE-COMPLETE ROUNDTRIP
 def CedarxProofs.ArtifactComplete.Incr.match_1 3f7b5a76b3cf40d1 DECODE-COMPLETE ROUNDTRIP
-theorem CedarxProofs.ArtifactComplete.artifact_roundtrip a8706eb6dba8d5ed ROUNDTRIP
-theorem CedarxProofs.ArtifactComplete.decode_policy_set_complete efab4c5980e3bcbf DECODE-COMPLETE ROUNDTRIP
+theorem CedarxProofs.ArtifactComplete.artifact_roundtrip 9b9d7794ea29718a ROUNDTRIP
+theorem CedarxProofs.ArtifactComplete.decode_policy_set_complete 6f2ba6ce24571222 DECODE-COMPLETE ROUNDTRIP
 theorem CedarxProofs.ArtifactComplete.pathOK_heights 76131eb4b3066dbf ARITY
 def CedarxProofs.Authz.AuthzOut 2933bd7ab39f723d E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
 def CedarxProofs.Authz.AuthzPost 2cae8948ecc3a043 E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY
@@ -1232,7 +1232,7 @@ def CedarxProofs.KeyAt ab10dade7bdce62e ACTIONS
 def CedarxProofs.Like.PatCorr 47305057c954416c DECODE DECODE-COMPLETE FUSE HEIGHTS ROUNDTRIP
 def CedarxProofs.Like.ofPE 09430177212ad2b2 DECODE DECODE-COMPLETE FUSE HEIGHTS ROUNDTRIP
 def CedarxProofs.Like.ofPE.match_1 3661085b2f4007ed DECODE DECODE-COMPLETE FUSE HEIGHTS ROUNDTRIP
-theorem CedarxProofs.LinksComplete.decode_policy_set_complete_t 532b5196f503da9f DECODE-COMPLETE
+theorem CedarxProofs.LinksComplete.decode_policy_set_complete_t 483f8c3bd1f66826 DECODE-COMPLETE
 def CedarxProofs.LinksEnd.LoadIndex 4a5a7fd26f8f1931 MANY
 def CedarxProofs.LinksEnd.LoadLinks ebffa87dc374136e MANY
 def CedarxProofs.LinksEnd.LoadLinks._sparseCasesOn_1 b22f9e179067ec66 MANY
@@ -1822,7 +1822,7 @@ impl cedarx_kernel.build_index.key_index c975e7953a5f4a08 INDEX-PARTS
 impl cedarx_kernel.build_index.merge_sort ed4cb5e0c94bfba4 INDEX-PARTS
 impl cedarx_kernel.build_index.search 3e949d6172465813 INDEX-PARTS
 impl cedarx_kernel.build_index.sort_run 2e8d76138a909f5b INDEX-PARTS
-inductive cedarx_kernel.cepa.CepaError 0f0461e16aac6f2d DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+inductive cedarx_kernel.cepa.CepaError 4ca2c44de0040bc6 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 ctor cedarx_kernel.cepa.CepaError.Critical 3ab15bd91dcacbe0 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 ctor cedarx_kernel.cepa.CepaError.Decode 55249fc9684233df DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 ctor cedarx_kernel.cepa.CepaError.Effect 13c7bc8ff284aa1f DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
@@ -1831,6 +1831,7 @@ ctor cedarx_kernel.cepa.CepaError.Links ed4808483854ee7a DECODE DECODE-COMPLETE 
 ctor cedarx_kernel.cepa.CepaError.Magic 4ac66132c8ef5126 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 ctor cedarx_kernel.cepa.CepaError.SectionOrder 221a18f68a3abe65 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 ctor cedarx_kernel.cepa.CepaError.Slots 67ab8b15f26a8352 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.cepa.CepaError.TooLarge ee7b0af50d23a73a DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 ctor cedarx_kernel.cepa.CepaError.Trailing fcadec60a3300872 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 ctor cedarx_kernel.cepa.CepaError.Version 3f24987fd0b0f057 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 def cedarx_kernel.cepa.KIND_DECISION 8ec759d83acfaebb E2E E2E-PACKED E2E-PROTO SLICE

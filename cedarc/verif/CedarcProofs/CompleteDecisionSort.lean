@@ -26,8 +26,8 @@ Lean `IR.asm` succeeds (`block_asm_ok`), so `block_cost` succeeds when the measu
 (the field `asm` of `IRMeas`) at the block fits (`block_cost_complete`). `sort_by_cost l`
 succeeds when that holds for every item of `l` (`sort_by_cost_complete`).
 
-The lemmas take two hypotheses about functions of other pieces: `AsmComplete M.asm` (the encoder
-piece) and the totality of `structure.decision_block` (`DecisionBlockTotal`, the full piece).
+The lemmas take two hypotheses about functions of other parts: `AsmComplete M.asm` (the encoder
+part) and the totality of `structure.decision_block` (`DecisionBlockTotal`, the full part).
 -/
 
 open Aeneas Aeneas.Std Result

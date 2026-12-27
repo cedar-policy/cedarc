@@ -419,7 +419,6 @@ theorem check_entities_rel_n : ∀ (n : Nat) (x : cedarc_kernel.types.Expr), esz
       simp only [deref_bind] at h
       rename_i a' b' c'
       simp only [esz] at hn
-      try dsimp only at h
       obtain ⟨r1, hr1, h1⟩ := bind_eq_ok h
       have e1 := check_entities_rel_n n a (by omega) a' hs hx.1 r1 hr1
       simp only [checkEntities]

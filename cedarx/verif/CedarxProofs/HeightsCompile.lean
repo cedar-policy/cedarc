@@ -107,8 +107,8 @@ theorem EH.raise {base : Nat} {P : Nat → Prop} (e : Cedar.Spec.Error) : EH bas
 theorem EH.unary {base : Nat} {c : List Instr} {i : Instr} {P : Nat → Prop} (hE : EH base c P)
     (hs : Straight i) (he : eff i = (1, 1)) (ho : ∀ h, OkI i h) : EH base (c ++ [i]) P := by
   obtain ⟨cl, hpos, hh⟩ := hE
-  refine ⟨Closed.append (cl.mono (by simp <;> omega) (fun _ h => h)) (Closed.single (fun s hs' => ?_)),
-    by simp <;> omega, fun h hP => ?_⟩
+  refine ⟨Closed.append (cl.mono (by simp) (fun _ h => h)) (Closed.single (fun s hs' => ?_)),
+    by simp, fun h hP => ?_⟩
   · rw [hs.fall] at hs'; simp only [List.mem_singleton] at hs'; left; simp; omega
   · obtain ⟨e, he1, hw⟩ := hh h hP
     rcases he1 with rfl | rfl
@@ -133,10 +133,10 @@ theorem EH.binary {base : Nat} {c1 c2 : List Instr} {i : Instr} {P P' : Nat → 
     (hE1 : EH base c1 P) (hE2 : EH (base + c1.length) c2 P') (hP : ∀ h, P h → P' (h + 1))
     (hs : Straight i) (he : eff i = (2, 1)) (ho : ∀ h, OkI i h) : EH base (c1 ++ c2 ++ [i]) P := by
   have cl : Closed base (c1 ++ c2) (base + (c1 ++ c2).length) (fun _ => False) :=
-    Closed.append (hE1.1.mono (by simp <;> omega) (fun _ h => h))
-      (hE2.1.mono (by simp <;> omega) (fun _ h => h))
-  refine ⟨Closed.append (cl.mono (by simp <;> omega) (fun _ h => h)) (Closed.single (fun s hs' => ?_)),
-    by simp <;> omega, fun h hPh => ?_⟩
+    Closed.append (hE1.1.mono (by simp) (fun _ h => h))
+      (hE2.1.mono (by simp; omega) (fun _ h => h))
+  refine ⟨Closed.append (cl.mono (by simp) (fun _ h => h)) (Closed.single (fun s hs' => ?_)),
+    by simp; omega, fun h hPh => ?_⟩
   · rw [hs.fall] at hs'; simp only [List.mem_singleton] at hs'; left; simp only [List.length_append, List.length_singleton] at hs' ⊢; omega
   · obtain ⟨e, he1, hw⟩ := EH.pair hE1 hE2 hP hPh
     rcases he1 with rfl | rfl
@@ -246,7 +246,7 @@ theorem CondHw.appendEnd {base : Nat} {ai bi : List Slot} {P : Nat → Prop}
   rcases hea with rfl | rfl
   · refine ⟨none, ta, Or.inl rfl, hta, ?_⟩
     have := HwC.seq_end (l2 := l) (ht2 := none) (m := none) (e := none)
-      (cla.mono (by omega) (fun _ h => h)) (by simp only [e1, e2] <;> omega) (by omega)
+      (cla.mono (by omega) (fun _ h => h)) (by simp only [e1, e2]) (by omega)
       (by rw [e1]; exact Nat.pos_of_ne_zero (by omega)) (by rw [e2]; omega)
       (fun a b h1 h2 => by simp at h2) hwa
       (HwC.ofNone (base := base + (fill (base + ai.length + bi.length) ai).length) (code := fill l bi) (l := l))
@@ -255,7 +255,7 @@ theorem CondHw.appendEnd {base : Nat} {ai bi : List Slot} {P : Nat → Prop}
     refine ⟨tb, ta.or eb, htb, or_opt hta heb, ?_⟩
     have := HwC.seq_end (l2 := l) (c1 := fill (base + ai.length + bi.length) ai)
       (c2 := fill l bi) (cla.mono (by omega) (fun _ h => h))
-      (by simp only [e1, e2] <;> omega) (by omega)
+      (by simp only [e1, e2]) (by omega)
       (by rw [e1]; exact Nat.pos_of_ne_zero (by omega)) (by rw [e2]; omega)
       (compat_of hta heb) hwa (by rw [e1]; exact hwb)
     simpa [e1, e2] using this

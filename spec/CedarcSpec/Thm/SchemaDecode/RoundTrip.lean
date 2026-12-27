@@ -223,6 +223,7 @@ theorem rdSchema_encodeSchema {id : ByteArray} {cs : CompiledSchema} {c : ByteAr
   split at h
   · next hid =>
     obtain ⟨b1, h1, h⟩ := bind_ok h
+    obtain ⟨h, -⟩ := checkSchemaSize_bind h
     simp only [encodeTables] at h
     obtain ⟨b2, h2, h⟩ := bind_ok h
     obtain ⟨b3, h3, h⟩ := bind_ok h

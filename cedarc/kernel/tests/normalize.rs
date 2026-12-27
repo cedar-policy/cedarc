@@ -278,7 +278,7 @@ fn norm_merged_shares_then_cuts() {
     let p = policy(vec![(ConditionKind::When, and(and(c(&x), c(&y)), c(&z)))]);
     let m = lift(&policy_to_expr(&p));
     assert_eq!(policy_cut(&p, &m).ok().unwrap(), Some(1));
-    let out = vec![norm_merged(&p, m).ok().unwrap()];
+    let out = [norm_merged(&p, m).ok().unwrap()];
     assert_eq!(out.len(), 1);
     let (q, mq) = &out[0];
     assert!(expr_eq(

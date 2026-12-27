@@ -18,7 +18,7 @@ import CedarcProofs.CompleteDecisionClasses
 /-!
 # Totality of `group_by_key` and `largest_last` at the instances of `classList`
 
-`irhelp.group_by_key` and `irhelp.largest_last` (helpers of the full piece) return on every
+`irhelp.group_by_key` and `irhelp.largest_last` (helpers of the full part) return on every
 argument when the methods of their instance do: `group_by_key` builds at most one group per
 element and pushes each element into one group, and `largest_last` pushes one element per
 element. At the instances `ActionKeyClass` and `ActionClassSize` of `classList` the methods

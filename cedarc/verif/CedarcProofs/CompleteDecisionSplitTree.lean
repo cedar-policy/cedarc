@@ -23,8 +23,8 @@ import CedarcProofs.CompleteDecisionHelpers
 where a method of its instance does. We prove `SplitTreeCompleteB M` for every measure `M`
 (`split_tree_completeB`): on items that satisfy `P`, at Lean arguments at which every call of
 `base` and `pays` satisfies its condition (`SplitCallsOk`), `split_tree` succeeds. This is a
-private copy, in the sense of the plan, of the completeness of the generic tree engine of the full
-piece, in the form the decision path needs.
+local copy (`CompleteDefs.lean`) of the completeness of the generic tree engine of the full
+part, in the form the decision path needs.
 -/
 
 open Aeneas Aeneas.Std Result

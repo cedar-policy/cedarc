@@ -169,7 +169,6 @@ theorem evalOp_errors {o : Op} {vs : List Value} {e : Error} (h : evalOp es o vs
     | (have h := hasAttr_errors (map_error h); simp_all [Op.errors]; done)
     | (have h := extCall_errors (map_error h); rename_i op _; cases op <;> simp_all [Op.errors]; done)
     | (simp_all [Op.errors]; done)
-  all_goals done
 
 /-- An operator's value is erased. -/
 public theorem evalOp_erased {o : Op} {vs : List Value} {v : Value} (h : evalOp es o vs = .ok v) :
@@ -1409,7 +1408,6 @@ theorem hasAttrs_loop_erase : ∀ (as : List Attr) (v : Value),
     | .set (.mk vs) => rw [erase_set_mk]; simp [hasAttrs.loop, attrsOf]
     | .ext (.decimal _) | .ext (.datetime _) | .ext (.duration _) | .ext (.ipaddr _) =>
       rw [erase]
-      all_goals simp [hasAttrs.loop, attrsOf]
 
 theorem eval_mkAnd_false {x y : Term} (hx : x.eval σ es = .prim (.bool false)) :
     (mkAnd x y).eval σ es = .prim (.bool false) := by

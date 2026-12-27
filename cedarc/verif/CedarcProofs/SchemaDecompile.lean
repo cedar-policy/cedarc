@@ -72,7 +72,7 @@ theorem entity_of_rel {ns : alloc.vec.Vec cedarc_kernel.schema_tables.Node} {nsL
     obtain ⟨n', hn', hr⟩ := nodes_get hn hi'
     generalize ns.val[i.val] = x at *
     cases x <;> cases n' <;> simp only [RNode] at hr <;> simp only [entityOf, hn'] <;>
-      first | (simp at h1; done) | skip
+      try (simp at h1; done)
     rename_i t0 e0 t1 e1
     obtain ⟨c, hc, h2⟩ := bind_eq_ok h1
     rw [clone_name_ok _ _ hc] at h2
@@ -235,7 +235,7 @@ theorem dec_record_rel {ns : alloc.vec.Vec cedarc_kernel.schema_tables.Node} {ns
     · have e2 := add1_eq_ok hi2
       obtain ⟨t', hc, ht⟩ := dec_type_rel hn (i.val + 1) i2 i e2 ct hrr
       cases ct <;> cases t' <;> simp only [RTy] at ht <;> dsimp only at h2 <;>
-        first | (simp at h2; done) | skip
+        try (simp at h2; done)
       rename_i f0 m
       simp only [deref_bind] at h2
       obtain ⟨v1, hv1, h3⟩ := bind_eq_ok h2

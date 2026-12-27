@@ -22,7 +22,7 @@ The loops of `full_path.rs`, `cost.rs` and `structure.rs` that `full_path::code_
 `skipped_cost` adds at most 5 per item and `test_cost k n` multiplies by 3 a number below `n`,
 so `pays_full` needs the number of items times 5 and the number of groups to fit in a `usize`
 (the latter divided by 3). `class_block` and `full_block` take the totality of
-`restrict.restrict` and `restrict.clone_mexpr` (the decision piece) as hypotheses.
+`restrict.restrict` and `restrict.clone_mexpr` (the decision part) as hypotheses.
 -/
 
 open Aeneas Aeneas.Std Result

@@ -269,8 +269,8 @@ theorem linkTypesSection_noncrit {inp : TInput} {s : Schema} {lt : List (UInt32 
 /-- **Success of `encodePolicySet` on a compiled set.** For every set `cps` that `compileSetT`
     returns, every list of sections `lt` that `linkTypesSection` returns, every metadata `md`
     with a hash and a schema id of `hashSize` bytes and no critical section, and every links
-    digest `ld` of `hashSize` bytes when `cps` has templates: if `wireMeasL md cps lt < 2^32`,
-    then `encodePolicySet` returns on the metadata with `lt` added and the set with the
+    digest `ld` of `hashSize` bytes when `cps` has templates: if
+    `wireMeasL md cps lt ≤ policySetMax`, then `encodePolicySet` returns on the metadata with `lt` added and the set with the
     digest `ld`. -/
 theorem encodePolicySet_ok {inp : TInput} {s : Schema} {kind : Kind} {mode : FullPath.Mode}
     {cps : PCompiledPolicySet} (hc : compileSetT inp s kind mode = .ok cps)
@@ -278,7 +278,7 @@ theorem encodePolicySet_ok {inp : TInput} {s : Schema} {kind : Kind} {mode : Ful
     (hcrit : ∀ x ∈ md.sections, x.1 < Wire.sectionCritical)
     (hh : md.hash.size = Wire.hashSize) (hs : md.schemaId.size = Wire.hashSize)
     (ld : ByteArray) (hld : cps.templates ≠ [] → ld.size = Wire.hashSize)
-    (hfit : wireMeasL md cps lt ≤ 2^32 - 1) :
+    (hfit : wireMeasL md cps lt ≤ policySetMax) :
     ∃ b, Wire.encodePolicySet { md with sections := md.sections ++ lt }
       { cps with linksDigest := ld } = .ok b := by
   obtain ⟨hk, hfb, -⟩ := compileSetT_shape hc

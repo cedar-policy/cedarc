@@ -335,25 +335,26 @@ theorem decodeSchema_acts_bound {b' : ByteArray} (hsz : b'.size ≤ Usize.max)
   have e2 : a.uid.eid.toUTF8.size = a.uid.eid.utf8ByteSize := by simp
   omega
 
-/-- When `compileRelink` returns `b` with at most `Usize.max` bytes, `compile_relink_1` returns the
-split compiled policy set, the rows and the input `di` of `H`, and for every digest `d` that holds
-`H` of the bytes of `di`, `compile_relink_2` returns the bytes `b`.
+/-- When `compileRelink` returns `b`, `compile_relink_1` returns the split compiled policy set, the
+rows and the input `di` of `H`, and for every digest `d` that holds `H` of the bytes of `di`,
+`compile_relink_2` returns the bytes `b`.
 
-The only hypothesis besides the size of `b` is that the input of `H` fits in a `Vec`: it repeats
-the id of a template once per row that uses it, so the size of `b` does not bound it. -/
+The only hypothesis is that the input of `H` fits in a `Vec`: it repeats the id of a template once
+per row that uses it, so the size of `b`, at most `2^30` bytes (`compileRelink` checks it), does
+not bound it. -/
 theorem compile_relink_total {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : ByteArray}
     (hart : RBytes art art') (hc : RBytes cesc cesc')
     {a : alloc.vec.Vec cedarc_kernel.tinput.TemplateLinkedPolicy} {A : Cedar.Spec.TemplateLinkedPolicies}
     (ha : List.Forall₂ RLink a.val A) {rm : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
     {R : List String} (hR : List.Forall₂ RStr rm.val R) (H : ByteArray → ByteArray)
-    {b : ByteArray} (hb : compileRelink H art' cesc' A R = .ok b) (hbsz : b.size ≤ Usize.max)
+    {b : ByteArray} (hb : compileRelink H art' cesc' A R = .ok b)
     (hdisz : ∀ x, relinkStage1 art' cesc' A R = .ok x → x.2.2.size ≤ Usize.max) :
     ∃ sp rows di, cedarc_kernel.relink.compile_relink_1 art cesc a rm = ok (.Ok (sp, rows, di)) ∧
       ∀ d : alloc.vec.Vec Std.U8, (∀ y, RBytes di y → RBytes d (H y)) →
         ∃ r, cedarc_kernel.relink.compile_relink_2 sp rows d = ok (.Ok r) ∧ RBytes r b := by
   have hsz : cesc'.size ≤ Usize.max := by
     rw [rbytes_size hc]; exact vec_len_le cesc
-  exact compile_relink_total_of_bound hart hc ha hR H hb hbsz
+  exact compile_relink_total_of_bound hart hc ha hR H hb
     (fun x hx => decodeSchema_acts_bound hsz hx) hdisz
 
 end CedarcProofs
