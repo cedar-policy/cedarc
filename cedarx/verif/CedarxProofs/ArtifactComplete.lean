@@ -286,16 +286,16 @@ theorem foldEx_pairF_size : ∀ {qs : List (PolicyID × Effect)} {b b' : ByteArr
     omega
 
 set_option maxHeartbeats 800000 in
-/-- `decode_policy_set` returns `Ok` on bytes written as `encodePolicySet` writes them for a set
-    without links: the sections `secs` (their ids below `sectionCritical` and strictly
-    increasing), the policy table `hdr`, the kind `kind` and a program `cp` with `nres` result
-    slots, `nres = slotsOf hdr.length 0 kind`. -/
-theorem decode_gen_complete (hplat : System.Platform.numBits = 64) {md : Wire.Metadata}
+/-- `decode_policy_set` returns `Ok` on bytes written as `encodePolicySet` writes them: the
+    sections `secs` (their ids strictly increasing, each below `sectionCritical` or the id of the
+    links section), the policy table `hdr`, the kind `kind` and a program `cp` with `nres` result
+    slots, `nres = slotsOf hdr.length nl kind`, when the reader of the links section returns `Ok`
+    with `nl` links (`hlinks`). -/
+theorem decode_gen_complete_l (hplat : System.Platform.numBits = 64) {md : Wire.Metadata}
     {secs : List (UInt32 × ByteArray)} {hdr : List (PolicyID × Effect)} {kind : Kind}
-    {cp : CompiledProg} {nres : Nat} {b0 b2 bytes : ByteArray}
+    {cp : CompiledProg} {nres nl : Nat} {b0 b2 bytes : ByteArray}
     (hmd : Wire.encodeMetadata "CEPA".toUTF8 { md with sections := secs } = .ok b0)
     (hcrit' : ∀ x ∈ secs, x.1 < Wire.sectionCritical ∨ x.1 = Wire.sectionLinks)
-    (hcrit'' : ∀ x ∈ secs, x.1 < Wire.sectionCritical)
     (hord : Incr 0 secs)
     (hl1 : hdr.length < 2^32)
     (hb2 : foldEx pairF hdr (pushU32 b0 hdr.length.toUInt32) = .ok b2)
@@ -306,9 +306,18 @@ theorem decode_gen_complete (hplat : System.Platform.numBits = 64) {md : Wire.Me
       CedarxProofs.HBlk.Hw 0 cp.instrs.toList (some 0) none)
     (hb3 : Wire.encodeProgram (pushU32 (pushU8 b2 (Wire.kindCode kind)) nres.toUInt32)
       (toPacked ⟨cp.instrs, cp.lits⟩).1 (toPacked ⟨cp.instrs, cp.lits⟩).2 = .ok bytes)
-    (hnres : nres = slotsOf hdr.length 0 kind)
+    (hnres : nres = slotsOf hdr.length nl kind) (hnl : nl ≤ hdr.length)
     (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
-    (hvb : v.val.length ≤ 2^30) :
+    (hvb : v.val.length ≤ 2^30)
+    (hlinks : ∀ b1, (wire% str) (pushBytes (pushBytes (pushU32 "CEPA".toUTF8 Wire.version) md.hash)
+        md.schemaId) md.payload = .ok b1 →
+      ∀ (lsec : Option (Std.Usize × Std.Usize)) (ids : alloc.vec.Vec (alloc.vec.Vec Std.U8))
+        (effs : alloc.vec.Vec Std.U8),
+      lsN lsec = lsOf (pushU32 b1 secs.length.toUInt32) secs none →
+      ids.val.map (fun x => x.val.map toU8) = hdr.map (fun x => utf8 x.1) →
+      effs.val.map (fun x => x.val) = hdr.map (fun x => effNat x.2) →
+      cepa.rd_links_at v lsec ⟨BitVec.ofNat 8 (kindNat kind)⟩ ids effs ⦃ r =>
+        ∃ lk, r = .Ok lk ∧ lk.links.val.length = nl ⦄) :
     cepa.decode_policy_set v ⦃ r => ∃ kps, r = .Ok kps ⦄ := by
   obtain ⟨hhs, hsid, b1, hpay, hsl, hsec⟩ := encodeMetadata_ok hmd
   simp only at hhs hsid hpay hsl hsec
@@ -476,18 +485,8 @@ theorem decode_gen_complete (hplat : System.Platform.numBits = 64) {md : Wire.Me
   simp only [↓reduceIte]
   -- The links section.
   rw [hyk]
-  have hls0 : lsec = none := by
-    have := hlsec
-    rw [lsOf_noLinks _ _ _ hcrit'' ] at this
-    simpa [lsN] using this
-  subst hls0
-  have hlk0 : cepa.rd_links_at v none ⟨BitVec.ofNat 8 (kindNat kind)⟩ ids effs ⦃ r =>
-      ∃ lk, r = .Ok lk ∧ lk.links.val = [] ⦄ := by
-    unfold cepa.rd_links_at links.no_links
-    simp only [Std.bind_ok, WP.spec_ok]
-    exact ⟨_, rfl, rfl⟩
-  apply WP.spec_bind hlk0
-  rintro r ⟨lk, rfl, hnlk0⟩
+  apply WP.spec_bind (hlinks b1 hpay lsec ids effs (by simpa [lsN] using hlsec) hids heffs)
+  rintro r ⟨lk, rfl, hnlk⟩
   rsimp
   -- The number of result slots of the program.
   have hslots : cepa.prog_slots ⟨BitVec.ofNat 8 (kindNat kind)⟩ n (alloc.vec.Vec.len lk.links)
@@ -499,12 +498,11 @@ theorem decode_gen_complete (hplat : System.Platform.numBits = 64) {md : Wire.Me
       have : (⟨BitVec.ofNat 8 (kindNat .full)⟩ : Std.U8) = cepa.KIND_FULL :=
         UScalar.eq_of_val_eq (by rw [hF]; rfl)
       simp only [this, ↓reduceIte]
-      have hz0 : lk.links.length = 0 := by simp [alloc.vec.Vec.length, hnlk0]
+      have hnlk' : lk.links.length = nl := hnlk
       have hle : (alloc.vec.Vec.len lk.links).val ≤ n.val := by
         simp only [alloc.vec.Vec.len_val]; omega
       step as ⟨z, hz⟩
       rw [hz, hnres, hn']; simp only [alloc.vec.Vec.len_val, slotsOf]
-      have : (lk.links.val).length = 0 := hz0
       omega
     | decision =>
       have : ¬ (⟨BitVec.ofNat 8 (kindNat .decision)⟩ : Std.U8) = cepa.KIND_FULL := by
@@ -529,6 +527,44 @@ theorem decode_gen_complete (hplat : System.Platform.numBits = 64) {md : Wire.Me
   · simp only [WP.spec_ok]
     exact ⟨_, rfl⟩
 
+
+set_option maxHeartbeats 800000 in
+/-- `decode_policy_set` returns `Ok` on bytes written as `encodePolicySet` writes them for a set
+    without links: the sections `secs` (their ids below `sectionCritical` and strictly
+    increasing), the policy table `hdr`, the kind `kind` and a program `cp` with `nres` result
+    slots, `nres = slotsOf hdr.length 0 kind`. -/
+theorem decode_gen_complete (hplat : System.Platform.numBits = 64) {md : Wire.Metadata}
+    {secs : List (UInt32 × ByteArray)} {hdr : List (PolicyID × Effect)} {kind : Kind}
+    {cp : CompiledProg} {nres : Nat} {b0 b2 bytes : ByteArray}
+    (hmd : Wire.encodeMetadata "CEPA".toUTF8 { md with sections := secs } = .ok b0)
+    (hcrit' : ∀ x ∈ secs, x.1 < Wire.sectionCritical ∨ x.1 = Wire.sectionLinks)
+    (hcrit'' : ∀ x ∈ secs, x.1 < Wire.sectionCritical)
+    (hord : Incr 0 secs)
+    (hl1 : hdr.length < 2^32)
+    (hb2 : foldEx pairF hdr (pushU32 b0 hdr.length.toUInt32) = .ok b2)
+    (hlk : ∀ i ∈ cp.instrs.toList, Decode.LitKind cp.lits i)
+    (hsorted : (cp.lits.toList.flatMap DecodeLits.litBytes).length ≤ 2^30 → ∀ i ∈ cp.instrs.toList,
+      DecodeProgComplete.SortOK (seedLits cp.lits).2 (seedLits cp.lits).1.data.data.toList i)
+    (hheights : CedarxProofs.HBlk.Closed 0 cp.instrs.toList (0 + cp.instrs.size) (fun _ => False) ∧
+      CedarxProofs.HBlk.Hw 0 cp.instrs.toList (some 0) none)
+    (hb3 : Wire.encodeProgram (pushU32 (pushU8 b2 (Wire.kindCode kind)) nres.toUInt32)
+      (toPacked ⟨cp.instrs, cp.lits⟩).1 (toPacked ⟨cp.instrs, cp.lits⟩).2 = .ok bytes)
+    (hnres : nres = slotsOf hdr.length 0 kind)
+    (v : alloc.vec.Vec Std.U8) (hv : v.val.map toU8 = bytes.data.toList)
+    (hvb : v.val.length ≤ 2^30) :
+    cepa.decode_policy_set v ⦃ r => ∃ kps, r = .Ok kps ⦄ := by
+  refine decode_gen_complete_l hplat hmd hcrit' hord hl1 hb2 hlk hsorted hheights hb3 hnres
+    (Nat.zero_le _) v hv hvb ?_
+  intro b1 _ lsec ids effs hls _ _
+  have hls0 : lsec = none := by
+    rw [lsOf_noLinks _ _ _ hcrit''] at hls
+    cases lsec with
+    | none => rfl
+    | some _ => simp [lsN] at hls
+  subst hls0
+  unfold cepa.rd_links_at links.no_links
+  simp only [Std.bind_ok, WP.spec_ok]
+  exact ⟨_, rfl, rfl⟩
 
 /-- The program of a compiled policy set without templates has heights:
     `HDischarge.decisionProg_heights` and `fullProg_heights` for the code that `PathOK` assembles.

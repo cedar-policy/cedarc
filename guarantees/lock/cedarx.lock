@@ -116,6 +116,10 @@
   axioms: Classical.choice Quot.sound propext
   closure: 7ebca4eaaac2a49d1c8e18fb11cf92b120c6608645ecbe5ad7408af40bc30d15 (333 repository constants, 16 implementation, 135 external)
 
+[DECODE-COMPLETE] CedarxProofs.LinksComplete.decode_policy_set_complete_t
+  axioms: Classical.choice Quot.sound propext
+  closure: ea896da4dbc2dac29f403bd6cb08e177f50dfa22f798afc9aec9dcf6eb7fad01 (159 repository constants, 3 implementation, 58 external)
+
 [E2E] CedarxProofs.EndToEnd.end_to_end
   axioms: Classical.choice Quot.sound propext
   closure: 152e8af9a6664c9563762e4df1a17298061d752406c5c9cfbe1775981d6c2a04 (273 repository constants, 28 implementation, 193 external)
@@ -687,14 +691,14 @@ impl Cedarc.Schema.encodeSchema 4fec1cb392647ad5 ROUNDTRIP SCHEMA-COMPLETE
 impl Cedarc.Schema.insertActions 6607153c7c349ef3 ACTIONS
 impl Cedarc.Steps.decisionCode d80596714f85a4c9 ARITY DECODE HEIGHTS ROUNDTRIP
 impl Cedarc.Steps.fullCode acf498191e3777aa ARITY DECODE HEIGHTS ROUNDTRIP
-inductive Cedarc.TInput 40c9bb29c2d1649b MANY
+inductive Cedarc.TInput 40c9bb29c2d1649b DECODE-COMPLETE MANY
 impl Cedarc.TInput.linked 1a11430426da6c6f MANY
-ctor Cedarc.TInput.mk 3796bf78f5f8a9fc MANY
+ctor Cedarc.TInput.mk 3796bf78f5f8a9fc DECODE-COMPLETE MANY
 impl Cedarc.TInput.statics 2c9671b7d4fbbae1 MANY
 def Cedarc.Thm.unionAll 508ac61d06b3a798 MANY
 impl Cedarc.assembleProg 22782898771fe163 ARITY DECODE HEIGHTS ROUNDTRIP
 impl Cedarc.compilePolicySetEncoded 01a21f5f9e5af939 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
-impl Cedarc.compilePolicySetEncodedT 1c9a46b69c5af351 MANY
+impl Cedarc.compilePolicySetEncodedT 1c9a46b69c5af351 DECODE-COMPLETE MANY
 impl Cedarc.mergedIn 3bcc597a888a1f52 ARITY
 impl Cedarc.resolveHints 81d76c9ffa83188e ARITY DECODE HEIGHTS ROUNDTRIP
 impl Cedarc.typePolicies 6e9f92498490a803 ARITY DECODE ROUNDTRIP
@@ -1228,6 +1232,7 @@ def CedarxProofs.KeyAt ab10dade7bdce62e ACTIONS
 def CedarxProofs.Like.PatCorr 47305057c954416c DECODE DECODE-COMPLETE FUSE HEIGHTS ROUNDTRIP
 def CedarxProofs.Like.ofPE 09430177212ad2b2 DECODE DECODE-COMPLETE FUSE HEIGHTS ROUNDTRIP
 def CedarxProofs.Like.ofPE.match_1 3661085b2f4007ed DECODE DECODE-COMPLETE FUSE HEIGHTS ROUNDTRIP
+theorem CedarxProofs.LinksComplete.decode_policy_set_complete_t 532b5196f503da9f DECODE-COMPLETE
 def CedarxProofs.LinksEnd.LoadIndex 4a5a7fd26f8f1931 MANY
 def CedarxProofs.LinksEnd.LoadLinks ebffa87dc374136e MANY
 def CedarxProofs.LinksEnd.LoadLinks._sparseCasesOn_1 b22f9e179067ec66 MANY

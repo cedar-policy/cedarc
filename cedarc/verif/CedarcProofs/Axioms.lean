@@ -109,6 +109,11 @@ import CedarcProofs.TotalAtypeAll
 import CedarcProofs.TotalClasses
 import CedarcProofs.TotalWalkC
 import CedarcProofs.TotalTyping
+import CedarcProofs.Completeness
+import CedarcProofs.CompleteSchema
+import CedarcProofs.CompleteSchemaSize
+import CedarcProofs.CompletenessInput
+import CedarcProofs.CompletenessBound
 
 /-- info: 'CedarcProofs.string_lt_iff' depends on axioms: [propext] -/
 #guard_msgs in #print axioms CedarcProofs.string_lt_iff
@@ -673,7 +678,6 @@ import CedarcProofs.TotalTyping
 
 /-- info: 'CedarcProofs.norm_merged_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.norm_merged_rel
-
 
 /-- info: 'CedarcProofs.may_hold_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.may_hold_rel
@@ -1491,6 +1495,210 @@ import CedarcProofs.TotalTyping
 /-- info: 'CedarcProofs.rust_cedarc_policy_set_encoded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rust_cedarc_policy_set_encoded
 
+/-- info: 'CedarcProofs.rust_cedarc_policy_set_encoded_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_policy_set_encoded_complete
+
+/-- info: 'CedarcProofs.rust_cedarc_accepted_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_accepted_complete
+
+/-- info: 'CedarcProofs.rust_cedarc_policy_set_encoded_c_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_policy_set_encoded_c_complete
+
+/-- info: 'CedarcProofs.rust_cedarc_accepted_c_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_accepted_c_complete
+
+/-- info: 'CedarcProofs.rust_cedarc_accepted_complete_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_accepted_complete_i
+
+/-- info: 'CedarcProofs.rust_cedarc_accepted_c_complete_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_accepted_c_complete_i
+
+/-- info: 'CedarcProofs.rust_cedarc_policy_set_encoded_complete_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_policy_set_encoded_complete_i
+
+/-- info: 'CedarcProofs.rust_cedarc_policy_set_encoded_c_complete_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_policy_set_encoded_c_complete_i
+
+/-- info: 'CedarcProofs.cedarcCompileMeasS_le_I' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.cedarcCompileMeasS_le_I
+
+/-- info: 'CedarcProofs.cedarcCompileMeasS_le_B' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.cedarcCompileMeasS_le_B
+
+/-- info: 'CedarcProofs.cedarcMeas_le_usize_P' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.cedarcMeas_le_usize_P
+
+/-- info: 'CedarcProofs.cedarcCompileMeas_le_B' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.cedarcCompileMeas_le_B
+
+/-- info: 'CedarcProofs.cedarcCompileMeas_le_cedarcCompileMeasS' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.cedarcCompileMeas_le_cedarcCompileMeasS
+
+/-- info: 'CedarcProofs.cedarcCompileMeasS_le_U' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.cedarcCompileMeasS_le_U
+
+/-- info: 'CedarcProofs.cedarcFormatMeas_le_P' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.cedarcFormatMeas_le_P
+
+/-- info: 'CedarcProofs.compilePolicySetEncodedH_size_le_P' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.compilePolicySetEncodedH_size_le_P
+
+/-- info: 'CedarcProofs.SzP.wProg_le_of_PA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzP.wProg_le_of_PA
+
+/-- info: 'CedarcProofs.SzLI.compileProg_arena_le_sum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzLI.compileProg_arena_le_sum
+
+/-- info: 'CedarcProofs.SzLI.fullCode_lits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzLI.fullCode_lits
+
+/-- info: 'CedarcProofs.SzLI.decisionCode_lits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzLI.decisionCode_lits
+
+/-- info: 'CedarcProofs.SzLI.forbidsCode_lits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzLI.forbidsCode_lits
+
+/-- info: 'CedarcProofs.SzI.forbidsItems_sum_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzI.forbidsItems_sum_le
+
+/-- info: 'CedarcProofs.SzI.forbidsCode_bound_uids_le_F' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzI.forbidsCode_bound_uids_le_F
+
+/-- info: 'Cedarc.FullPath.codeOf_boundW' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.FullPath.codeOf_boundW
+
+/-- info: 'Cedarc.Pass.dispatchTree_boundW' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Pass.dispatchTree_boundW
+
+/-- info: 'Cedarc.Pass.classes_width_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Pass.classes_width_le
+
+/-- info: 'CedarcProofs.fullPolicy_actionScope' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.fullPolicy_actionScope
+
+/-- info: 'CedarcProofs.fullCode_bound_le_W' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.fullCode_bound_le_W
+
+/-- info: 'CedarcProofs.TypingFF.atype_policy_ff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.TypingFF.atype_policy_ff
+
+/-- info: 'CedarcProofs.TypingFF.mergedIn_annFF' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.TypingFF.mergedIn_annFF
+
+/-- info: 'CedarcProofs.TypingFF.environments_acts_contains' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.TypingFF.environments_acts_contains
+
+/-- info: 'Cedarc.Pass.classList_width_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Pass.classList_width_le
+
+/-- info: 'Cedarc.Pass.lowerItems_boundW' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Pass.lowerItems_boundW
+
+/-- info: 'CedarcProofs.SzDW.decisionLower_boundW' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzDW.decisionLower_boundW
+
+/-- info: 'CedarcProofs.SzDW.forbidsLower_boundW' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzDW.forbidsLower_boundW
+
+/-- info: 'CedarcProofs.SzU.decisionCode_UW' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzU.decisionCode_UW
+
+/-- info: 'CedarcProofs.SzU.forbidsCode_UW' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzU.forbidsCode_UW
+
+/-- info: 'CedarcProofs.SzDW.blockLower_boundW' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzDW.blockLower_boundW
+
+/-- info: 'CedarcProofs.SzI.tplFullCode_BW' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzI.tplFullCode_BW
+
+/-- info: 'CedarcProofs.SzI.tplDecLower_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzI.tplDecLower_le
+
+/-- info: 'CedarcProofs.SzU.tplFullCode_UW' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzU.tplFullCode_UW
+
+/-- info: 'CedarcProofs.SzU.tplDecCode_UW' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzU.tplDecCode_UW
+
+/-- info: 'CedarcProofs.SzI.decisionLower_le_W' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzI.decisionLower_le_W
+
+/-- info: 'CedarcProofs.SzI.forbidsLower_le_W' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzI.forbidsLower_le_W
+
+/-- info: 'CedarcProofs.SzU.lowerItems_mergeMeas_le_Ub' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzU.lowerItems_mergeMeas_le_Ub
+
+/-- info: 'CedarcProofs.SzI.compileSetT_templates_sum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzI.compileSetT_templates_sum
+
+/-- info: 'CedarcProofs.SzA.compileAtL_litsS' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzA.compileAtL_litsS
+
+/-- info: 'CedarcProofs.SzA.asmX_litsS' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzA.asmX_litsS
+
+/-- info: 'CedarcProofs.SzA.asm_lits_sub' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzA.asm_lits_sub
+
+/-- info: 'CedarcProofs.SzU.codeLits_inCount' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzU.codeLits_inCount
+
+/-- info: 'CedarcProofs.SzU.codeOf_lits_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzU.codeOf_lits_le
+
+/-- info: 'CedarcProofs.SzU.codeOfItems_lits_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzU.codeOfItems_lits_le
+
+/-- info: 'CedarcProofs.SzU.codeLits_mergeAction_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzU.codeLits_mergeAction_le
+
+/-- info: 'CedarcProofs.SzU.fullCode_L' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzU.fullCode_L
+
+/-- info: 'CedarcProofs.SzU.decisionCode_LW' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzU.decisionCode_LW
+
+/-- info: 'CedarcProofs.SzU.forbidsCode_LW' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzU.forbidsCode_LW
+
+/-- info: 'CedarcProofs.SzU.tplFullCode_LW' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzU.tplFullCode_LW
+
+/-- info: 'CedarcProofs.SzU.tplDecCode_LW' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzU.tplDecCode_LW
+
+/-- info: 'CedarcProofs.SzA.seedLitsList_size_le5' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzA.seedLitsList_size_le5
+
+/-- info: 'CedarcProofs.seedLits_size_le5' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.seedLits_size_le5
+
+/-- info: 'CedarcProofs.SzI.compileProg_arena_le_lits5' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzI.compileProg_arena_le_lits5
+
+/-- info: 'CedarcProofs.SzQ.asm_psum_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzQ.asm_psum_le
+
+/-- info: 'CedarcProofs.SzP.psum_progCode' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzP.psum_progCode
+
+/-- info: 'CedarcProofs.SzP.wInstr_toP_Q' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzP.wInstr_toP_Q
+
+/-- info: 'CedarcProofs.SzP.sum_wire_Q' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzP.sum_wire_Q
+
+/-- info: 'CedarcProofs.SzP.wProg_LQ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzP.wProg_LQ
+
+/-- info: 'CedarcProofs.slotCandidates_length_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.slotCandidates_length_le
+
+/-- info: 'CedarcProofs.rust_cedarc_decompile_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_decompile_complete
+
 /-- info: 'CedarcProofs.rust_cedarc_decompile' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rust_cedarc_decompile
 
@@ -1538,6 +1746,24 @@ import CedarcProofs.TotalTyping
 
 /-- info: 'CedarcProofs.rust_cedarc_schema_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rust_cedarc_schema_total
+
+/-- info: 'CedarcProofs.rust_cedarc_schema_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_schema_complete
+
+/-- info: 'CedarcProofs.rust_cedarc_schema_complete_s' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_schema_complete_s
+
+/-- info: 'CedarcProofs.SchOk.schemaMeas_le_schemaSize' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SchOk.schemaMeas_le_schemaSize
+
+/-- info: 'CedarcProofs.cedarcMeas_le_usize' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.cedarcMeas_le_usize
+
+/-- info: 'CedarcProofs.encodePolicySet_size_le_wireMeasL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.encodePolicySet_size_le_wireMeasL
+
+/-- info: 'CedarcProofs.compilePolicySetEncodedH_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.compilePolicySetEncodedH_ok
 
 /-- info: 'CedarcProofs.utf8_at_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.utf8_at_zero
@@ -3169,7 +3395,6 @@ import CedarcProofs.TotalTyping
 
 /-- info: 'CedarcProofs.compile_relink_total_of_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.compile_relink_total_of_bound
-
 
 /-- info: 'CedarcProofs.new_rows_loop0_ex' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.new_rows_loop0_ex

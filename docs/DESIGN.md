@@ -341,7 +341,9 @@ The checked `_packed` and `_ctx` theorems of cedarx do not take `InputsCanonical
 | `fullPolicySteps_run`, `decisionPolicySteps_run`, `decisionItemSteps_run`, `fullPolicySteps_sim`, `decisionPolicySteps_sim`, `decisionItemSteps_sim`, `policiesAll_inv`, `decisionCode_ok` | `CedarcSpec/OptPasses.lean`, `Thm/Authorization/StepsP.lean`, `Thm/Authorization/PolicyCorrect.lean` | optimization passes (`COMPILER_PASSES.md` §5) | the fixed sequences of the Lean compiler equal their lists of `Step`s; each sequence keeps the typing invariant and is `PolicySim` (level 0) or `ItemsSim` (level 1) to its input; the decision code of the rewritten items satisfies the same `BranchOK` as that of the original ones |
 | `dedup_conj_refines`, `norm_step_refines`, `drop_dominated_refines`, `full_policy_rel`, `decision_policy_rel`, `decision_items_rel`, `full_code_rel_steps`, `decision_code_rel_steps`, `drop_nop_jumps_step_refines`, `prog_code_rel` | `cedarc/verif/CedarcProofs/Rewrite.lean`, `Steps.lean` | Rust compiler, optimization passes | each Rust step function, and `steps.rs` called in its fixed order, refines the `run` of the Lean `Step` or of the list in `OptPasses.lean`, if it returns |
 | `rust_cedarc_policy_set_encoded`, `rust_cedarc_schema`, `rust_cedarc_relink` | `cedarc/verif/CedarcProofs/EndToEnd.lean` | Rust compiler | for any hash `H`, on inputs related to the Lean ones, the bytes of the Rust kernel, if it returns, are those of `compilePolicySetEncodedH`, `compileSchemaEncoded` after `tablesOf`, and `compileRelink`; with `H` SHA-256, the bytes the Lean `cedarc` writes, so the theorems above hold of them |
-| `rust_cedarc_schema_total`, `rust_tables_of_total`, `compile_relink_total` | `cedarc/verif/CedarcProofs/Totality.lean`, `TotalRelinkNameEnc.lean` | Rust compiler, converse | if `tablesOf` followed by `compileSchemaEncoded` (respectively `compileRelink`) returns bytes, the kernel functions return `ok (.Ok _)` with those bytes, under the size bounds of `GUARANTEES.md` §3. The files `TotalClone.lean`, `TotalWire*.lean`, `TotalLoad*.lean`, `TotalProg.lean`, `TotalAssemble.lean`, `TotalCanon.lean`, `TotalEq.lean`, `TotalLub.lean` and `TotalCaps.lean` state the same for single functions below `compilePolicySetEncodedH`; `compilePolicySetEncodedH` itself is not proved total |
+| `rust_cedarc_schema_total`, `rust_tables_of_total`, `compile_relink_total` | `cedarc/verif/CedarcProofs/Totality.lean`, `TotalRelinkNameEnc.lean` | Rust compiler, converse | if `tablesOf` followed by `compileSchemaEncoded` (respectively `compileRelink`) returns bytes, the kernel functions return `ok (.Ok _)` with those bytes, under the size bounds of `GUARANTEES.md` §3. The files `TotalClone.lean`, `TotalWire*.lean`, `TotalLoad*.lean`, `TotalProg.lean`, `TotalAssemble.lean`, `TotalCanon.lean`, `TotalEq.lean`, `TotalLub.lean` and `TotalCaps.lean` state the same for single functions below `compilePolicySetEncodedH` |
+| `rust_cedarc_policy_set_encoded_complete`, `rust_cedarc_accepted_complete`, `rust_cedarc_policy_set_encoded_c_complete`, `rust_cedarc_accepted_c_complete` | `cedarc/verif/CedarcProofs/Completeness.lean` | Rust compiler, converse | if `compilePolicySetEncodedH` (respectively `compilePolicySetEncodedHC`) returns bytes and the combined measure `cedarcMeas` of the Lean inputs fits, the two kernel stages return those bytes, for a hash that returns 32 bytes; on every policy set that the validator accepts, both compilers return bytes, under the hypotheses of `GUARANTEES.md` A7 |
+| `cedarc_cedarx_end_to_end_complete`, `cedarc_cedarx_end_to_end_decision_complete` and their `_t` variants | `verif/Verif/EndToEnd.lean` | Rust compiler and Rust kernel of cedarx | `cedarc_cedarx_end_to_end`, `cedarc_cedarx_end_to_end_decision` and their `_t` variants without the hypothesis that the Rust `cedarc` returns bytes: for every accepted policy set, under the hypotheses of `rust_cedarc_accepted_complete` with the bound `2^30`, the Rust `cedarc` returns bytes, the kernel decodes them, and the conclusion of the theorem without `_complete` holds for them |
 | `rust_cedarc_accepted`, `rust_cedarc_authorization`, `rust_cedarc_decision`, `rust_cedarc_accepted_compiles` | `cedarc/verif/CedarcProofs/EndToEnd.lean` | Rust compiler | `compilesT_accepted`, `authorization_correct_t`, `decision_correct_t` and `acceptedT_compiles` restated of the Rust output |
 | `cedarc_cedarx_end_to_end`, `cedarc_cedarx_end_to_end_decision` and their `_t` variants | `verif/Verif/EndToEnd.lean` | Rust compiler and Rust kernel of cedarx | for the compiled policy set and the compiled schema that the Rust `cedarc` writes (`RustCompilePolicySet`, `RustCompileSchema`) on inputs related to the Lean ones, the cedarx kernel decodes the compiled schema, and the compiled policy set if it has no templates (with templates, its decoding is a hypothesis); on every request and store that pass the checks, the conclusion of `end_to_end_checked` (or its variant) holds. They compose `rust_cedarc_policy_set_encoded`, `rust_cedarc_schema` and `end_to_end_checked` and its variants |
 | `runSym_sound` | `CedarzSpec/Thm/Sound.lean` | Lean symbolic VM | on every concrete input consistent with the partial one, a leaf's guard holds, and each leaf whose guard holds gives the program machine's outcome |
@@ -881,9 +883,9 @@ theorems. This section has the detail of what each trusted part does.
   writes when its eid lists are strictly increasing, and so on what `compileSchemaEncoded`
   writes for a schema with a request environment (`decode_schema_complete`, below).
 - In Rust: the [main-crate](#def-main-crate) conversions, the JSON entity loader, the
-  completeness of `decode_policy_set` on compiled policy sets with templates, of the entity and request layers of the
+  completeness of the entity and request layers of the
   protobuf loader above its size bounds, and of `compilePolicySetEncodedH` in the kernel of `cedarc`
-  (§4, "Completeness not proved"), and the agreement of
+  above the bound `cedarcMeas` (§4, "Completeness not proved"), and the agreement of
   the restated protobuf decoder with cedar-spec's
   ([`BYTECODE_DESIGN.md`](BYTECODE_DESIGN.md) §7.6). The extension parsers
   (`decimal`, `ip`, `datetime`, `duration`) are not in this list: every caller,
@@ -1415,6 +1417,17 @@ only if a named size limit is exceeded.
   a name. `encodePolicySet` does not check the order of the section ids of the metadata and the
   decoder rejects a section id that is not above the last, so `Incr 0 md.sections` is a
   hypothesis.
+- `decode_policy_set_complete_t` (`LinksComplete.lean`). Valid input: the bytes of
+  `compilePolicySetEncodedT inp schema kind md ld`, a compiled policy set with templates and
+  links. Conclusion: `decode_policy_set` returns `Ok`. Hypotheses: those of
+  `decode_policy_set_complete`. The readers of the links section (`rd_uid_ok`, `rd_slot_uid_ok`,
+  `rd_templates_loop_ok`, `rd_rows_loop_ok`, `rd_forbids_ok`, `rd_links_ok`) need no other
+  hypothesis: the bytes of an `encName` pass `enc_name_ok` (`colOk_encName`), every template of
+  `compileSetT` has a slot test (`compileSetT_hasSlot`), the programs of the templates and the
+  forbids program have heights (`templateBlock_heights`, `templateDecisionBlock_heights`,
+  `forbidsProg_heights`), and the ids and effects of the rows are the last entries of the policy
+  table. `decode_gen_complete_l` (`ArtifactComplete.lean`) is `decode_gen_complete` with the
+  reader of the links section as a hypothesis.
 - `compile_relink_total` (`TotalRelinkNameEnc.lean`). Valid input: `art` and `cesc` hold the bytes
   `art'` and `cesc'`, `a` and `rm` are the Rust links and removed ids related to the Lean `A` and
   `R`, and `H` is the function that computes the digest. If `compileRelink H art' cesc' A R`
@@ -1556,13 +1569,9 @@ only if a named size limit is exceeded.
 
 **Completeness not proved.**
 
-- `decode_policy_set` on the bytes of `compilePolicySetEncodedH` for a compiled policy set with templates: the
-  readers of the templates, rows, forbids and links sections (`rd_templates`, `rd_rows`,
-  `rd_forbids`, `rd_links`) are not proved to return `Ok`. We do not prove it for bytes that
-  `compilePolicySetEncoded` does not write, or for a compiled policy set over `2^30` bytes. The instantiation of
-  `LitKind` and of the heights for the packed program of `compileProg` is given for `compilePolicySetEncoded`
-  by `pathOK_heights` and `assembleProg_litKind`, and for the programs of templates by
-  `templateBlock_heights`; it is not composed into a theorem about `decode_policy_set`.
+- `decode_policy_set` on bytes that `compilePolicySetEncodedT` does not write, or on a compiled
+  policy set over `2^30` bytes. On the bytes it writes within `2^30` bytes, with or without
+  templates, it returns `Ok` (`decode_policy_set_complete`, `decode_policy_set_complete_t`).
 - The protobuf loader above its size bounds. We do not prove what `load_entities` returns on an
   input `b` with `10 * b.length > 2^30`, or `load_request` on one with
   `13 * b.length + 32 > 2^30`. That `load_entities` accepts every entity file that Cedar's decoder
@@ -1572,15 +1581,10 @@ only if a named size limit is exceeded.
   `MAX_NEST` = 128, an `offset` that overflows, a duplicate attribute name, a namespaced extension
   function name).
 - `build_index` returning `TooLarge` when a limit of `build_index_complete_sized` is exceeded.
-- `compilePolicySetEncodedH` in the kernel of `cedarc`: the functions named in §3 are proved total one by
-  one. Not covered: `encode_metadata`, `encode_set_body`, `encode_policy_set`, `with_section`,
-  `links_digest_input`; `compile_policy_set_encoded_h_1` and `_2`; the link-type and template functions
-  (`link_types_entries_with`, `template_infos_live`, `slot_candidates`, `fresh_eid`, `valid_uids`,
-  `candidate_envs`) and the typing pass they call (`check_entities`, `type_in`, `root_types`);
-  the expression compiler (`compile_expr_acc`) and the assembler recursion (`asm_*`);
-  `steps.rs`, the tree functions, `normalize`, `restrict`, `simplify`, `structure`, `walk`,
-  `comb*` and `type_policies`. The theorem that derives `UidKeysOk` and the arena bound from the
-  size of the output is not proved either.
+- `compilePolicySetEncodedH` in the kernel of `cedarc` above the bound `cedarcMeas`. Within it, the
+  kernel returns the bytes of `compilePolicySetEncodedH` whenever the Lean function returns bytes
+  (`rust_cedarc_policy_set_encoded_complete`, `cedarc/verif/CedarcProofs/Completeness.lean`;
+  `GUARANTEES.md` A7).
 
 **Agreement, tested.**
 

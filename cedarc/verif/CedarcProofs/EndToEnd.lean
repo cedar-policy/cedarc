@@ -82,7 +82,9 @@ What the theorems assume, and what they do not say:
   not terminate (`docs/CEDARC_RUST.md` §5) gives no bytes, and the theorems say nothing
   about it. In particular `rust_cedarc_accepted_compiles` gives the compiled policy set of the
   Lean compiler for an accepted set on a well-formed, non-vacuous schema, not that the Rust tool
-  returns it.
+  returns it. The converse theorems, under a size bound, are in `Completeness.lean`:
+  `rust_cedarc_policy_set_encoded_complete`, `rust_cedarc_accepted_complete` (the Rust tool
+  returns bytes on an accepted set) and their `--trusted-cesc` variants.
 - When `tables_of` fails, the glue writes a schema id of 32 zeros, as the Lean tool does when
   `tablesOf` fails (`Cli/Cedarc.lean`); that the two fail on the same schemas is not
   proved.
@@ -149,7 +151,8 @@ def RustRelink (art cesc : alloc.vec.Vec Std.U8)
           ∃ b, compilePolicySetEncodedH inp' s' kind md' H = .ok b ∧ RBytes r b
 
     This is partial correctness: the theorem says nothing when the Rust compiler fails
-    (`GUARANTEES.md`, A7). `cedarc` takes `H` to be SHA-256. The hypothesis `hr`
+    (`GUARANTEES.md`, A7). The converse, under a size bound, is
+    `rust_cedarc_policy_set_encoded_complete` (`Completeness.lean`). `cedarc` takes `H` to be SHA-256. The hypothesis `hr`
     (`RustCompilePolicySet`) states the two kernel stages and the hash between them.
 
     That the main crate builds `inp`, `s` and `md` related to what the Lean `cedarc` decodes

@@ -541,6 +541,18 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                             Aeneas.Std.WP.spec (cedarx_kernel.decode.decode_program v pos) fun r =>
                               ∃ rp q, r = Aeneas.Std.core.result.Result.Ok (rp, q) ∧ ↑q = b'.size
 
+[DECODE-COMPLETE] CedarxProofs.LinksComplete.decode_policy_set_complete_t
+    System.Platform.numBits = 64 →
+      ∀ {schema : Cedar.Validation.Schema} {inp : Cedarc.TInput} {kind : Cedarx.Packed.Kind}
+        {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray},
+        Cedarc.compilePolicySetEncodedT inp schema kind md ld = Except.ok bytes →
+          CedarxProofs.ArtifactComplete.Incr 0 md.sections →
+            ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
+              List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
+                (↑v).length ≤ 2 ^ 30 →
+                  Aeneas.Std.WP.spec (cedarx_kernel.cepa.decode_policy_set v) fun r =>
+                    ∃ kps, r = Aeneas.Std.core.result.Result.Ok kps
+
 [E2E] CedarxProofs.EndToEnd.end_to_end
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata}

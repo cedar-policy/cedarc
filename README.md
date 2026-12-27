@@ -174,16 +174,17 @@ conform to the schema the policies were compiled for and are canonical.
   SHA-256 as the hash (the `sha2` crate and `spec/Cli/Sha256.lean`), so the Rust `cedarc` writes
   the bytes the Lean `cedarc` writes, and the theorems above hold of them. We state the
   composition with the cedarx theorems in the package `verif/`: for the compiled policy set and
-  the compiled schema that the Rust `cedarc` writes, the cedarx kernel decodes both (for a policy
-  set with templates, the decoding of the compiled policy set is a hypothesis), and on every
+  the compiled schema that the Rust `cedarc` writes, the cedarx kernel decodes both, and on every
   request and store that pass the checks of the compiled schema it returns Cedar's response or
   decision, or runs out of memory (`Verif.cedarc_cedarx_end_to_end`,
   `cedarc_cedarx_end_to_end_decision` and their `_t` variants, `verif/Verif/EndToEnd.lean`). The
   conversion of the inputs by the main crate of `cedarc` remains a hypothesis. We test, and do not
-  prove, that the two SHA-256 implementations compute the same function. On related inputs and under
-  size bounds, we also prove the converse for the compilation of a schema and for `cedarc relink`: when the Lean function
-  returns bytes, so does the kernel (`rust_cedarc_schema_total`, `compile_relink_total`). We do
-  not prove it for the compilation of a policy set (with `--schema` or `--trusted-cesc`).
+  prove, that the two SHA-256 implementations compute the same function. We also prove the
+  converse for every mode: when the Lean function returns bytes, the kernel returns the same
+  bytes. For every policy set that the validator accepts for a well-formed, non-vacuous schema,
+  the Rust `cedarc` returns the compiled schema and the compiled policy set, and the cedarx kernel
+  decodes and runs them as above (the `_complete` variants of the four theorems). These
+  theorems take the format limits and the size bounds of `GUARANTEES.md` A7.
 - The symbolic VM is sound: on every concrete input consistent with the partial one, some leaf's
   guard holds, and the outcome of every leaf whose guard holds is the program's outcome
   (`Cedarz.Thm.runSym_sound`, `spec/CedarzSpec/Thm/Sound.lean`).
@@ -198,17 +199,17 @@ conform to the schema the policies were compiled for and are canonical.
 **Completeness.** The theorems above say nothing when a decoder or a kernel rejects its input.
 We prove the converse, under size bounds and the hypotheses of `GUARANTEES.md` §3, for the decoder
 of the compiled schema, the packers, the four extension parsers, `decode_policy_set` on compiled policy sets
-without templates, `build_index`, and the value layer of the protobuf loader.
+with and without templates, `build_index`, and the value layer of the protobuf loader.
 
 **Not proved.** We do not prove the following; the theorems take it as a hypothesis or do not
 cover it.
 
 - What the main crates (`cedarx/src`, `cedarz/src`) do around the kernel calls. The theorems take
   it as hypotheses: the `MainCrate*` structures, `LoadProg`, the partial input of cedarz.
-- The completeness of `decode_policy_set` on compiled policy sets with templates, and of the entity and request
-  layers of the protobuf loader above the size bounds of `GUARANTEES.md` G12 (2).
-- That `cedarc-kernel` returns bytes whenever `compilePolicySetEncodedH` does (the compilation of a
-  policy set, with `--schema` or `--trusted-cesc`).
+- The completeness of the entity and request layers of the protobuf loader above the size bounds
+  of `GUARANTEES.md` G12 (2).
+- That `cedarc-kernel` returns bytes whenever the Lean compiler does, on inputs above the size
+  bounds of `GUARANTEES.md` G24.
 - What the Rust `cedarc` does around its kernel: the decoding with cedar-policy, the conversion
   into the kernel's types, the SHA-256 and the limits check.
 - The protobuf decoding of the Lean `cedarc` executable, and the reader of the compiled policy set of the

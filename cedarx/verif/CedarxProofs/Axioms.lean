@@ -27,6 +27,7 @@ import CedarxProofs.WithActions
 import CedarxProofs.StoreCheck
 import CedarxProofs.JmpAct
 import CedarxProofs.Artifact
+import CedarxProofs.LinksComplete
 import CedarxProofs.IndexBuild
 import CedarxProofs.IndexItems
 import CedarxProofs.IndexFirst
@@ -2027,6 +2028,9 @@ import CedarxProofs.ProtoLoadValid
 
 /-- info: 'CedarxProofs.ArtifactComplete.decode_policy_set_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarxProofs.ArtifactComplete.decode_policy_set_complete
+
+/-- info: 'CedarxProofs.LinksComplete.decode_policy_set_complete_t' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.LinksComplete.decode_policy_set_complete_t
 
 /-- info: 'CedarxProofs.ArtifactComplete.artifact_roundtrip' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarxProofs.ArtifactComplete.artifact_roundtrip

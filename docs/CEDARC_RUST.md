@@ -131,7 +131,8 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
 **Totality.** The files `Total*.lean` of `cedarc/verif/CedarcProofs` prove the converse of
 `rust_cedarc_schema` (`Totality.lean`, with the byte reader of `read.rs` in `TotalRead.lean`) and of
 `rust_cedarc_relink` (`TotalRelink*.lean`), and the totality of single functions below
-`compilePolicySetEncodedH`.
+`compilePolicySetEncodedH`. The converse of `rust_cedarc_policy_set_encoded` is below
+(completeness of the compilation of a policy set).
 
 - `rust_cedarc_schema_total`: for any hash `H`, if `tablesOf s'` followed by `compileSchemaEncoded` returns
   the bytes `b`, then `tables_of` returns `ok (.Ok t)` with the bytes of `tablesOf s'`, and
@@ -191,14 +192,20 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
   the arena bound. These theorems do not state a platform assumption: `usize_max_ge`, that
   `Usize.max ≥ 2^32 - 1`, comes from `Usize.bounds_eq`.
 
-We do not prove that `compilePolicySetEncodedH` is total. The functions that it calls and that no theorem
-covers: `encode_metadata`, `encode_set_body`, `encode_policy_set`, `with_section`,
-`links_digest_input`; `compile_policy_set_encoded_h_1` and `compile_policy_set_encoded_h_2`; the template functions
-(`link_types_entries_with`, `template_infos_live`, `slot_candidates`, `fresh_eid`, `valid_uids`,
-`candidate_envs`) and the typing pass they call (`check_entities`, `type_in`, `root_types`); the
-expression compiler (`compile_expr_acc`); the assembler recursion (`asm_*`); `steps.rs`;
-`tree.rs`; `normalize`, `restrict`, `simplify`, `structure`, `walk`, `comb*` and `type_policies`; and
-the remaining `partial_fixpoint` definitions of `CedarcKernel/Funs.lean`.
+**Completeness of the compilation of a policy set.** The files `Complete*.lean`,
+`Completeness.lean` and `CompletenessBound.lean` of `cedarc/verif/CedarcProofs` prove the converse
+of `rust_cedarc_policy_set_encoded`, of `rust_cedarc_policy_set_encoded_c` and, for every
+well-formed, non-vacuous schema, of `rust_cedarc_schema`. `GUARANTEES.md` A7 states the theorems
+and their hypotheses, and the docstrings of `Completeness.lean` and `CompletenessBound.lean`
+define the measures that the hypotheses bound. The lemmas are grouped by part of the kernel:
+`CompleteFull*.lean` (the full path, normalisation and the tree engine), `CompleteDecision*.lean`
+(the decision path, `restrict`, `schedule`), `CompleteTemplates*.lean` (`compile_set_t_i` and the
+link types section), `CompleteEncoder*.lean` (the expression compiler, the assembler,
+`compile_prog` and the writer), `CompleteSchema*.lean` and `CompleteDecompile.lean`. Each lemma
+states that the kernel function returns `ok (.Ok _)` on inputs related to Lean inputs on which
+the Lean function succeeds, under a bound on a measure of the Lean inputs; the relation of the
+results comes from the soundness lemma of the same function. The `Size*.lean` files bound these
+measures by measures of the input.
 
 Not proved, besides: the relation between a kernel error code and the Lean message.
 `spec/CedarcSpec/Exec/Checked.lean` (`addActions`, `checkStore`, `isAuthorizedChecked`) is not ported: no path from
@@ -270,16 +277,14 @@ diverge, by induction on the measure above and bottom-up, since each needs the l
 `Total*.lean` files have it for the functions that `tables_of`, `compile_schema_encoded` and
 `compile_relink_1`, `compile_relink_2` call, and for the functions at the bottom of the call graph
 of `compilePolicySetEncodedH` (§3). The typing pass (`type_policies`, `typing.rs` and the functions it calls in
-`walk.rs`, `walk_c.rs`, `classes.rs`, `comb*.rs`, `subst.rs`, `validate.rs`) has them too:
-`type_policies_total` states that it returns `ok` when `typingMeas ps s ≤ Usize.max`, the number of
-environments and the size of the expression of each policy, and `type_policies_complete` that it then
-accepts whatever `typePolicies` accepts. The bound exists because `Vec.push` fails at `Usize.max` in
-Aeneas, and the capability and read lists of a node grow with the size of its subtree. The expression
-compiler, the assembler recursion and the remaining tree functions of the policy compile path have no
-such lemma. Such
-lemmas would not close the gap of §3 either: Verus also proves that the Rust code does not panic or
-overflow, but Aeneas's `Vec.push` fails past `Usize.max` where Verus's does not, and a Rust `Err` where
-Lean succeeds is a separate question.
+`walk.rs`, `walk_c.rs`, `classes.rs`, `comb*.rs`, `subst.rs`, `validate.rs`) has them too
+(`type_policies_total`, `type_policies_complete`), and the remaining functions of the policy
+compile path and of `decompile_schema` have them in the `Complete*.lean` files (§3), in a
+stronger form: under a bound on a measure of the Lean inputs, the function returns `ok (.Ok _)`
+wherever the Lean function succeeds. The bounds exist because `Vec.push` fails at `Usize.max` in
+Aeneas. The completeness theorems of `GUARANTEES.md` A7 compose these lemmas, so on the inputs
+that satisfy their hypotheses every `partial_fixpoint` definition that the entry points call
+returns. `GUARANTEES.md` G7 lists the functions of which a theorem states that they return `ok`.
 
 ## 6. Compile time and memory
 
