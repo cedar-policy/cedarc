@@ -331,6 +331,31 @@ fn run() {
         }
     }
     vin.remove();
+    // A template with two slots over a schema with 65536 slot candidates (an enumeration of
+    // 65534 members, the type `U` and the action `a`): rejected in both kinds, by both binaries,
+    // with the same message.
+    let members: Vec<String> = (0..65534).map(|i| format!("\"{i}\"")).collect();
+    let big = format!(
+        "entity U; entity E enum [{}]; action a appliesTo {{ principal: U, resource: E }};",
+        members.join(", ")
+    );
+    let (big, _) = Schema::from_cedarschema_str(&big).unwrap();
+    let two =
+        PolicySet::from_str("permit(principal == ?principal, action, resource == ?resource);")
+            .unwrap();
+    let bin = PbInputs::write(&dir, "big", &big, &two).unwrap();
+    for mode in ["full", "decision"] {
+        nextra += 1;
+        let l = compile_exe(&lean, &dir, mode, &[], &bin);
+        if !matches!(&l, Err(e) if e.contains("has two slots and the schema has 65536 slot candidates, above the limit of 65535"))
+        {
+            bad.push(format!("--{mode} on 65536 slot candidates: lean {l:?}"));
+        }
+        if let Some(d) = compare(&l, &compile_exe(&rust, &dir, mode, &[], &bin)) {
+            bad.push(format!("--{mode} on 65536 slot candidates: {d}"));
+        }
+    }
+    bin.remove();
     let garbage = fresh(&dir, "pb");
     std::fs::write(&garbage, [0xffu8, 0xff, 0xff]).unwrap();
     let (g, out) = (garbage.to_str().unwrap(), fresh(&dir, "out"));

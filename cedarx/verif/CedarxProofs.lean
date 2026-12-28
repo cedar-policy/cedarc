@@ -68,6 +68,7 @@ import CedarxProofs.Shift
 import CedarxProofs.LinksIndex
 import CedarxProofs.LinksRun
 import CedarxProofs.LinksDecode
+import CedarxProofs.LinksComplete
 import CedarxProofs.LinksEnd
 import CedarxProofs.IndexBuild
 import CedarxProofs.IndexItems

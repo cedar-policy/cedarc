@@ -277,7 +277,7 @@ theorem slot_count_tot (t u : cedarc_kernel.bytecode.SlotTest) :
     ∃ n, cedarc_kernel.relink.slot_count t u = ok n := by
   unfold cedarc_kernel.relink.slot_count cedarc_kernel.relink.test_count
   have h2 : (2 : Nat) < Usize.max := by scalar_tac
-  cases t <;> cases u <;> simp <;> exact uadd_ex _ _ (by simp <;> omega)
+  cases t <;> cases u <;> simp <;> exact uadd_ex _ _ (by scalar_tac)
 
 theorem throw_bind_run {α β : Type} (e : String) (f : α → R β) (p : Nat) (y : β × Nat) :
     ¬ (((throw e : R α) >>= f).run p = .ok y) := by

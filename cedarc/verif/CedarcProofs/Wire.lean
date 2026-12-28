@@ -103,6 +103,51 @@ theorem rbytes_size {v : alloc.vec.Vec Std.U8} {b : ByteArray} (h : RBytes v b) 
   simp only [List.length_map, Array.length_toList] at this
   rw [ByteArray.size, this]
 
+theorem policy_set_max_val : cedarc_kernel.wire.POLICY_SET_MAX.val = policySetMax := by
+  simp [cedarc_kernel.wire.POLICY_SET_MAX, policySetMax]
+
+/-- `check_policy_set_size` returns `Ok r` only on bytes `b` that `checkPolicySetSize` accepts,
+    and then `r` is `b`. -/
+theorem check_policy_set_size_wrel {b r : alloc.vec.Vec Std.U8} {y : ByteArray} (hy : RBytes b y)
+    (h : cedarc_kernel.wire.check_policy_set_size b = ok (.Ok r)) :
+    WRel r (Wire.checkPolicySetSize y) := by
+  unfold cedarc_kernel.wire.check_policy_set_size at h
+  dsimp only at h
+  split at h
+  · rename_i hle
+    simp only [ok.injEq, core.result.Result.Ok.injEq] at h; subst h
+    refine ⟨y, ?_, hy⟩
+    have hle' : y.size ≤ policySetMax := by
+      rw [rbytes_size hy, ← policy_set_max_val]; simpa [alloc.vec.Vec.len] using hle
+    simp [Wire.checkPolicySetSize, hle']
+  · simp at h
+
+/-- `check_policy_set_size` returns `Ok b` on bytes `b` of at most `policySetMax` bytes. -/
+theorem check_policy_set_size_ok {b : alloc.vec.Vec Std.U8} (hb : b.val.length ≤ policySetMax) :
+    cedarc_kernel.wire.check_policy_set_size b = ok (.Ok b) := by
+  unfold cedarc_kernel.wire.check_policy_set_size
+  have : alloc.vec.Vec.len b ≤ cedarc_kernel.wire.POLICY_SET_MAX := by
+    simp only [UScalar.le_equiv, alloc.vec.Vec.len, policy_set_max_val]
+    simpa using hb
+  simp [this]
+
+/-- `checkPolicySetSize b` returns `c` iff `c` is `b` and `b` has at most `policySetMax`
+    bytes. -/
+theorem checkPolicySetSize_ok {b c : ByteArray} :
+    Wire.checkPolicySetSize b = .ok c ↔ c = b ∧ b.size ≤ policySetMax := by
+  unfold Wire.checkPolicySetSize
+  split
+  · rename_i h; simp only [Except.ok.injEq]; exact ⟨fun e => ⟨e.symm, h⟩, fun ⟨e, _⟩ => e.symm⟩
+  · rename_i h; simp only [reduceCtorEq, false_iff, not_and]; exact fun _ => h
+
+/-- If `x` followed by `checkPolicySetSize` returns `b`, then `x` returns `b` and `b` has at most
+    `policySetMax` bytes. -/
+theorem checkPolicySetSize_bind {x : Except String ByteArray} {b : ByteArray}
+    (h : x.bind Wire.checkPolicySetSize = .ok b) : x = .ok b ∧ b.size ≤ policySetMax := by
+  cases x with
+  | error e => simp [Except.bind] at h
+  | ok c => obtain ⟨rfl, hs⟩ := checkPolicySetSize_ok.1 h; exact ⟨rfl, hs⟩
+
 /-! ### `u32` and `str` -/
 
 theorem u32_rel {b r : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b') {n : Usize}

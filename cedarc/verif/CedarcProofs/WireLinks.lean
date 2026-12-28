@@ -871,9 +871,10 @@ theorem encode_set_body_wrel {md : cedarc_kernel.bytecode.Metadata} {md' : Wire.
 theorem encodePolicySet_eq (md : Wire.Metadata) (cps : PCompiledPolicySet)
     (hnc : md.sections.any (fun s => decide (Wire.sectionCritical ≤ s.1)) = false) :
     Wire.encodePolicySet md cps =
-      if cps.templates.isEmpty then setBody md cps
+      (if cps.templates.isEmpty then setBody md cps
       else (Wire.encodeLinks cps).bind fun lb =>
-        setBody { md with sections := md.sections ++ [(Wire.sectionLinks, lb)] } cps := by
+        setBody { md with sections := md.sections ++ [(Wire.sectionLinks, lb)] } cps).bind
+      Wire.checkPolicySetSize := by
   unfold Wire.encodePolicySet
   simp only [hnc, Bool.false_eq_true, ↓reduceIte, pure_bind]
   split
@@ -888,6 +889,7 @@ theorem encodePolicySet_eq (md : Wire.Metadata) (cps : PCompiledPolicySet)
           dsimp only
           rw [forIn_foldE polStep _ (by
             intro y b; simp only [polStep]; cases (wire% str) b y.1 <;> rfl)]
+          cases foldE polStep b cps.policies <;> rfl
   · simp only [setBody, Bind.bind]
     cases Wire.encodeLinks cps with
     | error e => rfl
@@ -903,6 +905,7 @@ theorem encodePolicySet_eq (md : Wire.Metadata) (cps : PCompiledPolicySet)
           dsimp only
           rw [forIn_foldE polStep _ (by
             intro y b; simp only [polStep]; cases (wire% str) b y.1 <;> rfl)]
+          cases foldE polStep b cps.policies <;> rfl
 
 /-- `encode_policy_set` writes the bytes of `encodePolicySet` (`Wire.lean:382`), with or
     without templates. -/
@@ -931,9 +934,11 @@ theorem encode_policy_set_t_rel {md : cedarc_kernel.bytecode.Metadata} {md' : Wi
     wok h lb hlb
     obtain ⟨m, hm1, h⟩ := bind_eq_ok h
     obtain ⟨y, hy, e⟩ := encode_links_wrel hc hlb
+    wok h b1 hb1
     rw [hy]
-    exact encode_set_body_wrel (with_section_rel hm (by
-      simp [cedarc_kernel.wire.SECTION_LINKS, Wire.sectionLinks]) e hm1) hc h
+    exact wrel_bind (encode_set_body_wrel (with_section_rel hm (by
+      simp [cedarc_kernel.wire.SECTION_LINKS, Wire.sectionLinks]) e hm1) hc hb1)
+      (fun _ hz => check_policy_set_size_wrel hz h)
   · rename_i hlen
     have hT : cps'.templates = [] := by
       simp only [bne_iff_ne, ne_eq, Decidable.not_not] at hlen
@@ -944,6 +949,7 @@ theorem encode_policy_set_t_rel {md : cedarc_kernel.bytecode.Metadata} {md' : Wi
       rw [this] at hl
       exact List.eq_nil_of_length_eq_zero hl.symm
     simp only [hT, List.isEmpty_nil, ↓reduceIte]
-    exact encode_set_body_wrel hm hc h
+    wok h b1 hb1
+    exact wrel_bind (encode_set_body_wrel hm hc hb1) (fun _ hz => check_policy_set_size_wrel hz h)
 
 end CedarcProofs

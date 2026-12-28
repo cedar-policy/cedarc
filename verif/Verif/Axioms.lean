@@ -15,7 +15,7 @@
 -/
 
 /-
-  Verif.Axioms — the axioms of the four theorems of `Verif.EndToEnd`, checked when the library
+  Verif.Axioms — the axioms of the theorems of `Verif.EndToEnd`, checked when the library
   is built: `#guard_msgs` fails the build if one of them depends on an axiom other than
   `propext`, `Classical.choice` and `Quot.sound` (`sorryAx` from a `sorry`, `Lean.ofReduceBool`
   from `native_decide`, or a new `axiom`).
@@ -33,3 +33,27 @@ import Verif.EndToEnd
 
 /-- info: 'Verif.cedarc_cedarx_end_to_end_decision_t' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Verif.cedarc_cedarx_end_to_end_decision_t
+
+/-- info: 'Verif.cedarc_cedarx_end_to_end_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Verif.cedarc_cedarx_end_to_end_complete
+
+/-- info: 'Verif.cedarc_cedarx_end_to_end_decision_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Verif.cedarc_cedarx_end_to_end_decision_complete
+
+/-- info: 'Verif.cedarc_cedarx_end_to_end_t_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Verif.cedarc_cedarx_end_to_end_t_complete
+
+/-- info: 'Verif.cedarc_cedarx_end_to_end_decision_t_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Verif.cedarc_cedarx_end_to_end_decision_t_complete
+
+/-- info: 'Verif.cedarc_cedarx_end_to_end_complete_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Verif.cedarc_cedarx_end_to_end_complete_i
+
+/-- info: 'Verif.cedarc_cedarx_end_to_end_decision_complete_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Verif.cedarc_cedarx_end_to_end_decision_complete_i
+
+/-- info: 'Verif.cedarc_cedarx_end_to_end_t_complete_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Verif.cedarc_cedarx_end_to_end_t_complete_i
+
+/-- info: 'Verif.cedarc_cedarx_end_to_end_decision_t_complete_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Verif.cedarc_cedarx_end_to_end_decision_t_complete_i

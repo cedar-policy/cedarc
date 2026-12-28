@@ -206,9 +206,7 @@ theorem branch_ok {s : SState} {c : Term} {b₀ : Bool} {k : SState → Bool →
     subst hn
     exact hok s.facts hh.1 (fun _ h => h)
   next v h1 h2 =>
-    first
-    | (rw [h1] at hn; simp only [Term.eval] at hn; subst hn; simp_all)
-    | (rw [h2] at hn; simp only [Term.eval] at hn; subst hn; simp_all)
+    rw [h2] at hn; simp only [Term.eval] at hn; subst hn; simp_all
   next c' _ _ =>
     -- the successors of the false side do not hold
     have hfalse : ∀ b, b ≠ b₀ → ∀ r ∈ k { s with facts := (norm s.facts c, b) :: s.facts } b,
@@ -480,7 +478,8 @@ theorem toSlot_slotV (k : UInt8) : toSlot (slotV k) = k := by
   have hk := k.toNat_lt
   simp only [toSlot, slotV, Int64.toInt_ofInt]
   have h1 : ((k.toNat : Int)).bmod Int64.size = k.toNat := by
-    apply Int.bmod_eq_of_le <;> simp [Int64.size] <;> omega
+    apply Int.bmod_eq_of_le <;> simp [Int64.size]
+    omega
   rw [h1]
   simp [UInt8.ofNat_toNat]
 

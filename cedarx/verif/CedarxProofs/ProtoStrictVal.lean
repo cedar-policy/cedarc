@@ -287,8 +287,7 @@ theorem set_value_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.
               · obtain ⟨p2, heq2, hp2⟩ := hv'
                 obtain rfl : p1 = p2 := by
                   simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                simp only [Std.bind_ok,
-                  uncurry_apply_pair]
+                simp only [Std.bind_ok]
                 obtain ⟨hb1, hb2⟩ := skip_bound hs
                 rw [← hp2] at h
                 exact ih vs p1 (by omega) (by omega) h
@@ -506,7 +505,6 @@ theorem record_value_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : S
                       rintro ⟨b1, fs1⟩ ⟨hb1', hl1, hs1, hm1⟩
                       simp only at hb1' hl1
                       subst hb1'
-                      try simp only [↓reduceIte]
                       exact ih fs1 (k :: keys) y' (by omega)
                         (by simp only [alloc.vec.Vec.length] at hfs hl1 ⊢; omega) hs1
                         (by intro k'; rw [hm1, hkv, hmem]; simp) h
@@ -523,8 +521,7 @@ theorem record_value_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : S
               · obtain ⟨p2, heq2, hp2⟩ := hv'
                 obtain rfl : p1 = p2 := by
                   simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                simp only [Std.bind_ok,
-                  uncurry_apply_pair]
+                simp only [Std.bind_ok]
                 obtain ⟨hb1, hb2⟩ := skip_bound hs
                 rw [← hp2] at h
                 exact ih fs keys p1 (by omega) (by omega) hsort hmem h
@@ -713,8 +710,7 @@ theorem value_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U32)
               · obtain ⟨p2, heq2, hp2⟩ := hv'
                 obtain rfl : p1 = p2 := by
                   simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                simp only [Std.bind_ok,
-                  uncurry_apply_pair]
+                simp only [Std.bind_ok]
                 obtain ⟨hb1, hb2⟩ := skip_bound hs
                 rw [← hp2] at h
                 exact ih s v seen p1 (by omega) h

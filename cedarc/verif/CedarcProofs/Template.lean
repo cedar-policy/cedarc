@@ -995,6 +995,40 @@ theorem slot_ids_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : R
     rw [push_eq_ok hout, hv]; exact .cons e0 .nil
   · rw [push_eq_ok h3, push_eq_ok hout, hv]; exact .cons e0 (.cons e1 .nil)
 
+/-- `too_many_candidates t s` returns `none` iff `slotCandidatesFit t' s'` holds. -/
+theorem too_many_candidates_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
+    {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
+    (h : cedarc_kernel.template.too_many_candidates t s = ok r) :
+    r.isNone = slotCandidatesFit t' s' := by
+  unfold cedarc_kernel.template.too_many_candidates at h
+  obtain ⟨v, hv, h1⟩ := bind_eq_ok h
+  have ev := (slot_ids_rel ht hv).length_eq
+  have hmax : cedarc_kernel.template.SLOT_CANDIDATES_MAX.val = 65535 := by
+    simp [cedarc_kernel.template.SLOT_CANDIDATES_MAX]
+  unfold slotCandidatesFit slotCandidatesMax
+  dsimp only at h1
+  by_cases e2 : (slotIds t').length = 2
+  · have hl : alloc.vec.Vec.len v = 2#usize := by
+      apply (UScalar.eq_equiv _ _).mpr; simp [alloc.vec.Vec.len, ev, e2]
+    simp only [hl, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte] at h1
+    obtain ⟨cs, hcs, h2⟩ := bind_eq_ok h1
+    have ec := (slot_candidates_rel hs hcs).length_eq
+    simp only [e2, bne_self_eq_false, Bool.false_or]
+    by_cases hle : (slotCandidates s').length ≤ 65535
+    · have : ¬ alloc.vec.Vec.len cs > cedarc_kernel.template.SLOT_CANDIDATES_MAX := by
+        simp [GT.gt, UScalar.lt_equiv, alloc.vec.Vec.len, hmax, ec]; omega
+      simp only [this, ↓reduceIte, Result.ok.injEq] at h2; subst h2
+      simp [hle]
+    · have : alloc.vec.Vec.len cs > cedarc_kernel.template.SLOT_CANDIDATES_MAX := by
+        simp [GT.gt, UScalar.lt_equiv, alloc.vec.Vec.len, hmax, ec]; omega
+      simp only [this, ↓reduceIte, Result.ok.injEq] at h2; subst h2
+      simp [hle]
+  · have hl : (alloc.vec.Vec.len v != 2#usize) = true := by
+      simp only [bne_iff_ne, ne_eq]; intro e; apply e2
+      have := (UScalar.eq_equiv _ _).mp e; simp [alloc.vec.Vec.len, ev] at this; omega
+    simp only [hl, ↓reduceIte, Result.ok.injEq] at h1; subst h1
+    simp [e2]
+
 theorem slot_types_loop_ok {senv : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Uid)}
     {σ : SlotEnv} (hσ : RSlotEnv senv σ) {ids : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
     {ids' : List SlotID} (hid : List.Forall₂ RStr ids.val ids') : ∀ out i r,

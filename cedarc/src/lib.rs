@@ -119,9 +119,10 @@ pub fn compile_schema_from(schema: &cedar_policy::Schema) -> Result<Vec<u8>, Com
 /// (the payload, the ids and the uids of the links) are UTF-8.
 ///
 /// [`compile_policy_set_encoded`] and [`relink`] can return a compiled policy set that fails this
-/// check: the encoder fails only on what the format cannot express, and it can write a program
-/// beyond the limits that every runtime accepts (`docs/BYTECODE_DESIGN.md` §4.5). [`compile`] and
-/// the `cedarc` command line call `check_limits` before they return or write a compiled policy set.
+/// check: the encoder fails only on what the format cannot express and on a compiled policy set of
+/// more than 2^30 bytes, and it can write a program beyond the limits that every runtime accepts
+/// (`docs/BYTECODE_DESIGN.md` §4.5). [`compile`] and the `cedarc` command line call `check_limits`
+/// before they return or write a compiled policy set.
 ///
 /// The Lean `cedarc` makes the same check with `Cli.Decode.decodeArtifact`
 /// (`spec/Cli/Decode.lean`), which does not verify the programs. Neither check is proved.

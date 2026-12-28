@@ -168,14 +168,16 @@ theorem compilesT_accepted {inp : TInput} {schema : Schema} {kind : Kind} {mode 
 
 /-- A set with templates compiles, to either kind and in every mode, if
     its schema is well formed and non-vacuous, `validatePolicies` accepts its static policies,
-    every template has a slot and a valid link, and every link links to a policy
-    that `validatePolicy` accepts. -/
+    every template has a slot and a valid link, every template with two slots has a schema with
+    at most `slotCandidatesMax` slot candidates (`hcand`, the limit that `compileSetT` checks),
+    and every link links to a policy that `validatePolicy` accepts. -/
 theorem acceptedT_compiles {inp : TInput} {schema : Schema} {kind : Kind} {mode : FullPath.Mode}
     {lps : Policies} (hw : schema.validateWellFormed = .ok ())
     (hnv : Cedarc.Schema.NonVacuous schema) (hs : validatePolicies inp.statics schema = .ok ())
     (ht : ∀ x ∈ inp.templates, hasSlot x.2 = true ∧ hasValidLink x.2 schema = true)
+    (hcand : ∀ x ∈ inp.templates, slotCandidatesFit x.2 schema = true)
     (hl : inp.linked = .ok lps) (hv : ∀ p ∈ lps, validatePolicy p schema = .ok ()) :
     ∃ cps, compileSetT inp schema kind mode = .ok cps :=
-  Proof.compileSetT_ok_of_accepted hw hnv hs ht hl hv
+  Proof.compileSetT_ok_of_accepted hw hnv hs ht hcand hl hv
 
 end Cedarc.Thm

@@ -27,6 +27,9 @@
   * `instrMax`, `2^32 - 2`: the instructions of a program.
   * `linkUidsMax`, `2^30 - 1`: the slot uids of a link in the layout of the
     arena (`uidsBytes`).
+  * `policySetMax`, `2^30`: the bytes of the whole compiled policy set. The
+    writer (`Wire.encodePolicySet`) and the relink (`compileRelink`) reject a
+    larger output, and `Cli/Decode.lean` a larger input.
 
   The Lean VM returns `outOfMemory` on a program beyond `litMax` or
   `instrMax` (`runProgFull`). `Cli/Decode.lean` rejects a compiled policy set with such
@@ -45,6 +48,8 @@ public def litMax : Nat := 1073741824
 public def instrMax : Nat := 4294967294
 
 public def linkUidsMax : Nat := 1073741823
+
+public def policySetMax : Nat := 1073741824
 
 /-- The bytes the keys of an `mkrec_` take in the literal arena: a tag, a
     `u32` length and the key's bytes, for the first occurrence of each key. -/

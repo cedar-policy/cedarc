@@ -138,10 +138,10 @@ fn interning_indexed() {
     let node = |i: usize| {
         if i == 0 {
             Node::Long
-        } else if i % 2 == 0 {
+        } else if i.is_multiple_of(2) {
             Node::Set(i / 2)
         } else {
-            Node::Record(vec![(alloc_attr(i), i % 3 == 0, 0)])
+            Node::Record(vec![(alloc_attr(i), i.is_multiple_of(3), 0)])
         }
     };
     let mut t = empty_tbl();
@@ -166,7 +166,7 @@ fn interning_indexed() {
 }
 
 /// The last index of `n` in `ns`, which `lookup` answers.
-fn last_index_of(ns: &Vec<Node>, n: &Node) -> Option<usize> {
+fn last_index_of(ns: &[Node], n: &Node) -> Option<usize> {
     ns.iter().rposition(|m| node_eq(m, n))
 }
 
@@ -224,6 +224,7 @@ fn is_err<T>(r: Result<T, cedarc_kernel::err::SchemaErr>) -> &'static str {
         Err(ActionAncestors) => "ancestors",
         Err(NotU32(_)) => "u32",
         Err(IdSize(_)) => "idsize",
+        Err(TooLarge(_)) => "large",
     }
 }
 
@@ -452,4 +453,10 @@ fn writers() {
     );
     assert_eq!(is_err(wu32(Vec::new(), 1usize << 32)), "u32");
     assert_eq!(is_err(wu32(Vec::new(), (1usize << 32) - 1)), "ok");
+    // a compiled schema of `SCHEMA_MAX` bytes is accepted, one byte more is rejected
+    assert_eq!(is_err(check_schema_size(vec![0u8; SCHEMA_MAX])), "ok");
+    assert_eq!(
+        is_err(check_schema_size(vec![0u8; SCHEMA_MAX + 1])),
+        "large"
+    );
 }

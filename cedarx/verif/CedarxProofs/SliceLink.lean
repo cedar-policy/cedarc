@@ -762,7 +762,7 @@ theorem opRel_ret {li : alloc.vec.Vec Std.U8} {la : Array UInt32} {i : Instr} {o
     refine .jmpUid _ _ _ _ hv ?_ (tblSorted_ret li newpc rt hS)
     simp only [retT, alloc.vec.Vec.from_val]
     exact forall2_ret hF (fun r hr => hnc _ (.inr (.inr (.inr ⟨r, hr, rfl⟩))))
-  all_goals first | exact (by simp only [retI, retR]; constructor <;> assumption) | skip
+  all_goals (simp only [retI, retR]; constructor; repeat assumption)
 
 theorem retR_effN (newpc rank : List Std.U32) (op : prog.Op) :
     Heights.effN (retR newpc rank op) = Heights.effN op := by

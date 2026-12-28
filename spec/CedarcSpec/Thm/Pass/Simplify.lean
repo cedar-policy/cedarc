@@ -367,7 +367,7 @@ theorem mergeAction_exec : ∀ (c : Code) (req : Request) (es : Entities) (t : B
 
 theorem mergeAction_leavesOK (E : Env) : ∀ (c : Code), LeavesOK E c → LeavesOK E (mergeAction c)
   | .seq a b, h => ⟨mergeAction_leavesOK E a h.1, mergeAction_leavesOK E b h.2⟩
-  | .uidIn .action us t' e, h => mergeChain_leavesOK E h
+  | .uidIn .action _ _ _, h => mergeChain_leavesOK E h
   | .expr _, h | .actionEq _, h | .uidIn .principal .., h
   | .uidIn .resource .., h | .uidIn .context .., h | .typeIs .., h
   | .lit _, h | .pick _, h | .setRes _, h | .setErr _, h
@@ -375,7 +375,7 @@ theorem mergeAction_leavesOK (E : Env) : ∀ (c : Code), LeavesOK E c → Leaves
 
 theorem mergeAction_leavesCompile : ∀ (c : Code), LeavesCompile c → LeavesCompile (mergeAction c)
   | .seq a b, h => ⟨mergeAction_leavesCompile a h.1, mergeAction_leavesCompile b h.2⟩
-  | .uidIn .action us t' e, h => mergeChain_leavesCompile h
+  | .uidIn .action _ _ _, h => mergeChain_leavesCompile h
   | .expr _, h | .actionEq _, h | .uidIn .principal .., h
   | .uidIn .resource .., h | .uidIn .context .., h | .typeIs .., h
   | .lit _, h | .pick _, h | .setRes _, h | .setErr _, h

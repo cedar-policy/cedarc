@@ -296,3 +296,14 @@ fn policy_set_with_templates() {
         Err(_) => panic!("encode_set_body failed"),
     }
 }
+
+#[test]
+fn policy_set_size() {
+    // a compiled policy set of `POLICY_SET_MAX` bytes is accepted, one byte more is rejected
+    let b = vec![0u8; POLICY_SET_MAX];
+    assert!(matches!(check_policy_set_size(b), Ok(b) if b.len() == POLICY_SET_MAX));
+    assert!(matches!(
+        check_policy_set_size(vec![0u8; POLICY_SET_MAX + 1]),
+        Err(WireErr::SetTooLarge(n)) if n == POLICY_SET_MAX + 1
+    ));
+}

@@ -804,18 +804,20 @@ theorem template_infos_live_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × ced
   simp only [show (0#usize : Usize).val = 0 from rfl, List.drop_zero] at hy hz
   exact ⟨by rw [hr1]; exact hy, by unfold RLives; rw [hr2]; exact hz⟩
 
-/-- If `check_templates` returns `Ok`, every template has a slot and a valid link
-    (`Authorizer.lean:242-244`). -/
+/-- If `check_templates` returns `Ok`, every template has a slot, fits the limit on the slot
+    candidates and has a valid link (`Authorizer.lean:242-245`). -/
 theorem check_templates_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.tinput.Template)}
     {ts' : List (TemplateID × Template)} (hts : RTemplates ts ts')
     {infos : alloc.vec.Vec cedarc_kernel.template.TemplateInfo}
     {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
     (hinf : List.Forall₂ RTemplateInfo infos.val (ts'.map fun p => templateInfo p.2 s')) {u}
     (h : cedarc_kernel.authorizer.check_templates ts infos s = ok (.Ok u)) :
-    ∀ p ∈ ts', hasSlot p.2 = true ∧ hasValidLinkWith (templateInfo p.2 s') p.2 s' = true := by
+    ∀ p ∈ ts', hasSlot p.2 = true ∧ slotCandidatesFit p.2 s' = true ∧
+      hasValidLinkWith (templateInfo p.2 s') p.2 s' = true := by
   have hlen := hts.length_eq
   have hli : infos.val.length = ts'.length := by simpa using hinf.length_eq
-  have := check_loop_ok ts' (fun p => hasSlot p.2 = true ∧ hasValidLinkWith (templateInfo p.2 s') p.2 s' = true)
+  have := check_loop_ok ts' (fun p => hasSlot p.2 = true ∧ slotCandidatesFit p.2 s' = true ∧
+      hasValidLinkWith (templateInfo p.2 s') p.2 s' = true)
     (cedarc_kernel.authorizer.check_templates_loop ts infos s) (by
     intro i u h
     rw [cedarc_kernel.authorizer.check_templates_loop.eq_1] at h
@@ -832,17 +834,21 @@ theorem check_templates_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_
         rw [← hx] at ec
         have eb := has_slot_rel ec.2 hb
         split at h2
-        · obtain ⟨ti, hti, h3⟩ := bind_eq_ok h2
-          obtain ⟨b1, hb1, h4⟩ := bind_eq_ok h3
-          obtain ⟨_, hti⟩ := index_eq_ok hti
-          have ei := forall₂_get hinf i.val hj (by simpa using hil)
-          rw [← hti, List.getElem_map] at ei
-          have eb1 := has_valid_link_with_rel ei ec.2 hs hb1
-          split at h4
-          · obtain ⟨i1, hi1, h5⟩ := bind_eq_ok h4
-            exact Or.inl ⟨hil, ⟨by rwa [← eb], by rwa [← eb1]⟩, i1,
-              add1_eq_ok hi1, h5⟩
-          · simp at h4
+        · obtain ⟨o, ho, h2⟩ := bind_eq_ok h2
+          have eo := too_many_candidates_rel ec.2 hs ho
+          rcases o with _ | n
+          · obtain ⟨ti, hti, h3⟩ := bind_eq_ok h2
+            obtain ⟨b1, hb1, h4⟩ := bind_eq_ok h3
+            obtain ⟨_, hti⟩ := index_eq_ok hti
+            have ei := forall₂_get hinf i.val hj (by simpa using hil)
+            rw [← hti, List.getElem_map] at ei
+            have eb1 := has_valid_link_with_rel ei ec.2 hs hb1
+            split at h4
+            · obtain ⟨i1, hi1, h5⟩ := bind_eq_ok h4
+              exact Or.inl ⟨hil, ⟨by rwa [← eb], by rw [← eo]; rfl, by rwa [← eb1]⟩, i1,
+                add1_eq_ok hi1, h5⟩
+            · simp at h4
+          · simp at h2
         · simp at h2
       · rename_i hj; rw [usize_lt_len] at hj
         exact Or.inr (by omega)

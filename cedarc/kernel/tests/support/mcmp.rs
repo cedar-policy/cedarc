@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! Equality of `MTypedExpr` with annotations (type, safety, reads, guards) and of `Out`.
+//! Equality of `MTypedExpr` with annotations (type, safety, reads, guards).
 
 use cedarc_kernel::compiler::mexpr_eq;
 use cedarc_kernel::eq::*;
@@ -75,17 +75,4 @@ fn anns_walk(a: &MTypedExpr, b: &MTypedExpr) -> bool {
 /// The same expression with the same annotations at every node.
 pub fn m_eq(a: &MTypedExpr, b: &MTypedExpr) -> bool {
     mexpr_eq(a, b) && anns_walk(a, b)
-}
-
-pub fn out_eq(a: &Out, b: &Out) -> bool {
-    match (a, b) {
-        (Out::Dead, Out::Dead) | (Out::Error, Out::Error) => true,
-        (Out::Typed(s, e, c), Out::Typed(t, f, d)) => {
-            slim_eq(s, t)
-                && expr_eq(e, f)
-                && c.len() == d.len()
-                && c.iter().zip(d.iter()).all(|(x, y)| cap_eq(x, y))
-        }
-        _ => false,
-    }
 }

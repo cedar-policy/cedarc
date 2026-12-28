@@ -490,6 +490,9 @@ pub fn check_templates(
         if !has_slot(&ts[i].1) {
             return Err(SetTErr::NoSlot(i));
         }
+        if let Some(n) = too_many_candidates(&ts[i].1, schema) {
+            return Err(SetTErr::TooManyCandidates(i, n));
+        }
         if !has_valid_link_with(&infos[i], &ts[i].1, schema) {
             return Err(SetTErr::NoValidLink(i));
         }

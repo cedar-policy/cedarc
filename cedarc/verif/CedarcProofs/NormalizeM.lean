@@ -62,7 +62,6 @@ theorem and_slim_rel' {s1 s2 : cedarc_kernel.types.Slim} {s1' s2' : Merged.Slim}
   have e : t = (s2, s1.safe && s2.safe) := by
     revert ht'; cases s1.safe <;> simp <;> (intro h; exact h.symm)
   subst e
-  try dsimp only at h4
   obtain ⟨o, ho, h5⟩ := bind_eq_ok h4
   obtain ⟨v, hv, h6⟩ := bind_eq_ok h5
   simp only [Result.ok.injEq] at h6; subst h6
@@ -725,7 +724,7 @@ theorem and_right_rel {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedEx
     (h : and_right m = ok o) : ROptM o (andRight m') := by
   unfold and_right at h
   cases m <;> cases m' <;> simp only [RMExpr] at hm <;> simp only [Result.ok.injEq] at h <;>
-    subst h <;> simp only [ROptM, andRight]; first | trivial | exact hm.2.1
+    subst h <;> simp only [ROptM, andRight]; exact hm.2.1
 
 theorem first_body_of_rel (n : Usize) {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTypedExpr}
     (hm : RMExpr m m') {o} (h : first_body_of n m = ok o) : ROptM o (firstBodyOf n.val m') := by
@@ -739,7 +738,7 @@ theorem first_body_of_rel (n : Usize) {m : cedarc_kernel.types.MTypedExpr} {m' :
     · rename_i h2; rw [ge_iff_le, UScalar.le_equiv] at h2; simp at h2
       simp only [h1, h2, ↓reduceIte]
       cases m <;> cases m' <;> simp only [RMExpr] at hm <;> simp only [Result.ok.injEq] at h <;>
-        subst h <;> simp only [ROptM, andLeft]; first | trivial | exact hm.1
+        subst h <;> simp only [ROptM, andLeft]; exact hm.1
     · rename_i h2; rw [ge_iff_le, UScalar.le_equiv] at h2; simp at h2
       simp only [Result.ok.injEq] at h; subst h
       rw [ite_eq_right h1, ite_eq_right (by omega)]; trivial

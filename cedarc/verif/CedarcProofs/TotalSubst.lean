@@ -59,18 +59,12 @@ attribute [step] maybe_descendent_of_loop_spec
     lookup.act_descendent_of acts u1 u2 ⦃ _ => True ⦄ := by
   unfold lookup.act_descendent_of
   step*
-  all_goals first
-    | trivial
-    | (rename_i hj; have := hj _ rfl; simp_all)
 
 @[step] theorem env_descendent_of_spec (env : types.Env) (e1 e2 : types.Name) :
     lookup.env_descendent_of env e1 e2 ⦃ _ => True ⦄ := by
   unfold lookup.env_descendent_of
   have hf := find_ets_lt
   step*
-  all_goals first
-    | trivial
-    | (rename_i hj; have := hj _ rfl; simp_all)
 
 @[step] theorem valid_uid_spec (ets : alloc.vec.Vec types.EtsEntry) (u : types.Uid) :
     lookup.valid_uid ets u ⦃ _ => True ⦄ := by

@@ -82,7 +82,9 @@ What the theorems assume, and what they do not say:
   not terminate (`docs/CEDARC_RUST.md` §5) gives no bytes, and the theorems say nothing
   about it. In particular `rust_cedarc_accepted_compiles` gives the compiled policy set of the
   Lean compiler for an accepted set on a well-formed, non-vacuous schema, not that the Rust tool
-  returns it.
+  returns it. The converse theorems, under a size bound, are in `Completeness.lean`:
+  `rust_cedarc_policy_set_encoded_complete`, `rust_cedarc_accepted_complete` (the Rust tool
+  returns bytes on an accepted set) and their `--trusted-cesc` variants.
 - When `tables_of` fails, the glue writes a schema id of 32 zeros, as the Lean tool does when
   `tablesOf` fails (`Cli/Cedarc.lean`); that the two fail on the same schemas is not
   proved.
@@ -149,7 +151,8 @@ def RustRelink (art cesc : alloc.vec.Vec Std.U8)
           ∃ b, compilePolicySetEncodedH inp' s' kind md' H = .ok b ∧ RBytes r b
 
     This is partial correctness: the theorem says nothing when the Rust compiler fails
-    (`GUARANTEES.md`, A7). `cedarc` takes `H` to be SHA-256. The hypothesis `hr`
+    (`GUARANTEES.md`, A7). The converse, under a size bound, is
+    `rust_cedarc_policy_set_encoded_complete` (`Completeness.lean`). `cedarc` takes `H` to be SHA-256. The hypothesis `hr`
     (`RustCompilePolicySet`) states the two kernel stages and the hash between them.
 
     That the main crate builds `inp`, `s` and `md` related to what the Lean `cedarc` decodes
@@ -349,8 +352,9 @@ theorem rust_cedarc_decision {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.
     Thm.decision_correct_t hc hmem henv hin hst⟩
 
 /-- **Compilation of valid policy sets.** If the schema is well formed (`hw`) and non-vacuous
-    (`hnv`) and the policy set is valid (the conclusions of `rust_cedarc_accepted`: `hst`, `ht`,
-    `hl`, `hv`), then `compileSetT` returns a compiled set, and whenever the Rust compiler returns
+    (`hnv`), the policy set is valid (the conclusions of `rust_cedarc_accepted`: `hst`, `ht`,
+    `hl`, `hv`) and every template with two slots has a schema with at most `slotCandidatesMax`
+    slot candidates (`hcand`), then `compileSetT` returns a compiled set, and whenever the Rust compiler returns
     bytes (`RustCompilePolicySet`), they are the bytes of `compilePolicySetEncodedH`. That the Rust
     compiler returns bytes is not proved: the refinement is partial.
 
@@ -363,11 +367,12 @@ theorem rust_cedarc_accepted_compiles {inp : cedarc_kernel.tinput.TInput} {inp' 
     {lps : Policies} (hw : s'.validateWellFormed = .ok ())
     (hnv : Cedarc.Schema.NonVacuous s') (hst : validatePolicies inp'.statics s' = .ok ())
     (ht : ∀ x ∈ inp'.templates, hasSlot x.2 = true ∧ hasValidLink x.2 s' = true)
+    (hcand : ∀ x ∈ inp'.templates, slotCandidatesFit x.2 s' = true)
     (hl : inp'.linked = .ok lps) (hv : ∀ p ∈ lps, validatePolicy p s' = .ok ()) :
     (∃ c, compileSetT inp' s' (absProgKind kind) = .ok c) ∧
     ∀ {r : alloc.vec.Vec Std.U8}, RustCompilePolicySet inp s kind md H r →
       ∃ b, compilePolicySetEncodedH inp' s' (absProgKind kind) md' H = .ok b ∧ RBytes r b :=
-  ⟨Thm.acceptedT_compiles hw hnv hst ht hl hv, fun hr =>
+  ⟨Thm.acceptedT_compiles hw hnv hst ht hcand hl hv, fun hr =>
     rust_cedarc_policy_set_encoded hi hs kind hmd H hr⟩
 
 end CedarcProofs

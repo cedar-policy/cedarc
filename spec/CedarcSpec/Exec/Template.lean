@@ -196,6 +196,15 @@ public def slotIds (t : Template) : List SlotID :=
   match t.principalScope, t.resourceScope with
   | .principalScope ps, .resourceScope rs => [scopeSlot ps, scopeSlot rs].filterMap id
 
+/-- The largest number of slot candidates (`slotCandidates`) of the schema of a template with
+    two slots. It bounds the `candidateEnvs` of such a template by `65535 * 65535 < 2^32 - 1`. -/
+public def slotCandidatesMax : Nat := 65535
+
+/-- Checks that the template has fewer than two slots or that the schema has at most
+    `slotCandidatesMax` slot candidates. -/
+public def slotCandidatesFit (t : Template) (schema : Schema) : Bool :=
+  (slotIds t).length != 2 || decide ((slotCandidates schema).length ≤ slotCandidatesMax)
+
 /-- The entity types of the uids bound to `slotIds t`; `none` if one is unbound. -/
 public def slotTypes (t : Template) (σ : SlotEnv) : Option (List EntityType) :=
   (slotIds t).mapM fun s => (σ.find? s).map (·.ty)

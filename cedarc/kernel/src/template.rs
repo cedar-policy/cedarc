@@ -351,6 +351,11 @@ pub fn slot_candidates(schema: &Schema) -> Vec<Uid> {
     out
 }
 
+/// `slotCandidatesMax` (`Template.lean`): the largest number of slot candidates of the schema of
+/// a template with two slots.
+#[cfg_attr(verus_keep_ghost, verus_spec)]
+pub const SLOT_CANDIDATES_MAX: usize = 65535;
+
 /// `Map.make [(s, u)]`.
 pub fn slot_env1(s: &Vec<u8>, u: &Uid) -> Vec<(Vec<u8>, Uid)> {
     let mut out = Vec::new();
@@ -564,6 +569,22 @@ pub fn erase_dups_ty(xs: &Vec<Uid>) -> Vec<Uid> {
         i += 1;
     }
     out
+}
+
+/// Returns the number of slot candidates of `schema` if the template `t` has two slots and the
+/// schema has more than [`SLOT_CANDIDATES_MAX`] slot candidates, and `None` otherwise.
+///
+/// In the Lean spec, it returns `None` iff `slotCandidatesFit t schema` holds (`Template.lean`).
+pub fn too_many_candidates(t: &Template, schema: &Schema) -> Option<usize> {
+    if slot_ids(t).len() != 2 {
+        return None;
+    }
+    let n = slot_candidates(schema).len();
+    if n > SLOT_CANDIDATES_MAX {
+        Some(n)
+    } else {
+        None
+    }
 }
 
 /// `typeCandidates` (`Template.lean:205`).

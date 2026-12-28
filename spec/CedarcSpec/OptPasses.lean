@@ -134,7 +134,7 @@ def retype (o : Obs) (rw : Policy → Policy)
     | .error _ => a
   inv envs a hi := by
     cases hm : mergedIn (rw a.1) envs with
-    | ok n => simpa [Level0, hm]
+    | ok n => simp [Level0, hm]
     | error _ => exact hi
   sim envs a _ := by
     cases hm : mergedIn (rw a.1) envs with
@@ -152,7 +152,8 @@ def normStep (o : Obs) : Step (Level0 o) where
     refine ⟨Proof.Normed.id h, Proof.Normed.effect h, Nat.le_of_eq (Proof.Normed.nodes h),
       fun {req es env} _ _ => ?_⟩
     have e := Proof.Normed.eval h req es
-    cases o <;> simp only [Obs.of, stat, e] <;> rfl
+    cases o <;> simp only [Obs.of, stat, e]
+    rfl
 
 /-! ### Level 1: the items of a leaf
 
@@ -711,7 +712,7 @@ def dedupConj (o : Obs) : Step (Level0 o) where
     split
     · exact hi
     · cases hm : mergedIn (dedupPolicy a.1) envs with
-      | ok n => simpa [Level0, hm]
+      | ok n => simp [Level0, hm]
       | error _ => exact hi
   sim envs a _ := by
     unfold retypeWith

@@ -15,19 +15,19 @@
 -/
 
 /-
-  Tests of the compiled schema (`CedarcSpec/Exec/SchemaCheck.lean`):
-  on the sample schema of `Tests/Examples.lean`, `checkRequest` must agree with
-  Cedar's `validateRequest`, and `checkEntities` with
-  `entitiesMatchEnvironment`, on valid inputs and on inputs that break the
-  schema in one place each. The larger differential test is
-  `cedarx-schema-check` on the inputs `cedarx/tests/schema.rs` writes.
+  Tests of the compiled schema (`CedarcSpec/Exec/SchemaCheck.lean`) on the sample schema of
+  `Tests/Examples.lean`: the checked entry points, `checkStore` on an action hierarchy, and the
+  tables. The agreement of `checkRequest` with Cedar's `validateRequest` and of `checkEntities`
+  with `entitiesMatchEnvironment` is proved (`checkRequest_iff`, `checkEntities_iff`,
+  `CedarcSpec/Thm/SchemaCheck.lean`); the larger differential test is `cedarx-schema-check` on
+  the inputs `cedarx/tests/schema.rs` writes.
 
-  The reference decoder of the `.cesc` (`CedarcSpec/Exec/SchemaDecode.lean`), on
-  this schema and on the schema of `Tests/Template.lean`: `decodeSchema` returns
-  the schema id and the tables that `compileSchema` computes, rejects a trailing
-  byte and a truncated file, and `uidValidIn` on the decoded tables agrees with
-  `slotUIDValid` on the slot candidates of the schema, an undeclared uid, an
-  undeclared action and a non-member of an enumeration.
+  The reference decoder of the `.cesc` (`CedarcSpec/Exec/SchemaDecode.lean`), on this schema and
+  on the schema of `Tests/Template.lean`: `decodeSchema` accepts the bytes of
+  `compileSchemaEncoded` and rejects a trailing byte and a truncated file. That it returns the
+  schema id and the tables of `compileSchema` is `decodeSchema_encodeSchema`, and that
+  `uidValidIn` on these tables is `slotUIDValid` is `uidValidIn_iff`
+  (`CedarcSpec/Thm/SchemaDecode.lean`).
 -/
 import Tests.Examples
 import CedarcSpec.Exec.SchemaCheck
@@ -239,41 +239,28 @@ def hierTests : TestSuite IO :=
         checkEq (match Cedarc.Schema.checkStore cs es with
           | .ok _ => "ok" | .error e => s!"{repr e}") "Cedarc.Schema.CheckError.entities"⟩))
 
-/-- `decodeSchema` of the `.cesc` of `s`, and `uidValidIn` on the decoded tables. -/
-def decodeTests (name : String) (s : Schema) (extra : List EntityUID) : TestSuite IO :=
+/-- `decodeSchema` of the `.cesc` of `s`, and of the `.cesc` with a byte added or removed. -/
+def decodeTests (name : String) (s : Schema) : TestSuite IO :=
   let id := ByteArray.mk (Array.replicate 32 7)
   let isErr : Except String (ByteArray × Cedarc.Schema.CompiledSchema) → Bool
     | .ok _ => false | .error _ => true
-  match Cedarc.Schema.compileSchema s, Cedarc.Schema.compileSchemaEncoded id s with
-  | .error e, _ | _, .error e => suite name [test "compiles" ⟨fun _ => checkEq e ""⟩]
-  | .ok cs, .ok b =>
+  match Cedarc.Schema.compileSchemaEncoded id s with
+  | .error e => suite name [test "compiles" ⟨fun _ => checkEq e ""⟩]
+  | .ok b =>
     match Cedarc.Schema.decodeSchema b with
     | .error e => suite name [test "decodes" ⟨fun _ => checkEq e ""⟩]
-    | .ok (id', cs') => suite name ([
-        test "schema id" ⟨fun _ => checkEq id'.data id.data⟩,
-        test "nodes" ⟨fun _ => checkEq cs'.nodes cs.nodes⟩,
-        test "entity types" ⟨fun _ => checkEq (toString (repr cs'.ets)) (toString (repr cs.ets))⟩,
-        test "actions" ⟨fun _ => checkEq (toString (repr cs'.acts)) (toString (repr cs.acts))⟩,
+    | .ok _ => suite name [
         test "a trailing byte is rejected" ⟨fun _ =>
           checkEq (isErr (Cedarc.Schema.decodeSchema (b.push 0))) true⟩,
         test "a truncated file is rejected" ⟨fun _ =>
-          checkEq (isErr (Cedarc.Schema.decodeSchema (b.extract 0 (b.size - 1)))) true⟩] ++
-      ((Cedarc.slotCandidates s ++ extra).map fun u =>
-        test s!"uidValidIn {u.ty}::{u.eid}" ⟨fun _ =>
-          checkEq (Cedarc.Schema.uidValidIn cs' u) (Cedarc.slotUIDValid u s)⟩))
+          checkEq (isErr (Cedarc.Schema.decodeSchema (b.extract 0 (b.size - 1)))) true⟩]
 
 def tests : List (TestSuite IO) :=
-  [decodeTests "compiled schema: decodeSchema, sample schema" schema
-     [uid "Zz" "q", uid "Action" "delete"],
-   decodeTests "compiled schema: decodeSchema, template schema" Tests.Template.schema
-     [uid "Bogus" "x", uid "Action" "nope", uid "Color" "green"]] ++
+  [decodeTests "compiled schema: decodeSchema, sample schema" schema,
+   decodeTests "compiled schema: decodeSchema, template schema" Tests.Template.schema] ++
   match Cedarc.Schema.compileSchema schema with
   | .error e => [suite "compiled schema" [test "compiles" ⟨fun _ => checkEq e ""⟩]]
   | .ok cs => [
-    suite "compiled schema: requests ≡ validateRequest" (requests.map fun (n, r) =>
-      test n ⟨fun _ => checkEq (Cedarc.Schema.checkRequest cs r) (validateRequest schema r).isOk⟩),
-    suite "compiled schema: entities ≡ entitiesMatchEnvironment" (entitySets.map fun (n, es) =>
-      test n ⟨fun _ => checkEq (Cedarc.Schema.checkEntities cs es) (entitiesMatchEnvironment env es).isOk⟩),
     checkedTests cs,
     hierTests,
     suite "compiled schema: tables" [

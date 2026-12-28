@@ -366,6 +366,9 @@ import CedarcSpec.OptPassesBytecode
 /-- info: 'Cedarc.Thm.acceptedT_compiles' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Thm.acceptedT_compiles
 
+/-- info: 'Cedarc.Proof.compileSetT_slotCandidatesFit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.compileSetT_slotCandidatesFit
+
 /-- info: 'Cedarc.Thm.link_stat' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Thm.link_stat
 

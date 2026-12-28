@@ -151,7 +151,7 @@ theorem cty_eq_rel : ∀ (n : Nat) (a : cedarc_kernel.types.CedarType), tsz a < 
               exact Or.inr ⟨by omega, h.symm⟩) 0#usize r h
         have : r = true ↔ m.toList = m'.toList := by
           rw [this, list_eq_iff m.toList m'.toList]; simp [← hla, ← hlb, hl]
-        cases r <;> simp_all [record_eq_iff]
+        cases r <;> simp_all
     · rw [ext_eq_ok _ _ h, ha, hb]; simp
 
 theorem cty_eq_rel' {a b : cedarc_kernel.types.CedarType} {a' b' : CedarType} (ha : RTy a a') (hb : RTy b b')

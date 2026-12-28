@@ -165,12 +165,12 @@ theorem scope_template_link_rel {env : alloc.vec.Vec (alloc.vec.Vec Std.U8 × ce
     have e0 := uid_or_slot_link_rel he hs hr0
     simp only [scopeLink]
     revert e0; cases uidLink σ _ <;> rcases r0 with u | x <;> simp only [ROk, false_imp_iff] <;>
-      intro e0 <;> simp only [Result.ok.injEq] at h1 <;> subst h1 <;> simpa [ROk, RScope] using e0
+      intro e0 <;> simp only [Result.ok.injEq] at h1 <;> subst h1 <;> simp [RScope, e0]
   · obtain ⟨r0, hr0, h1⟩ := bind_eq_ok h
     have e0 := uid_or_slot_link_rel he hs hr0
     simp only [scopeLink]
     revert e0; cases uidLink σ _ <;> rcases r0 with u | x <;> simp only [ROk, false_imp_iff] <;>
-      intro e0 <;> simp only [Result.ok.injEq] at h1 <;> subst h1 <;> simpa [ROk, RScope] using e0
+      intro e0 <;> simp only [Result.ok.injEq] at h1 <;> subst h1 <;> simp [RScope, e0]
   · obtain ⟨n1, hn1, h1⟩ := bind_eq_ok h
     simp only [Result.ok.injEq] at h1; subst h1
     rw [clone_name_ok _ _ hn1]; exact hs

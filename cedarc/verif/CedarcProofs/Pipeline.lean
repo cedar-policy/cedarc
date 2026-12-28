@@ -167,6 +167,7 @@ theorem compilePolicySet_templates {ps : List Policy} {s : Schema} {kind : Kind}
     rw [ht] at h
     simp only [Bind.bind, Except.bind] at h
     split at h <;> split at h
-    all_goals (cases h; try rfl)
+    all_goals cases h
+    all_goals rfl
 
 end CedarcProofs

@@ -71,5 +71,5 @@ theorem alloc.vec.Vec.pop_spec {T : Type _} (A : Type _) (v : alloc.vec.Vec T) :
   split
   · rename_i h
     have hv : v.val = [] := List.getLast?_eq_none_iff.mp h
-    simp [h, hv]
+    simp [hv]
   · rename_i x h; simp [h, alloc.vec.Vec.from_val]

@@ -115,6 +115,9 @@ pub enum SchemaErr {
     NotU32(usize),
     /// `a schema id of {n} bytes, expected {idSize}` (330).
     IdSize(usize),
+    /// `a compiled schema of {n} bytes, above the limit of 4294967295 bytes`
+    /// (`checkSchemaSize`): the size of the compiled schema.
+    TooLarge(usize),
 }
 
 /// Why `decompileSchema` (`SchemaDecompile.lean`) failed: the one message
@@ -143,6 +146,9 @@ pub enum WireErr {
     DigestSize(usize),
     /// `a decision set with templates and no forbids program` (355).
     NoForbids,
+    /// `a compiled policy set of {n} bytes, above the limit of 1073741824 bytes`
+    /// (`checkPolicySetSize`): the size of the compiled policy set.
+    SetTooLarge(usize),
 }
 
 /// Why compiling a policy set failed (`Except String` of `compilePolicySet` and
@@ -165,6 +171,9 @@ pub enum SetTErr {
     Compile(CompileErr),
     /// `template {id} has no slot`.
     NoSlot(usize),
+    /// `template {id} has two slots and the schema has {n} slot candidates, above the limit of
+    /// 65535`: the template index and the number of slot candidates.
+    TooManyCandidates(usize, usize),
     /// `template {id} has no valid link`.
     NoValidLink(usize),
     /// `TInput.linked` failed.

@@ -446,8 +446,7 @@ theorem scope_eq_rel {a b : cedarc_kernel.types.Scope} {a' b' : Scope} (ha : RSc
     (hb : RScope b b') {r : Bool} (h : cedarc_kernel.rewrite.scope_eq a b = ok r) :
     r = decide (a' = b') := by
   unfold cedarc_kernel.rewrite.scope_eq at h
-  cases a <;> cases b <;> cases a' <;> cases b' <;> simp only [RScope] at ha hb <;>
-    first | exact ha.elim | exact hb.elim | skip
+  cases a <;> cases b <;> cases a' <;> cases b' <;> simp only [RScope] at ha hb
   all_goals first
     | (simp only [Result.ok.injEq] at h; subst h; simp)
     | (rw [uid_eq_rel ha hb h]; simp)
@@ -471,8 +470,7 @@ theorem action_scope_eq_rel {a b : cedarc_kernel.types.ActionScope} {a' b' : Act
     (ha : RActionScope a a') (hb : RActionScope b b') {r : Bool}
     (h : cedarc_kernel.rewrite.action_scope_eq a b = ok r) : r = decide (a' = b') := by
   unfold cedarc_kernel.rewrite.action_scope_eq at h
-  cases a <;> cases b <;> cases a' <;> cases b' <;> simp only [RActionScope] at ha hb <;>
-    first | exact ha.elim | exact hb.elim | skip
+  cases a <;> cases b <;> cases a' <;> cases b' <;> simp only [RActionScope] at ha hb
   · rw [scope_eq_rel ha hb h]; simp
   · simp only [Result.ok.injEq] at h; subst h; simp
   · simp only [Result.ok.injEq] at h; subst h; simp

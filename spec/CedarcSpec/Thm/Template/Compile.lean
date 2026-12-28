@@ -229,8 +229,10 @@ theorem compileSetT_inv {inp : TInput} {schema : Schema} {kind : Kind} {mode : F
             split at this
             · cases this
             · split at this
-              · assumption
               · cases this
+              · split at this
+                · assumption
+                · cases this
           · have := Merged.forM_ok_mem hlfor _ hl
             simp only [find?_infos] at this
             cases hx : inp.templates.find? (·.1 == l.templateId) with
@@ -296,6 +298,34 @@ theorem compileSetT_hasSlot {inp : TInput} {schema : Schema} {kind : Kind} {mode
       simp only at this
       cases hs : hasSlot t
       · simp [hs] at this
+      · rfl
+
+/-- `compileSetT` accepts only templates that have fewer than two slots or whose schema has at
+    most `slotCandidatesMax` slot candidates. -/
+theorem compileSetT_slotCandidatesFit {inp : TInput} {schema : Schema} {kind : Kind}
+    {mode : FullPath.Mode} {cps : PCompiledPolicySet} (h : compileSetT inp schema kind mode = .ok cps) :
+    ∀ x ∈ inp.templates, slotCandidatesFit x.2 schema = true := by
+  unfold compileSetT at h
+  simp only [bind, Except.bind] at h
+  cases hty : typePolicies inp.statics schema with
+  | error e => rw [hty] at h; cases h
+  | ok ms =>
+   rw [hty] at h
+   simp only at h
+   cases hc : compileTyped inp.statics ms schema kind mode with
+   | error e => rw [hc] at h; cases h
+   | ok c =>
+    rw [hc] at h
+    simp only at h
+    split at h
+    · cases h
+    · rename_i u hfor
+      intro x hx
+      have := Merged.forM_ok_mem hfor _ (List.mem_map.2 ⟨x, hx, rfl⟩)
+      obtain ⟨id, t⟩ := x
+      simp only at this
+      cases hf : slotCandidatesFit t schema
+      · cases hs : hasSlot t <;> simp [hs, hf] at this
       · rfl
 
 /-- Without templates, no link links. -/
@@ -575,12 +605,14 @@ theorem linkRow_total {ts : List (TemplateID × Template)} {l : TemplateLinkedPo
 
 /-- A set compiles with templates, to either kind and in every mode, if its
     schema is well formed and non-vacuous, its static policies pass `validatePolicies`, every
-    template has a slot and a valid link, and every link links to a policy that passes
-    `validatePolicy`. -/
+    template has a slot and a valid link, every template with two slots has a schema with at
+    most `slotCandidatesMax` slot candidates (`slotCandidatesFit`), and every link links to a
+    policy that passes `validatePolicy`. -/
 theorem compileSetT_ok_of_accepted {inp : TInput} {schema : Schema} {kind : Kind}
     {mode : FullPath.Mode} {lps : Policies} (hw : schema.validateWellFormed = .ok ())
     (hnv : Cedarc.Schema.NonVacuous schema) (hs : validatePolicies inp.statics schema = .ok ())
     (ht : ∀ x ∈ inp.templates, hasSlot x.2 = true ∧ hasValidLink x.2 schema = true)
+    (hcand : ∀ x ∈ inp.templates, slotCandidatesFit x.2 schema = true)
     (hl : inp.linked = .ok lps)
     (hv : ∀ p ∈ lps, validatePolicy p schema = .ok ()) :
     ∃ cps, compileSetT inp schema kind mode = .ok cps := by
@@ -598,8 +630,9 @@ theorem compileSetT_ok_of_accepted {inp : TInput} {schema : Schema} {kind : Kind
     refine absurd herr (forM_ne_error fun x hx => ?_)
     obtain ⟨⟨id, t⟩, hx', rfl⟩ := List.mem_map.1 hx
     obtain ⟨hslot, this⟩ := ht _ hx'
+    have hf := hcand _ hx'
     unfold hasValidLink at this
-    simp [this, hslot]
+    simp [this, hslot, hf]
   · rw [hl]
     try simp only
     split

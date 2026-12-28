@@ -181,7 +181,6 @@ theorem conditions_to_expr_loop_rel {cs : alloc.vec.Vec cedarc_kernel.types.Cond
         have := UScalar.sub_equiv (x := i) (y := 1#usize); rw [hi1] at this; simpa using this.2.1
       obtain ⟨c, hc, h2⟩ := bind_eq_ok h1
       obtain ⟨e, he, h3⟩ := bind_eq_ok h2
-      try simp only [deref_bind, rc_new_bind, rc_clone_bind] at h3
       obtain ⟨hlt, rfl⟩ := index_eq_ok hc
       have hlt' : i1.val < cs'.length := by rw [← hcs.length_eq]; exact hlt
       have hR := hcs.get hlt hlt'

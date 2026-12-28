@@ -149,6 +149,9 @@ pub const SECTION_LINKS: u32 = 0x80000001;
 /// `sectionLinkTypes` (`Wire.lean:123`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const SECTION_LINK_TYPES: u32 = 2;
+/// `policySetMax` (`Limits.lean`): the largest size in bytes of a compiled policy set.
+#[cfg_attr(verus_keep_ghost, verus_spec)]
+pub const POLICY_SET_MAX: usize = 1073741824;
 
 /// `u32` (`Wire.lean:137`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
@@ -1036,20 +1039,48 @@ pub fn encode_set_body(md: &Metadata, cps: &PCompiledPolicySet) -> Result<Vec<u8
     }
 }
 
-/// `encodePolicySet` (`Wire.lean:382`). With templates, the links section is added to the
-/// sections of a copy of `md`.
+/// Returns the compiled policy set `b` if it has at most [`POLICY_SET_MAX`] bytes, and
+/// [`WireErr::SetTooLarge`] otherwise.
+///
+/// In the Lean spec, this is `checkPolicySetSize` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
-    ensures cps.templates@.len() == 0 ==> (res is Ok <==> policy_set_fits(*md, *cps))
+    ensures
+        res is Ok <==> b@.len() <= POLICY_SET_MAX,
+        res matches Ok(r) ==> r@ == b@,
+        res is Err ==> res matches Err(WireErr::SetTooLarge(_)),
+))]
+pub fn check_policy_set_size(b: Vec<u8>) -> Result<Vec<u8>, WireErr> {
+    if b.len() <= POLICY_SET_MAX {
+        Ok(b)
+    } else {
+        Err(WireErr::SetTooLarge(b.len()))
+    }
+}
+
+/// `encodePolicySet` (`Wire.lean:382`). With templates, the links section is added to the
+/// sections of a copy of `md`. The result is checked by [`check_policy_set_size`].
+#[cfg_attr(verus_keep_ghost, verus_spec(res =>
+    ensures
+        res matches Ok(r) ==> r@.len() <= POLICY_SET_MAX,
+        cps.templates@.len() == 0 ==> (res is Ok ==> policy_set_fits(*md, *cps)),
+        cps.templates@.len() == 0 ==> (policy_set_fits(*md, *cps) ==>
+            (res is Ok || res matches Err(WireErr::SetTooLarge(_)))),
 ))]
 pub fn encode_policy_set(md: &Metadata, cps: &PCompiledPolicySet) -> Result<Vec<u8>, WireErr> {
     if any_critical(&md.sections) {
         Err(WireErr::CriticalSection)
     } else if cps.templates.len() != 0 {
         match encode_links(cps) {
-            Ok(lb) => encode_set_body(&with_section(md, SECTION_LINKS, lb), cps),
+            Ok(lb) => match encode_set_body(&with_section(md, SECTION_LINKS, lb), cps) {
+                Ok(b) => check_policy_set_size(b),
+                Err(r) => Err(r),
+            },
             Err(r) => Err(r),
         }
     } else {
-        encode_set_body(md, cps)
+        match encode_set_body(md, cps) {
+            Ok(b) => check_policy_set_size(b),
+            Err(r) => Err(r),
+        }
     }
 }

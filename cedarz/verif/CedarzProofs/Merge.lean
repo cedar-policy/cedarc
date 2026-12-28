@@ -438,7 +438,6 @@ theorem reversed_loop_ok {T : Type} :
     subst ho
     simp only [uncurry_apply_pair] at h
     obtain ⟨r1, hr1, h⟩ := bind_eq_ok.mp h
-    try simp only at hr1
     rw [ih a1 r1 (by rw [ha1]; simp; omega) h, push_ok hr1, ha1]
     conv => rhs; rw [← List.dropLast_append_getLast hne]
     simp

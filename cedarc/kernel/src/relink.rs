@@ -33,9 +33,9 @@ use crate::tinput::{TemplateLinkedPolicy, slot_env_find};
 use crate::types::*;
 use crate::wire;
 use crate::wire::{
-    HASH_SIZE, SECTION_CRITICAL, SECTION_LINK_TYPES, SECTION_LINKS, VERSION, bytes_le, effect_code,
-    encode_link_rows, encode_metadata, encode_policies, kind_code, links_digest_input_rows,
-    slot_test_code, with_section,
+    HASH_SIZE, SECTION_CRITICAL, SECTION_LINK_TYPES, SECTION_LINKS, VERSION, bytes_le,
+    check_policy_set_size, effect_code, encode_link_rows, encode_metadata, encode_policies,
+    kind_code, links_digest_input_rows, slot_test_code, with_section,
 };
 use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
@@ -1241,7 +1241,7 @@ pub fn compile_relink_1(
 
 /// The second stage of `compileRelink` (`Relink.lean:331-338`): with the digest `d` (the
 /// glue's `H` of the input stage 1 returned), the links section, the metadata with it, the
-/// header, the kind and the program.
+/// header, the kind and the program, checked by `check_policy_set_size`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn compile_relink_2(sp: Split, rows: Vec<PLink>, d: &Vec<u8>) -> Result<Vec<u8>, RelinkErr> {
     match encode_raw_links(d, &sp.links.templates, &rows, &sp.links.forbids) {
@@ -1250,7 +1250,13 @@ pub fn compile_relink_2(sp: Split, rows: Vec<PLink>, d: &Vec<u8>) -> Result<Vec<
             let header = relink_header(&sp.policies, ns, &sp.links.templates, &rows);
             match encode_metadata(cepa_magic(), &with_section(&sp.md, SECTION_LINKS, links)) {
                 Ok(b) => match encode_header(b, &header) {
-                    Ok(b) => Ok(push_bytes(push_u8(b, kind_code(&sp.kind)), &sp.prog)),
+                    Ok(b) => match check_policy_set_size(push_bytes(
+                        push_u8(b, kind_code(&sp.kind)),
+                        &sp.prog,
+                    )) {
+                        Ok(b) => Ok(b),
+                        Err(r) => Err(RelinkErr::Wire(r)),
+                    },
                     Err(r) => Err(RelinkErr::Wire(r)),
                 },
                 Err(r) => Err(RelinkErr::Wire(r)),

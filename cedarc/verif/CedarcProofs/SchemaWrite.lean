@@ -283,6 +283,34 @@ theorem encode_tables_rel {b r : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RB
     wrel_bind (wlist_rel waction_wr h3 hy2 hb3) fun y3 hy3 =>
     wlist_rel wu32_wr (action_order_rel h3 hv) hy3 h
 
+theorem schema_max_val : cedarc_kernel.schema_check.SCHEMA_MAX.val = schemaMax := by
+  simp [cedarc_kernel.schema_check.SCHEMA_MAX, schemaMax]
+
+/-- `check_schema_size` returns `Ok r` only on bytes `b` that `checkSchemaSize` accepts, and then
+    `r` is `b`. -/
+theorem check_schema_size_wrel {b r : alloc.vec.Vec Std.U8} {y : ByteArray} (hy : RBytes b y)
+    (h : cedarc_kernel.schema_check.check_schema_size b = ok (.Ok r)) :
+    WRel r (checkSchemaSize y) := by
+  unfold cedarc_kernel.schema_check.check_schema_size at h
+  dsimp only at h
+  split at h
+  · rename_i hle
+    simp only [ok.injEq, core.result.Result.Ok.injEq] at h; subst h
+    refine ⟨y, ?_, hy⟩
+    have hle' : y.size ≤ schemaMax := by
+      rw [rbytes_size hy, ← schema_max_val]; simpa [alloc.vec.Vec.len] using hle
+    simp [checkSchemaSize, hle']
+  · simp at h
+
+/-- `check_schema_size` returns `Ok b` on bytes `b` of at most `schemaMax` bytes. -/
+theorem check_schema_size_ok {b : alloc.vec.Vec Std.U8} (hb : b.val.length ≤ schemaMax) :
+    cedarc_kernel.schema_check.check_schema_size b = ok (.Ok b) := by
+  unfold cedarc_kernel.schema_check.check_schema_size
+  have : alloc.vec.Vec.len b ≤ cedarc_kernel.schema_check.SCHEMA_MAX := by
+    simp only [UScalar.le_equiv, alloc.vec.Vec.len, schema_max_val]
+    simpa using hb
+  simp [this]
+
 theorem encode_schema_rel {id r : alloc.vec.Vec Std.U8} {id' : ByteArray} (hid : RBytes id id')
     {cs : cedarc_kernel.schema_tables.CompiledSchema} {cs' : CompiledSchema}
     (hc : RCompiledSchema cs cs')
@@ -295,6 +323,7 @@ theorem encode_schema_rel {id r : alloc.vec.Vec Std.U8} {id' : ByteArray} (hid :
     obtain ⟨m, hm, h⟩ := bind_eq_ok h
     wok h b1 hb1
     obtain ⟨v1, hv1, h⟩ := bind_eq_ok h
+    wok h b2 hb2
     have hs : id'.size = idSize := by
       have := congrArg UScalar.val hsz
       rw [rbytes_size hid]
@@ -303,7 +332,8 @@ theorem encode_schema_rel {id r : alloc.vec.Vec Std.U8} {id' : ByteArray} (hid :
     simp only [hs, ↓reduceIte]
     exact wrel_bind (wu32_rel (cesc_magic_ok hm)
         (by simp [cedarc_kernel.schema_check.VERSION, version]) hb1)
-      fun y hy => encode_tables_rel (rbytes_push_bytes hy hid hv1) hc h
+      fun y hy => wrel_bind (encode_tables_rel (rbytes_push_bytes hy hid hv1) hc hb2)
+        fun z hz => check_schema_size_wrel hz h
   · simp at h
 
 /-- `compile_schema_encoded id s` writes the bytes of `compileSchemaEncoded id' s'`

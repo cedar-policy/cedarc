@@ -329,14 +329,12 @@ theorem jump_if_spec {x : vm.Mach I} (hA : ArenaOK inst view m x.wk x.t) {s : vm
       cases w
       · simp only [Bool.false_eq_true, ↓reduceIte, hpt1, bind_ok, uncurry_apply_pair] at h
         obtain ⟨out1, hout1, h⟩ := bind_eq_ok.mp h
-        try simp only [ok.injEq, uncurry_apply_pair, bind_ok] at h
         refine (Emits.one (SBuilt.next hA (hst.with_pc ?_)) hout1).trans
           (Emits.one (SBuilt.next hA (hsf.with_pc ?_)) h)
         · simp [hptv, hst.pc]
         · simp
       · simp only [↓reduceIte, hpf1, bind_ok, uncurry_apply_pair] at h
         obtain ⟨out1, hout1, h⟩ := bind_eq_ok.mp h
-        try simp only [ok.injEq, uncurry_apply_pair, bind_ok] at h
         refine (Emits.one (SBuilt.next hA (hst.with_pc ?_)) hout1).trans
           (Emits.one (SBuilt.next hA (hsf.with_pc ?_)) h)
         · simp
@@ -1584,7 +1582,6 @@ theorem step_i_spec {c : vm.Ctx I} {C : Cedarz.Ctx} {x : vm.Mach I}
       obtain ⟨s1, hs1, h⟩ := bind_eq_ok.mp h
       out_ok
       have B := has_chain_t_spec hplat hS hch _ 0#usize x t _ rfl (by simp) hctx hA ht' hr
-      try simp only [List.drop_zero] at B
       rw [hS']
       have := push_built hs hpc (n := 1) (by rw [hS'] at hl ⊢; simp at hl ⊢; omega) B hs1
       rw [hS'] at this

@@ -654,9 +654,7 @@ theorem rd_rows_loop_enc (hplat : System.Platform.numBits = 64) (ets : EntitySch
     rintro ⟨r2, uidsA⟩ hr2
     rcases r2 with qA | e
     swap
-    · simp [
-
-        core.convert.FromSame.from]
+    · simp
     obtain ⟨eqA, ⟨xsA, hxsA⟩, hlenA, hholdA⟩ := hr2 qA rfl
     simp only [Std.bind_ok, uncurry_apply_pair]
     have hnew : (alloc.vec.Vec.new Std.U8).val = [] := rfl
@@ -677,9 +675,7 @@ theorem rd_rows_loop_enc (hplat : System.Platform.numBits = 64) (ets : EntitySch
     rintro ⟨r3, uids1⟩ hr3
     rcases r3 with qB | e
     swap
-    · simp [
-
-        core.convert.FromSame.from]
+    · simp
     obtain ⟨eqB, ⟨xsB, hxsB⟩, hlenB, hholdB⟩ := hr3 qB rfl
     simp only [Std.bind_ok, uncurry_apply_pair]
     rw [seg_max_eq, Std.bind_ok]

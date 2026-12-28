@@ -146,7 +146,7 @@ fn utf8() {
     ];
     for s in bad {
         assert!(!validate_utf8(&s.to_vec()));
-        assert_eq!(std::str::from_utf8(s).is_ok(), false);
+        assert!(std::str::from_utf8(s).is_err());
     }
     let mut b = Vec::new();
     wstr(&mut b, &[0xff]);

@@ -537,7 +537,7 @@ inductive decode.DecodeError where
 | Verify : Std.Usize → prog.VerifyError → decode.DecodeError
 
 /-- [cedarx_kernel::cepa::CepaError]
-    Source: 'kernel/src/cepa.rs', lines 129:0-160:1
+    Source: 'kernel/src/cepa.rs', lines 133:0-166:1
     Visibility: public -/
 @[discriminant isize]
 inductive cepa.CepaError where
@@ -551,9 +551,10 @@ inductive cepa.CepaError where
 | Critical : Std.Usize → Std.U32 → cepa.CepaError
 | Links : Std.Usize → cepa.CepaError
 | Trailing : Std.Usize → cepa.CepaError
+| TooLarge : Std.Usize → cepa.CepaError
 
 /-- [cedarx_kernel::cepa::KPolicySet]
-    Source: 'kernel/src/cepa.rs', lines 169:0-194:1
+    Source: 'kernel/src/cepa.rs', lines 175:0-200:1
     Visibility: public -/
 structure cepa.KPolicySet where
   version : Std.U32

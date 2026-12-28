@@ -114,6 +114,10 @@ pub const HASH_LEN: usize = 32;
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const HASH_AT: usize = 8;
 
+/// The largest size in bytes of a compiled policy set (`policySetMax`, `Limits.lean`).
+#[cfg_attr(verus_keep_ghost, verus_spec)]
+pub const POLICY_SET_MAX: usize = 1073741824;
+
 /// The kind byte of a compiled policy set with the full program.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const KIND_FULL: u8 = 0;
@@ -157,6 +161,8 @@ pub enum CepaError {
     Links(usize),
     /// Bytes after the program.
     Trailing(usize),
+    /// The compiled policy set has more than [`POLICY_SET_MAX`] bytes (its size).
+    TooLarge(usize),
 }
 
 /// The sections of the metadata: each its id, and the offset and the length of
@@ -638,9 +644,10 @@ fn prog_slots(kind: u8, np: usize, nl: usize) -> usize {
 /// Decode the compiled policy set (`encodePolicySet`): the metadata, the policy table, the
 /// kind and the program, decoded and verified (`decode_program`), and the links
 /// section if present (`rd_links`, every program verified). No bytes may
-/// follow the program.
+/// follow the program. Rejects bytes longer than [`POLICY_SET_MAX`] first.
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     ensures r matches Ok(ps) ==>
+        bytes.len() <= POLICY_SET_MAX &&
         CEPA_MIN_VERSION <= ps.version && ps.version <= CEPA_VERSION &&
         SCHEMA_ID_AT + HASH_LEN <= bytes.len() &&
         (forall|j: int| 0 <= j < ps.sections.len() ==> #[trigger] ps.sections[j].1 <= bytes.len() &&
@@ -651,6 +658,9 @@ fn prog_slots(kind: u8, np: usize, nl: usize) -> usize {
         links_wf(&ps.links) && ps.links.links.len() <= ps.ids.len()
 ))]
 pub fn decode_policy_set(bytes: &Vec<u8>) -> Result<KPolicySet, CepaError> {
+    if bytes.len() > POLICY_SET_MAX {
+        return Err(CepaError::TooLarge(bytes.len()));
+    }
     if bytes.len() < 4 {
         return Err(CepaError::Decode(DecodeError::End(0)));
     }
@@ -959,6 +969,12 @@ mod tests {
             CepaError::Decode(DecodeError::End(0))
         );
         assert_eq!(err(&b"XXXX".to_vec()), CepaError::Magic);
+        // a compiled policy set of `POLICY_SET_MAX + 1` bytes: a well-formed one followed by
+        // zeros, rejected before the trailing bytes are found
+        let mut v = b.clone();
+        v.resize(POLICY_SET_MAX + 1, 0);
+        assert_eq!(err(&v), CepaError::TooLarge(POLICY_SET_MAX + 1));
+        drop(v);
         let mut v = b.clone();
         v[4] = 2;
         assert_eq!(err(&v), CepaError::Version(8, 2));

@@ -236,6 +236,10 @@ fn template_errors() {
         msg(SetTErr::NoValidLink(0)),
         "template policy3 has no valid link"
     );
+    assert_eq!(
+        msg(SetTErr::TooManyCandidates(0, 65536)),
+        "template policy3 has two slots and the schema has 65536 slot candidates, above the limit of 65535"
+    );
     assert_eq!(msg(SetTErr::LinkNotValid(0)), "link l0 is not valid");
     assert_eq!(
         msg(SetTErr::TemplateNotFound(b"t".to_vec())),

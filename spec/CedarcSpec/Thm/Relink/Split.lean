@@ -260,6 +260,15 @@ theorem header_forIn {β : Type} (b : ByteArray) (ps : List (PolicyID × Effect)
       simp only [polStep]
       cases Wire.str s id <;> rfl
 
+/-- `checkPolicySetSize b` returns `c` iff `c` is `b` and `b` has at most `policySetMax`
+    bytes. -/
+public theorem checkPolicySetSize_ok {b c : ByteArray} :
+    Wire.checkPolicySetSize b = .ok c ↔ c = b ∧ b.size ≤ policySetMax := by
+  unfold Wire.checkPolicySetSize
+  split
+  · rename_i h; simp only [Except.ok.injEq]; exact ⟨fun e => ⟨e.symm, h⟩, fun ⟨e, _⟩ => e.symm⟩
+  · rename_i h; simp only [reduceCtorEq, false_iff, not_and]; exact fun _ => h
+
 theorem encodePolicySet_eq (md : Wire.Metadata) (cps : PCompiledPolicySet)
     (hc : ∀ x ∈ md.sections, x.1 < Wire.sectionCritical) :
     Wire.encodePolicySet md cps = (do
@@ -267,7 +276,7 @@ theorem encodePolicySet_eq (md : Wire.Metadata) (cps : PCompiledPolicySet)
         pure (md.sections ++ [(Wire.sectionLinks, ← Wire.encodeLinks cps)])
       let b ← Wire.encodeMetadata "CEPA".toUTF8 {md with sections := ss}
       let b ← encodeHeader b cps.policies
-      Wire.encodeProg (pushU8 b (Wire.kindCode cps.kind)) cps.prog) := by
+      Wire.encodeProg (pushU8 b (Wire.kindCode cps.kind)) cps.prog >>= Wire.checkPolicySetSize) := by
   have hcrit : (md.sections.any fun s => decide (Wire.sectionCritical ≤ s.fst)) = false := by
     rw [List.any_eq_false]
     intro x hx
@@ -619,16 +628,18 @@ theorem encodePolicySet_parts {md : Wire.Metadata} {cps : PCompiledPolicySet} {a
         { md with sections := md.sections ++ tl.toList.map (Wire.sectionLinks, ·) } = .ok X0 ∧
       encodeHeader X0 cps.policies = .ok X1 ∧
       Wire.encodeProg ByteArray.empty cps.prog = .ok P ∧
-      art = pushBytes (pushU8 X1 (Wire.kindCode cps.kind)) P := by
+      art = pushBytes (pushU8 X1 (Wire.kindCode cps.kind)) P ∧ art.size ≤ policySetMax := by
   rw [encodePolicySet_eq _ _ (encodePolicySet_crit h)] at h
   have tail : ∀ {md' : Wire.Metadata}, (do
       let b ← Wire.encodeMetadata "CEPA".toUTF8 md'
       let b ← encodeHeader b cps.policies
-      Wire.encodeProg (pushU8 b (Wire.kindCode cps.kind)) cps.prog) = Except.ok art →
+      Wire.encodeProg (pushU8 b (Wire.kindCode cps.kind)) cps.prog >>= Wire.checkPolicySetSize) =
+        Except.ok art →
       ∃ X0 X1 P, Wire.encodeMetadata "CEPA".toUTF8 md' = .ok X0 ∧
         encodeHeader X0 cps.policies = .ok X1 ∧
         Wire.encodeProg ByteArray.empty cps.prog = .ok P ∧
-        art = pushBytes (pushU8 X1 (Wire.kindCode cps.kind)) P := fun h => by
+        art = pushBytes (pushU8 X1 (Wire.kindCode cps.kind)) P ∧ art.size ≤ policySetMax :=
+      fun h => by
     obtain ⟨X0, h0, h⟩ := bind_ok h
     obtain ⟨X1, h1, h⟩ := bind_ok h
     rw [encodeProg_of_empty] at h
@@ -636,8 +647,8 @@ theorem encodePolicySet_parts {md : Wire.Metadata} {cps : PCompiledPolicySet} {a
     | error e => rw [hP] at h; cases h
     | ok P =>
       rw [hP] at h
-      cases h
-      exact ⟨X0, X1, P, h0, h1, rfl, rfl⟩
+      obtain ⟨rfl, hs⟩ := checkPolicySetSize_ok.1 h
+      exact ⟨X0, X1, P, h0, h1, rfl, rfl, hs⟩
   by_cases ht : cps.templates.isEmpty = true
   · simp only [ht, ↓reduceIte, ok_bind, pure, Except.pure] at h
     obtain ⟨X0, X1, P, h0, h1, h2, h3⟩ := tail h
@@ -646,6 +657,12 @@ theorem encodePolicySet_parts {md : Wire.Metadata} {cps : PCompiledPolicySet} {a
     obtain ⟨L, hL, h⟩ := bind_ok h
     obtain ⟨X0, X1, P, h0, h1, h2, h3⟩ := tail h
     exact ⟨some L, X0, X1, P, .inr ⟨by simpa using ht, L, rfl, hL⟩, by simpa using h0, h1, h2, h3⟩
+
+/-- Every compiled policy set that `Wire.encodePolicySet` returns has at most `policySetMax`
+    bytes. -/
+public theorem encodePolicySet_size_le {md : Wire.Metadata} {cps : PCompiledPolicySet}
+    {art : ByteArray} (h : Wire.encodePolicySet md cps = .ok art) : art.size ≤ policySetMax :=
+  (encodePolicySet_parts h).choose_spec.choose_spec.choose_spec.choose_spec.2.2.2.2.2
 
 /-- Every result of `m` satisfies `P`. -/
 def Ret {α : Type} (m : R α) (P : α → Prop) : Prop := ∀ p x q, m.run p = .ok (x, q) → P x
@@ -716,7 +733,7 @@ theorem rdSplit_main {md : Wire.Metadata} {cps : PCompiledPolicySet} {art : Byte
           (r.id, (cps.templates[r.tpl]?.map (·.effect)).getD .permit)) →
         (rdSplit art).run 0 = .ok (Split.mk md cps.policies cps.kind P
           (RawLinks.mk cps.linksDigest ts cps.links fb), art.size)) := by
-  obtain ⟨tl, X0, X1, P0, htl, hX0, hX1, hP0, hart⟩ := encodePolicySet_parts h
+  obtain ⟨tl, X0, X1, P0, htl, hX0, hX1, hP0, hart, -⟩ := encodePolicySet_parts h
   have hcrit := encodePolicySet_crit h
   obtain ⟨hh, hs, y1, y2, hy1, hy2, hbody⟩ := encodeMetadata_parts hX0
   dsimp only at hh hs hy1 hy2 hbody
@@ -945,7 +962,7 @@ theorem tail_eq {md : Wire.Metadata} {cps : PCompiledPolicySet} {ts : List RawTe
           sections := md.sections ++ [(Wire.sectionLinks, links)] }
       let b ← encodeHeader b (List.take (cps.policies.length - cps.links.length) cps.policies ++
         List.map (fun r => (r.id, rowEffect ts r)) rows)
-      Except.ok (pushBytes (pushU8 b (Wire.kindCode cps.kind)) P)) =
+      Wire.checkPolicySetSize (pushBytes (pushU8 b (Wire.kindCode cps.kind)) P)) =
     Wire.encodePolicySet md { cps with
       links := rows,
       policies := ps ++ rows.map (fun r => (r.id, (cps.templates[r.tpl]?.map (·.effect)).getD .permit)),
@@ -1103,7 +1120,7 @@ public theorem splitPolicySet_encode {md : Wire.Metadata} {cps : PCompiledPolicy
       (∀ ltb, md.sections = [(Wire.sectionLinkTypes, ltb)] →
         splitPolicySet art = .ok ⟨md, cps.policies, cps.kind, P, ⟨cps.linksDigest, ts, cps.links, fb⟩⟩) := by
   obtain ⟨tl, htl, hN, hR⟩ := rdSplit_main h
-  obtain ⟨-, -, -, P, -, -, -, hP, -⟩ := encodePolicySet_parts h
+  obtain ⟨-, -, -, P, -, -, -, hP, -, -⟩ := encodePolicySet_parts h
   obtain ⟨L, rfl, hL⟩ : ∃ L, tl = some L ∧ Wire.encodeLinks cps = .ok L := by
     rcases htl with ⟨h1, _⟩ | ⟨_, h2⟩
     · exact absurd h1 hne

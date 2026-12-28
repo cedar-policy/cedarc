@@ -161,10 +161,10 @@ mutual
 theorem mapTree_phased {α : Type} (P : α → Prop) (r : Tree α → Tree α)
     (hr : ∀ t, Phased P t → Phased P (r t)) :
     ∀ (t : Tree α), Phased P t → Phased P (mapTree r t)
-  | .leaf envs items, h => hr _ h
+  | .leaf _ _, h => hr _ h
   | .action _, h => h.elim
   | .typeIs _ _, h => h.elim
-  | .uid v gs rest, ⟨hv, h1, h2⟩ =>
+  | .uid _ gs rest, ⟨hv, h1, h2⟩ =>
     hr _ ⟨hv, mapTree_phased P r hr rest h1, mapGroups_phased P r hr gs h2⟩
   | .seq a b, ⟨h1, h2⟩ => hr _ ⟨mapTree_phased P r hr a h1, mapTree_phased P r hr b h2⟩
   | .halt, h => h.elim
@@ -173,7 +173,7 @@ theorem mapGroups_phased {α : Type} (P : α → Prop) (r : Tree α → Tree α)
     (hr : ∀ t, Phased P t → Phased P (r t)) :
     ∀ (gs : List (EntityUID × Tree α)), PhasedGroups P gs → PhasedGroups P (mapGroups r gs)
   | [], _ => trivial
-  | (u, t) :: gs, ⟨h1, h2⟩ => ⟨mapTree_phased P r hr t h1, mapGroups_phased P r hr gs h2⟩
+  | (_, t) :: gs, ⟨h1, h2⟩ => ⟨mapTree_phased P r hr t h1, mapGroups_phased P r hr gs h2⟩
 end
 
 theorem dropEmptyLeaf_holds {α : Type} (t : Tree α) (req : Request) (q : α → Prop) :
@@ -254,7 +254,7 @@ theorem branchTree_shape {α : Type} (pol : α → Policy) (allow stops : α →
     ∃ a b, DecisionPath.branchTree pol allow stops envs L = .seq a (.seq b .halt) ∧
       (Level2P (· ∈ L)).Inv () a ∧ (Level2P (· ∈ L)).Inv () b :=
   ⟨_, _, rfl,
-    phaseTree_inv pol envs _ _ fun it h => (List.mem_filter.1 (DecisionPath.mem_cut _ h)).1,
-    phaseTree_inv pol envs _ _ fun it h => (List.mem_filter.1 (DecisionPath.mem_cut _ h)).1⟩
+    phaseTree_inv pol envs _ _ fun _ h => (List.mem_filter.1 (DecisionPath.mem_cut _ h)).1,
+    phaseTree_inv pol envs _ _ fun _ h => (List.mem_filter.1 (DecisionPath.mem_cut _ h)).1⟩
 
 end Cedarc.OptPasses

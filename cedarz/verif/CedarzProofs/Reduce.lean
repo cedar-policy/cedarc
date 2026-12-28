@@ -1748,7 +1748,6 @@ theorem mk_or1_spec {m : term.Mem} {wk : alloc.vec.Vec Std.U8} {t : term.Terms I
     have hds' := disjs_spec ha hds
     obtain ⟨c1, hc1, h⟩ := bind_eq_ok.mp h
     rw [any_compl_spec hA hds' hb hc1] at h
-    try simp only
     cases e1 : (Cedarz.disjs Cedarz.spine ta).any (Cedarz.compl · tb)
     · simp only [e1, Bool.false_eq_true, ↓reduceIte] at h ⊢
       obtain ⟨c2, hc2, h⟩ := bind_eq_ok.mp h

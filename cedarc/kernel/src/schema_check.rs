@@ -676,6 +676,27 @@ pub const VERSION: usize = 1;
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const ID_SIZE: usize = 32;
 
+/// `schemaMax` (`SchemaCheck.lean`): the largest size in bytes of a compiled schema.
+#[cfg_attr(verus_keep_ghost, verus_spec)]
+pub const SCHEMA_MAX: usize = 4294967295;
+
+/// Returns the compiled schema `b` if it has at most [`SCHEMA_MAX`] bytes, and
+/// [`SchemaErr::TooLarge`] otherwise.
+///
+/// In the Lean spec, this is `checkSchemaSize` (`SchemaCheck.lean`).
+#[cfg_attr(verus_keep_ghost, verus_spec(res =>
+    ensures
+        res is Ok <==> b@.len() <= SCHEMA_MAX,
+        res matches Ok(r) ==> r@ == b@,
+))]
+pub fn check_schema_size(b: Vec<u8>) -> Result<Vec<u8>, SchemaErr> {
+    if b.len() <= SCHEMA_MAX {
+        Ok(b)
+    } else {
+        Err(SchemaErr::TooLarge(b.len()))
+    }
+}
+
 /// `keyLe` (`SchemaCheck.lean:321`).
 pub fn key_le(a: &Vec<u8>, b: &Vec<u8>) -> bool {
     a.len() < b.len() || (a.len() == b.len() && bytes_le(a, b))
@@ -969,12 +990,15 @@ pub fn encode_tables(b: Vec<u8>, cs: &CompiledSchema) -> Result<Vec<u8>, SchemaE
     }
 }
 
-/// `encodeSchema` (`SchemaCheck.lean:342`).
+/// `encodeSchema` (`SchemaCheck.lean:414`). The result is checked by [`check_schema_size`].
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn encode_schema(id: &Vec<u8>, cs: &CompiledSchema) -> Result<Vec<u8>, SchemaErr> {
     if id.len() == ID_SIZE {
         match wu32(cesc_magic(), VERSION) {
-            Ok(b) => encode_tables(push_bytes(b, id), cs),
+            Ok(b) => match encode_tables(push_bytes(b, id), cs) {
+                Ok(b) => check_schema_size(b),
+                Err(r) => Err(r),
+            },
             Err(r) => Err(r),
         }
     } else {

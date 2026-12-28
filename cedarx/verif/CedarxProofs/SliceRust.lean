@@ -1211,7 +1211,7 @@ def retE (newpc : List Std.U32) (e : Std.U32 × Std.U32 × Std.U32) : Std.U32 ×
 /-- A table with its targets mapped through `newpc`. -/
 def retT (newpc : List Std.U32) (tbl : alloc.vec.Vec (Std.U32 × Std.U32 × Std.U32)) :
     alloc.vec.Vec (Std.U32 × Std.U32 × Std.U32) :=
-  alloc.vec.Vec.from (tbl.val.map (retE newpc)) (by have := tbl.property; simpa using this)
+  alloc.vec.Vec.from (tbl.val.map (retE newpc)) (by simp)
 
 /-- `retarget`. -/
 def retR (newpc rank : List Std.U32) : prog.Op → prog.Op
@@ -1575,7 +1575,6 @@ theorem pin_dup_loop_ps (rq0 : alloc.vec.Vec Std.U8) (l : alloc.vec.Vec Std.U32)
     (adm_fun _) ?_
   intro f ih j r hr hrf m hjm hmi
   beta_reduce at hr
-  try dsimp only at hr
   split at hr
   case isFalse hge => exfalso; scalar_tac
   obtain ⟨x, hx, hr⟩ := bind_eq_ok.1 hr
@@ -1776,7 +1775,6 @@ theorem slice_program_facts {p : prog.Program} {effects rq0 : alloc.vec.Vec Std.
   simp only at h
   obtain ⟨hl1, hrw, hrl, hul⟩ := hp1 rfl
   obtain ⟨kept, hkept, h⟩ := bind_eq_ok.1 h
-  try simp only at h
   split at h
   · cases ok_inj h
   rename_i hkn
@@ -1811,7 +1809,6 @@ theorem slice_program_facts {p : prog.Program} {effects rq0 : alloc.vec.Vec Std.
   simp only at h
   obtain ⟨x6, -, h⟩ := bind_eq_ok.1 h
   obtain ⟨fp, fr⟩ := x6
-  try simp only at h
   have hsp := ok_inj h
   have hsp' : core.result.Result.Ok sp = core.result.Result.Ok _ := hsp.symm
   cases hsp'

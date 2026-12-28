@@ -534,7 +534,7 @@ theorem fm_loop {T U V : Type} (R : T → V → Prop) (l : List U) (f : U → Op
       rwa [List.drop_eq_getElem_cons hi, List.filterMap_cons, hf, ← hi1]
     · have := ih out1 i1 (acc ++ [v]) (by rw [ho1]; exact List.rel_append ho (.cons hy .nil)) h1
         (by omega)
-      rwa [List.drop_eq_getElem_cons hi, List.filterMap_cons, hf, ← hi1, List.append_assoc] at *
+      rw [List.drop_eq_getElem_cons hi, List.filterMap_cons, hf, ← hi1, List.append_assoc] at *; assumption
     · omega
 
 theorem filterMap_ite {U : Type} (l : List U) (p : U → Bool) :

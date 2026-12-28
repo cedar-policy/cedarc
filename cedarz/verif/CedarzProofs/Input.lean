@@ -315,10 +315,9 @@ theorem attr_by_spec {ks : cedarx_kernel.schema.KSchema} {cs : Cedarc.Schema.Com
       rw [hy]
       generalize ks.nodes.val[(ks.ets.val[x.val]).attrs.val] = n at h hNR
       cases n <;> cases y
-      all_goals first
+      all_goals try first
         | exact (hNR : False).elim
         | (simp only [ok.injEq] at h; exact h.symm)
-        | skip
       rename_i fs gs
       obtain ⟨o1, ho1, h⟩ := bind_eq_ok.mp h
       have hs := find_sfield_spec hNR ha ho1
@@ -396,12 +395,11 @@ theorem anc_allowed_loop_ok {bf : alloc.vec.Vec Std.U8} {nodes : alloc.vec.Vec c
       all_goals rename_i hn
       all_goals rw [hn] at hNR
       all_goals cases y
-      all_goals first
+      all_goals try first
         | exact (hNR : False).elim
         | (obtain ⟨j1, hj1, h⟩ := bind_eq_ok.mp h
            have e1 : j1.val = j.val + 1 := by have := add_ok hj1; simpa using this
            rw [anc_allowed_loop_ok hN hkv j1 h, e1]; simp)
-        | skip
       rename_i tyk eids ety eids'
       obtain ⟨hlen, htyk, -⟩ := hNR
       obtain ⟨b1, hb1, h⟩ := bind_eq_ok.mp h

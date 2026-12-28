@@ -9,83 +9,72 @@ detail of each gap is in the document named in the last column of the tables of 
 ## 1. Proven guarantees
 
 We use the terms *conform*, *canonical*, *closed*, *checked path*, *kernel* and *main crate* as
-[`docs/DESIGN.md`](docs/DESIGN.md#15-definitions) §1.5 defines them.
+[`docs/DESIGN.md`](docs/DESIGN.md#15-definitions) §1.5 defines them. We say that a schema is
+*non-vacuous* if it has at least one request environment, that is, some action of the schema
+applies to some principal type and some resource type (`Cedarc.Schema.NonVacuous`,
+`CedarcSpec/Exec/SchemaCheck.lean`). Both compilers reject every other schema (§5), since no
+request conforms to it.
 
-**Compiler.** We say that a schema is *non-vacuous* if it has at least one request environment,
-that is, some action of the schema applies to some principal type and some resource type
-(`Cedarc.Schema.NonVacuous`, `CedarcSpec/Exec/SchemaCheck.lean`). The Lean and the Rust compilers
-reject a schema that is not non-vacuous, for the schema alone and for a policy set (§5): no request
-conforms to such a schema, so the checks of cedarx would reject every request. Let `ps` be a policy
-set and `s` a well-formed, non-vacuous schema. If cedar-spec's validator accepts `ps` for `s`, the
-Lean compiler accepts it [COMPILES]. On every request and every set of
-entities that conform to `s` and are canonical, the program of the Lean compiler, run by the Lean
-VM, returns the response of the Cedar Lean specification's `isAuthorized` (full program) or its
-decision (decision program), or runs out of memory [AUTHZ]. The Rust compiler `cedarc` refines the
-Lean one: whenever its kernel returns bytes, they are the bytes of the Lean function of the same
-mode [RUST-CEDARC]. This is soundness with respect to the Lean compiler, not equivalence. For
-the compilation of a schema and for `cedarc relink` we also prove the converse: whenever the Lean function returns bytes
-that fit in a `Vec`, so does the kernel [RUST-TOTAL].
+**Compiler.** Let `s` be a well-formed, non-vacuous schema and `ps` a policy set. If
+cedar-spec's validator accepts `ps` for `s`, the Lean compiler accepts it [COMPILES]. On every
+request and every set of entities that conform to `s` and are canonical, the program of the Lean
+compiler, run by the Lean VM, returns the response of the Cedar Lean specification's
+`isAuthorized` (full program) or its decision (decision program), or runs out of memory [AUTHZ].
+The Rust compiler `cedarc` is sound with respect to the Lean one: whenever its kernel returns
+bytes, they are the bytes of the Lean function of the same mode [RUST-CEDARC]. It is also
+complete with respect to the Lean one, for every mode, under the hypotheses of A7 [RUST-TOTAL],
+[TRUSTED-CESC]. In particular, for every policy set that the validator accepts for a
+well-formed, non-vacuous schema, for every hash that returns 32 bytes and every metadata with a
+hash and a schema id of 32 bytes and no critical section, within the limits of §5 and the size
+bounds of G24, the Rust compiler returns bytes, and they are the bytes of the Lean compiler
+(`rust_cedarc_accepted_complete`, A7 (4)).
 
 **Runtime.** Let the bytes of a compiled policy set be written by the Lean compiler for `s`, and
-let them be loaded by cedarx (the Rust runtime) with the compiled schema of `s`. By [RUST-CEDARC], the bytes
-written by the Rust `cedarc` are such bytes, whenever its kernel returns. Under the assumptions of §2, on
-every request and every store that pass the checks of the compiled schema, the cedarx kernel
-returns Cedar's response, or the decision, or fails with `OutOfMemory`, for both load paths [E2E],
-[E2E-CHECKED]. On the checked path the store does not have to hold the schema's action entities,
-and an action entity that it holds does not have to list all of its schema ancestors. The store
-loaders call the kernel's `check_store`, which runs the *closed check* on every entity of the
-store: an entity of a type of the schema passes `check_entity`, the per-entity check of
-`check_entities`, and an entity that
-is a schema action has no attributes and no tags, its parents are schema ancestors of the action,
-and each schema ancestor of the action is a parent or a schema ancestor of a parent. When the check
-passes, `check_store` removes the data of the action entities from the index, and the kernel reads
-every schema action from the action table of the compiled schema. Let `es` be the entities of the
-store and `cs` the compiled schema. The theorems state Cedar's response on `addActions cs es`: the
-entities `es` with the ancestors of each action entity closed over the schema's action hierarchy,
-and with every schema action that `es` lacks added. These are the entities of the Lean model's
-`checked_store_authorization_correct` [E2E-CHECKED], [ACTIONS]. On two stores that pass the checks
-and differ only in the action entities they hold, the response is the same [ACTIONS]. The theorems
-of the checked path do not assume that the inputs are canonical: they prove that a canonical Cedar
-request and a canonical Cedar store are related to the packed ones, and the response is Cedar's on
-them [E2E-PACKED]. When the request or the entities are given as protobuf bytes, the kernel decodes
-and packs them, and the theorems start from those bytes [E2E-PROTO], [LOAD-REQ].
+let them be loaded by cedarx with the compiled schema `cs` of `s`. Under the assumptions of §2,
+on every request and every store of entities `es` that pass the checks of the compiled schema,
+the cedarx kernel returns Cedar's response, or the decision, or fails with `OutOfMemory`, for
+both load paths [E2E], [E2E-CHECKED]. On the checked path the response is Cedar's on
+`addActions cs es`: the entities `es` with the ancestors of each action entity closed over the
+schema's action hierarchy, and with every schema action that `es` lacks added. So the store need
+not hold the schema's action entities, and two stores that differ only in the action entities
+they hold give the same response [ACTIONS]. The theorems of the checked path do not assume that
+the inputs are canonical: they prove that canonical Cedar inputs related to the packed ones exist
+[E2E-PACKED]. When the request or the entities are given as protobuf bytes, the theorems start
+from those bytes [E2E-PROTO], [LOAD-REQ].
 
-**Compiler and runtime together.** Four theorems state that the output of the Rust `cedarc`, run
-by the cedarx kernel, computes Cedar's response [E2E-CEDARC]: `cedarc_cedarx_end_to_end` (static
-policies, full program), `cedarc_cedarx_end_to_end_decision` (static policies, decision program),
-and `cedarc_cedarx_end_to_end_t` and `cedarc_cedarx_end_to_end_decision_t` (templates and links).
-They are stated in the package `verif/`, which requires `cedarc/verif` and `cedarx/verif`. Each
-takes the following hypotheses: the Rust inputs of `cedarc` (the policies, the schema and the
-metadata) are related to those that the Lean `cedarc` reads (`hinput`, G16); the platform has
-64-bit words (`hplat`, A4); the Rust `cedarc` returns the bytes `r` of a compiled policy set of the given kind
-(`RustCompilePolicySet`) and the bytes `rs` of the compiled schema (`RustCompileSchema`). For
-static policies, the input has no templates and no links, the metadata has no sections, and `r`
-has at most `2^30` bytes, the bound of the completeness of the decoder. For templates and links,
-the decoding of `r` by `decode_policy_set` is a hypothesis (`hdec`, G12 (1)). The conclusion: the
-cedarx kernel decodes `rs`, and for static policies `r`; `compileSchema` returns the compiled
-schema `cs`; and on every request and store that pass the checks of the compiled schema, under
-the hypotheses on the main crate of cedarx (`hload`, `hreq`, `hstore` and, for templates,
-`hlinks` and `hlx`; A5) and closed ancestors (`htr`, A3), `is_authorized` returns Cedar's response on
-the policies and `addActions cs es`, and `decide` Cedar's decision, or the kernel fails with
-`OutOfMemory`. The schema need not be assumed non-vacuous: `RustCompileSchema` implies it, since
-the compilation of the schema rejects a schema with no request environment. The theorems hold for
-every hash `H`; there is no hypothesis on `H` (the Rust `cedarc` uses SHA-256). Each theorem composes
-`rust_cedarc_policy_set_encoded` and `rust_cedarc_schema` [RUST-CEDARC], `compilePolicySetEncodedH_static`
-or `compilePolicySetEncodedH_T` (`CedarcSpec/Thm/Compilation.lean`), `artifact_roundtrip`
-[ROUNDTRIP] for static policies, `decode_schema_complete` [SCHEMA-COMPLETE] and
-`end_to_end_checked` or its variant [E2E-CHECKED].
+**Compiler and runtime together.** We prove that the output of the Rust `cedarc`, run by the
+cedarx kernel, computes Cedar's response [E2E-CEDARC]: `cedarc_cedarx_end_to_end` (static
+policies, full program), `cedarc_cedarx_end_to_end_decision` (static policies, decision
+program), and `cedarc_cedarx_end_to_end_t` and `cedarc_cedarx_end_to_end_decision_t` (templates
+and links), in the package `verif/`. Their hypotheses are: the Rust inputs of `cedarc` are related
+to those of the Lean `cedarc` (`hinput`, G16); the platform has 64-bit words (`hplat`, A4); the
+Rust `cedarc` returns the compiled policy set `r` (`RustCompilePolicySet`) and the compiled schema
+`rs` (`RustCompileSchema`); for static policies, the metadata has no section; for templates, the
+decoding of `r` (`hdec`); the hypotheses on the main crate of cedarx (A5); canonical inputs (A2);
+and closed, well-formed ancestor sets (A3). The conclusion: the cedarx kernel decodes `rs` and
+`r`, and on every request and store that pass the checks, `is_authorized` returns Cedar's
+response on `addActions cs es`, and `decide` Cedar's decision, or the kernel fails with
+`OutOfMemory`. The theorems hold for every hash `H`, and need no hypothesis that the schema is
+non-vacuous, since `RustCompileSchema` implies it.
+
+The four theorems with the suffix `_complete` drop the hypotheses that the Rust `cedarc` returns
+`r` and `rs`, and `hdec`: for every policy set and schema that satisfy the hypotheses of
+`rust_cedarc_accepted_complete` and `rust_cedarc_schema_complete` (A7 (1) and (4)), except the
+bound on the number of environments, which follows from `cedarcCompileMeas ≤ Usize.max`, and with
+metadata with no section (`hsec`), the Rust `cedarc` returns `rs` and `r` and the conclusion above holds.
+Their corollaries with the suffix `_complete_i` bound measures of the input only
+(`cedarcCompileMeasB ≤ Usize.max`, `cedarcWireMeasP ≤ 2^30`, `56 + 2 * schemaSize sch ≤ 2^32 - 1`).
 
 **Symbolic VM.** On every concrete input consistent with a partial one, the guard of some leaf of the
 symbolic run holds, and every leaf whose guard holds has the outcome of the program [SYM].
 
-**Axioms and trusted constructs.** `scripts/verify_all.sh` runs every check. The axioms of the
-top-level theorems are checked on every Lean build (the `Axioms.lean` files) and are
-`propext`, `Classical.choice` and `Quot.sound` only. The Lean packages contain no `sorry`,
-`admit`, `native_decide`, `bv_decide` or `axiom` (`scripts/check_no_sorry.sh`). The four Rust
-kernels (`cedar-common-kernel`, which holds the shared parsers, `cedarx-kernel`, `cedarz-kernel`
-and `cedarc-kernel`) contain no `external_body`, `assume_specification` or `assume`.
-The statement of each guarantee of §7, and every definition that it reaches, is fingerprinted in
-[`guarantees/`](guarantees/README.md); CI fails when the meaning of one changes.
+**Axioms and trusted constructs.** The axioms of the top-level theorems are checked on every Lean
+build (the `Axioms.lean` files) and are `propext`, `Classical.choice` and `Quot.sound` only. The
+Lean packages contain no `sorry`, `admit`, `native_decide`, `bv_decide` or `axiom`
+(`scripts/check_no_sorry.sh`). The four Rust kernels (`cedar-common-kernel`, `cedarx-kernel`,
+`cedarz-kernel` and `cedarc-kernel`) contain no `external_body`, `assume_specification` or
+`assume`. The statement of each guarantee of §7, and every definition that it reaches, is
+fingerprinted in [`guarantees/`](guarantees/README.md); CI fails when the meaning of one changes.
 
 ## 2. Caller assumptions
 
@@ -93,144 +82,108 @@ The theorems take the following hypotheses. Each is defined here once; §3 and �
 number.
 
 **A1, conformance.** The request and the entities conform to the schema for which the policies
-were compiled, that is, they are an instance of one request environment of the schema
-([`docs/DESIGN.md` Definition 9](docs/DESIGN.md#def-conform)). On the checked path (`PolicySet`,
-`Store`, `Session`) the kernel's `check_request` and the closed check of `check_store` on the
-decoded compiled schema replace this hypothesis. On canonical inputs `check_request` accepts
-exactly the requests that Cedar's `validateRequest` accepts [CHECK-IFF]. The closed check accepts
-the store of `es` exactly when `checkEntities cs (addActions cs es)` holds
-(`check_entities_closed_iff` [ACTIONS], `check_entities_iff` [CHECK-IFF]), and `checkEntities` accepts exactly the entities that
-Cedar's `entitiesMatchEnvironment` accepts [CHECK-IFF]. The unchecked types
-behind the `internals` feature take A1 as a hypothesis.
+were compiled ([`docs/DESIGN.md` Definition 9](docs/DESIGN.md#def-conform)). On the checked path
+(`PolicySet`, `Store`, `Session`) the kernel's `check_request` and the closed check of
+`check_store` replace this hypothesis. On canonical inputs `check_request` accepts exactly the
+requests that Cedar's `validateRequest` accepts, and the closed check accepts the store of `es`
+exactly when Cedar's `entitiesMatchEnvironment` accepts `addActions cs es` [CHECK-IFF],
+[ACTIONS]. The unchecked types behind the `internals` feature take A1 as a hypothesis.
 
 **A2, canonical inputs.** The sets and maps of the context, of the attributes, of the tags and of
 the entity map are sorted and duplicate-free (`InputsCanonical`;
-[`docs/DESIGN.md` Definition 10](docs/DESIGN.md#def-canonical)). The checks of the compiled schema
-do not establish A2.
+[`docs/DESIGN.md` Definition 10](docs/DESIGN.md#def-canonical)). The theorems of the checked entry
+points [E2E-PACKED], [E2E-PROTO] do not take A2. In its place they take `PW`, that the strings,
+field names and ids of the packed values are UTF-8, the type bytes of an entity UID encode a
+`Name`, and the fields of an IP address are in range, together with A3 stated of the packed
+store (`htr`) and A4; `PW` is a property of the main-crate
+conversion, which we do not prove. The order of the packed values follows from the packer
+returning `Ok` [PACK-EXISTS]. Entities and a request decoded from protobuf bytes are canonical
+whenever the loader accepts them [LOAD-CANON], so the theorems that start from protobuf bytes
+take no `PW` for those inputs. A2 remains a hypothesis of the unchecked theorems [E2E] (their
+hypothesis `hwf` concerns one given Cedar request), of the composed theorems [E2E-CEDARC], of the
+overlay and sliced theorems [OVERLAY], [SLICE], and of the theorems of cedarz [SYM-RUST], whose
+concrete inputs have no packed counterpart.
 
-A2 is not a hypothesis of the theorems of the checked entry points [E2E-PACKED], [E2E-PROTO]. In
-their place these theorems take three hypotheses:
-1. `PW` on the packed values: the strings, field names and ids are UTF-8, the type bytes of an
-   entity UID encode a `Name`, and the fields of an IP address are in range. `PW` is a property of
-   the output of the main-crate conversion of `Value`, `Request` and `Entity`, which we do not
-   prove. That the packed values are sorted follows from the packer returning `Ok`, since the
-   packer checks the order (`LayoutError::Unsorted`) [PACK-EXISTS].
-2. `htr`, A3 stated of the packed store: every Cedar store related to the packed one is closed.
-3. A 64-bit platform (A4).
-
-When the entities are given as protobuf bytes, the entities that `Cedarx.Proto.entities` decodes
-are canonical whenever the loader accepts the bytes; when the request is, its context is canonical
-whenever `load_request` accepts them [LOAD-CANON]. The theorems that start from the protobuf bytes
-of the request take neither `MainCrateRequest` nor `MainCrateRequestP`, and no `PW` for the request
-[E2E-PROTO]. Those whose store comes from the main crate take `MainCrateStoreP`, and with it `PW`
-for the store.
-
-A2 remains a hypothesis of three groups of theorems, for the reasons given:
-1. the unchecked theorems [E2E], whose hypothesis `hwf` concerns one given Cedar request, so that
-   the request cannot be existentially quantified. The `_ctx` variants of the protobuf theorems
-   assume A2 of the context only;
-2. the overlay and sliced theorems [OVERLAY], [SLICE], which would need an existence argument of
-   their own for the combined or the sliced store;
-3. the theorems of cedarz [SYM-RUST], whose concrete inputs have no packed counterpart.
-
-**A3, closed ancestors.** The entities are closed: the ancestor set of each entity contains the
-ancestors of its ancestors (`es.Transitive`;
-[`docs/DESIGN.md` Definition 11](docs/DESIGN.md#def-closed)). A3 is a hypothesis of every
-end-to-end theorem of cedarx, on the checked path as well, and of `build_index_sem` [INDEX-SEM]. On
-the checked path the ancestor sets must also be well formed (`d.ancestors.WellFormed`, a different
-property). The store loaders compute the closure (`build_index`), as cedar-policy's `Entities`
-does, but we prove nothing about entities whose ancestor sets are not closed: on such entities the
-index can hold more ancestors than the entities list [INDEX-SEM]. `authorization_correct` reads
-the entities with `Store.ofEntities`, which builds no closure. The theorems of cedarz have no
-closedness hypothesis.
+**A3, closed ancestors.** The ancestor set of each entity contains the ancestors of its ancestors
+(`es.Transitive`; [`docs/DESIGN.md` Definition 11](docs/DESIGN.md#def-closed)). A3 is a hypothesis
+of every end-to-end theorem of cedarx, on the checked path as well, which also takes well-formed
+ancestor sets (`d.ancestors.WellFormed`). The store loaders compute the closure (`build_index`),
+but we prove nothing about entities whose ancestor sets are not closed [INDEX-SEM]. The theorems
+of cedarz have no closedness hypothesis.
 
 **A4, 64-bit targets.** The theorems assume `numBits = 64`. The four kernel crates do not compile
-when `target_pointer_width` is not 64 (`compile_error!` in each `kernel/src/lib.rs`), so `cedarx`,
-`cedarz` and `cedarc` do not build on other targets. The exception is the cargo feature
-`unverified-32bit` of the cedar-common, cedarx and cedarc kernels, which removes the check for the
-wasm32 crates `cedarx/wasm` and `cedarc/wasm`. No theorem covers those builds.
+when `target_pointer_width` is not 64 (`compile_error!` in each `kernel/src/lib.rs`). The cargo
+feature `unverified-32bit` removes the check for the wasm32 crates `cedarx/wasm` and
+`cedarc/wasm`; no theorem covers those builds.
 
 **A5, main-crate code.** The theorems take the work of the main crates around the kernel calls as
 hypotheses: `MainCrateRequest`, `MainCrateStore`, `LoadProg`, `LoadLinks`, `LoadIndex`,
 `MainCrateOverlay`, `MainCrateSliceRequest` and `LoadSliceProg`. The code behind them
-(`cedarx/src`) is tested and not translated. The record with no fields, which the kernel reads as
-the attributes and the tags of a schema action, is packed by the kernel's `check_store`, and
-`check_store_sound` proves that the bytes it writes hold that record; no hypothesis of the checked
-theorems concerns it. `MainCrateStore` states that `Store::new` converted the
-main crate's `Entity` and `Value` (`cedarx/src/value.rs`, built on `String`, `Vec` and
-`BTreeMap`) into the inputs of the kernel packers. Those types are the public API of the main
-crate, not kernel types, and moving the conversion into the kernel means moving them there.
-`Store::from_protobuf` and `Store::from_cedar` have no `MainCrateStore` [E2E-PROTO]. Three entry
-points remove some of these hypotheses:
-1. For a request given as protobuf bytes, `MainCrateRequest` is proved of the request that
-   `proto::load_request` packs [LOAD-REQ]. What the main crate does around that call
-   (`LoadedRequest::from_protobuf`, which moves the segment and the four addresses of
-   `load_request` into the `LoadedRequest`) is tested.
-2. With the `cedar` feature, `Store::from_cedar` encodes cedar-policy's `Entities` with
-   `Protobuf::encode` and loads the bytes with the kernel, so `MainCrateStore` is not a hypothesis
-   for it; the encoder is trusted instead (G25). The same holds of `cedar::request_protobuf` and
-   `MainCrateRequest`.
-3. `cedar::request`, which returns a `Request` value for `Session::is_authorized` and
-   `LoadedRequest::new`, and `cedar::value` and `cedar::entity` are conversions that no theorem
-   covers; `MainCrateRequest` and `MainCrateStore` remain hypotheses for the values they produce.
+(`cedarx/src`) is tested and not translated. `MainCrateStore` states that `Store::new` converted
+the main crate's `Entity` and `Value`, which are public types of the main crate, into the inputs
+of the kernel packers. `Store::from_protobuf` and, with the `cedar` feature, `Store::from_cedar`
+have no `MainCrateStore`: the latter encodes cedar-policy's `Entities` with `Protobuf::encode`,
+which is trusted instead (G25). For a request given as protobuf bytes, `MainCrateRequest` is
+proved of the request that `proto::load_request` packs [LOAD-REQ]. `cedar::request`,
+`cedar::value` and `cedar::entity` are conversions that no theorem covers.
 
-**A6, matching compiled policy set and schema.** The compiled policy set and the `.cesc` come from the same schema. The
-loaders check that the schema id in the header of the compiled policy set is equal to the schema id in the
-header of the `.cesc`. The ids are hashes that `cedarc` writes, and the comparison detects an
-compiled policy set and a `.cesc` compiled from different schemas. Making sure that the files are not corrupted
-is the caller's responsibility.
+**A6, matching compiled policy set and schema.** The compiled policy set and the `.cesc` come
+from the same schema. The loaders check that the schema id in the header of the compiled policy
+set is equal to the schema id in the header of the `.cesc`; C2 states what this check does not
+cover.
 
-**A7, partial refinement of the Rust compiler.** The refinement theorems of the Rust compiler [RUST-CEDARC]
-are partial: they hold when `cedarc-kernel` returns bytes. We prove the converse for two modes
-[RUST-TOTAL] and for the typing pass [TYPING-TOTAL]:
-1. the compilation of a schema: if `tablesOf` followed by `compileSchemaEncoded` returns bytes, then `tables_of`
-   and `compile_schema_encoded` return `ok (.Ok _)` with those bytes;
-2. `cedarc relink`: if `compileRelink` returns bytes `b` and the bounds of §3 hold, then
-   `compile_relink_1` returns `ok (.Ok (sp, rows, di))`, and for every digest `d` that is the
-   image under `H` of `di`, `compile_relink_2` returns `ok (.Ok r)` with `r` related to `b`.
-3. the typing pass (`type_policies`: schema check, name check, typing walk of every policy in every
-   environment): `type_policies_total` states that it returns `ok` on every input with
-   `typingMeas ps s ≤ Usize.max`, and `type_policies_complete` that if `typePolicies` accepts
-   related inputs within the same bound, it returns `ok (.Ok ms)` with `ms` related to the Lean
-   result [TYPING-TOTAL]. The bound is one number: the larger of the number of environments of the
-   schema and the size of the expression of each policy. This is the guarantee for a user of the
-   typing pass as a library: it never fails or diverges within the bound, whatever the schema and
-   the policies.
+**A7, completeness of the Rust compiler.** We say that the Rust compiler is *complete* for a mode
+of `cedarc` if, whenever the Lean function of the mode returns bytes, the kernel returns the same
+bytes. We prove it for every mode, on Rust inputs related to Lean ones and, where a hash is
+computed, for every hash `H` that returns 32 bytes (`HashOut32`):
+1. `cedarc --schema` and `--out-schema`: `rust_cedarc_schema_total`. For every well-formed,
+   non-vacuous schema within the nesting limit and the size limit of §5, with at most `Usize.max`
+   environments, the Rust `cedarc --schema` returns bytes (`rust_cedarc_schema_complete`;
+   `rust_cedarc_schema_complete_s` bounds the size of the input schema instead).
+2. `cedarc relink`: `compile_relink_total`, under the bound `hdisz` of §3.
+3. The typing pass `type_policies`: `type_policies_total` and `type_policies_complete`
+   [TYPING-TOTAL], under `typingMeas ps s ≤ Usize.max`.
+4. `cedarc --policies <file> --schema <file>`, `--full` and `--decision`:
+   `rust_cedarc_policy_set_encoded_complete`, when the combined measure `cedarcMeas` of the Lean
+   inputs is at most `Usize.max`. For a well-formed, non-vacuous schema, static policies that
+   validate, templates with a slot and a valid link (`hasSlot`, `hasValidLink`) within the limit
+   on slot candidates, linked policies that validate, metadata with a hash and a schema id of 32
+   bytes and no critical section, `cedarcCompileMeas ≤ Usize.max` and
+   `cedarcFormatMeas ≤ 2^30`, both compilers return bytes and the Rust bytes hold the Lean ones
+   (`rust_cedarc_accepted_complete`). The `_i` forms bound `cedarcCompileMeasB` and
+   `cedarcWireMeasP` instead.
+5. `cedarc --policies <file> --trusted-cesc <file.cesc>`: `decompile_schema` returns a schema
+   wherever `decompileSchema` does (`rust_cedarc_decompile_complete`), and
+   `rust_cedarc_policy_set_encoded_c_complete` and `rust_cedarc_accepted_c_complete` state item 4
+   with the measures on the decompiled schema.
 
-We do not prove the converse for the rest of the policy compile path (`compilePolicySetEncodedH`:
-`cedarc --policies`, with `--schema` or `--trusted-cesc`): the expression compiler, the assembler recursion and the
-remaining tree functions. We prove the totality of some of the functions that `compilePolicySetEncodedH`
-calls [TOTAL-PARTS] and of its typing pass [TYPING-TOTAL], not of `compilePolicySetEncodedH`.
+The hypotheses are of four kinds: the relation of the Rust inputs to the Lean ones, which the
+main crate of `cedarc` establishes (G16); the 32-byte hash; the limits of §5, which both
+compilers check; and the size bounds of G24, which no compiler checks. Where one fails, the Rust
+compiler may reject an input that the Lean compiler compiles; it never writes other bytes
+[RUST-CEDARC].
 
 Three further conditions are not hypotheses of any theorem. The caller has to ensure them.
 
 **C1, `.cepa` integrity.** The metadata hash is the hash of the input of the compiler, not of the
-compiled policy set. The decoder verifies the structure of the programs, but a flipped `pshint` operand, or a
-jump target of equal stack height, decodes, verifies and changes decisions. Compiled policy sets should be
-loaded from a trusted source, signed, or given a checksum section.
+compiled policy set. The decoder verifies the structure of the programs, but a flipped `pshint`
+operand, or a jump target of equal stack height, decodes, verifies and changes decisions.
+Compiled policy sets should be loaded from a trusted source, signed, or given a checksum section.
 
 **C2, `.cesc` provenance.** The compiled schema is assumed to come from `cedarc`
-(`FromCompileSchema`). When the runtime loads a compiled policy set with a `.cesc`, it checks that the
-schema id in the header of the compiled policy set is equal to the schema id in the header of the `.cesc`.
-This detects a compiled policy set and a `.cesc` compiled from different schemas. The runtime does not check
-the tables of the `.cesc` against its schema id. Making sure that the `.cesc` and the compiled policy set are
-the files `cedarc` wrote, not corrupted or changed, is the caller's responsibility, for example by
-loading them from a trusted source or checking a signature. Tables that are not those
-of a well-formed schema can change decisions. The same holds for `cedarc --trusted-cesc`,
-which types the policies from a `.cesc` instead of the Cedar schema.
+(`FromCompileSchema`). The runtime compares the schema ids of the compiled policy set and of the
+`.cesc` (A6), which detects files compiled from different schemas, but it does not check the
+tables of the `.cesc` against its schema id. Tables that are not those of a well-formed schema
+can change decisions. Making sure that the `.cesc` and the compiled policy set are the files that
+`cedarc` wrote is the caller's responsibility. The same holds for `cedarc --trusted-cesc`, which
+types the policies from a `.cesc` instead of the Cedar schema.
 
-**C3, choice of validator.** The statement "the compiler accepts, for every well-formed,
-non-vacuous schema, every policy set that validates" concerns cedar-spec's `validate` and the Lean
-compiler's `compilePolicySet` [COMPILES].
-We do not prove that writing the compiled policy set succeeds: `compilePolicySetEncoded` fails, for example, on a
-count, a length or an operand of `2^32` or more, which the `u32` fields of the format cannot hold,
-and the `cedarc` executables reject a compiled policy set over the limits of `docs/BYTECODE_DESIGN.md` §4.5,
-which also lists every case of the first kind. For templates and links, cedar-policy 4.16 and
-`validatePolicy` disagree in both directions. On the 260 links of
-`cedarx-integration/tests/templates.rs`, `validatePolicy` accepts 121; 2 links that it rejects are
-accepted by cedar-policy, and 107 links that it accepts belong to templates that cedar-policy
-rejects. `cedarc` follows `validatePolicy`, that is, the definition for static policies applied to
-the linked policy.
+**C3, choice of validator.** [COMPILES] concerns cedar-spec's `validate` and the Lean compiler's
+`compilePolicySet`. For templates and links, cedar-policy 4.16 and `validatePolicy` disagree in
+both directions. On the 260 links of `cedarx-integration/tests/templates.rs`, `validatePolicy`
+accepts 121; 2 links that it rejects are accepted by cedar-policy, and 107 links that it accepts
+belong to templates that cedar-policy rejects. `cedarc` follows `validatePolicy`, that is, the
+definition for static policies applied to the linked policy.
 
 ## 3. Entry points and their theorems
 
@@ -245,9 +198,9 @@ class.
 | entry point | theorems | assumptions | status |
 |---|---|---|---|
 | `CompiledSchema::from_bytes` | [SCHEMA-DEC], [CHECK-IFF]; complete on the bytes of `compileSchemaEncoded` and of `encodeSchema` [SCHEMA-COMPLETE] | A6, C2 | proved |
-| `PolicySet::from_bytes`, `from_vec`, `from_bytes_with`, `from_vec_with` | [E2E] (first conjunct), [FUSE]; on the output of the Rust `cedarc`, [E2E-CEDARC]; `prog::verify` accepts the compiler's output [HEIGHTS]; complete on the bytes of `compilePolicySetEncoded` [DECODE-COMPLETE], and the decoded set is the compiled one [ROUNDTRIP] | A5 | proved; not complete for compiled policy sets with templates (G12 (1)) |
+| `PolicySet::from_bytes`, `from_vec`, `from_bytes_with`, `from_vec_with` | [E2E] (first conjunct), [FUSE]; on the output of the Rust `cedarc`, [E2E-CEDARC]; `prog::verify` accepts the compiler's output [HEIGHTS]; complete on the bytes of `compilePolicySetEncoded` and of `compilePolicySetEncodedT` [DECODE-COMPLETE], and the decoded set is the compiled one [ROUNDTRIP] | A5 | proved; complete within `2^30` bytes (G12) |
 | `PolicySet::reload`, `reload_with` | the code path of the loaders | A5 | tested |
-| `Store::new`, `Store::from_protobuf` | [E2E-PACKED], [E2E-PROTO]; [INDEX-PARTS], [INDEX-COMPLETE]; [PROTO-COMPLETE] | A3, A5 | proved; complete for inputs `b` with `10 * b.length ≤ 2^30` (G12 (2)) |
+| `Store::new`, `Store::from_protobuf` | [E2E-PACKED], [E2E-PROTO]; [INDEX-PARTS], [INDEX-COMPLETE]; [PROTO-COMPLETE] | A3, A5 | proved; complete for inputs `b` with `10 * b.length ≤ 2^30` (G12) |
 | `Store::from_cedar` (feature `cedar`) | the theorems of `Store::from_protobuf`, on the bytes of `Protobuf::encode` | A3, G25 | proved from the encoded bytes; the encoder is tested |
 | `Store::from_json` | the checks: [E2E-PACKED]; the JSON parser: none | A3 | JSON parsing tested |
 | `Session::is_authorized`, `Session::decide` | [E2E-PACKED]; on the output of the Rust `cedarc`, [E2E-CEDARC] | A3, A5, A6 | proved |
@@ -259,35 +212,26 @@ class.
 | `IpNet::parse`, the extension parsers | [EXT] | `o ≤ q ≤ b.length` for completeness and totality | proved in both directions |
 | packing of `Value`, `Request`, `Entity` | [PACK-COMPLETE] | A2 (of the value) | the kernel packers are proved; the conversion into their input is main-crate code, tested |
 
-`Session::evaluate` does not exist. `evaluate` exists on `UncheckedPolicySet` and
-`UncheckedSession` (behind `internals`), and no theorem covers it. `AuthzError::Vm(Fault)` is
-possible only on the unchecked path; on the checked path the theorems allow `OutOfMemory` only.
-`VmFailure::OutOfFuel` comes only from the fuel-bounded `run_prog` of the kernel, which no entry
-point of the table calls. The checks of a store and of a request return a boolean [CHECK-IFF]. When one rejects, cedarx runs
-the kernel's checks again on the parts of the input to name, in the `SchemaError`, the action, the
-principal, the resource, the context or the entity that fails. This naming is tested, not proved;
-the rejection itself is the kernel's. The store loaders call the kernel's `check_store`, which
-packs the record with no fields, runs the closed check on every entry of the index, and clears the
-data of each entry whose key is a schema action. The theorems of the checked path start from the
-store the main crate packed and conclude Cedar's response on `addActions cs es` [ACTIONS]. On a request with added entities, the main crate chooses the error of an overlay on a
-checked store (`checked_error`, `cedarx/src/overlay.rs`). It only replaces an error of
-`prepare_overlay` by another, or rejects an overlay that the kernel accepted (an added entity that
-is a schema action), so no theorem's conclusion depends on it. Proving that it names the error
-`prepare_overlay` gives on the store with every schema action needs a specification of the errors
-of `prepare_overlay` on two base stores, and the kernel proofs specify `prepare_overlay` on
-accepted inputs only (`OverlaySpec.prepare_overlay_spec`). It is tested, not proved, as the
-naming of the `SchemaError` and `EntitiesError` values is.
-In the experimental APIs, the sliced decision kind with `Memoized`, `MultiSession`, `reload` and
+`Session::evaluate` does not exist; `evaluate` exists on `UncheckedPolicySet` and
+`UncheckedSession` (behind `internals`), and no theorem covers it. On the checked path the
+theorems allow `OutOfMemory` only; `AuthzError::Vm(Fault)` is possible only on the unchecked
+path, and `VmFailure::OutOfFuel` only from the fuel-bounded `run_prog`, which no entry point of
+the table calls. The checks of a store and of a request return a boolean [CHECK-IFF]; when one
+rejects, cedarx runs the kernel's checks again on the parts of the input to name the part that
+fails in the `SchemaError`. This naming is tested, not proved, as is the choice of the error of an
+overlay on a checked store (`checked_error`, `cedarx/src/overlay.rs`), which only replaces one
+error of `prepare_overlay` by another or rejects an added entity that is a schema action. In the
+experimental APIs, the sliced decision kind with `Memoized`, `MultiSession`, `reload` and
 `evaluate` are not covered.
 
 ### cedarc (`cedarc`, `spec/Cli/Cedarc.lean`)
 
 | entry point | theorems | assumptions | status |
 |---|---|---|---|
-| `cedarc --policies <file> --schema <file>`, full or decision program | [RUST-CEDARC], [AUTHZ] through `compilePolicySetEncodedH`; run by cedarx, [E2E-CEDARC]; the run semantics do not read the links digest [DIGEST]; the optimization passes [STEPS]; totality of functions below `compilePolicySetEncodedH` [TOTAL-PARTS]; totality and completeness of its typing pass [TYPING-TOTAL] | A7 | proved after the conversion of the inputs; `compilePolicySetEncodedH` is not proved total (the typing pass is, the compilation after it is not) |
-| `cedarc --schema <file> <output.cesc>`, and `--out-schema` | [RUST-CEDARC], [RUST-TOTAL]; decoded by cedarx, [E2E-CEDARC] | A7 | proved after the conversion of the schema, and total under the bounds below |
+| `cedarc --policies <file> --schema <file>`, full or decision program | [RUST-CEDARC], [AUTHZ] through `compilePolicySetEncodedH`; run by cedarx, [E2E-CEDARC]; the run semantics do not read the links digest [DIGEST]; the optimization passes [STEPS]; totality of functions below `compilePolicySetEncodedH` [TOTAL-PARTS]; totality and completeness of its typing pass [TYPING-TOTAL] | A7 | proved after the conversion of the inputs; complete under the hypotheses of A7 (4) [RUST-TOTAL], [E2E-CEDARC] |
+| `cedarc --schema <file> <output.cesc>`, and `--out-schema` | [RUST-CEDARC], [RUST-TOTAL]; decoded by cedarx, [E2E-CEDARC] | A7 | proved after the conversion of the schema; complete under the hypotheses of A7 (1) |
 | `cedarc relink` | [RUST-CEDARC], [RELINK], [RUST-TOTAL] | A7 | proved for a compiled policy set with templates whose metadata has no section, when every removed id is a link of the compiled policy set and every added link has a fresh id. The converse holds under the bounds below and does not take these conditions |
-| `cedarc --policies <file> --trusted-cesc <file.cesc>` | [TRUSTED-CESC] | C2 | proved after the conversion of the policies |
+| `cedarc --policies <file> --trusted-cesc <file.cesc>` | [TRUSTED-CESC] | C2, A7 | proved after the conversion of the policies; complete under the hypotheses of A7 (5) [TRUSTED-CESC] |
 | the reading of the files of `cedarc` (`--policies`, `--schema` in Cedar text, JSON or protobuf), `cedarc::compile` | none: the theorems start after `convert.rs` and `parse_*` | none | tested (differential tests on the benchmark cases) |
 | the Lean `cedarc`, `cedarx-spec`, `cedarz-spec` executables | [AUTHZ], [SYM] | the protobuf reader, `Cli/Sha256.lean` and `Cli/Decode.lean` are trusted | reference executables |
 
@@ -316,15 +260,16 @@ The completeness and totality theorems take the following hypotheses in addition
 | `verify_accepts` | the Rust instructions pair with the instructions of the compiler (`OpRel`), and there are fewer than `NO_HEIGHT` = `2^32 - 1` of them | `prog::verify` rejects a program of `2^32 - 1` instructions or more with `Size` |
 | `decisionCode_assembled`, `fullCode_assembled`, `decisionCodeOf_assembled`, `fullCodeOf_assembled` | `CodeAr`: every live call of an extension function has as many arguments as its opcode pops, and at least one for `isInRange` | `compileAtL` emits the call whatever its number of arguments, and a wrong number changes the stack height. The typing pass establishes `CodeAr` [ARITY], so `decisionProg_heights`, `fullProg_heights`, `templateBlock_heights`, `templateDecisionBlock_heights` and `forbidsProg_heights` take the success of `typePolicies` (or of `mergedIn` for a template block) instead |
 | `decode_program_complete` | A4; the program is `encodeProgram` of a compiled program `c`; every literal instruction of `c` names a literal of its kind (`LitKind`); `c` has consistent heights (`Closed`, `Hw`); the sorted-table condition for each `jmpact` of `c`, assumed only when the literal bytes number at most `2^30`; the input has at most `2^30` bytes | the kernel returns `LitsTooLarge` when the arena exceeds `SEG_MAX` = `2^30`. The bound on the input bounds the arena, provides the `usize` room of the loops, and implies the bound of `verify_accepts` |
-| `decode_policy_set_complete` | A4; the input `v` holds the bytes of `compilePolicySetEncoded ps schema kind md`; the section ids of `md` are strictly increasing (`Incr 0 md.sections`); `v` has at most `2^30` bytes | `encodePolicySet` does not check the order of the section ids, and the decoder rejects a section id that is not above the previous one. The literal and height conditions of `decode_program_complete` are proved for the programs of `compilePolicySetEncoded` (`sortOK_of_assembled`, `pathOK_heights`) |
+| `decode_policy_set_complete` | A4; the input `v` holds the bytes of `compilePolicySetEncoded ps schema kind md`; the section ids of `md` are strictly increasing (`Incr 0 md.sections`) | `encodePolicySet` does not check the order of the section ids, and the decoder rejects a section id that is not above the previous one. The literal and height conditions of `decode_program_complete` are proved for the programs of `compilePolicySetEncoded` (`sortOK_of_assembled`, `pathOK_heights`), and the bound of `2^30` bytes on `v` follows from `encodePolicySet` (§5) |
+| `decode_policy_set_complete_t` | A4; the input `v` holds the bytes of `compilePolicySetEncodedT inp schema kind md ld`; `Incr 0 md.sections` | as for `decode_policy_set_complete`; the readers of the links section need no further hypothesis |
 | `rd_chain_complete` | the chain of attribute names is not empty | `rd_chain` returns `EmptyChain` on zero names. The instruction theorems do not take it, since `hasAttrs` has at least one name |
 | `scan_lits_complete`, `decode_instr_complete` | `scan_lits_complete`: A4; the literal bytes are the concatenation of `litBytes` of the literals, at most `2^30` of them. `decode_instr_complete`: A4; `MkRecHyp`; `RefOk`, `TagOk` and `JmpOK` for the instruction; `lits.length + (b'.size - b.size) ≤ Usize.max`; `lits.length + v.length * (5 + v.length) ≤ Usize.max` | these readers are composed by `decode_program_complete`, whose proof discharges these hypotheses |
 | `val_both_complete`, `value_complete`, `set_value_complete`, `record_value_complete`, `map_entry_complete` | `4 * b.length + 2 ≤ Usize.max` (`2 * b.length + 2` for the layers that do not call `literal`); `s ≤ e ≤ b.length`; the Lean model of the fragment returns `some`; depth at most 128 | `Vec::push` and `extend_from_slice` fail at `Usize.max` in the Aeneas model. `load_entities` rejects an input of `2^32` bytes or more, and `4 * 2^32 + 2 < 2^64`. The model constrains the form of a message, not its content |
 | `uid_key_complete`, `name_into_complete`, `uid_parts_complete` | `key.length + 4 * (e - s) + 2^33 ≤ Usize.max` for the first, `out.length + 2 * (e - s) ≤ Usize.max` for the other two; `s ≤ e ≤ b.length` | an escaped name takes at most twice its bytes. The key buffer of the loader stays below `2^32` bytes by the `TooLarge` checks of `entity` |
-| `load_entities_complete` | A4; `entitiesS` accepts `b`; `10 * b.length ≤ 2^30` | the two limits of `pack_record_in`, `MAX_DEPTH` (256) and `SEG_MAX` (`2^30`), follow from the bound (G12 (2)) |
+| `load_entities_complete` | A4; `entitiesS` accepts `b`; `10 * b.length ≤ 2^30` | the two limits of `pack_record_in`, `MAX_DEPTH` (256) and `SEG_MAX` (`2^30`), follow from the bound (G12) |
 | `load_request_complete` | A4; `requestS` accepts `b`; `13 * b.length + 32 ≤ 2^30` | as for `load_entities_complete` |
 | `load_entities_build_complete` | the hypotheses of `load_entities_complete`; the entities of the decoded message have pairwise different UIDs | `load_entities` accepts two entities with one UID, and `build_index` rejects them |
-| `build_index_complete` | A4; `KRel fe es ds addrs us`; `us.Nodup`; `ValidOff fe.buf fe.off (fe.off.length - 1)`; `fe.pst.length = fe.attrs.length + 1`; `fe.tags.length = fe.attrs.length` | `KRel` does not exclude two entities with one key, which are the rejection `DuplicateEntity`. `KRel` constrains the offsets of the items that are keys of entities or parents and not those of other items, which are the rejections `ShortKey` and `Invalid`. `KRel` reads `pst` and `tags` through `getD`, and `check_parents` and `check_ents` reject other lengths. The conclusion is `Ok ix`, or `Err TooLarge` with at least `2^32 - 2` items, or a buffer over `2^32 - 1` bytes, or `¬ ClosureFits fe` |
+| `build_index_complete` | A4; `KRel fe es ds addrs us`; `us.Nodup`; `ValidOff fe.buf fe.off (fe.off.length - 1)`; `fe.pst.length = fe.attrs.length + 1`; `fe.tags.length = fe.attrs.length` | an input that violates one of these is rejected (`DuplicateEntity`, `ShortKey`, `Invalid`), and `KRel` does not exclude it. The conclusion is `Ok ix`, or `Err TooLarge` with at least `2^32 - 2` items, a buffer over `2^32 - 1` bytes, or `¬ ClosureFits fe` |
 | `build_index_complete_sized` | the hypotheses of `build_index_complete`; `es.Transitive`; `fe.off.length - 1 < 2^32 - 2`; `fe.buf.length ≤ 2^32 - 1`; at most `2^32 - 1` ancestors in all (`hsum`) | these exclude the three sources of `TooLarge`, and `build_index` returns `ok (.Ok ix)` |
 | `key_index_spec` | A4; `KeysOK ks`; `ent.length = rep.length`; `tags.length = attrs.length`; every entry of `rep` is below `ni ks`; `rep.length < 2^32 - 1`; `attrs.length < 2^32` | the conclusion is an index that satisfies `KIOut`, or `TooLarge` only if the key size exceeds `2^32 - 1`. The length bounds keep the `u32` and `usize` additions in range |
 | `check_complete` | `IxOK ix` | `SortedIndex.check` returns true on an index that satisfies `IxOK` |
@@ -332,13 +277,14 @@ The completeness and totality theorems take the following hypotheses in addition
 | `check_parents_complete` | `IxOK ix`; `pst.length = ne + 1`; `ne + 1 < 2^32`; every `item_id` entry is below `N ix`; `ParRowC ix ks item_id (item_id k) t` for each `k < ne` and each `t` in the range of `pst` for `k` | `ParRowC` is `ParRow` together with the condition that the key of item `t` lies in the key buffer. `build_index_complete` discharges these hypotheses |
 | `item_cmp_total_preorder`, `item_cmp_check`, `item_hash_spec`, `first_items_spec`, `dedup_spec` | `KeysOK`: the items lie in the buffer, have at least 8 bytes, and their fingerprints are stored. `item_cmp_check` also takes an index that satisfies `IxOK`; `dedup_spec` takes the first-occurrence table of `first_items` (`IsFirst`), `ne ≤ ni`, and pairwise distinct entity keys (`hdist`) | `flat_keys_complete` establishes `KeysOK`. Two entities with one key are the rejection `DuplicateEntity` |
 | `flat_keys_complete` | the offsets are valid (`ValidOff`) and fewer than `2^32 - 2`, and the buffer has at most `2^32 - 1` bytes | the `u32` fields of the index |
-| `closure_complete` | `ent.length < 2^32 - 1`; `ne + 1 < 2^32` | these hold when `flat_keys` succeeds. The conclusion is `Ok`, or `Err TooLarge` only if some state of the loop holds more than `u32::MAX` ancestor ids (`CBig`), the limit that `build_index.rs` documents. `build_index_complete_sized` states a bound on the ancestors that excludes it |
+| `closure_complete` | `ent.length < 2^32 - 1`; `ne + 1 < 2^32` | these hold when `flat_keys` succeeds. The conclusion is `Ok`, or `Err TooLarge` only if some state of the loop holds more than `u32::MAX` ancestor ids (`CBig`) |
 | `decimal_parse_complete`, `ip_complete`, `datetime_parse_complete`, `duration_parse_complete`, `*_total`, `ext_complete` | `o ≤ q ≤ b.length` | the `requires` clauses of the kernel parsers; `&b[o..q]` fails outside the range. There is no hypothesis on the string |
-| `rust_cedarc_schema_total` | the bytes `b` of the compiled schema satisfy `b.size ≤ Usize.max`; `s'.environments.length ≤ Usize.max` for the Lean schema `s'` | a `Vec<u8>` has at most `usize::MAX` bytes, and a Lean `ByteArray` has no bound. The bounds of the intermediate vectors follow from the first hypothesis. `schema_wf` builds the list of environments in a `Vec`, whose length does not appear in the output bytes |
-| `rust_tables_of_total` | `t'.size ≤ Usize.max` for the bytes `t'` of `tablesOf` | as for `rust_cedarc_schema_total` |
-| `compile_relink_total` | `b.size ≤ Usize.max` for the bytes `b` of `compileRelink`; `hdisz`: the digest input `di` of `relinkStage1` has `di.size ≤ Usize.max` | the digest input repeats the id of a template once per row that uses it, so `b.size` does not bound it, and we do not prove that `hdisz` follows from the first bound. The theorem has no hypothesis on the old rows, the added rows or the sizes of the action keys of the schema (`new_rows_tot'`, `decodeSchema_acts_bound`) |
-| [TYPING-TOTAL] `type_policies_total`, `type_policies_complete` | `typingMeas ps.val s ≤ Usize.max` for the kernel inputs, `TypingFits ps' s'` for the Lean inputs (`typingMeas_eq`: they are the same number on related inputs). The number is the maximum of `envCount s.acts.val` (the number of environments) and of `polMeas p` over the policies. `polMeas p` is the size `xsz` of the expression of `p`: the number of nodes of the condition tree, with one more per attribute of an `ExtHasAttr` path. `type_policies_complete` also takes `RPolicy`/`RSchema` on the inputs and `typePolicies ps' s' = .ok ms'` | the capability, read and guard lists of a node have at most `xsz` of the node elements, so every `Vec.push` of the walk stays below `Usize.max` (`atype_all_spec`, `atype_all_c_spec`). This needs the skip of the dead branch of an `if` whose condition has type `tt` or `ff` (`ite_slim_tt`, `ite_slim_ff`): it does not read that branch. There is no hypothesis on the schema (`schema_wf_total` has none) or on the policies, and none on the class table of `group_first_fit`, whose postcondition gives the indices that `walk_c` uses. `type_policies_total` concludes only that the kernel returns `ok`; `type_policies_complete` adds that the result is `Ok` and related, through `type_policies_rel` |
-| [TOTAL-PARTS] | `clone_loop_total`: the element clone returns each element unchanged (`hg`), and the loop satisfies its unfolding equation (`hL`). The other lemmas: the Lean writer returns bytes `y` with `y.size ≤ Usize.max`; the lengths of two appended vectors sum to at most `Usize.max` (`append_sections_total`); each escaped name fits in a `Vec` (`enc_names_total`, `enc_sigs_total`, `to_packed_prog_total`); `(seedLits lits).1.data.size ≤ Usize.max` (`seed_lits_total`, `to_packed_prog_total`); `instrs.length < Usize.max` (`prefix_counts_spec`, `drop_nop_jumps_spec`); `UidKeysOk lits`, the key of every UID literal fits in a `Vec` (`sort_tbl_spec`, `canon_tbl_spec`) | the Lean writers return a `ByteArray` of any length. The bound on `instrs.length` does not follow from the size of the output, since `drop_nop_jumps` removes instructions. We do not prove `UidKeysOk` from the bound on the arena. `prefix_counts_spec`, `drop_nop_jumps_spec`, `sort_tbl_spec` and `canon_tbl_spec` conclude only that the kernel function returns `ok`, and do not mention a Lean result |
+| `rust_cedarc_schema_total` | `s'.environments.length ≤ Usize.max` for the Lean schema `s'` | `schema_wf` builds the list of environments in a `Vec`, whose length does not appear in the output; the other vectors are bounded by the limit of `2^32 - 1` bytes of `encodeSchema` (§5) |
+| `rust_cedarc_schema_complete`, `rust_cedarc_schema_complete_s`, `rust_cedarc_policy_set_encoded_complete`, `rust_cedarc_accepted_complete`, `rust_cedarc_decompile_complete`, their `_c` and `_i` forms, and the `_complete` and `_complete_i` theorems of [E2E-CEDARC] | stated per entry point in A7 and in §1 | the compilers check the limits of §5; G24 lists the hypotheses that no compiler checks |
+| `rust_tables_of_total` | `t'.size ≤ Usize.max` for the bytes `t'` of `tablesOf` | a `Vec<u8>` has at most `usize::MAX` bytes, and `tablesOf` has no size check |
+| `compile_relink_total` | `hdisz`: the digest input `di` of `relinkStage1` has `di.size ≤ Usize.max` | the digest input repeats the id of a template once per row that uses it, so the size of the bytes of `compileRelink`, at most `2^30` (§5), does not bound it |
+| [TYPING-TOTAL] `type_policies_total`, `type_policies_complete` | `typingMeas ps.val s ≤ Usize.max` for the kernel inputs, `TypingFits ps' s'` for the Lean inputs (equal on related inputs, `typingMeas_eq`): the maximum of the number of environments and of the size of the expression of each policy; `type_policies_complete` also takes `RPolicy`/`RSchema` and `typePolicies ps' s' = .ok ms'` | the capability, read and guard lists of a node have at most as many elements as the node, so every `Vec.push` of the walk stays below `Usize.max` (`atype_all_spec`, `atype_all_c_spec`); this needs the skip of the dead branch of an `if` on `tt` or `ff` (`ite_slim_tt`, `ite_slim_ff`) |
+| [TOTAL-PARTS] | a bound on the lengths of the arguments: the Lean writer returns at most `Usize.max` bytes; two appended vectors fit (`append_sections_total`); each escaped name fits (`enc_names_total`, `enc_sigs_total`); the arena fits (`seed_lits_total`, `to_packed_prog_total`); `instrs.length < Usize.max` (`prefix_counts_spec`, `drop_nop_jumps_spec`); the key of every UID literal fits, `UidKeysOk` (`sort_tbl_spec`, `canon_tbl_spec`). `clone_loop_total` assumes that the element clone returns each element unchanged | the Lean writers return a `ByteArray` of any length. The bound on `instrs.length` does not follow from the size of the output, since `drop_nop_jumps` removes instructions |
 
 ## 4. Known gaps
 
@@ -370,43 +316,20 @@ input with cedar-spec's `CedarProto`).
 | G25 | cedar-policy's protobuf encoder (`Protobuf::encode` of `Entities` and `Request`, with `prost`), whose output `Store::from_cedar` and `cedar::request_protobuf` pass to the kernel loaders (see the text below the table) | M | `docs/DESIGN.md` §3.5 |
 
 *G17.* Two parts of `CedarProto` are `partial def`s, for which Lean generates no equations: the
-parser of expressions (`Cedar.Spec.Expr.parseField`, with the parsers of the expression kinds)
-and `Cedar.Spec.Value.exprToValue`. We prove that the request decoder of `CedarProto` is the
-function `requestWith` applied to the parser and the conversion of `CedarProto`, and that
-`Cedarx.Proto.request` is `requestWith` applied to total copies of both [PROTO-AGREE]. We do not
-prove that each copy (`exprField n`, `Cedarx.Proto.exprToValue`) equals its original. For entities
-we prove no such statement: the types and message instances of `Cedarx.Proto.Entity` and
-`Entities` are copies of those of cedar-spec, and their agreement is checked by
-`cedarx-proto-check`, which runs both decoders on cedar-policy's encodings of the entities and
-requests of the fixtures and on mutations of them (`cedarx-integration/tests/proto_spec.rs`).
+parser of expressions (`Cedar.Spec.Expr.parseField`) and `Cedar.Spec.Value.exprToValue`. We prove
+that the request decoder of `CedarProto` and `Cedarx.Proto.request` are the function
+`requestWith` applied to the originals and to total copies of them [PROTO-AGREE], and we do not
+prove that each copy equals its original. For entities the types and message instances of
+`Cedarx.Proto` are copies of those of cedar-spec, and their agreement is tested by
+`cedarx-proto-check` (`cedarx-integration/tests/proto_spec.rs`). The loaders reject the inputs on
+which `CedarProto`, cedar-policy's decoder and `CedarxProto` disagree, so that no theorem depends
+on how such an input is decoded; `docs/BYTECODE_DESIGN.md` §7.5 lists them.
 
-The loaders reject the inputs on which `CedarProto` and cedar-policy's decoder (with `prost`)
-disagree with each other or with `CedarxProto`, so that no theorem depends on how such an input is
-decoded:
-1. a request or an entity without principal, action, resource or UID: cedar-policy rejects it,
-   `CedarProto` returns the default UID, and the loaders return `Missing`;
-2. a singular field that occurs twice: cedar-policy and `CedarProto` merge the messages, and the
-   loaders return `Repeated`;
-3. a key that occurs twice in the attributes, the tags, the context or a record: `prost` keeps the
-   last entry, `CedarProto` the first, and the loaders return `Duplicate`;
-4. a map entry with a field other than the key and the value: `prost` skips it, and `CedarProto`
-   and the loaders reject it (`MapField`);
-5. two entities with the same UID: cedar-policy accepts identical ones and rejects the others,
-   `CedarProto` keeps the first, and `build_index` rejects both.
-
-cedar-policy computes the closure of the ancestors when it decodes entities; `CedarProto` and the
-loaders keep the ancestors as given, and the theorems take A3. `CedarProto/Data.lean` describes
-`mapOfArray` and `setOfArray` as variants of `Map.make` and `Set.make` that it does not prove
-equal to them. `CedarxProto` uses them as `CedarProto` does, and we prove the properties that the
-theorems use [SORT].
-
-*G25.* The theorems state what the loaders do with the bytes (`Cedarx.Proto.entities`,
-`Cedarx.Proto.request`). That the bytes decode to the entities or the request that were encoded is
-not proved. If the loaders accept a wrong encoding, the answer concerns other entities or another
-request than the caller's; if they reject it, the result is an error. The tests compare
-`Store::from_cedar` with the direct conversion on the entities of every fixture and task
-(`cedarx-integration/src/fixture.rs`), and `LoadedRequest::from_protobuf` with `LoadedRequest::new`
-on the generated requests.
+*G25.* The theorems state what the loaders do with the bytes. That the bytes decode to the
+entities or the request that were encoded is not proved. The tests compare `Store::from_cedar`
+with the direct conversion on the entities of every fixture and task
+(`cedarx-integration/src/fixture.rs`), and `LoadedRequest::from_protobuf` with
+`LoadedRequest::new` on the generated requests.
 
 ### Trusted code and tools
 
@@ -431,88 +354,106 @@ on the generated requests.
 | G7 | Aeneas `partial_fixpoint`: 8 + 196 + 62 + 576 = 842 definitions in the `Funs.lean` files of cedar-common, cedarx, cedarz and cedarc (see the text below the table) | S for safety, M for availability | `docs/CEDARC_RUST.md` §5 |
 | G8 | Every theorem allows `OutOfMemory` | S, fail-closed | `docs/DESIGN.md` §3.1 |
 | G12 | Completeness of the decoders and loaders holds for part of the valid inputs, or under hypotheses, so a failure can reject a valid input (see the text below the table) | S | `docs/DESIGN.md` §3.5, §4 |
+| G24 | Completeness of the Rust `cedarc` (A7) holds under size hypotheses that no compiler or decoder checks: the `usize` bounds, upper bounds on the `u32` fields and the sizes of the outputs, and, for the composed theorems, no metadata section (see the text below the table) | S | `cedarc/verif/CedarcProofs/Completeness.lean`, `CompletenessBound.lean` |
 
 *G7.* The theorems of the cedarx VM are total. The theorems of cedarc and cedarz, and the theorems
 of the loaders and of the checks, are partial: they hold when the function returns `ok`.
 Termination rests on Verus, except for the functions of which a theorem of §3 states that they
-return `ok`: the four extension parsers [EXT]; `prog::verify` on the output of the compiler
-[HEIGHTS]; `decode_policy_set` on the bytes of `compilePolicySetEncoded` [DECODE-COMPLETE]; the functions
-of `build_index` [INDEX-COMPLETE]; the value, entity and request layers of the protobuf loader
-within the size bounds of §3 [PROTO-COMPLETE]; `compile_relink_1` and `compile_relink_2`, `tables_of`
-and `compile_schema_encoded` [RUST-TOTAL]; `check_store` on the store that `Store::new` packed
-for transitively closed canonical entities (`check_store_total` [ACTIONS]); the byte reader `read.rs` of the cedarc kernel and the
-functions of `compilePolicySetEncodedH` named in [TOTAL-PARTS]; and `type_policies`, the typing pass of
-`compilePolicySetEncodedH`, within the bound `typingMeas ps s ≤ Usize.max` [TYPING-TOTAL].
+return `ok`: the extension parsers [EXT]; `prog::verify` on the output of the compiler [HEIGHTS];
+`decode_policy_set` on the bytes of the compiler [DECODE-COMPLETE]; `build_index`
+[INDEX-COMPLETE]; the protobuf loader within its size bounds [PROTO-COMPLETE]; `check_store` on
+the store that `Store::new` packed for closed canonical entities (`check_store_total`); and the
+entry points of the cedarc kernel within the bounds of A7 [RUST-TOTAL], [TYPING-TOTAL],
+[TOTAL-PARTS].
 
-*G12.* We do not prove three statements: that `decode_policy_set` is complete for compiled policy sets with
-templates; that the entity and request layers of the protobuf loader are complete on inputs above
-the size bounds of §3; and that `build_index` returns `TooLarge` exactly when a limit is exceeded.
-The three components stand as follows.
+*G12.* The decoders of the compiled policy set and of the compiled schema are complete on the
+bytes of the Lean encoders [DECODE-COMPLETE], [SCHEMA-COMPLETE], and the packers within the limits
+of `docs/DESIGN.md` §3.5 [PACK-COMPLETE]; we do not prove completeness on bytes that the encoders
+do not write. The protobuf loader is complete against a Lean model of the fragment that
+`proto.rs` decodes (`entitiesS`, `requestS`), which constrains the form of a message and not its
+content: wherever the model accepts the bytes `b`, on a 64-bit platform, `load_entities` returns
+`Ok` when `10 * b.length ≤ 2^30`, and `load_request` when `13 * b.length + 32 ≤ 2^30`
+[PROTO-COMPLETE], [PACK-SIZE]. We do not prove what the loaders return above these bounds. That
+`load_entities` accepts every entity file that Cedar's decoder accepts is false: `proto.rs`
+rejects by design a singular field that occurs twice, the wire types 3, 4, 6 and 7, a length of
+`2^31` or more and nesting beyond 128, among other inputs. `build_index` returns an index, or
+`TooLarge` only if the item count, the buffer or the number of ancestor ids exceeds its `u32`
+limit, and an index within these limits [INDEX-COMPLETE], [LOAD-BUILD]; we do not prove that it
+returns `TooLarge` when a limit is exceeded.
 
-1. `decode_policy_set`. It is complete for the bytes of `compilePolicySetEncoded`, that is, for an
-   compiled policy set of static policies without templates, for each kind, under the hypotheses of §3
-   [DECODE-COMPLETE]. The proof composes the readers of the header, the sections, the policy
-   table, the kind byte and the programs, and the call of `verify` [HEIGHTS]. The arity condition
-   `CodeAr` and the sorted `jmpact` tables hold for the output of the compiler [ARITY]. We do not
-   prove that `decode_policy_set` returns `Ok` on the bytes of `compilePolicySetEncodedH` for a compiled policy set
-   with templates: the readers of the templates, rows, forbids and links sections (`rd_templates`,
-   `rd_rows`, `rd_forbids`, `rd_links`) are not covered. Nor do we prove it for bytes that the
-   encoder does not write, or for a compiled policy set over `2^30` bytes.
-2. The protobuf loader. Its four extension-string parsers return a value wherever Cedar's parser
-   does [EXT]. We describe in Lean the fragment that the value layer of `proto.rs` decodes: a
-   message in which each singular field occurs at most once, the wire types 0, 1, 2 and 5, lengths
-   below `2^31` and inside the message, valid UTF-8, a boolean 0 or 1, an expression that is a
-   literal or a call of one of the five extension functions whose argument parses, a set or a
-   record whose keys differ as bytes, and nesting below 128. The model extends to entities
-   (`entitiesS`: an entity has its UID once, attributes and tags whose map entries the value
-   layer accepts, with keys that differ as bytes, and parents) and to requests (`requestS`: the
-   principal, the action and the resource once each, and context map entries with keys that
-   differ as bytes). The model constrains the form of the messages and does not track the decoded
-   values. Wherever the model accepts the bytes, on a 64-bit platform, the value layer returns
-   `Ok`; `load_entities` returns `Ok` on an input `b` with `10 * b.length ≤ 2^30`; and
-   `load_request` returns `Ok` on an input `b` with `13 * b.length + 32 ≤ 2^30`
-   [PROTO-COMPLETE]. The two limits of `pack_record_in`, `MAX_DEPTH` (256) and `SEG_MAX`
-   (`2^30`), follow from these bounds: a value that the value layer returns at depth `d` from
-   `b[s..e]` nests at most `128 - d` deep and packs at most `10 * (e - s)` bytes, plus 5 for a set
-   or a record [PACK-SIZE]. Within the bounds, the key buffers of the loader stay below `2^32`
-   bytes and the counts and offsets fit in `u32`, so the loaders return neither `TooLarge` nor
-   `Err (Pack _ _)`. We do not prove what the loaders return on an input above the bounds. We do
-   not prove that `load_entities` accepts every entity file that Cedar's decoder accepts, and that
-   statement is false: `proto.rs` rejects by design a singular field that occurs twice, the wire
-   types 3, 4, 6 and 7, a length of `2^31` or more and nesting beyond 128, among other inputs.
-3. `build_index`. We prove the facts of its parts [INDEX-PARTS] and their composition
-   [INDEX-COMPLETE]: `build_index` returns an index, or `TooLarge`, and `TooLarge` only if the
-   item count, the buffer or the number of ancestor ids exceeds its `u32` limit. For entities
-   related by `KRel` and closed, with a buffer of at most `2^32 - 1` bytes, fewer than `2^32 - 2`
-   items and at most `2^32 - 1` ancestors in all, `build_index` returns an index. The
-   `KEntities` of `load_entities` satisfies `ValidOff` and the length equalities of `pst` and
-   `tags`, and `KRel` with distinct UIDs when the entities of the decoded message have pairwise
-   different UIDs; these are the hypotheses of `build_index_complete`. Composed: under the
-   hypotheses of `load_entities_complete` and different UIDs, `load_entities` returns a store and
-   `build_index` returns an index, or `TooLarge` only if the ancestor runs do not fit in `u32`
-   (`ClosureFits`) [LOAD-BUILD]. We do not prove that `build_index` returns `TooLarge` when one
-   of the limits is exceeded.
+*G24.* The completeness theorems of the Rust `cedarc` (A7) and the composed `_complete`
+theorems [E2E-CEDARC] take, besides G16, the 32-byte hash and the limits of §5, the hypotheses
+below, which no compiler and no decoder checks. Where one fails, the Rust compiler may reject an
+input that the Lean compiler compiles, or the decoder of cedarx may reject a compiled policy set
+that both compilers write; no hypothesis can change the bytes of a compiled policy set. The
+measures are defined in the docstrings of `cedarc/verif/CedarcProofs/Completeness.lean`
+(`cedarcMeas`, `cedarcCompileMeas`, `cedarcFormatMeas`), `CompletenessBound.lean`
+(`cedarcCompileMeasB`, `cedarcWireMeasP`) and `CompleteSchemaSize.lean` (`schemaSize`).
 
-The decoder of the compiled schema and the packers are complete within the limits of
-`docs/DESIGN.md` §3.5 [SCHEMA-COMPLETE], [PACK-COMPLETE].
+1. The `usize` bounds (`cedarcMeas`, `cedarcCompileMeas` or `cedarcCompileMeasB` at most
+   `Usize.max`, and, for `rust_cedarc_schema_complete` and `rust_cedarc_schema_complete_s`, at
+   most `Usize.max` environments). They come from the Aeneas model of
+   `Vec::push`, which fails at `Usize.max`; the Rust code has no such check. Every component of
+   the measures is linear in the number of policies and in the size of each policy, and we know
+   of no input that fits in memory and exceeds the bounds.
+2. The bounds on the format measure (`cedarcFormatMeas ≤ 2^30`, or `cedarcWireMeasP ≤ 2^30`) are
+   stronger than the checks of §5, since the measures bound every `u32` field and the size of the
+   compiled policy set from above: a policy set whose fields and size fit and whose measure does
+   not is compiled by both compilers and not covered. In the same way, the `_s` and `_i` forms
+   bound the input schema, `56 + 2 * schemaSize ≤ 2^32 - 1`, in place of the size of the compiled
+   schema. Computed from the definitions of the measures, for static sets of policies of 10
+   nodes, with atoms and key payloads of at most 64 bytes and metadata of wire measure 100,
+   `cedarcWireMeasP ≤ 2^30` holds up to 10147 policies over 30 request environments and 3073 over
+   100 when every policy is a forbid scoped to all the environments, and up to 397012 policies
+   over 30 environments when each policy is scoped to actions with one environment and one
+   policy in ten is a forbid. We have not computed the limits for policy sets with templates.
+3. The composed theorems take metadata with no section (`hsec`); the theorems of the compiler
+   take only that no section is critical. The theorems do not track the order of the sections of
+   the metadata relative to the link types section, which the compiler appends with the id 2.
+   The main crate of `cedarc` writes no section (G16).
 
 ## 5. Rejected inputs
 
-The compilers reject a schema that is not non-vacuous (§1): `Cedarc.Schema.compileSchema` and
+The compilers reject a schema that is not non-vacuous: `Cedarc.Schema.compileSchema` and
 `Cedarc.typePolicies` in Lean, and `compile_schema` and `type_policies` of `cedarc-kernel`, return
 the error "schema has no request environment: no action applies to a principal type and a
-resource type" (`Cedarc.Schema.noEnvironmentError`). So `cedarc --schema` and `cedarc --policies`
-reject such a schema, whether the policy set is empty or not. `compileSchema_nonVacuous` and
-`typePolicies_nonVacuous` state that a successful compilation implies that the schema is
-non-vacuous, which is how the theorems of [E2E-CEDARC] obtain a request environment without a
-hypothesis.
+resource type" (`Cedarc.Schema.noEnvironmentError`), for `cedarc --schema` and `cedarc --policies`,
+whether the policy set is empty or not. `compileSchema_nonVacuous` and `typePolicies_nonVacuous`
+state that a successful compilation implies that the schema is non-vacuous.
+
+We fix the following limits as constraints of the formats and of `cedarc`, chosen conservatively
+so that a later version does not have to add a limit that breaks compatibility. The Lean and the
+Rust `cedarc` return an error on every input beyond each limit; for the limits of the programs,
+through the decoder of cedarx, which both run on their output (`check_limits` in Rust,
+`decodeArtifact` in Lean). The completeness theorems (A7) take the limits as hypotheses.
+
+| limit | value | rejected by |
+|---|---|---|
+| nesting of an attribute, tag or context type of the schema (`SchemaDepthOk`) | at most `maxDepth` = 1000 levels, counting the record and the leaf | `compileType` (Lean) and `compile_type` (Rust), with "schema: type nested too deeply"; for `--trusted-cesc`, `tooDeep` and `too_deep` on the nodes of the `.cesc` |
+| counts, lengths and node indices of the `.cesc` | below `2^32` | `wu32` of both writers |
+| size of the compiled schema (`schemaMeas ≤ 2^32 - 1`) | at most `schemaMax` = `2^32 - 1` bytes | `checkSchemaSize` in `encodeSchema` (Lean), `check_schema_size` in `encode_schema` (Rust, `SchemaErr::TooLarge`), with "a compiled schema of `n` bytes, above the limit of 4294967295 bytes" |
+| counts, lengths, offsets and operands of the compiled policy set | below `2^32` | `Wire.u32` (Lean) and `u32` of `wire.rs` (`NotU32`, `SectionTooLarge`) |
+| the limits of the format of the compiled policy set: its size, and the literal bytes, instructions and stack height of a program and the uid bytes of a link | `docs/BYTECODE_DESIGN.md` §4.5 | `checkPolicySetSize` and `check_policy_set_size` for the size; the decoder, through `check_limits` and `decodeArtifact`, for the others |
+| links digest, metadata hash and schema id | 32 bytes | `encodeLinks` and `encodeMetadata` (Lean), `DigestSize` and `HashSize` (Rust) |
+| metadata section with the critical bit | none | `encodePolicySet` (Lean), `CriticalSection` (Rust) |
+| slot candidates of the schema of a template with two slots (`slotCandidatesFit`) | at most `slotCandidatesMax` = 65535 | `compileSetT` (Lean) and `check_templates` (Rust, `TooManyCandidates`), before `hasValidLink`, with "template `id` has two slots and the schema has `n` slot candidates, above the limit of 65535" |
+
+The hypothesis `SchemaDepthOk` is the condition under which `compileType` does not exhaust its
+fuel, so the compilers reject exactly the schemas that fail it. The *slot candidates* of a
+schema are the uids that `hasValidLink` substitutes for a slot (`slotCandidates`): one per entity
+type that is not an enumeration, every member of each enumeration, and every action. For a template
+with two slots, `hasValidLink` checks every pair, so the limit bounds the search by `65535^2`
+slot environments, which fits in a `usize` on every platform; the hypothesis `hcand` of the
+theorems is the limit itself. For the size of the compiled schema the hypothesis is the limit
+itself; for the `u32` fields, the hypotheses are bounds on measures that are larger than every
+field (G24 (2)). A theorem that starts from bytes that a compiler returned needs no hypothesis on
+these sizes.
 
 The loaders reject a compiled policy set or a store that they cannot decode or verify, and they do
 not turn a rejection into a decision. `AuthzError::Invalid` states that the request does not
-conform to the compiled schema. `SchemaError` from a store loader states that the store does not
-pass the checks of the compiled schema, and names an entity that fails them (tested, not proved).
-The rejection of a valid input (the completeness gaps of G12) is a loss of availability, not of
-safety.
+conform to the compiled schema, and `SchemaError` from a store loader that the store does not pass
+the checks of the compiled schema. The rejection of a valid input (G12) is a loss of
+availability, not of safety.
 
 ## 6. Re-checking
 
@@ -550,7 +491,10 @@ theorems that compose the cedarc and the cedarx kernels.
   compile of the relinked input, with the input hash of the starting compiled policy set.
 - [TRUSTED-CESC] `compilePolicySetEncodedHC_eq`, `typePoliciesC_eq` (`CedarcSpec/Thm/SchemaDecompile.lean`),
   `rust_cedarc_policy_set_encoded_c` (cedarc `EndToEnd.lean`), `rust_cedarc_decompile` (cedarc
-  `SchemaDecompile.lean`).
+  `SchemaDecompile.lean`), `rust_cedarc_decompile_complete` (cedarc `CompleteDecompile.lean`),
+  `rust_cedarc_policy_set_encoded_c_complete` and `rust_cedarc_accepted_c_complete`
+  (cedarc `Completeness.lean`), and `rust_cedarc_policy_set_encoded_c_complete_i` and
+  `rust_cedarc_accepted_c_complete_i` (cedarc `CompletenessBound.lean`).
 - [ARITY] `typeOfCall_arity` (cedarx `HeightsArity.lean`), `decisionProg_heights`,
   `fullProg_heights`, `templateBlock_heights`, `templateDecisionBlock_heights`,
   `forbidsProg_heights` (`HeightsDischarge.lean`), `sortOK_of_assembled` (`JmpActAsm.lean`),
@@ -562,16 +506,16 @@ theorems that compose the cedarc and the cedarx kernels.
   `EndToEnd.lean`): soundness of the Rust compiler. For any hash, on inputs related to the Lean
   ones, if `cedarc-kernel` returns bytes, they are the bytes of `compilePolicySetEncodedH`, of
   `compileSchemaEncoded` after `tablesOf`, or of `compileRelink`.
-- [E2E-CEDARC] `cedarc_cedarx_end_to_end`, `cedarc_cedarx_end_to_end_decision` and their `_t`
-  variants (`EndToEnd.lean` of `verif/`): for the compiled policy set and the compiled schema that
-  the Rust `cedarc` writes (`RustCompilePolicySet`, `RustCompileSchema`), on inputs related to the
-  Lean ones, the cedarx kernel decodes both (for a policy set with templates, the decoding of the
-  compiled policy set is a hypothesis), and on every request and store that pass the checks of
-  the compiled schema it returns Cedar's response on `addActions cs es`, or fails with
-  `OutOfMemory`.
+- [E2E-CEDARC] `cedarc_cedarx_end_to_end`, `cedarc_cedarx_end_to_end_decision`, their `_t`
+  variants, and the `_complete` and `_complete_i` forms of the four (`EndToEnd.lean` of `verif/`),
+  stated in §1.
 - [RUST-TOTAL] `rust_cedarc_schema_total`, `rust_tables_of_total`, `rust_tables_of_ok_iff`,
   `rust_tables_of_fails` (cedarc `Totality.lean`), `compile_relink_total` (cedarc
-  `TotalRelinkNameEnc.lean`).
+  `TotalRelinkNameEnc.lean`), `rust_cedarc_schema_complete` (cedarc `CompleteSchema.lean`),
+  `rust_cedarc_schema_complete_s` (cedarc `CompleteSchemaSize.lean`),
+  `rust_cedarc_policy_set_encoded_complete` and `rust_cedarc_accepted_complete`
+  (cedarc `Completeness.lean`), `rust_cedarc_policy_set_encoded_complete_i` and
+  `rust_cedarc_accepted_complete_i` (cedarc `CompletenessBound.lean`).
 - [DIGEST] `isAuthorizedP_linksDigest`, `decideP_linksDigest` (cedarc `Totality.lean`).
 - [TYPING-TOTAL] `type_policies_total`, `type_policies_complete` (cedarc `TotalTyping.lean`), with
   `typingMeas_eq` (`TotalTypingBound.lean`), `atype_all_spec` (`TotalAtypeAll.lean`) and
@@ -624,54 +568,35 @@ theorems that compose the cedarc and the cedarx kernels.
 - [SCHEMA-DEC] `decode_schema_correct` (`CheckedEndToEnd.lean`).
 - [SCHEMA-COMPLETE] `decode_schema_complete` (`CheckedEndToEnd.lean`), `decode_schema_enc_complete`
   (`SchemaDecode.lean`): `decode_schema` returns `Ok`, with tables related to the compiled schema,
-  on the bytes of `compileSchemaEncoded` for a schema with a request environment, and on the
-  bytes of `encodeSchema` for any schema id and a compiled schema whose eid lists (those of the
-  entity nodes and of the entity type entries) are strictly increasing. `decode_schema` rejects a
-  `.cesc` with an eid list that is not strictly increasing (`SchemaError::Unsorted`);
-  `compileSchema_eids_sorted` (`CedarcSpec/Thm/SchemaSorted.lean`) states that `compileSchema`
-  writes none for a schema with a request environment, which is how `decode_schema_complete`
-  follows from `decode_schema_enc_complete`.
-- [CHECK-IFF] `check_request_iff` (`SchemaComplete.lean`), `check_entities_iff` (`StoreCheck.lean`),
-  with `checkRequest_iff`, `checkEntities_iff` (`CedarcSpec/Thm/SchemaCheck.lean`).
-  `check_entities_iff` is stated of the kernel's `check_entities_closed`, the check that
-  `CompiledSchema::check_entities` and the store loaders run, and of `addActions cs es`, and takes
-  a request environment of the schema.
-- [ACTIONS] `withActions_storeR` (`WithActions.lean`): the kernel's `WithActions` over a store of
-  `es` is a store of `insertActions cs es`. `insertActions_find?`, `insertActions_eq_cedar`
-  (`CedarcSpec/Thm/InsertActions.lean`): `insertActions cs es` returns the entity of `es` for a UID that `es` holds, and
-  otherwise the schema's action, which is the entity that Cedar builds for the action from the
-  schema (`actionSchemaEntryToEntityData`). `insertActions_insensitive`,
+  on the bytes of `compileSchemaEncoded` for a non-vacuous schema, and on the bytes of
+  `encodeSchema` for a compiled schema whose eid lists are strictly increasing; the first follows
+  from the second by `compileSchema_eids_sorted`.
+- [CHECK-IFF] `check_request_iff` (`SchemaComplete.lean`), `check_entities_iff` (`StoreCheck.lean`,
+  stated of `check_entities_closed` and `addActions cs es`), with `checkRequest_iff`,
+  `checkEntities_iff` (`CedarcSpec/Thm/SchemaCheck.lean`).
+- [ACTIONS] the action table of the compiled schema. `check_store_sound` (`StoreCheck.lean`): if
+  `check_store` returns `Ok` on the store that `Store::new` packed for closed entities `es`, then
+  `checkEntities cs (addActions cs es)` holds, the index it returns holds `dropActions cs es` (the
+  entities of `es` that are not schema actions), and its bytes hold the record with no fields.
+  `check_store_complete` is the converse, up to the `TooLarge` error of the packer, and
+  `check_store_total` states that `check_store` returns `Ok`, `TooLarge` or `Entities` with no
+  panic. `check_entities_closed_iff`: the closed check accepts exactly when
+  `checkEntities cs (addActions cs es)` holds. `withActions_storeR` (`WithActions.lean`) and
+  `insertActions_dropActions`: the run on the kernel's `WithActions` over that index reads the
+  entities `addActions cs es`. `insertActions_find?`, `insertActions_eq_cedar`
+  (`CedarcSpec/Thm/InsertActions.lean`): a schema action that `es` lacks is the entity that Cedar
+  builds from the schema (`actionSchemaEntryToEntityData`). `insertActions_insensitive`,
   `checked_response_insensitive`, `checked_store_insensitive`,
   `checked_store_decision_insensitive` (`CedarcSpec/Thm/Insensitive.lean`): two sets of entities
-  that agree on every UID that is not a schema action, and both pass `checkEntities` with the
-  actions added, give the same entities after `insertActions`, and so the same response.
-  `find_action_sorted_ok` (`SchemaCheck.lean`), `find_action_sorted_true` (`SchemaComplete.lean`):
-  the bisection over the action order of the compiled schema finds the action whose key is
-  searched, and only it. `compileSchema_eids_sorted` (`CedarcSpec/Thm/SchemaSorted.lean`): for a
-  schema with a request environment, every list of entity ids of `compileSchema` is strictly
-  increasing; `decode_schema_complete` ([SCHEMA-COMPLETE]) uses it to show that `decode_schema`
-  accepts the bytes of `compileSchemaEncoded`, and the kernel's entity checks
-  (`check_entities` and `check_entities_closed`, through `key_ok`) search each list by bisection.
-  `checked_hier_matches_sound` (`SliceEnd.lean`): the per-request check of a sliced set on a
-  checked store compares the ancestors of a fixed UID that is a schema action with those of the
-  schema. `checked_hier_matches_sound_sem` states it of any index that holds the entities
-  (`IndexSem`), and `checked_hier_matches_complete` states the converse: when the ancestors agree
-  and every ancestor run of the index holds UID keys (`RunKeys`), the check returns 0.
-  `checked_hier_matches_complete_store` states the converse on the index that `check_store`
-  returns, without the hypothesis `RunKeys`, with the ancestors of `addActions cs es`.
-  `check_entities_closed_iff` (`StoreCheck.lean`): on canonical entities `es` with well-formed
-  ancestor sets, held by an index whose keys are UIDs, the kernel's `check_entities_closed`
-  returns true exactly when `checkEntities cs (addActions cs es)` holds. `check_store_sound`: if
-  `check_store` returns `Ok` on the store that `Store::new` packed for transitively closed
-  entities `es`, then `checkEntities cs (addActions cs es)` holds, the index it returns holds the
-  entities `dropActions cs es` (those of `es` that are not schema actions), and the bytes it
-  returns hold the record with no fields. `insertActions_dropActions`: on such entities,
-  `insertActions cs (dropActions cs es)` is `addActions cs es`, so `withActions_storeR` gives
-  Cedar's entities `addActions cs es` for the run. `check_store_complete`: under the same
-  hypotheses, if `checkEntities cs (addActions cs es)` holds, `check_store` returns `Ok` or the
-  `TooLarge` error of the packer. `check_store_total`: on the store that `Store::new` packed for
-  transitively closed canonical entities, `check_store` returns `Ok`, the `TooLarge` error of the
-  packer, or the `Entities` error with the index unchanged, with no panic.
+  that agree on every UID that is not a schema action, and both pass the checks, give the same
+  response. `find_action_sorted_ok` (`SchemaCheck.lean`) and `find_action_sorted_true`
+  (`SchemaComplete.lean`): the bisection over the action order of the compiled schema returns the
+  index of the action with the searched key if there is one, and only then.
+  `compileSchema_eids_sorted` (`CedarcSpec/Thm/SchemaSorted.lean`): for a non-vacuous schema,
+  every eid list of `compileSchema` is strictly increasing. `checked_hier_matches_sound`
+  (`SliceEnd.lean`), `checked_hier_matches_sound_sem`, `checked_hier_matches_complete` and
+  `checked_hier_matches_complete_store`: the per-request check of a sliced set on a checked store
+  compares the ancestors of a fixed schema action with those of the schema, in both directions.
 - [DECODE] `decode_policy_set_correct` (`Artifact.lean`).
 - [ROUNDTRIP] `artifact_roundtrip` (`ArtifactComplete.lean`): on the bytes of `compilePolicySetEncoded`,
   under the hypotheses of `decode_policy_set_complete`, `decode_policy_set` returns `Ok` with the
@@ -684,6 +609,7 @@ theorems that compose the cedarc and the cedarx kernels.
   `decisionCode_assembled`, `fullCode_assembled`, `decisionCodeOf_assembled`,
   `fullCodeOf_assembled` (`HeightsFinal.lean`).
 - [DECODE-COMPLETE] `decode_policy_set_complete` (`ArtifactComplete.lean`),
+  `decode_policy_set_complete_t` (`LinksComplete.lean`),
   `decode_program_complete` (`DecodeProgComplete.lean`), `decode_instr_complete`,
   `scan_lits_complete`, `rd_table_complete`, `rd_chain_complete` (`DecodeComplete.lean`).
 - [EXT] `decimal_parse_rel`, `ip_rel`, `datetime_parse_rel`, `duration_parse_rel`: if the kernel

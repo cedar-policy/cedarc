@@ -554,7 +554,6 @@ theorem exec1_shift (env env' : Env) (hl : env'.lits = env.lits) (hr : env'.req 
     | (simp [Shift]; done)
     | (split <;> simp [Shift]; done)
     | (split <;> first | exact finish_shift .. | simp [Shift])
-    | skip
 
 section
 variable {E1 E' : Env} {R Z : Nat → Prop} {nc rk : Nat → Nat} {U : Nat → Prop} {keepL : List Nat}

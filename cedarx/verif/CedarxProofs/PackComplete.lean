@@ -476,7 +476,6 @@ theorem pack_set_loop_complete (hplat : System.Platform.numBits = 64) {ws : List
     simp only [bind_ok]
     have hlen1 : (alloc.vec.Vec.len refs1).val = refs1.length := rfl
     step as ⟨i3, hi3⟩
-    try simp only [UScalar.ofNatCore_val_eq] at hi3
     have hr1l' : refs1.length ≤ 2^28 := by omega
     rw [ite_eq_right (by simp only [GT.gt, UScalar.lt_equiv, hlen1]; omega)]
     step as ⟨i5, hi5⟩
@@ -648,11 +647,9 @@ theorem pack_record_loop_complete (hplat : System.Platform.numBits = 64)
     rw [seg_max_eq]
     simp only [bind_ok]
     step as ⟨i3, hi3⟩
-    try simp only [UScalar.ofNatCore_val_eq] at hi3
     rw [ite_eq_right (by simp only [GT.gt, UScalar.lt_equiv]; omega)]
     step as ⟨i4, hi4⟩
     step as ⟨i5, hi5⟩
-    try simp only [UScalar.ofNatCore_val_eq] at hi4 hi5
     step with room_spec buf i5 (by omega) as ⟨b, hb⟩
     subst hb
     simp only [ite_true]

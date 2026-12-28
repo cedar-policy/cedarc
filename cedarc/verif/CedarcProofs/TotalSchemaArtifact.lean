@@ -96,12 +96,15 @@ theorem compile_schema_total {s : types.Schema} {s' : Schema} (hs : RSchema s s'
 
 theorem encode_schema_total {id : alloc.vec.Vec Std.U8} {id' : ByteArray} (hid : RBytes id id')
     {cs : schema_tables.CompiledSchema} {cs' : Cedarc.Schema.CompiledSchema} (hc : RCompiledSchema cs cs')
-    {y : ByteArray} (h : Cedarc.Schema.encodeSchema id' cs' = .ok y) (hy : y.size ≤ Usize.max) :
+    {y : ByteArray} (h : Cedarc.Schema.encodeSchema id' cs' = .ok y) :
     ∃ r, schema_check.encode_schema id cs = ok (.Ok r) := by
   unfold Cedarc.Schema.encodeSchema at h
   split at h
   · rename_i hsz
     obtain ⟨v, hv, h⟩ := bind_ok_ex h
+    obtain ⟨h, hyc⟩ := Cedarc.Schema.checkSchemaSize_bind h
+    have hy : y.size ≤ Usize.max := by
+      have := usize_max_ge; simp only [Cedarc.Schema.schemaMax] at hyc; omega
     have g := encode_tables_grows h
     have ev := wu32_size hv
     have hl := rbytes_size hid
@@ -123,16 +126,21 @@ theorem encode_schema_total {id : alloc.vec.Vec Std.U8} {id' : ByteArray} (hid :
     obtain ⟨v1, hv1, -⟩ := spec_ok_exists (push_bytes_spec r1 id (by omega))
     have hv1' := rbytes_push_bytes hr1' hid hv1
     obtain ⟨r, hr⟩ := encode_tables_total hv1' hc h hy
-    exact ⟨r, by simp [hm, hr1, hv1, hr]⟩
+    have hcs := check_schema_size_ok (b := r)
+      (by rw [← rbytes_size (wrel_of_total (encode_tables_rel hv1' hc hr) h)]; exact hyc)
+    exact ⟨r, by simp [hm, hr1, hv1, hr, hcs]⟩
   · simp at h
 
-/-- `compile_schema_encoded id s` returns the bytes of `compileSchemaEncoded id' s'` when they
-    fit in a `Vec` and the environments of the schema do. -/
+/-- `compile_schema_encoded id s` returns the bytes of `compileSchemaEncoded id' s'` when the
+    environments of the schema fit in a `Vec`. -/
 theorem compile_schema_encoded_total {id : alloc.vec.Vec Std.U8} {id' : ByteArray}
     (hid : RBytes id id') {s : types.Schema} {s' : Schema} (hs : RSchema s s')
     (henv : s'.environments.length ≤ Usize.max) {y : ByteArray}
-    (h : Cedarc.Schema.compileSchemaEncoded id' s' = .ok y) (hy : y.size ≤ Usize.max) :
+    (h : Cedarc.Schema.compileSchemaEncoded id' s' = .ok y) :
     ∃ r, schema_check.compile_schema_encoded id s = ok (.Ok r) ∧ RBytes r y := by
+  have hy : y.size ≤ Usize.max := by
+    have := Cedarc.Schema.compileSchemaEncoded_size_le h
+    have := usize_max_ge; simp only [Cedarc.Schema.schemaMax] at *; omega
   unfold Cedarc.Schema.compileSchemaEncoded at h
   obtain ⟨cs', hc, h⟩ := bind_ok_ex h
   have hF : cs'.nodes.size ≤ Usize.max ∧ ∀ n ∈ cs'.nodes.toList, NodeFits n := by
@@ -140,12 +148,12 @@ theorem compile_schema_encoded_total {id : alloc.vec.Vec Std.U8} {id' : ByteArra
     unfold Cedarc.Schema.encodeSchema at h'
     split at h'
     · obtain ⟨v, -, h'⟩ := bind_ok_ex h'
-      exact encodeTables_fits h' hy
+      exact encodeTables_fits (Cedarc.Schema.checkSchemaSize_bind h').1 hy
     · simp at h'
   obtain ⟨cs, hcs⟩ := compile_schema_total hs henv hc hF
   obtain ⟨cs'', e, hrc⟩ := compile_schema_rel hs hcs
   rw [hc] at e; simp only [Except.ok.injEq] at e; subst e
-  obtain ⟨r, hr⟩ := encode_schema_total hid hrc h hy
+  obtain ⟨r, hr⟩ := encode_schema_total hid hrc h
   exact ⟨r, by simp [schema_check.compile_schema_encoded, hcs, hr],
     wrel_of_total (encode_schema_rel hid hrc hr) h⟩
 
@@ -314,7 +322,7 @@ theorem tablesOf_size_le {s : Schema} {id t b : ByteArray} (ht : Cedarc.Schema.t
   unfold Cedarc.Schema.encodeSchema at hb
   split at hb
   · obtain ⟨v, -, hb⟩ := bind_ok_ex hb
-    obtain ⟨z, hz, e⟩ := encodeTables_shift hb .empty
+    obtain ⟨z, hz, e⟩ := encodeTables_shift (Cedarc.Schema.checkSchemaSize_bind hb).1 .empty
     rw [ht] at hz; simp only [Except.ok.injEq] at hz; subst hz
     simp at e; omega
   · simp at hb

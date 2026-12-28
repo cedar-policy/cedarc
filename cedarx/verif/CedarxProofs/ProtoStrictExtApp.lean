@@ -167,7 +167,6 @@ termination_by n _ _ _ _ _ => (128 - depth, 2, n)
 
 def extArg (d : ByteArray) (s e depth : Nat) : Option MArg :=
   if 128 ≤ depth then none else extArgGo d e depth (e - s) (.str s s) false s
-termination_by (128 - depth, 1, 0)
 
 def extApp (d : ByteArray) (s e depth : Nat) : Option EVal :=
   if 128 ≤ depth then none
@@ -319,8 +318,7 @@ theorem ext_arg_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U3
               · obtain ⟨p2, heq2, hp2⟩ := hv'
                 obtain rfl : p1 = p2 := by
                   simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                simp only [Std.bind_ok,
-                  uncurry_apply_pair]
+                simp only [Std.bind_ok]
                 obtain ⟨hb1, hb2⟩ := skip_bound hs
                 rw [← hp2] at h
                 exact ih s a ma seen p1 r (by omega) hrel h
@@ -565,7 +563,7 @@ theorem app_end_complete (b : Slice Std.U8) (s e : Std.Usize) (depth : Std.U32) 
         · rcases ma2 with ⟨x2, y2⟩ | ev2
           · cases ev1 <;> simp at h
           · rcases ev1 with _ | _ | t | _ <;> rcases ev2 with _ | _ | _ | u <;>
-              first | (exfalso; simp at h; done) | skip
+              try (exfalso; simp at h; done)
             -- the datetime and the duration
             rcases a1 with _ | e1
             · exact absurd hr1 id
@@ -800,8 +798,7 @@ theorem ext_app_loop_complete (b : Slice Std.U8) (e : Std.Usize) (depth : Std.U3
                 · obtain ⟨p2, heq2, hp2⟩ := hv'
                   obtain rfl : p1 = p2 := by
                     simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                  simp only [Std.bind_ok,
-                    uncurry_apply_pair]
+                  simp only [Std.bind_ok]
                   obtain ⟨hb1, hb2⟩ := skip_bound hs
                   rw [← hp2] at h
                   exact ih s f nargs a1 a2 ma1 ma2 p1 v (by omega) hr1 hr2 hw1 hw2 hn h

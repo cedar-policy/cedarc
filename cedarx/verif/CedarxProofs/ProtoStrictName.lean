@@ -316,8 +316,7 @@ theorem name_into_loop_complete (b : Slice Std.U8) (e : Std.Usize) (he : e.val �
                 · obtain ⟨p2, heq2, hp2⟩ := hv
                   obtain rfl : p1 = p2 := by
                     simp only [core.result.Result.Ok.injEq] at heq2; exact heq2
-                  simp only [Std.bind_ok,
-                    uncurry_apply_pair]
+                  simp only [Std.bind_ok]
                   obtain ⟨hb1, hb2⟩ := skip_bound hs
                   rw [← hp2] at h
                   refine WP.spec_mono (ih out io iq p1 seen base acc r (by omega) hio hiq hout

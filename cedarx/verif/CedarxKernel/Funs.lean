@@ -9676,13 +9676,19 @@ def cepa.SECTION_CRITICAL : Std.U32 := 2147483648#u32
     Visibility: public -/
 @[global_simps, irreducible] def cepa.HASH_LEN : Std.Usize := 32#usize
 
+/-- [cedarx_kernel::cepa::POLICY_SET_MAX]
+    Source: 'kernel/src/cepa.rs', lines 119:0-119:45
+    Visibility: public -/
+@[global_simps, irreducible]
+def cepa.POLICY_SET_MAX : Std.Usize := 1073741824#usize
+
 /-- [cedarx_kernel::cepa::KIND_FULL]
-    Source: 'kernel/src/cepa.rs', lines 119:0-119:28
+    Source: 'kernel/src/cepa.rs', lines 123:0-123:28
     Visibility: public -/
 @[global_simps, irreducible] def cepa.KIND_FULL : Std.U8 := 0#u8
 
 /-- [cedarx_kernel::cepa::KIND_DECISION]
-    Source: 'kernel/src/cepa.rs', lines 123:0-123:32
+    Source: 'kernel/src/cepa.rs', lines 127:0-127:32
     Visibility: public -/
 @[global_simps, irreducible] def cepa.KIND_DECISION : Std.U8 := 1#u8
 
@@ -9964,7 +9970,7 @@ def decode.rd_byte
     ok (core.result.Result.Ok (i1, i2))
 
 /-- [cedarx_kernel::cepa::rd_policies]: loop 0:
-    Source: 'kernel/src/cepa.rs', lines 217:4-235:1 -/
+    Source: 'kernel/src/cepa.rs', lines 223:4-241:1 -/
 @[rust_loop]
 def cepa.rd_policies_loop
   (b : alloc.vec.Vec Std.U8) (n : Std.Usize)
@@ -9998,7 +10004,7 @@ def cepa.rd_policies_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::cepa::rd_policies]:
-    Source: 'kernel/src/cepa.rs', lines 206:0-235:1 -/
+    Source: 'kernel/src/cepa.rs', lines 212:0-241:1 -/
 def cepa.rd_policies
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (n : Std.Usize) :
   Result (core.result.Result ((alloc.vec.Vec (alloc.vec.Vec Std.U8)) ×
@@ -10009,7 +10015,7 @@ def cepa.rd_policies
   cepa.rd_policies_loop b n ids effs pos 0#usize
 
 /-- [cedarx_kernel::cepa::rd_sections]: loop 0:
-    Source: 'kernel/src/cepa.rs', lines 264:4-294:1 -/
+    Source: 'kernel/src/cepa.rs', lines 270:4-300:1 -/
 @[rust_loop]
 def cepa.rd_sections_loop
   (b : alloc.vec.Vec Std.U8) (n : Std.Usize)
@@ -10089,7 +10095,7 @@ def cepa.rd_sections_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::cepa::rd_sections]:
-    Source: 'kernel/src/cepa.rs', lines 251:0-294:1 -/
+    Source: 'kernel/src/cepa.rs', lines 257:0-300:1 -/
 @[reducible]
 def cepa.rd_sections
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (n : Std.Usize) :
@@ -18052,7 +18058,7 @@ def decode.decode_program
       residual
 
 /-- [cedarx_kernel::cepa::rd_prog]:
-    Source: 'kernel/src/cepa.rs', lines 305:0-317:1 -/
+    Source: 'kernel/src/cepa.rs', lines 311:0-323:1 -/
 def cepa.rd_prog
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (nres : Std.Usize) :
   Result (core.result.Result (prog.Program × Std.Usize) cepa.CepaError)
@@ -18074,7 +18080,7 @@ def cepa.rd_prog
     ok (core.result.Result.Err (cepa.CepaError.Decode e))
 
 /-- [cedarx_kernel::cepa::enc_name_ok]: loop 0:
-    Source: 'kernel/src/cepa.rs', lines 331:4-346:1 -/
+    Source: 'kernel/src/cepa.rs', lines 337:4-352:1 -/
 @[rust_loop]
 def cepa.enc_name_ok_loop
   (b : alloc.vec.Vec Std.U8) («end» : Std.Usize) (i : Std.Usize) :
@@ -18108,7 +18114,7 @@ def cepa.enc_name_ok_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::cepa::enc_name_ok]:
-    Source: 'kernel/src/cepa.rs', lines 324:0-346:1 -/
+    Source: 'kernel/src/cepa.rs', lines 330:0-352:1 -/
 def cepa.enc_name_ok
   (b : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize) :
   Result Bool
@@ -18117,7 +18123,7 @@ def cepa.enc_name_ok
   cepa.enc_name_ok_loop b «end» o
 
 /-- [cedarx_kernel::cepa::rd_uid]:
-    Source: 'kernel/src/cepa.rs', lines 353:0-371:1 -/
+    Source: 'kernel/src/cepa.rs', lines 359:0-377:1 -/
 def cepa.rd_uid
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (out : alloc.vec.Vec Std.U8) :
   Result ((core.result.Result Std.Usize cepa.CepaError) × (alloc.vec.Vec
@@ -18149,7 +18155,7 @@ def cepa.rd_uid
     ok (core.result.Result.Err (cepa.CepaError.Decode e), out)
 
 /-- [cedarx_kernel::cepa::rd_slot_uid]:
-    Source: 'kernel/src/cepa.rs', lines 378:0-384:1 -/
+    Source: 'kernel/src/cepa.rs', lines 384:0-390:1 -/
 def cepa.rd_slot_uid
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (test : Std.U8)
   (out : alloc.vec.Vec Std.U8) :
@@ -18166,7 +18172,7 @@ def cepa.rd_slot_uid
 @[global_simps, irreducible] def links.TEST_IN : Std.U8 := 2#u8
 
 /-- [cedarx_kernel::cepa::rtest_ok]:
-    Source: 'kernel/src/cepa.rs', lines 393:0-395:1 -/
+    Source: 'kernel/src/cepa.rs', lines 399:0-401:1 -/
 def cepa.rtest_ok (ptest : Std.U8) (rtest : Std.U8) : Result Bool := do
   if rtest <= links.TEST_IN
   then
@@ -18176,7 +18182,7 @@ def cepa.rtest_ok (ptest : Std.U8) (rtest : Std.U8) : Result Bool := do
   else ok false
 
 /-- [cedarx_kernel::cepa::rd_templates]: loop 0:
-    Source: 'kernel/src/cepa.rs', lines 414:4-462:1 -/
+    Source: 'kernel/src/cepa.rs', lines 420:4-468:1 -/
 @[rust_loop]
 def cepa.rd_templates_loop
   (b : alloc.vec.Vec Std.U8) (n : Std.Usize)
@@ -18258,7 +18264,7 @@ def cepa.rd_templates_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::cepa::rd_templates]:
-    Source: 'kernel/src/cepa.rs', lines 404:0-462:1 -/
+    Source: 'kernel/src/cepa.rs', lines 410:0-468:1 -/
 @[reducible]
 def cepa.rd_templates
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (n : Std.Usize) :
@@ -18268,7 +18274,7 @@ def cepa.rd_templates
   cepa.rd_templates_loop b n (alloc.vec.Vec.new links.KTemplate) pos 0#usize
 
 /-- [cedarx_kernel::cepa::vec_eq]:
-    Source: 'kernel/src/cepa.rs', lines 465:0-467:1 -/
+    Source: 'kernel/src/cepa.rs', lines 471:0-473:1 -/
 def cepa.vec_eq
   (a : alloc.vec.Vec Std.U8) (b : alloc.vec.Vec Std.U8) : Result Bool := do
   let i := alloc.vec.Vec.len a
@@ -18279,7 +18285,7 @@ def cepa.vec_eq
   else ok false
 
 /-- [cedarx_kernel::cepa::rd_rows]: loop 0:
-    Source: 'kernel/src/cepa.rs', lines 496:4-530:1 -/
+    Source: 'kernel/src/cepa.rs', lines 502:4-536:1 -/
 @[rust_loop]
 def cepa.rd_rows_loop
   (b : alloc.vec.Vec Std.U8) (n : Std.Usize)
@@ -18363,7 +18369,7 @@ def cepa.rd_rows_loop
 partial_fixpoint
 
 /-- [cedarx_kernel::cepa::rd_rows]:
-    Source: 'kernel/src/cepa.rs', lines 477:0-530:1 -/
+    Source: 'kernel/src/cepa.rs', lines 483:0-536:1 -/
 def cepa.rd_rows
   (b : alloc.vec.Vec Std.U8) (pos : Std.Usize) (n : Std.Usize)
   (ts : alloc.vec.Vec links.KTemplate)
@@ -18378,7 +18384,7 @@ def cepa.rd_rows
     0#usize
 
 /-- [cedarx_kernel::cepa::rd_forbids]:
-    Source: 'kernel/src/cepa.rs', lines 587:0-594:1 -/
+    Source: 'kernel/src/cepa.rs', lines 593:0-600:1 -/
 def cepa.rd_forbids
   (b : alloc.vec.Vec Std.U8) (p : Std.Usize) (kind : Std.U8) :
   Result (core.result.Result ((Option prog.Program) × Std.Usize)
@@ -18399,7 +18405,7 @@ def cepa.rd_forbids
   else ok (core.result.Result.Ok (none, p))
 
 /-- [cedarx_kernel::cepa::rd_links]:
-    Source: 'kernel/src/cepa.rs', lines 540:0-579:1 -/
+    Source: 'kernel/src/cepa.rs', lines 546:0-585:1 -/
 def cepa.rd_links
   (b : alloc.vec.Vec Std.U8) (o : Std.Usize) (n : Std.Usize) (kind : Std.U8)
   (ids : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (effects : alloc.vec.Vec Std.U8)
@@ -18478,7 +18484,7 @@ def links.no_links : Result links.KLinks := do
     }
 
 /-- [cedarx_kernel::cepa::rd_links_at]:
-    Source: 'kernel/src/cepa.rs', lines 607:0-618:1 -/
+    Source: 'kernel/src/cepa.rs', lines 613:0-624:1 -/
 def cepa.rd_links_at
   (b : alloc.vec.Vec Std.U8) (lsec : Option (Std.Usize × Std.Usize))
   (kind : Std.U8) (ids : alloc.vec.Vec (alloc.vec.Vec Std.U8))
@@ -18492,14 +18498,14 @@ def cepa.rd_links_at
               cepa.rd_links b o n kind ids effects
 
 /-- [cedarx_kernel::cepa::kind_ok]:
-    Source: 'kernel/src/cepa.rs', lines 624:0-626:1 -/
+    Source: 'kernel/src/cepa.rs', lines 630:0-632:1 -/
 def cepa.kind_ok (kind : Std.U8) : Result Bool := do
   if kind = cepa.KIND_FULL
   then ok true
   else ok (kind = cepa.KIND_DECISION)
 
 /-- [cedarx_kernel::cepa::prog_slots]:
-    Source: 'kernel/src/cepa.rs', lines 634:0-636:1 -/
+    Source: 'kernel/src/cepa.rs', lines 640:0-642:1 -/
 def cepa.prog_slots
   (kind : Std.U8) (np : Std.Usize) (nl : Std.Usize) : Result Std.Usize := do
   if kind = cepa.KIND_FULL
@@ -18507,162 +18513,170 @@ def cepa.prog_slots
   else ok 1#usize
 
 /-- [cedarx_kernel::cepa::decode_policy_set]:
-    Source: 'kernel/src/cepa.rs', lines 653:0-711:1
+    Source: 'kernel/src/cepa.rs', lines 660:0-721:1
     Visibility: public -/
 def cepa.decode_policy_set
   (bytes : alloc.vec.Vec Std.U8) :
   Result (core.result.Result cepa.KPolicySet cepa.CepaError)
   := do
   let i := alloc.vec.Vec.len bytes
-  if i < 4#usize
+  if i > cepa.POLICY_SET_MAX
   then
-    ok (core.result.Result.Err (cepa.CepaError.Decode (decode.DecodeError.End
-      0#usize)))
+    let i1 := alloc.vec.Vec.len bytes
+    ok (core.result.Result.Err (cepa.CepaError.TooLarge i1))
   else
-    let i1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) bytes
-        0#usize
-    if i1 != 67#u8
-    then ok (core.result.Result.Err cepa.CepaError.Magic)
+    let i1 := alloc.vec.Vec.len bytes
+    if i1 < 4#usize
+    then
+      ok (core.result.Result.Err (cepa.CepaError.Decode (decode.DecodeError.End
+        0#usize)))
     else
       let i2 ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
-          bytes 1#usize
-      if i2 != 69#u8
+          bytes 0#usize
+      if i2 != 67#u8
       then ok (core.result.Result.Err cepa.CepaError.Magic)
       else
         let i3 ←
           alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
-            bytes 2#usize
-        if i3 != 80#u8
+            bytes 1#usize
+        if i3 != 69#u8
         then ok (core.result.Result.Err cepa.CepaError.Magic)
         else
           let i4 ←
             alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
-              bytes 3#usize
-          if i4 != 65#u8
+              bytes 2#usize
+          if i4 != 80#u8
           then ok (core.result.Result.Err cepa.CepaError.Magic)
           else
-            let r ← decode.rd_word bytes 4#usize
-            match r with
-            | core.result.Result.Ok x =>
-              let (v, p) := x
-              if v < cepa.CEPA_MIN_VERSION
-              then ok (core.result.Result.Err (cepa.CepaError.Version p v))
-              else
-                if v > cepa.CEPA_VERSION
+            let i5 ←
+              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                Std.U8) bytes 3#usize
+            if i5 != 65#u8
+            then ok (core.result.Result.Err cepa.CepaError.Magic)
+            else
+              let r ← decode.rd_word bytes 4#usize
+              match r with
+              | core.result.Result.Ok x =>
+                let (v, p) := x
+                if v < cepa.CEPA_MIN_VERSION
                 then ok (core.result.Result.Err (cepa.CepaError.Version p v))
                 else
-                  let i5 := alloc.vec.Vec.len bytes
-                  let i6 ← cepa.SCHEMA_ID_AT + cepa.HASH_LEN
-                  if i5 < i6
-                  then
-                    ok (core.result.Result.Err (cepa.CepaError.Decode
-                      (decode.DecodeError.End p)))
+                  if v > cepa.CEPA_VERSION
+                  then ok (core.result.Result.Err (cepa.CepaError.Version p v))
                   else
-                    let r1 ← decode.rd_string bytes i6
-                    match r1 with
-                    | core.result.Result.Ok x1 =>
-                      let (payload, p1) := x1
-                      let r2 ← decode.rd_count bytes p1
-                      match r2 with
-                      | core.result.Result.Ok x2 =>
-                        let (ns, p2) := x2
-                        let r3 ← cepa.rd_sections bytes p2 ns
-                        let cf ←
-                          core.result.Result.Insts.CoreOpsTry.branch r3
-                        match cf with
-                        | core.ops.control_flow.ControlFlow.Continue val =>
-                          let (sections, lsec, p3) := val
-                          let r4 ← decode.rd_count bytes p3
-                          match r4 with
-                          | core.result.Result.Ok x3 =>
-                            let (np, p4) := x3
-                            let r5 ← cepa.rd_policies bytes p4 np
-                            let cf1 ←
-                              core.result.Result.Insts.CoreOpsTry.branch r5
-                            match cf1 with
-                            | core.ops.control_flow.ControlFlow.Continue val1
-                              =>
-                              let (ids, effects, p5) := val1
-                              let r6 ← decode.rd_byte bytes p5
-                              match r6 with
-                              | core.result.Result.Ok x4 =>
-                                let (kind, p6) := x4
-                                let b ← cepa.kind_ok kind
-                                if b
-                                then
-                                  let r7 ←
-                                    cepa.rd_links_at bytes lsec kind ids
-                                      effects
-                                  let cf2 ←
-                                    core.result.Result.Insts.CoreOpsTry.branch
-                                      r7
-                                  match cf2 with
-                                  | core.ops.control_flow.ControlFlow.Continue
-                                    val2 =>
-                                    let i7 := alloc.vec.Vec.len val2.links
-                                    let nres ← cepa.prog_slots kind np i7
-                                    let r8 ← cepa.rd_prog bytes p6 nres
-                                    let cf3 ←
+                    let i6 := alloc.vec.Vec.len bytes
+                    let i7 ← cepa.SCHEMA_ID_AT + cepa.HASH_LEN
+                    if i6 < i7
+                    then
+                      ok (core.result.Result.Err (cepa.CepaError.Decode
+                        (decode.DecodeError.End p)))
+                    else
+                      let r1 ← decode.rd_string bytes i7
+                      match r1 with
+                      | core.result.Result.Ok x1 =>
+                        let (payload, p1) := x1
+                        let r2 ← decode.rd_count bytes p1
+                        match r2 with
+                        | core.result.Result.Ok x2 =>
+                          let (ns, p2) := x2
+                          let r3 ← cepa.rd_sections bytes p2 ns
+                          let cf ←
+                            core.result.Result.Insts.CoreOpsTry.branch r3
+                          match cf with
+                          | core.ops.control_flow.ControlFlow.Continue val =>
+                            let (sections, lsec, p3) := val
+                            let r4 ← decode.rd_count bytes p3
+                            match r4 with
+                            | core.result.Result.Ok x3 =>
+                              let (np, p4) := x3
+                              let r5 ← cepa.rd_policies bytes p4 np
+                              let cf1 ←
+                                core.result.Result.Insts.CoreOpsTry.branch r5
+                              match cf1 with
+                              | core.ops.control_flow.ControlFlow.Continue val1
+                                =>
+                                let (ids, effects, p5) := val1
+                                let r6 ← decode.rd_byte bytes p5
+                                match r6 with
+                                | core.result.Result.Ok x4 =>
+                                  let (kind, p6) := x4
+                                  let b ← cepa.kind_ok kind
+                                  if b
+                                  then
+                                    let r7 ←
+                                      cepa.rd_links_at bytes lsec kind ids
+                                        effects
+                                    let cf2 ←
                                       core.result.Result.Insts.CoreOpsTry.branch
-                                        r8
-                                    match cf3 with
+                                        r7
+                                    match cf2 with
                                     |
                                       core.ops.control_flow.ControlFlow.Continue
-                                      val3 =>
-                                      let (prog, p7) := val3
-                                      let i8 := alloc.vec.Vec.len bytes
-                                      if p7 != i8
-                                      then
-                                        ok (core.result.Result.Err
-                                          (cepa.CepaError.Trailing p7))
-                                      else
-                                        ok (core.result.Result.Ok
-                                          {
-                                            version := v,
-                                            payload,
-                                            sections,
-                                            ids,
-                                            effects,
-                                            kind,
-                                            prog,
-                                            links := val2
-                                          })
+                                      val2 =>
+                                      let i8 := alloc.vec.Vec.len val2.links
+                                      let nres ← cepa.prog_slots kind np i8
+                                      let r8 ← cepa.rd_prog bytes p6 nres
+                                      let cf3 ←
+                                        core.result.Result.Insts.CoreOpsTry.branch
+                                          r8
+                                      match cf3 with
+                                      |
+                                        core.ops.control_flow.ControlFlow.Continue
+                                        val3 =>
+                                        let (prog, p7) := val3
+                                        let i9 := alloc.vec.Vec.len bytes
+                                        if p7 != i9
+                                        then
+                                          ok (core.result.Result.Err
+                                            (cepa.CepaError.Trailing p7))
+                                        else
+                                          ok (core.result.Result.Ok
+                                            {
+                                              version := v,
+                                              payload,
+                                              sections,
+                                              ids,
+                                              effects,
+                                              kind,
+                                              prog,
+                                              links := val2
+                                            })
+                                      | core.ops.control_flow.ControlFlow.Break
+                                        residual =>
+                                        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                                          cepa.KPolicySet
+                                          (core.convert.FromSame
+                                          cepa.CepaError) residual
                                     | core.ops.control_flow.ControlFlow.Break
                                       residual =>
                                       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
                                         cepa.KPolicySet (core.convert.FromSame
                                         cepa.CepaError) residual
-                                  | core.ops.control_flow.ControlFlow.Break
-                                    residual =>
-                                    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                                      cepa.KPolicySet (core.convert.FromSame
-                                      cepa.CepaError) residual
-                                else
+                                  else
+                                    ok (core.result.Result.Err
+                                      (cepa.CepaError.Kind p6 kind))
+                                | core.result.Result.Err e =>
                                   ok (core.result.Result.Err
-                                    (cepa.CepaError.Kind p6 kind))
-                              | core.result.Result.Err e =>
-                                ok (core.result.Result.Err
-                                  (cepa.CepaError.Decode e))
-                            | core.ops.control_flow.ControlFlow.Break residual
-                              =>
-                              core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                                cepa.KPolicySet (core.convert.FromSame
-                                cepa.CepaError) residual
-                          | core.result.Result.Err e =>
-                            ok (core.result.Result.Err (cepa.CepaError.Decode
-                              e))
-                        | core.ops.control_flow.ControlFlow.Break residual =>
-                          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                            cepa.KPolicySet (core.convert.FromSame
-                            cepa.CepaError) residual
+                                    (cepa.CepaError.Decode e))
+                              | core.ops.control_flow.ControlFlow.Break
+                                residual =>
+                                core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                                  cepa.KPolicySet (core.convert.FromSame
+                                  cepa.CepaError) residual
+                            | core.result.Result.Err e =>
+                              ok (core.result.Result.Err (cepa.CepaError.Decode
+                                e))
+                          | core.ops.control_flow.ControlFlow.Break residual =>
+                            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                              cepa.KPolicySet (core.convert.FromSame
+                              cepa.CepaError) residual
+                        | core.result.Result.Err e =>
+                          ok (core.result.Result.Err (cepa.CepaError.Decode e))
                       | core.result.Result.Err e =>
                         ok (core.result.Result.Err (cepa.CepaError.Decode e))
-                    | core.result.Result.Err e =>
-                      ok (core.result.Result.Err (cepa.CepaError.Decode e))
-            | core.result.Result.Err e =>
-              ok (core.result.Result.Err (cepa.CepaError.Decode e))
+              | core.result.Result.Err e =>
+                ok (core.result.Result.Err (cepa.CepaError.Decode e))
 
 /-- [cedarx_kernel::exec::run_loop]: loop 0:
     Source: 'kernel/src/exec.rs', lines 1778:4-1796:1
