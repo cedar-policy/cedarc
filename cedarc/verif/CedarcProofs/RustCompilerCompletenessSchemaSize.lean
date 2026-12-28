@@ -634,17 +634,16 @@ namespace CedarcProofs
 
 /-- **Completeness of the Rust `cedarc --schema`, on the size of the schema.** This is
     `rust_cedarc_schema_complete` with `SchemaFits`, a bound on the compiled schema, replaced by
-    `SchemaFitsS`, a bound on the size of the input schema: for every Rust schema `s` related to a
-    Lean schema `s'`, if `s'` is well formed and non-vacuous, fits on its size
-    (`SchOk.SchemaFitsS s'`), has at most `Usize.max` environments, and the hash `H` returns 32
-    bytes on every input, then the Rust `cedarc --schema` returns bytes with the hash `H`.
-    `SchemaFitsS` implies `SchemaFits` by `schemaMeas_le_schemaSize`. -/
-theorem rust_cedarc_schema_complete_size {s : cedarc_kernel.types.Schema} {s' : Schema}
+    `SchemaFitsS`, a bound on the size of the input schema: on a 64-bit platform, for every Rust
+    schema `s` related to a Lean schema `s'`, if `s'` is well formed and non-vacuous, fits on its
+    size (`SchOk.SchemaFitsS s'`), and the hash `H` returns 32 bytes on every input, then the Rust
+    `cedarc --schema` returns bytes with the hash `H`. `SchemaFitsS` implies `SchemaFits` by
+    `schemaMeas_le_schemaSize`. -/
+theorem rust_cedarc_schema_complete_size (hplat : System.Platform.numBits = 64)
+    {s : cedarc_kernel.types.Schema} {s' : Schema}
     (hs : RSchema s s') (hw : s'.validateWellFormed = .ok ()) (hnv : NonVacuous s')
-    (hfits : SchOk.SchemaFitsS s')
-    (henv : s'.environments.length ≤ Aeneas.Std.Usize.max) (H : ByteArray → ByteArray)
-    (hH : HashOut32 H) :
+    (hfits : SchOk.SchemaFitsS s') (H : ByteArray → ByteArray) (hH : HashOut32 H) :
     ∃ r, RustCompileSchema s H r :=
-  rust_cedarc_schema_complete hs hw hnv hfits.fits henv H hH
+  rust_cedarc_schema_complete hplat hs hw hnv hfits.fits H hH
 
 end CedarcProofs

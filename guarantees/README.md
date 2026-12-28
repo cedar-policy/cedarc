@@ -51,25 +51,44 @@ The manifest is the list. `GUARANTEES.md` §7 describes it, and `scripts/check_g
 that the two have the same tags. Every change below ends with `scripts/guarantee_lock.sh` and a commit
 of `guarantees/` with the change.
 
-We call a function an *entry function* if it is a public function of a main crate (`cedarx/src`,
-`cedarc/src`, `cedarz/src`) or a kernel function that a main crate calls directly. The manifest
-lists the top-level guarantee of each entry function, the theorems that discharge a hypothesis of
-one (for example `load_request_correct`, which proves the hypothesis `MainCrateRequest` of the
-end-to-end theorems), and the theorems that state the meaning of a definition used in a listed
-statement (for example `insertActions_eq_cedar` for `addActions`). It does not list a theorem `T`
-that another listed theorem `T'` subsumes, that is, when one of these holds:
+We call an *entry point* a public function of a main crate (`cedarx/src`, `cedarc/src`,
+`cedarz/src`), a mode of the `cedarc` CLI, or a function run by the Lean reference executables
+(`spec/Cli`). The main crates are not translated, so a theorem about an entry point is stated on the
+kernel functions that the entry point calls, with the main-crate work as hypotheses. The manifest
+lists the theorems of three classes:
+
+- **T (top-level).** The conclusion states the result of an entry point, directly or on the kernel
+  functions that the entry point calls with only main-crate code around them, in terms of Cedar or
+  Lean specification definitions. For example, `load_request_exists` states that if the kernel
+  function `load_request` behind `LoadedRequest::from_protobuf` returns a request, then
+  `Cedarx.Proto.request` decodes the same bytes to a request with a canonical context that is
+  related to it by `MainCrateRequest`, a hypothesis of the end-to-end theorems.
+- **P (pin).** The theorem states the meaning of a definition of an `impl-modules` module, whose
+  body the lock does not record, or of the specification that a T statement reaches (for example
+  `insertActions_eq_cedar` for `addActions`).
+- **K (kernel step).** The theorem states a fact about the kernel function behind one step of an
+  entry point, and no T theorem contains or composes the fact, because the composition needs the
+  completeness of main-crate code or because the theorem *completes a composition*: it discharges a
+  hypothesis of a listed theorem `L`, the listed theorems discharge the other hypotheses of `L` on
+  the same object, and no listed theorem states the composition.
+
+The manifest does not list a theorem `T` that another listed theorem `T'` subsumes, that is, when
+one of these holds:
 
 1. `T'` implies `T` by itself: the hypotheses of `T` imply those of `T'`, and the conclusion of
    `T'` implies that of `T`. A second name for the same statement, or a theorem listed under two
    tags, is a case of this.
-2. `T` is a lemma about a function that is not an entry function, `T'` is a theorem about an entry
-   function that calls it, and `T` discharges no hypothesis of a listed theorem that `T'` does not
-   discharge already.
+2. `T` is a lemma about a function that is not an entry point, `T'` is a theorem about an entry
+   point that calls the function, and `T` completes no composition. That is, for every listed
+   theorem `L` other than `T'` with a hypothesis that `T` discharges, either `L` has another
+   hypothesis on the same object that no listed theorem discharges, or a listed theorem states the
+   composition of `T` and `L`. For example, the lemma that states `IxOK ix ∧ IndexSem ix es ds
+   addrs` for the index `ix` that `build_index` returns discharges a hypothesis of
+   `check_entities_iff`, but `check_entities_iff` also takes `KeysUid ix`, which no listed theorem
+   gives on the index of `build_index`.
 
-The typing and size-bound theorems of [TYPING-TOTAL] and [PACK-SIZE] are listed although some
-of them are lemmas in this sense. A lemma that is removed from the manifest keeps its
-`#print axioms` guard in the `Axioms.lean` file of its package, so the build still checks its
-axioms.
+A lemma that is removed from the manifest keeps its `#print axioms` guard in the `Axioms.lean` file
+of its package, so the build still checks its axioms.
 
 **Add a theorem to a tag.** Find its full name from the directory of the package that defines it:
 
@@ -192,7 +211,7 @@ The theorems bound what a covered change can do. These are the changes that no t
   check on those.
 - **Inputs that a theorem excludes by hypothesis.** A theorem that assumes `compile ps = ok bytes`
   says nothing about the inputs that the function rejects. The completeness theorems ([COMPILES],
-  [TYPING-TOTAL], [ROUNDTRIP], [DECODE-COMPLETE], [CHECK-IFF]) bound that, and the lock lists the `impl`
+  [ROUNDTRIP], [DECODE-COMPLETE], [CHECK-IFF]) bound that, and the lock lists the `impl`
   constants of each statement so that a reviewer can see which functions a guarantee is about.
 - **The tools.** Lean, Aeneas, Charon and Verus are trusted. `pins.lock` records their versions, and
   a change to it needs a review.

@@ -22,6 +22,9 @@
   The Lean functions compute on `Nat` and lists, the kernel on `usize` and `Vec`, whose length
   is at most `Usize.max`. The theorems assume that the bytes the Lean function returns have at
   most `Usize.max` bytes; the bounds on the intermediate vectors of the kernel follow from it.
+  `rust_cedarc_schema_total` assumes instead that `System.Platform.numBits = 64`: the vector of
+  the environments of the schema is then bounded by the square of the size of the compiled
+  schema.
 
   `isAuthorizedP` and `decideP` read the other fields of the set and not `linksDigest`.
 -/
@@ -56,15 +59,17 @@ theorem decideP_linksDigest (c : PCompiledPolicySet) (ld : ByteArray) (req : Req
   unfold decideP anyLinkSat
   simp only [anyLinkSatIn_linksDigest]
 
-/-- `--schema`: on related schemas, for any hash `H` of the tables, if
+/-- `--schema`: on a 64-bit platform and related schemas, for any hash `H` of the tables, if
     `tablesOf s' >>= fun t => compileSchemaEncoded (H t) s'` returns bytes, `tables_of` returns
     the bytes `t` of `tablesOf s'`, and for any digest `d` that holds `H` of them,
-    `compile_schema_encoded d s` returns the bytes of the Lean function. The hypothesis bounds
-    the number of environments of the schema by `Usize.max`. -/
-theorem rust_cedarc_schema_total {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema}
+    `compile_schema_encoded d s` returns the bytes of the Lean function. The kernel collects the
+    environments of the schema in a `Vec`; their number is at most the square of the size of the
+    compiled schema (`Cedarc.Thm.environments_le` and `applies_le_encoded`), which is at most
+    `Usize.max` when `System.Platform.numBits = 64` (`environments_le_usize`). -/
+theorem rust_cedarc_schema_total (hplat : System.Platform.numBits = 64)
+    {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema}
     (hs : RSchema s s') (H : ByteArray → ByteArray) {b : ByteArray}
-    (h : (Cedarc.Schema.tablesOf s' >>= fun t => Cedarc.Schema.compileSchemaEncoded (H t) s') = .ok b)
-    (henv : s'.environments.length ≤ Usize.max) :
+    (h : (Cedarc.Schema.tablesOf s' >>= fun t => Cedarc.Schema.compileSchemaEncoded (H t) s') = .ok b) :
     ∃ t, cedarc_kernel.schema_check.tables_of s = ok (.Ok t) ∧
       ∀ d : alloc.vec.Vec Std.U8, (∀ y, RBytes t y → RBytes d (H y)) →
         ∃ r, cedarc_kernel.schema_check.compile_schema_encoded d s = ok (.Ok r) ∧ RBytes r b := by
@@ -73,7 +78,8 @@ theorem rust_cedarc_schema_total {s : cedarc_kernel.types.Schema} {s' : Cedar.Va
     have := Cedarc.Schema.compileSchemaEncoded_size_le h2
     have := usize_max_ge; simp only [Cedarc.Schema.schemaMax] at *; omega
   obtain ⟨t, h1, hr⟩ := tables_of_total hs ht (Nat.le_trans (tablesOf_size_le ht h2) hsize)
-  exact ⟨t, h1, fun d hd => compile_schema_encoded_total (hd t' hr) hs henv h2⟩
+  exact ⟨t, h1, fun d hd =>
+    compile_schema_encoded_total (hd t' hr) hs (environments_le_usize hplat h2) h2⟩
 
 /-- `tables_of` returns the bytes of `tablesOf` when they fit in a `Vec`. -/
 theorem rust_tables_of_total {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema}

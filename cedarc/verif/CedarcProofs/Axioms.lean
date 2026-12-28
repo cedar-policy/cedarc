@@ -1746,6 +1746,12 @@ import CedarcProofs.RustCompilerCompletenessWire
 /-- info: 'CedarcProofs.rust_tables_of_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rust_tables_of_fails
 
+/-- info: 'CedarcProofs.environments_le_usize' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.environments_le_usize
+
+/-- info: 'CedarcProofs.applies_le_encoded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.applies_le_encoded
+
 /-- info: 'CedarcProofs.rust_cedarc_schema_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rust_cedarc_schema_total
 
@@ -2630,6 +2636,27 @@ import CedarcProofs.RustCompilerCompletenessWire
 
 /-- info: 'CedarcProofs.compileRelink_ok_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.compileRelink_ok_inv
+
+/-- info: 'CedarcProofs.u32_eq_size' depends on axioms: [propext] -/
+#guard_msgs in #print axioms CedarcProofs.u32_eq_size
+
+/-- info: 'CedarcProofs.foldE_uidStep_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.foldE_uidStep_size
+
+/-- info: 'CedarcProofs.rowStep_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rowStep_size
+
+/-- info: 'CedarcProofs.linkStep_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.linkStep_size
+
+/-- info: 'CedarcProofs.digest_rows_size_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.digest_rows_size_le
+
+/-- info: 'CedarcProofs.encodeRawLinks_size_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.encodeRawLinks_size_inv
+
+/-- info: 'CedarcProofs.relinkStage1_input_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.relinkStage1_input_le
 
 /-- info: 'CedarcProofs.compile_relink_total_of_decode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.compile_relink_total_of_decode

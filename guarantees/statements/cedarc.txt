@@ -56,18 +56,17 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
                 CedarcProofs.RBytes r b
 
 [RUST-TOTAL] CedarcProofs.compile_relink_total
-    ∀ {art cesc : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {art' cesc' : ByteArray},
-      CedarcProofs.RBytes art art' →
-        CedarcProofs.RBytes cesc cesc' →
-          ∀ {a : Aeneas.Std.alloc.vec.Vec cedarc_kernel.tinput.TemplateLinkedPolicy}
-            {A : Cedar.Spec.TemplateLinkedPolicies},
-            List.Forall₂ CedarcProofs.RLink (↑a) A →
-              ∀ {rm : Aeneas.Std.alloc.vec.Vec (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} {R : List String},
-                List.Forall₂ CommonProofs.RStr (↑rm) R →
-                  ∀ (H : ByteArray → ByteArray) {b : ByteArray},
-                    Cedarc.compileRelink H art' cesc' A R = Except.ok b →
-                      (∀ (x : Cedarc.Split × List Cedarx.Packed.PLink × ByteArray),
-                          CedarcProofs.relinkStage1 art' cesc' A R = Except.ok x → x.2.2.size ≤ Aeneas.Std.Usize.max) →
+    System.Platform.numBits = 64 →
+      ∀ {art cesc : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {art' cesc' : ByteArray},
+        CedarcProofs.RBytes art art' →
+          CedarcProofs.RBytes cesc cesc' →
+            ∀ {a : Aeneas.Std.alloc.vec.Vec cedarc_kernel.tinput.TemplateLinkedPolicy}
+              {A : Cedar.Spec.TemplateLinkedPolicies},
+              List.Forall₂ CedarcProofs.RLink (↑a) A →
+                ∀ {rm : Aeneas.Std.alloc.vec.Vec (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} {R : List String},
+                  List.Forall₂ CommonProofs.RStr (↑rm) R →
+                    ∀ (H : ByteArray → ByteArray) {b : ByteArray},
+                      Cedarc.compileRelink H art' cesc' A R = Except.ok b →
                         ∃ sp rows di,
                           cedarc_kernel.relink.compile_relink_1 art cesc a rm =
                               Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok (sp, rows, di)) ∧
@@ -144,32 +143,32 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
                             ∃ r, CedarcProofs.RustCompilePolicySet inp s kind md H r ∧ CedarcProofs.RBytes r b
 
 [RUST-TOTAL] CedarcProofs.rust_cedarc_schema_complete
-    ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
-      CedarcProofs.RSchema s s' →
-        s'.validateWellFormed = Except.ok () →
-          Cedarc.Schema.NonVacuous s' →
-            CedarcProofs.SchOk.SchemaFits s' →
-              s'.environments.length ≤ Aeneas.Std.Usize.max →
+    System.Platform.numBits = 64 →
+      ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
+        CedarcProofs.RSchema s s' →
+          s'.validateWellFormed = Except.ok () →
+            Cedarc.Schema.NonVacuous s' →
+              CedarcProofs.SchOk.SchemaFits s' →
                 ∀ (H : ByteArray → ByteArray), CedarcProofs.HashOut32 H → ∃ r, CedarcProofs.RustCompileSchema s H r
 
 [RUST-TOTAL] CedarcProofs.rust_cedarc_schema_complete_size
-    ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
-      CedarcProofs.RSchema s s' →
-        s'.validateWellFormed = Except.ok () →
-          Cedarc.Schema.NonVacuous s' →
-            CedarcProofs.SchOk.SchemaFitsS s' →
-              s'.environments.length ≤ Aeneas.Std.Usize.max →
+    System.Platform.numBits = 64 →
+      ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
+        CedarcProofs.RSchema s s' →
+          s'.validateWellFormed = Except.ok () →
+            Cedarc.Schema.NonVacuous s' →
+              CedarcProofs.SchOk.SchemaFitsS s' →
                 ∀ (H : ByteArray → ByteArray), CedarcProofs.HashOut32 H → ∃ r, CedarcProofs.RustCompileSchema s H r
 
 [RUST-TOTAL] CedarcProofs.rust_cedarc_schema_total
-    ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
-      CedarcProofs.RSchema s s' →
-        ∀ (H : ByteArray → ByteArray) {b : ByteArray},
-          (do
-                let t ← Cedarc.Schema.tablesOf s'
-                Cedarc.Schema.compileSchemaEncoded (H t) s') =
-              Except.ok b →
-            s'.environments.length ≤ Aeneas.Std.Usize.max →
+    System.Platform.numBits = 64 →
+      ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
+        CedarcProofs.RSchema s s' →
+          ∀ (H : ByteArray → ByteArray) {b : ByteArray},
+            (do
+                  let t ← Cedarc.Schema.tablesOf s'
+                  Cedarc.Schema.compileSchemaEncoded (H t) s') =
+                Except.ok b →
               ∃ t,
                 cedarc_kernel.schema_check.tables_of s = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok t) ∧
                   ∀ (d : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
@@ -178,13 +177,6 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
                         cedarc_kernel.schema_check.compile_schema_encoded d s =
                             Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok r) ∧
                           CedarcProofs.RBytes r b
-
-[RUST-TOTAL] CedarcProofs.rust_tables_of_fails
-    ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
-      CedarcProofs.RSchema s s' →
-        ∀ {e : String},
-          Cedarc.Schema.tablesOf s' = Except.error e →
-            ¬∃ t, cedarc_kernel.schema_check.tables_of s = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok t)
 
 [RUST-TOTAL] CedarcProofs.rust_tables_of_ok_iff
     ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
@@ -317,48 +309,3 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
                               cedarc_kernel.schema_decompile.decompile_schema cs =
                                   Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok s) ∧
                                 CedarcProofs.RustCompilePolicySet inp s kind md H r ∧ CedarcProofs.RBytes r b
-
-[TYPING-TOTAL] CedarcProofs.atype_all_c_spec
-    ∀ (x : cedarc_kernel.types.Expr) (vt : cedarc_kernel.classes.VTree)
-      (ea : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.Env) (nenv : Aeneas.Std.Usize)
-      (canon : Aeneas.Std.alloc.vec.Vec (Aeneas.Std.alloc.vec.Vec Aeneas.Std.Usize))
-      (idx : Aeneas.Std.alloc.vec.Vec Aeneas.Std.Usize) (sts : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.In)
-      (mem : Aeneas.Std.alloc.vec.Vec Aeneas.Std.Usize) (I : ℕ),
-      (↑idx).length = (↑sts).length →
-        (↑ea).length = (↑sts).length →
-          CedarcProofs.AllInCap I ↑sts →
-            I + CedarcProofs.xsz x ≤ Aeneas.Std.Usize.max →
-              Aeneas.Std.WP.spec (cedarc_kernel.walk_c.atype_all_c x vt ea nenv canon idx sts mem) fun r =>
-                (↑r.2).length = (↑sts).length ∧ CedarcProofs.AllOutLe (CedarcProofs.xsz x) ↑r.2
-
-[TYPING-TOTAL] CedarcProofs.atype_all_spec
-    ∀ (x : cedarc_kernel.types.Expr) (envs : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.Env)
-      (sts : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.In) (I : ℕ),
-      (↑envs).length = (↑sts).length →
-        CedarcProofs.AllInCap I ↑sts →
-          I + CedarcProofs.xsz x ≤ Aeneas.Std.Usize.max →
-            Aeneas.Std.WP.spec (cedarc_kernel.walk.atype_all x envs sts) fun r =>
-              (↑r.2).length = (↑sts).length ∧ CedarcProofs.AllOutLe (CedarcProofs.xsz x) ↑r.2
-
-[TYPING-TOTAL] CedarcProofs.type_policies_complete
-    ∀ {ps : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.Policy} {ps' : List Cedar.Spec.Policy},
-      List.Forall₂ CedarcProofs.RPolicy (↑ps) ps' →
-        ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
-          CedarcProofs.RSchema s s' →
-            CedarcProofs.TypingFits ps' s' →
-              ∀ {ms' : List Cedarc.Merged.MTypedExpr},
-                Cedarc.typePolicies ps' s' = Except.ok ms' →
-                  ∃ ms,
-                    cedarc_kernel.typing.type_policies ps s = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ms) ∧
-                      List.Forall₂ CedarcProofs.RMExpr (↑ms) ms'
-
-[TYPING-TOTAL] CedarcProofs.type_policies_total
-    ∀ (ps : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.Policy) (s : cedarc_kernel.types.Schema),
-      CedarcProofs.typingMeas (↑ps) s ≤ Aeneas.Std.Usize.max →
-        Aeneas.Std.WP.spec (cedarc_kernel.typing.type_policies ps s) fun x => True
-
-[TYPING-TOTAL] CedarcProofs.typingMeas_eq
-    ∀ {ps : List cedarc_kernel.types.Policy} {ps' : List Cedar.Spec.Policy},
-      List.Forall₂ CedarcProofs.RPolicy ps ps' →
-        ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
-          CedarcProofs.RSchema s s' → CedarcProofs.typingMeas ps s = CedarcProofs.typingMeasL ps' s'

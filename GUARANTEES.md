@@ -37,7 +37,8 @@ the form of a message and not its content.
 
 Each paragraph below states the guarantee of one entry point: the hypotheses, then the
 conclusion, then the theorems and the tag of §7. The end-to-end theorems of cedarx and cedarz,
-and the completeness theorems of the decoders and the loaders of the cedarx kernel, take
+the completeness theorems of the decoders and the loaders of the cedarx kernel, and the
+completeness theorems of `cedarc --schema` and `cedarc relink`, take
 `System.Platform.numBits = 64` (A4).
 
 **`cedarc --policies <file> --schema <file>`, full and decision programs.** For every
@@ -65,27 +66,31 @@ section is critical, and the hash and the schema id have 32 bytes), and the comp
 (`CompileFits`: `cedarcCompileMeas ≤ Usize.max` and `cedarcFormatMeas ≤ 2^30`), then both
 compilers return bytes and the Rust bytes hold the Lean ones (`rust_cedarc_accepted_complete`;
 `rust_cedarc_accepted_complete_wire` takes `CompileFitsI`, the same bounds with `cedarcCompileMeasB`
-and `cedarcWireMeasP`, instead) [RUST-TOTAL]. The typing pass `type_policies` returns on every
-input on which `typePolicies` does, under `typingMeas ≤ Usize.max` [TYPING-TOTAL], and the run
-semantics do not read the links digest [DIGEST]. G24 states which of these hypotheses no
-compiler checks.
+and `cedarcWireMeasP`, instead) [RUST-TOTAL]. These theorems cover the typing pass
+`type_policies`: the measures that they bound have the measure `typingMeasL` of the typing pass as
+a component. These measures are `cedarcMeas` for `rust_cedarc_policy_set_encoded_complete`,
+`cedarcCompileMeas` (through `setTMeas`) for `rust_cedarc_accepted_complete`, and
+`cedarcCompileMeasB`, the minimum of `cedarcCompileMeasI` and `cedarcCompileMeasU`, for the `_wire`
+forms. The run semantics do not read the links digest [DIGEST]. G24 states which of these
+hypotheses no compiler checks.
 
 **`cedarc --schema <file> <output.cesc>` and `--out-schema`.** For a related schema and every
 hash `H`, if the kernel returns bytes (`RustCompileSchema`), they hold the bytes of
 `compileSchemaEncoded` with the schema id `H t`, where `t` is the result of `tablesOf`
 (`rust_cedarc_schema`, [RUST-CEDARC]). Conversely, for every related schema `s'` that is well
-formed and non-vacuous, has at most `Usize.max` environments and *fits* (`SchOk.SchemaFits`: its
-types are nested at most `maxDepth` levels deep and `schemaMeas s' ≤ 2^32 - 1`), and every hash
-that returns 32 bytes, the kernel returns bytes, which hold the Lean bytes by `rust_cedarc_schema`
-(`rust_cedarc_schema_complete`;
+formed, non-vacuous and *fits* (`SchOk.SchemaFits`: its types are nested at most `maxDepth` levels
+deep and `schemaMeas s' ≤ 2^32 - 1`), and every hash that returns 32 bytes, the kernel returns
+bytes, which hold the Lean bytes by `rust_cedarc_schema` (`rust_cedarc_schema_complete`;
 `rust_cedarc_schema_complete_size` takes `SchOk.SchemaFitsS`, `56 + 2 * schemaSize s' ≤ 2^32 - 1`,
-in place of the bound on `schemaMeas`). Whenever the Lean function returns bytes and the
-schema has at most `Usize.max` environments, the two kernel stages `tables_of` and
-`compile_schema_encoded` return bytes that hold them (`rust_cedarc_schema_total`); the bound is
-needed because `schema_wf` collects the environments in a `Vec`. `rust_tables_of_total`,
-`rust_tables_of_ok_iff` and `rust_tables_of_fails` state that `tables_of` returns the bytes of
-`tablesOf` when these have at most `Usize.max` bytes, and returns no bytes where `tablesOf`
-fails; they do not state that `tables_of` returns `Err` there rather than diverging [RUST-TOTAL].
+in place of the bound on `schemaMeas`). Whenever the Lean function returns bytes, the two kernel
+stages `tables_of` and `compile_schema_encoded` return bytes that hold them
+(`rust_cedarc_schema_total`). The kernel function `schema_wf` collects the environments of the
+schema in a `Vec`; their number is at most the square of the size of the compiled schema
+(`Cedarc.Thm.environments_le` and `applies_le_encoded`), so it is at most `Usize.max` on a 64-bit
+platform (`environments_le_usize`). `rust_tables_of_total` and `rust_tables_of_ok_iff` state that
+`tables_of` returns the bytes of `tablesOf` when these have at most `Usize.max` bytes, and returns
+no bytes where `tablesOf` fails; they do not state that `tables_of` returns `Err` there rather than
+diverging [RUST-TOTAL].
 
 **`cedarc relink`.** Let `art` be the bytes that `compilePolicySetEncodedH` writes for an input
 `I` with at least one template and metadata `md` with no section, and `cesc` the bytes that
@@ -95,10 +100,13 @@ distinct ids that are not ids of a static policy, a template or a kept link of `
 then `compileRelink` on `art` and `cesc` returns bytes exactly when the compile of the relinked
 input `I.relinked A R` does, and they are the same bytes (`compileRelink_eq`, [RELINK]). The
 Rust kernel is sound with respect to `compileRelink` for related inputs and every hash
-(`rust_cedarc_relink`, [RUST-CEDARC]), and complete when the digest input `di` of the first stage
-has `di.size ≤ Usize.max` (`hdisz` of `compile_relink_total`, [RUST-TOTAL]); the digest input
-repeats the id of a template once per row that uses it, so the bound of `2^30` bytes on the output
-does not bound it. Completeness takes neither `RemovesLinks` nor `FreshIds`.
+(`rust_cedarc_relink`, [RUST-CEDARC]). It is complete on 64-bit platforms: for related inputs and
+every hash `H`, if `compileRelink` returns bytes `b`, the first kernel stage returns the digest
+input `di`, and for every digest that holds `H` of `di`, the second stage returns `b`
+(`compile_relink_total`, [RUST-TOTAL]). The digest input repeats the id of a template once per row
+that uses it, so it can be longer than `b`; it has at most `b.size + b.size * (b.size + 4)` bytes
+(`relinkStage1_input_le`), which is below `Usize.max` since `b` has at most `2^30` bytes.
+Completeness takes neither `RemovesLinks` nor `FreshIds`.
 
 **`cedarc --policies <file> --trusted-cesc <file.cesc>`.** The compiler reads a compiled schema
 `cs` in place of the Cedar schema. If `cs` is the compiled schema of a schema `s`,
@@ -126,9 +134,9 @@ describes (`artifact_roundtrip`, [ROUNDTRIP]); it is complete for `compilePolicy
 under the same hypothesis (`decode_policy_set_complete_t`, [DECODE-COMPLETE]). The hypothesis on
 the section ids is needed because `encodePolicySet` does not check their order and the decoder
 rejects a section id that is not above the previous one. No hypothesis bounds the size of the
-bytes: the decoder rejects more than `2^30` bytes, and so does `encodePolicySet` (§5). The fused
-program that `from_bytes_with` builds with `optimize: true` has the semantics of the program it
-replaces (`loadProg_correct`, [FUSE]).
+bytes: the decoder rejects more than `2^30` bytes, and so does `encodePolicySet` (§5). The
+end-to-end theorems hold for the fused program that `from_bytes_with` builds with `optimize: true`
+as well as for the decoded program: their hypothesis `LoadProg` admits both [E2E].
 
 **`CompiledSchema::from_bytes`.** On the bytes of `compileSchemaEncoded sid sch`, if
 `decode_schema` returns tables `ks`, then `compileSchema sch` returns a compiled schema `cs` and
@@ -144,8 +152,9 @@ accepts exactly the requests that Cedar's `validateRequest` accepts, and the clo
 
 **`Store::new`, `Store::from_protobuf`, `Store::from_cedar`.** The kernel packers return `Ok`,
 with the packed form of the value, on every canonical, well-formed value of depth at most 256
-whose bytes fit in a segment [PACK-COMPLETE]. The index that `build_index` returns describes the
-packed entities [INDEX-SEM]. Under the hypotheses of `build_index_complete` on the packed
+whose bytes fit in a segment [PACK-COMPLETE]. The end-to-end theorems take the index that
+`build_index` returns and state their conclusion on the Cedar entities related to the packed store
+[E2E], [E2E-CHECKED]. Under the hypotheses of `build_index_complete` on the packed
 entities, `build_index` returns an index, or `TooLarge` with at least `2^32 - 2` items, a buffer of
 more than `2^32 - 1` bytes, or ancestor ids that do not fit (`¬ ClosureFits`). For closed entities
 with fewer than `2^32 - 2` items, a buffer of at most `2^32 - 1` bytes and at most `2^32 - 1`
@@ -159,8 +168,11 @@ are not schema actions (`check_store_sound`); it returns `Ok` when the check hol
 `MAX_DEPTH` (256) and `SEG_MAX` (`2^30`) of the packer. If moreover the decoded entities have
 pairwise different UIDs, `build_index` then returns an index or `TooLarge` with `¬ ClosureFits`
 [LOAD-BUILD]; `load_entities` accepts two entities with one UID, and `build_index` rejects them.
-The entities that `load_entities` accepts are canonical [LOAD-CANON]. `Store::from_cedar` passes
-the bytes of cedar-policy's `Protobuf::encode` to `load_entities`, so the theorems of
+The entities that `load_entities` accepts are canonical and well formed, with well-formed ancestor
+sets (`load_entities_canonical`, `cedarx/verif/CedarxProofs/ProtoLoad.lean`), so the theorems for
+a store of `Store::from_protobuf` take A2 only for the context of the request
+(`end_to_end_proto_ctx`, [E2E]; `end_to_end_proto_checked_ctx`, [E2E-PROTO]). `Store::from_cedar`
+passes the bytes of cedar-policy's `Protobuf::encode` to `load_entities`, so the theorems of
 `Store::from_protobuf` apply to these bytes; the encoder is trusted (G25).
 
 **`Session::is_authorized`, `Session::decide` and their protobuf forms.** Let the compiled policy
@@ -175,16 +187,17 @@ action. Then there are a canonical Cedar request `req` and canonical entities `e
 packed ones, and the result of `is_authorized` is Cedar's full response on `ps`, `req` and
 `addActions cs es` (`FullPost`), and that of `decide` Cedar's decision (`DecisionPost`); the only VM
 failure is `OutOfMemory` (`end_to_end_checked_packed`, `end_to_end_checked_decision_packed`,
-[E2E-PACKED]; `end_to_end_checked` and `end_to_end_proto_checked` state it from Cedar inputs with
-A2, [E2E-CHECKED]). Here `addActions cs es` is the entities `es` with the ancestors of each action
+[E2E-PACKED]; `end_to_end_checked` states it from Cedar inputs with A2, [E2E-CHECKED], and
+`end_to_end_proto_checked_ctx` for a store from protobuf, with A2 for the context of the request
+only, [E2E-PROTO]). Here `addActions cs es` is the entities `es` with the ancestors of each action
 entity closed over the schema's action hierarchy, and with every schema action that `es` lacks
 added; so the store need not hold the schema's action entities, and two stores that differ only in
 the action entities they hold give the same response [ACTIONS]. When the request is given as
 protobuf bytes `b` that `load_request` accepts, the request is the one that `Cedarx.Proto.request`
 decodes from `b`, and `MainCrateRequest` and `PW` of the request are not hypotheses
-(`end_to_end_checked_preq`, `end_to_end_proto_checked_preq` and their decision forms, [E2E-PROTO],
-[LOAD-REQ]). `load_request` is complete for `requestS` within `13 * b.length + 32 ≤ 2^30`
-[PROTO-COMPLETE].
+(`end_to_end_checked_preq`, `end_to_end_proto_checked_preq` and their decision forms, [E2E-PROTO];
+`load_request_exists`, [LOAD-REQ]). `load_request` is complete for `requestS` within
+`13 * b.length + 32 ≤ 2^30` [PROTO-COMPLETE].
 
 **The unchecked path.** For the bytes of `compilePolicySetEncoded ps schema .full md` (or
 `.decision`), decoded by
@@ -192,8 +205,8 @@ the kernel, and every request and entities that conform to `schema`, are canonic
 and are laid out by the main crate (`MainCrateRequest`, `MainCrateStore`, A5) with an index from
 `build_index`, `is_authorized` returns Cedar's response on `ps`, `req` and `es`, with the satisfied
 and erroring policies in Cedar's order, and `decide` Cedar's decision, or fails with
-`OutOfMemory`, for both load paths (`end_to_end`, `end_to_end_decision`; `end_to_end_proto` for a
-store from protobuf) [E2E].
+`OutOfMemory`, for both load paths (`end_to_end`, `end_to_end_decision`; for a store from
+protobuf, `end_to_end_proto_ctx`, which takes A2 only for the context of the request) [E2E].
 
 **`cedarc` and cedarx together.** For Rust inputs of `cedarc` related to Lean ones
 (`CedarcInput`), every hash `H`, and bytes `r` and `rs` that the Rust `cedarc` returns for the
@@ -259,8 +272,8 @@ field names and ids of the packed values are UTF-8, the type bytes of an entity 
 store (`htr`) and A4; `PW` is a property of the main-crate
 conversion, which we do not prove. The order of the packed values follows from the packer
 returning `Ok` [E2E-PACKED]. Entities and a request decoded from protobuf bytes are canonical
-whenever the loader accepts them [LOAD-CANON], so the theorems that start from protobuf bytes
-take no `PW` for those inputs. A2 remains a hypothesis of the unchecked theorems [E2E] (their
+whenever the loader accepts them, so the theorems that start from protobuf bytes take no `PW` for
+those inputs [E2E-PROTO], [LOAD-REQ]. A2 remains a hypothesis of the unchecked theorems [E2E] (their
 hypothesis `hwf` concerns one given Cedar request), of the composed theorems [E2E-CEDARC], of the
 overlay and sliced theorems [OVERLAY], [SLICE], and of the theorems of cedarz [SYM-RUST], whose
 concrete inputs have no packed counterpart.
@@ -269,7 +282,7 @@ concrete inputs have no packed counterpart.
 (`es.Transitive`; [`docs/DESIGN.md` Definition 11](docs/DESIGN.md#def-closed)). A3 is a hypothesis
 of every end-to-end theorem of cedarx, on the checked path as well, which also takes well-formed
 ancestor sets (`d.ancestors.WellFormed`). The store loaders compute the closure (`build_index`),
-but we prove nothing about entities whose ancestor sets are not closed [INDEX-SEM]. The theorems
+but we prove nothing about entities whose ancestor sets are not closed. The theorems
 of cedarz have no closedness hypothesis.
 
 **A4, 64-bit targets.** The theorems assume `numBits = 64`. The four kernel crates do not compile
@@ -285,8 +298,8 @@ the main crate's `Entity` and `Value`, which are public types of the main crate,
 of the kernel packers. `Store::from_protobuf` and, with the `cedar` feature, `Store::from_cedar`
 have no `MainCrateStore`: the latter encodes cedar-policy's `Entities` with `Protobuf::encode`,
 which is trusted instead (G25). For a request given as protobuf bytes, `MainCrateRequest` is
-proved of the request that `proto::load_request` packs [LOAD-REQ]. `cedar::request`,
-`cedar::value` and `cedar::entity` are conversions that no theorem covers.
+proved of the request that `proto::load_request` packs (`load_request_exists`, [LOAD-REQ]).
+`cedar::request`, `cedar::value` and `cedar::entity` are conversions that no theorem covers.
 
 **A6, matching compiled policy set and schema.** The compiled policy set and the `.cesc` come
 from the same schema. The loaders check that the schema id in the header of the compiled policy
@@ -299,9 +312,8 @@ bytes. We prove it for every mode, on Rust inputs related to Lean ones and, wher
 computed, for every hash `H` that returns 32 bytes; §1 states each theorem with its hypotheses:
 1. `cedarc --schema` and `--out-schema`: `rust_cedarc_schema_total`, `rust_cedarc_schema_complete`
    and `rust_cedarc_schema_complete_size`.
-2. `cedarc relink`: `compile_relink_total`.
-3. The typing pass `type_policies`: `type_policies_total` and `type_policies_complete`
-   [TYPING-TOTAL].
+2. `cedarc relink`: `compile_relink_total`, on 64-bit platforms (A4).
+3. The typing pass `type_policies` is part of (4).
 4. `cedarc --policies <file> --schema <file>`, `--full` and `--decision`:
    `rust_cedarc_policy_set_encoded_complete`, `rust_cedarc_accepted_complete` and their `_wire`
    forms.
@@ -350,9 +362,9 @@ the status.
 | entry point | theorems | assumptions | status |
 |---|---|---|---|
 | `CompiledSchema::from_bytes` | [SCHEMA-DEC], [SCHEMA-COMPLETE], [ROUNDTRIP], [CHECK-IFF] | A6, C2 | proved; complete for `compileSchemaEncoded` and `encodeSchema` |
-| `PolicySet::from_bytes`, `from_vec`, `from_bytes_with`, `from_vec_with` | [DECODE], [ROUNDTRIP], [DECODE-COMPLETE], [FUSE]; on the output of the Rust `cedarc`, [E2E-CEDARC] | A5 | proved; complete for `compilePolicySetEncoded` and `compilePolicySetEncodedT` |
+| `PolicySet::from_bytes`, `from_vec`, `from_bytes_with`, `from_vec_with` | [DECODE], [ROUNDTRIP], [DECODE-COMPLETE]; for the fused program, [E2E]; on the output of the Rust `cedarc`, [E2E-CEDARC] | A5 | proved; complete for `compilePolicySetEncoded` and `compilePolicySetEncodedT` |
 | `PolicySet::reload`, `reload_with` | the code path of the loaders | A5 | tested |
-| `Store::new`, `Store::from_protobuf` | [E2E-PACKED], [E2E-PROTO]; [PACK-COMPLETE], [INDEX-SEM], [INDEX-COMPLETE], [ACTIONS]; [PROTO-COMPLETE], [LOAD-BUILD], [LOAD-CANON] | A3, A5 | proved; `load_entities` complete for `entitiesS` within a size bound (G12) |
+| `Store::new`, `Store::from_protobuf` | [E2E-PACKED], [E2E-PROTO]; [PACK-COMPLETE], [INDEX-COMPLETE], [ACTIONS]; [PROTO-COMPLETE], [LOAD-BUILD] | A3, A5 | proved; `load_entities` complete for `entitiesS` within a size bound (G12) |
 | `Store::from_cedar` (feature `cedar`) | the theorems of `Store::from_protobuf`, on the bytes of `Protobuf::encode` | A3, G25 | proved from the encoded bytes; the encoder is tested |
 | `Store::from_json` | the checks: [E2E-PACKED]; the JSON parser: none | A3 | JSON parsing tested |
 | `Session::is_authorized`, `Session::decide` | [E2E-PACKED], [E2E-CHECKED]; on the output of the Rust `cedarc`, [E2E-CEDARC] | A3, A5, A6 | proved |
@@ -381,7 +393,7 @@ experimental APIs, the sliced decision kind with `Memoized`, `MultiSession`, `re
 
 | entry point | theorems | assumptions | status |
 |---|---|---|---|
-| `cedarc --policies <file> --schema <file>`, full or decision program | [COMPILES], [AUTHZ], [RUST-CEDARC], [RUST-TOTAL], [TYPING-TOTAL], [DIGEST]; run by cedarx, [E2E-CEDARC] | A7 | proved after the conversion of the inputs; complete (A7 (4)) |
+| `cedarc --policies <file> --schema <file>`, full or decision program | [COMPILES], [AUTHZ], [RUST-CEDARC], [RUST-TOTAL], [DIGEST]; run by cedarx, [E2E-CEDARC] | A7 | proved after the conversion of the inputs; complete (A7 (4)) |
 | `cedarc --schema <file> <output.cesc>`, and `--out-schema` | [RUST-CEDARC], [RUST-TOTAL]; decoded by cedarx, [E2E-CEDARC] | A7 | proved after the conversion of the schema; complete (A7 (1)) |
 | `cedarc relink` | [RELINK], [RUST-CEDARC], [RUST-TOTAL] | A7 | proved for a compiled policy set with templates whose metadata has no section, under `RemovesLinks` and `FreshIds`; complete (A7 (2)) |
 | `cedarc --policies <file> --trusted-cesc <file.cesc>` | [TRUSTED-CESC] | C2, A7 | proved after the conversion of the policies; complete (A7 (5)) |
@@ -404,7 +416,6 @@ experimental APIs, the sliced decision kind with `Memoized`, `MultiSession`, `re
 |---|---|---|
 | `build_index_complete` | A4; `KRel fe es ds addrs us`; `us.Nodup`; `ValidOff fe.buf fe.off (fe.off.length - 1)`; `fe.pst.length = fe.attrs.length + 1`; `fe.tags.length = fe.attrs.length` | an input that violates one of these is rejected (`DuplicateEntity`, `ShortKey`, `Invalid`), and `KRel` does not exclude it |
 | `build_index_complete_sized` | the hypotheses of `build_index_complete`; `es.Transitive`; `fe.off.length - 1 < 2^32 - 2`; `fe.buf.length ≤ 2^32 - 1`; at most `2^32 - 1` ancestors in all (`hsum`) | these exclude the three sources of `TooLarge`, and `build_index` returns `ok (.Ok ix)` |
-| [TYPING-TOTAL] `type_policies_total`, `type_policies_complete` | `typingMeas ps.val s ≤ Usize.max` for the kernel inputs, `TypingFits ps' s'` for the Lean inputs (equal on related inputs, `typingMeas_eq`): the maximum of the number of environments and of the size of the expression of each policy; `type_policies_complete` also takes `RPolicy`/`RSchema` and `typePolicies ps' s' = .ok ms'` | the capability, read and guard lists of a node have at most as many elements as the node, so every `Vec.push` of the walk stays below `Usize.max` (`atype_all_spec`, `atype_all_c_spec`); this needs the skip of the dead branch of an `if` on `tt` or `ff` (`ite_slim_tt`, `ite_slim_ff`) |
 
 ## 4. Known gaps
 
@@ -483,12 +494,12 @@ return `ok`: the extension parsers [EXT]; `decode_policy_set`, and the `prog::ve
 runs, on the bytes of the compiler [ROUNDTRIP], [DECODE-COMPLETE]; `build_index`
 [INDEX-COMPLETE]; the protobuf loader within its size bounds [PROTO-COMPLETE]; `check_store` on
 the store that `Store::new` packed for closed canonical entities (`check_store_total`); and the
-entry points of the cedarc kernel within the bounds of A7 [RUST-TOTAL], [TYPING-TOTAL].
+entry points of the cedarc kernel within the bounds of A7 [RUST-TOTAL].
 
 *G12.* The decoders are complete for the encoders (§1), and the packers within the limits of
 `docs/DESIGN.md` §3.5 [PACK-COMPLETE]. The remaining gaps concern the store and request loaders.
 First, the protobuf loaders are complete for `entitiesS` and `requestS` within the bounds
-`10 * b.length ≤ 2^30` and `13 * b.length + 32 ≤ 2^30` [PROTO-COMPLETE], [PACK-SIZE]; we do not
+`10 * b.length ≤ 2^30` and `13 * b.length + 32 ≤ 2^30` [PROTO-COMPLETE]; we do not
 prove what they return above these bounds. Second, that `load_entities` accepts every entity file
 that Cedar's decoder accepts is false: `proto.rs` rejects by design a singular field that occurs
 twice, the wire types 3, 4, 6 and 7, a length of `2^31` or more and nesting beyond 128, among
@@ -508,11 +519,11 @@ measures are defined in the docstrings of `cedarc/verif/CedarcProofs/RustCompile
 (`schemaSize`).
 
 1. The `usize` bounds (`cedarcMeas`, `cedarcCompileMeas` or `cedarcCompileMeasB` at most
-   `Usize.max`, and, for `rust_cedarc_schema_complete` and `rust_cedarc_schema_complete_size`, at
-   most `Usize.max` environments). They come from the Aeneas model of
-   `Vec::push`, which fails at `Usize.max`; the Rust code has no such check. Every component of
-   the measures is linear in the number of policies and in the size of each policy, and we know
-   of no input that fits in memory and exceeds the bounds.
+   `Usize.max`). They come from the Aeneas model of `Vec::push`, which fails at `Usize.max`; the
+   Rust code has no such check. The measures grow with the size of the policies of the input, and
+   no limit of §5 bounds the input of `cedarc --policies`, so the 64-bit platform does not imply
+   them. Every component of the measures is linear in the number of policies and in the size of
+   each policy, and we know of no input that fits in memory and exceeds the bounds.
 2. The bounds on the format measure (`cedarcFormatMeas ≤ 2^30`, or `cedarcWireMeasP` at most `2^30`
    in `CompileFitsI` and at most `2^32 - 1` in `rust_cedarc_policy_set_encoded_complete_wire`) are
    stronger than the checks of §5, since the measures bound every `u32` field and the size of the
@@ -613,8 +624,8 @@ theorems that compose the cedarc and the cedarx kernels.
 - [E2E-CEDARC] `cedarc_cedarx_end_to_end`, `cedarc_cedarx_end_to_end_decision`, their `_t`
   variants, and the `_complete` and `_complete_wire` forms of the four
   (`CompilerRuntimeComposition.lean` of `verif/`), stated in §1.
-- [RUST-TOTAL] `rust_cedarc_schema_total`, `rust_tables_of_total`, `rust_tables_of_ok_iff`,
-  `rust_tables_of_fails` (cedarc `RustCompilerTotalitySchema.lean`), `compile_relink_total` (cedarc
+- [RUST-TOTAL] `rust_cedarc_schema_total`, `rust_tables_of_total`, `rust_tables_of_ok_iff` (cedarc
+  `RustCompilerTotalitySchema.lean`), `compile_relink_total` (cedarc
   `TotalRelinkNameEnc.lean`), `rust_cedarc_schema_complete` (cedarc
   `RustCompilerCompletenessSchema.lean`), `rust_cedarc_schema_complete_size` (cedarc
   `RustCompilerCompletenessSchemaSize.lean`), `rust_cedarc_policy_set_encoded_complete` and
@@ -623,21 +634,17 @@ theorems that compose the cedarc and the cedarx kernels.
   `RustCompilerCompletenessWire.lean`).
 - [DIGEST] `isAuthorizedP_linksDigest`, `decideP_linksDigest` (cedarc
   `RustCompilerTotalitySchema.lean`).
-- [TYPING-TOTAL] `type_policies_total`, `type_policies_complete` (cedarc `TotalTyping.lean`), with
-  `typingMeas_eq` (`TotalTypingBound.lean`), `atype_all_spec` (`TotalAtypeAll.lean`) and
-  `atype_all_c_spec` (`TotalWalkC.lean`) for the size bound.
 
 **Runtime (cedarx)**
 - [E2E] `end_to_end`, `end_to_end_decision` (`CorrectOnBytes.lean`): from the bytes of the compiled
   policy set, when the decoder accepts them, for both load paths (`PolicySet::from_bytes`, and
-  `from_bytes_with` with `optimize: true`); `end_to_end_proto` (`ProtoLoad.lean`) for a store from
-  protobuf.
-- [FUSE] `Fuse.loadProg_correct` (`Fuse.lean`) and the hypothesis `LoadProg`.
-- [E2E-CHECKED] `end_to_end_checked` (`CorrectOnBytesChecked.lean`), `end_to_end_proto_checked`
-  (`ProtoLoad.lean`): conformance replaced by the checks
-  of the compiled schema. The hypothesis about the store is one call of the kernel's `check_store`
-  on the index that `build_index` returns. The run is on the kernel's `WithActions` over the index
-  that `check_store` returns, and the response is Cedar's on `addActions cs es`.
+  `from_bytes_with` with `optimize: true`); `end_to_end_proto_ctx` (`ProtoLoad.lean`) for a store
+  from protobuf. The hypothesis `LoadProg kps.prog fp` (`Fuse.lean`) states that the loaded
+  program `fp` is the decoded program or the result of `fuse_program` on it.
+- [E2E-CHECKED] `end_to_end_checked` (`CorrectOnBytesChecked.lean`): conformance replaced by the
+  checks of the compiled schema. The hypothesis about the store is one call of the kernel's
+  `check_store` on the index that `build_index` returns. The run is on the kernel's `WithActions`
+  over the index that `check_store` returns, and the response is Cedar's on `addActions cs es`.
 - [E2E-PACKED] `end_to_end_checked_packed`, `end_to_end_checked_decision_packed`
   (`CorrectOnBytesChecked.lean`), `end_to_end_proto_checked_packed` (`ProtoLoad.lean`): there exist
   a canonical Cedar request and a canonical Cedar store related to the packed ones, and the
@@ -682,7 +689,7 @@ theorems that compose the cedarc and the cedarx kernels.
   panic. `insertActions_find?`, `insertActions_eq_cedar`
   (`CedarcSpec/Thm/InsertActions.lean`): a schema action that `es` lacks is the entity that Cedar
   builds from the schema (`actionSchemaEntryToEntityData`). `insertActions_insensitive`,
-  `checked_response_insensitive`, `checked_store_insensitive`,
+  `checked_store_insensitive`,
   `checked_store_decision_insensitive` (`CedarcSpec/Thm/Insensitive.lean`): two sets of entities
   that agree on every UID that is not a schema action, and both pass the checks, give the same
   response. `find_action_sorted_ok` (`SchemaCheck.lean`) and `find_action_sorted_true`
@@ -713,15 +720,11 @@ theorems that compose the cedarc and the cedarx kernels.
   `pack_uid_complete`, `pack_record_in_complete` (`PackComplete.lean`): the kernel packers return
   `Ok`, with the packed form of the value, on a canonical, well-formed value of depth at most 256
   whose bytes fit in a segment; `pack_record_in_complete` takes `st.length + len ≤ Usize.max`.
-- [LOAD-REQ] `load_request_correct`, `load_request_exists` (`ProtoRequest.lean`).
-- [LOAD-CANON] `load_entities_canonical` (`ProtoLoad.lean`), `load_request_canonical`
-  (`ProtoRequest.lean`).
+- [LOAD-REQ] `load_request_exists` (`ProtoRequest.lean`): if `load_request` returns a request,
+  `Cedarx.Proto.request` decodes the same bytes to a request with a canonical context that is
+  related to it by `MainCrateRequest`.
 - [PROTO-COMPLETE] `load_entities_complete` (`ProtoStrictEnt.lean`), `load_request_complete`
   (`ProtoStrictReq.lean`).
-- [PACK-SIZE] `value_size`, `set_value_size`, `record_value_size`, `map_entry_size`,
-  `literal_size`, `uid_parts_size` (`ProtoPackSize.lean`), `collE_size`, `collE_fit`
-  (`ProtoStrictEnt.lean`), `collR_size` (`ProtoStrictReq.lean`).
-- [INDEX-SEM] `build_index_sem` (`IndexBuild.lean`).
 - [INDEX-COMPLETE] `build_index_complete` (`IndexBuildComplete.lean`),
   `build_index_complete_sized` (`IndexAncSum.lean`).
 - [LOAD-BUILD] `load_entities_build_complete` (`ProtoLoadValid.lean`).

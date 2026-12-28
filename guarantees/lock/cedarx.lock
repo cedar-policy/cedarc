@@ -60,17 +60,13 @@
   axioms: Classical.choice Quot.sound propext
   closure: 90ce48318c978dbb79c677738a30a2099b03c7fcfd77f1c8b89fb5bb8cc73117 (267 repository constants, 26 implementation, 167 external)
 
-[E2E] CedarxProofs.ProtoLoad.end_to_end_proto
+[E2E] CedarxProofs.ProtoLoad.end_to_end_proto_ctx
   axioms: Classical.choice Quot.sound propext
-  closure: a742f47caa18951b2bc55496cc204ae8396d89cb0be9aac5a86aa1deeaf47aba (350 repository constants, 24 implementation, 432 external)
+  closure: 93cece8dd97dd01a637f1d117fbc68d4f7f3346b46352e39d254c0d9ec3f68ac (348 repository constants, 24 implementation, 429 external)
 
 [E2E-CHECKED] CedarxProofs.CorrectOnBytesChecked.end_to_end_checked
   axioms: Classical.choice Quot.sound propext
   closure: a1bec9a44cda69ed13a8c13944926417c7d24d6df2556e78392a7f588a4e21f7 (350 repository constants, 37 implementation, 197 external)
-
-[E2E-CHECKED] CedarxProofs.ProtoLoad.end_to_end_proto_checked
-  axioms: Classical.choice Quot.sound propext
-  closure: 7abff0248b64a65a0366540a62828c7964541e8354d2f616e8b9976ee165e562 (422 repository constants, 33 implementation, 438 external)
 
 [E2E-PACKED] CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_decision_packed
   axioms: Classical.choice Quot.sound propext
@@ -104,10 +100,6 @@
   axioms: Classical.choice Quot.sound propext
   closure: 219297338c14cbc01f8ce93d2ec758aab28b296ce9883def7dffa4650d555342 (429 repository constants, 34 implementation, 445 external)
 
-[FUSE] CedarxProofs.loadProg_correct
-  axioms: Classical.choice Quot.sound propext
-  closure: bf8ae6f89e625761469bd709e0275d2c4c9140a109b54fe36fc97bb587ff4ab3 (381 repository constants, 20 implementation, 205 external)
-
 [INDEX-COMPLETE] CedarxProofs.IndexBuild.build_index_complete
   axioms: Classical.choice Quot.sound propext
   closure: 77380079dbebf79bc6b79fea3620b030940596c93a7157a13a470ea759f58c56 (54 repository constants, 11 implementation, 103 external)
@@ -116,25 +108,9 @@
   axioms: Classical.choice Quot.sound propext
   closure: 5c8a7c033de18a2840d1cdc1792d1b7eb5746b842a40a143efa1c71c1ad1e84f (29 repository constants, 7 implementation, 93 external)
 
-[INDEX-SEM] CedarxProofs.IndexBuild.build_index_sem
-  axioms: Classical.choice Quot.sound propext
-  closure: 342acdc176f1c302f617e47c939f5dad1af9019b48acb3a6f4f61ba3473b3cf5 (52 repository constants, 16 implementation, 101 external)
-
 [LOAD-BUILD] CedarxProofs.ProtoLoad.load_entities_build_complete
   axioms: Classical.choice Quot.sound propext
   closure: 7848df00ae24e07b83c4f6ee6f992c1b04da51a0120df6732f30f53ba066cb22 (252 repository constants, 10 implementation, 441 external)
-
-[LOAD-CANON] CedarxProofs.ProtoLoad.load_entities_canonical
-  axioms: Classical.choice Quot.sound propext
-  closure: 653d3ccfe596d227e6d6afdb05c75e6bd7d3085002d9dbf9ec795b8084aae811 (108 repository constants, 1 implementation, 360 external)
-
-[LOAD-CANON] CedarxProofs.ProtoRequest.load_request_canonical
-  axioms: Classical.choice Quot.sound propext
-  closure: 51d19badca8fcbe72a93ae7560422766ae2e28093a0acc1621ae747802316c07 (85 repository constants, 1 implementation, 343 external)
-
-[LOAD-REQ] CedarxProofs.ProtoRequest.load_request_correct
-  axioms: Classical.choice Quot.sound propext
-  closure: 0168fb81903ad4d5d93f9257d2f3ded3efdfac993f2358b9439a611ae723ac80 (129 repository constants, 9 implementation, 372 external)
 
 [LOAD-REQ] CedarxProofs.ProtoRequest.load_request_exists
   axioms: Classical.choice Quot.sound propext
@@ -187,42 +163,6 @@
 [PACK-COMPLETE] CedarxProofs.Pack.pack_value_complete
   axioms: Classical.choice Quot.sound propext
   closure: eda0f93574a165b4c54b95468890d7a6ddb014864a8c3fa41684827b4931e38f (129 repository constants, 7 implementation, 177 external)
-
-[PACK-SIZE] CedarxProofs.ProtoSize.literal_size
-  axioms: Classical.choice Quot.sound propext
-  closure: 3b0aac9b414d380ebf45fc0c3c0d18ce533ababc24937cde68afa28e93eb4b0a (45 repository constants, 1 implementation, 48 external)
-
-[PACK-SIZE] CedarxProofs.ProtoSize.map_entry_size
-  axioms: Classical.choice Quot.sound propext
-  closure: 9df9120885447d53119d3a9aa620c7daa7f9ed1b3d24989cb190e72a6ac52d52 (46 repository constants, 1 implementation, 50 external)
-
-[PACK-SIZE] CedarxProofs.ProtoSize.record_value_size
-  axioms: Classical.choice Quot.sound propext
-  closure: 68b79fb6057380122ab95a48cc09e05ad142eb2a5978391c7ae8b804b293465c (45 repository constants, 1 implementation, 50 external)
-
-[PACK-SIZE] CedarxProofs.ProtoSize.set_value_size
-  axioms: Classical.choice Quot.sound propext
-  closure: 2a4a91ce514a5e0b1e328518e2daaf2b16590e7e4ac5ff2884615089b9c4c307 (45 repository constants, 1 implementation, 50 external)
-
-[PACK-SIZE] CedarxProofs.ProtoSize.uid_parts_size
-  axioms: Classical.choice Quot.sound propext
-  closure: 79685f40a165ace9138e39d92d56c58b29c2455298ea31eeff3b0edf886643a1 (22 repository constants, 1 implementation, 30 external)
-
-[PACK-SIZE] CedarxProofs.ProtoSize.value_size
-  axioms: Classical.choice Quot.sound propext
-  closure: 9240dd532bc8e573cdbd0e014262125ef9046116f29ffd9dd425d5e0239c3ed2 (45 repository constants, 1 implementation, 50 external)
-
-[PACK-SIZE] CedarxProofs.ProtoStrict.collE_fit
-  axioms: Classical.choice Quot.sound propext
-  closure: e7af770d948bcf7daacabf4167044c64208a19f56742c78762d5718b1da645c2 (55 repository constants, 5 implementation, 58 external)
-
-[PACK-SIZE] CedarxProofs.ProtoStrict.collE_size
-  axioms: Classical.choice Quot.sound propext
-  closure: 1567c9dbb09c0598787a2e5f12e449f4e714d647fce9c97c5262db557c8b2cc8 (56 repository constants, 5 implementation, 60 external)
-
-[PACK-SIZE] CedarxProofs.ProtoStrict.collR_size
-  axioms: Classical.choice Quot.sound propext
-  closure: 0d09d486bb6da4f7db3b5dcb958eb7a2f94230c2688942218179252eba52b068 (55 repository constants, 5 implementation, 60 external)
 
 [PROTO-COMPLETE] CedarxProofs.ProtoStrict.load_entities_complete
   axioms: Classical.choice Quot.sound propext
@@ -277,7 +217,7 @@
   closure: 0e6d36bcb45494b65b7775c9436e84b675ac5f65fd7499e9d0b4b2a760ef9ed3 (67 repository constants, 12 implementation, 114 external)
 
 ## repository constants reached (kind, name, hash, guarantees)
-def Cedarc.Compiler.EsCanonical da43e3f36d6aec8e ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-CANON MANY OVERLAY SLICE
+def Cedarc.Compiler.EsCanonical da43e3f36d6aec8e ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
 def Cedarc.Compiler.InputsCanonical 19827f6557815aae E2E E2E-CHECKED MANY OVERLAY SLICE
 inductive Cedarc.FullPath.Mode 33c4cdc5f16f2cab DECODE ROUNDTRIP
 ctor Cedarc.FullPath.Mode.dispatch 6c7b6673dd193ae3 DECODE ROUNDTRIP
@@ -376,116 +316,116 @@ impl Cedarc.compilePolicySetEncoded 01a21f5f9e5af939 DECODE E2E E2E-CHECKED E2E-
 impl Cedarc.compilePolicySetEncodedT 1c9a46b69c5af351 DECODE-COMPLETE MANY
 impl Cedarc.resolveHints 81d76c9ffa83188e DECODE ROUNDTRIP
 impl Cedarc.typePolicies 6e9f92498490a803 DECODE ROUNDTRIP
-inductive Cedarx.AttrHint 6ca388fd67df60fd DECODE FUSE ROUNDTRIP
-ctor Cedarx.AttrHint.ety 3ff9f5dc9540fc95 DECODE FUSE ROUNDTRIP
-ctor Cedarx.AttrHint.none 712a3c9ea58c79c7 DECODE FUSE ROUNDTRIP
-ctor Cedarx.AttrHint.pos 6f8d8f4b4d7e283c DECODE FUSE ROUNDTRIP
-inductive Cedarx.Compiled 741e1c05150a19d0 DECODE FUSE ROUNDTRIP
-impl Cedarx.Compiled.instrs ed3cb516f218b2e7 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Compiled.mk 81dde91b6e88c914 DECODE FUSE ROUNDTRIP
+inductive Cedarx.AttrHint 6ca388fd67df60fd DECODE ROUNDTRIP
+ctor Cedarx.AttrHint.ety 3ff9f5dc9540fc95 DECODE ROUNDTRIP
+ctor Cedarx.AttrHint.none 712a3c9ea58c79c7 DECODE ROUNDTRIP
+ctor Cedarx.AttrHint.pos 6f8d8f4b4d7e283c DECODE ROUNDTRIP
+inductive Cedarx.Compiled 741e1c05150a19d0 DECODE ROUNDTRIP
+impl Cedarx.Compiled.instrs ed3cb516f218b2e7 DECODE ROUNDTRIP
+ctor Cedarx.Compiled.mk 81dde91b6e88c914 DECODE ROUNDTRIP
 inductive Cedarx.CompiledProg 65b1cdf6840f69d7 DECODE ROUNDTRIP
 impl Cedarx.CompiledProg.instrs 9924db243d131212 DECODE ROUNDTRIP
 impl Cedarx.CompiledProg.lits d7707183d382e0b4 DECODE ROUNDTRIP
 ctor Cedarx.CompiledProg.mk 94a1ae93979189bf DECODE ROUNDTRIP
-inductive Cedarx.ExtOp a4827cd7f7d0463d DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.decimalGe 20e7bfca3a556c1f DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.decimalGt d8fc367332a99604 DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.decimalLe b58ba8dba8543026 DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.decimalLt 1ba736dac7bc8c29 DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.durationSince 3dcefe13cc2ae0ce DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.isInRange adaa6acfb57ccfe7 DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.isIpv4 9e969df6eca88c73 DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.isIpv6 35ddc762da9881e4 DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.isLoopback 64f2ae2236ffbc69 DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.isMulticast bcaac494f3ac9a80 DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.offset 922561cb9a5eb467 DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.toDate a5d948d279a06f37 DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.toDays c286aa702416d6ba DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.toHours 3aef6a22326d51b5 DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.toMilliseconds 377cb1cb58a39a41 DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.toMinutes 4a993a52686b4a81 DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.toSeconds ccc89de7a5f0bd59 DECODE FUSE ROUNDTRIP
-ctor Cedarx.ExtOp.toTime ada0550b05d1bae7 DECODE FUSE ROUNDTRIP
-inductive Cedarx.Instr 6deb92d7f7dc202a DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.add 764473b9f103af06 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.contains 570e9ec9549496f9 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.containsAll f6da187fced90a71 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.containsAny 99db4a8a58863888 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.dup 269922bb9d3a4267 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.eq 4c46b40230d31382 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.ext 13559590d30577d3 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.getAttr 3bb6e5f2749287dd DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.getTag 2c4a791c56e44224 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.halt cb16e12de725f6ac DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.hasAttr 233f2314acaa75f4 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.hasAttrs 8573fbc90a6f1bd8 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.hasTag 6cbcb71f42c10eb0 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.isEmpty a39e4c56cce949ae DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.isType 911559b3e6f84ab4 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.jmp 261691ad9073cfef DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.jmpAct 7db52fa4fbc5b2e6 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.jmpIfFalse 8a8fe7dc13cb9726 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.jmpIfTrue 23abb1e58de5054d DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.less 2323046b2d4a9c68 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.lessEq 407c8bde12b9c3c3 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.like 88fb87bd79c2421f DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.loadVar 1fdcb5a13f78bb3a DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.mem eb6e8f86f5c34cf3 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.mkRecord beb035c84b57e69c DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.mkSet d6cc921b7b689302 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.mul 2d2afbb6265e5711 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.neg df6411e4abcccaa5 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.nip c32fc2cb0d6b1ba6 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.not f00b73c5427a23ff DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.pick af4520fc15912e4f DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.pushBool de753c073a87021e DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.pushInt 305b0ae92bdd414a DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.pushIp 385131060e9816ac DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.pushNum 29511e1aa289ff42 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.pushStr ef39811e2de2428a DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.pushUid 33f544972957b705 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.raise 6aa6195752279d18 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.ret 42d52898012688d6 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.setErr e67d235bb3a8c678 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.setRes 639360ace1544a80 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.sub bdc7f941a1d2e071 DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.tryBeg af74b1f93aaa426d DECODE FUSE ROUNDTRIP
-ctor Cedarx.Instr.tryEnd be7ab8648a000d23 DECODE FUSE ROUNDTRIP
+inductive Cedarx.ExtOp a4827cd7f7d0463d DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.decimalGe 20e7bfca3a556c1f DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.decimalGt d8fc367332a99604 DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.decimalLe b58ba8dba8543026 DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.decimalLt 1ba736dac7bc8c29 DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.durationSince 3dcefe13cc2ae0ce DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.isInRange adaa6acfb57ccfe7 DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.isIpv4 9e969df6eca88c73 DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.isIpv6 35ddc762da9881e4 DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.isLoopback 64f2ae2236ffbc69 DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.isMulticast bcaac494f3ac9a80 DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.offset 922561cb9a5eb467 DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.toDate a5d948d279a06f37 DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.toDays c286aa702416d6ba DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.toHours 3aef6a22326d51b5 DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.toMilliseconds 377cb1cb58a39a41 DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.toMinutes 4a993a52686b4a81 DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.toSeconds ccc89de7a5f0bd59 DECODE ROUNDTRIP
+ctor Cedarx.ExtOp.toTime ada0550b05d1bae7 DECODE ROUNDTRIP
+inductive Cedarx.Instr 6deb92d7f7dc202a DECODE ROUNDTRIP
+ctor Cedarx.Instr.add 764473b9f103af06 DECODE ROUNDTRIP
+ctor Cedarx.Instr.contains 570e9ec9549496f9 DECODE ROUNDTRIP
+ctor Cedarx.Instr.containsAll f6da187fced90a71 DECODE ROUNDTRIP
+ctor Cedarx.Instr.containsAny 99db4a8a58863888 DECODE ROUNDTRIP
+ctor Cedarx.Instr.dup 269922bb9d3a4267 DECODE ROUNDTRIP
+ctor Cedarx.Instr.eq 4c46b40230d31382 DECODE ROUNDTRIP
+ctor Cedarx.Instr.ext 13559590d30577d3 DECODE ROUNDTRIP
+ctor Cedarx.Instr.getAttr 3bb6e5f2749287dd DECODE ROUNDTRIP
+ctor Cedarx.Instr.getTag 2c4a791c56e44224 DECODE ROUNDTRIP
+ctor Cedarx.Instr.halt cb16e12de725f6ac DECODE ROUNDTRIP
+ctor Cedarx.Instr.hasAttr 233f2314acaa75f4 DECODE ROUNDTRIP
+ctor Cedarx.Instr.hasAttrs 8573fbc90a6f1bd8 DECODE ROUNDTRIP
+ctor Cedarx.Instr.hasTag 6cbcb71f42c10eb0 DECODE ROUNDTRIP
+ctor Cedarx.Instr.isEmpty a39e4c56cce949ae DECODE ROUNDTRIP
+ctor Cedarx.Instr.isType 911559b3e6f84ab4 DECODE ROUNDTRIP
+ctor Cedarx.Instr.jmp 261691ad9073cfef DECODE ROUNDTRIP
+ctor Cedarx.Instr.jmpAct 7db52fa4fbc5b2e6 DECODE ROUNDTRIP
+ctor Cedarx.Instr.jmpIfFalse 8a8fe7dc13cb9726 DECODE ROUNDTRIP
+ctor Cedarx.Instr.jmpIfTrue 23abb1e58de5054d DECODE ROUNDTRIP
+ctor Cedarx.Instr.less 2323046b2d4a9c68 DECODE ROUNDTRIP
+ctor Cedarx.Instr.lessEq 407c8bde12b9c3c3 DECODE ROUNDTRIP
+ctor Cedarx.Instr.like 88fb87bd79c2421f DECODE ROUNDTRIP
+ctor Cedarx.Instr.loadVar 1fdcb5a13f78bb3a DECODE ROUNDTRIP
+ctor Cedarx.Instr.mem eb6e8f86f5c34cf3 DECODE ROUNDTRIP
+ctor Cedarx.Instr.mkRecord beb035c84b57e69c DECODE ROUNDTRIP
+ctor Cedarx.Instr.mkSet d6cc921b7b689302 DECODE ROUNDTRIP
+ctor Cedarx.Instr.mul 2d2afbb6265e5711 DECODE ROUNDTRIP
+ctor Cedarx.Instr.neg df6411e4abcccaa5 DECODE ROUNDTRIP
+ctor Cedarx.Instr.nip c32fc2cb0d6b1ba6 DECODE ROUNDTRIP
+ctor Cedarx.Instr.not f00b73c5427a23ff DECODE ROUNDTRIP
+ctor Cedarx.Instr.pick af4520fc15912e4f DECODE ROUNDTRIP
+ctor Cedarx.Instr.pushBool de753c073a87021e DECODE ROUNDTRIP
+ctor Cedarx.Instr.pushInt 305b0ae92bdd414a DECODE ROUNDTRIP
+ctor Cedarx.Instr.pushIp 385131060e9816ac DECODE ROUNDTRIP
+ctor Cedarx.Instr.pushNum 29511e1aa289ff42 DECODE ROUNDTRIP
+ctor Cedarx.Instr.pushStr ef39811e2de2428a DECODE ROUNDTRIP
+ctor Cedarx.Instr.pushUid 33f544972957b705 DECODE ROUNDTRIP
+ctor Cedarx.Instr.raise 6aa6195752279d18 DECODE ROUNDTRIP
+ctor Cedarx.Instr.ret 42d52898012688d6 DECODE ROUNDTRIP
+ctor Cedarx.Instr.setErr e67d235bb3a8c678 DECODE ROUNDTRIP
+ctor Cedarx.Instr.setRes 639360ace1544a80 DECODE ROUNDTRIP
+ctor Cedarx.Instr.sub bdc7f941a1d2e071 DECODE ROUNDTRIP
+ctor Cedarx.Instr.tryBeg af74b1f93aaa426d DECODE ROUNDTRIP
+ctor Cedarx.Instr.tryEnd be7ab8648a000d23 DECODE ROUNDTRIP
 def Cedarx.InstrSem.erase 5244a291eee93a78 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY SLICE
 def Cedarx.InstrSem.erase._f a8ae541fe5149212 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY SLICE
 def Cedarx.InstrSem.eraseFields._f 702f23f56c6a31b3 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY SLICE
 def Cedarx.InstrSem.eraseList._f 580a9dc6db31283d ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY SLICE
-inductive Cedarx.Lit 29864d03c1cf9a56 DECODE FUSE ROUNDTRIP
+inductive Cedarx.Lit 29864d03c1cf9a56 DECODE ROUNDTRIP
 impl Cedarx.Lit.casesOn 5552ed46ef390fdf DECODE ROUNDTRIP
-ctor Cedarx.Lit.ip 55871919459c3bac DECODE FUSE ROUNDTRIP
-ctor Cedarx.Lit.str 1def8e88592a6b5e DECODE FUSE ROUNDTRIP
-ctor Cedarx.Lit.uid e6d5cd5438af414d DECODE FUSE ROUNDTRIP
-inductive Cedarx.NumKind da9d528b2a9f2bd0 DECODE FUSE ROUNDTRIP
-ctor Cedarx.NumKind.datetime 3e34faaf21ba2395 DECODE FUSE ROUNDTRIP
-ctor Cedarx.NumKind.decimal a44bafe8326320e8 DECODE FUSE ROUNDTRIP
-ctor Cedarx.NumKind.duration b4e253871b162151 DECODE FUSE ROUNDTRIP
-impl Cedarx.NumKind.tag d9827095004c98a7 DECODE FUSE ROUNDTRIP
+ctor Cedarx.Lit.ip 55871919459c3bac DECODE ROUNDTRIP
+ctor Cedarx.Lit.str 1def8e88592a6b5e DECODE ROUNDTRIP
+ctor Cedarx.Lit.uid e6d5cd5438af414d DECODE ROUNDTRIP
+inductive Cedarx.NumKind da9d528b2a9f2bd0 DECODE ROUNDTRIP
+ctor Cedarx.NumKind.datetime 3e34faaf21ba2395 DECODE ROUNDTRIP
+ctor Cedarx.NumKind.decimal a44bafe8326320e8 DECODE ROUNDTRIP
+ctor Cedarx.NumKind.duration b4e253871b162151 DECODE ROUNDTRIP
+impl Cedarx.NumKind.tag d9827095004c98a7 DECODE ROUNDTRIP
 inductive Cedarx.Packed.Arena 8cd77403fa4dd00e DECODE ROUNDTRIP
 ctor Cedarx.Packed.Arena.mk 7a5d3b5a8f99969c DECODE ROUNDTRIP
-def Cedarx.Packed.Canonical 962ae4bf182054e0 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-CANON LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
-def Cedarx.Packed.Canonical._f efbe6bbe310b0f46 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-CANON LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
-def Cedarx.Packed.CanonicalFields._f d0e62004ed07d3f5 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-CANON LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
-def Cedarx.Packed.CanonicalList._f 91f8ffe0a996dbe7 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-CANON LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+def Cedarx.Packed.Canonical 962ae4bf182054e0 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+def Cedarx.Packed.Canonical._f efbe6bbe310b0f46 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+def Cedarx.Packed.CanonicalFields._f d0e62004ed07d3f5 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+def Cedarx.Packed.CanonicalList._f 91f8ffe0a996dbe7 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
 inductive Cedarx.Packed.Kind 5675c226f81c9cf3 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 impl Cedarx.Packed.Kind.casesOn 6776a398fced37f9 DECODE ROUNDTRIP
 ctor Cedarx.Packed.Kind.decision 8a8084e9c722d892 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 ctor Cedarx.Packed.Kind.full 6735647cef956743 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 def Cedarx.Packed.Ref 03415b55d4beefb1 DECODE ROUNDTRIP
-def Cedarx.Packed.TAG_BOOL 8808ad7630c48e14 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def Cedarx.Packed.TAG_DEC 6f1ea5708d03e397 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def Cedarx.Packed.TAG_DT b3235a29646460d5 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def Cedarx.Packed.TAG_DUR 2cbbdc438894eb20 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def Cedarx.Packed.TAG_INT 248b8edde093c47c ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def Cedarx.Packed.TAG_IP 4845b97d4be96c7c ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def Cedarx.Packed.TAG_REC 57af78ee7f270a79 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def Cedarx.Packed.TAG_SET fbe4f78921ba3f78 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def Cedarx.Packed.TAG_STR d8db92f2c9bfffb1 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def Cedarx.Packed.TAG_UID 7270b4681a2d1e9f ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
+def Cedarx.Packed.TAG_BOOL 8808ad7630c48e14 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def Cedarx.Packed.TAG_DEC 6f1ea5708d03e397 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def Cedarx.Packed.TAG_DT b3235a29646460d5 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def Cedarx.Packed.TAG_DUR 2cbbdc438894eb20 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def Cedarx.Packed.TAG_INT 248b8edde093c47c ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def Cedarx.Packed.TAG_IP 4845b97d4be96c7c ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def Cedarx.Packed.TAG_REC 57af78ee7f270a79 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def Cedarx.Packed.TAG_SET fbe4f78921ba3f78 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def Cedarx.Packed.TAG_STR d8db92f2c9bfffb1 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def Cedarx.Packed.TAG_UID 7270b4681a2d1e9f ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
 inductive Cedarx.Packed.Wire.Metadata 09ac5e63f1377efc DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 impl Cedarx.Packed.Wire.Metadata.hash e4985ab356654177 DECODE ROUNDTRIP
 ctor Cedarx.Packed.Wire.Metadata.mk 1bb40ec549ab75d9 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
@@ -493,94 +433,94 @@ impl Cedarx.Packed.Wire.Metadata.payload a774ed523680e7c7 DECODE ROUNDTRIP
 impl Cedarx.Packed.Wire.Metadata.schemaId 6231f62906bdc659 DECODE ROUNDTRIP
 impl Cedarx.Packed.Wire.Metadata.sections 98896148a6ede8fd DECODE DECODE-COMPLETE ROUNDTRIP
 def Cedarx.Packed.Wire.version 188a90457396a28d DECODE ROUNDTRIP
-impl Cedarx.Packed.encName 6570ccd54e1d33b2 ACTIONS CHECK-IFF DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE INDEX-COMPLETE INDEX-SEM LOAD-REQ MANY OVERLAY PACK-COMPLETE ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
-impl Cedarx.Packed.ipFields 2964351ea80f155c ACTIONS CHECK-IFF DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE LOAD-REQ MANY OVERLAY PACK-COMPLETE ROUNDTRIP SLICE
-impl Cedarx.Packed.readI64 9e7347ac4cdd88e1 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-impl Cedarx.Packed.readU32 b1af7dd602561177 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-impl Cedarx.Packed.readU64 e16585a509f8fbab ACTIONS CHECK-IFF DECODE FUSE INDEX-COMPLETE INDEX-SEM LOAD-BUILD PACK-COMPLETE ROUNDTRIP
-impl Cedarx.Packed.readU8 18fab983da761fc3 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
+impl Cedarx.Packed.encName 6570ccd54e1d33b2 ACTIONS CHECK-IFF DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-REQ MANY OVERLAY PACK-COMPLETE ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
+impl Cedarx.Packed.ipFields 2964351ea80f155c ACTIONS CHECK-IFF DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE ROUNDTRIP SLICE
+impl Cedarx.Packed.readI64 9e7347ac4cdd88e1 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+impl Cedarx.Packed.readU32 b1af7dd602561177 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+impl Cedarx.Packed.readU64 e16585a509f8fbab ACTIONS CHECK-IFF DECODE INDEX-COMPLETE LOAD-BUILD PACK-COMPLETE ROUNDTRIP
+impl Cedarx.Packed.readU8 18fab983da761fc3 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
 impl Cedarx.Packed.seedLits 7f7db5924ccd176c DECODE ROUNDTRIP
-inductive Cedarx.Proto.Entities 1172b136e15de517 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.Entities.entities 091641aad5e90d51 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-ctor Cedarx.Proto.Entities.mk 1a90723601580d93 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.Entities.toEntities f9a94e19bd724da9 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-CANON
-def Cedarx.Proto.Entities.toEntities.match_1 0aa7a28758e7d61a E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-CANON
-inductive Cedarx.Proto.Entity f8b944cb8095eea4 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.Entity.ancestors 070ce1302b7fa90d E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.Entity.attrs 8f0d4c66ca56ca45 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.Entity.casesOn e45f9ae074e1e044 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-CANON
-ctor Cedarx.Proto.Entity.mk ffa3e263ddfa71ca E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-rec Cedarx.Proto.Entity.rec 35cb85a55e40b692 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-CANON
-def Cedarx.Proto.Entity.tags 3c60cf28472b943a E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.Entity.uid 37fd919eed80bd00 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.Request 15e914f51fa67c15 E2E-PROTO LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.andField e3528ec221901260 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.andField.match_1 a81ccf70c3e0ad4e E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.binaryAppField f0a27bcceb550684 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.entities 87b0287d7da2122a E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-CANON
-def Cedarx.Proto.entitiesMsg 90da380672fb0258 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.entityMsg 14bcd159106fc08e E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.entityMsg.match_1 fba59d93b65d6030 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.exprField cbc53420af3c822c E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.exprField._f f21b1948aa00b320 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.exprField.match_1 666354d22482cd5b E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.exprField.match_3 68bc6fed9859e386 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.exprMsg c9b1dd902bb89d7a E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.exprToValue 3c906db2716de849 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.exprToValue._sparseCasesOn_5 94079a3cbac2e4b1 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.exprToValue.match_1 75dd2a9fe02b7fac E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.exprToValue.match_3 d6bf1043e69eca6a E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.exprToValue.match_5 116a671256560354 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extAppField bd6d7858b1f350d5 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extExprToValue faa1bef016fcd7a8 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extExprToValue._sparseCasesOn_10 b01731df97673565 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extExprToValue._sparseCasesOn_13 c6a79b2f71d8471d E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extExprToValue._sparseCasesOn_14 a60ae6534a53a53b E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extExprToValue._sparseCasesOn_15 13bb8b104d9a73ac E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extExprToValue._sparseCasesOn_16 e028f5375c5447b7 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extExprToValue._sparseCasesOn_17 784eef0fb7e6c02d E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extExprToValue._sparseCasesOn_9 c805d3450e7336ca E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extExprToValue._unary 96e2e3e0426bf238 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extExprToValue.match_1 8c88d3ac46accf43 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extExprToValue.match_13 19eee9b469aa5196 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extExprToValue.match_3 5fb8ec2e4f0bcfa0 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extExprToValue.match_5 cc4d66daa5f551fe E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extExprToValue.match_7 66b25b2f24dd8dd9 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extExprToValue.match_9 2e226f172b32efb0 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.extHasAttrField e917b595afb0cc43 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.getAttrField b53d5149f2207075 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.hasAttrField 3ca9296349c76379 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.ifField 92f7555f27933674 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.ifField.match_1 a31111e3c43c4174 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.instInhabitedEntities 05dcbcc3bd941cf7 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.instInhabitedEntities.default 9742aa8df64160c9 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.instInhabitedEntity ebb62efad61b89a3 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.instInhabitedEntity.default 5f71191184988869 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.isField 34e5ac44ec6e23e2 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.likeField 0083c3c5ae96fc4d E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.mergeValue ad109fe5d8057e13 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.mergeValue._sparseCasesOn_1 f4ff33786b593550 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.mergeValue._sparseCasesOn_2 bb81dc7fa1141102 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.mergeValue._sparseCasesOn_3 5f7455db3122bf09 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.mergeValue._sparseCasesOn_4 864a985afb318a90 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.mergeValue._sparseCasesOn_5 f4ff93c595e8683d E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.mergeValue._sparseCasesOn_6 b3dfdd2cef4ab17a E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.mergeValue._sparseCasesOn_7 5a4caeede027ec4e E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.mergeValue._sparseCasesOn_8 879455ec2fb59581 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.mergeValue.match_1 84a5b1ddc36ecb55 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
-def Cedarx.Proto.orField 9104018ca5a4e1ab E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.recordField 9030b2c76d5e72aa E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.request 3ea3beceb2ca51c7 E2E-PROTO LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.requestMsgWith b3385e0cc8d85414 E2E-PROTO LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.requestMsgWith.match_1 1ff043ee9e18a005 E2E-PROTO LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.requestOf 3fdaf16d6f92cc2a E2E-PROTO LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.requestOf.match_1 5a7e9dd1b95c3e43 E2E-PROTO LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.requestOf.match_3 71c93e9e2b8d7469 E2E-PROTO LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.requestWith 5a2c1547494514fb E2E-PROTO LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.setField f9f74ee06249110f E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.setField.match_1 da88b46edddaf157 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.unaryAppField 6c1795421579a0a9 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY
-def Cedarx.Proto.valueField a914885b041c4a3d E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON
+inductive Cedarx.Proto.Entities 1172b136e15de517 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.Entities.entities 091641aad5e90d51 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+ctor Cedarx.Proto.Entities.mk 1a90723601580d93 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.Entities.toEntities f9a94e19bd724da9 E2E E2E-PACKED E2E-PROTO
+def Cedarx.Proto.Entities.toEntities.match_1 0aa7a28758e7d61a E2E E2E-PACKED E2E-PROTO
+inductive Cedarx.Proto.Entity f8b944cb8095eea4 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.Entity.ancestors 070ce1302b7fa90d E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.Entity.attrs 8f0d4c66ca56ca45 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.Entity.casesOn e45f9ae074e1e044 E2E E2E-PACKED E2E-PROTO
+ctor Cedarx.Proto.Entity.mk ffa3e263ddfa71ca E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+rec Cedarx.Proto.Entity.rec 35cb85a55e40b692 E2E E2E-PACKED E2E-PROTO
+def Cedarx.Proto.Entity.tags 3c60cf28472b943a E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.Entity.uid 37fd919eed80bd00 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.Request 15e914f51fa67c15 E2E-PROTO LOAD-REQ MANY
+def Cedarx.Proto.andField e3528ec221901260 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.andField.match_1 a81ccf70c3e0ad4e E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.binaryAppField f0a27bcceb550684 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.entities 87b0287d7da2122a E2E E2E-PACKED E2E-PROTO
+def Cedarx.Proto.entitiesMsg 90da380672fb0258 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.entityMsg 14bcd159106fc08e E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.entityMsg.match_1 fba59d93b65d6030 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.exprField cbc53420af3c822c E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.exprField._f f21b1948aa00b320 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.exprField.match_1 666354d22482cd5b E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.exprField.match_3 68bc6fed9859e386 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.exprMsg c9b1dd902bb89d7a E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.exprToValue 3c906db2716de849 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.exprToValue._sparseCasesOn_5 94079a3cbac2e4b1 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.exprToValue.match_1 75dd2a9fe02b7fac E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.exprToValue.match_3 d6bf1043e69eca6a E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.exprToValue.match_5 116a671256560354 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extAppField bd6d7858b1f350d5 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extExprToValue faa1bef016fcd7a8 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extExprToValue._sparseCasesOn_10 b01731df97673565 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extExprToValue._sparseCasesOn_13 c6a79b2f71d8471d E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extExprToValue._sparseCasesOn_14 a60ae6534a53a53b E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extExprToValue._sparseCasesOn_15 13bb8b104d9a73ac E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extExprToValue._sparseCasesOn_16 e028f5375c5447b7 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extExprToValue._sparseCasesOn_17 784eef0fb7e6c02d E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extExprToValue._sparseCasesOn_9 c805d3450e7336ca E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extExprToValue._unary 96e2e3e0426bf238 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extExprToValue.match_1 8c88d3ac46accf43 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extExprToValue.match_13 19eee9b469aa5196 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extExprToValue.match_3 5fb8ec2e4f0bcfa0 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extExprToValue.match_5 cc4d66daa5f551fe E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extExprToValue.match_7 66b25b2f24dd8dd9 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extExprToValue.match_9 2e226f172b32efb0 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.extHasAttrField e917b595afb0cc43 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.getAttrField b53d5149f2207075 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.hasAttrField 3ca9296349c76379 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.ifField 92f7555f27933674 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.ifField.match_1 a31111e3c43c4174 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.instInhabitedEntities 05dcbcc3bd941cf7 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.instInhabitedEntities.default 9742aa8df64160c9 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.instInhabitedEntity ebb62efad61b89a3 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.instInhabitedEntity.default 5f71191184988869 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.isField 34e5ac44ec6e23e2 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.likeField 0083c3c5ae96fc4d E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.mergeValue ad109fe5d8057e13 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.mergeValue._sparseCasesOn_1 f4ff33786b593550 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.mergeValue._sparseCasesOn_2 bb81dc7fa1141102 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.mergeValue._sparseCasesOn_3 5f7455db3122bf09 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.mergeValue._sparseCasesOn_4 864a985afb318a90 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.mergeValue._sparseCasesOn_5 f4ff93c595e8683d E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.mergeValue._sparseCasesOn_6 b3dfdd2cef4ab17a E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.mergeValue._sparseCasesOn_7 5a4caeede027ec4e E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.mergeValue._sparseCasesOn_8 879455ec2fb59581 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.mergeValue.match_1 84a5b1ddc36ecb55 E2E E2E-PACKED E2E-PROTO LOAD-BUILD
+def Cedarx.Proto.orField 9104018ca5a4e1ab E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.recordField 9030b2c76d5e72aa E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.request 3ea3beceb2ca51c7 E2E-PROTO LOAD-REQ MANY
+def Cedarx.Proto.requestMsgWith b3385e0cc8d85414 E2E-PROTO LOAD-REQ MANY
+def Cedarx.Proto.requestMsgWith.match_1 1ff043ee9e18a005 E2E-PROTO LOAD-REQ MANY
+def Cedarx.Proto.requestOf 3fdaf16d6f92cc2a E2E-PROTO LOAD-REQ MANY
+def Cedarx.Proto.requestOf.match_1 5a7e9dd1b95c3e43 E2E-PROTO LOAD-REQ MANY
+def Cedarx.Proto.requestOf.match_3 71c93e9e2b8d7469 E2E-PROTO LOAD-REQ MANY
+def Cedarx.Proto.requestWith 5a2c1547494514fb E2E-PROTO LOAD-REQ MANY
+def Cedarx.Proto.setField f9f74ee06249110f E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.setField.match_1 da88b46edddaf157 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.unaryAppField 6c1795421579a0a9 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY
+def Cedarx.Proto.valueField a914885b041c4a3d E2E E2E-PACKED E2E-PROTO LOAD-BUILD
 def Cedarx.Simulate.litValue 89dec3df2b20ddd0 DECODE ROUNDTRIP
 impl Cedarx.varUid 6b77879ed7e250a9 ACTIONS SLICE
 def CedarxProofs.Artifact.ArtifactOK d915928e6d15021a DECODE ROUNDTRIP
@@ -643,57 +583,44 @@ def CedarxProofs.EntOpt 2f96904f209b5d4e ACTIONS
 def CedarxProofs.EntOpt.match_1 cfda026ee9e9f0ba ACTIONS
 inductive CedarxProofs.EntR 80059586e31f677e ACTIONS
 ctor CedarxProofs.EntR.mk 1d509b5212bac257 ACTIONS
-inductive CedarxProofs.FProgSim f9c3d5c2d4dbcdd7 FUSE
-ctor CedarxProofs.FProgSim.mk 9e54f835874b421b FUSE
-def CedarxProofs.Fused3Rel e8ffda8371e56066 FUSE
-inductive CedarxProofs.FusedRel bb661e9f68dc5402 FUSE
-ctor CedarxProofs.FusedRel.eqIp 43c16d2afbb935ad FUSE
-ctor CedarxProofs.FusedRel.eqStr 4a211682d44f79f1 FUSE
-ctor CedarxProofs.FusedRel.eqUid d0ad63b282fb769f FUSE
-ctor CedarxProofs.FusedRel.jmpFalse a9f4c76ebdcc3e75 FUSE
-ctor CedarxProofs.FusedRel.jmpTrue 4126331e7247e8a0 FUSE
-ctor CedarxProofs.FusedRel.leInt f56857a4457d7c87 FUSE
-ctor CedarxProofs.FusedRel.ltInt b4a65d65e1c06d0c FUSE
-ctor CedarxProofs.FusedRel.setResLit 8e9211b049e67fa4 FUSE
-ctor CedarxProofs.FusedRel.varAttr 915d9f0572b804ba FUSE
-def CedarxProofs.Heights.MkRecWf 0fac5c1a89cc660f DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.NOH a3e8448c318563d3 DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.OpOk 0224694f68d966cb DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.OpOk._sparseCasesOn_1 ddb3b555cac97f97 DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.OpOk.match_1 088028a8869641e5 DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.SuccOk 3ef689a15fadd8c6 DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.TblOk b5f428305fecdf30 DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.TblTarget 58f07e6f838da471 DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.TblTarget._sparseCasesOn_1 7ecbd2ee26769ad4 DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.TblTarget.match_1 14daa2f2650edb19 DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.WfAt dddad9af2b5b04a8 DECODE FUSE ROUNDTRIP
-inductive CedarxProofs.Heights.WfP 1930c0b5ec7a8502 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.Heights.WfP.mk 06bb2aaca3fbf4fe DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.effN a9b2ddfcfe50d0ac DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.effN._sparseCasesOn_1 b7b64fa8f72d9bfe DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.effN.match_1 129e3f32ff90e454 DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.hgt 8d7109947443573e DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.hgt.match_1 1a64b530b0e7bf76 DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.succN 3e85dd6283e8cc89 DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.succN._sparseCasesOn_1 b2346943d706397c DECODE FUSE ROUNDTRIP
-def CedarxProofs.Heights.succN.match_1 f6c1764ff2587403 DECODE FUSE ROUNDTRIP
+def CedarxProofs.Heights.MkRecWf 0fac5c1a89cc660f DECODE ROUNDTRIP
+def CedarxProofs.Heights.NOH a3e8448c318563d3 DECODE ROUNDTRIP
+def CedarxProofs.Heights.OpOk 0224694f68d966cb DECODE ROUNDTRIP
+def CedarxProofs.Heights.OpOk._sparseCasesOn_1 ddb3b555cac97f97 DECODE ROUNDTRIP
+def CedarxProofs.Heights.OpOk.match_1 088028a8869641e5 DECODE ROUNDTRIP
+def CedarxProofs.Heights.SuccOk 3ef689a15fadd8c6 DECODE ROUNDTRIP
+def CedarxProofs.Heights.TblOk b5f428305fecdf30 DECODE ROUNDTRIP
+def CedarxProofs.Heights.TblTarget 58f07e6f838da471 DECODE ROUNDTRIP
+def CedarxProofs.Heights.TblTarget._sparseCasesOn_1 7ecbd2ee26769ad4 DECODE ROUNDTRIP
+def CedarxProofs.Heights.TblTarget.match_1 14daa2f2650edb19 DECODE ROUNDTRIP
+def CedarxProofs.Heights.WfAt dddad9af2b5b04a8 DECODE ROUNDTRIP
+inductive CedarxProofs.Heights.WfP 1930c0b5ec7a8502 DECODE ROUNDTRIP
+ctor CedarxProofs.Heights.WfP.mk 06bb2aaca3fbf4fe DECODE ROUNDTRIP
+def CedarxProofs.Heights.effN a9b2ddfcfe50d0ac DECODE ROUNDTRIP
+def CedarxProofs.Heights.effN._sparseCasesOn_1 b7b64fa8f72d9bfe DECODE ROUNDTRIP
+def CedarxProofs.Heights.effN.match_1 129e3f32ff90e454 DECODE ROUNDTRIP
+def CedarxProofs.Heights.hgt 8d7109947443573e DECODE ROUNDTRIP
+def CedarxProofs.Heights.hgt.match_1 1a64b530b0e7bf76 DECODE ROUNDTRIP
+def CedarxProofs.Heights.succN 3e85dd6283e8cc89 DECODE ROUNDTRIP
+def CedarxProofs.Heights.succN._sparseCasesOn_1 b2346943d706397c DECODE ROUNDTRIP
+def CedarxProofs.Heights.succN.match_1 f6c1764ff2587403 DECODE ROUNDTRIP
 def CedarxProofs.Index.EI 54a523d14fe82d18 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
-inductive CedarxProofs.Index.IndexSem 328e2a62e03dda1c ACTIONS CHECK-IFF INDEX-SEM
-ctor CedarxProofs.Index.IndexSem.mk 6f66a55175fa0f30 ACTIONS CHECK-IFF INDEX-SEM
-inductive CedarxProofs.Index.IxOK 5073ba82e568eb35 ACTIONS CHECK-IFF INDEX-SEM
-ctor CedarxProofs.Index.IxOK.mk 91deaef42c3db7e4 ACTIONS CHECK-IFF INDEX-SEM
-def CedarxProofs.Index.N 40217456f764687d ACTIONS CHECK-IFF E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-SEM MANY SLICE
-def CedarxProofs.Index.anc 9128fa50012efc3d ACTIONS CHECK-IFF INDEX-SEM
-def CedarxProofs.Index.ast bb8861a1dcb37958 ACTIONS CHECK-IFF INDEX-SEM
-def CedarxProofs.Index.fp 65ad5904894beff3 ACTIONS CHECK-IFF INDEX-SEM
-def CedarxProofs.Index.fpOf 5f84f5c987a1285e ACTIONS CHECK-IFF DECODE FUSE INDEX-COMPLETE INDEX-SEM LOAD-BUILD ROUNDTRIP
-def CedarxProofs.Index.hasData 79e5ac7bb65770b4 ACTIONS CHECK-IFF INDEX-SEM
-def CedarxProofs.Index.kb 47fb39ca4e02e8fb ACTIONS CHECK-IFF INDEX-SEM
-def CedarxProofs.Index.klen 995edddf0708e945 ACTIONS CHECK-IFF INDEX-SEM
-def CedarxProofs.Index.kview dc537bf13c390304 ACTIONS CHECK-IFF DECODE FUSE INDEX-COMPLETE INDEX-SEM LOAD-BUILD ROUNDTRIP
-def CedarxProofs.Index.st 4330553515ccfae7 ACTIONS CHECK-IFF INDEX-SEM
-def CedarxProofs.Index.ukb f0d91e75ff96ceeb ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM MANY OVERLAY SCHEMA-COMPLETE SCHEMA-DEC SLICE
-def CedarxProofs.Index.words 7050f098eaabc3bc ACTIONS CHECK-IFF DECODE FUSE INDEX-COMPLETE INDEX-SEM LOAD-BUILD ROUNDTRIP
+inductive CedarxProofs.Index.IndexSem 328e2a62e03dda1c ACTIONS CHECK-IFF
+ctor CedarxProofs.Index.IndexSem.mk 6f66a55175fa0f30 ACTIONS CHECK-IFF
+inductive CedarxProofs.Index.IxOK 5073ba82e568eb35 ACTIONS CHECK-IFF
+ctor CedarxProofs.Index.IxOK.mk 91deaef42c3db7e4 ACTIONS CHECK-IFF
+def CedarxProofs.Index.N 40217456f764687d ACTIONS CHECK-IFF E2E-CHECKED E2E-PACKED E2E-PROTO MANY SLICE
+def CedarxProofs.Index.anc 9128fa50012efc3d ACTIONS CHECK-IFF
+def CedarxProofs.Index.ast bb8861a1dcb37958 ACTIONS CHECK-IFF
+def CedarxProofs.Index.fp 65ad5904894beff3 ACTIONS CHECK-IFF
+def CedarxProofs.Index.fpOf 5f84f5c987a1285e ACTIONS CHECK-IFF DECODE INDEX-COMPLETE LOAD-BUILD ROUNDTRIP
+def CedarxProofs.Index.hasData 79e5ac7bb65770b4 ACTIONS CHECK-IFF
+def CedarxProofs.Index.kb 47fb39ca4e02e8fb ACTIONS CHECK-IFF
+def CedarxProofs.Index.klen 995edddf0708e945 ACTIONS CHECK-IFF
+def CedarxProofs.Index.kview dc537bf13c390304 ACTIONS CHECK-IFF DECODE INDEX-COMPLETE LOAD-BUILD ROUNDTRIP
+def CedarxProofs.Index.st 4330553515ccfae7 ACTIONS CHECK-IFF
+def CedarxProofs.Index.ukb f0d91e75ff96ceeb ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE MANY OVERLAY SCHEMA-COMPLETE SCHEMA-DEC SLICE
+def CedarxProofs.Index.words 7050f098eaabc3bc ACTIONS CHECK-IFF DECODE INDEX-COMPLETE LOAD-BUILD ROUNDTRIP
 inductive CedarxProofs.IndexBuild.ClosureFacts 15fc8a2d40a0340d INDEX-COMPLETE LOAD-BUILD
 ctor CedarxProofs.IndexBuild.ClosureFacts.mk a275631cc00eddac INDEX-COMPLETE LOAD-BUILD
 def CedarxProofs.IndexBuild.ClosureFits 928a8fc38c704d9c INDEX-COMPLETE LOAD-BUILD
@@ -701,8 +628,8 @@ inductive CedarxProofs.IndexBuild.DedupFacts c9d0b26e66bab5e3 INDEX-COMPLETE LOA
 ctor CedarxProofs.IndexBuild.DedupFacts.mk 961d011aa7f64f1b INDEX-COMPLETE LOAD-BUILD
 inductive CedarxProofs.IndexBuild.IsFirst 20b5dcc88255204d INDEX-COMPLETE LOAD-BUILD
 ctor CedarxProofs.IndexBuild.IsFirst.mk 686b92304aa19857 INDEX-COMPLETE LOAD-BUILD
-inductive CedarxProofs.IndexBuild.KRel d3fbcd8189b421bb ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM MANY OVERLAY SLICE
-ctor CedarxProofs.IndexBuild.KRel.mk 4c9a72919615c19b ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM MANY OVERLAY SLICE
+inductive CedarxProofs.IndexBuild.KRel d3fbcd8189b421bb ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE MANY OVERLAY SLICE
+ctor CedarxProofs.IndexBuild.KRel.mk 4c9a72919615c19b ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE MANY OVERLAY SLICE
 inductive CedarxProofs.IndexBuild.KeysOK b8d49ef2e8ad8ac1 INDEX-COMPLETE LOAD-BUILD
 ctor CedarxProofs.IndexBuild.KeysOK.mk 46b0c7f211a6ef7e INDEX-COMPLETE LOAD-BUILD
 inductive CedarxProofs.IndexBuild.Reach 7bd58d575f5c0ef4 INDEX-COMPLETE LOAD-BUILD
@@ -713,146 +640,145 @@ inductive CedarxProofs.IndexBuild.ValidOff fa72821ad8463aaa INDEX-COMPLETE
 ctor CedarxProofs.IndexBuild.ValidOff.mk 53ca27ca622000b8 INDEX-COMPLETE
 theorem CedarxProofs.IndexBuild.build_index_complete 1d3777c77f6b9788 INDEX-COMPLETE
 theorem CedarxProofs.IndexBuild.build_index_complete_sized 1d075a99d73ec94f INDEX-COMPLETE
-theorem CedarxProofs.IndexBuild.build_index_sem e7a560e9659ac006 INDEX-SEM
-def CedarxProofs.IndexBuild.gv 5595127a0a913f3d ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM LOAD-BUILD MANY OVERLAY SLICE
-def CedarxProofs.IndexBuild.ib 2f7432b597b827f1 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM LOAD-BUILD MANY OVERLAY SLICE
+def CedarxProofs.IndexBuild.gv 5595127a0a913f3d ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY SLICE
+def CedarxProofs.IndexBuild.ib 2f7432b597b827f1 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY SLICE
 def CedarxProofs.IndexBuild.il 6e7e36fcc25cdbd2 INDEX-COMPLETE LOAD-BUILD
 def CedarxProofs.IndexBuild.ni 046c4e17f3839e8e INDEX-COMPLETE LOAD-BUILD
-def CedarxProofs.JmpAct.KeyIn bba83c324f502626 DECODE FUSE ROUNDTRIP
-def CedarxProofs.JmpAct.TblSorted c9a6ff0948170c0c DECODE FUSE ROUNDTRIP
-def CedarxProofs.JmpAct.fpHi 464cdf100a28ed4f DECODE FUSE ROUNDTRIP
+def CedarxProofs.JmpAct.KeyIn bba83c324f502626 DECODE ROUNDTRIP
+def CedarxProofs.JmpAct.TblSorted c9a6ff0948170c0c DECODE ROUNDTRIP
+def CedarxProofs.JmpAct.fpHi 464cdf100a28ed4f DECODE ROUNDTRIP
 def CedarxProofs.KeyAt ab10dade7bdce62e ACTIONS
-def CedarxProofs.Like.PatCorr 47305057c954416c DECODE FUSE ROUNDTRIP
-def CedarxProofs.Like.ofPE 09430177212ad2b2 DECODE FUSE ROUNDTRIP
-def CedarxProofs.Like.ofPE.match_1 3661085b2f4007ed DECODE FUSE ROUNDTRIP
+def CedarxProofs.Like.PatCorr 47305057c954416c DECODE ROUNDTRIP
+def CedarxProofs.Like.ofPE 09430177212ad2b2 DECODE ROUNDTRIP
+def CedarxProofs.Like.ofPE.match_1 3661085b2f4007ed DECODE ROUNDTRIP
 theorem CedarxProofs.LinksComplete.decode_policy_set_complete_t 483f8c3bd1f66826 DECODE-COMPLETE
 def CedarxProofs.LinksEnd.LoadIndex 4a5a7fd26f8f1931 MANY
 def CedarxProofs.LinksEnd.LoadLinks ebffa87dc374136e MANY
 def CedarxProofs.LinksEnd.LoadLinks._sparseCasesOn_1 b22f9e179067ec66 MANY
 def CedarxProofs.LinksEnd.LoadLinks._sparseCasesOn_2 e2c0f4abcc88df8b MANY
 def CedarxProofs.LinksEnd.LoadLinks.match_1 815765f4edacd128 MANY
-def CedarxProofs.LoadProg b5bf429c9eee9032 E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY
-def CedarxProofs.MAllIn._f d142f14cec8db5d2 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.MAllIn.match_1 5b2d7cbd42173423 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.MCorr dbe96dfbe20edaf1 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.MCorr._f 9c124351334cf7a2 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.MCorr.match_1 2fefe64a4012908d ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.MFieldsIn._f 58de48125b6558ee ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.MFieldsIn.match_1 92271c83ebb1446c ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.MInFields._f 4519f9e09adf660d ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.MInFields.match_1 b71bee14843a8724 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.MInVals._f fb4b5bebec60f861 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.MInVals.match_1 e510ca23444d8ac5 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.MStrAt bda7523ce9e2c963 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.MUidAt f3ec9aa621e16523 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.LoadProg b5bf429c9eee9032 E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY
+def CedarxProofs.MAllIn._f d142f14cec8db5d2 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.MAllIn.match_1 5b2d7cbd42173423 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.MCorr dbe96dfbe20edaf1 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.MCorr._f 9c124351334cf7a2 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.MCorr.match_1 2fefe64a4012908d ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.MFieldsIn._f 58de48125b6558ee ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.MFieldsIn.match_1 92271c83ebb1446c ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.MInFields._f 4519f9e09adf660d ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.MInFields.match_1 b71bee14843a8724 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.MInVals._f fb4b5bebec60f861 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.MInVals.match_1 e510ca23444d8ac5 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.MStrAt bda7523ce9e2c963 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.MUidAt f3ec9aa621e16523 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
 def CedarxProofs.Many.ManyOut 8c7b58bc363f98b5 MANY
 def CedarxProofs.Many.ManyOutOf 0cf56deaca621a72 MANY
 def CedarxProofs.Many.Part 938b3f1aea080aa0 MANY
 def CedarxProofs.Many.toAuthzOut 5810cdc3c3e1f31f MANY
 def CedarxProofs.Many.toAuthzOut.match_1 68d2682cfe2585b5 MANY
-inductive CedarxProofs.Mem d18c267c597d6317 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.count 7be58424d8a66ee1 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.ipHi 8593f51ce41d258a ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.ipIsV6 92900423321f1643 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.ipLo 5a0f6549c591b694 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.ipPre 14e5c2f943cc6fd7 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.li 6d71d7d76348e516 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-ctor CedarxProofs.Mem.mk b333fe105f0f3458 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.ofVecs de6a0dde98fec525 ACTIONS CHECK-IFF DECODE FUSE ROUNDTRIP
-def CedarxProofs.Mem.off 44f144db72c3f799 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.readBool 5ff509e52315eb11 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.readInt 23d7c9540fb72fff ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.recField db81a39d8a759eda ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.recFields 8c5fe7b4c9ccdcb6 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.rq 3b8b1da0640539ef ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.seg 97ba31826f8866e3 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.setElem a47efa734ad1fab3 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.setElems ff706e00a9f4349c ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.size bad90112832275aa ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.st b59e8b5c29fa012f ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.strLen e086a6e9ed615f11 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.tag 30aff36e9414a74a ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.uidEl c04a98df56031dfc ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.uidKeyLen e86a2adc67f364a5 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.uidTl c5819d12f28659d3 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.Mem.wk 37af409a3518768f ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-inductive CedarxProofs.MkRecR e2fad4ffce53cb69 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.MkRecR.mk b6942f9d796ee1ab DECODE FUSE ROUNDTRIP
-def CedarxProofs.MkRecW 928e9e512f17933d DECODE FUSE ROUNDTRIP
-def CedarxProofs.OAllIn._f 7bcdc0623b9d591c ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.OAllIn.match_1 98d0d213ea32c655 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.OCorr 1cb3ff0968b92900 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.OCorr._f c20c2654b5f4042a ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.OCorr.match_1 0ace5e33be53bc8c ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.OFields._f 47b9294378b7daee ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.OFields._sparseCasesOn_1 6931437b63bcd714 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.OFields._sparseCasesOn_2 001bf450802ed86d ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.OFields.match_1 0c6f8de1ccabd6ee ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.OInVals._f 1fccac036755ff87 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.OInVals.match_1 8aad5ac7fdde68a0 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-inductive CedarxProofs.OpRel 90bf08cda77571b9 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.add 102d5b81efa27089 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.contains 82f9a1381bdb2c14 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.containsAll e73ee86d52775afc DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.containsAny ee3a169934f49d01 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.decimalGe 702a20a82306f61b DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.decimalGt cc9b7c2072a29d13 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.decimalLe 2cf65ea20a03567a DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.decimalLt 7713bd2eedd5779f DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.dup d53bafb877701892 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.durationSince 3e3425fcc06d71bb DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.eq 99ba63efe79ee6d6 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.getAttr 9bba56edcfef9709 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.getTag 71e82699460f972a DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.halt 246215828e627cea DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.hasAttr 2dae17cf65bfad80 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.hasAttrs 17ffad32437883d7 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.hasTag a663516152fabebf DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.isEmpty b06a795e2c2e5666 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.isInRange b4ff75b91f77750f DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.isIpv4 43e8bb1c74aa9473 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.isIpv6 493cdd39ae4120cb DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.isLoopback a9acd22a0d2d9cf3 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.isMulticast 086054ff1f156f82 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.isType 7d14a9018c67aab6 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.jmp 9ef9e9f9e5d5bba3 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.jmpAct 892073cb3815c0c9 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.jmpIfFalse 1d42fd697df47f1f DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.jmpIfTrue 391cdabf4b439105 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.jmpUid 23568d05ba4652b5 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.less 00f3e46ee53cfb51 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.lessEq c782cff9e3383b61 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.like 9ad4c5b0da0ec247 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.loadVar f77c9c9bb11f1d17 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.mem 95dc3fd7074557a5 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.mkRecord c7277c3b0a3260d7 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.mkSet f698b2e66a2c0e9a DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.mul 1c4f90d0090278b7 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.neg 1ee7a2acbbfed4cb DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.nip d83330a22a347f8c DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.not d3271887c0a2e8df DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.offset dbfb10bd4db962dd DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.pick 8d5130bf554ca79a DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.pushBool 862765bfd2cea191 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.pushInt 80ffd9498631fe4a DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.pushIp 2db4e254b791ea60 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.pushNum 86e7285936558d60 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.pushStr 2d668f11a8e2f46a DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.pushUid 60261139045acec7 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.raise dff00ce95c059951 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.ret 5d9c8d25493a75bc DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.setErr d65036ea6a960b55 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.setRes b6e181f20ff346e3 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.sub 0b4d0229da44ffe7 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.toDate e3a92bf77fee18bc DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.toDays 759502298acfa7e7 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.toHours 06f8447c895d6ad9 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.toMilliseconds 069d56243898c27a DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.toMinutes 8af6992f08189d0c DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.toSeconds c65f2ab491e36b5e DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.toTime 49af43a369f519fa DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.tryBeg bd4b1243c6176912 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.OpRel.tryEnd f9fab806011ec87f DECODE FUSE ROUNDTRIP
+inductive CedarxProofs.Mem d18c267c597d6317 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.count 7be58424d8a66ee1 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.ipHi 8593f51ce41d258a ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.ipIsV6 92900423321f1643 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.ipLo 5a0f6549c591b694 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.ipPre 14e5c2f943cc6fd7 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.li 6d71d7d76348e516 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+ctor CedarxProofs.Mem.mk b333fe105f0f3458 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.ofVecs de6a0dde98fec525 ACTIONS CHECK-IFF DECODE ROUNDTRIP
+def CedarxProofs.Mem.off 44f144db72c3f799 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.readBool 5ff509e52315eb11 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.readInt 23d7c9540fb72fff ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.recField db81a39d8a759eda ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.recFields 8c5fe7b4c9ccdcb6 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.rq 3b8b1da0640539ef ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.seg 97ba31826f8866e3 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.setElem a47efa734ad1fab3 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.setElems ff706e00a9f4349c ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.size bad90112832275aa ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.st b59e8b5c29fa012f ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.strLen e086a6e9ed615f11 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.tag 30aff36e9414a74a ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.uidEl c04a98df56031dfc ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.uidKeyLen e86a2adc67f364a5 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.uidTl c5819d12f28659d3 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.Mem.wk 37af409a3518768f ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+inductive CedarxProofs.MkRecR e2fad4ffce53cb69 DECODE ROUNDTRIP
+ctor CedarxProofs.MkRecR.mk b6942f9d796ee1ab DECODE ROUNDTRIP
+def CedarxProofs.MkRecW 928e9e512f17933d DECODE ROUNDTRIP
+def CedarxProofs.OAllIn._f 7bcdc0623b9d591c ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.OAllIn.match_1 98d0d213ea32c655 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.OCorr 1cb3ff0968b92900 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.OCorr._f c20c2654b5f4042a ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.OCorr.match_1 0ace5e33be53bc8c ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.OFields._f 47b9294378b7daee ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.OFields._sparseCasesOn_1 6931437b63bcd714 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.OFields._sparseCasesOn_2 001bf450802ed86d ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.OFields.match_1 0c6f8de1ccabd6ee ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.OInVals._f 1fccac036755ff87 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.OInVals.match_1 8aad5ac7fdde68a0 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+inductive CedarxProofs.OpRel 90bf08cda77571b9 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.add 102d5b81efa27089 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.contains 82f9a1381bdb2c14 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.containsAll e73ee86d52775afc DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.containsAny ee3a169934f49d01 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.decimalGe 702a20a82306f61b DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.decimalGt cc9b7c2072a29d13 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.decimalLe 2cf65ea20a03567a DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.decimalLt 7713bd2eedd5779f DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.dup d53bafb877701892 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.durationSince 3e3425fcc06d71bb DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.eq 99ba63efe79ee6d6 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.getAttr 9bba56edcfef9709 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.getTag 71e82699460f972a DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.halt 246215828e627cea DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.hasAttr 2dae17cf65bfad80 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.hasAttrs 17ffad32437883d7 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.hasTag a663516152fabebf DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.isEmpty b06a795e2c2e5666 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.isInRange b4ff75b91f77750f DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.isIpv4 43e8bb1c74aa9473 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.isIpv6 493cdd39ae4120cb DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.isLoopback a9acd22a0d2d9cf3 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.isMulticast 086054ff1f156f82 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.isType 7d14a9018c67aab6 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.jmp 9ef9e9f9e5d5bba3 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.jmpAct 892073cb3815c0c9 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.jmpIfFalse 1d42fd697df47f1f DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.jmpIfTrue 391cdabf4b439105 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.jmpUid 23568d05ba4652b5 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.less 00f3e46ee53cfb51 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.lessEq c782cff9e3383b61 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.like 9ad4c5b0da0ec247 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.loadVar f77c9c9bb11f1d17 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.mem 95dc3fd7074557a5 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.mkRecord c7277c3b0a3260d7 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.mkSet f698b2e66a2c0e9a DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.mul 1c4f90d0090278b7 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.neg 1ee7a2acbbfed4cb DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.nip d83330a22a347f8c DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.not d3271887c0a2e8df DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.offset dbfb10bd4db962dd DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.pick 8d5130bf554ca79a DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.pushBool 862765bfd2cea191 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.pushInt 80ffd9498631fe4a DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.pushIp 2db4e254b791ea60 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.pushNum 86e7285936558d60 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.pushStr 2d668f11a8e2f46a DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.pushUid 60261139045acec7 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.raise dff00ce95c059951 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.ret 5d9c8d25493a75bc DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.setErr d65036ea6a960b55 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.setRes b6e181f20ff346e3 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.sub 0b4d0229da44ffe7 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.toDate e3a92bf77fee18bc DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.toDays 759502298acfa7e7 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.toHours 06f8447c895d6ad9 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.toMilliseconds 069d56243898c27a DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.toMinutes 8af6992f08189d0c DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.toSeconds c65f2ab491e36b5e DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.toTime 49af43a369f519fa DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.tryBeg bd4b1243c6176912 DECODE ROUNDTRIP
+ctor CedarxProofs.OpRel.tryEnd f9fab806011ec87f DECODE ROUNDTRIP
 inductive CedarxProofs.Overlay.KDirect 03376e8fc7b71d4c OVERLAY
 ctor CedarxProofs.Overlay.KDirect.mk 54ee50c0d9a2d742 OVERLAY
 inductive CedarxProofs.Overlay.KRelDirect dd21fbfb96a1b6c9 OVERLAY
@@ -875,17 +801,17 @@ def CedarxProofs.Pack.EntArgs 810a9d46fbe96455 ACTIONS E2E E2E-CHECKED E2E-PACKE
 def CedarxProofs.Pack.EntAt 4475b495235b081c ACTIONS CHECK-IFF
 def CedarxProofs.Pack.Holds a86ef0ab418b2850 ACTIONS CHECK-IFF PACK-COMPLETE
 def CedarxProofs.Pack.Meas 516869974ad3f2dc PACK-COMPLETE
-inductive CedarxProofs.Pack.MeasP 7d9efd0bfaea3b6e PACK-COMPLETE PACK-SIZE
-ctor CedarxProofs.Pack.MeasP.bool 89443799a9fb9a0d PACK-COMPLETE PACK-SIZE
-ctor CedarxProofs.Pack.MeasP.dec b097c9d8f3c527a3 PACK-COMPLETE PACK-SIZE
-ctor CedarxProofs.Pack.MeasP.dt 46cf2aef10ec3de5 PACK-COMPLETE PACK-SIZE
-ctor CedarxProofs.Pack.MeasP.dur ad715af541a1bf72 PACK-COMPLETE PACK-SIZE
-ctor CedarxProofs.Pack.MeasP.ip b6903fe78aecf573 PACK-COMPLETE PACK-SIZE
-ctor CedarxProofs.Pack.MeasP.long 3f25cfa64e538a39 PACK-COMPLETE PACK-SIZE
-ctor CedarxProofs.Pack.MeasP.record ca06d4cabfa92231 PACK-COMPLETE PACK-SIZE
-ctor CedarxProofs.Pack.MeasP.set 732c57bcdeb9c236 PACK-COMPLETE PACK-SIZE
-ctor CedarxProofs.Pack.MeasP.str 9d6312552d15fc06 PACK-COMPLETE PACK-SIZE
-ctor CedarxProofs.Pack.MeasP.uid a9098381fe811689 PACK-COMPLETE PACK-SIZE
+inductive CedarxProofs.Pack.MeasP 7d9efd0bfaea3b6e PACK-COMPLETE
+ctor CedarxProofs.Pack.MeasP.bool 89443799a9fb9a0d PACK-COMPLETE
+ctor CedarxProofs.Pack.MeasP.dec b097c9d8f3c527a3 PACK-COMPLETE
+ctor CedarxProofs.Pack.MeasP.dt 46cf2aef10ec3de5 PACK-COMPLETE
+ctor CedarxProofs.Pack.MeasP.dur ad715af541a1bf72 PACK-COMPLETE
+ctor CedarxProofs.Pack.MeasP.ip b6903fe78aecf573 PACK-COMPLETE
+ctor CedarxProofs.Pack.MeasP.long 3f25cfa64e538a39 PACK-COMPLETE
+ctor CedarxProofs.Pack.MeasP.record ca06d4cabfa92231 PACK-COMPLETE
+ctor CedarxProofs.Pack.MeasP.set 732c57bcdeb9c236 PACK-COMPLETE
+ctor CedarxProofs.Pack.MeasP.str 9d6312552d15fc06 PACK-COMPLETE
+ctor CedarxProofs.Pack.MeasP.uid a9098381fe811689 PACK-COMPLETE
 inductive CedarxProofs.Pack.PW 65d8e4ea9093b49f E2E-PACKED E2E-PROTO MANY
 ctor CedarxProofs.Pack.PW.bool 1a2bd510b2bbfbb1 E2E-PACKED E2E-PROTO MANY
 ctor CedarxProofs.Pack.PW.dec 1c3ba298fa7e254a E2E-PACKED E2E-PROTO MANY
@@ -924,39 +850,15 @@ theorem CedarxProofs.Pack.pack_str_complete e0029e039abf5402 PACK-COMPLETE
 theorem CedarxProofs.Pack.pack_uid_complete 081d0e3a37e13cdd PACK-COMPLETE
 theorem CedarxProofs.Pack.pack_value_complete 8c0df32c442087e9 PACK-COMPLETE
 def CedarxProofs.ProgRun.ResR e47e20a48883bf00 SLICE
-inductive CedarxProofs.ProgSim bbf82b2c399eb916 DECODE FUSE ROUNDTRIP
-ctor CedarxProofs.ProgSim.mk bb5662167fd969e0 DECODE FUSE ROUNDTRIP
-theorem CedarxProofs.ProtoLoad.end_to_end_proto 69f459a50d05fff2 E2E
-theorem CedarxProofs.ProtoLoad.end_to_end_proto_checked 7a08ba9081f03b00 E2E-CHECKED
+inductive CedarxProofs.ProgSim bbf82b2c399eb916 DECODE ROUNDTRIP
+ctor CedarxProofs.ProgSim.mk bb5662167fd969e0 DECODE ROUNDTRIP
 theorem CedarxProofs.ProtoLoad.end_to_end_proto_checked_ctx 2597ad79983a69c5 E2E-PROTO
 theorem CedarxProofs.ProtoLoad.end_to_end_proto_checked_decision_preq 9222e0cb14675f91 E2E-PROTO
 theorem CedarxProofs.ProtoLoad.end_to_end_proto_checked_packed eb0997a080200044 E2E-PACKED
 theorem CedarxProofs.ProtoLoad.end_to_end_proto_checked_preq dcf9bfbd07d8bb49 E2E-PROTO
+theorem CedarxProofs.ProtoLoad.end_to_end_proto_ctx df65b97579474e05 E2E
 theorem CedarxProofs.ProtoLoad.load_entities_build_complete 4068c622cf37fc58 LOAD-BUILD
-theorem CedarxProofs.ProtoLoad.load_entities_canonical 992bcf8f24a5e3c6 LOAD-CANON
-def CedarxProofs.ProtoRec.Fld 9be79bab2db3e5cf PACK-SIZE
-theorem CedarxProofs.ProtoRequest.load_request_canonical d1224379399a4727 LOAD-CANON
-theorem CedarxProofs.ProtoRequest.load_request_correct 02afb7adc47ad9ec LOAD-REQ
 theorem CedarxProofs.ProtoRequest.load_request_exists cc7d3217c8199b48 LOAD-REQ
-def CedarxProofs.ProtoSize.MB bbc39c1dbed2af11 PACK-SIZE
-def CedarxProofs.ProtoSize.SB 24c20866aac697b4 PACK-SIZE
-theorem CedarxProofs.ProtoSize.literal_size 26017f6462216b68 PACK-SIZE
-theorem CedarxProofs.ProtoSize.map_entry_size a764601be8afb4e5 PACK-SIZE
-theorem CedarxProofs.ProtoSize.record_value_size fea9a27c13543b11 PACK-SIZE
-theorem CedarxProofs.ProtoSize.set_value_size 309adadef3b67a50 PACK-SIZE
-theorem CedarxProofs.ProtoSize.uid_parts_size 6f3bcf73ba881bc0 PACK-SIZE
-theorem CedarxProofs.ProtoSize.value_size 6688a83986878007 PACK-SIZE
-inductive CedarxProofs.ProtoStrict.CollE 11e2aa5c86dbe3cf PACK-SIZE
-ctor CedarxProofs.ProtoStrict.CollE.attr 0e7ae47ea3b93b19 PACK-SIZE
-ctor CedarxProofs.ProtoStrict.CollE.done 7d1b2487554045cc PACK-SIZE
-ctor CedarxProofs.ProtoStrict.CollE.skip edb08cf53b20369d PACK-SIZE
-ctor CedarxProofs.ProtoStrict.CollE.tagf 646983529ae6383a PACK-SIZE
-ctor CedarxProofs.ProtoStrict.CollE.uid 627515e344379c9a PACK-SIZE
-inductive CedarxProofs.ProtoStrict.CollR 079861a904bf2087 PACK-SIZE
-ctor CedarxProofs.ProtoStrict.CollR.ctx 53121c87bca925ce PACK-SIZE
-ctor CedarxProofs.ProtoStrict.CollR.done 7bbda44099b4465e PACK-SIZE
-ctor CedarxProofs.ProtoStrict.CollR.skip 1c570ea98e2c9dad PACK-SIZE
-ctor CedarxProofs.ProtoStrict.CollR.uid d5c845a7d7209d63 PACK-SIZE
 inductive CedarxProofs.ProtoStrict.EVal 1bd391267f80d6dc LOAD-BUILD PROTO-COMPLETE
 def CedarxProofs.ProtoStrict.EVal.casesOn bc1156c9ae28e221 LOAD-BUILD PROTO-COMPLETE
 def CedarxProofs.ProtoStrict.EVal.ctorIdx 4637d78a741a7499 LOAD-BUILD PROTO-COMPLETE
@@ -965,7 +867,6 @@ ctor CedarxProofs.ProtoStrict.EVal.dt 046560a3f29ed356 LOAD-BUILD PROTO-COMPLETE
 ctor CedarxProofs.ProtoStrict.EVal.dur 4095d1cbf8e9b37a LOAD-BUILD PROTO-COMPLETE
 ctor CedarxProofs.ProtoStrict.EVal.ip 8becc33cf3e70f89 LOAD-BUILD PROTO-COMPLETE
 rec CedarxProofs.ProtoStrict.EVal.rec e445e52bd132473b LOAD-BUILD PROTO-COMPLETE
-def CedarxProofs.ProtoStrict.FB e1298205ec155e43 PACK-SIZE
 inductive CedarxProofs.ProtoStrict.MArg 99b76caec318032b LOAD-BUILD PROTO-COMPLETE
 def CedarxProofs.ProtoStrict.MArg.casesOn cd74e6f03104f4a9 LOAD-BUILD PROTO-COMPLETE
 def CedarxProofs.ProtoStrict.MArg.ctorIdx 718205e03c272e0a LOAD-BUILD PROTO-COMPLETE
@@ -973,9 +874,6 @@ ctor CedarxProofs.ProtoStrict.MArg.ext 6e03249b9b904ecb LOAD-BUILD PROTO-COMPLET
 rec CedarxProofs.ProtoStrict.MArg.rec b832d3dae3f3dfda LOAD-BUILD PROTO-COMPLETE
 ctor CedarxProofs.ProtoStrict.MArg.str 1b584d0b0845a4be LOAD-BUILD PROTO-COMPLETE
 def CedarxProofs.ProtoStrict.addI64 aff3b0708ffa7d82 LOAD-BUILD PROTO-COMPLETE
-theorem CedarxProofs.ProtoStrict.collE_fit 60ed07703a748100 PACK-SIZE
-theorem CedarxProofs.ProtoStrict.collE_size 97c3a31ee40ec309 PACK-SIZE
-theorem CedarxProofs.ProtoStrict.collR_size fc27bf7bccf32304 PACK-SIZE
 def CedarxProofs.ProtoStrict.entGo 724565d6e843780a LOAD-BUILD PROTO-COMPLETE
 def CedarxProofs.ProtoStrict.entGo._f 09827aae817b1193 LOAD-BUILD PROTO-COMPLETE
 def CedarxProofs.ProtoStrict.entGo.match_1 6e346d0105460132 LOAD-BUILD PROTO-COMPLETE
@@ -1153,40 +1051,39 @@ theorem CedarxProofs.StoreCheck.check_store_total ebe3bf73403be5f9 ACTIONS
 def CedarxProofs.StoreCheck.dropActions ec462c468c73c1a9 ACTIONS
 def CedarxProofs.StoreR 5166ab27a4803996 ACTIONS
 def CedarxProofs.WithActions.WAI 4bbe627470af241f E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
-def CedarxProofs.bytesAt bf337625d08ea25b ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.ipBytes 6ccff30e8809174e ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.ipBytes.match_1 58f73e2906ae7df3 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-theorem CedarxProofs.loadProg_correct 95041f6bd3b1024b FUSE
-def CedarxProofs.mkKeys 3c83cbe167e1e449 DECODE FUSE ROUNDTRIP
-def CedarxProofs.sBytes 72f74fd3e0b36532 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PROTO-COMPLETE
-def CedarxProofs.toBytes aaa4bd133af57645 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def CedarxProofs.toCedarError 25562027de392131 DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-def CedarxProofs.toCedarError.match_1 e32ee37c12650c70 DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-def CedarxProofs.toI64 f3a6e36fe1fae170 ACTIONS DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE LOAD-REQ MANY OVERLAY PACK-COMPLETE ROUNDTRIP SLICE
-def CedarxProofs.toU32 0cd6b88f4dc09660 ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.bytesAt bf337625d08ea25b ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.ipBytes 6ccff30e8809174e ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.ipBytes.match_1 58f73e2906ae7df3 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.mkKeys 3c83cbe167e1e449 DECODE ROUNDTRIP
+def CedarxProofs.sBytes 72f74fd3e0b36532 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+def CedarxProofs.toBytes aaa4bd133af57645 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
+def CedarxProofs.toCedarError 25562027de392131 DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+def CedarxProofs.toCedarError.match_1 e32ee37c12650c70 DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+def CedarxProofs.toI64 f3a6e36fe1fae170 ACTIONS DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE ROUNDTRIP SLICE
+def CedarxProofs.toU32 0cd6b88f4dc09660 ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
 def CedarxProofs.toU64 131f50c09296c709 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
-def CedarxProofs.toU8 05f94f4cf5997ffe ACTIONS CHECK-IFF DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE INDEX-COMPLETE INDEX-SEM LOAD-BUILD LOAD-CANON LOAD-REQ MANY OVERLAY PACK-COMPLETE PROTO-COMPLETE ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
-def CedarxProofs.toVar 3b8cc809a2377216 ACTIONS DECODE FUSE ROUNDTRIP SLICE
-def CedarxProofs.toVar.match_1 5104d2a1dcd01ba4 ACTIONS DECODE FUSE ROUNDTRIP SLICE
-def CedarxProofs.uidEl a9e408bd4e1ec514 DECODE FUSE ROUNDTRIP
-def CedarxProofs.uidKeyBytes d16241fb61f9aa5d ACTIONS CHECK-IFF DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE INDEX-COMPLETE INDEX-SEM MANY OVERLAY PACK-COMPLETE ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
-def CedarxProofs.uidTl 29da92d27c957d83 DECODE FUSE ROUNDTRIP
-def CedarxProofs.utf8 4f5a8ca3130df01d ACTIONS CHECK-IFF DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE INDEX-COMPLETE INDEX-SEM LOAD-REQ MANY OVERLAY PACK-COMPLETE ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
-def CedarxProofs.vbytes 5db8d57f22a0f23d ACTIONS CHECK-IFF DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE INDEX-COMPLETE INDEX-SEM LOAD-BUILD MANY OVERLAY ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
-def CedarxProofs.w64 50c02dfef49d5ee3 ACTIONS CHECK-IFF DECODE FUSE INDEX-COMPLETE INDEX-SEM LOAD-BUILD ROUNDTRIP
+def CedarxProofs.toU8 05f94f4cf5997ffe ACTIONS CHECK-IFF DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD LOAD-REQ MANY OVERLAY PACK-COMPLETE PROTO-COMPLETE ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
+def CedarxProofs.toVar 3b8cc809a2377216 ACTIONS DECODE ROUNDTRIP SLICE
+def CedarxProofs.toVar.match_1 5104d2a1dcd01ba4 ACTIONS DECODE ROUNDTRIP SLICE
+def CedarxProofs.uidEl a9e408bd4e1ec514 DECODE ROUNDTRIP
+def CedarxProofs.uidKeyBytes d16241fb61f9aa5d ACTIONS CHECK-IFF DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE MANY OVERLAY PACK-COMPLETE ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
+def CedarxProofs.uidTl 29da92d27c957d83 DECODE ROUNDTRIP
+def CedarxProofs.utf8 4f5a8ca3130df01d ACTIONS CHECK-IFF DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-REQ MANY OVERLAY PACK-COMPLETE ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
+def CedarxProofs.vbytes 5db8d57f22a0f23d ACTIONS CHECK-IFF DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
+def CedarxProofs.w64 50c02dfef49d5ee3 ACTIONS CHECK-IFF DECODE INDEX-COMPLETE LOAD-BUILD ROUNDTRIP
 def CommonProofs.escB c32285fb0aa5db4c LOAD-BUILD PROTO-COMPLETE
 def CommonProofs.escB._f dfaabd1ee65cb23d LOAD-BUILD PROTO-COMPLETE
 def CommonProofs.escB.match_1 59eb99287634c70d LOAD-BUILD PROTO-COMPLETE
-def CommonProofs.le32 4813fd558bd97a6c ACTIONS CHECK-IFF DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE INDEX-COMPLETE INDEX-SEM LOAD-BUILD MANY OVERLAY PACK-COMPLETE PROTO-COMPLETE ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
-def CommonProofs.le64 afc51bc899586ecb ACTIONS CHECK-IFF DECODE FUSE PACK-COMPLETE ROUNDTRIP
+def CommonProofs.le32 4813fd558bd97a6c ACTIONS CHECK-IFF DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY PACK-COMPLETE PROTO-COMPLETE ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
+def CommonProofs.le64 afc51bc899586ecb ACTIONS CHECK-IFF DECODE PACK-COMPLETE ROUNDTRIP
 def _private.CedarxSpec.Semantics.InstrSem.0.Cedarx.InstrSem.erase.match_1 ef5e8cf8dfea5fd8 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY SLICE
 def _private.CedarxSpec.Semantics.InstrSem.0.Cedarx.InstrSem.eraseFields.match_1 065fc794f3d365c5 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY SLICE
 def _private.CedarxSpec.Semantics.InstrSem.0.Cedarx.InstrSem.eraseList.match_1 95cab66e23920ecd ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY SLICE
 def _private.CedarxSpec.Thm.VM.SimFrame.0.Cedarx.Simulate.litValue.match_1 a010bbd28c3fb630 DECODE ROUNDTRIP
-def _private.CedarxSpec.Thm.VM.ValCorrBasic.0.Cedarx.Packed.Canonical._sparseCasesOn_1 e634390301cf336b ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-CANON LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
-def _private.CedarxSpec.Thm.VM.ValCorrBasic.0.Cedarx.Packed.Canonical.match_1 33fb638f5495a1f4 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-CANON LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
-def _private.CedarxSpec.Thm.VM.ValCorrBasic.0.Cedarx.Packed.EraseNodupFields.match_1 2d4bb218ab1e090f ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-CANON LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
-def _private.CedarxSpec.Thm.VM.ValCorrBasic.0.Cedarx.Packed.EraseNodupList.match_1 15bf30c121de87b0 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-CANON LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+def _private.CedarxSpec.Thm.VM.ValCorrBasic.0.Cedarx.Packed.Canonical._sparseCasesOn_1 e634390301cf336b ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+def _private.CedarxSpec.Thm.VM.ValCorrBasic.0.Cedarx.Packed.Canonical.match_1 33fb638f5495a1f4 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+def _private.CedarxSpec.Thm.VM.ValCorrBasic.0.Cedarx.Packed.EraseNodupFields.match_1 2d4bb218ab1e090f ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+def _private.CedarxSpec.Thm.VM.ValCorrBasic.0.Cedarx.Packed.EraseNodupList.match_1 15bf30c121de87b0 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
 inductive cedarx_kernel.actions.StoreError 0c4dc98e3662b55a ACTIONS E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
 ctor cedarx_kernel.actions.StoreError.Entities bdad2e16ea262112 ACTIONS E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
 ctor cedarx_kernel.actions.StoreError.Layout 3bf59549cd6ab8c0 ACTIONS E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
@@ -1203,24 +1100,24 @@ impl cedarx_kernel.authz.decide e049dd7cff4fa23c E2E E2E-PACKED E2E-PROTO
 impl cedarx_kernel.authz.is_authorized f39108c8de8a6f44 E2E E2E-CHECKED E2E-PACKED E2E-PROTO OVERLAY
 impl cedarx_kernel.authz.is_authorized_f 8b091811ffcfc684 SLICE
 impl cedarx_kernel.authz.is_authorized_many b9caaad51d776351 MANY
-inductive cedarx_kernel.build_index.IndexError e4782ea570f57160 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM LOAD-BUILD MANY OVERLAY SLICE
-ctor cedarx_kernel.build_index.IndexError.DuplicateEntity f781f8ca4b1d46b2 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM LOAD-BUILD MANY OVERLAY SLICE
-ctor cedarx_kernel.build_index.IndexError.Invalid 41f3e8ae54f2d50a ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM LOAD-BUILD MANY OVERLAY SLICE
-ctor cedarx_kernel.build_index.IndexError.ShortKey 3997e134bdc101db ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM LOAD-BUILD MANY OVERLAY SLICE
-ctor cedarx_kernel.build_index.IndexError.TooLarge a54c9338423c4050 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM LOAD-BUILD MANY OVERLAY SLICE
-inductive cedarx_kernel.build_index.KEntities 0e908d087fdea2af ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM LOAD-BUILD LOAD-CANON MANY OVERLAY PROTO-COMPLETE SLICE
-impl cedarx_kernel.build_index.KEntities.attrs 51482b0fb5ed6c3d ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM LOAD-BUILD MANY OVERLAY SLICE
-impl cedarx_kernel.build_index.KEntities.buf 3a489fa07259d06d ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM LOAD-BUILD MANY OVERLAY PROTO-COMPLETE SLICE
-ctor cedarx_kernel.build_index.KEntities.mk 690d466a9426a088 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM LOAD-BUILD LOAD-CANON MANY OVERLAY PROTO-COMPLETE SLICE
-impl cedarx_kernel.build_index.KEntities.off 39ed209ffdb6bfc1 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM LOAD-BUILD MANY OVERLAY PROTO-COMPLETE SLICE
-impl cedarx_kernel.build_index.KEntities.pst aa9fd492abd6a2df ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM LOAD-BUILD MANY OVERLAY SLICE
-impl cedarx_kernel.build_index.KEntities.tags 0f72e9e453f2c6a1 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM MANY OVERLAY SLICE
+inductive cedarx_kernel.build_index.IndexError e4782ea570f57160 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY SLICE
+ctor cedarx_kernel.build_index.IndexError.DuplicateEntity f781f8ca4b1d46b2 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY SLICE
+ctor cedarx_kernel.build_index.IndexError.Invalid 41f3e8ae54f2d50a ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY SLICE
+ctor cedarx_kernel.build_index.IndexError.ShortKey 3997e134bdc101db ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY SLICE
+ctor cedarx_kernel.build_index.IndexError.TooLarge a54c9338423c4050 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY SLICE
+inductive cedarx_kernel.build_index.KEntities 0e908d087fdea2af ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY PROTO-COMPLETE SLICE
+impl cedarx_kernel.build_index.KEntities.attrs 51482b0fb5ed6c3d ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY SLICE
+impl cedarx_kernel.build_index.KEntities.buf 3a489fa07259d06d ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY PROTO-COMPLETE SLICE
+ctor cedarx_kernel.build_index.KEntities.mk 690d466a9426a088 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY PROTO-COMPLETE SLICE
+impl cedarx_kernel.build_index.KEntities.off 39ed209ffdb6bfc1 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY PROTO-COMPLETE SLICE
+impl cedarx_kernel.build_index.KEntities.pst aa9fd492abd6a2df ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY SLICE
+impl cedarx_kernel.build_index.KEntities.tags 0f72e9e453f2c6a1 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE MANY OVERLAY SLICE
 inductive cedarx_kernel.build_index.Keys d12b58734e4d879f INDEX-COMPLETE LOAD-BUILD
 impl cedarx_kernel.build_index.Keys.buf ecdfdce5d58ad0b7 INDEX-COMPLETE LOAD-BUILD
 impl cedarx_kernel.build_index.Keys.fp 40eeafc684b40efa INDEX-COMPLETE LOAD-BUILD
 ctor cedarx_kernel.build_index.Keys.mk 1d2fa62c54ea6d68 INDEX-COMPLETE LOAD-BUILD
 impl cedarx_kernel.build_index.Keys.off 60661ab01ace36a3 INDEX-COMPLETE LOAD-BUILD
-impl cedarx_kernel.build_index.build_index be78f370be2405e7 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM LOAD-BUILD MANY OVERLAY SLICE
+impl cedarx_kernel.build_index.build_index be78f370be2405e7 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY SLICE
 inductive cedarx_kernel.cepa.CepaError 4ca2c44de0040bc6 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 ctor cedarx_kernel.cepa.CepaError.Critical 3ab15bd91dcacbe0 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 ctor cedarx_kernel.cepa.CepaError.Decode 55249fc9684233df DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
@@ -1279,10 +1176,10 @@ impl cedarx_kernel.exec.Entities.entity 4687c64942aed1ca ACTIONS
 impl cedarx_kernel.exec.Entities.is_ancestor e60ce836fc9a4e1b ACTIONS
 ctor cedarx_kernel.exec.Entities.mk d118f9fdc2564e78 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
 impl cedarx_kernel.exec.Entities.tags cb20f3e8895c04b5 ACTIONS
-inductive cedarx_kernel.exec.Vars ac1349fff97770b3 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-CANON LOAD-REQ MANY OVERLAY PROTO-COMPLETE SLICE
+inductive cedarx_kernel.exec.Vars ac1349fff97770b3 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PROTO-COMPLETE SLICE
 impl cedarx_kernel.exec.Vars.action 8f1fbaa6a7864040 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY SLICE
 impl cedarx_kernel.exec.Vars.context 0882e8e9148a5bf7 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY SLICE
-ctor cedarx_kernel.exec.Vars.mk 8674e010e558c2a0 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-CANON LOAD-REQ MANY OVERLAY PROTO-COMPLETE SLICE
+ctor cedarx_kernel.exec.Vars.mk 8674e010e558c2a0 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PROTO-COMPLETE SLICE
 impl cedarx_kernel.exec.Vars.principal cfa92bbef9cb98f2 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY SLICE
 impl cedarx_kernel.exec.Vars.resource 13d0d7958beed9a3 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY SLICE
 inductive cedarx_kernel.exec.VmFailure 581d3a91b9566fb7 E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
@@ -1290,22 +1187,22 @@ ctor cedarx_kernel.exec.VmFailure.Fault ec425580681ba99c E2E E2E-CHECKED E2E-PAC
 ctor cedarx_kernel.exec.VmFailure.OutOfFuel 3b31dcfe4e79d50f E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
 ctor cedarx_kernel.exec.VmFailure.OutOfMemory 6afd1474ea16937c E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
 impl cedarx_kernel.exec.exec_prog_f c7a80353073e9c64 SLICE
-inductive cedarx_kernel.index.SortedIndex ad0fcf40b375a209 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM LOAD-BUILD MANY OVERLAY SLICE
+inductive cedarx_kernel.index.SortedIndex ad0fcf40b375a209 ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY SLICE
 def cedarx_kernel.index.SortedIndex.Insts.Cedarx_kernelExecEntities fe5d1574c16ad892 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
 impl cedarx_kernel.index.SortedIndex.Insts.Cedarx_kernelExecEntities.attrs 42a0d42ad3bb4ea7 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
 impl cedarx_kernel.index.SortedIndex.Insts.Cedarx_kernelExecEntities.entity 72e467faf808a4e1 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
 impl cedarx_kernel.index.SortedIndex.Insts.Cedarx_kernelExecEntities.is_ancestor c578139ac01a6732 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
 impl cedarx_kernel.index.SortedIndex.Insts.Cedarx_kernelExecEntities.large d36acf3948924bed ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
 impl cedarx_kernel.index.SortedIndex.Insts.Cedarx_kernelExecEntities.tags e9a69d1a61051b18 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
-impl cedarx_kernel.index.SortedIndex.anc_start 6ca0c8ff57a29e93 ACTIONS CHECK-IFF INDEX-SEM
-impl cedarx_kernel.index.SortedIndex.ancs d6fc11d30488d3fb ACTIONS CHECK-IFF INDEX-SEM
-impl cedarx_kernel.index.SortedIndex.attrs 92c558a037d8db62 ACTIONS CHECK-IFF INDEX-SEM
-impl cedarx_kernel.index.SortedIndex.fps cb9e1f8497245e76 ACTIONS CHECK-IFF INDEX-SEM
-impl cedarx_kernel.index.SortedIndex.has_data 7d71ed4afbd3385d ACTIONS CHECK-IFF E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-SEM MANY SLICE
-impl cedarx_kernel.index.SortedIndex.keys bd1171a1f1ef1d67 ACTIONS CHECK-IFF INDEX-SEM
-ctor cedarx_kernel.index.SortedIndex.mk cae515547e030cbf ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE INDEX-SEM LOAD-BUILD MANY OVERLAY SLICE
-impl cedarx_kernel.index.SortedIndex.starts a9e9a3bdda786adf ACTIONS CHECK-IFF INDEX-SEM
-impl cedarx_kernel.index.SortedIndex.tags f6dac9a6068c1cca ACTIONS CHECK-IFF INDEX-SEM
+impl cedarx_kernel.index.SortedIndex.anc_start 6ca0c8ff57a29e93 ACTIONS CHECK-IFF
+impl cedarx_kernel.index.SortedIndex.ancs d6fc11d30488d3fb ACTIONS CHECK-IFF
+impl cedarx_kernel.index.SortedIndex.attrs 92c558a037d8db62 ACTIONS CHECK-IFF
+impl cedarx_kernel.index.SortedIndex.fps cb9e1f8497245e76 ACTIONS CHECK-IFF
+impl cedarx_kernel.index.SortedIndex.has_data 7d71ed4afbd3385d ACTIONS CHECK-IFF E2E-CHECKED E2E-PACKED E2E-PROTO MANY SLICE
+impl cedarx_kernel.index.SortedIndex.keys bd1171a1f1ef1d67 ACTIONS CHECK-IFF
+ctor cedarx_kernel.index.SortedIndex.mk cae515547e030cbf ACTIONS CHECK-IFF E2E E2E-CHECKED E2E-PACKED E2E-PROTO INDEX-COMPLETE LOAD-BUILD MANY OVERLAY SLICE
+impl cedarx_kernel.index.SortedIndex.starts a9e9a3bdda786adf ACTIONS CHECK-IFF
+impl cedarx_kernel.index.SortedIndex.tags f6dac9a6068c1cca ACTIONS CHECK-IFF
 inductive cedarx_kernel.links.KLink d444d25ac2883fa3 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 ctor cedarx_kernel.links.KLink.mk 158e60f2085cef45 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 inductive cedarx_kernel.links.KLinkIndex e34d6f83deb674a8 E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
@@ -1324,10 +1221,10 @@ impl cedarx_kernel.links.KTemplate.prog 329310a8932db82a MANY
 impl cedarx_kernel.links.KTemplate.ptest 7d3f02a3f56aa83b MANY
 impl cedarx_kernel.links.KTemplate.rtest 3a7e95257f1be025 MANY
 impl cedarx_kernel.links.link_index a9ec0f77c9ed119f MANY
-def cedarx_kernel.mem.TAG_IP d539dbed3aa2498c DECODE FUSE ROUNDTRIP
-def cedarx_kernel.mem.TAG_STR 701a8f47c22bfc02 DECODE FUSE PACK-COMPLETE ROUNDTRIP
-def cedarx_kernel.mem.TAG_UID 954a43b31630e064 DECODE FUSE PACK-COMPLETE ROUNDTRIP
-impl cedarx_kernel.mem.off 51d7cfb9ad80c128 DECODE FUSE ROUNDTRIP
+def cedarx_kernel.mem.TAG_IP d539dbed3aa2498c DECODE ROUNDTRIP
+def cedarx_kernel.mem.TAG_STR 701a8f47c22bfc02 DECODE PACK-COMPLETE ROUNDTRIP
+def cedarx_kernel.mem.TAG_UID 954a43b31630e064 DECODE PACK-COMPLETE ROUNDTRIP
+impl cedarx_kernel.mem.off 51d7cfb9ad80c128 DECODE ROUNDTRIP
 inductive cedarx_kernel.overlay.Overlaid 1ccca32bb6ba0cb7 OVERLAY
 impl cedarx_kernel.overlay.Overlaid.Insts.Cedarx_kernelExecEntities da9e1fc6b2347ee4 OVERLAY
 ctor cedarx_kernel.overlay.Overlaid.mk bb976497a966e8cc OVERLAY
@@ -1348,125 +1245,125 @@ ctor cedarx_kernel.overlay.OverlayError.TooManyAncestors 6dfeadc4773c5e1b OVERLA
 ctor cedarx_kernel.overlay.OverlayError.TooManyParents 166d7cb169899c0d OVERLAY
 impl cedarx_kernel.overlay.check_overlay 36651cac0fd236ad OVERLAY
 impl cedarx_kernel.overlay.prepare_overlay 136b2368e55f8034 OVERLAY
-inductive cedarx_kernel.pack.LayoutError 7fed8d0d873e5bdd ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY OVERLAY PACK-COMPLETE PACK-SIZE PROTO-COMPLETE SLICE
-ctor cedarx_kernel.pack.LayoutError.TooDeep 12fdca0b99abc5f9 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY OVERLAY PACK-COMPLETE PACK-SIZE PROTO-COMPLETE SLICE
-ctor cedarx_kernel.pack.LayoutError.TooLarge f435b1345afb9410 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY OVERLAY PACK-COMPLETE PACK-SIZE PROTO-COMPLETE SLICE
-ctor cedarx_kernel.pack.LayoutError.Unsorted 6991f5d16b8b4d94 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY OVERLAY PACK-COMPLETE PACK-SIZE PROTO-COMPLETE SLICE
-inductive cedarx_kernel.pack.PValue 610fbb8464dfda70 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE PACK-SIZE SLICE
-ctor cedarx_kernel.pack.PValue.Bool a34ed171216453d4 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE PACK-SIZE SLICE
-ctor cedarx_kernel.pack.PValue.Datetime d92969a50c39930c ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE PACK-SIZE SLICE
-ctor cedarx_kernel.pack.PValue.Decimal 932c1d37539ded80 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE PACK-SIZE SLICE
-ctor cedarx_kernel.pack.PValue.Duration 9b94b3e179bf8b32 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE PACK-SIZE SLICE
-ctor cedarx_kernel.pack.PValue.Ip 05d480c4f6305791 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE PACK-SIZE SLICE
-ctor cedarx_kernel.pack.PValue.Long 9f7131a599964548 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE PACK-SIZE SLICE
-ctor cedarx_kernel.pack.PValue.Record b227218bb9591ad7 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE PACK-SIZE SLICE
-ctor cedarx_kernel.pack.PValue.Set f901b9958dab5ebc ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE PACK-SIZE SLICE
-ctor cedarx_kernel.pack.PValue.Str 2e4726a5669a18eb ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE PACK-SIZE SLICE
-ctor cedarx_kernel.pack.PValue.Uid 556e2072e879836e ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE PACK-SIZE SLICE
+inductive cedarx_kernel.pack.LayoutError 7fed8d0d873e5bdd ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY OVERLAY PACK-COMPLETE PROTO-COMPLETE SLICE
+ctor cedarx_kernel.pack.LayoutError.TooDeep 12fdca0b99abc5f9 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY OVERLAY PACK-COMPLETE PROTO-COMPLETE SLICE
+ctor cedarx_kernel.pack.LayoutError.TooLarge f435b1345afb9410 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY OVERLAY PACK-COMPLETE PROTO-COMPLETE SLICE
+ctor cedarx_kernel.pack.LayoutError.Unsorted 6991f5d16b8b4d94 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY OVERLAY PACK-COMPLETE PROTO-COMPLETE SLICE
+inductive cedarx_kernel.pack.PValue 610fbb8464dfda70 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+ctor cedarx_kernel.pack.PValue.Bool a34ed171216453d4 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+ctor cedarx_kernel.pack.PValue.Datetime d92969a50c39930c ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+ctor cedarx_kernel.pack.PValue.Decimal 932c1d37539ded80 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+ctor cedarx_kernel.pack.PValue.Duration 9b94b3e179bf8b32 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+ctor cedarx_kernel.pack.PValue.Ip 05d480c4f6305791 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+ctor cedarx_kernel.pack.PValue.Long 9f7131a599964548 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+ctor cedarx_kernel.pack.PValue.Record b227218bb9591ad7 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+ctor cedarx_kernel.pack.PValue.Set f901b9958dab5ebc ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+ctor cedarx_kernel.pack.PValue.Str 2e4726a5669a18eb ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
+ctor cedarx_kernel.pack.PValue.Uid 556e2072e879836e ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
 impl cedarx_kernel.pack.pack_record 8cffcb0de25bb300 PACK-COMPLETE
 impl cedarx_kernel.pack.pack_record_in db226a1efe91e764 ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
 impl cedarx_kernel.pack.pack_str 5e685f742cef8ad6 PACK-COMPLETE
 impl cedarx_kernel.pack.pack_uid e1cca241394390cd ACTIONS E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-REQ MANY OVERLAY PACK-COMPLETE SLICE
 impl cedarx_kernel.pack.pack_value 15b0f7292fbce8a7 PACK-COMPLETE
-inductive cedarx_kernel.prog.CedarError 7d6b2bdf0ec51f3b ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.CedarError.ArithBoundsError 523cca4848718f57 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.CedarError.AttrDoesNotExist db19da2a7eed6fbc ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.CedarError.EntityDoesNotExist d4b0c25a3a1776e7 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.CedarError.ExtensionError a0f418686c87211a ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.CedarError.TagDoesNotExist c36a3e6255b38f1e ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.CedarError.TypeError 1d3ec837851e995e ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-impl cedarx_kernel.prog.CedarError.casesOn 9f70f3171e07000c DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
+inductive cedarx_kernel.prog.CedarError 7d6b2bdf0ec51f3b ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.CedarError.ArithBoundsError 523cca4848718f57 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.CedarError.AttrDoesNotExist db19da2a7eed6fbc ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.CedarError.EntityDoesNotExist d4b0c25a3a1776e7 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.CedarError.ExtensionError a0f418686c87211a ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.CedarError.TagDoesNotExist c36a3e6255b38f1e ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.CedarError.TypeError 1d3ec837851e995e ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+impl cedarx_kernel.prog.CedarError.casesOn 9f70f3171e07000c DECODE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
 inductive cedarx_kernel.prog.Cell 7d869e43859f1356 E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
 ctor cedarx_kernel.prog.Cell.mk a77448ab85878ba9 E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
-inductive cedarx_kernel.prog.MkRec ef0dad127ee6fa28 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-impl cedarx_kernel.prog.MkRec.idx cf79898b08a8d568 DECODE FUSE ROUNDTRIP
-impl cedarx_kernel.prog.MkRec.keys 37c8bb7ef2503c51 DECODE FUSE ROUNDTRIP
-ctor cedarx_kernel.prog.MkRec.mk 400970b94c60aa5e ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-impl cedarx_kernel.prog.MkRec.n 36b3a493f52578a7 DECODE FUSE ROUNDTRIP
-inductive cedarx_kernel.prog.Op 84fc2066d694f8bb ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Add 0a69f9d1e47e7417 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Contains f9d8b12d6724f72b ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.ContainsAll b87f22d853bcadac ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.ContainsAny 029f5765006f0755 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.DecGe 19c6e6bc35d3d2ee ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.DecGt c60a4c492d497069 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.DecLe fb6ba5d19f58991f ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.DecLt ea0b64b8c006065d ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.DtDate e70ecbcbc459f992 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.DtOffset 6a2ef0a8b43e2660 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.DtSince f71f465c085dd29d ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.DtTime 720b89a138efd373 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Dup ef0409c06071c2cf ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.DurDays 151c3e916739e511 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.DurHours 3d13363a58224410 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.DurMins 15b98f0c17a61fc3 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.DurMs cc04b6bfae1d30e8 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.DurSecs 19ddb2f0520b6144 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Eq 5f90ee0f9cab5783 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.EqLit 53eacad4216dc421 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.GetAttr ec764fdf8edf0acd ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.GetTag 37237ff6af993d5a ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Halt a62af16802dab455 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.HasAttr 79abe30e02b22dbf ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.HasAttrs 3229119b969e73cd ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.HasTag 853c4013b495eaa5 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.In fcb2865eb9883d9f ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.IpLoopback 02176103dde16836 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.IpMulticast 39dbf76601f12120 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.IpRange d3136e8b51f8f042 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.IpV4 6b9655aeb3c3d3ad ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.IpV6 c7992ab5078118d3 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.IsEmpty 8584644a55c2df4b ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.IsType e301d9ec270001e8 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Jmp 4f84c5d8a335c25f ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.JmpAct 25b1afa8bfc13a74 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.JmpFalse 014073c309d8f539 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.JmpTrue ca30ddeab1a90191 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.JmpUid 0d6df8f925c31d35 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Le 9c429c961f033bfa ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.LeInt 2c63e4fde61d0896 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Like cfe4cbe33a7aecf8 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.LoadVar 7485202e0c064f68 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Lt 756d07bf6e3c9fa0 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.LtInt b408a832ea81b543 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.MkRec 33bae5e48c78902f ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.MkSet 031ecea0a3a5823a ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Mul 99a5fea9cce28c80 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Neg c1f8c036c43d3031 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Nip b2d11b4b4e20c3d6 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Not 49ea1ca20f20ea24 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Pick 3e6f0171133848c7 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.PushBool f962df729843f7c8 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.PushInt efc27ac4cf74ac2b ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.PushNum 2302ca74a24c4143 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.PushRef bd29bebb6249d9c5 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Raise 9481f6adc9139972 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Ret 46c6e364cc4e50ce ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.SetErr e2d2570d401a252d ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.SetRes e73bc10eca55293b ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.SetResLit 218155890b15d53d ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.Sub 542f803d87d162a6 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.TryBeg e247cc3a12ac8bca ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.TryEnd 2ac60bcb826c649d ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.VarAttr 78eb7433777a7332 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Op.VarEqLit f7beb9cdf9503080 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-impl cedarx_kernel.prog.Op.ctorIdx 901734d38a1e051f DECODE FUSE ROUNDTRIP
-rec cedarx_kernel.prog.Op.rec e43b28f948e088bf DECODE FUSE ROUNDTRIP
-inductive cedarx_kernel.prog.PatElem 497fdeea834f6f9e ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.PatElem.Char c7255fa01b436cec ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.PatElem.Star 1b49a1007070f5bc ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-inductive cedarx_kernel.prog.Program b5a13f29e4a65c0b ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-impl cedarx_kernel.prog.Program.cap 69cf83e9140dd374 DECODE FUSE ROUNDTRIP
-impl cedarx_kernel.prog.Program.heights 5afb9f49ec8076c4 DECODE FUSE ROUNDTRIP
-impl cedarx_kernel.prog.Program.lits 852abad3c5160127 DECODE FUSE ROUNDTRIP
-ctor cedarx_kernel.prog.Program.mk ebbb33eaae2fe9dd ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-impl cedarx_kernel.prog.Program.ops 2ddece719378bbf4 DECODE FUSE ROUNDTRIP SLICE
-inductive cedarx_kernel.prog.Var 84aa5f8786c79955 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Var.Action 168bf878ce7ff0c7 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Var.Context 8bb51bbd658c6ccd ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Var.Principal 68ab219ca42931bd ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-ctor cedarx_kernel.prog.Var.Resource 0a1bd41022da6829 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY ROUNDTRIP SLICE
-impl cedarx_kernel.prog.Var.casesOn c55e5e2be4f41fde ACTIONS DECODE FUSE ROUNDTRIP SLICE
+inductive cedarx_kernel.prog.MkRec ef0dad127ee6fa28 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+impl cedarx_kernel.prog.MkRec.idx cf79898b08a8d568 DECODE ROUNDTRIP
+impl cedarx_kernel.prog.MkRec.keys 37c8bb7ef2503c51 DECODE ROUNDTRIP
+ctor cedarx_kernel.prog.MkRec.mk 400970b94c60aa5e ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+impl cedarx_kernel.prog.MkRec.n 36b3a493f52578a7 DECODE ROUNDTRIP
+inductive cedarx_kernel.prog.Op 84fc2066d694f8bb ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Add 0a69f9d1e47e7417 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Contains f9d8b12d6724f72b ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.ContainsAll b87f22d853bcadac ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.ContainsAny 029f5765006f0755 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.DecGe 19c6e6bc35d3d2ee ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.DecGt c60a4c492d497069 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.DecLe fb6ba5d19f58991f ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.DecLt ea0b64b8c006065d ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.DtDate e70ecbcbc459f992 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.DtOffset 6a2ef0a8b43e2660 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.DtSince f71f465c085dd29d ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.DtTime 720b89a138efd373 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Dup ef0409c06071c2cf ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.DurDays 151c3e916739e511 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.DurHours 3d13363a58224410 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.DurMins 15b98f0c17a61fc3 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.DurMs cc04b6bfae1d30e8 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.DurSecs 19ddb2f0520b6144 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Eq 5f90ee0f9cab5783 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.EqLit 53eacad4216dc421 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.GetAttr ec764fdf8edf0acd ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.GetTag 37237ff6af993d5a ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Halt a62af16802dab455 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.HasAttr 79abe30e02b22dbf ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.HasAttrs 3229119b969e73cd ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.HasTag 853c4013b495eaa5 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.In fcb2865eb9883d9f ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.IpLoopback 02176103dde16836 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.IpMulticast 39dbf76601f12120 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.IpRange d3136e8b51f8f042 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.IpV4 6b9655aeb3c3d3ad ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.IpV6 c7992ab5078118d3 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.IsEmpty 8584644a55c2df4b ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.IsType e301d9ec270001e8 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Jmp 4f84c5d8a335c25f ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.JmpAct 25b1afa8bfc13a74 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.JmpFalse 014073c309d8f539 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.JmpTrue ca30ddeab1a90191 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.JmpUid 0d6df8f925c31d35 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Le 9c429c961f033bfa ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.LeInt 2c63e4fde61d0896 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Like cfe4cbe33a7aecf8 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.LoadVar 7485202e0c064f68 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Lt 756d07bf6e3c9fa0 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.LtInt b408a832ea81b543 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.MkRec 33bae5e48c78902f ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.MkSet 031ecea0a3a5823a ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Mul 99a5fea9cce28c80 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Neg c1f8c036c43d3031 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Nip b2d11b4b4e20c3d6 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Not 49ea1ca20f20ea24 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Pick 3e6f0171133848c7 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.PushBool f962df729843f7c8 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.PushInt efc27ac4cf74ac2b ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.PushNum 2302ca74a24c4143 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.PushRef bd29bebb6249d9c5 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Raise 9481f6adc9139972 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Ret 46c6e364cc4e50ce ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.SetErr e2d2570d401a252d ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.SetRes e73bc10eca55293b ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.SetResLit 218155890b15d53d ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.Sub 542f803d87d162a6 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.TryBeg e247cc3a12ac8bca ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.TryEnd 2ac60bcb826c649d ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.VarAttr 78eb7433777a7332 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Op.VarEqLit f7beb9cdf9503080 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+impl cedarx_kernel.prog.Op.ctorIdx 901734d38a1e051f DECODE ROUNDTRIP
+rec cedarx_kernel.prog.Op.rec e43b28f948e088bf DECODE ROUNDTRIP
+inductive cedarx_kernel.prog.PatElem 497fdeea834f6f9e ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.PatElem.Char c7255fa01b436cec ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.PatElem.Star 1b49a1007070f5bc ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+inductive cedarx_kernel.prog.Program b5a13f29e4a65c0b ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+impl cedarx_kernel.prog.Program.cap 69cf83e9140dd374 DECODE ROUNDTRIP
+impl cedarx_kernel.prog.Program.heights 5afb9f49ec8076c4 DECODE ROUNDTRIP
+impl cedarx_kernel.prog.Program.lits 852abad3c5160127 DECODE ROUNDTRIP
+ctor cedarx_kernel.prog.Program.mk ebbb33eaae2fe9dd ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+impl cedarx_kernel.prog.Program.ops 2ddece719378bbf4 DECODE ROUNDTRIP SLICE
+inductive cedarx_kernel.prog.Var 84aa5f8786c79955 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Var.Action 168bf878ce7ff0c7 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Var.Context 8bb51bbd658c6ccd ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Var.Principal 68ab219ca42931bd ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+ctor cedarx_kernel.prog.Var.Resource 0a1bd41022da6829 ACTIONS DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SLICE
+impl cedarx_kernel.prog.Var.casesOn c55e5e2be4f41fde ACTIONS DECODE ROUNDTRIP SLICE
 inductive cedarx_kernel.prog.VerifyError 319234710df271b1 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
 ctor cedarx_kernel.prog.VerifyError.Dup 98fd0a5a014de090 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
 ctor cedarx_kernel.prog.VerifyError.EmptyChain 42bdefb435026bdf DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
@@ -1479,35 +1376,25 @@ ctor cedarx_kernel.prog.VerifyError.Size c9c5b63656d5259c DECODE DECODE-COMPLETE
 ctor cedarx_kernel.prog.VerifyError.Successor 10ea89bbe3bb0d30 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
 ctor cedarx_kernel.prog.VerifyError.TooHigh 6288b441ce91b3b6 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
 ctor cedarx_kernel.prog.VerifyError.Underflow 603329ca03705ce3 DECODE DECODE-COMPLETE E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY ROUNDTRIP SCHEMA-COMPLETE SCHEMA-DEC SLICE
-impl cedarx_kernel.prog.fuse_program 7ecbc334e9819579 E2E E2E-CHECKED E2E-PACKED E2E-PROTO FUSE MANY OVERLAY SLICE
-inductive cedarx_kernel.proto.ProtoError 2833499de0772c29 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PACK-SIZE PROTO-COMPLETE
-ctor cedarx_kernel.proto.ProtoError.Bool 63137d43cd6a5f02 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PACK-SIZE PROTO-COMPLETE
-ctor cedarx_kernel.proto.ProtoError.Duplicate 429cedb0f1c263fc E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PACK-SIZE PROTO-COMPLETE
-ctor cedarx_kernel.proto.ProtoError.Ext c09bda5206c04817 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PACK-SIZE PROTO-COMPLETE
-ctor cedarx_kernel.proto.ProtoError.Layout 3d5927acaf2013c0 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PACK-SIZE PROTO-COMPLETE
-ctor cedarx_kernel.proto.ProtoError.Length 217b4f2e7d4b01c0 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PACK-SIZE PROTO-COMPLETE
-ctor cedarx_kernel.proto.ProtoError.MapField 7af88feacc3235c6 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PACK-SIZE PROTO-COMPLETE
-ctor cedarx_kernel.proto.ProtoError.Missing 7a830343ff28c18a E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PACK-SIZE PROTO-COMPLETE
-ctor cedarx_kernel.proto.ProtoError.NotValue f9d6816f6e27045b E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PACK-SIZE PROTO-COMPLETE
-ctor cedarx_kernel.proto.ProtoError.Repeated e5d986b608b2b00f E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PACK-SIZE PROTO-COMPLETE
-ctor cedarx_kernel.proto.ProtoError.TooDeep 1f6ab8ef5ee952e5 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PACK-SIZE PROTO-COMPLETE
-ctor cedarx_kernel.proto.ProtoError.TooLarge 853fef284cf784be E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PACK-SIZE PROTO-COMPLETE
-ctor cedarx_kernel.proto.ProtoError.Truncated bf5341380c5f5d0d E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PACK-SIZE PROTO-COMPLETE
-ctor cedarx_kernel.proto.ProtoError.Utf8 7ce75bb5a1973737 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PACK-SIZE PROTO-COMPLETE
-ctor cedarx_kernel.proto.ProtoError.Varint 572629c718274a9f E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PACK-SIZE PROTO-COMPLETE
-ctor cedarx_kernel.proto.ProtoError.WireType 3afb7f98528ff902 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON LOAD-REQ MANY PACK-SIZE PROTO-COMPLETE
-impl cedarx_kernel.proto.insert_field ecf1f6543a3a62d4 PACK-SIZE
-impl cedarx_kernel.proto.literal 4377f0e5d5d70fbf PACK-SIZE
-impl cedarx_kernel.proto.load_entities 6a28c3e9909d91c3 E2E E2E-CHECKED E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-CANON PROTO-COMPLETE
-impl cedarx_kernel.proto.load_request 01abb8b6cf02e88c E2E-PROTO LOAD-CANON LOAD-REQ MANY PROTO-COMPLETE
-impl cedarx_kernel.proto.map_entry 4eb357f367130f46 PACK-SIZE
-impl cedarx_kernel.proto.record_value 89d0c8d8bebb1646 PACK-SIZE
-impl cedarx_kernel.proto.set_value 328db59009d87167 PACK-SIZE
-impl cedarx_kernel.proto.skip 18936329275beefa PACK-SIZE
-impl cedarx_kernel.proto.sub e36c94a95f627db5 PACK-SIZE
-impl cedarx_kernel.proto.tag 1939dce23006479a PACK-SIZE
-impl cedarx_kernel.proto.uid_parts 552e93805c066987 PACK-SIZE
-impl cedarx_kernel.proto.value b4744a3961ca6e4b PACK-SIZE
+impl cedarx_kernel.prog.fuse_program 7ecbc334e9819579 E2E E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SLICE
+inductive cedarx_kernel.proto.ProtoError 2833499de0772c29 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+ctor cedarx_kernel.proto.ProtoError.Bool 63137d43cd6a5f02 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+ctor cedarx_kernel.proto.ProtoError.Duplicate 429cedb0f1c263fc E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+ctor cedarx_kernel.proto.ProtoError.Ext c09bda5206c04817 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+ctor cedarx_kernel.proto.ProtoError.Layout 3d5927acaf2013c0 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+ctor cedarx_kernel.proto.ProtoError.Length 217b4f2e7d4b01c0 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+ctor cedarx_kernel.proto.ProtoError.MapField 7af88feacc3235c6 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+ctor cedarx_kernel.proto.ProtoError.Missing 7a830343ff28c18a E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+ctor cedarx_kernel.proto.ProtoError.NotValue f9d6816f6e27045b E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+ctor cedarx_kernel.proto.ProtoError.Repeated e5d986b608b2b00f E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+ctor cedarx_kernel.proto.ProtoError.TooDeep 1f6ab8ef5ee952e5 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+ctor cedarx_kernel.proto.ProtoError.TooLarge 853fef284cf784be E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+ctor cedarx_kernel.proto.ProtoError.Truncated bf5341380c5f5d0d E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+ctor cedarx_kernel.proto.ProtoError.Utf8 7ce75bb5a1973737 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+ctor cedarx_kernel.proto.ProtoError.Varint 572629c718274a9f E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+ctor cedarx_kernel.proto.ProtoError.WireType 3afb7f98528ff902 E2E E2E-PACKED E2E-PROTO LOAD-BUILD LOAD-REQ MANY PROTO-COMPLETE
+impl cedarx_kernel.proto.load_entities 6a28c3e9909d91c3 E2E E2E-PACKED E2E-PROTO LOAD-BUILD PROTO-COMPLETE
+impl cedarx_kernel.proto.load_request 01abb8b6cf02e88c E2E-PROTO LOAD-REQ MANY PROTO-COMPLETE
 inductive cedarx_kernel.schema.KSchema f43509728f7bf7d5 ACTIONS CHECK-IFF E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SCHEMA-COMPLETE SCHEMA-DEC SLICE
 impl cedarx_kernel.schema.KSchema.acts f448a86dbe92cf3a ACTIONS CHECK-IFF E2E-CHECKED E2E-PACKED E2E-PROTO MANY OVERLAY SCHEMA-COMPLETE SCHEMA-DEC SLICE
 impl cedarx_kernel.schema.KSchema.bytes 1ccb7a5f067afd4d ACTIONS CHECK-IFF SCHEMA-COMPLETE SCHEMA-DEC
@@ -1596,4 +1483,4 @@ impl cedarx_kernel.slice.slice_hier_matches 1a38911cf5f1818a SLICE
 impl cedarx_kernel.slice.slice_matches 4810a6c1b8ef2799 SLICE
 impl cedarx_kernel.slice.slice_program fd2e1cb1f4a6e99f ACTIONS SLICE
 
-## external constants: 619, sha256 2282ce1741f6458bffd2f88b2fe4264174e183b8e5d9557a3ea3b517029ceba5
+## external constants: 618, sha256 d695280a6b575b8090a13b23885e21bb554fb14110c13cc8789b766a43e1be5b

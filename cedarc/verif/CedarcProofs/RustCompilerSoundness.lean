@@ -238,7 +238,7 @@ theorem rust_cedarc_schema_sorted {s : cedarc_kernel.types.Schema} {s' : Schema}
     Lean ids `R` (`hR`). Let `H` be a hash function. If the Rust relink returns the bytes `r`
     (`hr`), then `compileRelink H art' cesc' A R` returns bytes `b`, and `r` holds the bytes of `b`.
     The hypothesis `hr` (`RustRelink`) states the two kernel stages and the hash between them. The
-    converse holds under size bounds (`compile_relink_total`). -/
+    converse holds on 64-bit platforms (`compile_relink_total`). -/
 theorem rust_cedarc_relink {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : ByteArray}
     (hart : RBytes art art') (hc : RBytes cesc cesc')
     {a : alloc.vec.Vec cedarc_kernel.tinput.TemplateLinkedPolicy} {A : TemplateLinkedPolicies}

@@ -22,7 +22,7 @@
 
 [RUST-TOTAL] CedarcProofs.compile_relink_total
   axioms: Classical.choice Quot.sound propext
-  closure: 5330ff1b02cb118096d6dfcac54b4df9220e9f06db5c6aa013178d5a85c1b662 (160 repository constants, 27 implementation, 103 external)
+  closure: e2223229b1522e519bdaaf679042c3d2632b869d78c2bb0de225fdc34adb16e8 (99 repository constants, 11 implementation, 48 external)
 
 [RUST-TOTAL] CedarcProofs.rust_cedarc_accepted_complete
   axioms: Classical.choice Quot.sound propext
@@ -42,19 +42,15 @@
 
 [RUST-TOTAL] CedarcProofs.rust_cedarc_schema_complete
   axioms: Classical.choice Quot.sound propext
-  closure: 1c1b4944186f19b08888c33ae5d1701ed0f8fc116ed4ce438d8bb3382f5768e6 (198 repository constants, 41 implementation, 155 external)
+  closure: 717a646acbe1d2579d17174f12b65d8a64dc97195bba73d8eaa6fc07adffb151 (198 repository constants, 41 implementation, 153 external)
 
 [RUST-TOTAL] CedarcProofs.rust_cedarc_schema_complete_size
   axioms: Classical.choice Quot.sound propext
-  closure: 7d0aa7f681fe69f18681b11b471f2205974e58a0ba57ae1f72b9094ed8d232dd (166 repository constants, 28 implementation, 159 external)
+  closure: cbf9f187125f68e25370a8cb4570998b9d3b3600c8f35977c8152795790898f8 (166 repository constants, 28 implementation, 157 external)
 
 [RUST-TOTAL] CedarcProofs.rust_cedarc_schema_total
   axioms: Classical.choice Quot.sound propext
-  closure: a8868e868cff0808a3170efdb75207d4059c341c71114f16b3f042d37a3a4147 (134 repository constants, 27 implementation, 126 external)
-
-[RUST-TOTAL] CedarcProofs.rust_tables_of_fails
-  axioms: Classical.choice Quot.sound propext
-  closure: 3a094269b801e10b8356f97efdc0a38d56afbf50e006c377598cbc17172f9efb (131 repository constants, 25 implementation, 117 external)
+  closure: c3dbe7619dba97be6a9a2ecb4df117f5c5a5d98dcc1fdc3657e260dcb202d431 (134 repository constants, 27 implementation, 123 external)
 
 [RUST-TOTAL] CedarcProofs.rust_tables_of_ok_iff
   axioms: Classical.choice Quot.sound propext
@@ -91,26 +87,6 @@
 [TRUSTED-CESC] CedarcProofs.rust_cedarc_policy_set_encoded_c_complete_wire
   axioms: Classical.choice Quot.sound propext
   closure: 5265dbfb84916ffeae11432ecc9111a7d1d1f8467d9970a11a14bc77cc536afa (735 repository constants, 95 implementation, 334 external)
-
-[TYPING-TOTAL] CedarcProofs.atype_all_c_spec
-  axioms: Classical.choice Quot.sound propext
-  closure: 6a1c9dc60e43b14d186d2e34269c1985011154c44b3e5ff39541ae9f70b869c2 (189 repository constants, 16 implementation, 54 external)
-
-[TYPING-TOTAL] CedarcProofs.atype_all_spec
-  axioms: Classical.choice Quot.sound propext
-  closure: 13779562cfd0ed69bdd93a515cfaa256993a49f7d6b11ddffa32e142bf9a729a (185 repository constants, 16 implementation, 53 external)
-
-[TYPING-TOTAL] CedarcProofs.type_policies_complete
-  axioms: Classical.choice Quot.sound propext
-  closure: c0490266390520a1e42bf39d99a89da30be6d14840717df43262f46c3c44ff0f (393 repository constants, 62 implementation, 261 external)
-
-[TYPING-TOTAL] CedarcProofs.type_policies_total
-  axioms: Classical.choice Quot.sound propext
-  closure: 1efb29fed45be5a710e4ba7f5f213a07d733a8e5778acfa49395ec5fb498a439 (226 repository constants, 25 implementation, 63 external)
-
-[TYPING-TOTAL] CedarcProofs.typingMeas_eq
-  axioms: Classical.choice Quot.sound propext
-  closure: 7aba10bb54239fc2f95eabe133e27b30124f8fc1491e3db166437ca854721662 (313 repository constants, 51 implementation, 271 external)
 
 ## repository constants reached (kind, name, hash, guarantees)
 impl Cedarc.CompileM 43e2ade58971cc9f RUST-TOTAL TRUSTED-CESC
@@ -175,36 +151,34 @@ impl Cedarc.IR.groupsOf 38641a6dec5499e2 RUST-TOTAL TRUSTED-CESC
 def Cedarc.IR.pinVars ad675320f9beafdb RUST-TOTAL TRUSTED-CESC
 def Cedarc.IR.splitVars 1d70f9ba668e2dbf RUST-TOTAL TRUSTED-CESC
 impl Cedarc.IR.varType 6e733320ca8b6e41 RUST-TOTAL TRUSTED-CESC
-def Cedarc.Merged.Ann dc52634cbe78f7c6 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive Cedarc.Merged.MTypedExpr b4ce86a77bddc668 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor Cedarc.Merged.MTypedExpr.and 72f507b3d2b01088 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+def Cedarc.Merged.Ann dc52634cbe78f7c6 RUST-TOTAL TRUSTED-CESC
+inductive Cedarc.Merged.MTypedExpr b4ce86a77bddc668 RUST-TOTAL TRUSTED-CESC
+ctor Cedarc.Merged.MTypedExpr.and 72f507b3d2b01088 RUST-TOTAL TRUSTED-CESC
 impl Cedarc.Merged.MTypedExpr.anns 6aaad5ada4bec3fa RUST-TOTAL TRUSTED-CESC
-impl Cedarc.Merged.MTypedExpr.below 87c17f444737df3d RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl Cedarc.Merged.MTypedExpr.below_1 9cefd01e2058d0cf RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl Cedarc.Merged.MTypedExpr.below_2 c195a1657991d768 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl Cedarc.Merged.MTypedExpr.below_3 49c3263979368445 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor Cedarc.Merged.MTypedExpr.binaryApp f8a7c1aa8580eeaa RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl Cedarc.Merged.MTypedExpr.brecOn f08157cd5efca467 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor Cedarc.Merged.MTypedExpr.call 2b6e10180d90f4b5 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+impl Cedarc.Merged.MTypedExpr.below 87c17f444737df3d RUST-TOTAL TRUSTED-CESC
+impl Cedarc.Merged.MTypedExpr.below_1 9cefd01e2058d0cf RUST-TOTAL TRUSTED-CESC
+impl Cedarc.Merged.MTypedExpr.below_2 c195a1657991d768 RUST-TOTAL TRUSTED-CESC
+impl Cedarc.Merged.MTypedExpr.below_3 49c3263979368445 RUST-TOTAL TRUSTED-CESC
+ctor Cedarc.Merged.MTypedExpr.binaryApp f8a7c1aa8580eeaa RUST-TOTAL TRUSTED-CESC
+impl Cedarc.Merged.MTypedExpr.brecOn f08157cd5efca467 RUST-TOTAL TRUSTED-CESC
+ctor Cedarc.Merged.MTypedExpr.call 2b6e10180d90f4b5 RUST-TOTAL TRUSTED-CESC
 impl Cedarc.Merged.MTypedExpr.casesOn 3a2c36e131636ea1 RUST-TOTAL TRUSTED-CESC
-impl Cedarc.Merged.MTypedExpr.ctorIdx 0ecfb8e2ec6986fa RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor Cedarc.Merged.MTypedExpr.extHasAttr c532d77bbd97f5a1 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor Cedarc.Merged.MTypedExpr.getAttr f12db1e7934c0d74 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor Cedarc.Merged.MTypedExpr.hasAttr db2367e34bd6072f RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor Cedarc.Merged.MTypedExpr.ite 90da47c8142ecba6 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor Cedarc.Merged.MTypedExpr.lit 70376c2ecd3ed59a RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor Cedarc.Merged.MTypedExpr.or 2c0fcd7fc8b937de RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-rec Cedarc.Merged.MTypedExpr.rec 911a1c59d7f3ffee RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor Cedarc.Merged.MTypedExpr.record 3da5f9d6a963a329 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor Cedarc.Merged.MTypedExpr.set f077efa420c84990 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor Cedarc.Merged.MTypedExpr.unaryApp 3714477ca7d9ecf7 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor Cedarc.Merged.MTypedExpr.var 3903ada9308cb05b RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive Cedarc.Merged.Slim 12fd957a33fe2333 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl Cedarc.Merged.Slim.guards 4b4372f9be834fe2 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor Cedarc.Merged.Slim.mk 2c976c5671cb4835 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl Cedarc.Merged.Slim.reads 8153f0eb5d7c11ae RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl Cedarc.Merged.Slim.safe 219e9d6f3b657a46 TYPING-TOTAL
-impl Cedarc.Merged.Slim.ty e95e59b60730908c TYPING-TOTAL
+impl Cedarc.Merged.MTypedExpr.ctorIdx 0ecfb8e2ec6986fa RUST-TOTAL TRUSTED-CESC
+ctor Cedarc.Merged.MTypedExpr.extHasAttr c532d77bbd97f5a1 RUST-TOTAL TRUSTED-CESC
+ctor Cedarc.Merged.MTypedExpr.getAttr f12db1e7934c0d74 RUST-TOTAL TRUSTED-CESC
+ctor Cedarc.Merged.MTypedExpr.hasAttr db2367e34bd6072f RUST-TOTAL TRUSTED-CESC
+ctor Cedarc.Merged.MTypedExpr.ite 90da47c8142ecba6 RUST-TOTAL TRUSTED-CESC
+ctor Cedarc.Merged.MTypedExpr.lit 70376c2ecd3ed59a RUST-TOTAL TRUSTED-CESC
+ctor Cedarc.Merged.MTypedExpr.or 2c0fcd7fc8b937de RUST-TOTAL TRUSTED-CESC
+rec Cedarc.Merged.MTypedExpr.rec 911a1c59d7f3ffee RUST-TOTAL TRUSTED-CESC
+ctor Cedarc.Merged.MTypedExpr.record 3da5f9d6a963a329 RUST-TOTAL TRUSTED-CESC
+ctor Cedarc.Merged.MTypedExpr.set f077efa420c84990 RUST-TOTAL TRUSTED-CESC
+ctor Cedarc.Merged.MTypedExpr.unaryApp 3714477ca7d9ecf7 RUST-TOTAL TRUSTED-CESC
+ctor Cedarc.Merged.MTypedExpr.var 3903ada9308cb05b RUST-TOTAL TRUSTED-CESC
+inductive Cedarc.Merged.Slim 12fd957a33fe2333 RUST-TOTAL TRUSTED-CESC
+impl Cedarc.Merged.Slim.guards 4b4372f9be834fe2 RUST-TOTAL TRUSTED-CESC
+ctor Cedarc.Merged.Slim.mk 2c976c5671cb4835 RUST-TOTAL TRUSTED-CESC
+impl Cedarc.Merged.Slim.reads 8153f0eb5d7c11ae RUST-TOTAL TRUSTED-CESC
 impl Cedarc.Normalize.normMerged a416670115d6863f RUST-TOTAL TRUSTED-CESC
 inductive Cedarc.OptPasses.Level 1d2c8b54dff1f108 RUST-TOTAL TRUSTED-CESC
 impl Cedarc.OptPasses.Level.Inv d3c0d6a8b86c8047 RUST-TOTAL TRUSTED-CESC
@@ -235,13 +209,6 @@ def Cedarc.Pass.copies 5edaaf143b243d41 RUST-TOTAL TRUSTED-CESC
 def Cedarc.Pass.dsize 30abb5b5f60607c0 RUST-TOTAL TRUSTED-CESC
 impl Cedarc.Pass.index f4227a26704dc39e RUST-TOTAL TRUSTED-CESC
 impl Cedarc.Pass.leafItems 32610e4b50d2fcd2 RUST-TOTAL TRUSTED-CESC
-inductive Cedarc.RawLinks ea1cc315074a52ab RUST-TOTAL
-ctor Cedarc.RawLinks.mk 663a61409bdb7123 RUST-TOTAL
-impl Cedarc.RawLinks.rows 4676ecf20583178a RUST-TOTAL
-impl Cedarc.RawLinks.templates da41f0eed46be4ec RUST-TOTAL
-inductive Cedarc.RawTemplate cefa87f7ec927f28 RUST-TOTAL
-impl Cedarc.RawTemplate.id dac4adb3ac9d1b30 RUST-TOTAL
-ctor Cedarc.RawTemplate.mk fa3722c9fb11dbec RUST-TOTAL
 impl Cedarc.Rewrite.dedupPolicy 886a162aa3183dec RUST-TOTAL TRUSTED-CESC
 impl Cedarc.Rewrite.retypeWith 6bd10f0a50d9f805 RUST-TOTAL TRUSTED-CESC
 inductive Cedarc.Schema.ActionEntry f1baef63b31a4aea RUST-TOTAL TRUSTED-CESC
@@ -289,14 +256,9 @@ impl Cedarc.Schema.compilePolicySetEncodedHC bad085bb1cb3cbca TRUSTED-CESC
 impl Cedarc.Schema.compileSchema d0dc058329d0a5ce TRUSTED-CESC
 impl Cedarc.Schema.compileSchemaEncoded fed9ca95cefe5b6b RUST-CEDARC RUST-TOTAL
 impl Cedarc.Schema.compileTables a8b83d3eb5336b83 RUST-TOTAL
-impl Cedarc.Schema.decodeSchema b28abe98081df851 RUST-TOTAL
 impl Cedarc.Schema.decompileSchema a0128acdbd638f11 TRUSTED-CESC
 def Cedarc.Schema.maxDepth d544859d9142f6b8 RUST-TOTAL TRUSTED-CESC
 impl Cedarc.Schema.tablesOf aa26476007aed2fc RUST-CEDARC RUST-TOTAL
-inductive Cedarc.Split a08f076bc1fbb287 RUST-TOTAL
-impl Cedarc.Split.links cf856f317c57e786 RUST-TOTAL
-impl Cedarc.Split.md 0d9bcb2a3952d770 RUST-TOTAL
-ctor Cedarc.Split.mk 94d959b7be4823a3 RUST-TOTAL
 impl Cedarc.Steps.decisionCode d80596714f85a4c9 RUST-TOTAL TRUSTED-CESC
 impl Cedarc.Steps.decisionItems 7c89ac26a7f865b9 RUST-TOTAL TRUSTED-CESC
 impl Cedarc.Steps.decisionPolicy 1173fe2f65d05ace RUST-TOTAL TRUSTED-CESC
@@ -309,12 +271,10 @@ ctor Cedarc.TInput.mk 3796bf78f5f8a9fc RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 impl Cedarc.TInput.statics 2c9671b7d4fbbae1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 impl Cedarc.TInput.templates e0ec439b8b81e1ae RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def Cedarc.Thm.AcceptedInput a76860d56368f98d RUST-TOTAL TRUSTED-CESC
-impl Cedarc.addedRow be01ff0e7bcc8531 RUST-TOTAL
 impl Cedarc.compilePolicySetEncodedH a3fe1c698342534c RUST-CEDARC RUST-TOTAL
 impl Cedarc.compileRelink a4619a8c298eaa39 RUST-CEDARC RUST-TOTAL
 impl Cedarc.compileSetT 67c0fa083667670d RUST-TOTAL TRUSTED-CESC
 impl Cedarc.compileTyped 24df6ca00e16fc05 RUST-TOTAL TRUSTED-CESC
-impl Cedarc.decodeLinkTypes a1a81b4e502d0421 RUST-TOTAL
 impl Cedarc.envsLive effce7ba2aa4bf05 RUST-TOTAL TRUSTED-CESC
 impl Cedarc.freshEid 907a2b34109e1206 RUST-TOTAL TRUSTED-CESC
 impl Cedarc.hasSlot 362b298fb367bd52 RUST-TOTAL TRUSTED-CESC
@@ -322,21 +282,17 @@ impl Cedarc.hasValidLink 5ed8d66cd668a506 RUST-TOTAL TRUSTED-CESC
 impl Cedarc.linkTypes 98db656f743839b0 RUST-TOTAL TRUSTED-CESC
 impl Cedarc.linkTypesSection 15489ce032fb7d13 RUST-TOTAL TRUSTED-CESC
 impl Cedarc.mergedIn 3bcc597a888a1f52 RUST-TOTAL TRUSTED-CESC
-impl Cedarc.relinkCheck 279e0e8434afd6b8 RUST-TOTAL
 impl Cedarc.resolveHints 81d76c9ffa83188e RUST-TOTAL TRUSTED-CESC
 impl Cedarc.slotCandidates 545b34c36f8c502c RUST-TOTAL TRUSTED-CESC
 impl Cedarc.slotCandidatesFit 47807c1d1ad8e35d RUST-TOTAL TRUSTED-CESC
 impl Cedarc.slotIds 15d6dc60312571d6 RUST-TOTAL TRUSTED-CESC
-impl Cedarc.splitPolicySet 6287ef1a7d76e297 RUST-TOTAL
 impl Cedarc.trueified 7bf2b6547b3eab85 RUST-TOTAL TRUSTED-CESC
-impl Cedarc.typePolicies 6e9f92498490a803 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+impl Cedarc.typePolicies 6e9f92498490a803 RUST-TOTAL TRUSTED-CESC
 def Cedarc.validatePolicies 0fe776bddd81cf93 RUST-TOTAL TRUSTED-CESC
 def Cedarc.validatePolicy 24fa543fe70db45b RUST-TOTAL TRUSTED-CESC
 def Cedarc.validatePolicy._sparseCasesOn_1 571c48182a3c0dda RUST-TOTAL TRUSTED-CESC
 def Cedarc.validatePolicy._sparseCasesOn_2 4b51de9d10f442e7 RUST-TOTAL TRUSTED-CESC
 def Cedarc.validatePolicy.match_1 43c485bff1683623 RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.AllInCap eb16ec978ba4517f TYPING-TOTAL
-def CedarcProofs.AllOutLe daea304e3c8933c3 TYPING-TOTAL
 def CedarcProofs.CF.andN 9b1ddbc4327e3999 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.CF.andN._f d3f39a9d28a9dfb5 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.CF.andW 7ba47e0092d81f5c RUST-TOTAL TRUSTED-CESC
@@ -388,83 +344,57 @@ inductive CedarcProofs.IRMeas 21cea70c826cfb86 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.IRMeas.asm 128bf08fe7e1f27a RUST-TOTAL TRUSTED-CESC
 ctor CedarcProofs.IRMeas.mk d7786912abbfc412 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.IRMeas.normStep d46600ae6afaafb9 RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.InCap 4a0edff076b0b157 TYPING-TOTAL
-def CedarcProofs.InCap.match_1 60bb0fce2999632b TYPING-TOTAL
 def CedarcProofs.LGrp 62e59284b2835ea0 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.MetadataOk 8e98965a2e1f7953 RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.OutLe 4d1dab85daa488bc TYPING-TOTAL
-def CedarcProofs.RActEntry 2c0b23de3d84a1de RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+def CedarcProofs.RActEntry 2c0b23de3d84a1de RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RActionEntry fd7009bb7dd8e7fb TRUSTED-CESC
-def CedarcProofs.RActionScope 8dd1be59f0b7d8e7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RActionScope._sparseCasesOn_1 21266f026e00b19d RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RActionScope._sparseCasesOn_2 79ad9fb51b39ab2e RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RActionScope.match_1 ee06264766459b93 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RActs 1cc2b980bc2476d2 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RAnn ba3a6df21609ba44 TYPING-TOTAL
-def CedarcProofs.RAnn.match_1 18c716aba065a024 TYPING-TOTAL
-def CedarcProofs.RAnns cfaaac36fad9820a TYPING-TOTAL
-def CedarcProofs.RAttrExprs._f 6a589273933b35fa RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RAttrExprs.match_1 182b7bdeeb6fdab7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RAttrMExprs._f c0685a693b44fb3d TYPING-TOTAL
-def CedarcProofs.RAttrMExprs.match_1 8fa28ec7b1d2063c TYPING-TOTAL
+def CedarcProofs.RActionScope 8dd1be59f0b7d8e7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RActionScope._sparseCasesOn_1 21266f026e00b19d RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RActionScope._sparseCasesOn_2 79ad9fb51b39ab2e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RActionScope.match_1 ee06264766459b93 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RActs 1cc2b980bc2476d2 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RAttrExprs._f 6a589273933b35fa RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RAttrExprs.match_1 182b7bdeeb6fdab7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RBytes 73cc20c69fbb1312 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RCompiledSchema 7beed64dec842999 TRUSTED-CESC
-def CedarcProofs.RCondition 424a316794e14814 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+def CedarcProofs.RCondition 424a316794e14814 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.REids c0566167736da4ba TRUSTED-CESC
 def CedarcProofs.REids._sparseCasesOn_1 d8d9671358e24859 TRUSTED-CESC
 def CedarcProofs.REids._sparseCasesOn_2 d7d97fa6491bbf94 TRUSTED-CESC
 def CedarcProofs.REids.match_1 f5b629abf256452f TRUSTED-CESC
 def CedarcProofs.REntityEntry 6340eda0545ab7d1 TRUSTED-CESC
-def CedarcProofs.REntry 00039523fd52cf24 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.REntry._sparseCasesOn_1 4579231314f43d71 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.REntry._sparseCasesOn_2 eff64780b2fefa2f RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.REntry.match_1 adec020c572c2719 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.REts 3f997b0de98a364b RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExpr 99726a49853ac1cc RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExpr._f 5e5dbd63a28f8f37 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExpr._sparseCasesOn_1 ac6b8629e447f40a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExpr._sparseCasesOn_10 df43e4fcae23bf35 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExpr._sparseCasesOn_11 1e4db0327fb3bc50 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExpr._sparseCasesOn_12 bb63fb068d07671f RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExpr._sparseCasesOn_13 40084e3fc3fa861b RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExpr._sparseCasesOn_2 e7ca50ecb324fbca RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExpr._sparseCasesOn_3 8d77c79ac0f99692 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExpr._sparseCasesOn_4 c186e5c74b69fa8a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExpr._sparseCasesOn_5 0600e5e3d6362539 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExpr._sparseCasesOn_6 4a7b2b3ef1e7f831 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExpr._sparseCasesOn_7 454aecd2ce1239fc RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExpr._sparseCasesOn_8 11eb7db7055a05b7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExpr._sparseCasesOn_9 9b6f47f8488a9533 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExpr.match_1 de09037e7f3f1b53 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExprs._f 00fbb0e5270503e6 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExprs._sparseCasesOn_1 b5bb4653e3e25dc0 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExprs._sparseCasesOn_2 3c4e17d69a0bdb08 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RExprs.match_1 a4d227a3469c7d89 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+def CedarcProofs.REntry 00039523fd52cf24 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.REntry._sparseCasesOn_1 4579231314f43d71 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.REntry._sparseCasesOn_2 eff64780b2fefa2f RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.REntry.match_1 adec020c572c2719 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.REts 3f997b0de98a364b RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExpr 99726a49853ac1cc RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExpr._f 5e5dbd63a28f8f37 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExpr._sparseCasesOn_1 ac6b8629e447f40a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExpr._sparseCasesOn_10 df43e4fcae23bf35 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExpr._sparseCasesOn_11 1e4db0327fb3bc50 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExpr._sparseCasesOn_12 bb63fb068d07671f RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExpr._sparseCasesOn_13 40084e3fc3fa861b RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExpr._sparseCasesOn_2 e7ca50ecb324fbca RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExpr._sparseCasesOn_3 8d77c79ac0f99692 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExpr._sparseCasesOn_4 c186e5c74b69fa8a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExpr._sparseCasesOn_5 0600e5e3d6362539 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExpr._sparseCasesOn_6 4a7b2b3ef1e7f831 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExpr._sparseCasesOn_7 454aecd2ce1239fc RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExpr._sparseCasesOn_8 11eb7db7055a05b7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExpr._sparseCasesOn_9 9b6f47f8488a9533 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExpr.match_1 de09037e7f3f1b53 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExprs._f 00fbb0e5270503e6 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExprs._sparseCasesOn_1 b5bb4653e3e25dc0 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExprs._sparseCasesOn_2 3c4e17d69a0bdb08 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RExprs.match_1 a4d227a3469c7d89 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RField 4eec3c0ef09f3ed5 TRUSTED-CESC
-def CedarcProofs.RFields bd0f25f6be6092d5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RFields._f a14403d668f3e710 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RFields.match_1 12467844c0df364c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+def CedarcProofs.RFields bd0f25f6be6092d5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RFields._f a14403d668f3e710 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RFields.match_1 12467844c0df364c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RLink 79de81960bf1df08 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.RMExpr 7c70b5fba63c1cb5 TYPING-TOTAL
-def CedarcProofs.RMExpr._f 4b30a3d701df0f7d TYPING-TOTAL
-def CedarcProofs.RMExpr._sparseCasesOn_1 776ee0b4e31d9817 TYPING-TOTAL
-def CedarcProofs.RMExpr._sparseCasesOn_10 cb8e97205e229fe4 TYPING-TOTAL
-def CedarcProofs.RMExpr._sparseCasesOn_11 04cbd0557c303ca3 TYPING-TOTAL
-def CedarcProofs.RMExpr._sparseCasesOn_12 270287d725d1a7fa TYPING-TOTAL
-def CedarcProofs.RMExpr._sparseCasesOn_13 1ccfe9b9f9898cb9 TYPING-TOTAL
-def CedarcProofs.RMExpr._sparseCasesOn_2 e871c214a781b655 TYPING-TOTAL
-def CedarcProofs.RMExpr._sparseCasesOn_3 8ea22b9c9e9fc67a TYPING-TOTAL
-def CedarcProofs.RMExpr._sparseCasesOn_4 530f6d80fd0cc3a9 TYPING-TOTAL
-def CedarcProofs.RMExpr._sparseCasesOn_5 e0b4a4f71b45eebd TYPING-TOTAL
-def CedarcProofs.RMExpr._sparseCasesOn_6 851cad7dae4f29a1 TYPING-TOTAL
-def CedarcProofs.RMExpr._sparseCasesOn_7 eb35a83140e22da7 TYPING-TOTAL
-def CedarcProofs.RMExpr._sparseCasesOn_8 cae58a82313944ca TYPING-TOTAL
-def CedarcProofs.RMExpr._sparseCasesOn_9 23cbcb53d10e4e8c TYPING-TOTAL
-def CedarcProofs.RMExpr.match_1 74606f462874155a TYPING-TOTAL
-def CedarcProofs.RMExprs._f 278dfb4545c64717 TYPING-TOTAL
-def CedarcProofs.RMExprs.match_1 0be5f5964ae99b69 TYPING-TOTAL
 def CedarcProofs.RMetadata bb833f64c9cf0570 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.RName 6d2318a97686ac9c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+def CedarcProofs.RName 6d2318a97686ac9c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RNat 5fb420dec677b4a3 TRUSTED-CESC
 def CedarcProofs.RNode f5f88076d4c5ba6a TRUSTED-CESC
 def CedarcProofs.RNode._sparseCasesOn_1 648139d3541dee86 TRUSTED-CESC
@@ -484,40 +414,34 @@ def CedarcProofs.ROpt f173882e731a4840 TRUSTED-CESC
 def CedarcProofs.ROpt._sparseCasesOn_1 8a19007ebfb3439a TRUSTED-CESC
 def CedarcProofs.ROpt._sparseCasesOn_2 fe071a551401b8c1 TRUSTED-CESC
 def CedarcProofs.ROpt.match_1 2427114cfbd70565 TRUSTED-CESC
-def CedarcProofs.ROptReads ce903083e344aabf TYPING-TOTAL
-def CedarcProofs.ROptReads.match_1 03b3864e7810acb1 TYPING-TOTAL
-def CedarcProofs.ROptTy f5778bc5e02aa0c9 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.ROptTy._sparseCasesOn_1 16cf93490c4f81c4 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.ROptTy._sparseCasesOn_2 aea52645f70c58c9 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.ROptTy.match_1 0b3134f24558d324 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.ROut._sparseCasesOn_1 e3de58fdff9011b0 TYPING-TOTAL
-def CedarcProofs.ROut._sparseCasesOn_2 cb0ba1f0f2655752 TYPING-TOTAL
-def CedarcProofs.RPatElem e51cdde66a59f4fc RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RPatElem._sparseCasesOn_1 1625ec1cd6c48669 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RPatElem._sparseCasesOn_2 b9b3e56234c0acd8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RPatElem.match_1 ffbdca0e6a77fd3a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RPattern b500445ef9049616 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RPolicy 8d9e23bfa91654ce RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RPrim 0700e40c254152ae RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RPrim._sparseCasesOn_1 a0f79fbcf068fb76 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RPrim._sparseCasesOn_2 1834f304f4453a6e RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RPrim._sparseCasesOn_3 e82041db61da9c5d RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RPrim._sparseCasesOn_4 cd7bd87d5e41feb4 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RPrim.match_1 35f888ee18d93a0f RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RQual._f f8dd0e1c37776c42 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RQual._sparseCasesOn_1 509b82fd07876f5f RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RQual._sparseCasesOn_2 27da5ee8b1fef2ea RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RQual.match_1 e2964ecae6f6e760 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RRead 5335d10495ddd9a6 TYPING-TOTAL
-def CedarcProofs.RReads c454fd7b03470a1f TYPING-TOTAL
-def CedarcProofs.RSchema 53de9da1754806e0 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RScope 1c70211cd1833abe RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RScope._sparseCasesOn_1 8a9fe2bb31bfdf02 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RScope._sparseCasesOn_2 3c21f9ead65829da RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RScope._sparseCasesOn_3 226cb0650cd76f71 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RScope._sparseCasesOn_4 14abb65e328f4f2f RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RScope._sparseCasesOn_5 825d2b67b1178614 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RScope.match_1 3a2568a929130cc7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+def CedarcProofs.ROptTy f5778bc5e02aa0c9 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.ROptTy._sparseCasesOn_1 16cf93490c4f81c4 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.ROptTy._sparseCasesOn_2 aea52645f70c58c9 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.ROptTy.match_1 0b3134f24558d324 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RPatElem e51cdde66a59f4fc RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RPatElem._sparseCasesOn_1 1625ec1cd6c48669 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RPatElem._sparseCasesOn_2 b9b3e56234c0acd8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RPatElem.match_1 ffbdca0e6a77fd3a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RPattern b500445ef9049616 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RPolicy 8d9e23bfa91654ce RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RPrim 0700e40c254152ae RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RPrim._sparseCasesOn_1 a0f79fbcf068fb76 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RPrim._sparseCasesOn_2 1834f304f4453a6e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RPrim._sparseCasesOn_3 e82041db61da9c5d RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RPrim._sparseCasesOn_4 cd7bd87d5e41feb4 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RPrim.match_1 35f888ee18d93a0f RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RQual._f f8dd0e1c37776c42 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RQual._sparseCasesOn_1 509b82fd07876f5f RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RQual._sparseCasesOn_2 27da5ee8b1fef2ea RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RQual.match_1 e2964ecae6f6e760 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RSchema 53de9da1754806e0 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RScope 1c70211cd1833abe RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RScope._sparseCasesOn_1 8a9fe2bb31bfdf02 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RScope._sparseCasesOn_2 3c21f9ead65829da RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RScope._sparseCasesOn_3 226cb0650cd76f71 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RScope._sparseCasesOn_4 14abb65e328f4f2f RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RScope._sparseCasesOn_5 825d2b67b1178614 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RScope.match_1 3a2568a929130cc7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RScopeTemplate 19b75f41ba803994 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RScopeTemplate._sparseCasesOn_1 0f8b77c67b8d7da3 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RScopeTemplate._sparseCasesOn_2 57a0c11dddeca5a5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
@@ -526,34 +450,33 @@ def CedarcProofs.RScopeTemplate._sparseCasesOn_4 bc08a4133396ddfa RUST-CEDARC RU
 def CedarcProofs.RScopeTemplate._sparseCasesOn_5 1cc79d91a91319f8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RScopeTemplate.match_1 faa22ff6e4c339e2 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RSection 97866f3c9bb1914a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.RSlim b5ad30da1b2e41f9 TYPING-TOTAL
 def CedarcProofs.RSlotEnv 42f7e5cae1f05a28 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.RStdEntry 6b11d22b8498eb8a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+def CedarcProofs.RStdEntry 6b11d22b8498eb8a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RTInput 0fab981cb604a50c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RTemplate 5e2a8d824918e4ae RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RTemplates 013a2799cfe1cd26 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.RTy 6aa36bbdf9f95d46 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RTy._f cfe83077fee6871c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RTy._sparseCasesOn_1 9a9e2267a9d27949 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RTy._sparseCasesOn_2 15b10bdd87dc653c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RTy._sparseCasesOn_3 5f334e78067b8eb1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RTy._sparseCasesOn_4 c8058c30a5c16d71 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RTy._sparseCasesOn_5 78de18e0310ea71c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RTy._sparseCasesOn_6 65ad7cad4778003f RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RTy._sparseCasesOn_7 4a7d5e92cfb1f7e0 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RTy.match_1 7814d1f0c75d7ad7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RUid 64f3ee3c38d84c2e RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+def CedarcProofs.RTy 6aa36bbdf9f95d46 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RTy._f cfe83077fee6871c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RTy._sparseCasesOn_1 9a9e2267a9d27949 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RTy._sparseCasesOn_2 15b10bdd87dc653c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RTy._sparseCasesOn_3 5f334e78067b8eb1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RTy._sparseCasesOn_4 c8058c30a5c16d71 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RTy._sparseCasesOn_5 78de18e0310ea71c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RTy._sparseCasesOn_6 65ad7cad4778003f RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RTy._sparseCasesOn_7 4a7d5e92cfb1f7e0 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RTy.match_1 7814d1f0c75d7ad7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RUid 64f3ee3c38d84c2e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RUidOrSlot cbc344421eb13e75 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RUidOrSlot._sparseCasesOn_1 a9d58896a5480696 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RUidOrSlot._sparseCasesOn_2 440f1e11b08a87a7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RUidOrSlot.match_1 a0b042e248fc632a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.RUnaryOp 6e2a5665ebe6a757 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RUnaryOp._sparseCasesOn_1 932c7750be540c47 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RUnaryOp._sparseCasesOn_2 ef757d72ff15dd8c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RUnaryOp._sparseCasesOn_3 0c29ac423db00d81 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RUnaryOp._sparseCasesOn_4 30d773dba1a6345a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RUnaryOp._sparseCasesOn_5 74a1a8ccc6d77e5b RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.RUnaryOp.match_1 2fe8180395b1661a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+def CedarcProofs.RUnaryOp 6e2a5665ebe6a757 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RUnaryOp._sparseCasesOn_1 932c7750be540c47 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RUnaryOp._sparseCasesOn_2 ef757d72ff15dd8c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RUnaryOp._sparseCasesOn_3 0c29ac423db00d81 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RUnaryOp._sparseCasesOn_4 30d773dba1a6345a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RUnaryOp._sparseCasesOn_5 74a1a8ccc6d77e5b RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.RUnaryOp.match_1 2fe8180395b1661a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RustCompilePolicySet 7419d966f5b8a9ee RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.RustCompileSchema 80daebb3ee8ac6fc RUST-CEDARC RUST-TOTAL
 def CedarcProofs.RustRelink 7fa86bf30a7b0426 RUST-CEDARC
@@ -652,29 +575,26 @@ def CedarcProofs.SzP.progWireLQ 72afe1418fa0eb99 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.SzP.templatePay 35c7fd876f27cbab RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.SzU.mergeIU fea17e6174933b9f RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.SzU.progIU 8b008aabea0cbe28 RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.TypingFits c0b5d59e454502d9 TYPING-TOTAL
-def CedarcProofs.absBT bb690200228441c8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.absBT.match_1 1097fa7ff4921af6 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.absBinOp 8e7c8636fc058fa0 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.absBinOp.match_1 8626118e3332de0d RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.absEffect fdc6cac1d60b88ac RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.absEffect.match_1 61d0825754fc244e RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.absExt 8d19b25f3fea029f RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.absExt.match_1 31d1e7669239e550 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.absExtFun eed29d3c35d0bcfd RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.absExtFun.match_1 3b2800eb49c4cf93 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.absKind ef673815649a28e6 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.absKind.match_1 9166e3d606df1f9a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+def CedarcProofs.absBT bb690200228441c8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.absBT.match_1 1097fa7ff4921af6 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.absBinOp 8e7c8636fc058fa0 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.absBinOp.match_1 8626118e3332de0d RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.absEffect fdc6cac1d60b88ac RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.absEffect.match_1 61d0825754fc244e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.absExt 8d19b25f3fea029f RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.absExt.match_1 31d1e7669239e550 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.absExtFun eed29d3c35d0bcfd RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.absExtFun.match_1 3b2800eb49c4cf93 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.absKind ef673815649a28e6 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.absKind.match_1 9166e3d606df1f9a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.absProgKind d0beb5d828e7d598 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.absProgKind.match_1 e884b779c27fb3be RUST-CEDARC RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.absVar 1dbf400e1f4a6f88 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.absVar.match_1 b261c79d8570c3d3 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+def CedarcProofs.absVar 1dbf400e1f4a6f88 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.absVar.match_1 b261c79d8570c3d3 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.actAtom 807bb47caa72dc81 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.actionScopeAtom bf87dd27b5480088 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.actionScopeSize 58a27967738eca88 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.actionScopeSize.match_1 5dc5337e4599c789 RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.actionSz 454ea22bd71ec8a8 TYPING-TOTAL
-def CedarcProofs.actionSz.match_1 0947724e76607d82 TYPING-TOTAL
 def CedarcProofs.actsAtomMax 35536a11ad6ed2ae RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.asmBound 98c6298caa86e925 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.asmMeas de404e9c7f5f3687 RUST-TOTAL TRUSTED-CESC
@@ -682,10 +602,8 @@ def CedarcProofs.asmMeasOf b831c4be677c0a2d RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.asmMeasOf.match_1 f3acfe872656d97c RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.attrsAtomMax._f f42789ab4d444843 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.attrsAtomMax.match_1 cee29c3a47201b04 RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.attrsMeas._f 064c0ec0fe755b40 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.attrsMeas.match_1 092d53f3fdc83a77 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-theorem CedarcProofs.atype_all_c_spec 78f65b25a50e59bc TYPING-TOTAL
-theorem CedarcProofs.atype_all_spec 1886ce7ac478ec97 TYPING-TOTAL
+def CedarcProofs.attrsMeas._f 064c0ec0fe755b40 RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.attrsMeas.match_1 092d53f3fdc83a77 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.blockMeas c38fa0d1442b8588 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.blockMeas.match_1 ac7f5e0a903dbaeb RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.blockMeas.match_3 37d3d31bc179bb30 RUST-TOTAL TRUSTED-CESC
@@ -710,15 +628,9 @@ def CedarcProofs.cedarcMeasC ee7ee5f05a8868df TRUSTED-CESC
 def CedarcProofs.cedarcMeasC.match_1 247cc16c04c90f49 TRUSTED-CESC
 def CedarcProofs.cedarcWireMeasP bb18bf375af9fff3 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.cedarcWireMeasPC 1510face9df1ef2e TRUSTED-CESC
-theorem CedarcProofs.compile_relink_total 7968716b93a3a872 RUST-TOTAL
+theorem CedarcProofs.compile_relink_total c81c293b08b04586 RUST-TOTAL
 def CedarcProofs.condAtom 9fbf24eb2f21ef80 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.condSize 13998401566c0c78 RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.condSz 0baf78e2d1b8360a TYPING-TOTAL
-def CedarcProofs.condSz.match_1 805858c4d5843f08 TYPING-TOTAL
-def CedarcProofs.condsSz 3bde134d2c11ffc7 TYPING-TOTAL
-def CedarcProofs.csum 47fa417445afc105 TYPING-TOTAL
-def CedarcProofs.csum._f fbf851f3218e81e1 TYPING-TOTAL
-def CedarcProofs.csum.match_1 92c36e808b95143c TYPING-TOTAL
 theorem CedarcProofs.decideP_linksDigest c29845829deef7af DIGEST
 def CedarcProofs.decisionCodeOfMeas 9c8261e6ccdd931d RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.decisionMeas e802a112cb585928 RUST-TOTAL TRUSTED-CESC
@@ -728,7 +640,6 @@ def CedarcProofs.digestRowBound 64648a8dd6cf1a8a RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.encodeMeas.match_1 df0d1f88aadcba6b RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.entAtom 32b687061078defd RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.entAtom.match_1 23763306e47e57c1 RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.envCount 7a4f4adbb3d9e766 TYPING-TOTAL
 def CedarcProofs.etsAtomMax 0aa8bd554d867a6e RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.exprAtomMax 1fe67b6cb74291b7 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.exprAtomMax._f c0ac005239b191ee RUST-TOTAL TRUSTED-CESC
@@ -737,13 +648,13 @@ def CedarcProofs.exprMax d9df2740f78b80fe RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.exprMax._f 1aefe5f950a2c223 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.exprMax._sparseCasesOn_1 7ba078e6b4e9775a RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.exprMax.match_1 a1fac4ebfbb515d0 RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.exprMeas 17dd2a12d0565ec4 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.exprMeas._f fbd9a4057299358f RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.exprMeas.match_1 1c62ae40abae3e68 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+def CedarcProofs.exprMeas 17dd2a12d0565ec4 RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.exprMeas._f fbd9a4057299358f RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.exprMeas.match_1 1c62ae40abae3e68 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.exprsAtomMax._f a925c883b02550f6 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.exprsAtomMax.match_1 dcd6ae00e96bd8c8 RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.exprsMeas._f f8f33c2f1046a129 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CedarcProofs.exprsMeas.match_1 810aab2939d0dad0 RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+def CedarcProofs.exprsMeas._f f8f33c2f1046a129 RUST-TOTAL TRUSTED-CESC
+def CedarcProofs.exprsMeas.match_1 810aab2939d0dad0 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.forbidsAsPermits 92a108021631a7c5 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.forbidsAsPermits.match_1 f51baa490bf17820 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.forbidsMeas 049205440546eb49 RUST-TOTAL TRUSTED-CESC
@@ -791,11 +702,7 @@ def CedarcProofs.mdepthR._f e2abc87e803dc1ee RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.mdepthR.match_1 2a4d750168a44232 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.normMergedMeas c6f5ad4f18de6229 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.normStepMeas 086c550981d625bb RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.outSz dbc68e9a088d9000 TYPING-TOTAL
-def CedarcProofs.outSz._sparseCasesOn_1 0331c4344d236291 TYPING-TOTAL
-def CedarcProofs.outSz.match_1 c2732189a3244fd9 TYPING-TOTAL
 def CedarcProofs.polAtomMax 118403cb06bb2659 RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.polMeas ed2e1c4b828cce63 TYPING-TOTAL
 def CedarcProofs.primAtom 2c4a23954daab768 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.primAtom._sparseCasesOn_1 1cc7910e5995af0d RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.primAtom.match_1 f3686aefbdb3c4bc RUST-TOTAL TRUSTED-CESC
@@ -808,13 +715,6 @@ def CedarcProofs.ptScope 6c5dbc7bfc2fbb43 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.ptScope.match_1 b62b1397988f41f5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.rawOf 1f2c6991c9b41ba1 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.recAtom 9882a77409b9b527 RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.relinkStage1 48e4185f9da7f6f3 RUST-TOTAL
-def CedarcProofs.relinkStage1._sparseCasesOn_5 f0f6203b6e0f2d0c RUST-TOTAL
-def CedarcProofs.relinkStage1.match_1 87750116e355a13f RUST-TOTAL
-def CedarcProofs.relinkStage1.match_3 bd9f7ab847cc52a9 RUST-TOTAL
-def CedarcProofs.relinkStage1.match_5 0c0790c986cabf33 RUST-TOTAL
-def CedarcProofs.rlen 8c6252580b25caaa TYPING-TOTAL
-def CedarcProofs.rlen.match_1 d60d5ef333c74ea7 TYPING-TOTAL
 def CedarcProofs.rowOf 1bdae8ac1229ba8f RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.rtScope d61e426a22d7e15b RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.rtScope.match_1 e66ed6f1165bd83f RUST-CEDARC RUST-TOTAL TRUSTED-CESC
@@ -832,18 +732,15 @@ theorem CedarcProofs.rust_cedarc_policy_set_encoded_complete 27573aa5329afdbc RU
 theorem CedarcProofs.rust_cedarc_policy_set_encoded_complete_wire 82eb1ab2de958081 RUST-TOTAL
 theorem CedarcProofs.rust_cedarc_relink 6bfb79dc7917fad0 RUST-CEDARC
 theorem CedarcProofs.rust_cedarc_schema 83943b344b3bacee RUST-CEDARC
-theorem CedarcProofs.rust_cedarc_schema_complete b584297679611939 RUST-TOTAL
-theorem CedarcProofs.rust_cedarc_schema_complete_size 585fbd9c4e7eb2a0 RUST-TOTAL
-theorem CedarcProofs.rust_cedarc_schema_total 905ab7bd0af81c6d RUST-TOTAL
-theorem CedarcProofs.rust_tables_of_fails 260979dd1bad57af RUST-TOTAL
+theorem CedarcProofs.rust_cedarc_schema_complete 8602860db24bd601 RUST-TOTAL
+theorem CedarcProofs.rust_cedarc_schema_complete_size 76b466995ad2f6c4 RUST-TOTAL
+theorem CedarcProofs.rust_cedarc_schema_total 1cc8506612f7eafa RUST-TOTAL
 theorem CedarcProofs.rust_tables_of_ok_iff 9ce2dedd2c9c2a09 RUST-TOTAL
 theorem CedarcProofs.rust_tables_of_total 0012e281cd35a6a7 RUST-TOTAL
 def CedarcProofs.schemaAtomMax d7800a87e46059b7 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.scopeAtom 4449e98875ec121d RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.scopeSize 3d14a4a505a9876a RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.scopeSize.match_1 27874c1f8e61eddb RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.scopeSz c99a23f6467d8756 TYPING-TOTAL
-def CedarcProofs.scopeSz.match_1 c8ca37beb449e29c TYPING-TOTAL
 def CedarcProofs.scopeTAtom 417375e4751ddca6 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.scopeTSize 82da328aec7ff614 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.scopeTSize.match_1 e0f131a31fee214c RUST-TOTAL TRUSTED-CESC
@@ -852,7 +749,6 @@ def CedarcProofs.setTMeas.match_1 3f3ed18d336932c7 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.setTMeas.match_3 3de8e1f15c548bd8 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.setTMeas.match_5 340f252daefd6238 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.setTplBound 362675a65ed62b45 RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.slimSz 28175f18c47952e9 TYPING-TOTAL
 def CedarcProofs.slotAtom 715469d5a9da7930 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.slotAtom.match_1 f99aff6f5435118d RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.slotIdsMax c5e630f14cc78884 RUST-TOTAL TRUSTED-CESC
@@ -868,17 +764,13 @@ def CedarcProofs.templateSize.match_3 2669227b93114ae9 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.tplWireP d3060c3148ffb6d1 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.tplWireP.match_1 012c2ccee0ca31dd RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.tyAtom cd1b5de6828a52c4 RUST-TOTAL TRUSTED-CESC
-theorem CedarcProofs.type_policies_complete ac0598eb46f41d35 TYPING-TOTAL
-theorem CedarcProofs.type_policies_total f3b3b73fbe675f7b TYPING-TOTAL
 def CedarcProofs.typedMeas c04e3cd8612517ef RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.typedMeas.match_1 e3ea2a8e1485dafb RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.typedMeasI f95ce5f9103684f9 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.typedMeasI.match_1 d78422a4da4a82a7 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.typedMeasU 3d8ee4048592b4ee RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.typedMeasU.match_1 d2d76d9336e80655 RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.typingMeas 9a7de9c569b18b3e TYPING-TOTAL
-def CedarcProofs.typingMeasL 4ebdedd4899be7cd RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-theorem CedarcProofs.typingMeas_eq 1a4aeeb91f07a636 TYPING-TOTAL
+def CedarcProofs.typingMeasL 4ebdedd4899be7cd RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.uidAtom 4d1efee1c3909717 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.uidCount 8c92ea5048ecb6c9 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.uidCount._f 2958563a4d82fa49 RUST-TOTAL TRUSTED-CESC
@@ -914,21 +806,6 @@ def CedarcProofs.wTpl 5df445eb93ceadf4 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.wUid 20948ca15d876536 RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.wireInputI d6c4c55f11eb584b RUST-TOTAL TRUSTED-CESC
 def CedarcProofs.wireMeasL fc08448ba51203f2 RUST-TOTAL TRUSTED-CESC
-def CedarcProofs.xalsz._f da7f3d6c17eb767b TYPING-TOTAL
-def CedarcProofs.xalsz.match_1 f6be0cd2c34b04e8 TYPING-TOTAL
-def CedarcProofs.xassz._f 695769d04df23bf4 TYPING-TOTAL
-def CedarcProofs.xassz.match_1 9cc603b98c5fed79 TYPING-TOTAL
-def CedarcProofs.xavsz._f 5ee330703a6bd050 TYPING-TOTAL
-def CedarcProofs.xavsz.match_1 ee75c31db0b79897 TYPING-TOTAL
-def CedarcProofs.xlsz._f 79a2cafeb7f8f2ae TYPING-TOTAL
-def CedarcProofs.xlsz.match_1 8e1c32301a1eba61 TYPING-TOTAL
-def CedarcProofs.xssz._f d35386f27cae55fb TYPING-TOTAL
-def CedarcProofs.xssz.match_1 365ad549b5dd67d9 TYPING-TOTAL
-def CedarcProofs.xsz cfb9b883560ff82e TYPING-TOTAL
-def CedarcProofs.xsz._f ffe6cd3ddeea9c97 TYPING-TOTAL
-def CedarcProofs.xsz.match_1 9c502b0e4935af20 TYPING-TOTAL
-def CedarcProofs.xvsz._f 9a8e010afd31c97d TYPING-TOTAL
-def CedarcProofs.xvsz.match_1 b747c364ce572bfa TYPING-TOTAL
 inductive Cedarx.AttrHint 6ca388fd67df60fd RUST-TOTAL TRUSTED-CESC
 ctor Cedarx.AttrHint.ety 3ff9f5dc9540fc95 RUST-TOTAL TRUSTED-CESC
 ctor Cedarx.AttrHint.none 712a3c9ea58c79c7 RUST-TOTAL TRUSTED-CESC
@@ -1129,16 +1006,14 @@ impl Cedarx.Packed.Wire.Metadata.schemaId 6231f62906bdc659 RUST-CEDARC RUST-TOTA
 impl Cedarx.Packed.Wire.Metadata.sections 98896148a6ede8fd RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 impl Cedarx.Packed.Wire.encodeLinkTypes f12b67d5ccf69fcf RUST-TOTAL TRUSTED-CESC
 impl Cedarx.Packed.Wire.linksDigestInput 77f2bf0522328d76 RUST-TOTAL TRUSTED-CESC
-impl Cedarx.Packed.Wire.linksDigestInputRows 2ae9284df775dde5 RUST-TOTAL
 def Cedarx.Packed.Wire.sectionCritical daacbd84f96f496b RUST-TOTAL TRUSTED-CESC
-def Cedarx.Packed.Wire.sectionLinkTypes 9d2cf592bdbed5a8 RUST-TOTAL
 impl Cedarx.Packed.decideP 4d666aa6fcb47320 DIGEST
 impl Cedarx.Packed.encName 6570ccd54e1d33b2 RUST-TOTAL TRUSTED-CESC
 impl Cedarx.Packed.isAuthorizedP 41e14476686a268d DIGEST
 impl Cedarx.Packed.seedLits 7f7db5924ccd176c RUST-TOTAL TRUSTED-CESC
-def CommonProofs.RStr 03881d759a6de47c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-def CommonProofs.toU8 02b7153c94a94ec9 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl alloc.rc.Rc 7b8f3de3b53ca651 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+def CommonProofs.RStr 03881d759a6de47c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+def CommonProofs.toU8 02b7153c94a94ec9 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl alloc.rc.Rc 7b8f3de3b53ca651 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 impl cedarc_kernel.authorizer.compile_policy_set_encoded_h_1 74f3d16e81b1a22d RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 impl cedarc_kernel.authorizer.compile_policy_set_encoded_h_2 df4c57d051cb14f4 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 inductive cedarc_kernel.bytecode.Arena 02d28dda63d27c9a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
@@ -1232,10 +1107,6 @@ inductive cedarc_kernel.bytecode.SlotTest 96a5ba3a93471460 RUST-CEDARC RUST-TOTA
 ctor cedarc_kernel.bytecode.SlotTest.Eq 7ce6fafae7947c56 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 ctor cedarc_kernel.bytecode.SlotTest.Mem 992e6d955c53282a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 ctor cedarc_kernel.bytecode.SlotTest.None 120524a486965007 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
-inductive cedarc_kernel.classes.VTree 6930c17ec0029304 TYPING-TOTAL
-ctor cedarc_kernel.classes.VTree.mk 338f438f53b6c3a9 TYPING-TOTAL
-inductive cedarc_kernel.classes.VarSet 2b64237a7f8f0266 TYPING-TOTAL
-ctor cedarc_kernel.classes.VarSet.mk f6a5da15c5770fbb TYPING-TOTAL
 inductive cedarc_kernel.err.CompileErr b2c0f5026917059d RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 ctor cedarc_kernel.err.CompileErr.CtorNeedsLiteral ce29f0558a759cfb RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 ctor cedarc_kernel.err.CompileErr.InvalidDatetime c2f11dd5aa375a9b RUST-CEDARC RUST-TOTAL TRUSTED-CESC
@@ -1246,12 +1117,12 @@ ctor cedarc_kernel.err.CompileErr.NoNode 51e370eb0110d501 RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.err.CompileErr.Overflow 397854cfa08a1dbf RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 inductive cedarc_kernel.err.DecompileErr 131a89fc0d0ba247 TRUSTED-CESC
 ctor cedarc_kernel.err.DecompileErr.Malformed 12a3d45b8db77505 TRUSTED-CESC
-inductive cedarc_kernel.err.Err 641c2ff5f1170137 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.Err.NoEnvironment 81a4f07f75acb09d RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.Err.NotBoolean b32e24a2cd30a77a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.Err.SchemaNotWellFormed 9317eeec3916e4bd RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.Err.TypeError 349ce61528e2a017 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.Err.UndeclaredName d0224d11538dddbb RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+inductive cedarc_kernel.err.Err 641c2ff5f1170137 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.Err.NoEnvironment 81a4f07f75acb09d RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.Err.NotBoolean b32e24a2cd30a77a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.Err.SchemaNotWellFormed 9317eeec3916e4bd RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.Err.TypeError 349ce61528e2a017 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.Err.UndeclaredName d0224d11538dddbb RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 inductive cedarc_kernel.err.LinkErr 259b6f2d471ff63b RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 ctor cedarc_kernel.err.LinkErr.MissingSlot 8bf191b34c4f22dc RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 ctor cedarc_kernel.err.LinkErr.TemplateNotFound 14097ed1ce30102e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
@@ -1320,26 +1191,26 @@ ctor cedarc_kernel.err.SetTErr.TemplateTyping 73f55877f652a952 RUST-CEDARC RUST-
 ctor cedarc_kernel.err.SetTErr.TooManyCandidates 321c4b3520ec7da5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 ctor cedarc_kernel.err.SetTErr.Typing caaa7c740ef0f617 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 ctor cedarc_kernel.err.SetTErr.Wire 43379fc7fa881131 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
-inductive cedarc_kernel.err.WfErr 3297e4a7b57a6abb RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.ActionSchemaNotWellFormed 22ef33ca22ce2c90 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.ActionTypeInEntitySchema e168eeea7fdb11cd RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.AncestorsNotWellFormed 4d286de37f2befaa RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.BoolNotLifted f9ada50b1bc72241 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.ContextMismatch b9fe62eae4163c7f RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.Cyclic 1dad7227dc54ef4a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.EntitySchemaNotWellFormed 655a5f21fc60b055 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.EnumEmpty 5522eaff0c1d0b5c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.EnumNotWellFormed bedab29d01b80684 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.NonActionAncestor 678ecb139022864e RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.NotTransitive 7ae8be0e15c82f90 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.PrincipalNotApplied 66a4d13fe93d1043 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.PrincipalsNotWellFormed efef0468253edf84 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.RecordNotWellFormed 759923fb78cdb5cc RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.ResourceNotApplied 2beb19be1392ce1d RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.ResourcesNotWellFormed 36a75edd35eaec6b RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.UndefinedAction 3af8cb0d52035c2e RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.UndefinedAncestor a707f3bf560216d7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.err.WfErr.UndefinedEntityType 1a404391e9e3c3c3 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
+inductive cedarc_kernel.err.WfErr 3297e4a7b57a6abb RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.ActionSchemaNotWellFormed 22ef33ca22ce2c90 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.ActionTypeInEntitySchema e168eeea7fdb11cd RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.AncestorsNotWellFormed 4d286de37f2befaa RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.BoolNotLifted f9ada50b1bc72241 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.ContextMismatch b9fe62eae4163c7f RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.Cyclic 1dad7227dc54ef4a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.EntitySchemaNotWellFormed 655a5f21fc60b055 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.EnumEmpty 5522eaff0c1d0b5c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.EnumNotWellFormed bedab29d01b80684 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.NonActionAncestor 678ecb139022864e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.NotTransitive 7ae8be0e15c82f90 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.PrincipalNotApplied 66a4d13fe93d1043 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.PrincipalsNotWellFormed efef0468253edf84 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.RecordNotWellFormed 759923fb78cdb5cc RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.ResourceNotApplied 2beb19be1392ce1d RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.ResourcesNotWellFormed 36a75edd35eaec6b RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.UndefinedAction 3af8cb0d52035c2e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.UndefinedAncestor a707f3bf560216d7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.err.WfErr.UndefinedEntityType 1a404391e9e3c3c3 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 inductive cedarc_kernel.err.WireErr 934cdd9e265ec294 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 ctor cedarc_kernel.err.WireErr.CriticalSection 5a50e68c342df516 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 ctor cedarc_kernel.err.WireErr.DigestSize 7d871dbddf41f84a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
@@ -1426,231 +1297,170 @@ inductive cedarc_kernel.tinput.UidOrSlot 1106e9d0da95a58c RUST-CEDARC RUST-TOTAL
 ctor cedarc_kernel.tinput.UidOrSlot.EntityUid f2523416446e183d RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 ctor cedarc_kernel.tinput.UidOrSlot.Slot 9a923ed3854fc2bf RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 impl cedarc_kernel.tinput.UidOrSlot.casesOn e533a9ab8418a9ed RUST-CEDARC RUST-TOTAL TRUSTED-CESC
-inductive cedarc_kernel.types.ActEntry 457f526f5048d93b RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.ActEntry.ancestors 7790e0c3d40b8502 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.ActEntry.applies_to_principal 301322cae41e7508 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.ActEntry.applies_to_resource 9ca90e09c74ec1c4 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.ActEntry.context 1b15e95e4decda39 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ActEntry.mk 529771535eb01baf RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.ActionScope f3b995da05de114f RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ActionScope.ActionInAny 4e56694b52e93de1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ActionScope.ActionScope db75625b1497aad1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.ActionScope.casesOn 8446b2f38e6d7f80 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.ActsEntry 8456c59e4ea59582 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.ActsEntry.entry 8160d763de708692 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ActsEntry.mk a5e01941b044f999 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.ActsEntry.uid f550f14645057051 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.Ann e485f064f0c85c8b TYPING-TOTAL
-ctor cedarc_kernel.types.Ann.Dead 2e7b8226703dff09 TYPING-TOTAL
-ctor cedarc_kernel.types.Ann.Error fa8c7961ab9c001f TYPING-TOTAL
-ctor cedarc_kernel.types.Ann.Typed bd5219e948c35ead TYPING-TOTAL
-impl cedarc_kernel.types.Ann.casesOn 7cd975e2eb120293 TYPING-TOTAL
-inductive cedarc_kernel.types.BinaryOp 590fb4ade1f0cdd3 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.BinaryOp.Add 440a2fdbc3930806 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.BinaryOp.Contains d7002ab51f2057e0 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.BinaryOp.ContainsAll a7410369cd536afb RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.BinaryOp.ContainsAny 09a70396fd9dc69a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.BinaryOp.Eq d8444158fc2e298d RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.BinaryOp.GetTag 714390f9a3b12854 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.BinaryOp.HasTag 03ddb8b88b07af16 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.BinaryOp.Less fe9648f55130f20e RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.BinaryOp.LessEq 5e3a21567a9a8d9a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.BinaryOp.Mem b0d7d6325c6a557e RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.BinaryOp.Mul 4a9a32fe3de13fc6 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.BinaryOp.Sub 5cf12bac0549b68c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.BinaryOp.casesOn 2ee234c1a19929a8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.BoolType 339085eefac39bc7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.BoolType.AnyBool 8f7a703abdb2a5da RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.BoolType.FF c41b6b7dceff4a98 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.BoolType.TT 066ba4680e099d88 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.BoolType.casesOn 9576d6ffc8b67486 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.Cap d7db3462008aeb0e TYPING-TOTAL
-ctor cedarc_kernel.types.Cap.mk 7a375afd849f77cd TYPING-TOTAL
-inductive cedarc_kernel.types.CedarType e712d0480af55ed5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.CedarType.Bool 1d98fb39098a0d89 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.CedarType.Entity 5ab997fb7c84240e RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.CedarType.Ext a9caa2f9b7c21bda RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.CedarType.Int e9fb64530759a933 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.CedarType.Record b95ec3f23498fb5e RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.CedarType.Set c02a96ec7010ea6e RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.CedarType.Str c75ecbdaf2917a79 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.CedarType.casesOn cac5b56d9413f418 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.Condition 4df247ea230cbdad RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Condition.body 7f45df7f25d84d7c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Condition.kind 88d4f7d14efc2ca1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Condition.mk 0387feeb2d115875 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.ConditionKind caa100df8aa62899 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ConditionKind.Unless 28bec70c4dbaa0d5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ConditionKind.When 0050dbe9b60f645e RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.ConditionKind.casesOn 529ae4b60a84b2c3 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.Effect cf21328162ce35f9 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Effect.Forbid b75ddc465cfd4aaf RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Effect.Permit 71750548b77a50a2 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Effect.casesOn 948f8161c8f9c38d RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.Entry 92b2a126beb3e3e0 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Entry.Enum 020b5300b8a9a02a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Entry.Standard b87962bb2d043749 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Entry.casesOn 4cd0baab8b062ab5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.Env 46df0f88716ec098 TYPING-TOTAL
-ctor cedarc_kernel.types.Env.mk 2c5a74581b88477b TYPING-TOTAL
-inductive cedarc_kernel.types.EtsEntry 1d3cf4d5141d3694 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.EtsEntry.entry 9e8f350fe3ce991c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.EtsEntry.mk 66f3de24ecbaccac RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.EtsEntry.ty 00f8d40cff4ee461 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.Expr 38859f6f548ff762 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Expr.And 6d2b89c5c81316d1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Expr.BinaryApp c3fbdda6e836eb93 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Expr.Call b2a21b67bac2ace7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Expr.ExtHasAttr 8d1a0e88413ca02a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Expr.GetAttr d14e3815fceac462 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Expr.HasAttr fddd1b5707c97f85 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Expr.Ite 7a29dc3cf5e03893 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Expr.Lit bf48029b4c013bb1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Expr.Or 3eee16e9fc58f2c8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Expr.Record 6d4d46746380d6a6 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Expr.Set 6485e8dc219b7e1a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Expr.UnaryApp 478944b311a47507 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Expr.Var b12d458a344bad70 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Expr.below f9a71ad2cc3eac80 TYPING-TOTAL
-impl cedarc_kernel.types.Expr.below_1 58c94366f6ffc998 TYPING-TOTAL
-impl cedarc_kernel.types.Expr.below_2 35422f24b42d6839 TYPING-TOTAL
-impl cedarc_kernel.types.Expr.below_3 24120d2093df3591 TYPING-TOTAL
-impl cedarc_kernel.types.Expr.below_4 847e90243772a08d TYPING-TOTAL
-impl cedarc_kernel.types.Expr.below_5 920386a0e70528d4 TYPING-TOTAL
-impl cedarc_kernel.types.Expr.below_6 81bd44d1837a4e9f TYPING-TOTAL
-impl cedarc_kernel.types.Expr.below_7 fc9b4c04423fca06 TYPING-TOTAL
-impl cedarc_kernel.types.Expr.brecOn 6c6c045d1e71cd02 TYPING-TOTAL
-impl cedarc_kernel.types.Expr.casesOn 0c368373aabd9ca8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.ExtFun f0adcc229086aa16 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.Datetime 42e071d80184d7d7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.Decimal 227965068a67bbbb RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.Duration ee8d7df1a7f87d66 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.DurationSince fd7c0b9acfcef9dd RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.GreaterThan 564d9988a17235e6 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.GreaterThanOrEqual 82c463cd45bd2ed8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.Ip 008c677df56c755a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.IsInRange 4445d6fdf74fb377 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.IsIpv4 089a928d790b33df RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.IsIpv6 12a68f90b096447e RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.IsLoopback 4df4988e3e67d8a2 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.IsMulticast d0267aa4739914f8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.LessThan f3661fde72345642 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.LessThanOrEqual ed003a7ac1ea0e07 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.Offset d3c88edaed6fc7c2 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.ToDate ad742c911572739c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.ToDays f29eb5900a6f7fab RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.ToHours 56b676fac2875556 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.ToMilliseconds 1e49dff6b52994db RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.ToMinutes cfda0045f5448d49 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.ToSeconds 16b251fdc1d8f0c2 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtFun.ToTime 13145374beceaf67 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.ExtFun.casesOn bb12a9e825e417d9 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.ExtType c782e381c5c40b90 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtType.Datetime 393d7bb079005c99 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtType.Decimal 5be6ce493bdbf48f RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtType.Duration 5fdf884b1b9c8474 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.ExtType.IpAddr ff57be2117d29533 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.ExtType.casesOn 57c789790c4537b5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.Field 025b1097e12ecba0 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Field.casesOn 7b159b63344782fe RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Field.mk 7872072c83f85d18 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.In 3687afe20a69ac90 TYPING-TOTAL
-ctor cedarc_kernel.types.In.Dead 3bb5fa8e36746ee9 TYPING-TOTAL
-ctor cedarc_kernel.types.In.Live 3a88ed01e6339b39 TYPING-TOTAL
-impl cedarc_kernel.types.In.casesOn 4e7e9e7ee0a3a397 TYPING-TOTAL
-inductive cedarc_kernel.types.Key 1d62d7b21f8b80fa TYPING-TOTAL
-ctor cedarc_kernel.types.Key.Attr 0eadfd65297299bd TYPING-TOTAL
-ctor cedarc_kernel.types.Key.Tag 16839dfd63072bf3 TYPING-TOTAL
-inductive cedarc_kernel.types.LikePatElem e434f8e8d78fdcbe RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.LikePatElem.JustChar 0237da5a670d6902 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.LikePatElem.Star 631ba82ef2f4aad7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.LikePatElem.casesOn 498d435b8aaddec8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.MTypedExpr 8ba1a8ab0c44f8aa TYPING-TOTAL
-ctor cedarc_kernel.types.MTypedExpr.And 4e9d959085ac9f16 TYPING-TOTAL
-ctor cedarc_kernel.types.MTypedExpr.BinaryApp 0637b780cf4b491e TYPING-TOTAL
-ctor cedarc_kernel.types.MTypedExpr.Call e3ec5d827647d4b2 TYPING-TOTAL
-ctor cedarc_kernel.types.MTypedExpr.ExtHasAttr 618978fc48984af5 TYPING-TOTAL
-ctor cedarc_kernel.types.MTypedExpr.GetAttr 4102b588a9500d0a TYPING-TOTAL
-ctor cedarc_kernel.types.MTypedExpr.HasAttr 727637a208c5dce1 TYPING-TOTAL
-ctor cedarc_kernel.types.MTypedExpr.Ite 2bf9b53d97825eff TYPING-TOTAL
-ctor cedarc_kernel.types.MTypedExpr.Lit 5f3761bad25beef5 TYPING-TOTAL
-ctor cedarc_kernel.types.MTypedExpr.Or 56f4b2fd7bb36d23 TYPING-TOTAL
-ctor cedarc_kernel.types.MTypedExpr.Record d55c1ec915dfa30c TYPING-TOTAL
-ctor cedarc_kernel.types.MTypedExpr.Set f34961d3f28dc482 TYPING-TOTAL
-ctor cedarc_kernel.types.MTypedExpr.UnaryApp e92c4f35d874fc82 TYPING-TOTAL
-ctor cedarc_kernel.types.MTypedExpr.Var 0d448cada1e3e02b TYPING-TOTAL
-impl cedarc_kernel.types.MTypedExpr.casesOn 3e47c0a3cbffcefd TYPING-TOTAL
-inductive cedarc_kernel.types.Name 2721b811fe416fe5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Name.id a5605e59011cad5d RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Name.mk 31bba49333bff92c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Name.path d1002e0a3e870ef9 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.Out e68aca4419716e67 TYPING-TOTAL
-ctor cedarc_kernel.types.Out.Dead 715f4dcffb2ae74f TYPING-TOTAL
-ctor cedarc_kernel.types.Out.Error d95f70e5181794c2 TYPING-TOTAL
-ctor cedarc_kernel.types.Out.Typed f4efd0fecb252348 TYPING-TOTAL
-impl cedarc_kernel.types.Out.ctorIdx e757d9858cf27b2d TYPING-TOTAL
-rec cedarc_kernel.types.Out.rec 7d2472e195e0d555 TYPING-TOTAL
-inductive cedarc_kernel.types.Policy 7127bd3ae44a450c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Policy.action_scope 97930f0d3e6c9919 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Policy.condition 54bab3fa2de38585 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Policy.effect 0c3896deec18e407 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Policy.id bd089eb5f109c3ba RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Policy.mk 53e1f3f358c41b8d RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Policy.principal_scope b91d087513d06ab5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Policy.resource_scope 1906a2167c3e2c1e RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.Prim 690a2a47cf5d9092 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Prim.Bool 66d42c2687cfa3b6 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Prim.Int 3ddf90e243dad245 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Prim.Str 9c397faf16c04aa5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Prim.Uid 045ae2ef761c263b RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Prim.casesOn fe1e19ab680cca98 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.Read a73a056e531b7563 TYPING-TOTAL
-impl cedarc_kernel.types.Read.a 764dd369377c75c9 TYPING-TOTAL
-impl cedarc_kernel.types.Read.e d9d6836153c8899c TYPING-TOTAL
-ctor cedarc_kernel.types.Read.mk 546d2dc290da2ab6 TYPING-TOTAL
-inductive cedarc_kernel.types.RequestType 96afef3b1ee92ba9 TYPING-TOTAL
-ctor cedarc_kernel.types.RequestType.mk af2305f365d24a8e TYPING-TOTAL
-inductive cedarc_kernel.types.RequestVar 1988abd7b11a2321 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.RequestVar.Action f17ac10c4b834af1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.RequestVar.Context 574457178d3f2e12 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.RequestVar.Principal 60d99d036ea4900a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.RequestVar.Resource 4d0f22d2fb3dd51c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.RequestVar.casesOn eb1fe98c9cd4be8d RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.Schema d28895354f48af3a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Schema.acts e6c93233e1842d1c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Schema.ets 2e6639b147a0754a RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Schema.mk 2a0aacf37b91f2ac RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.Scope e8e9d9c8d742eb5f RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Scope.Any c7e4661629b3d03f RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Scope.Eq 84849ae07a6e3b9e RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Scope.Is 33bcf84a557ce7f1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Scope.IsMem eec8114eb3e87109 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Scope.Mem dd2a93993b85324d RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Scope.casesOn f389c218dca3ec92 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.Slim 50a754d4e5d57f8a TYPING-TOTAL
-impl cedarc_kernel.types.Slim.guards fde796766d032140 TYPING-TOTAL
-ctor cedarc_kernel.types.Slim.mk 0eed11c6c070608f TYPING-TOTAL
-impl cedarc_kernel.types.Slim.reads 530190c059b13e13 TYPING-TOTAL
-impl cedarc_kernel.types.Slim.safe fda379249075528a TYPING-TOTAL
-impl cedarc_kernel.types.Slim.ty e6e67aa2cb962f8d TYPING-TOTAL
-inductive cedarc_kernel.types.StdEntry 0f898a4b04eb01f6 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.StdEntry.ancestors 7c58e350bdc7d04f RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.StdEntry.attrs 6d67a05884349510 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.StdEntry.mk f1c700826b75b4c5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.StdEntry.tags da78b182cfa5a452 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.Uid ff416a14e3d83a2e RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Uid.eid c3ecf6274c0a6cf7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.Uid.mk a53bef90322959c3 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.Uid.ty 567e8b04b32b3a4c RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-inductive cedarc_kernel.types.UnaryOp 3ee084052a6550e4 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.UnaryOp.Is ba839038f078dfec RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.UnaryOp.IsEmpty 7ca04b75e3c53e04 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.UnaryOp.Like e46ff750e320dfd8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.UnaryOp.Neg 658be5dd262de74b RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-ctor cedarc_kernel.types.UnaryOp.Not 1a76c089e28be575 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.types.UnaryOp.casesOn 7a3f5a08fdd57c61 RUST-CEDARC RUST-TOTAL TRUSTED-CESC TYPING-TOTAL
-impl cedarc_kernel.typing.type_policies c1965314f3ace7fc TYPING-TOTAL
-impl cedarc_kernel.walk.atype_all 3fb365d586423a2a TYPING-TOTAL
-impl cedarc_kernel.walk_c.atype_all_c e13fe13998e755c5 TYPING-TOTAL
+inductive cedarc_kernel.types.ActEntry 457f526f5048d93b RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.ActEntry.ancestors 7790e0c3d40b8502 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.ActEntry.applies_to_principal 301322cae41e7508 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.ActEntry.applies_to_resource 9ca90e09c74ec1c4 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.ActEntry.context 1b15e95e4decda39 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ActEntry.mk 529771535eb01baf RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.ActionScope f3b995da05de114f RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ActionScope.ActionInAny 4e56694b52e93de1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ActionScope.ActionScope db75625b1497aad1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.ActionScope.casesOn 8446b2f38e6d7f80 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.ActsEntry 8456c59e4ea59582 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.ActsEntry.entry 8160d763de708692 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ActsEntry.mk a5e01941b044f999 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.ActsEntry.uid f550f14645057051 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.BinaryOp 590fb4ade1f0cdd3 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.BinaryOp.Add 440a2fdbc3930806 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.BinaryOp.Contains d7002ab51f2057e0 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.BinaryOp.ContainsAll a7410369cd536afb RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.BinaryOp.ContainsAny 09a70396fd9dc69a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.BinaryOp.Eq d8444158fc2e298d RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.BinaryOp.GetTag 714390f9a3b12854 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.BinaryOp.HasTag 03ddb8b88b07af16 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.BinaryOp.Less fe9648f55130f20e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.BinaryOp.LessEq 5e3a21567a9a8d9a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.BinaryOp.Mem b0d7d6325c6a557e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.BinaryOp.Mul 4a9a32fe3de13fc6 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.BinaryOp.Sub 5cf12bac0549b68c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.BinaryOp.casesOn 2ee234c1a19929a8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.BoolType 339085eefac39bc7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.BoolType.AnyBool 8f7a703abdb2a5da RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.BoolType.FF c41b6b7dceff4a98 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.BoolType.TT 066ba4680e099d88 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.BoolType.casesOn 9576d6ffc8b67486 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.CedarType e712d0480af55ed5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.CedarType.Bool 1d98fb39098a0d89 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.CedarType.Entity 5ab997fb7c84240e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.CedarType.Ext a9caa2f9b7c21bda RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.CedarType.Int e9fb64530759a933 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.CedarType.Record b95ec3f23498fb5e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.CedarType.Set c02a96ec7010ea6e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.CedarType.Str c75ecbdaf2917a79 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.CedarType.casesOn cac5b56d9413f418 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.Condition 4df247ea230cbdad RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Condition.body 7f45df7f25d84d7c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Condition.kind 88d4f7d14efc2ca1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Condition.mk 0387feeb2d115875 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.ConditionKind caa100df8aa62899 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ConditionKind.Unless 28bec70c4dbaa0d5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ConditionKind.When 0050dbe9b60f645e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.ConditionKind.casesOn 529ae4b60a84b2c3 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.Effect cf21328162ce35f9 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Effect.Forbid b75ddc465cfd4aaf RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Effect.Permit 71750548b77a50a2 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Effect.casesOn 948f8161c8f9c38d RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.Entry 92b2a126beb3e3e0 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Entry.Enum 020b5300b8a9a02a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Entry.Standard b87962bb2d043749 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Entry.casesOn 4cd0baab8b062ab5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.EtsEntry 1d3cf4d5141d3694 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.EtsEntry.entry 9e8f350fe3ce991c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.EtsEntry.mk 66f3de24ecbaccac RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.EtsEntry.ty 00f8d40cff4ee461 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.Expr 38859f6f548ff762 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Expr.And 6d2b89c5c81316d1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Expr.BinaryApp c3fbdda6e836eb93 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Expr.Call b2a21b67bac2ace7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Expr.ExtHasAttr 8d1a0e88413ca02a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Expr.GetAttr d14e3815fceac462 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Expr.HasAttr fddd1b5707c97f85 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Expr.Ite 7a29dc3cf5e03893 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Expr.Lit bf48029b4c013bb1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Expr.Or 3eee16e9fc58f2c8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Expr.Record 6d4d46746380d6a6 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Expr.Set 6485e8dc219b7e1a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Expr.UnaryApp 478944b311a47507 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Expr.Var b12d458a344bad70 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Expr.casesOn 0c368373aabd9ca8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.ExtFun f0adcc229086aa16 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.Datetime 42e071d80184d7d7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.Decimal 227965068a67bbbb RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.Duration ee8d7df1a7f87d66 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.DurationSince fd7c0b9acfcef9dd RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.GreaterThan 564d9988a17235e6 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.GreaterThanOrEqual 82c463cd45bd2ed8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.Ip 008c677df56c755a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.IsInRange 4445d6fdf74fb377 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.IsIpv4 089a928d790b33df RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.IsIpv6 12a68f90b096447e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.IsLoopback 4df4988e3e67d8a2 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.IsMulticast d0267aa4739914f8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.LessThan f3661fde72345642 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.LessThanOrEqual ed003a7ac1ea0e07 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.Offset d3c88edaed6fc7c2 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.ToDate ad742c911572739c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.ToDays f29eb5900a6f7fab RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.ToHours 56b676fac2875556 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.ToMilliseconds 1e49dff6b52994db RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.ToMinutes cfda0045f5448d49 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.ToSeconds 16b251fdc1d8f0c2 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtFun.ToTime 13145374beceaf67 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.ExtFun.casesOn bb12a9e825e417d9 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.ExtType c782e381c5c40b90 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtType.Datetime 393d7bb079005c99 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtType.Decimal 5be6ce493bdbf48f RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtType.Duration 5fdf884b1b9c8474 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.ExtType.IpAddr ff57be2117d29533 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.ExtType.casesOn 57c789790c4537b5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.Field 025b1097e12ecba0 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Field.casesOn 7b159b63344782fe RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Field.mk 7872072c83f85d18 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.LikePatElem e434f8e8d78fdcbe RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.LikePatElem.JustChar 0237da5a670d6902 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.LikePatElem.Star 631ba82ef2f4aad7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.LikePatElem.casesOn 498d435b8aaddec8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.Name 2721b811fe416fe5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Name.id a5605e59011cad5d RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Name.mk 31bba49333bff92c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Name.path d1002e0a3e870ef9 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.Policy 7127bd3ae44a450c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Policy.action_scope 97930f0d3e6c9919 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Policy.condition 54bab3fa2de38585 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Policy.effect 0c3896deec18e407 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Policy.id bd089eb5f109c3ba RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Policy.mk 53e1f3f358c41b8d RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Policy.principal_scope b91d087513d06ab5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Policy.resource_scope 1906a2167c3e2c1e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.Prim 690a2a47cf5d9092 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Prim.Bool 66d42c2687cfa3b6 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Prim.Int 3ddf90e243dad245 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Prim.Str 9c397faf16c04aa5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Prim.Uid 045ae2ef761c263b RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Prim.casesOn fe1e19ab680cca98 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.RequestVar 1988abd7b11a2321 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.RequestVar.Action f17ac10c4b834af1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.RequestVar.Context 574457178d3f2e12 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.RequestVar.Principal 60d99d036ea4900a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.RequestVar.Resource 4d0f22d2fb3dd51c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.RequestVar.casesOn eb1fe98c9cd4be8d RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.Schema d28895354f48af3a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Schema.acts e6c93233e1842d1c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Schema.ets 2e6639b147a0754a RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Schema.mk 2a0aacf37b91f2ac RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.Scope e8e9d9c8d742eb5f RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Scope.Any c7e4661629b3d03f RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Scope.Eq 84849ae07a6e3b9e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Scope.Is 33bcf84a557ce7f1 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Scope.IsMem eec8114eb3e87109 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Scope.Mem dd2a93993b85324d RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Scope.casesOn f389c218dca3ec92 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.StdEntry 0f898a4b04eb01f6 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.StdEntry.ancestors 7c58e350bdc7d04f RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.StdEntry.attrs 6d67a05884349510 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.StdEntry.mk f1c700826b75b4c5 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.StdEntry.tags da78b182cfa5a452 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.Uid ff416a14e3d83a2e RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Uid.eid c3ecf6274c0a6cf7 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.Uid.mk a53bef90322959c3 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.Uid.ty 567e8b04b32b3a4c RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+inductive cedarc_kernel.types.UnaryOp 3ee084052a6550e4 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.UnaryOp.Is ba839038f078dfec RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.UnaryOp.IsEmpty 7ca04b75e3c53e04 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.UnaryOp.Like e46ff750e320dfd8 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.UnaryOp.Neg 658be5dd262de74b RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+ctor cedarc_kernel.types.UnaryOp.Not 1a76c089e28be575 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
+impl cedarc_kernel.types.UnaryOp.casesOn 7a3f5a08fdd57c61 RUST-CEDARC RUST-TOTAL TRUSTED-CESC
 
-## external constants: 451, sha256 79912c32c0c5f998dead45353ffda589041f173ddc6059d24774b163366beb88
+## external constants: 422, sha256 bee01d26e2c272e32ee0e840794567732a6e338cafa2e58743d7ed70bb54047f

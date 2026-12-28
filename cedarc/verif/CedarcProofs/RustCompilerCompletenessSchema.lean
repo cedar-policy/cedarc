@@ -21,9 +21,10 @@ import CedarxSpec.Thm.VM.ByteLemmas
 /-!
 # Completeness of the Rust `cedarc --schema` on well-formed schemas
 
-`rust_cedarc_schema_complete`: for every well-formed, non-vacuous Lean schema whose types are
-nested at most `maxDepth` deep and whose compiled schema has fewer than `2^32` bytes, and every
-hash that returns 32 bytes, the Rust `cedarc --schema` returns bytes (`RustCompileSchema`).
+`rust_cedarc_schema_complete`: on a 64-bit platform, for every well-formed, non-vacuous Lean
+schema whose types are nested at most `maxDepth` deep and whose compiled schema has fewer than
+`2^32` bytes, and every hash that returns 32 bytes, the Rust `cedarc --schema` returns bytes
+(`RustCompileSchema`).
 
 The proof has a Lean part and a Rust part. The Lean part shows that the Lean compiler succeeds:
 `compileTables` returns tables on every well-formed schema whose types are nested at most
@@ -752,18 +753,12 @@ open Aeneas Aeneas.Std Result
 
 namespace CedarcProofs
 
-/-- The number of environments of the schema `s` is at most `cedarcCompileMeas inp s kind`. -/
-theorem environments_le_cedarcCompileMeas {inp s kind} :
-    s.environments.length ≤ cedarcCompileMeas inp s kind := by
-  simp only [cedarcCompileMeas, setTMeas, typingMeasL]
-  omega
-
 /-- **Completeness of the Rust `cedarc --schema`.** Let the Rust schema `s` be related to the
     Lean schema `s'` (`hs`). Assume that `s'` is well formed (`hw`) and non-vacuous (`hnv`), that
     it fits (`hfits : SchOk.SchemaFits s'`: its types are nested at most `maxDepth` deep and its
-    compiled schema has at most `2^32 - 1` bytes), that `s'` has at most `Usize.max` environments
-    (`henv`), and that the hash `H` returns 32 bytes on every input (`hH`). Then the Rust `cedarc --schema`
-    returns bytes `r` with the hash `H`:
+    compiled schema has at most `2^32 - 1` bytes), and that the hash `H` returns 32 bytes on
+    every input (`hH`). Then, on a 64-bit platform (`hplat`), the Rust `cedarc --schema` returns
+    bytes `r` with the hash `H`:
 
         ∃ r, RustCompileSchema s H r
 
@@ -771,17 +766,17 @@ theorem environments_le_cedarcCompileMeas {inp s kind} :
 
     The Lean compiler returns bytes under these hypotheses (`compileSchemaEncoded_total`), and
     the Rust compiler returns bytes whenever the Lean one does (`rust_cedarc_schema_total`). -/
-theorem rust_cedarc_schema_complete {s : cedarc_kernel.types.Schema} {s' : Schema}
+theorem rust_cedarc_schema_complete (hplat : System.Platform.numBits = 64)
+    {s : cedarc_kernel.types.Schema} {s' : Schema}
     (hs : RSchema s s') (hw : s'.validateWellFormed = .ok ()) (hnv : NonVacuous s')
-    (hfits : SchOk.SchemaFits s')
-    (henv : s'.environments.length ≤ Usize.max) (H : ByteArray → ByteArray) (hH : HashOut32 H) :
+    (hfits : SchOk.SchemaFits s') (H : ByteArray → ByteArray) (hH : HashOut32 H) :
     ∃ r, RustCompileSchema s H r := by
   obtain ⟨hd, hfit⟩ := hfits
   obtain ⟨⟨t', ht', st'⟩, hc⟩ := SchOk.compileSchemaEncoded_total hw hnv hd hfit
   obtain ⟨b, hb, -⟩ := hc (H t') (hH t')
-  obtain ⟨t, h1, h2⟩ := rust_cedarc_schema_total hs H
+  obtain ⟨t, h1, h2⟩ := rust_cedarc_schema_total hplat hs H
     (show (tablesOf s' >>= fun t => compileSchemaEncoded (H t) s') = .ok b by
-      simp only [ht', Bind.bind, Except.bind, hb]) henv
+      simp only [ht', Bind.bind, Except.bind, hb])
   obtain ⟨t2, h1', et⟩ := rust_tables_of_total hs ht'
     (by have := usize_max_ge_u32; omega)
   rw [h1] at h1'

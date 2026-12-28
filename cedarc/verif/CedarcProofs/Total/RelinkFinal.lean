@@ -289,6 +289,172 @@ theorem compileRelink_ok_inv {H : ByteArray → ByteArray} {art cesc : ByteArray
   dsimp only
   rw [hdi]
 
+/-! ### The size of the input of `H`
+
+The input of `H` repeats the id of a template once per row that uses it, so it can be longer than
+the bytes of `compileRelink`. Each row of the input has the bytes of the row in the links section,
+plus the template id and its `u32` length; each template id is in the links section. -/
+
+/-- Whenever the `u32` writer returns `y` on `b`, `y` has 4 bytes more than `b`. -/
+theorem u32_eq_size {b : ByteArray} {n : Nat} {y : ByteArray} (h : (wire% u32) b n = .ok y) :
+    y.size = b.size + 4 := by
+  wire_unfold_at u32 at h
+  split at h
+  · simp only [Except.ok.injEq] at h; subst h; simp [size_pushU32]
+  · simp at h
+
+/-- The number of bytes that `foldE uidStep` appends for the uids `us`: per uid, its type
+(`encName`) and its eid, each with a `u32` length. -/
+def uidsW (us : List Cedar.Spec.EntityUID) : Nat :=
+  (us.map fun u => 8 + (encName u.ty).toUTF8.size + u.eid.toUTF8.size).sum
+
+/-- Whenever `foldE uidStep b us` returns `y`, `y` has `uidsW us` bytes more than `b`. -/
+theorem foldE_uidStep_size : ∀ (us : List Cedar.Spec.EntityUID) (b y : ByteArray),
+    foldE uidStep b us = .ok y → y.size = b.size + uidsW us
+  | [], b, y, h => by simp only [foldE, Except.ok.injEq] at h; subst h; simp [uidsW]
+  | u :: us, b, y, h => by
+    simp only [foldE] at h
+    obtain ⟨v, hv, h⟩ := bind_ok_ex h
+    have e1 := foldE_uidStep_size us v y h
+    simp only [uidStep] at hv
+    obtain ⟨w, hw, hv⟩ := bind_ok_ex hv
+    have e2 := str_eq_size hw
+    have e3 := str_eq_size hv
+    simp only [uidsW, List.map_cons, List.sum_cons] at e1 ⊢
+    omega
+
+/-- Whenever `rowStep b x` returns `y`, `y` has the bytes of the id, of the template id and of the
+uids of `x` more than `b`, and three `u32`s. -/
+theorem rowStep_size {b y : ByteArray} {x : String × String × List Cedar.Spec.EntityUID}
+    (h : rowStep b x = .ok y) :
+    y.size = b.size + 12 + x.1.toUTF8.size + x.2.1.toUTF8.size + uidsW x.2.2 := by
+  simp only [rowStep] at h
+  obtain ⟨v1, hv1, h⟩ := bind_ok_ex h
+  obtain ⟨v2, hv2, h⟩ := bind_ok_ex h
+  obtain ⟨v3, hv3, h⟩ := bind_ok_ex h
+  have e1 := str_eq_size hv1
+  have e2 := str_eq_size hv2
+  have e3 := u32_eq_size hv3
+  have e4 := foldE_uidStep_size _ _ _ h
+  omega
+
+/-- Whenever `linkStep b l` returns `y`, `y` has the bytes of the id and of the uids of `l` more
+than `b`, and two `u32`s. -/
+theorem linkStep_size {b y : ByteArray} {l : PLink} (h : linkStep b l = .ok y) :
+    y.size = b.size + 8 + l.id.toUTF8.size + uidsW l.uids := by
+  simp only [linkStep] at h
+  obtain ⟨v1, hv1, h⟩ := bind_ok_ex h
+  obtain ⟨v2, hv2, h⟩ := bind_ok_ex h
+  have e1 := str_eq_size hv1
+  have e2 := u32_eq_size hv2
+  have e3 := foldE_uidStep_size _ _ _ h
+  omega
+
+/-- For rows `rows` whose digest rows are `drows`, the bytes that `foldE rowStep` appends for
+`drows` are at most the bytes that `foldE linkStep` appends for `rows`, plus `4 + K` per row,
+where `K` bounds the size of every template id of `ts`. -/
+theorem digest_rows_size_le {ts : List RawTemplate} {K : Nat}
+    (hK : ∀ t ∈ ts, t.id.toUTF8.size ≤ K) :
+    ∀ (rows : List PLink) (drows : List (String × String × List Cedar.Spec.EntityUID))
+      (b c y z : ByteArray), rows.mapM (digestRowOk ts) = .ok drows →
+      foldE rowStep b drows = .ok y → foldE linkStep c rows = .ok z →
+      y.size + c.size ≤ b.size + z.size + rows.length * (4 + K)
+  | [], drows, b, c, y, z, hd, hy, hz => by
+    have hd' : (Except.ok [] : Except String _) = .ok drows := hd
+    cases hd'
+    simp only [foldE, Except.ok.injEq] at hy hz
+    subst hy hz; simp
+  | r :: rows, drows, b, c, y, z, hd, hy, hz => by
+    rw [List.mapM_cons] at hd
+    obtain ⟨x, hx, hd⟩ := bind_ok_ex hd
+    obtain ⟨xs, hxs, hd⟩ := bind_ok_ex hd
+    have hd' : drows = x :: xs := by
+      simp only [pure, Except.pure, Except.ok.injEq] at hd; exact hd.symm
+    subst hd'
+    simp only [digestRowOk] at hx
+    split at hx
+    next t ht =>
+      simp only [Except.ok.injEq] at hx
+      subst hx
+      have htK := hK t (List.mem_of_getElem? ht)
+      simp only [foldE] at hy hz
+      obtain ⟨b1, hb1, hy⟩ := bind_ok_ex hy
+      obtain ⟨c1, hc1, hz⟩ := bind_ok_ex hz
+      have e1 := rowStep_size hb1
+      have e2 := linkStep_size hc1
+      have ih := digest_rows_size_le hK rows xs b1 c1 y z hxs hy hz
+      simp only [List.length_cons] at ih ⊢
+      simp only at e1
+      rw [Nat.succ_mul]
+      omega
+    next => cases hx
+
+/-- Whenever `encodeRawLinks d tl rl f` returns `z`, the rows are written by `foldE linkStep`
+between two buffers `c` and `w` with `w` at most `z`, and the size of every template id of `tl` is
+at most the size of `z`. -/
+theorem encodeRawLinks_size_inv {d : ByteArray} {tl : List RawTemplate} {rl : List PLink}
+    {f z : ByteArray} (h : (rl% encodeRawLinks) d tl rl f = .ok z) :
+    (∃ c w, foldE linkStep c rl = .ok w ∧ w.size ≤ z.size) ∧
+      ∀ t ∈ tl, t.id.toUTF8.size ≤ z.size := by
+  rl_unfold_at encodeRawLinks at h
+  split at h
+  · exfalso
+    revert h
+    simp [throw, throwThe, MonadExceptOf.throw, Bind.bind, Except.bind]
+  obtain ⟨b1, hb1, h⟩ := bind_ok_ex h
+  obtain ⟨b2, hb2, h⟩ := bind_ok_ex h
+  obtain ⟨b3, hb3, h⟩ := bind_ok_ex h
+  obtain ⟨b4, hb4, h⟩ := bind_ok_ex h
+  simp only [Except.ok.injEq] at h; subst h
+  rw [foldlM_foldE] at hb2
+  have hb4' : foldE linkStep b3 rl = .ok b4 := by
+    rw [← foldlM_foldE]
+    rw [show (rl% encRow) = linkStep from funext fun b => funext fun l => encRow_eq b l] at hb4
+    exact hb4
+  have g3 := u32_grows _ _ _ hb3
+  have g4 := foldE_grows linkStep linkStep_grows _ _ _ hb4'
+  have hs : (pushBytes b4 f).size = b4.size + f.size := size_pushBytes _ _
+  refine ⟨⟨b3, b4, hb4', by omega⟩, fun t ht => ?_⟩
+  have hid : ∀ b t z, (rl% encRawTemplate) b t = .ok z → b.size + t.id.toUTF8.size ≤ z.size := by
+    intro b t z h
+    have hg := encRawTemplate_ge b t z h
+    rl_unfold_at encRawTemplate at h
+    obtain ⟨v, hv, h⟩ := bind_ok_ex h
+    have e1 := str_eq_size hv
+    obtain ⟨w, hw, h⟩ := bind_ok_ex h
+    simp only [Except.ok.injEq] at h; subst h
+    have e2 := u32_eq_size hw
+    simp only [size_pushBytes, size_pushU8] at e2 ⊢
+    omega
+  have := foldE_mem_le _ (fun t => t.id.toUTF8.size) hid encRawTemplate_grows _ _ _ hb2 t ht
+  omega
+
+/-- When `compileRelink` returns `b` and `relinkStage1` returns `x`, the input `x.2.2` of `H` has
+at most `b.size + b.size * (b.size + 4)` bytes. -/
+theorem relinkStage1_input_le {H : ByteArray → ByteArray} {art cesc : ByteArray}
+    {A : Cedar.Spec.TemplateLinkedPolicies} {R : List Cedar.Spec.PolicyID} {b : ByteArray}
+    (hb : compileRelink H art cesc A R = .ok b) {x : Split × List PLink × ByteArray}
+    (hx : relinkStage1 art cesc A R = .ok x) :
+    x.2.2.size ≤ b.size + b.size * (b.size + 4) := by
+  obtain ⟨sp, rows, di, y, y1, y2, h1, hy, hy1, hy2, hbe, -⟩ := compileRelink_ok_inv hb
+  rw [h1, Except.ok.injEq] at hx
+  subst hx
+  obtain ⟨-, -, -, -, -, drows, -, -, -, -, -, -, -, -, hdr, hdi⟩ := relinkStage1_inv h1
+  rw [linksDigestInputRows_eq] at hdi
+  obtain ⟨⟨c, w, hw, hwz⟩, hK⟩ := encodeRawLinks_size_inv hy
+  have hle := digest_rows_size_le hK rows drows _ _ _ _ hdr hdi hw
+  have hrl := encodeRawLinks_rows_le hy
+  have hy1' := (encodeMetadata_sections_le hy1).2 (Wire.sectionLinks, y) (by simp)
+  have hg2 : y1.size ≤ y2.size := encode_header_grows hy2
+  have hbs : y2.size ≤ b.size := by
+    rw [hbe, size_pushBytes, size_pushU8]; omega
+  have he : ByteArray.empty.size = 0 := rfl
+  simp only at hy1' ⊢
+  have hyb : y.size ≤ b.size := by omega
+  have hm : rows.length * (4 + y.size) ≤ b.size * (b.size + 4) :=
+    Nat.mul_le_mul (by omega) (by omega)
+  omega
+
 /-- When `compileRelink` returns `b`, `compile_relink_1` returns the split compiled policy set, the
 rows and the input `di` of `H`, and for every digest `d` that holds `H` of the bytes of `di`,
 `compile_relink_2` returns the bytes `b`.

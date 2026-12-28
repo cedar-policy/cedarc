@@ -441,20 +441,17 @@ theorem cedarc_cedarx_end_to_end_decision_t (hplat : System.Platform.numBits = 6
   cases hlps'
   exact hP wk stack refs fields res tres
 
-/-- For every schema `sch` related to the Rust schema `s` (`hs`), well formed (`hw`),
-    non-vacuous (`hnv`) and that fits (`hsch : SchOk.SchemaFits sch`), and every hash `H` that
-    returns 32 bytes (`hH`): if `cedarcCompileMeas inp' sch kind` is at most `Usize.max` (it
-    bounds the number of environments of `sch`), then the Rust `cedarc --schema` returns bytes
-    `rs`. This is `rust_cedarc_schema_complete`. -/
-theorem rust_schema_returns {inp' : Cedarc.TInput} {s : cedarc_kernel.types.Schema} {sch : Schema}
-    {kind} (hs : CedarcProofs.RSchema s sch)
+/-- On a 64-bit platform (`hplat`), for every schema `sch` related to the Rust schema `s`
+    (`hs`), well formed (`hw`), non-vacuous (`hnv`) and that fits
+    (`hsch : SchOk.SchemaFits sch`), and every hash `H` that returns 32 bytes (`hH`), the Rust
+    `cedarc --schema` returns bytes `rs`. This is `rust_cedarc_schema_complete`. -/
+theorem rust_schema_returns (hplat : System.Platform.numBits = 64)
+    {s : cedarc_kernel.types.Schema} {sch : Schema} (hs : CedarcProofs.RSchema s sch)
     (hw : sch.validateWellFormed = .ok ()) (hnv : Cedarc.Schema.NonVacuous sch)
     (hsch : CedarcProofs.SchOk.SchemaFits sch)
-    {H : ByteArray → ByteArray} (hH : CedarcProofs.HashOut32 H)
-    (hfit : CedarcProofs.cedarcCompileMeas inp' sch kind ≤ Usize.max) :
+    {H : ByteArray → ByteArray} (hH : CedarcProofs.HashOut32 H) :
     ∃ rs, CedarcProofs.RustCompileSchema s H rs :=
-  CedarcProofs.rust_cedarc_schema_complete hs hw hnv hsch
-    (le_trans CedarcProofs.environments_le_cedarcCompileMeas hfit) H hH
+  CedarcProofs.rust_cedarc_schema_complete hplat hs hw hnv hsch H hH
 
 /-- For metadata `md` with no sections, no section of `md` is critical. -/
 theorem noCrit_of_nil {md : Cedarx.Packed.Wire.Metadata} (hsec : md.sections = []) :
@@ -497,7 +494,7 @@ theorem cedarc_cedarx_end_to_end_complete (hplat : System.Platform.numBits = 64)
         Cedarc.Schema.compileSchema sch = .ok cs ∧
         kps.kind = cepa.KIND_FULL ∧ RunsFull inp'.statics kps ks cs := by
   obtain ⟨hi, hs, hmd⟩ := hinput
-  obtain ⟨rs, hrs⟩ := rust_schema_returns hs hacc.1 hacc.2.1 hsch hH hfits.1
+  obtain ⟨rs, hrs⟩ := rust_schema_returns hplat hs hacc.1 hacc.2.1 hsch hH
   obtain ⟨b, r, hb, hr, er⟩ := CedarcProofs.rust_cedarc_accepted_complete hi hs .Full hmd H hH
     hacc ⟨noCrit_of_nil hsec, hmd32⟩ hfits
   exact ⟨rs, hrs, r, hr, cedarc_cedarx_end_to_end hplat ⟨hi, hs, hmd⟩ hstatic hsec H hr hrs⟩
@@ -526,7 +523,7 @@ theorem cedarc_cedarx_end_to_end_decision_complete (hplat : System.Platform.numB
         Cedarc.Schema.compileSchema sch = .ok cs ∧
         kps.kind = cepa.KIND_DECISION ∧ RunsDecision inp'.statics kps ks cs := by
   obtain ⟨hi, hs, hmd⟩ := hinput
-  obtain ⟨rs, hrs⟩ := rust_schema_returns hs hacc.1 hacc.2.1 hsch hH hfits.1
+  obtain ⟨rs, hrs⟩ := rust_schema_returns hplat hs hacc.1 hacc.2.1 hsch hH
   obtain ⟨b, r, hb, hr, er⟩ := CedarcProofs.rust_cedarc_accepted_complete hi hs .Decision hmd H
     hH hacc ⟨noCrit_of_nil hsec, hmd32⟩ hfits
   exact ⟨rs, hrs, r, hr, cedarc_cedarx_end_to_end_decision hplat ⟨hi, hs, hmd⟩ hstatic hsec H hr hrs⟩
@@ -571,7 +568,7 @@ theorem cedarc_cedarx_end_to_end_t_complete (hplat : System.Platform.numBits = 6
         kps.kind = cepa.KIND_FULL ∧ ∃ lps, inp'.linked = .ok lps ∧
         RunsFullT (inp'.statics ++ lps) kps ks cs := by
   obtain ⟨hi, hs, hmd⟩ := hinput
-  obtain ⟨rs, hrs⟩ := rust_schema_returns hs hacc.1 hacc.2.1 hsch hH hfits.1
+  obtain ⟨rs, hrs⟩ := rust_schema_returns hplat hs hacc.1 hacc.2.1 hsch hH
   obtain ⟨b, r, hb, hr, er⟩ := CedarcProofs.rust_cedarc_accepted_complete hi hs .Full hmd H hH
     hacc ⟨noCrit_of_nil hsec, hmd32⟩ hfits
   obtain ⟨lt, ld, hlt, hT⟩ := Cedarc.Thm.compilePolicySetEncodedH_T hb
@@ -608,7 +605,7 @@ theorem cedarc_cedarx_end_to_end_decision_t_complete (hplat : System.Platform.nu
         kps.kind = cepa.KIND_DECISION ∧ ∃ lps, inp'.linked = .ok lps ∧
         RunsDecisionT (inp'.statics ++ lps) kps ks cs := by
   obtain ⟨hi, hs, hmd⟩ := hinput
-  obtain ⟨rs, hrs⟩ := rust_schema_returns hs hacc.1 hacc.2.1 hsch hH hfits.1
+  obtain ⟨rs, hrs⟩ := rust_schema_returns hplat hs hacc.1 hacc.2.1 hsch hH
   obtain ⟨b, r, hb, hr, er⟩ := CedarcProofs.rust_cedarc_accepted_complete hi hs .Decision hmd H
     hH hacc ⟨noCrit_of_nil hsec, hmd32⟩ hfits
   obtain ⟨lt, ld, hlt, hT⟩ := Cedarc.Thm.compilePolicySetEncodedH_T hb

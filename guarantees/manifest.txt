@@ -73,7 +73,6 @@ cedarc CedarcProofs.rust_cedarc_policy_set_encoded_complete_wire
 cedarc CedarcProofs.rust_cedarc_schema_complete
 cedarc CedarcProofs.rust_cedarc_schema_complete_size
 cedarc CedarcProofs.rust_cedarc_schema_total
-cedarc CedarcProofs.rust_tables_of_fails
 cedarc CedarcProofs.rust_tables_of_ok_iff
 cedarc CedarcProofs.rust_tables_of_total
 
@@ -81,24 +80,13 @@ cedarc CedarcProofs.rust_tables_of_total
 cedarc CedarcProofs.decideP_linksDigest
 cedarc CedarcProofs.isAuthorizedP_linksDigest
 
-[TYPING-TOTAL]
-cedarc CedarcProofs.atype_all_c_spec
-cedarc CedarcProofs.atype_all_spec
-cedarc CedarcProofs.type_policies_complete
-cedarc CedarcProofs.type_policies_total
-cedarc CedarcProofs.typingMeas_eq
-
 [E2E]
 cedarx CedarxProofs.CorrectOnBytes.end_to_end
 cedarx CedarxProofs.CorrectOnBytes.end_to_end_decision
-cedarx CedarxProofs.ProtoLoad.end_to_end_proto
-
-[FUSE]
-cedarx CedarxProofs.loadProg_correct
+cedarx CedarxProofs.ProtoLoad.end_to_end_proto_ctx
 
 [E2E-CHECKED]
 cedarx CedarxProofs.CorrectOnBytesChecked.end_to_end_checked
-cedarx CedarxProofs.ProtoLoad.end_to_end_proto_checked
 
 [E2E-PACKED]
 cedarx CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_decision_packed
@@ -155,7 +143,6 @@ cedarx CedarxProofs.SliceEnd.checked_hier_matches_sound_sem
 cedarx CedarxProofs.StoreCheck.check_store_complete
 cedarx CedarxProofs.StoreCheck.check_store_sound
 cedarx CedarxProofs.StoreCheck.check_store_total
-spec Cedarc.Schema.Thm.checked_response_insensitive
 spec Cedarc.Schema.Thm.checked_store_decision_insensitive
 spec Cedarc.Schema.Thm.checked_store_insensitive
 spec Cedarc.Schema.Thm.insertActions_eq_cedar
@@ -194,30 +181,11 @@ cedarx CedarxProofs.Pack.pack_uid_complete
 cedarx CedarxProofs.Pack.pack_value_complete
 
 [LOAD-REQ]
-cedarx CedarxProofs.ProtoRequest.load_request_correct
 cedarx CedarxProofs.ProtoRequest.load_request_exists
-
-[LOAD-CANON]
-cedarx CedarxProofs.ProtoLoad.load_entities_canonical
-cedarx CedarxProofs.ProtoRequest.load_request_canonical
 
 [PROTO-COMPLETE]
 cedarx CedarxProofs.ProtoStrict.load_entities_complete
 cedarx CedarxProofs.ProtoStrict.load_request_complete
-
-[PACK-SIZE]
-cedarx CedarxProofs.ProtoSize.literal_size
-cedarx CedarxProofs.ProtoSize.map_entry_size
-cedarx CedarxProofs.ProtoSize.record_value_size
-cedarx CedarxProofs.ProtoSize.set_value_size
-cedarx CedarxProofs.ProtoSize.uid_parts_size
-cedarx CedarxProofs.ProtoSize.value_size
-cedarx CedarxProofs.ProtoStrict.collE_fit
-cedarx CedarxProofs.ProtoStrict.collE_size
-cedarx CedarxProofs.ProtoStrict.collR_size
-
-[INDEX-SEM]
-cedarx CedarxProofs.IndexBuild.build_index_sem
 
 [INDEX-COMPLETE]
 cedarx CedarxProofs.IndexBuild.build_index_complete

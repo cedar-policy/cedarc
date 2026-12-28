@@ -14,6 +14,7 @@
  limitations under the License.
 -/
 import CedarcProofs.Total.WellFormed
+import CedarcSpec.Thm.Size
 
 /-!
 # Totality of `compile_schema_encoded`
@@ -61,6 +62,157 @@ theorem encode_tables_grows {b y : ByteArray} {cs' : Cedarc.Schema.CompiledSchem
   have := wlist_grows wentry_grows _ _ () _ hv2
   have := wlist_grows waction_grows _ _ () _ hv3
   have := wlist_grows wu32_grows _ _ () _ h
+  omega
+
+/-- On a 64-bit platform, `Usize.max` is `2^64 - 1`. -/
+theorem usize_max_of_64 (hplat : System.Platform.numBits = 64) : Usize.max = 2^64 - 1 := by
+  simp [Usize.max, Usize.numBits, UScalarTy.numBits, hplat]
+
+/-! ### The number of environments of a schema that `cedarc --schema` compiles -/
+
+/-- Returns the number of principal and resource nodes of the compiled action `a`. -/
+def appliesCount (a : Cedarc.Schema.ActionEntry) : Nat := a.principals.length + a.resources.length
+
+/-- `entityNodes s ns ts` returns one node index per entity type of `ts`. -/
+theorem entityNodes_length (s : Schema) : ∀ (ns : Cedarc.Schema.Tbl) (ts : List EntityType),
+    (Cedarc.Schema.entityNodes s ns ts).2.length = ts.length
+  | _, [] => rfl
+  | ns, t :: ts => by
+    simp only [Cedarc.Schema.entityNodes, List.length_cons, entityNodes_length s _ ts]
+
+/-- If `compileAction s ns u a` returns the action `r.2`, then `r.2` has as many principal and
+    resource nodes as `a` has principal and resource types. -/
+theorem compileAction_count {s : Schema} {ns : Cedarc.Schema.Tbl} {u : EntityUID}
+    {a : ActionSchemaEntry} {r : Cedarc.Schema.Tbl × Cedarc.Schema.ActionEntry}
+    (h : Cedarc.Schema.compileAction s ns u a = .ok r) :
+    appliesCount r.2 = a.appliesToPrincipal.toList.length + a.appliesToResource.toList.length := by
+  simp only [Cedarc.Schema.compileAction, Bind.bind, Except.bind] at h
+  split at h
+  · cases h
+  · split at h
+    · simp only [Except.ok.injEq] at h
+      subst h
+      simp only [appliesCount, entityNodes_length]
+    · cases h
+
+/-- If `compileActions s ns l` returns the actions `r.2`, then the actions `r.2` have as many
+    principal and resource nodes in total as the actions of `l` have principal and resource
+    types. -/
+theorem compileActions_count {s : Schema} : ∀ (ns : Cedarc.Schema.Tbl)
+    (l : List (EntityUID × ActionSchemaEntry)) (r : Cedarc.Schema.Tbl × List Cedarc.Schema.ActionEntry),
+    Cedarc.Schema.compileActions s ns l = .ok r →
+    (r.2.map appliesCount).sum =
+      (l.map fun p => p.2.appliesToPrincipal.toList.length + p.2.appliesToResource.toList.length).sum
+  | ns, [], r, h => by
+    simp only [Cedarc.Schema.compileActions, Except.ok.injEq] at h; subst h; rfl
+  | ns, (u, a) :: l, r, h => by
+    simp only [Cedarc.Schema.compileActions, Bind.bind, Except.bind] at h
+    split at h
+    · cases h
+    · rename_i r₁ h₁
+      split at h
+      · cases h
+      · rename_i r₂ h₂
+        simp only [Except.ok.injEq] at h
+        subst h
+        simp only [List.map_cons, List.sum_cons, compileAction_count h₁,
+          compileActions_count _ l r₂ h₂]
+
+/-- If `compileSchema s` returns the tables `cs`, then the actions of `cs` have as many principal
+    and resource nodes in total as the actions of `s` have principal and resource types. -/
+theorem compileSchema_count {s : Schema} {cs : Cedarc.Schema.CompiledSchema}
+    (h : Cedarc.Schema.compileSchema s = .ok cs) :
+    (cs.acts.map appliesCount).sum =
+      (s.acts.toList.map fun p =>
+        p.2.appliesToPrincipal.toList.length + p.2.appliesToResource.toList.length).sum := by
+  have ht : Cedarc.Schema.compileTables s = .ok cs := by
+    unfold Cedarc.Schema.compileSchema at h
+    cases hv : s.validateWellFormed with
+    | error e => simp [hv, Except.mapError, Bind.bind, Except.bind] at h
+    | ok u =>
+      simp only [hv, Except.mapError, Bind.bind, Except.bind] at h
+      split at h
+      · simp [throw, throwThe, MonadExceptOf.throw] at h
+      · exact h
+  unfold Cedarc.Schema.compileTables at ht
+  obtain ⟨r₁, -, ht⟩ := bind_ok_ex ht
+  obtain ⟨r₂, h₂, ht⟩ := bind_ok_ex ht
+  simp only [Except.ok.injEq] at ht
+  subst ht
+  exact compileActions_count _ _ r₂ h₂
+
+/-- If every call of `lw` appends at least `g x` bytes for the item `x`, then `witems lw b l`
+    appends at least the sum of `g` over `l`. -/
+theorem witems_sum {β : Type} {lw : ByteArray → β → Except String ByteArray} {g : β → Nat}
+    (h1 : ∀ b x y, lw b x = .ok y → b.size + g x ≤ y.size) :
+    ∀ (l : List β) b y, Cedarc.Schema.witems lw b l = .ok y → b.size + (l.map g).sum ≤ y.size
+  | [], b, y, h => by simp only [Cedarc.Schema.witems, Except.ok.injEq] at h; subst h; simp
+  | z :: l, b, y, h => by
+    simp only [Cedarc.Schema.witems, Bind.bind, Except.bind] at h
+    split at h
+    · simp at h
+    · rename_i v hv
+      have := h1 _ _ _ hv
+      have := witems_sum h1 l v y h
+      simp only [List.map_cons, List.sum_cons]; omega
+
+/-- If `waction b a` returns `y`, then `y` has at least `appliesCount a` bytes more than `b`. -/
+theorem waction_count {b y : ByteArray} {a : Cedarc.Schema.ActionEntry}
+    (h : Cedarc.Schema.waction b a = .ok y) : b.size + appliesCount a ≤ y.size := by
+  unfold Cedarc.Schema.waction at h
+  obtain ⟨v1, hv1, h⟩ := bind_ok_ex h
+  obtain ⟨v2, hv2, h⟩ := bind_ok_ex h
+  obtain ⟨v3, hv3, h⟩ := bind_ok_ex h
+  obtain ⟨v4, hv4, h⟩ := bind_ok_ex h
+  have := wuid_grows _ _ _ hv1
+  have := wlist_grows wuid_grows _ _ () _ hv2
+  have hu : ∀ b n y, Cedarc.Schema.wu32 b n = .ok y → b.size + 1 ≤ y.size := fun _ _ _ h => by
+    rw [wu32_size h]; omega
+  obtain ⟨w3, e3, i3⟩ := wlist_items hv3
+  have := witems_len hu _ _ _ i3
+  obtain ⟨w4, e4, i4⟩ := wlist_items hv4
+  have := witems_len hu _ _ _ i4
+  have := wu32_size h
+  unfold appliesCount; omega
+
+/-- If `compileSchemaEncoded id s` returns bytes `y`, then the actions of `s` have at most
+    `y.size` principal and resource types in total. -/
+theorem applies_le_encoded {id y : ByteArray} {s : Schema}
+    (h : Cedarc.Schema.compileSchemaEncoded id s = .ok y) :
+    (s.acts.toList.map fun p =>
+      p.2.appliesToPrincipal.toList.length + p.2.appliesToResource.toList.length).sum ≤ y.size := by
+  unfold Cedarc.Schema.compileSchemaEncoded at h
+  obtain ⟨cs, hc, h⟩ := bind_ok_ex h
+  rw [← compileSchema_count hc]
+  unfold Cedarc.Schema.encodeSchema at h
+  split at h
+  · obtain ⟨v, -, h⟩ := bind_ok_ex h
+    have h := (Cedarc.Schema.checkSchemaSize_bind h).1
+    unfold Cedarc.Schema.encodeTables at h
+    obtain ⟨v1, hv1, h⟩ := bind_ok_ex h
+    obtain ⟨v2, hv2, h⟩ := bind_ok_ex h
+    obtain ⟨v3, hv3, h⟩ := bind_ok_ex h
+    have := wlist_grows wu32_grows _ _ () _ h
+    obtain ⟨w, -, hw⟩ := wlist_items hv3
+    have := witems_sum (g := appliesCount) (fun _ _ _ h => waction_count h) _ _ _ hw
+    omega
+  · simp at h
+
+/-- On a 64-bit platform, if `compileSchemaEncoded id s` returns bytes, then the schema `s` has
+    at most `Usize.max` environments. The number of environments is at most the square of the
+    number of principal and resource types of the actions of `s` (`Cedarc.Thm.environments_le`),
+    which is at most the size of the compiled schema, at most `2^32 - 1` bytes. -/
+theorem environments_le_usize (hplat : System.Platform.numBits = 64) {id y : ByteArray}
+    {s : Schema} (h : Cedarc.Schema.compileSchemaEncoded id s = .ok y) :
+    s.environments.length ≤ Usize.max := by
+  have h1 := applies_le_encoded h
+  have h2 := Cedarc.Schema.compileSchemaEncoded_size_le h
+  simp only [Cedarc.Schema.schemaMax] at h2
+  have h3 := Cedarc.Thm.environments_le s
+  generalize (s.acts.toList.map fun p =>
+    p.2.appliesToPrincipal.toList.length + p.2.appliesToResource.toList.length).sum = n at h1 h3
+  have h4 : n ^ 2 ≤ 4294967295 ^ 2 := Nat.pow_le_pow_left (by omega) 2
+  rw [usize_max_of_64 hplat]
   omega
 
 theorem compile_schema_total {s : types.Schema} {s' : Schema} (hs : RSchema s s')
