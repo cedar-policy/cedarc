@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-//! `CedarcSpec/Exec/Cost.lean` (35-60): the cost model of the split of the full path.
+//! `CedarcSpec/Exec/Cost.lean`: the cost model of the split of the full path.
 //!
-//! `pays_full l grp` is `paysFull L (grp.map Prod.fst)`, its only use (`FullPath.lean:120`):
+//! `pays_full l grp` is `paysFull L (grp.map Prod.fst)`, its only use (`FullPath.lean`):
 //! it reads the groups of `splitTree` in place.
 
 use crate::err::CompileErr;
@@ -30,13 +30,13 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `scopeFF` (`Cost.lean:51`).
+/// `scopeFF` (`Cost.lean`).
 pub fn scope_ff(env: &Env, p: &Policy) -> bool {
     is_ff(&type_in(env, &principal_scope_to_expr(&p.principal_scope)))
         || is_ff(&type_in(env, &resource_scope_to_expr(&p.resource_scope)))
 }
 
-/// `liveFor` (`Cost.lean:56`).
+/// `liveFor` (`Cost.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn live_for(envs: &Vec<Env>, it: &Item) -> bool {
     let mut i = 0;
@@ -53,7 +53,7 @@ pub fn live_for(envs: &Vec<Env>, it: &Item) -> bool {
     false
 }
 
-/// `blockMin` (`Cost.lean:66`).
+/// `blockMin` (`Cost.lean`).
 pub fn block_min(it: &Item) -> usize {
     if needs_handler(false, &it.policy) && !safe_anns(&it.typing) {
         5
@@ -85,7 +85,7 @@ pub fn skipped_cost(l: &Vec<Item>, envs: &Vec<Env>) -> Result<usize, CompileErr>
     Ok(sum)
 }
 
-/// `paysFull` (`Cost.lean:72`) on `grp.map Prod.fst`.
+/// `paysFull` (`Cost.lean`) on `grp.map Prod.fst`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn pays_full(l: &Vec<Item>, grp: &Vec<Group>) -> Result<bool, CompileErr> {
     let mut k = 0;

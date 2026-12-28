@@ -19,8 +19,8 @@ open Lake DSL
 
 /-- The composition of the proofs about the Rust cedarc (`../cedarc/verif`) and the proofs about
 the Rust cedarx kernel (`../cedarx/verif`): for the bytes that the Rust `cedarc` writes, the cedarx
-kernel returns Cedar's response (`Verif/EndToEnd.lean`). A separate package, so that neither of the
-two requires the other.
+kernel returns Cedar's response (`Verif/CompilerRuntimeComposition.lean`). A separate package, so
+that neither of the two requires the other.
 
 The packages (Aeneas, Mathlib, …) are those of `../cedarx/verif`, which pins the same revisions;
 sharing its directory avoids a second build of Mathlib. -/

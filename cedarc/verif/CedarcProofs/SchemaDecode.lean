@@ -23,10 +23,10 @@ import CedarcSpec.Exec.SchemaDecode
 # The decoder of the compiled schema
 
 Refinement of `kernel/src/schema_decode.rs` against `CedarcSpec/Exec/SchemaDecode.lean`, with
-`action_order` (`schema_check.rs`) against `actionOrder` (`SchemaCheck.lean:309`) and
-`eid_ok` (`schema_tables.rs`) against `eidOk` (`CedarxSpec/Exec/SchemaTables.lean:81`).
+`action_order` (`schema_check.rs`) against `actionOrder` (`SchemaCheck.lean`) and
+`eid_ok` (`schema_tables.rs`) against `eidOk` (`CedarxSpec/Exec/SchemaTables.lean`).
 
-`dec_name` reads bytes where `decName` (`CedarxSpec/Exec/Arena.lean:249`) reads characters.
+`dec_name` reads bytes where `decName` (`CedarxSpec/Exec/Arena.lean`) reads characters.
 `decB` is the byte loop in Lean: `dec_name_loop_ok` relates the Rust loop to it, and `decB_enc`
 relates it on the UTF-8 bytes of a character list to `decName.go`, which is private to
 `CedarxSpec.Exec.Arena` (named here with `go%`). The bytes `:` and `/` are one-byte

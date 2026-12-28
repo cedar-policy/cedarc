@@ -14,7 +14,7 @@
  limitations under the License.
 -/
 
-import CedarcProofs.SizeFullW
+import CedarcProofs.Size.Full.W
 import Cedar.Thm.Validation.EnvironmentValidation
 
 /-!

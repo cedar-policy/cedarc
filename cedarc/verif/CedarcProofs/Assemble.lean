@@ -652,7 +652,7 @@ theorem sort_tbl_rel {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {lits' : 
   rw [hlen'] at hq
   exact map_loop_forall₂ (by simpa using hq) (fun j hj y hy => by obtain ⟨_, hy⟩ := hy; exact hy)
 
-/-- `canon_tbl` is `canonTbl` (`Assemble.lean:126`). -/
+/-- `canon_tbl` is `canonTbl` (`Assemble.lean`). -/
 theorem canon_tbl_rel {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {lits' : Array Cedarx.Lit}
     (hl : RLits lits lits') {tbl : alloc.vec.Vec (Usize × Usize)} {tbl' : List (Nat × Nat)}
     (ht : List.Forall₂ RNatPair tbl.val tbl') {r}
@@ -1448,7 +1448,7 @@ theorem asm_x_acc_all (c : cedarc_kernel.ir.Code) : PXA c := by
     unfold XA; rw [asmX]
     exact ⟨_, rfl, hl, List.Forall₂.nil, hb, [], by simp, List.Forall₂.nil⟩
 
-/-- `asm` is `asm` (`Assemble.lean:217`). -/
+/-- `asm` is `asm` (`Assemble.lean`). -/
 theorem asm_rel {c : cedarc_kernel.ir.Code} {c' : Code} (hc : RCode c c')
     {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {lits' : Array Cedarx.Lit} (hl : RLits lits lits')
     (base : Usize) {r} (h : cedarc_kernel.assemble.asm lits base c = ok (.Ok r)) :
@@ -1462,7 +1462,7 @@ theorem asm_rel {c : cedarc_kernel.ir.Code} {c' : Code} (hc : RCode c c')
   rw [hq]
   exact ⟨_, rfl, hl1, by rw [hL]; exact hi⟩
 
-/-- `assemble` is `assemble` (`Assemble.lean:222`). -/
+/-- `assemble` is `assemble` (`Assemble.lean`). -/
 theorem assemble_rel {c : cedarc_kernel.ir.Code} {c' : Code} (hc : RCode c c') (nres : Usize) {r}
     (h : cedarc_kernel.assemble.assemble nres c = ok (.Ok r)) :
     ∃ q, IR.assemble nres.val c' = .ok q ∧ RCompiledProg r q := by

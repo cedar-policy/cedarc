@@ -34,7 +34,7 @@ The Lean functions are first stated on character lists (`toNat?'_eq`, `toInt?'_e
 `natL` and `intL`); the kernel functions are then related to those (`to_nat_rel`,
 `to_int_rel`). The parsers take the pieces between separators as subslices: `find_split` and
 `find_pieces` give the pieces of `List.splitOnP` from the index `find` returns. The kernel's `to_nat` saturates at `natSat` (`10^17`,
-`NAT_SAT` of `util.rs:85`), so `to_nat_rel` gives `min n natSat` for Lean's `n`.
+`NAT_SAT` of `util.rs`), so `to_nat_rel` gives `min n natSat` for Lean's `n`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -452,7 +452,7 @@ theorem usub_ok {ty} {x y z : UScalar ty} (h : x - y = ok z) : z.val + y.val = x
 theorem isub_ok {ty} {x y z : IScalar ty} (h : x - y = ok z) : z.val = x.val - y.val := by
   have := IScalar.sub_equiv x y; rw [h] at this; exact this.2.1
 
-/-- `NAT_SAT` (`util.rs:85`). -/
+/-- `NAT_SAT` (`util.rs`). -/
 abbrev natSat : Nat := 100000000000000000
 
 theorem NAT_SAT_val : cedar_common_kernel.ext.util.NAT_SAT.val = natSat := by

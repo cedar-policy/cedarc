@@ -21,9 +21,9 @@ import CedarcProofs.Assemble
 /-!
 # The typing of the re-associated policy
 
-Refinement of `kernel/src/normalize.rs` against `CedarcSpec/Exec/Normalize.lean:139-292` (the
+Refinement of `kernel/src/normalize.rs` against `CedarcSpec/Exec/Normalize.lean` (the
 typing side: `annRes` … `normMerged`, ending in `norm_merged_rel`) and of `kernel/src/structure.rs`
-against `annSafe` and `safeAnns` (`CedarcSpec/Exec/Structure.lean:86-97`). The function
+against `annSafe` and `safeAnns` (`CedarcSpec/Exec/Structure.lean`). The function
 arguments of `condM`, `condsM`, `policyM` and `andR` are data in Rust (`CondF`, `CondsF`);
 `condFn` and `condsFn` are the Lean functions they stand for, and each Rust function that applies
 one is related to the Lean function applied to the related typing. `policyD 3 f` is `policyM f`
@@ -559,7 +559,7 @@ theorem norm_merged_share_rel {p : cedarc_kernel.types.Policy} {p' : Policy} (hp
     | Err _ => simp at h2
   | Err _ => simp at h1
 
-/-! ### Safe typings (`Structure.lean:86-97`) -/
+/-! ### Safe typings (`annSafe`, `safeAnns`, `Structure.lean`) -/
 
 theorem ann_safe_rel {a : cedarc_kernel.types.Ann} {a' : Merged.Ann} (ha : RAnn a a') {b}
     (h : cedarc_kernel.structure.ann_safe a = ok b) : b = Pass.annSafe a' := by

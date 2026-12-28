@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! `CedarcSpec/Exec/Simplify.lean` (36-93): the merge of the classes of equal code of a
+//! `CedarcSpec/Exec/Simplify.lean`: the merge of the classes of equal code of a
 //! dispatch on actions.
 
 use crate::clone::*;
@@ -27,7 +27,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `Code.same` (`Simplify.lean:52`).
+/// `Code.same` (`Simplify.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases a))]
 pub fn code_same(a: &Code, b: &Code) -> bool {
     match a {
@@ -124,12 +124,12 @@ pub fn chain_into(c: Code, out: Vec<(Vec<Uid>, Code)>) -> (Vec<(Vec<Uid>, Code)>
     }
 }
 
-/// `chainOf` (`Simplify.lean:70`).
+/// `chainOf` (`Simplify.lean`).
 pub fn chain_of(c: Code) -> (Vec<(Vec<Uid>, Code)>, Code) {
     chain_into(c, Vec::new())
 }
 
-/// `chainBuild` (`Simplify.lean:75`).
+/// `chainBuild` (`Simplify.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn chain_build(bs: Vec<(Vec<Uid>, Code)>, f: Code) -> Code {
     let mut bs = bs;
@@ -184,7 +184,7 @@ pub fn disjoint_from(bs: &Vec<(Vec<Uid>, Code)>, i: usize) -> bool {
     true
 }
 
-/// `pairwiseDisj` (`Simplify.lean:80`).
+/// `pairwiseDisj` (`Simplify.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn pairwise_disj(bs: &Vec<(Vec<Uid>, Code)>) -> bool {
     let mut i = 0;
@@ -237,7 +237,7 @@ pub fn merge_step(bs: Vec<(Vec<Uid>, Code)>) -> ((Vec<Uid>, Code), Vec<(Vec<Uid>
     ((us, c0), nots)
 }
 
-/// `mergeEq` (`Simplify.lean:86`).
+/// `mergeEq` (`Simplify.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn merge_eq(bs: Vec<(Vec<Uid>, Code)>) -> Vec<(Vec<Uid>, Code)> {
     let mut out = Vec::new();
@@ -273,7 +273,7 @@ pub fn drop_same(bs: Vec<(Vec<Uid>, Code)>, f: &Code) -> Vec<(Vec<Uid>, Code)> {
     out
 }
 
-/// `mergeChain` (`Simplify.lean:98`). A chain that is not merged is rebuilt from its
+/// `mergeChain` (`Simplify.lean`). A chain that is not merged is rebuilt from its
 /// classes, which gives `c` back (`chainBuild (chainOf c).1 (chainOf c).2 = c`).
 pub fn merge_chain(c: Code) -> Code {
     let (bs, f) = chain_of(c);
@@ -284,7 +284,7 @@ pub fn merge_chain(c: Code) -> Code {
     }
 }
 
-/// `mergeAction` (`Simplify.lean:104`).
+/// `mergeAction` (`Simplify.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases c))]
 pub fn merge_action(c: Code) -> Code {
     match c {

@@ -21,7 +21,7 @@ import CedarcSpec.Exec.Cost
 /-!
 # The cost model of the split of the full path
 
-Refinement of `kernel/src/cost.rs` against `CedarcSpec/Exec/Cost.lean:51-76`. The Rust
+Refinement of `kernel/src/cost.rs` against `CedarcSpec/Exec/Cost.lean`. The Rust
 `pays_full l grp` reads the groups of `splitTree` in place: it is `paysFull L (grp.map Prod.fst)`
 (`pays_full_rel`). `skippedSum L envs` is the sum of `paysFull` for one group; `paysFull_iff`
 writes `paysFull` as a statement on the indices of the groups, the form of the Rust loop.

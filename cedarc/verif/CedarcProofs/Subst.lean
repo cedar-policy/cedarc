@@ -21,11 +21,11 @@ import Cedar.Thm.Data.List.Lemmas
 # `Policy.toExpr`, `substituteAction`, `Merged.subst` and the kid accessors
 
 `policy_to_expr_rel`: the kernel's `policy_to_expr` is `Policy.toExpr`
-(`Cedar/Spec/Policy.lean:126`); `conditions_to_expr` folds from the last condition to the
+(`Cedar/Spec/Policy.lean`); `conditions_to_expr` folds from the last condition to the
 first, as `Conditions.toExpr` folds over `cs.reverse`. `substitute_action_rel`: the kernel's
-`substitute_action` is `substituteAction` (`Cedar/Validation/Validator.lean:193`), `mapOnVars`
+`substitute_action` is `substituteAction` (`Cedar/Validation/Validator.lean`), `mapOnVars`
 with `f` written out (`substF`). `subst_rel` is `Merged.subst`, and `elems_e_rel`
-is `elemsE` (`spec/CedarcSpec/Exec/MergedTyping.lean:350-368`).
+is `elemsE` (`spec/CedarcSpec/Exec/MergedTyping.lean`).
 -/
 
 open Aeneas Aeneas.Std Result
@@ -251,7 +251,7 @@ theorem policy_to_expr_rel {p : cedarc_kernel.types.Policy} {p' : Policy} (hp : 
 
 /-! ## `substituteAction` -/
 
-/-- The `f` of `substituteAction uid` (`Validator.lean:194-197`). -/
+/-- The `f` of `substituteAction uid` (`Validator.lean`). -/
 def substF (u : EntityUID) (var : Var) : Expr :=
   match var with
   | .action => .lit (.entityUID u)

@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-//! The expression compiler (`CedarcSpec/Exec/Compiler.lean`): the helpers of lines 46-347
+//! The expression compiler (`CedarcSpec/Exec/Compiler.lean`): the helpers
 //! (literal interning, opcodes, constructor folding, attribute hints, booleans decided by the
 //! typing, shared subexpressions, jumping code), `Merged.MTypedExpr.untyped`
-//! (`MergedTyping.lean:591`), and the mutual recursion `compileAt`, `condAt`, `bindThen`,
-//! `compileNode`, `compileOne` (351-517) with `compileExpr` and `internLitA` (519-528). A
+//! (`MergedTyping.lean`), and the mutual recursion `compileAt`, `condAt`, `bindThen`,
+//! `compileNode`, `compileOne` with `compileExpr` and `internLitA`. A
 //! Lean `List Instr` is a `Vec<Instr>`; a `Nat` sum that does not fit in a `usize` is
 //! `CompileErr::Overflow`. The CSE compares and counts subexpressions on the `MTypedExpr`
 //! (`mexpr_eq`, `occ_ge2`) and the context's expressions with an `MTypedExpr` (`expr_mexpr_eq`)
@@ -36,19 +36,19 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `Compiler.Ctx` (`Compiler.lean:62`).
+/// `Compiler.Ctx` (`Compiler.lean`).
 pub struct Ctx {
     pub lits: Vec<Lit>,
 }
 
-/// One entry of `SCtx` (`Compiler.lean:295`): a shared expression and its depth below the
+/// One entry of `SCtx` (`Compiler.lean`): a shared expression and its depth below the
 /// top of the stack.
 pub struct Shared {
     pub e: Rc<Expr>,
     pub depth: usize,
 }
 
-/// `Slot` (`Compiler.lean:341`).
+/// `Slot` (`Compiler.lean`).
 pub enum Slot {
     Ins(Instr),
     Jf,
@@ -85,7 +85,7 @@ pub fn find_lit(lits: &Vec<Lit>, l: &Lit) -> Option<usize> {
     None
 }
 
-/// `internLit` (`Compiler.lean:66`).
+/// `internLit` (`Compiler.lean`).
 pub fn intern_lit(c: Ctx, l: Lit) -> (Ctx, usize) {
     match find_lit(&c.lits, &l) {
         Some(i) => (c, i),
@@ -106,7 +106,7 @@ pub fn one(i: Instr) -> Vec<Instr> {
     v
 }
 
-/// `extOpOf` (`Compiler.lean:74`).
+/// `extOpOf` (`Compiler.lean`).
 pub fn ext_op_of(f: &ExtFun, n: usize) -> Option<Vec<Instr>> {
     match f {
         ExtFun::Offset => Some(one(Instr::Ext(ExtOp::Offset))),
@@ -134,7 +134,7 @@ pub fn ext_op_of(f: &ExtFun, n: usize) -> Option<Vec<Instr>> {
     }
 }
 
-/// `unaryInstr` (`Compiler.lean:100`).
+/// `unaryInstr` (`Compiler.lean`).
 pub fn unary_instr(op: &UnaryOp) -> Instr {
     match op {
         UnaryOp::Not => Instr::Not,
@@ -145,7 +145,7 @@ pub fn unary_instr(op: &UnaryOp) -> Instr {
     }
 }
 
-/// `binaryInstr` (`Compiler.lean:108`).
+/// `binaryInstr` (`Compiler.lean`).
 pub fn binary_instr(op: &BinaryOp) -> Instr {
     match op {
         BinaryOp::Eq => Instr::Eq,
@@ -163,7 +163,7 @@ pub fn binary_instr(op: &BinaryOp) -> Instr {
     }
 }
 
-/// `foldParsed` (`Compiler.lean:123`).
+/// `foldParsed` (`Compiler.lean`).
 pub fn fold_parsed(c: Ctx, d: Option<i64>) -> Result<(Ctx, Vec<Instr>), CompileErr> {
     match d {
         Some(d) => Ok((c, one(Instr::PushNum(NumKind::Decimal, d)))),
@@ -171,7 +171,7 @@ pub fn fold_parsed(c: Ctx, d: Option<i64>) -> Result<(Ctx, Vec<Instr>), CompileE
     }
 }
 
-/// `foldParsedDt` (`Compiler.lean:128`).
+/// `foldParsedDt` (`Compiler.lean`).
 pub fn fold_parsed_dt(c: Ctx, dt: Option<i64>) -> Result<(Ctx, Vec<Instr>), CompileErr> {
     match dt {
         Some(dt) => Ok((c, one(Instr::PushNum(NumKind::Datetime, dt)))),
@@ -179,7 +179,7 @@ pub fn fold_parsed_dt(c: Ctx, dt: Option<i64>) -> Result<(Ctx, Vec<Instr>), Comp
     }
 }
 
-/// `foldParsedDur` (`Compiler.lean:133`).
+/// `foldParsedDur` (`Compiler.lean`).
 pub fn fold_parsed_dur(c: Ctx, dur: Option<i64>) -> Result<(Ctx, Vec<Instr>), CompileErr> {
     match dur {
         Some(dur) => Ok((c, one(Instr::PushNum(NumKind::Duration, dur)))),
@@ -187,7 +187,7 @@ pub fn fold_parsed_dur(c: Ctx, dur: Option<i64>) -> Result<(Ctx, Vec<Instr>), Co
     }
 }
 
-/// `foldParsedIp` (`Compiler.lean:138`).
+/// `foldParsedIp` (`Compiler.lean`).
 pub fn fold_parsed_ip(c: Ctx, ip: Option<IpNet>) -> Result<(Ctx, Vec<Instr>), CompileErr> {
     match ip {
         Some(ip) => {
@@ -215,7 +215,7 @@ pub fn find_field(fs: &Vec<Field>, a: &Vec<u8>) -> Option<usize> {
     None
 }
 
-/// `hintOfType` (`Compiler.lean:172`).
+/// `hintOfType` (`Compiler.lean`).
 pub fn hint_of_type(a: &Vec<u8>, ty: &CedarType) -> AttrHint {
     match ty {
         CedarType::Record(fs) => match find_field(fs, a) {
@@ -227,7 +227,7 @@ pub fn hint_of_type(a: &Vec<u8>, ty: &CedarType) -> AttrHint {
     }
 }
 
-/// `MTypedExpr.anns` (`MergedTyping.lean:272`).
+/// `MTypedExpr.anns` (`MergedTyping.lean`).
 pub fn anns<'a>(m: &'a MTypedExpr) -> &'a Vec<Ann> {
     match m {
         MTypedExpr::Lit(_, a) => a,
@@ -246,7 +246,7 @@ pub fn anns<'a>(m: &'a MTypedExpr) -> &'a Vec<Ann> {
     }
 }
 
-/// `attrHint` (`Compiler.lean:182`): the hint from the type of the first typed annotation.
+/// `attrHint` (`Compiler.lean`): the hint from the type of the first typed annotation.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn attr_hint(e: &MTypedExpr, a: &Vec<u8>) -> AttrHint {
     let xs = anns(e);
@@ -267,7 +267,7 @@ pub fn attr_hint(e: &MTypedExpr, a: &Vec<u8>) -> AttrHint {
     AttrHint::None
 }
 
-/// `MTypedExpr.deadEverywhere` (`MergedTyping.lean:278`).
+/// `MTypedExpr.deadEverywhere` (`MergedTyping.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn dead_everywhere(m: &MTypedExpr) -> bool {
     let xs = anns(m);
@@ -288,7 +288,7 @@ pub fn dead_everywhere(m: &MTypedExpr) -> bool {
     true
 }
 
-/// `annIs` (`Compiler.lean:201`).
+/// `annIs` (`Compiler.lean`).
 pub fn ann_is(b: bool, a: &Ann) -> bool {
     match a {
         Ann::Dead => true,
@@ -321,7 +321,7 @@ pub fn all_ann_is(b: bool, xs: &Vec<Ann>) -> bool {
     true
 }
 
-/// `foldB` (`Compiler.lean:213`).
+/// `foldB` (`Compiler.lean`).
 pub fn fold_b(m: &MTypedExpr) -> Option<bool> {
     if all_ann_is(true, anns(m)) {
         Some(true)
@@ -332,7 +332,7 @@ pub fn fold_b(m: &MTypedExpr) -> Option<bool> {
     }
 }
 
-/// `Merged.MTypedExpr.untyped` (`MergedTyping.lean:584`).
+/// `Merged.MTypedExpr.untyped` (`MergedTyping.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases m))]
 pub fn untyped(m: &MTypedExpr) -> Expr {
     match m {
@@ -362,7 +362,7 @@ pub fn untyped(m: &MTypedExpr) -> Expr {
     }
 }
 
-/// `Merged.MTypedExpr.untypedList` (`MergedTyping.lean:599`).
+/// `Merged.MTypedExpr.untypedList` (`MergedTyping.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases xs))]
 pub fn untyped_list(xs: &Vec<MTypedExpr>) -> Vec<Expr> {
     let mut out = Vec::new();
@@ -379,7 +379,7 @@ pub fn untyped_list(xs: &Vec<MTypedExpr>) -> Vec<Expr> {
     out
 }
 
-/// `Merged.MTypedExpr.untypedRec` (`MergedTyping.lean:603`).
+/// `Merged.MTypedExpr.untypedRec` (`MergedTyping.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases axs))]
 pub fn untyped_rec(axs: &Vec<(Vec<u8>, MTypedExpr)>) -> Vec<(Vec<u8>, Expr)> {
     let mut out = Vec::new();
@@ -402,7 +402,7 @@ pub fn occ_self(e: &Expr, x: &Expr) -> usize {
     if expr_eq(x, e) { 1 } else { 0 }
 }
 
-/// `occE` (`Compiler.lean:231`).
+/// `occE` (`Compiler.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases expr_size(*x), 0int))]
 pub fn occ_e(e: &Expr, x: &Expr) -> Result<usize, CompileErr> {
     let n = occ_self(e, x);
@@ -453,7 +453,7 @@ pub fn occ_e2(e: &Expr, n: usize, a: &Expr, b: &Expr) -> Result<usize, CompileEr
     }
 }
 
-/// `occEList` (`Compiler.lean:241`).
+/// `occEList` (`Compiler.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases exprs_size(xs@), 2int))]
 pub fn occ_e_list(e: &Expr, xs: &Vec<Expr>) -> Result<usize, CompileErr> {
     let mut n = 0;
@@ -473,7 +473,7 @@ pub fn occ_e_list(e: &Expr, xs: &Vec<Expr>) -> Result<usize, CompileErr> {
     Ok(n)
 }
 
-/// `occERec` (`Compiler.lean:245`).
+/// `occERec` (`Compiler.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases rec_size(axs@), 2int))]
 pub fn occ_e_rec(e: &Expr, axs: &Vec<(Vec<u8>, Expr)>) -> Result<usize, CompileErr> {
     let mut n = 0;
@@ -822,7 +822,7 @@ pub fn left_child<'a>(m: &'a MTypedExpr) -> Option<&'a MTypedExpr> {
     }
 }
 
-/// The length of `leftPath m` (`Compiler.lean:251`).
+/// The length of `leftPath m` (`Compiler.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases m))]
 pub fn left_path_len(m: &MTypedExpr) -> Result<usize, CompileErr> {
     match left_child(m) {
@@ -852,7 +852,7 @@ pub fn left_at<'a>(m: &'a MTypedExpr, k: usize) -> Option<&'a MTypedExpr> {
     }
 }
 
-/// `worth` (`Compiler.lean:272`).
+/// `worth` (`Compiler.lean`).
 pub fn worth(m: &MTypedExpr) -> bool {
     match m {
         MTypedExpr::Lit(_, _) => false,
@@ -872,7 +872,7 @@ pub fn fold_b_is(m: &MTypedExpr, b: bool) -> bool {
     }
 }
 
-/// `isTrue` (`Compiler.lean:284`).
+/// `isTrue` (`Compiler.lean`).
 pub fn is_true(m: &MTypedExpr) -> bool {
     match m {
         MTypedExpr::Lit(Prim::Bool(true), _) => true,
@@ -880,7 +880,7 @@ pub fn is_true(m: &MTypedExpr) -> bool {
     }
 }
 
-/// `isFalse` (`Compiler.lean:290`).
+/// `isFalse` (`Compiler.lean`).
 pub fn is_false(m: &MTypedExpr) -> bool {
     match m {
         MTypedExpr::Lit(Prim::Bool(false), _) => true,
@@ -888,7 +888,7 @@ pub fn is_false(m: &MTypedExpr) -> bool {
     }
 }
 
-/// `shift` (`Compiler.lean:298`).
+/// `shift` (`Compiler.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn shift(ctx: &Vec<Shared>) -> Result<Vec<Shared>, CompileErr> {
     let mut out = Vec::new();
@@ -911,7 +911,7 @@ pub fn shift(ctx: &Vec<Shared>) -> Result<Vec<Shared>, CompileErr> {
     Ok(out)
 }
 
-/// `lookupS` (`Compiler.lean:301`) of `MTypedExpr.untyped m`, without building the expression.
+/// `lookupS` (`Compiler.lean`) of `MTypedExpr.untyped m`, without building the expression.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn lookup_s_m(ctx: &Vec<Shared>, m: &MTypedExpr) -> Option<usize> {
     let mut i = 0;
@@ -928,7 +928,7 @@ pub fn lookup_s_m(ctx: &Vec<Shared>, m: &MTypedExpr) -> Option<usize> {
     None
 }
 
-/// `lookupM` (`Compiler.lean:317`).
+/// `lookupM` (`Compiler.lean`).
 pub fn lookup_m(ctx: &Vec<Shared>, m: &MTypedExpr) -> Option<usize> {
     if ctx.len() == 0 {
         None
@@ -974,7 +974,7 @@ pub fn cand(s: &MTypedExpr, m: &MTypedExpr) -> Result<bool, CompileErr> {
     }
 }
 
-/// `cands` (`Compiler.lean:309`): the candidates, deepest first, as their indices in
+/// `cands` (`Compiler.lean`): the candidates, deepest first, as their indices in
 /// `leftPath m`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn cands(ctx: &Vec<Shared>, m: &MTypedExpr) -> Result<Vec<usize>, CompileErr> {
@@ -1019,7 +1019,7 @@ pub fn rev_idx(xs: &Vec<usize>) -> Vec<usize> {
     out
 }
 
-/// `fill` (`Compiler.lean:349`).
+/// `fill` (`Compiler.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn fill(l: usize, xs: &Vec<Slot>) -> Vec<Instr> {
     let mut out = Vec::new();
@@ -1049,7 +1049,7 @@ pub fn splits_shape(m: &MTypedExpr) -> bool {
     }
 }
 
-/// `splits` (`Compiler.lean:358`).
+/// `splits` (`Compiler.lean`).
 pub fn splits(ctx: &Vec<Shared>, m: &MTypedExpr) -> Result<bool, CompileErr> {
     if !dead_everywhere(m) && fold_b(m).is_none() {
         if lookup_m(ctx, m).is_none() {
@@ -1065,7 +1065,7 @@ pub fn splits(ctx: &Vec<Shared>, m: &MTypedExpr) -> Result<bool, CompileErr> {
     }
 }
 
-/// The state of `compileOne` (`Compiler.lean:521`), `Nat × Ctx × SCtx`: the index of the
+/// The state of `compileOne` (`Compiler.lean`), `Nat × Ctx × SCtx`: the index of the
 /// next instruction, the literal table and the shared values.
 pub struct St {
     pub base: usize,
@@ -1241,7 +1241,7 @@ pub fn ctor_arg(args: &Vec<MTypedExpr>) -> Option<&Vec<u8>> {
     }
 }
 
-/// The constructor cases of `compileNode`'s `.call` (`Compiler.lean:491-502`), `s` the
+/// The constructor cases of `compileNode`'s `.call` (`Compiler.lean`), `s` the
 /// literal string argument.
 pub fn fold_ctor(c: Ctx, f: &ExtFun, s: &Vec<u8>) -> Result<(Ctx, Vec<Instr>), CompileErr> {
     match f {
@@ -1253,7 +1253,7 @@ pub fn fold_ctor(c: Ctx, f: &ExtFun, s: &Vec<u8>) -> Result<(Ctx, Vec<Instr>), C
     }
 }
 
-/// `compileAt` (`Compiler.lean:367`) from `off + out.len()`, appended to `out`.
+/// `compileAt` (`Compiler.lean`) from `off + out.len()`, appended to `out`.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases m, 2int, 0int))]
 pub fn compile_at_acc(
     c: Ctx,
@@ -1278,7 +1278,7 @@ pub fn compile_at_acc(
     }
 }
 
-/// `condAt` (`Compiler.lean:385`).
+/// `condAt` (`Compiler.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases m, 4int, 0int))]
 pub fn cond_at(
     c: Ctx,
@@ -1335,7 +1335,7 @@ pub fn cond_at(
     }
 }
 
-/// `bindThen c (off + out.len()) m ctx (cs[j..])` (`Compiler.lean:416`) appended to `out`, the
+/// `bindThen c (off + out.len()) m ctx (cs[j..])` (`Compiler.lean`) appended to `out`, the
 /// candidates `cs` given by their indices in `leftPath m` (`cands`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases m, 1int, cs.len() - j))]
 pub fn bind_then_acc(
@@ -1429,7 +1429,7 @@ pub fn short_end(
     }
 }
 
-/// `compileNode` (`Compiler.lean:430`) from `off + out.len()`, appended to `out`. A jump whose
+/// `compileNode` (`Compiler.lean`) from `off + out.len()`, appended to `out`. A jump whose
 /// target follows code not compiled yet is pushed as a placeholder (`fill 0` of the holes of
 /// a condition, `Halt` for a `jmp`) and set once the target is known.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases m, 0int, 0int))]
@@ -1677,7 +1677,7 @@ pub fn compile_rec_acc(
     Ok((c, out))
 }
 
-/// `compileExpr` (`Compiler.lean:535`) from `off + out.len()`, appended to `out`.
+/// `compileExpr` (`Compiler.lean`) from `off + out.len()`, appended to `out`.
 pub fn compile_expr_acc(
     lits: Vec<Lit>,
     off: usize,
@@ -1690,7 +1690,7 @@ pub fn compile_expr_acc(
     }
 }
 
-/// `internLitA` (`Compiler.lean:540`).
+/// `internLitA` (`Compiler.lean`).
 pub fn intern_lit_a(lits: Vec<Lit>, l: Lit) -> (Vec<Lit>, usize) {
     let (c, r) = intern_lit(Ctx { lits }, l);
     (c.lits, r)

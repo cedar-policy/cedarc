@@ -26,7 +26,7 @@ import CommonProofs.DatetimeFmt
 Refinement of the mutual recursion of `kernel/src/compiler.rs` (`compile_at_acc`, `cond_at`,
 `bind_then_acc`, `compile_node_acc` with the loops `compile_list_acc` and `compile_rec_acc`)
 against `compileAt`, `condAt`, `bindThen`, `compileNode`, `compileOne`
-(`CedarcSpec/Exec/Compiler.lean:365-528`), and of `compile_expr_acc` against `compileExpr` (519).
+(`CedarcSpec/Exec/Compiler.lean`), and of `compile_expr_acc` against `compileExpr`.
 
 The proof is by strong induction on `sizeOf` of the Lean `MTypedExpr`, the first component of the
 lexicographic measure of the Lean definitions. For one `m`, `PNodeA m` uses the induction
@@ -408,7 +408,7 @@ theorem ctor_arg_rel {args : alloc.vec.Vec cedarc_kernel.types.MTypedExpr} {args
     | _ :: _ :: _, _, _ => simp [hv] at hl
   · simp at h
 
-/-- The constructor cases of `compileNode`'s `.call` (`Compiler.lean:497-502`) on the argument
+/-- The constructor cases of `compileNode`'s `.call` (`Compiler.lean`) on the argument
     list `[.lit (.string s) _]`. -/
 def ctorL (c : Compiler.Ctx) : ExtFun → String → CompileM (Compiler.Ctx × List Cedarx.Instr)
   | .decimal, s => Compiler.foldParsed c (Ext.Decimal.parse s)
@@ -1549,7 +1549,7 @@ theorem compile_at_acc_rel {m : cedarc_kernel.types.MTypedExpr} {m' : Merged.MTy
     ∃ q, Compiler.compileAt c' (off.val + out.val.length) m' ctx' = .ok q ∧ RAcc out r q :=
   (compiler_all_rel _ m' rfl).1 m c c' off ctx ctx' out r hm hc hctx h
 
-/-- `compile_expr_acc` appends `compileExpr` (`Compiler.lean:535`) from `off + out.len()` to
+/-- `compile_expr_acc` appends `compileExpr` (`Compiler.lean`) from `off + out.len()` to
     `out`. -/
 theorem compile_expr_acc_rel {lits : alloc.vec.Vec cedarc_kernel.bytecode.Lit} {lits' : Array Cedarx.Lit}
     (hl : List.Forall₂ RLit lits.val lits'.toList) (off : Usize) {m : cedarc_kernel.types.MTypedExpr}

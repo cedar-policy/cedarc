@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! `CedarcSpec/Exec/Schedule.lean` (33-85): the order of the items of each leaf of a tree
+//! `CedarcSpec/Exec/Schedule.lean`: the order of the items of each leaf of a tree
 //! (`scheduleLeaf`, `mapLeaves`, `schedule`) and the items of a leaf the decision program
 //! runs (`cut`, `runForbids`, `runPermits`).
 //!
@@ -26,13 +26,13 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `mapLeaves scheduleLeaf` (`Schedule.lean:53`). `scheduleLeaf` (`Schedule.lean:49`) is the
+/// `mapLeaves scheduleLeaf` (`Schedule.lean`). `scheduleLeaf` (`Schedule.lean`) is the
 /// identity, so `mapLeaves scheduleLeaf` is too, and the tree is returned as it is.
 pub fn map_leaves(t: Tree) -> Tree {
     t
 }
 
-/// `schedule` (`Schedule.lean:81`).
+/// `schedule` (`Schedule.lean`).
 pub fn schedule(t: Tree) -> Tree {
     map_leaves(t)
 }
@@ -43,7 +43,7 @@ pub trait Phase {
     fn stops(&self, it: &Item) -> bool;
 }
 
-/// `cut stops` (`Schedule.lean:89`).
+/// `cut stops` (`Schedule.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn cut<P: Phase>(p: &P, l: &Vec<Item>) -> Vec<Item> {
     let mut out = Vec::new();
@@ -80,12 +80,12 @@ pub fn with_effect<P: Phase>(p: &P, a: bool, l: &Vec<Item>) -> Vec<Item> {
     out
 }
 
-/// `runForbids allow stops` (`Schedule.lean:95`).
+/// `runForbids allow stops` (`Schedule.lean`).
 pub fn run_forbids<P: Phase>(p: &P, l: &Vec<Item>) -> Vec<Item> {
     cut(p, &with_effect(p, false, l))
 }
 
-/// `runPermits allow stops` (`Schedule.lean:100`).
+/// `runPermits allow stops` (`Schedule.lean`).
 pub fn run_permits<P: Phase>(p: &P, l: &Vec<Item>) -> Vec<Item> {
     cut(p, &with_effect(p, true, l))
 }

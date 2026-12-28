@@ -31,7 +31,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
         CedarxProofs.SliceEnd.MainCrateSliceRequest req0 rq0 vars0 pin Pv →
           cedarx_kernel.slice.slice_program p effects rq0 vars0 pin fx =
               Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok sp) →
-            CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+            CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
               ∀ {es : Cedar.Spec.Entities} {ix : cedarx_kernel.index.SortedIndex} {ds : List Cedar.Spec.EntityData}
                 {addrs : List (Aeneas.Std.U32 × Aeneas.Std.U32)},
                 CedarxProofs.Index.IxOK ix →
@@ -59,7 +59,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
         CedarxProofs.SliceEnd.MainCrateSliceRequest req0 rq0 vars0 pin Pv →
           cedarx_kernel.slice.slice_program p effects rq0 vars0 pin fx =
               Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok sp) →
-            CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+            CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
               ∀ {s : Cedar.Validation.Schema} {cs : Cedarc.Schema.CompiledSchema},
                 Cedarc.Schema.compileSchema s = Except.ok cs →
                   ∀ {env : Cedar.Validation.TypeEnv},
@@ -77,7 +77,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                         ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                           {fe : cedarx_kernel.build_index.KEntities}
                                           {ix0 : cedarx_kernel.index.SortedIndex},
-                                          CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                                          CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe →
                                             cedarx_kernel.build_index.build_index fe =
                                                 Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix0) →
                                               ∀ {ix : cedarx_kernel.index.SortedIndex} {empty : Aeneas.Std.U32}
@@ -98,7 +98,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
         CedarxProofs.SliceEnd.MainCrateSliceRequest req0 rq0 vars0 pin Pv →
           cedarx_kernel.slice.slice_program p effects rq0 vars0 pin fx =
               Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok sp) →
-            CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+            CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
               ∀ {es : Cedar.Spec.Entities} {fe : cedarx_kernel.build_index.KEntities} {ix : cedarx_kernel.index.SortedIndex}
                 {ds : List Cedar.Spec.EntityData} {addrs : List (Aeneas.Std.U32 × Aeneas.Std.U32)}
                 {us : List Cedar.Spec.EntityUID},
@@ -127,7 +127,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
         CedarxProofs.SliceEnd.MainCrateSliceRequest req0 rq0 vars0 pin Pv →
           cedarx_kernel.slice.slice_program p effects rq0 vars0 pin fx =
               Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok sp) →
-            CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+            CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
               ∀ {es : Cedar.Spec.Entities} {ix : cedarx_kernel.index.SortedIndex} {ds : List Cedar.Spec.EntityData}
                 {addrs : List (Aeneas.Std.U32 × Aeneas.Std.U32)},
                 CedarxProofs.Index.IxOK ix →
@@ -145,31 +145,6 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                           Aeneas.Std.Result.ok 0#u8 →
                                         CedarxProofs.SliceEnd.HierAgrees fx Pv req (Cedarc.Schema.insertActions cs es)
 
-[ACTIONS] CedarxProofs.StoreCheck.check_entities_closed_iff
-    System.Platform.numBits = 64 →
-      ∀ {sch : Cedar.Validation.Schema} {cs : Cedarc.Schema.CompiledSchema},
-        Cedarc.Schema.compileSchema sch = Except.ok cs →
-          ∀ {ks : cedarx_kernel.schema.KSchema},
-            CedarxProofs.SchemaCheck.KSR ks cs →
-              ∀ {ix : cedarx_kernel.index.SortedIndex},
-                CedarxProofs.Index.IxOK ix →
-                  ∀ {es : Cedar.Spec.Entities} {ds : List Cedar.Spec.EntityData}
-                    {addrs : List (Aeneas.Std.U32 × Aeneas.Std.U32)},
-                    CedarxProofs.Index.IndexSem ix es ds addrs →
-                      ∀ {st : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                        List.Forall₂ (CedarxProofs.Pack.EntAt 0 (CedarxProofs.toBytes st)) addrs ds →
-                          Cedarc.Compiler.EsCanonical es →
-                            Cedar.Data.Map.WellFormed es →
-                              (∀ (u : Cedar.Spec.EntityUID) (d : Cedar.Spec.EntityData),
-                                  Cedar.Data.Map.find? es u = Option.some d → d.ancestors.WellFormed) →
-                                CedarxProofs.SchemaComplete.KeysUid ix →
-                                  CedarxProofs.SchemaComplete.OrderR ks cs →
-                                    ∀ {env : Cedar.Validation.TypeEnv},
-                                      env ∈ sch.environments →
-                                        (cedarx_kernel.schema.check_entities_closed ks st ix =
-                                            Aeneas.Std.Result.ok Bool.true ↔
-                                          Cedarc.Schema.checkEntities cs (Cedarc.Schema.addActions cs es) = Bool.true)
-
 [ACTIONS] CedarxProofs.StoreCheck.check_store_complete
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {cs : Cedarc.Schema.CompiledSchema},
@@ -181,7 +156,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                   CedarxProofs.SchemaComplete.OrderR ks cs →
                     ∀ {es : Cedar.Spec.Entities} {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                       {fe : cedarx_kernel.build_index.KEntities} {ix0 : cedarx_kernel.index.SortedIndex},
-                      CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                      CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe →
                         cedarx_kernel.build_index.build_index fe =
                             Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix0) →
                           Cedarc.Compiler.EsCanonical es →
@@ -205,7 +180,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                   CedarxProofs.SchemaComplete.OrderR ks cs →
                     ∀ {es : Cedar.Spec.Entities} {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                       {fe : cedarx_kernel.build_index.KEntities} {ix0 : cedarx_kernel.index.SortedIndex},
-                      CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                      CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe →
                         cedarx_kernel.build_index.build_index fe =
                             Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix0) →
                           Cedarc.Compiler.EsCanonical es →
@@ -252,7 +227,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
             CedarxProofs.SchemaCheck.ActsDistinct cs →
               ∀ {es : Cedar.Spec.Entities} {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                 {fe : cedarx_kernel.build_index.KEntities} {ix0 : cedarx_kernel.index.SortedIndex},
-                CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe →
                   cedarx_kernel.build_index.build_index fe = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix0) →
                     Cedarc.Compiler.EsCanonical es →
                       es.Transitive →
@@ -263,97 +238,6 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                   (cedarx_kernel.actions.StoreError.Layout cedarx_kernel.pack.LayoutError.TooLarge) ∨
                               r.1 = Aeneas.Std.core.result.Result.Err cedarx_kernel.actions.StoreError.Entities ∧
                                 r.2.2 = ix0
-
-[ACTIONS] CedarxProofs.StoreCheck.insertActions_dropActions
-    ∀ {sch : Cedar.Validation.Schema} {cs : Cedarc.Schema.CompiledSchema},
-      Cedarc.Schema.compileSchema sch = Except.ok cs →
-        ∀ {env : Cedar.Validation.TypeEnv},
-          env ∈ sch.environments →
-            ∀ {es : Cedar.Spec.Entities},
-              Cedar.Data.Map.WellFormed es →
-                Cedarc.Schema.checkEntities cs (Cedarc.Schema.addActions cs es) = Bool.true →
-                  Cedarc.Schema.insertActions cs (CedarxProofs.StoreCheck.dropActions cs es) =
-                    Cedarc.Schema.addActions cs es
-
-[ACTIONS] CedarxProofs.WithActions.withActions_storeR
-    ∀ {E : Type} (EI : cedarx_kernel.exec.Entities E) (inner : E) {m : CedarxProofs.Mem} {es : Cedar.Spec.Entities}
-      {cs : Cedarc.Schema.CompiledSchema} {ks : cedarx_kernel.schema.KSchema},
-      CedarxProofs.StoreR m EI inner es →
-        CedarxProofs.SchemaCheck.KSR ks cs →
-          CedarxProofs.SchemaComplete.OrderR ks cs →
-            CedarxProofs.SchemaCheck.ActsDistinct cs →
-              (∀ a ∈ cs.acts, ∀ w ∈ a.ancestors, (CedarxProofs.utf8 w.eid).length < 2 ^ 32) →
-                ∀ {nbase empty : Aeneas.Std.U32},
-                  (∀ (a : Aeneas.Std.U32) (u : Cedar.Spec.EntityUID) (s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
-                      (o n : Aeneas.Std.Usize) (id : Aeneas.Std.U32),
-                      CedarxProofs.KeyAt s o n u →
-                        EI.entity inner a s o n = Aeneas.Std.Result.ok (Option.some id) → ↑id < ↑nbase) →
-                    ↑nbase + cs.acts.length < 2 ^ 32 →
-                      CedarxProofs.OCorr m (Cedar.Spec.Value.record Cedar.Data.Map.empty) (CedarxProofs.toU32 empty) →
-                        CedarxProofs.StoreR m (CedarxProofs.WithActions.WAI EI)
-                          { inner := inner, ks := ks, nbase := nbase, empty := empty } (Cedarc.Schema.insertActions cs es)
-
-[ARITY] CedarxProofs.ArtifactComplete.pathOK_heights
-    ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {kind : Cedarx.Packed.Kind} {cp : Cedarx.CompiledProg},
-      CedarxProofs.Artifact.PathOK schema ps kind cp → CedarxProofs.HDischarge.HeightsAssembled schema.ets cp
-
-[ARITY] CedarxProofs.HArity.typeOfCall_arity
-    ∀ {xfn : Cedar.Spec.ExtFun} {tys : List Cedar.Validation.TypedExpr} {xs : List Cedar.Spec.Expr}
-      {r : Cedar.Validation.TypedExpr × Cedar.Validation.Capabilities},
-      Cedar.Validation.typeOfCall xfn tys xs = Except.ok r → CedarxProofs.HCompile.extArityOk xfn tys.length
-
-[ARITY] CedarxProofs.HDischarge.decisionProg_heights
-    ∀ {ps : Cedar.Spec.Policies} {schema : Cedar.Validation.Schema} {ms : List Cedarc.Merged.MTypedExpr}
-      {cp : Cedarx.CompiledProg},
-      Cedarc.typePolicies ps schema = Except.ok ms →
-        Cedarc.assembleProg 1 (Cedarc.Steps.decisionCode schema.environments ps ms) = Except.ok cp →
-          CedarxProofs.HDischarge.HeightsAssembled schema.ets cp
-
-[ARITY] CedarxProofs.HDischarge.forbidsProg_heights
-    ∀ {ps : Cedar.Spec.Policies} {schema : Cedar.Validation.Schema} {ms : List Cedarc.Merged.MTypedExpr}
-      {cp : Cedarx.CompiledProg},
-      Cedarc.typePolicies ps schema = Except.ok ms →
-        Cedarc.assembleProg 1
-              (Cedarc.DecisionPath.codeOf schema.environments
-                (List.map
-                  (fun x =>
-                    match x with
-                    | (p, m) =>
-                      ({ id := p.id, effect := Cedar.Spec.Effect.permit, principalScope := p.principalScope,
-                          actionScope := p.actionScope, resourceScope := p.resourceScope, condition := p.condition },
-                        m))
-                  (List.filter (fun x => x.1.effect == Cedar.Spec.Effect.forbid) (List.zip ps ms)))) =
-            Except.ok cp →
-          CedarxProofs.HDischarge.HeightsAssembled schema.ets cp
-
-[ARITY] CedarxProofs.HDischarge.fullProg_heights
-    ∀ {ps : Cedar.Spec.Policies} {schema : Cedar.Validation.Schema} {ms : List Cedarc.Merged.MTypedExpr}
-      {mode : Cedarc.FullPath.Mode} {cp : Cedarx.CompiledProg},
-      Cedarc.typePolicies ps schema = Except.ok ms →
-        Cedarc.assembleProg (List.length ps) (Cedarc.Steps.fullCode schema.environments mode ps ms) = Except.ok cp →
-          CedarxProofs.HDischarge.HeightsAssembled schema.ets cp
-
-[ARITY] CedarxProofs.HDischarge.templateBlock_heights
-    ∀ {p : Cedar.Spec.Policy} {envs : List Cedar.Validation.TypeEnv} {m : Cedarc.Merged.MTypedExpr}
-      {mode : Cedarc.FullPath.Mode} {ets : Cedar.Validation.EntitySchema} {cp : Cedarx.CompiledProg},
-      Cedarc.mergedIn p envs = Except.ok m →
-        Cedarc.assembleProg 1 (Cedarc.FullPath.codeOf envs mode [Cedarc.Normalize.normMerged p m]) = Except.ok cp →
-          CedarxProofs.HDischarge.HeightsAssembled ets cp
-
-[ARITY] CedarxProofs.HDischarge.templateDecisionBlock_heights
-    ∀ {p : Cedar.Spec.Policy} {envs : List Cedar.Validation.TypeEnv} {m : Cedarc.Merged.MTypedExpr}
-      {ets : Cedar.Validation.EntitySchema} {cp : Cedarx.CompiledProg},
-      Cedarc.mergedIn p envs = Except.ok m →
-        Cedarc.assembleProg 1 (Cedarc.DecisionPath.codeOf envs [Cedarc.Normalize.normMerged p m]) = Except.ok cp →
-          CedarxProofs.HDischarge.HeightsAssembled ets cp
-
-[ARITY] CedarxProofs.JmpActAsm.sortOK_of_assembled
-    ∀ {ets : Cedar.Validation.EntitySchema} {c : Cedarc.IR.Code} {nres : ℕ} {cp : Cedarx.CompiledProg},
-      Cedarc.assembleProg nres c = Except.ok cp →
-        (List.flatMap CedarxProofs.DecodeLits.litBytes (Cedarc.resolveHints ets cp).lits.toList).length ≤ 2 ^ 30 →
-          ∀ i ∈ (Cedarc.resolveHints ets cp).instrs.toList,
-            CedarxProofs.DecodeProgComplete.SortOK (Cedarx.Packed.seedLits (Cedarc.resolveHints ets cp).lits).2
-              (Cedarx.Packed.seedLits (Cedarc.resolveHints ets cp).lits).1.data.data.toList i
 
 [CHECK-IFF] CedarxProofs.SchemaComplete.check_entities_iff
     System.Platform.numBits = 64 →
@@ -417,129 +301,6 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                     CedarxProofs.Artifact.ArtifactOK schema ps kind kps.prog ∧
                                       ↑kps.links.templates = [] ∧ ↑kps.links.links = []
 
-[DECODE-COMPLETE] CedarxProofs.ArtifactComplete.decode_policy_set_complete
-    System.Platform.numBits = 64 →
-      ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {kind : Cedarx.Packed.Kind}
-        {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compilePolicySetEncoded ps schema kind md = Except.ok bytes →
-          CedarxProofs.ArtifactComplete.Incr 0 md.sections →
-            ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-              List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-                Aeneas.Std.WP.spec (cedarx_kernel.cepa.decode_policy_set v) fun r =>
-                  ∃ kps, r = Aeneas.Std.core.result.Result.Ok kps
-
-[DECODE-COMPLETE] CedarxProofs.DecodeComplete.decode_instr_complete
-    System.Platform.numBits = 64 →
-      CedarxProofs.DecodeInstr.MkRecHyp →
-        ∀ (refs : Array Cedarx.Packed.Ref) (i : Cedarx.Instr),
-          CedarxProofs.DecodeInstr.RefOk refs i →
-            ∀ {b b' : ByteArray},
-              Cedarx.Packed.Wire.encodeInstr b (Cedarx.Packed.toPInstr refs i) = Except.ok b' →
-                ∀ {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                  CedarxProofs.DecodeInstr.Pre b' v →
-                    ∀ (pos : Aeneas.Std.Usize),
-                      ↑pos = b.size →
-                        ∀ (tags lits : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-                          CedarxProofs.DecodeComplete.TagOk refs tags i →
-                            CedarxProofs.DecodeComplete.JmpOK refs tags lits i →
-                              (↑lits).length + (b'.size - b.size) ≤ Aeneas.Std.Usize.max →
-                                (↑lits).length + (↑v).length * (5 + (↑v).length) ≤ Aeneas.Std.Usize.max →
-                                  Aeneas.Std.WP.spec (cedarx_kernel.decode.decode_instr v pos tags lits)
-                                    (Aeneas.Std.WP.uncurry' fun r lits1 =>
-                                      ∃ op q,
-                                        r = Aeneas.Std.core.result.Result.Ok (op, q) ∧
-                                          ↑q = b'.size ∧
-                                            (↑lits <+: ↑lits1 ∧ (↑lits1).length ≤ (↑lits).length + (b'.size - b.size)) ∧
-                                              ∀ (li : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-                                                ↑lits1 <+: ↑li →
-                                                  li.length ≤ 2 ^ 30 →
-                                                    CedarxProofs.OpRel li (CedarxProofs.DecodeInstr.litAddrs refs) i op)
-
-[DECODE-COMPLETE] CedarxProofs.DecodeComplete.rd_chain_complete
-    ∀ {b b' : ByteArray} {ss : List String},
-      ss ≠ [] →
-        Cedarx.Packed.Wire.strs✝ b ss = Except.ok b' →
-          ∀ {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-            CedarxProofs.DecodeInstr.Pre b' v →
-              ∀ (pos : Aeneas.Std.Usize),
-                ↑pos = b.size →
-                  Aeneas.Std.WP.spec (cedarx_kernel.decode.rd_chain v pos) fun r =>
-                    ∃ ch q,
-                      r = Aeneas.Std.core.result.Result.Ok (ch, q) ∧
-                        List.map (fun x => List.map CedarxProofs.toU8 ↑x) ↑ch = List.map CedarxProofs.utf8 ss ∧ ↑q = b'.size
-
-[DECODE-COMPLETE] CedarxProofs.DecodeComplete.rd_table_complete
-    System.Platform.numBits = 64 →
-      ∀ {b a c b' : ByteArray} {es : List (Cedarx.Packed.Ref × ℕ)} {d : ℕ},
-        Cedarx.Packed.Wire.u32✝ b es.length = Except.ok a →
-          Cedarx.Packed.Wire.entries a es = Except.ok c →
-            Cedarx.Packed.Wire.u32✝ c d = Except.ok b' →
-              ∀ {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                CedarxProofs.DecodeInstr.Pre b' v →
-                  ∀ (pos : Aeneas.Std.Usize),
-                    ↑pos = b.size →
-                      ∀ (tags lits : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-                        (∀ e ∈ es,
-                            UInt32.toNat e.1 < 2 ^ 30 ∧
-                              ∃ t',
-                                (↑tags)[UInt32.toNat e.1]? = Option.some t' ∧
-                                  CedarxProofs.toU8 t' = Cedarx.Packed.TAG_UID) →
-                          (∀ (ys : List (Aeneas.Std.U32 × Aeneas.Std.U32 × Aeneas.Std.U32)),
-                              List.Forall₂ (fun e y => CedarxProofs.toU32 y.1 = 2 <<< 30 ||| e.1 ∧ ↑y.2.1 = e.2) es ys →
-                                (∀ y ∈ ys, CedarxProofs.JmpAct.FpAt lits y) →
-                                  ∃ ks,
-                                    List.Forall₂ (fun r k => CedarxProofs.JmpAct.KeyIn lits r.1 k) ys ks ∧
-                                      ∀ (j : ℕ) (h : j + 1 < ks.length),
-                                        CedarxProofs.Index.kview ks[j] < CedarxProofs.Index.kview ks[j + 1]) →
-                            Aeneas.Std.WP.spec (cedarx_kernel.decode.rd_table v pos tags lits) fun r =>
-                              ∃ op q,
-                                r = Aeneas.Std.core.result.Result.Ok (op, q) ∧
-                                  ↑q = b'.size ∧
-                                    ∃ rt rd,
-                                      op = cedarx_kernel.prog.Op.JmpAct rt rd ∧
-                                        ↑rd = d ∧
-                                          CedarxProofs.JmpAct.TblSorted lits ↑rt ∧
-                                            List.Forall₂
-                                              (fun e y =>
-                                                CedarxProofs.toU32 y.1 = 2 <<< 30 ||| e.1 ∧
-                                                  ↑y.2.1 = e.2 ∧ ↑y.1 / 2 ^ 30 = 2)
-                                              es ↑rt
-
-[DECODE-COMPLETE] CedarxProofs.DecodeComplete.scan_lits_complete
-    System.Platform.numBits = 64 →
-      ∀ (lits : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (ls : List Cedarx.Lit),
-        List.map CedarxProofs.toU8 ↑lits = List.flatMap CedarxProofs.DecodeLits.litBytes ls →
-          lits.length ≤ 2 ^ 30 →
-            Aeneas.Std.WP.spec (cedarx_kernel.decode.scan_lits lits) fun r =>
-              ∃ tags,
-                r = Aeneas.Std.core.result.Result.Ok tags ∧
-                  (↑tags).length = (↑lits).length ∧
-                    ∀ (ls₁ : List Cedarx.Lit) (l : Cedarx.Lit) (ls₂ : List Cedarx.Lit),
-                      ls = ls₁ ++ l :: ls₂ →
-                        (↑tags)[(List.flatMap CedarxProofs.DecodeLits.litBytes ls₁).length]? =
-                          (↑lits)[(List.flatMap CedarxProofs.DecodeLits.litBytes ls₁).length]?
-
-[DECODE-COMPLETE] CedarxProofs.DecodeProgComplete.decode_program_complete
-    System.Platform.numBits = 64 →
-      ∀ {c : Cedarx.Compiled},
-        (∀ i ∈ c.instrs.toList, CedarxProofs.Decode.LitKind c.lits i) →
-          ((List.flatMap CedarxProofs.DecodeLits.litBytes c.lits.toList).length ≤ 2 ^ 30 →
-              ∀ i ∈ c.instrs.toList,
-                CedarxProofs.DecodeProgComplete.SortOK (Cedarx.Packed.seedLits c.lits).2
-                  (Cedarx.Packed.seedLits c.lits).1.data.data.toList i) →
-            (CedarxProofs.HBlk.Closed 0 c.instrs.toList (0 + c.instrs.size) fun x => False) ∧
-                CedarxProofs.HBlk.Hw 0 c.instrs.toList (Option.some 0) Option.none →
-              ∀ {b b' : ByteArray},
-                Cedarx.Packed.Wire.encodeProgram b (Cedarx.Packed.toPacked c).1 (Cedarx.Packed.toPacked c).2 =
-                    Except.ok b' →
-                  ∀ {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                    CedarxProofs.DecodeInstr.Pre b' v →
-                      (↑v).length ≤ 2 ^ 30 →
-                        ∀ (pos : Aeneas.Std.Usize),
-                          ↑pos = b.size →
-                            Aeneas.Std.WP.spec (cedarx_kernel.decode.decode_program v pos) fun r =>
-                              ∃ rp q, r = Aeneas.Std.core.result.Result.Ok (rp, q) ∧ ↑q = b'.size
-
 [DECODE-COMPLETE] CedarxProofs.LinksComplete.decode_policy_set_complete_t
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {inp : Cedarc.TInput} {kind : Cedarx.Packed.Kind}
@@ -551,7 +312,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                 Aeneas.Std.WP.spec (cedarx_kernel.cepa.decode_policy_set v) fun r =>
                   ∃ kps, r = Aeneas.Std.core.result.Result.Ok kps
 
-[E2E] CedarxProofs.EndToEnd.end_to_end
+[E2E] CedarxProofs.CorrectOnBytes.end_to_end
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata}
         {bytes : ByteArray},
@@ -568,10 +329,10 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                             Cedarc.Compiler.InputsCanonical req es →
                               es.Transitive →
                                 ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {vars : cedarx_kernel.exec.Vars},
-                                  CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+                                  CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
                                     ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                       {fe : cedarx_kernel.build_index.KEntities} {ix : cedarx_kernel.index.SortedIndex},
-                                      CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                                      CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe →
                                         cedarx_kernel.build_index.build_index fe =
                                             Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix) →
                                           kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
@@ -607,7 +368,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                           List.map (fun x => ps[↑x.1]!.id) ↑⋯.2.2.2.2.2 =
                                                             List.filterMap (fun x => Cedar.Spec.errored x req es) ps
 
-[E2E] CedarxProofs.EndToEnd.end_to_end_decision
+[E2E] CedarxProofs.CorrectOnBytes.end_to_end_decision
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata}
         {bytes : ByteArray},
@@ -624,10 +385,10 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                             Cedarc.Compiler.InputsCanonical req es →
                               es.Transitive →
                                 ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {vars : cedarx_kernel.exec.Vars},
-                                  CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+                                  CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
                                     ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                       {fe : cedarx_kernel.build_index.KEntities} {ix : cedarx_kernel.index.SortedIndex},
-                                      CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                                      CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe →
                                         cedarx_kernel.build_index.build_index fe =
                                             Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix) →
                                           kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
@@ -669,7 +430,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                 Cedarc.Compiler.InputsCanonical req es →
                                   es.Transitive →
                                     ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {vars : cedarx_kernel.exec.Vars},
-                                      CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+                                      CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
                                         ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                           {fe : cedarx_kernel.build_index.KEntities} {ix : cedarx_kernel.index.SortedIndex},
                                           cedarx_kernel.proto.load_entities b =
@@ -691,26 +452,9 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                     (cedarx_kernel.authz.is_authorized CedarxProofs.Index.EI fp kps.links lx
                                                       kps.effects bf rq vars ix wk stack refs fields res tres permits
                                                       forbids erroring)
-                                                    fun r =>
-                                                    CedarxProofs.Authz.AuthzPost ps req es r ∧
-                                                      ∀ (allow : Bool),
-                                                        r.1 = Aeneas.Std.core.result.Result.Ok allow →
-                                                          List.map (fun k => ps[↑k]!.id) ↑⋯.2.2.2.1 =
-                                                              List.filterMap
-                                                                (fun x =>
-                                                                  Cedar.Spec.satisfiedWithEffect Cedar.Spec.Effect.permit x
-                                                                    req es)
-                                                                ps ∧
-                                                            List.map (fun k => ps[↑k]!.id) ↑⋯.2.2.1 =
-                                                                List.filterMap
-                                                                  (fun x =>
-                                                                    Cedar.Spec.satisfiedWithEffect Cedar.Spec.Effect.forbid
-                                                                      x req es)
-                                                                  ps ∧
-                                                              List.map (fun x => ps[↑x.1]!.id) ↑⋯.2.2.2 =
-                                                                List.filterMap (fun x => Cedar.Spec.errored x req es) ps
+                                                    fun r => CedarxProofs.Authz.FullPost ps req es r
 
-[E2E-CHECKED] CedarxProofs.CheckedEndToEnd.end_to_end_checked
+[E2E-CHECKED] CedarxProofs.CorrectOnBytesChecked.end_to_end_checked
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
         Cedarc.compilePolicySetEncoded ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
@@ -736,11 +480,11 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                             es.Transitive →
                                               ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                                 {vars : cedarx_kernel.exec.Vars},
-                                                CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+                                                CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
                                                   ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                                     {fe : cedarx_kernel.build_index.KEntities}
                                                     {ix0 : cedarx_kernel.index.SortedIndex},
-                                                    CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                                                    CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe →
                                                       cedarx_kernel.build_index.build_index fe =
                                                           Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix0) →
                                                         ∀ {ix : cedarx_kernel.index.SortedIndex} {empty : Aeneas.Std.U32}
@@ -800,7 +544,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                             es.Transitive →
                                               ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                                 {vars : cedarx_kernel.exec.Vars},
-                                                CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+                                                CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
                                                   ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8),
                                                     Cedarx.Proto.entities (CedarxProofs.sBytes b) = Except.ok es →
                                                       ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
@@ -838,7 +582,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                                 Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                                                                               ⋯
 
-[E2E-PACKED] CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_packed
+[E2E-PACKED] CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_decision_packed
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
         Cedarc.compilePolicySetEncoded ps sch Cedarx.Packed.Kind.decision md = Except.ok bytes →
@@ -858,12 +602,12 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                   ∀ {cs : Cedarc.Schema.CompiledSchema},
                                     Cedarc.Schema.compileSchema sch = Except.ok cs →
                                       ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {vars : cedarx_kernel.exec.Vars},
-                                        CedarxProofs.EndToEnd.MainCrateRequestP rq vars →
+                                        CedarxProofs.CorrectOnBytes.MainCrateRequestP rq vars →
                                           ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                             {fe : cedarx_kernel.build_index.KEntities},
-                                            CedarxProofs.EndToEnd.MainCrateStoreP bf fe →
+                                            CedarxProofs.CorrectOnBytes.MainCrateStoreP bf fe →
                                               (∀ (es : Cedar.Spec.Entities),
-                                                  CedarxProofs.EndToEnd.MainCrateStore es bf fe → es.Transitive) →
+                                                  CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe → es.Transitive) →
                                                 ∀ {ix0 : cedarx_kernel.index.SortedIndex},
                                                   cedarx_kernel.build_index.build_index fe =
                                                       Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix0) →
@@ -883,9 +627,10 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                         (Cedar.Spec.Value.record req.context) ∧
                                                                       Cedarc.Compiler.EsCanonical es ∧
                                                                         Cedar.Data.Map.WellFormed es ∧
-                                                                          CedarxProofs.EndToEnd.MainCrateRequest req rq
-                                                                              vars ∧
-                                                                            CedarxProofs.EndToEnd.MainCrateStore es bf fe ∧
+                                                                          CedarxProofs.CorrectOnBytes.MainCrateRequest req
+                                                                              rq vars ∧
+                                                                            CedarxProofs.CorrectOnBytes.MainCrateStore es bf
+                                                                                fe ∧
                                                                               kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
                                                                                 ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                                   (wk :
@@ -900,7 +645,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                                       (Aeneas.Std.U32 × Aeneas.Std.U32)),
                                                                                   ⋯
 
-[E2E-PACKED] CedarxProofs.CheckedEndToEnd.end_to_end_checked_packed
+[E2E-PACKED] CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_packed
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
         Cedarc.compilePolicySetEncoded ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
@@ -920,12 +665,12 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                   ∀ {cs : Cedarc.Schema.CompiledSchema},
                                     Cedarc.Schema.compileSchema sch = Except.ok cs →
                                       ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {vars : cedarx_kernel.exec.Vars},
-                                        CedarxProofs.EndToEnd.MainCrateRequestP rq vars →
+                                        CedarxProofs.CorrectOnBytes.MainCrateRequestP rq vars →
                                           ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                             {fe : cedarx_kernel.build_index.KEntities},
-                                            CedarxProofs.EndToEnd.MainCrateStoreP bf fe →
+                                            CedarxProofs.CorrectOnBytes.MainCrateStoreP bf fe →
                                               (∀ (es : Cedar.Spec.Entities),
-                                                  CedarxProofs.EndToEnd.MainCrateStore es bf fe → es.Transitive) →
+                                                  CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe → es.Transitive) →
                                                 ∀ {ix0 : cedarx_kernel.index.SortedIndex},
                                                   cedarx_kernel.build_index.build_index fe =
                                                       Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix0) →
@@ -945,9 +690,10 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                         (Cedar.Spec.Value.record req.context) ∧
                                                                       Cedarc.Compiler.EsCanonical es ∧
                                                                         Cedar.Data.Map.WellFormed es ∧
-                                                                          CedarxProofs.EndToEnd.MainCrateRequest req rq
-                                                                              vars ∧
-                                                                            CedarxProofs.EndToEnd.MainCrateStore es bf fe ∧
+                                                                          CedarxProofs.CorrectOnBytes.MainCrateRequest req
+                                                                              rq vars ∧
+                                                                            CedarxProofs.CorrectOnBytes.MainCrateStore es bf
+                                                                                fe ∧
                                                                               kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
                                                                                 ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                                   (wk :
@@ -984,7 +730,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                       ∀ {es : Cedar.Spec.Entities},
                                         es.Transitive →
                                           ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {vars : cedarx_kernel.exec.Vars},
-                                            CedarxProofs.EndToEnd.MainCrateRequestP rq vars →
+                                            CedarxProofs.CorrectOnBytes.MainCrateRequestP rq vars →
                                               ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8),
                                                 Cedarx.Proto.entities (CedarxProofs.sBytes b) = Except.ok es →
                                                   ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
@@ -1008,8 +754,8 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                       ∃ req,
                                                                         Cedarx.Packed.Canonical
                                                                             (Cedar.Spec.Value.record req.context) ∧
-                                                                          CedarxProofs.EndToEnd.MainCrateRequest req rq
-                                                                              vars ∧
+                                                                          CedarxProofs.CorrectOnBytes.MainCrateRequest req
+                                                                              rq vars ∧
                                                                             kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
                                                                               ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                                 (wk :
@@ -1026,7 +772,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                                   Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                                                                                 ⋯
 
-[E2E-PROTO] CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_preq
+[E2E-PROTO] CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_decision_preq
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
         Cedarc.compilePolicySetEncoded ps sch Cedarx.Packed.Kind.decision md = Except.ok bytes →
@@ -1051,9 +797,9 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                             Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok (rq, vars)) →
                                           ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                             {fe : cedarx_kernel.build_index.KEntities},
-                                            CedarxProofs.EndToEnd.MainCrateStoreP bf fe →
+                                            CedarxProofs.CorrectOnBytes.MainCrateStoreP bf fe →
                                               (∀ (es : Cedar.Spec.Entities),
-                                                  CedarxProofs.EndToEnd.MainCrateStore es bf fe → es.Transitive) →
+                                                  CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe → es.Transitive) →
                                                 ∀ {ix0 : cedarx_kernel.index.SortedIndex},
                                                   cedarx_kernel.build_index.build_index fe =
                                                       Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix0) →
@@ -1075,10 +821,10 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                           (Cedar.Spec.Value.record req.context) ∧
                                                                         Cedarc.Compiler.EsCanonical es ∧
                                                                           Cedar.Data.Map.WellFormed es ∧
-                                                                            CedarxProofs.EndToEnd.MainCrateRequest req rq
-                                                                                vars ∧
-                                                                              CedarxProofs.EndToEnd.MainCrateStore es bf
-                                                                                  fe ∧
+                                                                            CedarxProofs.CorrectOnBytes.MainCrateRequest req
+                                                                                rq vars ∧
+                                                                              CedarxProofs.CorrectOnBytes.MainCrateStore es
+                                                                                  bf fe ∧
                                                                                 kps.kind =
                                                                                     cedarx_kernel.cepa.KIND_DECISION ∧
                                                                                   ∀ (lx : cedarx_kernel.links.KLinkIndex)
@@ -1090,7 +836,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                                         cedarx_kernel.prog.Cell),
                                                                                     ⋯
 
-[E2E-PROTO] CedarxProofs.CheckedEndToEnd.end_to_end_checked_preq
+[E2E-PROTO] CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_preq
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
         Cedarc.compilePolicySetEncoded ps sch Cedarx.Packed.Kind.full md = Except.ok bytes →
@@ -1115,9 +861,9 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                             Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok (rq, vars)) →
                                           ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                             {fe : cedarx_kernel.build_index.KEntities},
-                                            CedarxProofs.EndToEnd.MainCrateStoreP bf fe →
+                                            CedarxProofs.CorrectOnBytes.MainCrateStoreP bf fe →
                                               (∀ (es : Cedar.Spec.Entities),
-                                                  CedarxProofs.EndToEnd.MainCrateStore es bf fe → es.Transitive) →
+                                                  CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe → es.Transitive) →
                                                 ∀ {ix0 : cedarx_kernel.index.SortedIndex},
                                                   cedarx_kernel.build_index.build_index fe =
                                                       Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix0) →
@@ -1139,10 +885,10 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                           (Cedar.Spec.Value.record req.context) ∧
                                                                         Cedarc.Compiler.EsCanonical es ∧
                                                                           Cedar.Data.Map.WellFormed es ∧
-                                                                            CedarxProofs.EndToEnd.MainCrateRequest req rq
-                                                                                vars ∧
-                                                                              CedarxProofs.EndToEnd.MainCrateStore es bf
-                                                                                  fe ∧
+                                                                            CedarxProofs.CorrectOnBytes.MainCrateRequest req
+                                                                                rq vars ∧
+                                                                              CedarxProofs.CorrectOnBytes.MainCrateStore es
+                                                                                  bf fe ∧
                                                                                 kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
                                                                                   ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                                     (wk :
@@ -1177,7 +923,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                           es.Transitive →
                                             ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                               {vars : cedarx_kernel.exec.Vars},
-                                              CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+                                              CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
                                                 ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8),
                                                   Cedarx.Proto.entities (CedarxProofs.sBytes b) = Except.ok es →
                                                     ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
@@ -1264,8 +1010,8 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                             Except.ok req ∧
                                                                           Cedarx.Packed.Canonical
                                                                               (Cedar.Spec.Value.record req.context) ∧
-                                                                            CedarxProofs.EndToEnd.MainCrateRequest req rq
-                                                                                vars ∧
+                                                                            CedarxProofs.CorrectOnBytes.MainCrateRequest req
+                                                                                rq vars ∧
                                                                               kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
                                                                                 ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                                   (wk :
@@ -1328,8 +1074,8 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                             Except.ok req ∧
                                                                           Cedarx.Packed.Canonical
                                                                               (Cedar.Spec.Value.record req.context) ∧
-                                                                            CedarxProofs.EndToEnd.MainCrateRequest req rq
-                                                                                vars ∧
+                                                                            CedarxProofs.CorrectOnBytes.MainCrateRequest req
+                                                                                rq vars ∧
                                                                               kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
                                                                                 ∀ (lx : cedarx_kernel.links.KLinkIndex)
                                                                                   (wk :
@@ -1342,71 +1088,12 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                                       Aeneas.Std.U32),
                                                                                   ⋯
 
-[EXT] CedarxProofs.ProtoExpr.ext_complete
-    CedarxProofs.ProtoExpr.ExtComplete
-
 [FUSE] CedarxProofs.loadProg_correct
     ∀ {c : Cedarx.Compiled} {p : cedarx_kernel.prog.Program} {la : Array UInt32},
       CedarxProofs.Heights.WfP p →
         CedarxProofs.ProgSim c p la →
           ∀ {q : cedarx_kernel.prog.Program},
             CedarxProofs.LoadProg p q → CedarxProofs.Heights.WfP q ∧ q.lits = p.lits ∧ CedarxProofs.FProgSim c q la
-
-[HEIGHTS] CedarxProofs.HFinal.decisionCodeOf_assembled
-    ∀ {envs : List Cedar.Validation.TypeEnv} {pm : List (Cedar.Spec.Policy × Cedarc.Merged.MTypedExpr)} {nres : ℕ}
-      {cp : Cedarx.CompiledProg} {ets : Cedar.Validation.EntitySchema},
-      CedarxProofs.HAsm.CodeAr (Cedarc.DecisionPath.codeOf envs pm) →
-        Cedarc.assembleProg nres (Cedarc.DecisionPath.codeOf envs pm) = Except.ok cp →
-          (CedarxProofs.HBlk.Closed 0 (Cedarc.resolveHints ets cp).instrs.toList
-              (0 + (Cedarc.resolveHints ets cp).instrs.size) fun x => False) ∧
-            CedarxProofs.HBlk.Hw 0 (Cedarc.resolveHints ets cp).instrs.toList (Option.some 0) Option.none
-
-[HEIGHTS] CedarxProofs.HFinal.decisionCode_assembled
-    ∀ {envs : List Cedar.Validation.TypeEnv} {ps : Cedar.Spec.Policies} {ms : List Cedarc.Merged.MTypedExpr} {nres : ℕ}
-      {cp : Cedarx.CompiledProg} {ets : Cedar.Validation.EntitySchema},
-      CedarxProofs.HAsm.CodeAr (Cedarc.Steps.decisionCode envs ps ms) →
-        Cedarc.assembleProg nres (Cedarc.Steps.decisionCode envs ps ms) = Except.ok cp →
-          (CedarxProofs.HBlk.Closed 0 (Cedarc.resolveHints ets cp).instrs.toList
-              (0 + (Cedarc.resolveHints ets cp).instrs.size) fun x => False) ∧
-            CedarxProofs.HBlk.Hw 0 (Cedarc.resolveHints ets cp).instrs.toList (Option.some 0) Option.none
-
-[HEIGHTS] CedarxProofs.HFinal.fullCodeOf_assembled
-    ∀ {envs : List Cedar.Validation.TypeEnv} {mode : Cedarc.FullPath.Mode}
-      {pm : List (Cedar.Spec.Policy × Cedarc.Merged.MTypedExpr)} {nres : ℕ} {cp : Cedarx.CompiledProg}
-      {ets : Cedar.Validation.EntitySchema},
-      CedarxProofs.HAsm.CodeAr (Cedarc.FullPath.codeOf envs mode pm) →
-        Cedarc.assembleProg nres (Cedarc.FullPath.codeOf envs mode pm) = Except.ok cp →
-          (CedarxProofs.HBlk.Closed 0 (Cedarc.resolveHints ets cp).instrs.toList
-              (0 + (Cedarc.resolveHints ets cp).instrs.size) fun x => False) ∧
-            CedarxProofs.HBlk.Hw 0 (Cedarc.resolveHints ets cp).instrs.toList (Option.some 0) Option.none
-
-[HEIGHTS] CedarxProofs.HFinal.fullCode_assembled
-    ∀ {envs : List Cedar.Validation.TypeEnv} {mode : Cedarc.FullPath.Mode} {ps : Cedar.Spec.Policies}
-      {ms : List Cedarc.Merged.MTypedExpr} {nres : ℕ} {cp : Cedarx.CompiledProg} {ets : Cedar.Validation.EntitySchema},
-      CedarxProofs.HAsm.CodeAr (Cedarc.Steps.fullCode envs mode ps ms) →
-        Cedarc.assembleProg nres (Cedarc.Steps.fullCode envs mode ps ms) = Except.ok cp →
-          (CedarxProofs.HBlk.Closed 0 (Cedarc.resolveHints ets cp).instrs.toList
-              (0 + (Cedarc.resolveHints ets cp).instrs.size) fun x => False) ∧
-            CedarxProofs.HBlk.Hw 0 (Cedarc.resolveHints ets cp).instrs.toList (Option.some 0) Option.none
-
-[HEIGHTS] CedarxProofs.HVerify.verify_accepts
-    ∀ {ops : Aeneas.Std.alloc.vec.Vec cedarx_kernel.prog.Op} {c : List Cedarx.Instr}
-      {li : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {la : Array UInt32} (lits : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-      (∀ (pc : ℕ) (i : Cedarx.Instr) (op : cedarx_kernel.prog.Op),
-          c[pc]? = Option.some i → (↑ops)[pc]? = Option.some op → CedarxProofs.OpRel li la i op) →
-        c.length = (↑ops).length →
-          (↑ops).length < CedarxProofs.Heights.NOH →
-            0 < c.length →
-              (CedarxProofs.HBlk.Closed 0 c (0 + c.length) fun x => False) →
-                CedarxProofs.HBlk.Hw 0 c (Option.some 0) Option.none →
-                  Aeneas.Std.WP.spec (cedarx_kernel.prog.verify ops lits) fun r =>
-                    ∃ p, r = Aeneas.Std.core.result.Result.Ok p
-
-[HEIGHTS] CedarxProofs.Heights.verify_complete
-    ∀ (H : ℕ → Option ℕ) (ops : Aeneas.Std.alloc.vec.Vec cedarx_kernel.prog.Op)
-      (lits : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-      CedarxProofs.Heights.HCons (↑ops) H →
-        Aeneas.Std.WP.spec (cedarx_kernel.prog.verify ops lits) fun r => ∃ p, r = Aeneas.Std.core.result.Result.Ok p
 
 [INDEX-COMPLETE] CedarxProofs.IndexBuild.build_index_complete
     System.Platform.numBits = 64 →
@@ -1441,237 +1128,6 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                             cedarx_kernel.build_index.build_index fe =
                               Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix)
 
-[INDEX-COMPLETE] CedarxProofs.IndexBuild.ixOK_of_parts
-    ∀ {ks : cedarx_kernel.build_index.Keys},
-      CedarxProofs.IndexBuild.KeysOK ks →
-        ∀ {first : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32} {ne : ℕ}
-          {item_id rep ent pst attrs tags : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32},
-          CedarxProofs.IndexBuild.DedupFacts ks first ne item_id rep ent →
-            ∀ {ix : cedarx_kernel.index.SortedIndex},
-              CedarxProofs.IndexBuild.KIFields ks attrs tags rep ent ne rep.length ix →
-                CedarxProofs.IndexBuild.ClosureFacts ent item_id pst ne ent.length ix.anc_start ix.ancs →
-                  CedarxProofs.Index.IxOK ix
-
-[INDEX-PARTS] CedarxProofs.Index.check_complete
-    ∀ (ix : cedarx_kernel.index.SortedIndex),
-      CedarxProofs.Index.IxOK ix → Aeneas.Std.WP.spec ix.check fun b => b = Bool.true
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.check_ents_complete
-    ∀ {ix : cedarx_kernel.index.SortedIndex},
-      CedarxProofs.Index.IxOK ix →
-        ∀ {ent : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32} {ks : cedarx_kernel.build_index.Keys}
-          {attrs tags : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32},
-          ent.length = CedarxProofs.Index.N ix →
-            tags.length = attrs.length →
-              attrs.length + 1 < 2 ^ 32 →
-                (∀ j < CedarxProofs.Index.N ix, CedarxProofs.IndexBuild.EntRow ix ent ks attrs tags j) →
-                  Aeneas.Std.WP.spec (cedarx_kernel.build_index.check_ents ix ent ks attrs tags) fun b => b = Bool.true
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.check_ids_complete
-    ∀ {ix : cedarx_kernel.index.SortedIndex} {ent item_id : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32}
-      {ne : Aeneas.Std.Usize},
-      ↑ne + 1 < 2 ^ 32 →
-        (∀ k < ↑ne,
-            CedarxProofs.IndexBuild.gv item_id k < CedarxProofs.Index.N ix ∧
-              CedarxProofs.IndexBuild.gv ent (CedarxProofs.IndexBuild.gv item_id k) = k) →
-          Aeneas.Std.WP.spec (cedarx_kernel.build_index.check_ids ix ent item_id ne) fun b => b = Bool.true
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.check_parents_complete
-    ∀ {ix : cedarx_kernel.index.SortedIndex},
-      CedarxProofs.Index.IxOK ix →
-        ∀ {ks : cedarx_kernel.build_index.Keys} {item_id pst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32}
-          {ne : Aeneas.Std.Usize},
-          pst.length = ↑ne + 1 →
-            ↑ne + 1 < 2 ^ 32 →
-              (∀ k < ↑ne, CedarxProofs.IndexBuild.gv item_id k < CedarxProofs.Index.N ix) →
-                (∀ k < ↑ne,
-                    ∀ (t : ℕ),
-                      CedarxProofs.IndexBuild.gv pst k ≤ t →
-                        t < CedarxProofs.IndexBuild.gv pst (k + 1) →
-                          CedarxProofs.IndexBuild.ParRowC ix ks item_id (CedarxProofs.IndexBuild.gv item_id k) t) →
-                  Aeneas.Std.WP.spec (cedarx_kernel.build_index.check_parents ix ks item_id pst ne) fun b => b = Bool.true
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.closure_complete
-    System.Platform.numBits = 64 →
-      ∀ (ent item_id pst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32) (ks : cedarx_kernel.build_index.Keys)
-        (ne : Aeneas.Std.Usize),
-        ent.length < 2 ^ 32 - 1 →
-          ↑ne + 1 < 2 ^ 32 →
-            Aeneas.Std.WP.spec (cedarx_kernel.build_index.closure ent item_id pst ne ks) fun r =>
-              r = Aeneas.Std.core.result.Result.Err cedarx_kernel.build_index.IndexError.TooLarge ∧
-                  CedarxProofs.IndexBuild.CBig ent item_id pst (↑ne) ent.length ∨
-                ∃ anc_start ancs,
-                  r = Aeneas.Std.core.result.Result.Ok (anc_start, ancs) ∧
-                    CedarxProofs.IndexBuild.ClosureFacts ent item_id pst (↑ne) ent.length anc_start ancs
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.dedup_spec
-    ∀ {ks : cedarx_kernel.build_index.Keys},
-      CedarxProofs.IndexBuild.KeysOK ks →
-        ∀ {first : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32},
-          CedarxProofs.IndexBuild.IsFirst ks first →
-            ∀ (ne : Aeneas.Std.Usize),
-              ↑ne ≤ CedarxProofs.IndexBuild.ni ks →
-                (∀ (s t : ℕ),
-                    s < ↑ne →
-                      t < ↑ne →
-                        CedarxProofs.IndexBuild.ib ks.buf ks.off s = CedarxProofs.IndexBuild.ib ks.buf ks.off t → s = t) →
-                  Aeneas.Std.WP.spec (cedarx_kernel.build_index.dedup ks first ne) fun r =>
-                    ∃ item_id rep ent,
-                      r = Aeneas.Std.core.result.Result.Ok (item_id, rep, ent) ∧
-                        CedarxProofs.IndexBuild.DedupFacts ks first (↑ne) item_id rep ent
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.first_items_spec
-    System.Platform.numBits = 64 →
-      ∀ {ks : cedarx_kernel.build_index.Keys},
-        CedarxProofs.IndexBuild.KeysOK ks →
-          Aeneas.Std.WP.spec (cedarx_kernel.build_index.first_items ks) fun r =>
-            r.length = CedarxProofs.IndexBuild.ni ks ∧
-              ∀ t < CedarxProofs.IndexBuild.ni ks,
-                CedarxProofs.IndexBuild.gv r t ≤ t ∧
-                  CedarxProofs.IndexBuild.ib ks.buf ks.off (CedarxProofs.IndexBuild.gv r t) =
-                      CedarxProofs.IndexBuild.ib ks.buf ks.off t ∧
-                    ∀ s ≤ t,
-                      CedarxProofs.IndexBuild.ib ks.buf ks.off s = CedarxProofs.IndexBuild.ib ks.buf ks.off t →
-                        CedarxProofs.IndexBuild.gv r t ≤ s
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.flat_keys_complete
-    ∀ (buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (off : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32),
-      0 < off.length →
-        CedarxProofs.IndexBuild.ValidOff buf off (off.length - 1) →
-          off.length - 1 < 2 ^ 32 - 2 →
-            buf.length ≤ 2 ^ 32 - 1 →
-              Aeneas.Std.WP.spec (cedarx_kernel.build_index.flat_keys buf off) fun r =>
-                ∃ ks,
-                  r = Aeneas.Std.core.result.Result.Ok ks ∧ ks.buf = buf ∧ ks.off = off ∧ CedarxProofs.IndexBuild.KeysOK ks
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.item_cmp_check
-    ∀ {ks : cedarx_kernel.build_index.Keys},
-      CedarxProofs.IndexBuild.KeysOK ks →
-        ∀ {ix : cedarx_kernel.index.SortedIndex},
-          CedarxProofs.Index.IxOK ix →
-            ∀ {a b : Aeneas.Std.U32},
-              ↑a < CedarxProofs.IndexBuild.ni ks →
-                ↑b < CedarxProofs.IndexBuild.ni ks →
-                  ∀ {i j : ℕ},
-                    i < CedarxProofs.Index.N ix →
-                      j < CedarxProofs.Index.N ix →
-                        CedarxProofs.Index.kb ix i = CedarxProofs.IndexBuild.ib ks.buf ks.off ↑a →
-                          CedarxProofs.Index.kb ix j = CedarxProofs.IndexBuild.ib ks.buf ks.off ↑b →
-                            ∃ r,
-                              cedarx_kernel.build_index.item_cmp ks a b = Aeneas.Std.Result.ok r ∧
-                                (↑r = 0 ↔ i < j) ∧ (↑r = 1 ↔ i = j) ∧ (↑r = 2 ↔ j < i)
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.item_cmp_eq_one
-    ∀ {ks : cedarx_kernel.build_index.Keys},
-      CedarxProofs.IndexBuild.KeysOK ks →
-        ∀ {a b : Aeneas.Std.U32},
-          ↑a < CedarxProofs.IndexBuild.ni ks →
-            ↑b < CedarxProofs.IndexBuild.ni ks →
-              ∀ {r : Aeneas.Std.U8},
-                cedarx_kernel.build_index.item_cmp ks a b = Aeneas.Std.Result.ok r →
-                  (↑r = 1 ↔ CedarxProofs.IndexBuild.ib ks.buf ks.off ↑a = CedarxProofs.IndexBuild.ib ks.buf ks.off ↑b)
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.item_cmp_total_preorder
-    ∀ {ks : cedarx_kernel.build_index.Keys},
-      CedarxProofs.IndexBuild.KeysOK ks →
-        (∀ (a b : Aeneas.Std.U32),
-            ↑a < CedarxProofs.IndexBuild.ni ks →
-              ↑b < CedarxProofs.IndexBuild.ni ks →
-                ∃ ra rb,
-                  cedarx_kernel.build_index.item_cmp ks a b = Aeneas.Std.Result.ok ra ∧
-                    cedarx_kernel.build_index.item_cmp ks b a = Aeneas.Std.Result.ok rb ∧ (↑ra ≠ 2 ∨ ↑rb ≠ 2)) ∧
-          (∀ (a b c : Aeneas.Std.U32),
-              ↑a < CedarxProofs.IndexBuild.ni ks →
-                ↑b < CedarxProofs.IndexBuild.ni ks →
-                  ↑c < CedarxProofs.IndexBuild.ni ks →
-                    ∀ (ra rb rc : Aeneas.Std.U8),
-                      cedarx_kernel.build_index.item_cmp ks a b = Aeneas.Std.Result.ok ra →
-                        cedarx_kernel.build_index.item_cmp ks b c = Aeneas.Std.Result.ok rb →
-                          cedarx_kernel.build_index.item_cmp ks a c = Aeneas.Std.Result.ok rc →
-                            ↑ra ≠ 2 → ↑rb ≠ 2 → ↑rc ≠ 2) ∧
-            ∀ (a : Aeneas.Std.U32),
-              ↑a < CedarxProofs.IndexBuild.ni ks →
-                ∃ r, cedarx_kernel.build_index.item_cmp ks a a = Aeneas.Std.Result.ok r ∧ ↑r = 1
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.item_hash_eq
-    ∀ {ks : cedarx_kernel.build_index.Keys},
-      CedarxProofs.IndexBuild.KeysOK ks →
-        ∀ {a b : Aeneas.Std.U32},
-          ↑a < CedarxProofs.IndexBuild.ni ks →
-            ↑b < CedarxProofs.IndexBuild.ni ks →
-              CedarxProofs.IndexBuild.ib ks.buf ks.off ↑a = CedarxProofs.IndexBuild.ib ks.buf ks.off ↑b →
-                ∃ r,
-                  cedarx_kernel.build_index.item_hash ks a = Aeneas.Std.Result.ok r ∧
-                    cedarx_kernel.build_index.item_hash ks b = Aeneas.Std.Result.ok r
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.item_hash_spec
-    ∀ {ks : cedarx_kernel.build_index.Keys},
-      CedarxProofs.IndexBuild.KeysOK ks →
-        ∀ (t : Aeneas.Std.U32),
-          ↑t < CedarxProofs.IndexBuild.ni ks →
-            Aeneas.Std.WP.spec (cedarx_kernel.build_index.item_hash ks t) fun r =>
-              CedarxProofs.toU64 r = CedarxProofs.IndexBuild.hashOf (CedarxProofs.IndexBuild.ib ks.buf ks.off ↑t)
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.key_index_spec
-    System.Platform.numBits = 64 →
-      ∀ {ks : cedarx_kernel.build_index.Keys},
-        CedarxProofs.IndexBuild.KeysOK ks →
-          ∀ (attrs tags rep ent : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32),
-            ent.length = rep.length →
-              tags.length = attrs.length →
-                (∀ j < rep.length, CedarxProofs.IndexBuild.gv rep j < CedarxProofs.IndexBuild.ni ks) →
-                  rep.length < 2 ^ 32 - 1 →
-                    attrs.length < 2 ^ 32 →
-                      Aeneas.Std.WP.spec (cedarx_kernel.build_index.key_index attrs tags ks rep ent) fun r =>
-                        r = Aeneas.Std.core.result.Result.Err cedarx_kernel.build_index.IndexError.TooLarge ∧
-                            2 ^ 32 - 1 < CedarxProofs.IndexBuild.kst ks rep rep.length ∨
-                          ∃ ix,
-                            r = Aeneas.Std.core.result.Result.Ok ix ∧
-                              CedarxProofs.IndexBuild.KIOut ks attrs tags rep ent attrs.length rep.length ix
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.merge_sort_spec_key
-    ∀ {ks : cedarx_kernel.build_index.Keys},
-      CedarxProofs.IndexBuild.KeysOK ks →
-        ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32),
-          (∀ x ∈ ↑v, ↑x < CedarxProofs.IndexBuild.ni ks) →
-            Aeneas.Std.WP.spec (cedarx_kernel.build_index.merge_sort v ks Bool.true) fun r =>
-              (↑r).Perm ↑v ∧
-                List.Pairwise
-                  (fun a b =>
-                    ¬CedarxProofs.Index.kview (CedarxProofs.IndexBuild.ib ks.buf ks.off ↑b) <
-                        CedarxProofs.Index.kview (CedarxProofs.IndexBuild.ib ks.buf ks.off ↑a))
-                  ↑r
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.merge_sort_spec_num
-    ∀ (ks : cedarx_kernel.build_index.Keys) (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32),
-      Aeneas.Std.WP.spec (cedarx_kernel.build_index.merge_sort v ks Bool.false) fun r =>
-        (↑r).Perm ↑v ∧ List.Pairwise (fun a b => ↑a ≤ ↑b) ↑r
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.search_spec
-    System.Platform.numBits = 64 →
-      ∀ (mark stack anc ent item_id pst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32) (ne n i : ℕ) (me : Aeneas.Std.U32)
-        (ne' e' : Aeneas.Std.Usize),
-        n < 2 ^ 32 →
-          ne + 1 < 2 ^ 32 →
-            ↑ne' = ne →
-              ent.length = n →
-                mark.length = n →
-                  ↑anc = [] →
-                    (∀ y < n, CedarxProofs.IndexBuild.gv mark y ≠ ↑me) →
-                      ↑e' = CedarxProofs.IndexBuild.gv ent i →
-                        CedarxProofs.IndexBuild.gv ent i < ne →
-                          Aeneas.Std.WP.spec (cedarx_kernel.build_index.search mark stack anc ent item_id pst ne' e' me)
-                            fun r =>
-                            r.1 = Bool.true ∧
-                              CedarxProofs.IndexBuild.SInv ent item_id pst ne n i me mark r.2.1 r.2.2.1 r.2.2.2 ∧
-                                r.2.2.1.length = 0 ∧
-                                  ∀ (x : ℕ), CedarxProofs.IndexBuild.Reach ent item_id pst ne n i x → ∃ y ∈ ↑r.2.2.2, ↑y = x
-
-[INDEX-PARTS] CedarxProofs.IndexBuild.sort_run_spec
-    ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32) (ks : cedarx_kernel.build_index.Keys),
-      Aeneas.Std.WP.spec (cedarx_kernel.build_index.sort_run v ks) fun r =>
-        (↑r).Perm ↑v ∧ List.Pairwise (fun a b => ↑a ≤ ↑b) ↑r
-
 [INDEX-SEM] CedarxProofs.IndexBuild.build_index_sem
     ∀ {fe : cedarx_kernel.build_index.KEntities} {ix : cedarx_kernel.index.SortedIndex} {es : Cedar.Spec.Entities}
       {ds : List Cedar.Spec.EntityData} {addrs : List (Aeneas.Std.U32 × Aeneas.Std.U32)} {us : List Cedar.Spec.EntityUID},
@@ -1694,24 +1150,6 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                         ¬CedarxProofs.IndexBuild.ClosureFits fe ∨
                       ∃ ix, r = Aeneas.Std.core.result.Result.Ok ix
 
-[LOAD-BUILD] CedarxProofs.ProtoLoad.load_entities_krel
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
-      {fe : cedarx_kernel.build_index.KEntities},
-      cedarx_kernel.proto.load_entities b = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok (bf, fe)) →
-        (∀ (x : Cedarx.Proto.Entities),
-            Proto.Message.interpret? (CedarxProofs.sBytes b) = Except.ok x →
-              (List.map (fun x => x.uid) x.entities.toList).Nodup) →
-          ∃ es ds addrs us,
-            Cedarx.Proto.entities (CedarxProofs.sBytes b) = Except.ok es ∧
-              CedarxProofs.IndexBuild.KRel fe es ds addrs us ∧ us.Nodup
-
-[LOAD-BUILD] CedarxProofs.ProtoLoad.load_entities_valid
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
-      {fe : cedarx_kernel.build_index.KEntities},
-      cedarx_kernel.proto.load_entities b = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok (bf, fe)) →
-        CedarxProofs.IndexBuild.ValidOff fe.buf fe.off (fe.off.length - 1) ∧
-          fe.pst.length = fe.attrs.length + 1 ∧ fe.tags.length = fe.attrs.length
-
 [LOAD-CANON] CedarxProofs.ProtoLoad.load_entities_canonical
     ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
       {fe : cedarx_kernel.build_index.KEntities} {es : Cedar.Spec.Entities},
@@ -1733,7 +1171,8 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
     ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {vars : cedarx_kernel.exec.Vars},
       cedarx_kernel.proto.load_request b = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok (rq, vars)) →
         ∃ req,
-          Cedarx.Proto.request (CedarxProofs.sBytes b) = Except.ok req ∧ CedarxProofs.EndToEnd.MainCrateRequest req rq vars
+          Cedarx.Proto.request (CedarxProofs.sBytes b) = Except.ok req ∧
+            CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars
 
 [LOAD-REQ] CedarxProofs.ProtoRequest.load_request_exists
     ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {vars : cedarx_kernel.exec.Vars},
@@ -1741,16 +1180,16 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
         ∃ req,
           Cedarx.Proto.request (CedarxProofs.sBytes b) = Except.ok req ∧
             Cedarx.Packed.Canonical (Cedar.Spec.Value.record req.context) ∧
-              CedarxProofs.EndToEnd.MainCrateRequest req rq vars
+              CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars
 
-[MANY] CedarxProofs.ManyEndToEnd.end_to_end_many
+[MANY] CedarxProofs.CorrectOnBytesMany.end_to_end_many
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {S : Type} (PI : cedarx_kernel.authz.Parts S) (s : S)
         (parts : List CedarxProofs.Many.Part) (pss : List Cedar.Spec.Policies) {n : Aeneas.Std.Usize},
         PI.count s = Aeneas.Std.Result.ok n →
           ↑n = parts.length →
             (∀ (i : Aeneas.Std.Usize) (h : ↑i < parts.length), PI.part s i = Aeneas.Std.Result.ok (Option.some parts[↑i])) →
-              List.Forall₂ (CedarxProofs.ManyEndToEnd.PartFrom schema) parts pss →
+              List.Forall₂ (CedarxProofs.CorrectOnBytesMany.PartFrom schema) parts pss →
                 pss.flatten.length < 2 ^ 32 →
                   ∀ {req : Cedar.Spec.Request} {es : Cedar.Spec.Entities} {env : Cedar.Validation.TypeEnv},
                     env ∈ schema.environments →
@@ -1758,10 +1197,10 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                         Cedarc.Compiler.InputsCanonical req es →
                           es.Transitive →
                             ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {vars : cedarx_kernel.exec.Vars},
-                              CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+                              CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
                                 ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {fe : cedarx_kernel.build_index.KEntities}
                                   {ix : cedarx_kernel.index.SortedIndex},
-                                  CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                                  CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe →
                                     cedarx_kernel.build_index.build_index fe =
                                         Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix) →
                                       ∀ (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
@@ -1782,14 +1221,14 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                             CedarxProofs.Authz.OrderedPost pss.flatten req es
                                               (CedarxProofs.Many.toAuthzOut r)
 
-[MANY] CedarxProofs.ManyEndToEnd.end_to_end_many_checked
+[MANY] CedarxProofs.CorrectOnBytesMany.end_to_end_many_checked
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {S : Type} (PI : cedarx_kernel.authz.Parts S) (s : S)
         (parts : List CedarxProofs.Many.Part) (pss : List Cedar.Spec.Policies) {n : Aeneas.Std.Usize},
         PI.count s = Aeneas.Std.Result.ok n →
           ↑n = parts.length →
             (∀ (i : Aeneas.Std.Usize) (h : ↑i < parts.length), PI.part s i = Aeneas.Std.Result.ok (Option.some parts[↑i])) →
-              List.Forall₂ (CedarxProofs.ManyEndToEnd.PartFrom sch) parts pss →
+              List.Forall₂ (CedarxProofs.CorrectOnBytesMany.PartFrom sch) parts pss →
                 pss.flatten.length < 2 ^ 32 →
                   ∀ {sid sbytes : ByteArray},
                     Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
@@ -1806,11 +1245,11 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                           Cedar.Data.Map.find? es u = Option.some d → d.ancestors.WellFormed) →
                                         es.Transitive →
                                           ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {vars : cedarx_kernel.exec.Vars},
-                                            CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+                                            CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
                                               ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                                 {fe : cedarx_kernel.build_index.KEntities}
                                                 {ix0 : cedarx_kernel.index.SortedIndex},
-                                                CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                                                CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe →
                                                   cedarx_kernel.build_index.build_index fe =
                                                       Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix0) →
                                                     ∀ {ix : cedarx_kernel.index.SortedIndex} {empty : Aeneas.Std.U32}
@@ -1840,14 +1279,14 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                       Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32),
                                                                     ⋯
 
-[MANY] CedarxProofs.ManyEndToEnd.end_to_end_many_checked_packed
+[MANY] CedarxProofs.CorrectOnBytesMany.end_to_end_many_checked_packed
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {S : Type} (PI : cedarx_kernel.authz.Parts S) (s : S)
         (parts : List CedarxProofs.Many.Part) (pss : List Cedar.Spec.Policies) {n : Aeneas.Std.Usize},
         PI.count s = Aeneas.Std.Result.ok n →
           ↑n = parts.length →
             (∀ (i : Aeneas.Std.Usize) (h : ↑i < parts.length), PI.part s i = Aeneas.Std.Result.ok (Option.some parts[↑i])) →
-              List.Forall₂ (CedarxProofs.ManyEndToEnd.PartFrom sch) parts pss →
+              List.Forall₂ (CedarxProofs.CorrectOnBytesMany.PartFrom sch) parts pss →
                 pss.flatten.length < 2 ^ 32 →
                   ∀ {sid sbytes : ByteArray},
                     Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
@@ -1859,12 +1298,12 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                               ∀ {cs : Cedarc.Schema.CompiledSchema},
                                 Cedarc.Schema.compileSchema sch = Except.ok cs →
                                   ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {vars : cedarx_kernel.exec.Vars},
-                                    CedarxProofs.EndToEnd.MainCrateRequestP rq vars →
+                                    CedarxProofs.CorrectOnBytes.MainCrateRequestP rq vars →
                                       ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                         {fe : cedarx_kernel.build_index.KEntities},
-                                        CedarxProofs.EndToEnd.MainCrateStoreP bf fe →
+                                        CedarxProofs.CorrectOnBytes.MainCrateStoreP bf fe →
                                           (∀ (es : Cedar.Spec.Entities),
-                                              CedarxProofs.EndToEnd.MainCrateStore es bf fe → es.Transitive) →
+                                              CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe → es.Transitive) →
                                             ∀ {ix0 : cedarx_kernel.index.SortedIndex},
                                               cedarx_kernel.build_index.build_index fe =
                                                   Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix0) →
@@ -1884,8 +1323,10 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                     (Cedar.Spec.Value.record req.context) ∧
                                                                   Cedarc.Compiler.EsCanonical es ∧
                                                                     Cedar.Data.Map.WellFormed es ∧
-                                                                      CedarxProofs.EndToEnd.MainCrateRequest req rq vars ∧
-                                                                        CedarxProofs.EndToEnd.MainCrateStore es bf fe ∧
+                                                                      CedarxProofs.CorrectOnBytes.MainCrateRequest req rq
+                                                                          vars ∧
+                                                                        CedarxProofs.CorrectOnBytes.MainCrateStore es bf
+                                                                            fe ∧
                                                                           ∀ (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
                                                                             (stack :
                                                                               Aeneas.Std.alloc.vec.Vec
@@ -1898,14 +1339,14 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                               Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
                                                                             ⋯
 
-[MANY] CedarxProofs.ManyEndToEnd.end_to_end_many_checked_preq
+[MANY] CedarxProofs.CorrectOnBytesMany.end_to_end_many_checked_preq
     System.Platform.numBits = 64 →
       ∀ {sch : Cedar.Validation.Schema} {S : Type} (PI : cedarx_kernel.authz.Parts S) (s : S)
         (parts : List CedarxProofs.Many.Part) (pss : List Cedar.Spec.Policies) {n : Aeneas.Std.Usize},
         PI.count s = Aeneas.Std.Result.ok n →
           ↑n = parts.length →
             (∀ (i : Aeneas.Std.Usize) (h : ↑i < parts.length), PI.part s i = Aeneas.Std.Result.ok (Option.some parts[↑i])) →
-              List.Forall₂ (CedarxProofs.ManyEndToEnd.PartFrom sch) parts pss →
+              List.Forall₂ (CedarxProofs.CorrectOnBytesMany.PartFrom sch) parts pss →
                 pss.flatten.length < 2 ^ 32 →
                   ∀ {sid sbytes : ByteArray},
                     Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok sbytes →
@@ -1922,9 +1363,9 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                         Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok (rq, vars)) →
                                       ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                         {fe : cedarx_kernel.build_index.KEntities},
-                                        CedarxProofs.EndToEnd.MainCrateStoreP bf fe →
+                                        CedarxProofs.CorrectOnBytes.MainCrateStoreP bf fe →
                                           (∀ (es : Cedar.Spec.Entities),
-                                              CedarxProofs.EndToEnd.MainCrateStore es bf fe → es.Transitive) →
+                                              CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe → es.Transitive) →
                                             ∀ {ix0 : cedarx_kernel.index.SortedIndex},
                                               cedarx_kernel.build_index.build_index fe =
                                                   Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix0) →
@@ -1946,8 +1387,10 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                       (Cedar.Spec.Value.record req.context) ∧
                                                                     Cedarc.Compiler.EsCanonical es ∧
                                                                       Cedar.Data.Map.WellFormed es ∧
-                                                                        CedarxProofs.EndToEnd.MainCrateRequest req rq vars ∧
-                                                                          CedarxProofs.EndToEnd.MainCrateStore es bf fe ∧
+                                                                        CedarxProofs.CorrectOnBytes.MainCrateRequest req rq
+                                                                            vars ∧
+                                                                          CedarxProofs.CorrectOnBytes.MainCrateStore es bf
+                                                                              fe ∧
                                                                             ∀ (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
                                                                               (stack :
                                                                                 Aeneas.Std.alloc.vec.Vec
@@ -1956,14 +1399,14 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                                                 Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32),
                                                                               ⋯
 
-[MANY] CedarxProofs.ManyEndToEnd.end_to_end_many_union
+[MANY] CedarxProofs.CorrectOnBytesMany.end_to_end_many_union
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {S : Type} (PI : cedarx_kernel.authz.Parts S) (s : S)
         (parts : List CedarxProofs.Many.Part) (pss : List Cedar.Spec.Policies) {n : Aeneas.Std.Usize},
         PI.count s = Aeneas.Std.Result.ok n →
           ↑n = parts.length →
             (∀ (i : Aeneas.Std.Usize) (h : ↑i < parts.length), PI.part s i = Aeneas.Std.Result.ok (Option.some parts[↑i])) →
-              List.Forall₂ (CedarxProofs.ManyEndToEnd.PartFrom schema) parts pss →
+              List.Forall₂ (CedarxProofs.CorrectOnBytesMany.PartFrom schema) parts pss →
                 pss.flatten.length < 2 ^ 32 →
                   ∀ {req : Cedar.Spec.Request} {es : Cedar.Spec.Entities} {env : Cedar.Validation.TypeEnv},
                     env ∈ schema.environments →
@@ -1971,10 +1414,10 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                         Cedarc.Compiler.InputsCanonical req es →
                           es.Transitive →
                             ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {vars : cedarx_kernel.exec.Vars},
-                              CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+                              CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
                                 ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {fe : cedarx_kernel.build_index.KEntities}
                                   {ix : cedarx_kernel.index.SortedIndex},
-                                  CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                                  CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe →
                                     cedarx_kernel.build_index.build_index fe =
                                         Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix) →
                                       ∀ (wk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
@@ -1990,7 +1433,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                         Aeneas.Std.WP.spec
                                           (cedarx_kernel.authz.is_authorized_many CedarxProofs.Index.EI PI s bf rq vars ix
                                             wk stack refs fields res tres pp pf pe permits forbids erroring)
-                                          (CedarxProofs.ManyEndToEnd.UnionPost pss req es)
+                                          (CedarxProofs.CorrectOnBytesMany.UnionPost pss req es)
 
 [OVERLAY] CedarxProofs.Overlay.end_to_end_overlay_checked
     System.Platform.numBits = 64 →
@@ -2155,25 +1598,6 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                             ∃ a buf',
                               r = (Aeneas.Std.core.result.Result.Ok a, buf', st) ∧ CedarxProofs.Pack.Packed seg buf buf' v a
 
-[PACK-COMPLETE] CedarxProofs.Pack.pack_set_in_complete
-    System.Platform.numBits = 64 →
-      ∀ {vs : List Cedar.Spec.Value} {es : Aeneas.Std.alloc.vec.Vec cedarx_kernel.pack.PValue},
-        CedarxProofs.Pack.VR (Cedar.Spec.Value.set (Cedar.Data.Set.mk vs)) (cedarx_kernel.pack.PValue.Set es) →
-          Cedarx.Packed.Canonical (Cedar.Spec.Value.set (Cedar.Data.Set.mk vs)) →
-            ∀ {nest len : ℕ},
-              CedarxProofs.Pack.Meas (Cedar.Spec.Value.set (Cedar.Data.Set.mk vs)) (cedarx_kernel.pack.PValue.Set es) nest
-                  len →
-                ∀ (buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (seg depth : Aeneas.Std.U32)
-                  (st : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32),
-                  ↑seg < 4 →
-                    nest = 0 ∨ ↑depth + nest ≤ 256 →
-                      buf.length + len ≤ 2 ^ 30 →
-                        st.length + len ≤ Aeneas.Std.Usize.max →
-                          Aeneas.Std.WP.spec (cedarx_kernel.pack.pack_set_in buf seg es depth st) fun r =>
-                            ∃ a buf',
-                              r = (Aeneas.Std.core.result.Result.Ok a, buf', st) ∧
-                                CedarxProofs.Pack.Packed seg buf buf' (Cedar.Spec.Value.set (Cedar.Data.Set.mk vs)) a
-
 [PACK-COMPLETE] CedarxProofs.Pack.pack_str_complete
     System.Platform.numBits = 64 →
       ∀ (buf s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (seg : Aeneas.Std.U32),
@@ -2218,41 +1642,6 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                         Aeneas.Std.WP.spec (cedarx_kernel.pack.pack_value buf seg pv depth)
                           (Aeneas.Std.WP.uncurry' fun r buf' =>
                             ∃ a, r = Aeneas.Std.core.result.Result.Ok a ∧ CedarxProofs.Pack.Packed seg buf buf' v a)
-
-[PACK-COMPLETE] CedarxProofs.Pack.pack_value_in_complete
-    System.Platform.numBits = 64 →
-      ∀ {v : Cedar.Spec.Value} {pv : cedarx_kernel.pack.PValue},
-        CedarxProofs.Pack.VR v pv →
-          Cedarx.Packed.Canonical v →
-            ∀ {nest len : ℕ},
-              CedarxProofs.Pack.Meas v pv nest len →
-                ∀ (buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (seg depth : Aeneas.Std.U32)
-                  (st : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32),
-                  ↑seg < 4 →
-                    nest = 0 ∨ ↑depth + nest ≤ 256 →
-                      buf.length + len ≤ 2 ^ 30 →
-                        st.length + len ≤ Aeneas.Std.Usize.max →
-                          Aeneas.Std.WP.spec (cedarx_kernel.pack.pack_value_in buf seg pv depth st) fun r =>
-                            ∃ a buf',
-                              r = (Aeneas.Std.core.result.Result.Ok a, buf', st) ∧ CedarxProofs.Pack.Packed seg buf buf' v a
-
-[PACK-EXISTS] CedarxProofs.EndToEnd.request_exists
-    ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {vars : cedarx_kernel.exec.Vars},
-      CedarxProofs.EndToEnd.MainCrateRequestP rq vars →
-        ∃ req,
-          Cedarx.Packed.Canonical (Cedar.Spec.Value.record req.context) ∧ CedarxProofs.EndToEnd.MainCrateRequest req rq vars
-
-[PACK-EXISTS] CedarxProofs.EndToEnd.store_exists
-    ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {fe : cedarx_kernel.build_index.KEntities}
-      {ix : cedarx_kernel.index.SortedIndex},
-      cedarx_kernel.build_index.build_index fe = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix) →
-        CedarxProofs.EndToEnd.MainCrateStoreP bf fe →
-          ∃ es,
-            Cedarc.Compiler.EsCanonical es ∧
-              Cedar.Data.Map.WellFormed es ∧
-                (∀ (u : Cedar.Spec.EntityUID) (d : Cedar.Spec.EntityData),
-                    Cedar.Data.Map.find? es u = Option.some d → d.ancestors.WellFormed) ∧
-                  CedarxProofs.EndToEnd.MainCrateStore es bf fe
 
 [PACK-SIZE] CedarxProofs.ProtoSize.literal_size
     ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (s e : Aeneas.Std.Usize),
@@ -2354,126 +1743,6 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                         CedarxProofs.ProtoStrict.FB w' ∧
                           (List.map Prod.snd w').sum ≤ (List.map Prod.snd w).sum + 10 * (↑e - ↑p)
 
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.entities_loop_complete
-    System.Platform.numBits = 64 →
-      ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (e : Aeneas.Std.Usize),
-        ↑e ≤ b.length →
-          b.length < 2 ^ 30 →
-            ∀ (n : ℕ) (bd : cedarx_kernel.proto.Builder) (attrs tags : Aeneas.Std.alloc.vec.Vec CedarxProofs.ProtoRec.Fld)
-              (p : Aeneas.Std.Usize) (L : ℕ),
-              ↑p ≤ ↑e →
-                CedarxProofs.ProtoStrict.entsGo (CedarxProofs.sBytes b) (↑e) n ↑p = Option.some () →
-                  CedarxProofs.ProtoStrict.BI bd (↑p) 0 0 L →
-                    10 * (↑e - ↑p) ≤ L →
-                      Aeneas.Std.WP.spec (cedarx_kernel.proto.entities_loop b bd attrs tags e p) fun r =>
-                        r.1 = Aeneas.Std.core.result.Result.Ok () ∧ ∃ L', CedarxProofs.ProtoStrict.BI r.2 (↑e) 0 0 L'
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.entity_complete
-    System.Platform.numBits = 64 →
-      ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (s e : Aeneas.Std.Usize),
-        ↑s ≤ ↑e →
-          ↑e ≤ b.length →
-            b.length < 2 ^ 30 →
-              ∀ (Q : ℕ → Prop) (bd : cedarx_kernel.proto.Builder)
-                (attrs tags : Aeneas.Std.alloc.vec.Vec CedarxProofs.ProtoRec.Fld) (L : ℕ),
-                CedarxProofs.ProtoStrict.entityS (CedarxProofs.sBytes b) ↑s ↑e = Option.some () →
-                  CedarxProofs.ProtoStrict.BI bd (↑s) 1 0 L →
-                    (∀ (fa ft : Aeneas.Std.alloc.vec.Vec CedarxProofs.ProtoRec.Fld),
-                        CedarxProofs.ProtoStrict.CollE b e s (Aeneas.Std.alloc.vec.Vec.new CedarxProofs.ProtoRec.Fld)
-                            (Aeneas.Std.alloc.vec.Vec.new CedarxProofs.ProtoRec.Fld) fa ft →
-                          ∀ (na la nt lt : ℕ),
-                            CedarxProofs.Pack.MeasP (cedarx_kernel.pack.PValue.Record fa) na la →
-                              CedarxProofs.Pack.MeasP (cedarx_kernel.pack.PValue.Record ft) nt lt →
-                                na ≤ 256 ∧ nt ≤ 256 ∧ la + lt ≤ L ∧ Q (L - (la + lt))) →
-                      Aeneas.Std.WP.spec (cedarx_kernel.proto.entity b s e bd attrs tags) fun r =>
-                        r.1 = Aeneas.Std.core.result.Result.Ok () ∧
-                          ∃ L', Q L' ∧ CedarxProofs.ProtoStrict.BI r.2.1 (↑e) 0 0 L'
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.entity_loop_complete
-    System.Platform.numBits = 64 →
-      ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (s e : Aeneas.Std.Usize),
-        ↑e ≤ b.length →
-          b.length < 2 ^ 30 →
-            ∀ (Q : ℕ → Prop) (n : ℕ) (bd : cedarx_kernel.proto.Builder)
-              (attrs tags : Aeneas.Std.alloc.vec.Vec CedarxProofs.ProtoRec.Fld) (uid : Bool) (ak tk : List (List UInt8))
-              (p : Aeneas.Std.Usize) (a t : Array (String × Cedar.Spec.Value)) (L : ℕ),
-              ↑s ≤ ↑p →
-                ↑p ≤ ↑e →
-                  CedarxProofs.ProtoStrict.entGo (CedarxProofs.sBytes b) (↑e) n uid ak tk ↑p = Option.some () →
-                    (∀ (k : List UInt8), k ∈ ak ↔ k ∈ CedarxProofs.ProtoStrict.keysOf attrs) →
-                      List.Pairwise (fun x1 x2 => x1 < x2) (CedarxProofs.ProtoStrict.keysOf attrs) →
-                        (∀ (k : List UInt8), k ∈ tk ↔ k ∈ CedarxProofs.ProtoStrict.keysOf tags) →
-                          List.Pairwise (fun x1 x2 => x1 < x2) (CedarxProofs.ProtoStrict.keysOf tags) →
-                            attrs.length + tags.length ≤ ↑p →
-                              CedarxProofs.ProtoEntity.FieldsOf a attrs →
-                                CedarxProofs.ProtoEntity.FieldsOf t tags →
-                                  CedarxProofs.ProtoStrict.BI bd (↑p) 1 (if uid = Bool.true then 1 else 0) L →
-                                    (∀ (fa ft : Aeneas.Std.alloc.vec.Vec CedarxProofs.ProtoRec.Fld),
-                                        CedarxProofs.ProtoStrict.CollE b e p attrs tags fa ft →
-                                          ∀ (na la nt lt : ℕ),
-                                            CedarxProofs.Pack.MeasP (cedarx_kernel.pack.PValue.Record fa) na la →
-                                              CedarxProofs.Pack.MeasP (cedarx_kernel.pack.PValue.Record ft) nt lt →
-                                                na ≤ 256 ∧ nt ≤ 256 ∧ la + lt ≤ L ∧ Q (L - (la + lt))) →
-                                      Aeneas.Std.WP.spec (cedarx_kernel.proto.entity_loop b s e bd attrs tags uid p)
-                                        fun r =>
-                                        r.1 = Aeneas.Std.core.result.Result.Ok () ∧
-                                          ∃ L', Q L' ∧ CedarxProofs.ProtoStrict.BI r.2.1 (↑e) 0 0 L'
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.ext_both_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8),
-      2 * b.length + 2 ≤ Aeneas.Std.Usize.max →
-        ∀ (k depth : ℕ),
-          128 - depth ≤ k → CedarxProofs.ProtoStrict.AppComplete b depth ∧ CedarxProofs.ProtoStrict.ArgComplete b depth
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.ext_fn_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (s e : Aeneas.Std.Usize),
-      ↑e ≤ b.length →
-        ↑s ≤ ↑e →
-          2 * b.length + 2 ≤ Aeneas.Std.Usize.max →
-            ∀ {c : ℕ},
-              CedarxProofs.ProtoStrict.extFn (CedarxProofs.sBytes b) ↑s ↑e = Option.some c →
-                Aeneas.Std.WP.spec (cedarx_kernel.proto.ext_fn b s e) fun res =>
-                  ∃ f, res = Aeneas.Std.core.result.Result.Ok f ∧ ↑f = c
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.insert_field_complete
-    ∀ (fs : Aeneas.Std.alloc.vec.Vec CedarxProofs.ProtoRec.Fld) (kv : CedarxProofs.ProtoRec.Fld),
-      List.Pairwise (fun x1 x2 => x1 < x2) (CedarxProofs.ProtoStrict.keysOf fs) →
-        CedarxProofs.ProtoRec.kb kv.1 ∉ CedarxProofs.ProtoStrict.keysOf fs →
-          fs.length + 1 ≤ Aeneas.Std.Usize.max →
-            Aeneas.Std.WP.spec (cedarx_kernel.proto.insert_field fs kv) fun r =>
-              r.1 = Bool.true ∧
-                r.2.length = fs.length + 1 ∧
-                  List.Pairwise (fun x1 x2 => x1 < x2) (CedarxProofs.ProtoStrict.keysOf r.2) ∧
-                    ∀ (k : List UInt8),
-                      k ∈ CedarxProofs.ProtoStrict.keysOf r.2 ↔
-                        k = CedarxProofs.ProtoRec.kb kv.1 ∨ k ∈ CedarxProofs.ProtoStrict.keysOf fs
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.len_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (p e : Aeneas.Std.Usize),
-      ↑e ≤ b.length →
-        ∀ {o q : ℕ},
-          CedarxProofs.ProtoStrict.len (CedarxProofs.sBytes b) ↑p ↑e = Option.some (o, q) →
-            Aeneas.Std.WP.spec (cedarx_kernel.proto.len b p e) fun r =>
-              ∃ o' q', r = Aeneas.Std.core.result.Result.Ok (o', q') ∧ ↑o' = o ∧ ↑q' = q
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.lit_str_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (o q : Aeneas.Std.Usize),
-      ↑q ≤ b.length →
-        ↑o ≤ ↑q →
-          ∀ {x y : ℕ},
-            CedarxProofs.ProtoStrict.litStr (CedarxProofs.sBytes b) ↑o ↑q = Option.some (x, y) →
-              Aeneas.Std.WP.spec (cedarx_kernel.proto.lit_str b o q) fun res =>
-                ∃ a c, res = Aeneas.Std.core.result.Result.Ok (a, c) ∧ ↑a = x ∧ ↑c = y
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.literal_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (s e : Aeneas.Std.Usize),
-      ↑e ≤ b.length →
-        ↑s ≤ ↑e →
-          4 * b.length + 2 ≤ Aeneas.Std.Usize.max →
-            CedarxProofs.ProtoStrict.literalS (CedarxProofs.sBytes b) ↑s ↑e = Option.some () →
-              Aeneas.Std.WP.spec (cedarx_kernel.proto.literal b s e) fun res =>
-                ∃ v', res = Aeneas.Std.core.result.Result.Ok v'
-
 [PROTO-COMPLETE] CedarxProofs.ProtoStrict.load_entities_complete
     System.Platform.numBits = 64 →
       ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8),
@@ -2491,188 +1760,6 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
             Aeneas.Std.WP.spec (cedarx_kernel.proto.load_request b) fun r =>
               ∃ rq vars, r = Aeneas.Std.core.result.Result.Ok (rq, vars)
 
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.map_entry_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (depth : ℕ),
-      2 * b.length + 2 ≤ Aeneas.Std.Usize.max →
-        CedarxProofs.ProtoStrict.ValComplete b depth → CedarxProofs.ProtoStrict.MapComplete b depth
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.name_into_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (s e : Aeneas.Std.Usize),
-      ↑e ≤ b.length →
-        ↑s ≤ ↑e →
-          ∀ (out : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) {r : List UInt8},
-            out.length + 2 * (↑e - ↑s) ≤ Aeneas.Std.Usize.max →
-              CedarxProofs.ProtoStrict.nameInto (CedarxProofs.sBytes b) ↑s ↑e = Option.some r →
-                Aeneas.Std.WP.spec (cedarx_kernel.proto.name_into b s e out) fun res =>
-                  ∃ out',
-                    res = (Aeneas.Std.core.result.Result.Ok (), out') ∧
-                      List.map CedarxProofs.toU8 ↑out' = List.map CedarxProofs.toU8 ↑out ++ r ∧
-                        out'.length ≤ out.length + 2 * (↑e - ↑s)
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.push_shifted_loop_total
-    ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32) (d : Aeneas.Std.U32),
-      (∀ x ∈ ↑v, ↑x + ↑d ≤ 4294967295) →
-        ∀ (m : ℕ) (out : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32) (i : Aeneas.Std.Usize),
-          v.length - ↑i ≤ m →
-            out.length + (v.length - ↑i) < Aeneas.Std.Usize.max →
-              Aeneas.Std.WP.spec (cedarx_kernel.proto.push_shifted_loop out v d i Bool.true) fun r =>
-                r.1 = Bool.true ∧ r.2.length = out.length + (v.length - ↑i)
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.record_value_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8),
-      ∀ depth < 128,
-        2 * b.length + 2 ≤ Aeneas.Std.Usize.max →
-          CedarxProofs.ProtoStrict.MapComplete b (depth + 1) → CedarxProofs.ProtoStrict.RecComplete b depth
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.reqFits_of
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8), 13 * b.length + 32 ≤ 2 ^ 30 → CedarxProofs.ProtoStrict.ReqFits b
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.request_end_complete
-    System.Platform.numBits = 64 →
-      ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (e : Aeneas.Std.Usize),
-        ↑e = b.length →
-          ∀ (ty1 ty2 ty3 : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (i i1 i2 i3 i4 i5 : Aeneas.Std.Usize)
-            (ctx : Aeneas.Std.alloc.vec.Vec CedarxProofs.ProtoRec.Fld) (a : Array (String × Cedar.Spec.Value))
-            (p : Aeneas.Std.Usize),
-            ¬p < e →
-              ↑p ≤ ↑e →
-                CedarxProofs.ProtoStrict.TI (↑p) (↑e) ty1 ty2 ty3 i i1 i2 i3 i4 i5 →
-                  CedarxProofs.ProtoEntity.FieldsOf a ctx →
-                    (∀ (n l : ℕ),
-                        CedarxProofs.Pack.MeasP (cedarx_kernel.pack.PValue.Record ctx) n l →
-                          n ≤ 256 ∧ 27 + 3 * b.length + l ≤ 2 ^ 30) →
-                      Aeneas.Std.WP.spec
-                        (cedarx_kernel.proto.load_request_loop b e ty1 ty2 ty3 i i1 i2 i3 i4 i5 Bool.true Bool.true
-                          Bool.true ctx p)
-                        fun r => ∃ rq vars, r = Aeneas.Std.core.result.Result.Ok (rq, vars)
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.request_loop_complete
-    System.Platform.numBits = 64 →
-      ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (e : Aeneas.Std.Usize),
-        ↑e = b.length →
-          b.length < 2 ^ 30 →
-            ∀ (n : ℕ) (ty1 ty2 ty3 : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (i i1 i2 i3 i4 i5 : Aeneas.Std.Usize)
-              (s1 s2 s3 : Bool) (ctx : Aeneas.Std.alloc.vec.Vec CedarxProofs.ProtoRec.Fld) (ks : List (List UInt8))
-              (p : Aeneas.Std.Usize) (a : Array (String × Cedar.Spec.Value)),
-              ↑p ≤ ↑e →
-                CedarxProofs.ProtoStrict.reqGo (CedarxProofs.sBytes b) (↑e) n s1 s2 s3 ks ↑p = Option.some () →
-                  CedarxProofs.ProtoStrict.TI (↑p) (↑e) ty1 ty2 ty3 i i1 i2 i3 i4 i5 →
-                    (∀ (k : List UInt8), k ∈ ks ↔ k ∈ CedarxProofs.ProtoStrict.keysOf ctx) →
-                      List.Pairwise (fun x1 x2 => x1 < x2) (CedarxProofs.ProtoStrict.keysOf ctx) →
-                        ctx.length ≤ ↑p →
-                          CedarxProofs.ProtoEntity.FieldsOf a ctx →
-                            (∀ (fc : Aeneas.Std.alloc.vec.Vec CedarxProofs.ProtoRec.Fld),
-                                CedarxProofs.ProtoStrict.CollR b e p ctx fc →
-                                  ∀ (n l : ℕ),
-                                    CedarxProofs.Pack.MeasP (cedarx_kernel.pack.PValue.Record fc) n l →
-                                      n ≤ 256 ∧ 27 + 3 * b.length + l ≤ 2 ^ 30) →
-                              Aeneas.Std.WP.spec
-                                (cedarx_kernel.proto.load_request_loop b e ty1 ty2 ty3 i i1 i2 i3 i4 i5 s1 s2 s3 ctx p)
-                                fun r => ∃ rq vars, r = Aeneas.Std.core.result.Result.Ok (rq, vars)
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.request_uid_complete
-    System.Platform.numBits = 64 →
-      ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (p q e : Aeneas.Std.Usize) (wt : Aeneas.Std.U8),
-        ↑e ≤ b.length →
-          b.length < 2 ^ 30 →
-            ∀ (ty : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-              ty.length ≤ 2 ^ 34 →
-                ∀ {o q2 : ℕ} {t : List UInt8} {eo eq : ℕ},
-                  CedarxProofs.ProtoStrict.sub (CedarxProofs.sBytes b) ↑q ↑e ↑wt = Option.some (o, q2) →
-                    CedarxProofs.ProtoStrict.uidParts (CedarxProofs.sBytes b) o q2 = Option.some (t, eo, eq) →
-                      Aeneas.Std.WP.spec (cedarx_kernel.proto.request_uid b p q e wt Bool.false ty) fun r =>
-                        ∃ eo' eq' q2',
-                          r.1 = Aeneas.Std.core.result.Result.Ok (eo', eq', q2') ∧
-                            ↑eo' = eo ∧ ↑eq' = eq ∧ ↑q2' = q2 ∧ r.2.length ≤ ty.length + 2 * (q2 - o)
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.set_value_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8),
-      ∀ depth < 128,
-        2 * b.length + 2 ≤ Aeneas.Std.Usize.max →
-          CedarxProofs.ProtoStrict.ValComplete b (depth + 1) → CedarxProofs.ProtoStrict.SetComplete b depth
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.skip_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (p e : Aeneas.Std.Usize) (wt : Aeneas.Std.U8),
-      ↑e ≤ b.length →
-        ↑p ≤ ↑e →
-          ∀ {q : ℕ},
-            CedarxProofs.ProtoStrict.skip (CedarxProofs.sBytes b) ↑p ↑e ↑wt = Option.some q →
-              Aeneas.Std.WP.spec (cedarx_kernel.proto.skip b p e wt) fun r =>
-                ∃ q', r = Aeneas.Std.core.result.Result.Ok q' ∧ ↑q' = q
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.string_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (p e : Aeneas.Std.Usize) (wt : Aeneas.Std.U8),
-      ↑e ≤ b.length →
-        ∀ {o q : ℕ},
-          CedarxProofs.ProtoStrict.string (CedarxProofs.sBytes b) ↑p ↑e ↑wt = Option.some (o, q) →
-            Aeneas.Std.WP.spec (cedarx_kernel.proto.string b p e wt) fun r =>
-              ∃ o' q', r = Aeneas.Std.core.result.Result.Ok (o', q') ∧ ↑o' = o ∧ ↑q' = q
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.sub_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (p e : Aeneas.Std.Usize) (wt : Aeneas.Std.U8),
-      ↑e ≤ b.length →
-        ∀ {o q : ℕ},
-          CedarxProofs.ProtoStrict.sub (CedarxProofs.sBytes b) ↑p ↑e ↑wt = Option.some (o, q) →
-            Aeneas.Std.WP.spec (cedarx_kernel.proto.sub b p e wt) fun r =>
-              ∃ o' q', r = Aeneas.Std.core.result.Result.Ok (o', q') ∧ ↑o' = o ∧ ↑q' = q
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.tag_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (p e : Aeneas.Std.Usize),
-      ↑e ≤ b.length →
-        Aeneas.Std.WP.spec (cedarx_kernel.proto.tag b p e) fun r =>
-          ∀ (f wt q : ℕ),
-            CedarxProofs.ProtoStrict.tag (CedarxProofs.sBytes b) ↑p ↑e = Option.some (f, wt, q) →
-              ∃ f' wt' q', r = Aeneas.Std.core.result.Result.Ok (f', wt', q') ∧ ↑f' = f ∧ ↑wt' = wt ∧ ↑q' = q
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.uidKey_length
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (s e : Aeneas.Std.Usize),
-      ↑e ≤ b.length →
-        ↑s ≤ ↑e →
-          System.Platform.numBits = 64 →
-            b.length < 2 ^ 32 →
-              ∀ {k : List UInt8},
-                CedarxProofs.ProtoStrict.uidKey (CedarxProofs.sBytes b) ↑s ↑e = Option.some k → k.length ≤ 8 + 3 * (↑e - ↑s)
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.uid_key_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (s e : Aeneas.Std.Usize),
-      ↑e ≤ b.length →
-        ↑s ≤ ↑e →
-          ∀ (key tmp : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) {kb : List UInt8},
-            key.length + 4 * (↑e - ↑s) + 2 ^ 33 ≤ Aeneas.Std.Usize.max →
-              CedarxProofs.ProtoStrict.uidKey (CedarxProofs.sBytes b) ↑s ↑e = Option.some kb →
-                Aeneas.Std.WP.spec (cedarx_kernel.proto.uid_key b s e key tmp) fun res =>
-                  ∃ key' tmp',
-                    res = (Aeneas.Std.core.result.Result.Ok (), key', tmp') ∧
-                      List.map CedarxProofs.toU8 ↑key' = List.map CedarxProofs.toU8 ↑key ++ kb ∧
-                        key'.length = key.length + kb.length
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.val_both_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8),
-      4 * b.length + 2 ≤ Aeneas.Std.Usize.max →
-        ∀ (k depth : ℕ),
-          128 - depth ≤ k →
-            depth ≤ 128 →
-              CedarxProofs.ProtoStrict.ValComplete b depth ∧
-                (depth < 128 →
-                    CedarxProofs.ProtoStrict.SetComplete b depth ∧ CedarxProofs.ProtoStrict.RecComplete b depth) ∧
-                  CedarxProofs.ProtoStrict.MapComplete b depth
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.value_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8),
-      ∀ depth < 128,
-        4 * b.length + 2 ≤ Aeneas.Std.Usize.max →
-          CedarxProofs.ProtoStrict.AppComplete b depth →
-            CedarxProofs.ProtoStrict.SetComplete b depth →
-              CedarxProofs.ProtoStrict.RecComplete b depth → CedarxProofs.ProtoStrict.ValComplete b depth
-
-[PROTO-COMPLETE] CedarxProofs.ProtoStrict.varint_complete
-    ∀ (b : Aeneas.Std.Slice Aeneas.Std.U8) (p e : Aeneas.Std.Usize),
-      ↑e ≤ b.length →
-        Aeneas.Std.WP.spec (cedarx_kernel.proto.varint b p e) fun r =>
-          ∀ (m : UInt64) (q : ℕ),
-            CedarxProofs.ProtoStrict.varint (CedarxProofs.sBytes b) ↑p ↑e = Option.some (m, q) →
-              ∃ n' q', r = Aeneas.Std.core.result.Result.Ok (n', q') ∧ CedarxProofs.toU64 n' = m ∧ ↑q' = q
-
 [ROUNDTRIP] CedarxProofs.ArtifactComplete.artifact_roundtrip
     System.Platform.numBits = 64 →
       ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {kind : Cedarx.Packed.Kind}
@@ -2685,31 +1772,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                   cedarx_kernel.cepa.decode_policy_set v = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
                     CedarxProofs.ArtifactComplete.DecodedArtifact schema ps kind md v kps
 
-[ROUNDTRIP] CedarxProofs.ArtifactComplete.decode_policy_set_complete
-    System.Platform.numBits = 64 →
-      ∀ {schema : Cedar.Validation.Schema} {ps : Cedar.Spec.Policies} {kind : Cedarx.Packed.Kind}
-        {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray},
-        Cedarc.compilePolicySetEncoded ps schema kind md = Except.ok bytes →
-          CedarxProofs.ArtifactComplete.Incr 0 md.sections →
-            ∀ (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
-              List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-                Aeneas.Std.WP.spec (cedarx_kernel.cepa.decode_policy_set v) fun r =>
-                  ∃ kps, r = Aeneas.Std.core.result.Result.Ok kps
-
-[ROUNDTRIP] CedarxProofs.SchemaDecode.decode_schema_enc_complete
-    System.Platform.numBits = 64 →
-      ∀ {sid : ByteArray} {cs : Cedarc.Schema.CompiledSchema},
-        ((∀ (i : ℕ) (t : Cedar.Spec.EntityType) (e : Cedarc.Schema.Eids),
-              cs.nodes[i]? = Option.some (Cedarc.Schema.Node.entity t e) → Cedarc.Schema.Thm.EidsSorted e) ∧
-            ∀ x ∈ cs.ets, Cedarc.Schema.Thm.EidsSorted x.eids) →
-          ∀ {bytes : ByteArray},
-            Cedarc.Schema.encodeSchema sid cs = Except.ok bytes →
-              ∀ {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                List.map CedarxProofs.toU8 ↑v = bytes.data.toList →
-                  Aeneas.Std.WP.spec (cedarx_kernel.schema.decode_schema v) fun r =>
-                    ∃ ks, r = Aeneas.Std.core.result.Result.Ok ks ∧ CedarxProofs.SchemaCheck.KSR ks cs ∧ ks.bytes = v
-
-[SCHEMA-COMPLETE] CedarxProofs.CheckedEndToEnd.decode_schema_complete
+[SCHEMA-COMPLETE] CedarxProofs.CorrectOnBytesChecked.decode_schema_complete
     System.Platform.numBits = 64 →
       ∀ {sid : ByteArray} {sch : Cedar.Validation.Schema} {bytes : ByteArray},
         Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok bytes →
@@ -2735,7 +1798,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                   Aeneas.Std.WP.spec (cedarx_kernel.schema.decode_schema v) fun r =>
                     ∃ ks, r = Aeneas.Std.core.result.Result.Ok ks ∧ CedarxProofs.SchemaCheck.KSR ks cs ∧ ks.bytes = v
 
-[SCHEMA-DEC] CedarxProofs.CheckedEndToEnd.decode_schema_correct
+[SCHEMA-DEC] CedarxProofs.CorrectOnBytesChecked.decode_schema_correct
     System.Platform.numBits = 64 →
       ∀ {sid : ByteArray} {sch : Cedar.Validation.Schema} {bytes : ByteArray},
         Cedarc.Schema.compileSchemaEncoded sid sch = Except.ok bytes →
@@ -2777,11 +1840,11 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                   (pin.hier = Bool.true → CedarxProofs.SliceEnd.HierAgrees fx Pv req es) →
                                                     ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                                       {vars : cedarx_kernel.exec.Vars},
-                                                      CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+                                                      CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
                                                         ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                                           {fe : cedarx_kernel.build_index.KEntities}
                                                           {ix : cedarx_kernel.index.SortedIndex},
-                                                          CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                                                          CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe →
                                                             cedarx_kernel.build_index.build_index fe =
                                                                 Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix) →
                                                               kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
@@ -2827,11 +1890,11 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                               (pin.hier = Bool.true → CedarxProofs.SliceEnd.HierAgrees fx Pv req es) →
                                                 ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                                   {vars : cedarx_kernel.exec.Vars},
-                                                  CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+                                                  CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
                                                     ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                                       {fe : cedarx_kernel.build_index.KEntities}
                                                       {ix : cedarx_kernel.index.SortedIndex},
-                                                      CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                                                      CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe →
                                                         cedarx_kernel.build_index.build_index fe =
                                                             Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ix) →
                                                           kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
@@ -2890,11 +1953,11 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
                                                         es.Transitive →
                                                           ∀ {rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                                             {vars : cedarx_kernel.exec.Vars},
-                                                            CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+                                                            CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
                                                               ∀ {bf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
                                                                 {fe : cedarx_kernel.build_index.KEntities}
                                                                 {ix0 : cedarx_kernel.index.SortedIndex},
-                                                                CedarxProofs.EndToEnd.MainCrateStore es bf fe →
+                                                                CedarxProofs.CorrectOnBytes.MainCrateStore es bf fe →
                                                                   cedarx_kernel.build_index.build_index fe =
                                                                       Aeneas.Std.Result.ok
                                                                         (Aeneas.Std.core.result.Result.Ok ix0) →
@@ -2922,7 +1985,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
         CedarxProofs.SliceEnd.MainCrateSliceRequest req0 rq0 vars0 pin Pv →
           cedarx_kernel.slice.slice_program p effects rq0 vars0 pin fx =
               Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok sp) →
-            CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+            CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
               ∀ {es : Cedar.Spec.Entities} {fe : cedarx_kernel.build_index.KEntities} {ix : cedarx_kernel.index.SortedIndex}
                 {ds : List Cedar.Spec.EntityData} {addrs : List (Aeneas.Std.U32 × Aeneas.Std.U32)}
                 {us : List Cedar.Spec.EntityUID},
@@ -2941,7 +2004,7 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
         CedarxProofs.SliceEnd.MainCrateSliceRequest req0 rq0 vars0 pin Pv →
           cedarx_kernel.slice.slice_program p effects rq0 vars0 pin fx =
               Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok sp) →
-            CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+            CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
               ∀ {es : Cedar.Spec.Entities} {fe : cedarx_kernel.build_index.KEntities} {ix : cedarx_kernel.index.SortedIndex}
                 {ds : List Cedar.Spec.EntityData} {addrs : List (Aeneas.Std.U32 × Aeneas.Std.U32)}
                 {us : List Cedar.Spec.EntityUID},
@@ -2955,8 +2018,8 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
     System.Platform.numBits = 64 →
       ∀ {rq0 rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {req0 req : Cedar.Spec.Request}
         {vars0 vars : cedarx_kernel.exec.Vars},
-        CedarxProofs.EndToEnd.MainCrateRequest req0 rq0 vars0 →
-          CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+        CedarxProofs.CorrectOnBytes.MainCrateRequest req0 rq0 vars0 →
+          CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
             ∀ (fx : cedarx_kernel.slice.SliceFix),
               Aeneas.Std.WP.spec (cedarx_kernel.slice.slice_matches rq0 vars0 rq vars fx) fun r =>
                 CedarxProofs.SliceEnd.Agrees fx req0 req → r = 0#u8
@@ -2965,8 +2028,8 @@ Statements of the guarantees of package `cedarx`, as Lean prints them. Generated
     System.Platform.numBits = 64 →
       ∀ {rq0 rq : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {req0 req : Cedar.Spec.Request}
         {vars0 vars : cedarx_kernel.exec.Vars},
-        CedarxProofs.EndToEnd.MainCrateRequest req0 rq0 vars0 →
-          CedarxProofs.EndToEnd.MainCrateRequest req rq vars →
+        CedarxProofs.CorrectOnBytes.MainCrateRequest req0 rq0 vars0 →
+          CedarxProofs.CorrectOnBytes.MainCrateRequest req rq vars →
             ∀ (fx : cedarx_kernel.slice.SliceFix),
               Aeneas.Std.WP.spec (cedarx_kernel.slice.slice_matches rq0 vars0 rq vars fx) fun r =>
                 r = 0#u8 → CedarxProofs.SliceEnd.Agrees fx req0 req

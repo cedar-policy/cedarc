@@ -197,7 +197,7 @@ fn link_uid_utf8(uids: &[u8], o: usize) -> bool {
 /// bytes with those of the Lean `cedarc`.
 ///
 /// In the Lean spec, it is `compileProg` followed by `Wire.encodePolicySet`
-/// (`spec/CedarcSpec/Exec/Authorizer.lean:94-116`).
+/// (`spec/CedarcSpec/Exec/Authorizer.lean`).
 pub fn encode_from_code(
     pb: &[u8],
     schema: &Schema,
@@ -335,12 +335,12 @@ pub fn input_hash(policies: &[u8], links: Option<&[u8]>) -> Vec<u8> {
 /// the links and of the ids of their templates.
 ///
 /// In the Lean spec, it is `compilePolicySetEncodedH input.tinput input.schema kind md H` with `H`
-/// SHA-256 (`spec/CedarcSpec/Exec/Authorizer.lean:291`), which the Lean
+/// SHA-256 (`spec/CedarcSpec/Exec/Authorizer.lean`), which the Lean
 /// `cedarc --policies` writes (`spec/Cli/Cedarc.lean`). `rust_cedarc_policy_set_encoded`
-/// (`cedarc/verif/CedarcProofs/EndToEnd.lean`) proves that, if this function returns bytes, they
-/// are the bytes of `compilePolicySetEncodedH`. `cedarc_cedarx_end_to_end` and its variants
-/// (`verif/Verif/EndToEnd.lean`) prove that the cedarx kernel, run on these bytes and on those of
-/// [`compile_schema`], returns Cedar's response.
+/// (`cedarc/verif/CedarcProofs/RustCompilerSoundness.lean`) proves that, if this function returns
+/// bytes, they are the bytes of `compilePolicySetEncodedH`. `cedarc_cedarx_end_to_end` and its
+/// variants (`verif/Verif/CompilerRuntimeComposition.lean`) prove that the cedarx kernel, run on
+/// these bytes and on those of [`compile_schema`], returns Cedar's response.
 pub fn compile_policy_set_encoded(
     input: &Input,
     kind: Kind,
@@ -363,8 +363,8 @@ pub fn compile_policy_set_encoded(
 ///
 /// The bytes are what the Lean `cedarc --schema` writes (`spec/Cli/Cedarc.lean`):
 /// `tablesOf schema >>= fun t => compileSchemaEncoded (H t) schema`, with `H` SHA-256.
-/// `rust_cedarc_schema` (`cedarc/verif/CedarcProofs/EndToEnd.lean`) proves that, if this function
-/// returns bytes, they are those bytes.
+/// `rust_cedarc_schema` (`cedarc/verif/CedarcProofs/RustCompilerSoundness.lean`) proves that, if
+/// this function returns bytes, they are those bytes.
 pub fn compile_schema(schema: &Schema) -> Result<Vec<u8>, CompileError> {
     let bad = |e| CompileError::Schema(error::schema(&e));
     let t = tables_of(schema).map_err(bad)?;
@@ -438,7 +438,7 @@ fn proto_uid(u: &models::EntityUid) -> Uid {
 /// (a static policy) gets the id of its template, which is how the kernel represents static
 /// policies. The slots are bound in the order `?principal`, then `?resource`.
 ///
-/// In the Lean spec, it is `Proto.Policy.toTemplateLinkedPolicy` (`CedarProto/Policy.lean:56` of
+/// In the Lean spec, it is `Proto.Policy.toTemplateLinkedPolicy` (`CedarProto/Policy.lean` of
 /// cedar-spec). The empty id of a link without an id is the default value that Lean's `panic!`
 /// returns there.
 fn proto_link(p: &models::Policy) -> TemplateLinkedPolicy {
@@ -535,8 +535,8 @@ pub fn relink(
 /// template does not accept. The result is not checked with [`check_limits`].
 ///
 /// In the Lean spec, it is `compileRelink` with `H` SHA-256 (`spec/CedarcSpec/Exec/Relink.lean`).
-/// `rust_cedarc_relink` (`cedarc/verif/CedarcProofs/EndToEnd.lean`) proves that, if this function
-/// returns bytes, they are the bytes of `compileRelink`. `compileRelink_eq`
+/// `rust_cedarc_relink` (`cedarc/verif/CedarcProofs/RustCompilerSoundness.lean`) proves that, if
+/// this function returns bytes, they are the bytes of `compileRelink`. `compileRelink_eq`
 /// (`spec/CedarcSpec/Thm/Relink.lean`) relates the relink to a compile: if `art` was compiled from
 /// an input with templates, with metadata `md` without sections, and `cesc` from the same schema,
 /// the relink returns the bytes that [`compile_policy_set_encoded`] returns on the input with the

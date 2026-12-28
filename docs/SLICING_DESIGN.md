@@ -14,10 +14,8 @@ request with another value of a fixed variable, and the policies whose result sl
 result is a `SlicedPolicySet` ([Definition 3](#def-sliced)), a type of its own, smaller in memory. It answers only
 matching requests ([Definition 2](#def-matching)); any other request is refused with
 `AuthzError::InvalidForSlice`. For a matching request, the response is the one the unsliced set gives, in the same
-policy ids (§7). The theorems (§7.3) hold under the hypotheses of the end-to-end theorems
-([`GUARANTEES.md`](../GUARANTEES.md) §2): the request and the entities conform to the schema (the checked path
-checks it), they are canonical, and the entities are closed (`es.Transitive`); and under the main-crate
-hypotheses of §7.4. A set with templates is loaded unfiltered and keeps the same contract (§4.5).
+policy ids (§7). The theorems (§7.3) take the assumptions A1, A2 and A3 of
+[`GUARANTEES.md`](../GUARANTEES.md) §2 (the checked path checks A1), and the main-crate hypotheses of §7.4. A set with templates is loaded unfiltered and keeps the same contract (§4.5).
 
 The decision program is sliced too (`SlicedDecisionSet`, §14.2, `CedarxProofs.SliceDecision.end_to_end_sliced_decision`).
 §14.1 lists the main-crate additions that serve a long-running host (`from_vec`, `SliceReport`, `check_store`,
@@ -71,9 +69,9 @@ Decisions that bound the design:
 
 Terms defined elsewhere and used below: the decoded program
 ([`BYTECODE_DESIGN.md` Definition 10b](BYTECODE_DESIGN.md#def-decoded-program); the Rust `Program` has the fields
-`ops`, `lits`, `heights`, `cap`, `find_principal`, `find_resource`, `cedarx/kernel/src/prog.rs:222`), `wf`
-(`prog.rs:458`), the result slots (`nres` of them, one per static policy on the full kind), `successors`
-(`prog.rs:567`), `fuse_program` (`prog.rs:1003`) and the `Compiled`/`ProgSim` pairing of the Lean proofs
+`ops`, `lits`, `heights`, `cap`, `find_principal`, `find_resource`, in `cedarx/kernel/src/prog.rs`), `wf`
+(`prog.rs`), the result slots (`nres` of them, one per static policy on the full kind), `successors`
+(`prog.rs`), `fuse_program` (`prog.rs`) and the `Compiled`/`ProgSim` pairing of the Lean proofs
 (`CedarxProofs/ProgRun.lean`, `Fuse.lean`).
 
 ## 2. What compiled programs look like
@@ -196,7 +194,7 @@ All jumps go forward (`verify`), so one pass in `pc` order sees every predecesso
 the instruction. The rewrite of pass 1, on a marked instruction, is:
 
 - `JmpUid(v, tbl, d)` with `v` fixed, and `JmpAct(tbl, d)` with the action fixed: replace by `Jmp(t)`, where
-  `t` is `jmp_uid`/`jmp_act` of the fixed UID on `tbl` and `d` (`kernel/src/exec.rs:1285`, `:1235`). The call
+  `t` is `jmp_uid`/`jmp_act` of the fixed UID on `tbl` and `d` (`kernel/src/exec.rs`). The call
   is `jmp_uid(&empty, rq0, &p.lits, &empty, vars0, v, tbl, d)` and `jmp_act(&empty, rq0, &p.lits, &empty, a, tbl,
   d)` with `a = vars0.action`: `st` (the store segment) and `wk` (the work segment) are empty vectors, because
   the fixed variable's address `a` is in the request segment (`SEG_REQUEST`) and the table's literals are read
@@ -207,7 +205,7 @@ the instruction. The rewrite of pass 1, on a marked instruction, is:
   taken for `c` and `pc + 2` if it is not. The pair leaves the stack as it found it, so the same `u` is where the
   pair goes on. `ops[pc+1]` stays in place and is marked only if another jump reaches it.
 - the four instructions `ops[pc..pc+4]` (half-open) are `LoadVar(v)`, `PushRef(TAG_UID, a)`, `Eq`, `JmpFalse(t)`,
-  with `v` fixed and `cell_eq` of the fixed UID's cell and the literal's cell false (`exec.rs:297`): replace `ops[pc]` by
+  with `v` fixed and `cell_eq` of the fixed UID's cell and the literal's cell false (`exec.rs`): replace `ops[pc]` by
   `Jmp(t)`. The three instructions `ops[pc+1..pc+4]` stay in place and become unreachable unless another jump
   reaches them. If `cell_eq` is true, nothing is rewritten: the scope test passes and the code after it is
   needed anyway.
@@ -490,7 +488,7 @@ Visibility. `slice.rs` is a sibling of `authz.rs`, so it cannot read the private
 
 | item | edit | used by |
 |---|---|---|
-| `UncheckedPolicySet::prog` (private field) | new accessor `pub(crate) fn prog(&self) -> &Program`, in the block of `klinks()`, `kindex()`, `effects()` that already exists (`cedarx/src/authz.rs:776`) | the sliced `is_authorized_into` and its hinted copy |
+| `UncheckedPolicySet::prog` (private field) | new accessor `pub(crate) fn prog(&self) -> &Program`, in the block of `klinks()`, `kindex()`, `effects()` that already exists (`cedarx/src/authz.rs`) | the sliced `is_authorized_into` and its hinted copy |
 | `UncheckedPolicySet::hinted` (private) | `pub(crate)` | the sliced `is_authorized_into` |
 | `UncheckedPolicySet::check_kind`, `finish` | new `pub(crate)` associated functions, the two parts of `load` (below) | the sliced constructors |
 | fields `policies`, `tpl`, `effects`, `metadata` | not made visible: only `finish` (in `authz.rs`) builds the set, and `slice.rs` reads them through the accessors that exist (`policies()`, `templates()`, `links()`, `metadata()`, `effects()`) | |
@@ -498,7 +496,7 @@ Visibility. `slice.rs` is a sibling of `authz.rs`, so it cannot read the private
 | `same_schema`, `placeholder` | `pub(crate)` | the sliced constructors; `SlicedPolicySet::check` repeats the three lines of the private `PolicySet::check` |
 
 The fields of `Vm` that the exchange needs (`work`, `stack`, `refs`, `fields`, `res`, `tres`, `spare`) are
-already `pub(crate)` (`cedarx/src/vm.rs:42`), as are `vars(req)` (`vm.rs:73`) and the `arena` fields of `LoadedRequest`
+already `pub(crate)` (`cedarx/src/vm.rs`), as are `vars(req)` (`vm.rs`) and the `arena` fields of `LoadedRequest`
 and `UncheckedStore`.
 
 ### 5.4 The per-request check: reject, not fall back
@@ -683,7 +681,7 @@ theorems: `rewrite_sim`, `compact_sim`, `slice_program_facts`, `slice_run`, `isA
 only.
 
 **Abstract simulation** (`SliceAbs.lean`, on `InstrSem.Env` and `ProgSem.pexec`, no Aeneas terms). `pexec n E s` is
-`ProgSem.pexec` (`ProgSem.lean:128`) on an environment `E` (program, literals, request, entities) and a state `s`;
+`ProgSem.pexec` (`ProgSem.lean`) on an environment `E` (program, literals, request, entities) and a state `s`;
 `.outOfFuel` is its result when the fuel runs out. `Env.of c req es` is the environment of a compiled program `c`.
 Fix a predicate `fx` on variables (the fixed variables), a request `req0`, and a request `req` with
 `Agrees fx req0 req`, where
@@ -700,7 +698,7 @@ for each `i`, `E1.prog[i] = E.prog[i]`, or `E1.prog[i] = .jmp t` and one of the 
 - (window) `E.prog[i..i+4] = [.loadVar v, .pushUid l, .eq, .jmpIfFalse t]` (half-open, as everywhere in this
   document), `v` is fixed, and the fixed UID of `v` differs from the UID literal `l`;
 - (table) `E.prog[i] = .jmpAct v tbl d`, `v` is fixed, and `actTarget E.lits a0 tbl d = some t` for the fixed UID
-  `a0` of `v` (`InstrSem.lean:173`);
+  `a0` of `v` (`InstrSem.lean`);
 - (`in` window) `InWin E i v us t` (`ldvar v`, a push of each UID of `us`, `mkset` if there are several, `mem`,
   `jmpfal t`), `v` is fixed, and no `u ∈ us` is the fixed UID or satisfies `P v u`;
 - (constant branch) `E.prog[i] = .pushBool c`, `E.prog[i+1] = j` is a conditional jump, and `foldTo c i j = some t`.
@@ -758,8 +756,8 @@ satisfies `P`) about the extracted passes, not the Verus postconditions, which L
 
 Pass 1's marking is not analyzed beyond `reach`: the closure checks of pass 3 (`EmitOK`, `ElideOK`) are the only
 facts about it that the correctness proof uses. The rewrite is analyzed (`RwAt`) because Verus's `rewrite_at_ok`
-is not visible to Lean. `uid_at_unique` (`ProgRun.lean:1093`) shows that the UID at an address of a memory is
-unique, and `jmp_act_spec` (`JmpAct.lean:375`) with `jmp_target_eq` (`JmpAct.lean:410`) equates the table target
+is not visible to Lean. `uid_at_unique` (`ProgRun.lean`) shows that the UID at an address of a memory is
+unique, and `jmp_act_spec` with `jmp_target_eq` (both in `JmpAct.lean`) equates the table target
 that the Rust code computes with `InstrSem.actTarget`. `SliceLink.rewrite_correct`, in the manner of `fuse_correct`
 (`Fuse.lean`), turns `RwAt` and `ProgSim c p la` into `AbsRewrite` and a pairing of the rewritten abstract program
 with the rewritten Rust program. `SliceLink.compact_correct` turns the facts about `kept`, `newpc` and `rank` into
@@ -782,7 +780,7 @@ the initial state, which `compact_init` relates to the initial state of `c'` (al
 `c.instrs.size`, the original count, as §4.9 says. The last conjunct is the slot rule of §4.1.
 
 **End to end, unchecked, full program** (`SliceEnd.lean`). `SlicedAuthzPost ps keep req es r` is `AuthzPost`
-(`Authz.lean:663`) with the policy at response index `k` read as `kp ps keep k := ps[keep[k]]!`, and
+(`Authz.lean`) with the policy at response index `k` read as `kp ps keep k := ps[keep[k]]!`, and
 `SlicedOrdered` is the corresponding form of the three id lists:
 
     SlicedAuthzPost ps keep req es (r, _, …, permits, forbids, erroring) :=
@@ -855,11 +853,13 @@ variable of the request has in `es` exactly the pinned ancestors. Completeness o
 proved.
 
 **Checked path** (`SliceEnd.lean`). `end_to_end_sliced_checked` takes the hypotheses of `end_to_end_checked`
-(`CheckedEndToEnd.lean`: `hc`, `hv`, `hdec`, `hsc`, `hsv`, `hsdec`, `hcs`, `hin`, `hanc`, `htr`, `hreq`, `hstore`,
-`hix0`, `hchk : actions.check_store ks bf ix0 = Result.ok (.Ok empty, bf', ix)`, `e1 e2 e3`, `hcr`, `hnb`, `hlen`) and those of `end_to_end_sliced` that are about the slice (`hreq0`, `hsp`, `hload`,
+(`CorrectOnBytesChecked.lean`: `hc`, `hv`, `hdec`, `hsc`, `hsv`, `hsdec`, `hcs`, `hin`, `hanc`,
+`htr`, `hreq`, `hstore`, `hix0`,
+`hchk : actions.check_store ks bf ix0 = Result.ok (.Ok empty, bf', ix)`, `e1 e2 e3`, `hcr`, `hnb`,
+`hlen`) and those of `end_to_end_sliced` that are about the slice (`hreq0`, `hsp`, `hload`,
 `hfuel`), with `hmatch : slice.slice_matches rq0 vars0 rq vars fx = Result.ok 0#u8` and
-`hmatchH : pin.hier = true → actions.checked_hier_matches ks ix rq0 pin rq vars fx = Result.ok 0#u8` in place of
-`hmem`, `hwf`, `hagree` and `hhier`:
+`hmatchH : pin.hier = true → actions.checked_hier_matches ks ix rq0 pin rq vars fx = Result.ok 0#u8`
+in place of `hmem`, `hwf`, `hagree` and `hhier`:
 
     theorem end_to_end_sliced_checked … (hmatch …) (hmatchH …) … :
         kps.kind = cepa.KIND_FULL ∧

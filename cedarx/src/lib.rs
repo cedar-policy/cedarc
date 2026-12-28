@@ -102,7 +102,7 @@
 //! and entities that conform to the schema the policies were compiled for, the
 //! kernel's `is_authorized` returns Cedar's decision and policy lists and its
 //! `decide` Cedar's decision, or the VM fails with `VmFailure::OutOfMemory`, for
-//! both load paths and with templates (`CedarxProofs.EndToEnd.end_to_end`,
+//! both load paths and with templates (`CedarxProofs.CorrectOnBytes.end_to_end`,
 //! `end_to_end_decision`, their `_t` variants; all in `cedarx/verif`). The
 //! theorems also assume that the inputs are *canonical*: as Cedar values, their
 //! sets and maps are sorted and duplicate-free (as Cedar's `Set.make` and
@@ -112,7 +112,7 @@
 //! parsers of the extension strings are proved equal to Cedar's (`ext_agree`).
 //! The unchecked path does not check conformance; the
 //! default [`PolicySet`] and [`Store`] check it with the compiled schema
-//! (`CheckedEndToEnd.end_to_end_checked`). The kernel's store check
+//! (`CorrectOnBytesChecked.end_to_end_checked`). The kernel's store check
 //! (`cedarx_kernel::check_store`) accepts the given action entities whose ancestors, closed over
 //! the schema's action hierarchy, are their schema ancestors, and clears their data flag, so that
 //! a checked [`Store`] holds no schema action entity and its runs read every schema action from

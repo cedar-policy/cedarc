@@ -31,7 +31,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `internUids` (`Assemble.lean:61`).
+/// `internUids` (`Assemble.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn intern_uids(lits: Vec<Lit>, us: &Vec<Uid>) -> (Vec<Lit>, Vec<usize>) {
     let mut lits = lits;
@@ -50,7 +50,7 @@ pub fn intern_uids(lits: Vec<Lit>, us: &Vec<Uid>) -> (Vec<Lit>, Vec<usize>) {
     (lits, rs)
 }
 
-/// `uidKey` (`Assemble.lean:73`): `[u32 len][type][u32 len][eid]`, the type as `encName`.
+/// `uidKey` (`Assemble.lean`): `[u32 len][type][u32 len][eid]`, the type as `encName`.
 pub fn uid_key(u: &Uid) -> Vec<u8> {
     let tb = enc_name(&u.ty);
     let b = push_u32(Vec::new(), tb.len() as u32);
@@ -59,7 +59,7 @@ pub fn uid_key(u: &Uid) -> Vec<u8> {
     push_bytes(b, &u.eid)
 }
 
-/// `le64 (l.drop off)` (`Assemble.lean:80`): the little-endian value of the (at most 8)
+/// `le64 (l.drop off)` (`Assemble.lean`): the little-endian value of the (at most 8)
 /// bytes of `l` from `off`.
 #[cfg_attr(verus_keep_ghost, verus_spec(
     requires off <= l.len()
@@ -78,7 +78,7 @@ pub fn le64(l: &Vec<u8>, off: usize) -> u64 {
     n
 }
 
-/// `words64` (`Assemble.lean:84`): the full 8-byte words of `l`, little-endian.
+/// `words64` (`Assemble.lean`): the full 8-byte words of `l`, little-endian.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn words64(l: &Vec<u8>) -> Vec<u64> {
     let mut out = Vec::new();
@@ -94,7 +94,7 @@ pub fn words64(l: &Vec<u8>) -> Vec<u64> {
     out
 }
 
-/// `keyView` (`Assemble.lean:92`): the fingerprint (the `u64` of the last 8 bytes, 0 with
+/// `keyView` (`Assemble.lean`): the fingerprint (the `u64` of the last 8 bytes, 0 with
 /// fewer), the length, then the full words.
 pub fn key_view(l: &Vec<u8>) -> Vec<u64> {
     let mut out = Vec::new();
@@ -117,7 +117,7 @@ pub fn key_view(l: &Vec<u8>) -> Vec<u64> {
     out
 }
 
-/// `natsLe` (`Assemble.lean:96`): lexicographic order, a prefix first.
+/// `natsLe` (`Assemble.lean`): lexicographic order, a prefix first.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn nats_le(a: &Vec<u64>, b: &Vec<u64>) -> bool {
     let mut i = 0;
@@ -140,7 +140,7 @@ pub fn nats_le(a: &Vec<u64>, b: &Vec<u64>) -> bool {
     true
 }
 
-/// `entryUid` (`Assemble.lean:103`).
+/// `entryUid` (`Assemble.lean`).
 pub fn entry_uid<'a>(lits: &'a Vec<Lit>, e: &(usize, usize)) -> Option<&'a Uid> {
     if e.0 < lits.len() {
         match &lits[e.0] {
@@ -190,7 +190,7 @@ pub fn first_entry(
     (seen, out)
 }
 
-/// `firstEntries lits [] es` (`Assemble.lean:109`). `seen` holds the UIDs met so far in
+/// `firstEntries lits [] es` (`Assemble.lean`). `seen` holds the UIDs met so far in
 /// order of appearance; Lean conses them, and membership does not depend on the order.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn first_entries(lits: &Vec<Lit>, es: &Vec<(usize, usize)>) -> Vec<(usize, usize)> {
@@ -210,7 +210,7 @@ pub fn first_entries(lits: &Vec<Lit>, es: &Vec<(usize, usize)>) -> Vec<(usize, u
     out
 }
 
-/// `entryKey` (`Assemble.lean:117`).
+/// `entryKey` (`Assemble.lean`).
 pub fn entry_key(lits: &Vec<Lit>, e: &(usize, usize)) -> Vec<u8> {
     match entry_uid(lits, e) {
         Some(u) => uid_key(u),
@@ -317,7 +317,7 @@ pub fn sort_tbl(lits: &Vec<Lit>, tbl: &Vec<(usize, usize)>) -> Vec<(usize, usize
     out
 }
 
-/// `canonTbl` (`Assemble.lean:126`).
+/// `canonTbl` (`Assemble.lean`).
 pub fn canon_tbl(lits: &Vec<Lit>, tbl: &Vec<(usize, usize)>) -> Vec<(usize, usize)> {
     if all_uids(lits, tbl) {
         sort_tbl(lits, tbl)
@@ -326,7 +326,7 @@ pub fn canon_tbl(lits: &Vec<Lit>, tbl: &Vec<(usize, usize)>) -> Vec<(usize, usiz
     }
 }
 
-/// `headVar e == some v` (`Assemble.lean:140`).
+/// `headVar e == some v` (`asmX`, `Assemble.lean`).
 pub fn head_var_is(e: &Code, v: &RequestVar) -> bool {
     match e {
         Code::UidIn(w, _, _, _) => var_eq(w, v),
@@ -396,7 +396,7 @@ pub fn asm_head_acc(
     }
 }
 
-/// The `uidIn v us t e` case of `asmX` (`Assemble.lean:167`), from `b = off + out.len()`.
+/// The `uidIn v us t e` case of `asmX` (`Assemble.lean`), from `b = off + out.len()`.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases code_size(*t) + code_size(*e), 0int))]
 pub fn asm_uid_in_acc(
     lits: Vec<Lit>,
@@ -481,7 +481,7 @@ pub fn asm_branch_acc(
     }
 }
 
-/// The `typeIs v ety t e` case of `asmX` (`Assemble.lean:179`), from `b = off + out.len()`.
+/// The `typeIs v ety t e` case of `asmX` (`Assemble.lean`), from `b = off + out.len()`.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases code_size(*t) + code_size(*e), 1int))]
 pub fn asm_type_is_acc(
     lits: Vec<Lit>,
@@ -503,7 +503,7 @@ pub fn asm_type_is_acc(
     }
 }
 
-/// The `guard _ m t` case of `asmX` (`Assemble.lean:188`), from `b = off + out.len()`.
+/// The `guard _ m t` case of `asmX` (`Assemble.lean`), from `b = off + out.len()`.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases code_size(*t), 3int))]
 pub fn asm_guard_acc(
     lits: Vec<Lit>,
@@ -532,7 +532,7 @@ pub fn asm_guard_acc(
     }
 }
 
-/// The `seq x y` case of `asmX` (`Assemble.lean:197`), from `b = off + out.len()`.
+/// The `seq x y` case of `asmX` (`Assemble.lean`), from `b = off + out.len()`.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases code_size(*x) + code_size(*y), 0int))]
 pub fn asm_seq_acc(
     lits: Vec<Lit>,
@@ -551,7 +551,7 @@ pub fn asm_seq_acc(
     }
 }
 
-/// The `cond t e` case of `asmX` (`Assemble.lean:202`), from `b = off + out.len()`.
+/// The `cond t e` case of `asmX` (`Assemble.lean`), from `b = off + out.len()`.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases code_size(*t) + code_size(*e), 1int))]
 pub fn asm_cond_acc(
     lits: Vec<Lit>,
@@ -569,7 +569,7 @@ pub fn asm_cond_acc(
     }
 }
 
-/// The `handle x h` case of `asmX` (`Assemble.lean:209`), from `b = off + out.len()`.
+/// The `handle x h` case of `asmX` (`Assemble.lean`), from `b = off + out.len()`.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases code_size(*x) + code_size(*h), 0int))]
 pub fn asm_handle_acc(
     lits: Vec<Lit>,
@@ -607,7 +607,7 @@ pub fn asm_handle_acc(
     }
 }
 
-/// `asmX` (`Assemble.lean:157`) from `off + out.len()`, appended to `out`.
+/// `asmX` (`Assemble.lean`) from `off + out.len()`, appended to `out`.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases code_size(*c), 1int))]
 pub fn asm_x_acc(lits: Vec<Lit>, off: usize, c: &Code, out: Vec<Instr>) -> Result<Asm, CompileErr> {
     match add_nat(off, out.len()) {
@@ -639,12 +639,12 @@ pub fn asm_x_acc(lits: Vec<Lit>, off: usize, c: &Code, out: Vec<Instr>) -> Resul
     }
 }
 
-/// `asm` (`Assemble.lean:217`).
+/// `asm` (`Assemble.lean`).
 pub fn asm(lits: Vec<Lit>, base: usize, c: &Code) -> Result<(Vec<Lit>, Vec<Instr>), CompileErr> {
     asm_head_acc(lits, base, c, Vec::new())
 }
 
-/// `assemble` (`Assemble.lean:222`).
+/// `assemble` (`Assemble.lean`).
 pub fn assemble(nres: usize, c: &Code) -> Result<CompiledProg, CompileErr> {
     match asm(Vec::new(), 0, c) {
         Ok((lits, instrs)) => Ok(CompiledProg { instrs, lits, nres }),

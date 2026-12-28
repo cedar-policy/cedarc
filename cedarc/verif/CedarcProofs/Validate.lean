@@ -22,7 +22,7 @@ import CedarcProofs.CombBinary
 `request_types_rel`, `environments_rel` and `check_entities_rel`: the kernel's
 `request_types`, `environments` and `check_entities` (`cedarc/kernel/src/validate.rs`) refine
 `ActionSchemaEntry.requestTypes`, `Schema.environments` and `checkEntities`
-(`Cedar/Validation/Validator.lean:36,46,118`). The first two give the Lean lists element by
+(`Cedar/Validation/Validator.lean`). The first two give the Lean lists element by
 element, in order (`List.Forall₂ RReqTy`, `List.Forall₂ REnv`). `check_entities_rel` relates
 `Ok ()` to `.ok ()` and `Err n` to `.error (.unknownEntity n')` with `RName n n'` (`RChk`).
 The clone lemmas of the schema types (`clone_ets_ok` … `clone_env_ok`) are here, not in
@@ -137,7 +137,7 @@ theorem flatMap_single {α γ : Type} (xs : List α) (g : α → γ) :
 def rtOf (a : EntityUID) (e : ActionSchemaEntry) (p r : EntityType) : RequestType :=
   { principal := p, action := a, resource := r, context := e.context }
 
-/-- A copy of `ActionSchemaEntry.requestTypes` (`Validator.lean:36`), which is not `public` in
+/-- A copy of `ActionSchemaEntry.requestTypes` (`Validator.lean`), which is not `public` in
     its module and cannot be named here; `environments_eq` checks the copy by `rfl`. -/
 def requestTypesC (action : EntityUID) (entry : ActionSchemaEntry) : List RequestType :=
   entry.appliesToPrincipal.toList.product entry.appliesToResource.toList |>.map

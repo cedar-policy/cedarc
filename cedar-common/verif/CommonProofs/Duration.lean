@@ -22,7 +22,7 @@ import Cedar.Spec.Ext.Datetime
 
 `duration_parse_rel`: when the bytes of `b[o..q]` are those of `str` and the kernel's
 `datetime::duration_parse b o q` (`kernel/src/ext/datetime.rs`) returns `ok w`, the value of `w`
-is the value of `Duration.parse str` (`Cedar/Spec/Ext/Datetime.lean:249`).
+is the value of `Duration.parse str` (`Cedar/Spec/Ext/Datetime.lean`).
 
 The functions `Duration.parse` calls are not public. `DurC` restates their bodies
 (`DurC.parse_eq` checks the copy by `rfl`). `puL` and `durL` state `parseUnit?` and
@@ -43,7 +43,7 @@ open Cedar.Spec.Ext Cedar.Spec.Ext.Datetime Cedar.Data
 
 namespace CommonProofs
 
-/-! ### Copies of the functions of `Datetime.lean` (lines 197-251) -/
+/-! ### Copies of the functions of `Datetime.lean` -/
 
 namespace DurC
 
@@ -538,7 +538,7 @@ theorem trailing_digits_loop_ok (s : Slice Std.U8) (e : Usize) (he : e.val ≤ s
         omega
     · rename_i hc; rw [UScalar.lt_equiv] at hc; omega
 
-/-- `DUR_SAT` (`datetime.rs:593`). -/
+/-- `DUR_SAT` (`datetime.rs`). -/
 abbrev durSat : Nat := 9223372036854775809
 
 theorem DUR_SAT_val : cedar_common_kernel.ext.datetime.DUR_SAT.val = durSat := by
@@ -983,7 +983,7 @@ theorem parse_duration_rel {s : Slice Std.U8} {cs : List Char} (hs : bs s = enc 
       rw [ite_eq_right hz]
       simp only [Result.ok.injEq] at h5; subst h5; rfl
 
-/-- The kernel's `duration` parser of `b[o..q]` is `Duration.parse` (`Datetime.lean:249`) on
+/-- The kernel's `duration` parser of `b[o..q]` is `Duration.parse` (`Datetime.lean`) on
 the value, when the bytes of `b[o..q]` are those of `str`. -/
 theorem duration_parse_rel {b : Slice Std.U8} {o q : Usize} {str : String}
     (hv : (b.val.slice o.val q.val).map toU8 = str.toUTF8.data.toList)

@@ -30,7 +30,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `kid0E`, `kid1E`, `kid2E` (`MergedTyping.lean:319-333`; `k` = 0, 1, 2), cloned.
+/// `kid0E`, `kid1E`, `kid2E` (`MergedTyping.lean`; `k` = 0, 1, 2), cloned.
 pub fn kid(k: u8, y: &Expr) -> Expr {
     clone_expr(kid_ref(k, y))
 }
@@ -117,7 +117,7 @@ pub fn take_out(rs: &mut Vec<Out>, i: usize) -> Out {
     o
 }
 
-/// `elemsE` (`MergedTyping.lean:335`), cloned.
+/// `elemsE` (`MergedTyping.lean`), cloned.
 pub fn elems_e(y: &Expr) -> Vec<Expr> {
     match y {
         Expr::Set(xs) => clone_exprs(xs),
@@ -517,7 +517,7 @@ pub fn ext_has_attr_outs(
     out
 }
 
-/// `resOf r` (`MergedTyping.lean:314`): a dead result is an error.
+/// `resOf r` (`MergedTyping.lean`): a dead result is an error.
 pub fn res_of(r: Out) -> Out {
     match r {
         Out::Typed(_, _, _) => r,

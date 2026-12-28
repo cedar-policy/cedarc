@@ -23,7 +23,7 @@ import Cedar.Thm.Ext.Datetime.Corollaries
 `datetime_parse_rel`: when the bytes of `b[o..q]` are those of `str` and the kernel's
 `datetime::parse b o q` (`kernel/src/ext/datetime.rs`) returns `ok w`, the value of `w` is the
 value of
-`Datetime.parse str` (`Cedar/Spec/Ext/Datetime.lean:119`).
+`Datetime.parse str` (`Cedar/Spec/Ext/Datetime.lean`).
 
 The proof does not evaluate `Std.Time`'s `GenericFormat.parse`. Cedar proves
 `parse_eq_some_iff_isDatetimeValue` (`Cedar/Thm/Ext/Datetime/Corollaries.lean`, public):
@@ -1843,7 +1843,7 @@ theorem dtc_checks {str : String} {d : Cedar.Spec.Ext.Datetime} (h : DtC.parse s
 open Cedar.Thm.Datetime in
 /-- When the bytes of `b[o..q]` are those of `str` and the kernel's `datetime::parse`
 (`kernel/src/ext/datetime.rs`) returns `ok w`, the value of `w` is the value of
-`Datetime.parse str` (`Cedar/Spec/Ext/Datetime.lean:119`). -/
+`Datetime.parse str` (`Cedar/Spec/Ext/Datetime.lean`). -/
 theorem datetime_parse_rel {b : Slice Std.U8} {o q : Usize} {str : String}
     (hv : (b.val.slice o.val q.val).map toU8 = str.toUTF8.data.toList)
     {w : Option Std.I64} (h : ext.datetime.parse b o q = ok w) :

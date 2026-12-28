@@ -26,7 +26,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// One step of `seedLitsList` (`Load.lean:45`): the arena with `l` appended and its ref.
+/// One step of `seedLitsList` (`Load.lean`): the arena with `l` appended and its ref.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn seed_lit(a: Arena, l: &Lit) -> (Arena, u32) {
     match l {
@@ -36,7 +36,7 @@ pub fn seed_lit(a: Arena, l: &Lit) -> (Arena, u32) {
     }
 }
 
-/// `seedLitsList a refs ls` (`Load.lean:45`).
+/// `seedLitsList a refs ls` (`Load.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn seed_lits_list(a: Arena, refs: Vec<u32>, ls: &Vec<Lit>) -> (Arena, Vec<u32>) {
     let mut a = a;
@@ -55,13 +55,13 @@ pub fn seed_lits_list(a: Arena, refs: Vec<u32>, ls: &Vec<Lit>) -> (Arena, Vec<u3
     (a, refs)
 }
 
-/// `seedLits` (`Load.lean:59`).
+/// `seedLits` (`Load.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn seed_lits(lits: &Vec<Lit>) -> (Arena, Vec<u32>) {
     seed_lits_list(Arena { data: Vec::new() }, Vec::new(), lits)
 }
 
-/// `keepFirst [] ks` (`Load.lean:64`). `seen` holds the kept keys in the order they were
+/// `keepFirst [] ks` (`Load.lean`). `seen` holds the kept keys in the order they were
 /// kept, the reverse of Lean's `seen`; only membership in it is tested.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn keep_first(ks: &Vec<Vec<u8>>) -> Vec<Option<Vec<u8>>> {
@@ -90,7 +90,7 @@ pub fn lit_ref(lit_refs: &Vec<u32>, l: usize) -> u32 {
     if l < lit_refs.len() { lit_refs[l] } else { 0 }
 }
 
-/// `tbl.map fun (l, t) => (litRefs[l]!, t)` (`Load.lean:81`).
+/// `tbl.map fun (l, t) => (litRefs[l]!, t)` (`toPInstr`, `Load.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn act_tbl(lit_refs: &Vec<u32>, tbl: &Vec<(usize, usize)>) -> Vec<(u32, usize)> {
     let mut out = Vec::new();
@@ -106,7 +106,7 @@ pub fn act_tbl(lit_refs: &Vec<u32>, tbl: &Vec<(usize, usize)>) -> Vec<(u32, usiz
     out
 }
 
-/// `NumKind.tag` (`Arena.lean:322`).
+/// `NumKind.tag` (`Arena.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn num_kind_tag(k: &NumKind) -> u8 {
     match k {
@@ -116,7 +116,7 @@ pub fn num_kind_tag(k: &NumKind) -> u8 {
     }
 }
 
-/// `AttrHint.word` (`Bytecode.lean:96`): the position, or `2^32 - 1` for no guess.
+/// `AttrHint.word` (`Bytecode.lean`): the position, or `2^32 - 1` for no guess.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn attr_hint_word(h: &AttrHint) -> usize {
     match h {
@@ -131,7 +131,7 @@ pub fn attr_hint_word(h: &AttrHint) -> usize {
     }
 }
 
-/// The `.ext` cases of `toPInstr` (`Load.lean:104-121`).
+/// The `.ext` cases of `toPInstr` (`Load.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn ext_p_instr(o: &ExtOp) -> PInstr {
     match o {
@@ -156,7 +156,7 @@ pub fn ext_p_instr(o: &ExtOp) -> PInstr {
     }
 }
 
-/// `toPInstr` (`Load.lean:70`).
+/// `toPInstr` (`Load.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn to_p_instr(lit_refs: &Vec<u32>, i: &Instr) -> PInstr {
     match i {
@@ -207,7 +207,7 @@ pub fn to_p_instr(lit_refs: &Vec<u32>, i: &Instr) -> PInstr {
     }
 }
 
-/// `toPackedProg` (`Load.lean:140`): the packed program and the seeded arena.
+/// `toPackedProg` (`Load.lean`): the packed program and the seeded arena.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn to_packed_prog(c: &CompiledProg) -> (Vec<PInstr>, Arena) {
     let (arena, lit_refs) = seed_lits(&c.lits);

@@ -21,9 +21,9 @@ import CedarcSpec.Thm.Pass.Tree
 /-!
 # The schedule of the leaves and the items the decision program runs
 
-Refinement of `kernel/src/schedule.rs` against `CedarcSpec/Exec/Schedule.lean:49-101`.
+Refinement of `kernel/src/schedule.rs` against `CedarcSpec/Exec/Schedule.lean`.
 `map_leaves` (the Rust `mapLeaves scheduleLeaf`) returns the tree, and `mapLeaves scheduleLeaf`
-is the identity on the Lean side (`mapLeaves_id`, `Thm/Pass/Tree.lean:117`). `cut`, `runForbids`
+is the identity on the Lean side (`mapLeaves_id`, `Thm/Pass/Tree.lean`). `cut`, `runForbids`
 and `runPermits` are stated for any `Phase` instance whose methods compute `allow` and `stops`
 on related items (`PhaseRel`).
 -/

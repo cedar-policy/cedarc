@@ -114,7 +114,7 @@ pub fn as_bool(t: &CedarType) -> Option<BoolType> {
     }
 }
 
-/// `subty a b` (`Cedar/Validation/Subtyping.lean:62`).
+/// `subty a b` (`Cedar/Validation/Subtyping.lean`).
 pub fn subty(a: &CedarType, b: &CedarType) -> bool {
     match lub(a, b) {
         Some(t) => cty_eq(&t, b),

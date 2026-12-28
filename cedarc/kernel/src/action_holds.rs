@@ -26,7 +26,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `scopeHolds` (`ActionHolds.lean:38`).
+/// `scopeHolds` (`ActionHolds.lean`).
 pub fn scope_holds(acts: &Vec<ActsEntry>, a: &Uid, s: &Scope) -> bool {
     match s {
         Scope::Any => true,
@@ -37,7 +37,7 @@ pub fn scope_holds(acts: &Vec<ActsEntry>, a: &Uid, s: &Scope) -> bool {
     }
 }
 
-/// `actionHolds` (`ActionHolds.lean:46`).
+/// `actionHolds` (`ActionHolds.lean`).
 pub fn action_holds(acts: &Vec<ActsEntry>, a: &Uid, s: &ActionScope) -> bool {
     match s {
         ActionScope::ActionScope(sc) => scope_holds(acts, a, sc),
@@ -45,7 +45,7 @@ pub fn action_holds(acts: &Vec<ActsEntry>, a: &Uid, s: &ActionScope) -> bool {
     }
 }
 
-/// `mayHold` (`ActionHolds.lean:51`) on the item of policy `p`.
+/// `mayHold` (`ActionHolds.lean`) on the item of policy `p`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn may_hold(envs: &Vec<Env>, a: &Uid, p: &Policy) -> bool {
     let mut i = 0;
@@ -79,7 +79,7 @@ pub fn has_action(envs: &Vec<Env>, a: &Uid) -> bool {
     false
 }
 
-/// `mustHold` (`ActionHolds.lean:55`) on the item of policy `p`.
+/// `mustHold` (`ActionHolds.lean`) on the item of policy `p`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn must_hold(envs: &Vec<Env>, a: &Uid, p: &Policy) -> bool {
     let mut i = 0;

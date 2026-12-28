@@ -19,8 +19,8 @@ import CedarcProofs.CombAttr
 /-!
 # The combinators of set and record literals
 
-The bodies of `setOut` and `recordOut` (`MergedTyping.lean:427-436`): `rs.mapM justType`, then
-`typeOfSet` (`Typechecker.lean:328`) for a set, the record type `Map.make` of the fields for a
+The bodies of `setOut` and `recordOut` (`MergedTyping.lean`): `rs.mapM justType`, then
+`typeOfSet` (`Typechecker.lean`) for a set, the record type `Map.make` of the fields for a
 record. The Rust `type_of_set` and `type_of_record` take the elements' results as a `Vec<Out>`
 (a dead element is an error, as `resOf` makes it) and read the typed ones with the loops
 `outs_typed`, `outs_safe`, `outs_reads`, `outs_exprs`, `outs_lub`, `rec_outs` and `rec_parts`.
@@ -390,7 +390,7 @@ theorem slimT_set (tys : List TypedExpr) (ty : CedarType) :
     slimT (.set tys ty) = ⟨ty, safeTs tys, readsTs tys, []⟩ := by
   simp [slimT, TypedExpr.typeOf, safeT, readsT, guardsT]
 
-/-- The body of `setOut` (`MergedTyping.lean:427`). -/
+/-- The body of `setOut` (`MergedTyping.lean`). -/
 theorem type_of_set_rel {rs : alloc.vec.Vec cedarc_kernel.types.Out} {rs' : List ResultType}
     (hr : List.Forall₂ RRes rs.val rs') {o} (h : cedarc_kernel.comb_attr.type_of_set rs = ok o) :
     ROut o (some (do let tys ← rs'.mapM justType; typeOfSet tys)) := by
@@ -579,7 +579,7 @@ theorem slimT_record (axs : List (Attr × TypedExpr)) (ty : CedarType) :
     slimT (.record axs ty) = ⟨ty, safeTr axs, readsTr axs, []⟩ := by
   simp [slimT, TypedExpr.typeOf, safeT, readsT, guardsT]
 
-/-- The body of `recordOut` (`MergedTyping.lean:432`). -/
+/-- The body of `recordOut` (`MergedTyping.lean`). -/
 theorem type_of_record_rel {ars : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Out)}
     {ars' : List (Attr × ResultType)} (hr : List.Forall₂ RFieldRes ars.val ars') {o}
     (h : cedarc_kernel.comb_attr.type_of_record ars = ok o) :

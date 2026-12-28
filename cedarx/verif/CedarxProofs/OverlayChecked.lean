@@ -14,8 +14,8 @@
  limitations under the License.
 -/
 
-import CedarxProofs.OverlayEndToEnd
-import CedarxProofs.CheckedEndToEnd
+import CedarxProofs.CorrectOnBytesOverlay
+import CedarxProofs.CorrectOnBytesChecked
 import CedarxProofs.WithActions
 
 /-!
@@ -47,7 +47,7 @@ open Cedarc.Schema
 
 namespace CedarxProofs.Overlay
 
-open CedarxProofs CedarxProofs.Index CedarxProofs.IndexBuild CedarxProofs.EndToEnd
+open CedarxProofs CedarxProofs.Index CedarxProofs.IndexBuild CedarxProofs.CorrectOnBytes
 open CedarxProofs.SchemaCheck
 
 theorem check_overlay_loop_true {ks : schema.KSchema} {st rq : alloc.vec.Vec Std.U8}

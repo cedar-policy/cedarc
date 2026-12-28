@@ -20,7 +20,7 @@ import CedarcProofs.CompilerBasic
 # A merged typing restricted to some of its environments
 
 Refinement of `kernel/src/restrict.rs` against `Merged.pick`, `Merged.restrict`,
-`Merged.restrictList` and `Merged.restrictRec` (`MergedTyping.lean:531-563`), and the clones of
+`Merged.restrictList` and `Merged.restrictRec` (`MergedTyping.lean`), and the clones of
 `Ann` and `MTypedExpr` (identities). The positions to keep are the same list on both sides
 (`keep.val = K`).
 -/

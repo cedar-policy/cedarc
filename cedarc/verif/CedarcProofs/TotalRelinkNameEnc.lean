@@ -14,7 +14,7 @@
  limitations under the License.
 -/
 
-import CedarcProofs.TotalRelinkSchema
+import CedarcProofs.Total.RelinkSchema
 import CedarxSpec.Thm.VM.NameEnc
 
 /-!

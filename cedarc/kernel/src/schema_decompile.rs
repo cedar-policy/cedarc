@@ -47,7 +47,7 @@ pub fn entity_of(ns: &Vec<Node>, i: usize) -> Result<Name, DecompileErr> {
     }
 }
 
-/// `decType` (`SchemaDecompile.lean:59`).
+/// `decType` (`SchemaDecompile.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     decreases d, 2nat
 ))]
@@ -86,7 +86,7 @@ pub fn dec_type(ns: &Vec<Node>, d: usize, i: usize) -> Result<CedarType, Decompi
     }
 }
 
-/// `decFields` (`SchemaDecompile.lean:84`): the fields of the record node `i`.
+/// `decFields` (`SchemaDecompile.lean`): the fields of the record node `i`.
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     decreases d, 3nat
 ))]
@@ -120,7 +120,7 @@ pub fn dec_fields(
     Ok(out)
 }
 
-/// `decRecord` (`SchemaDecompile.lean:100`): the fields of the record type of node `i`.
+/// `decRecord` (`SchemaDecompile.lean`): the fields of the record type of node `i`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn dec_record(ns: &Vec<Node>, i: usize) -> Result<Vec<Field>, DecompileErr> {
     if i >= ns.len() {
@@ -133,7 +133,7 @@ pub fn dec_record(ns: &Vec<Node>, i: usize) -> Result<Vec<Field>, DecompileErr> 
     }
 }
 
-/// `entitiesOf` (`SchemaDecompile.lean:105`).
+/// `entitiesOf` (`SchemaDecompile.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn entities_of(ns: &Vec<Node>, is: &Vec<usize>) -> Result<Vec<Name>, DecompileErr> {
     let mut out = Vec::new();
@@ -152,7 +152,7 @@ pub fn entities_of(ns: &Vec<Node>, is: &Vec<usize>) -> Result<Vec<Name>, Decompi
     Ok(out)
 }
 
-/// `decTags` (`SchemaDecompile.lean:112`).
+/// `decTags` (`SchemaDecompile.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn dec_tags(ns: &Vec<Node>, t: &Option<usize>) -> Result<Option<CedarType>, DecompileErr> {
     match t {
@@ -169,7 +169,7 @@ pub fn dec_tags(ns: &Vec<Node>, t: &Option<usize>) -> Result<Option<CedarType>, 
     }
 }
 
-/// `decEntry` (`SchemaDecompile.lean:118`).
+/// `decEntry` (`SchemaDecompile.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn dec_entry(ns: &Vec<Node>, x: &EntityEntry) -> Result<EtsEntry, DecompileErr> {
     match &x.eids {
@@ -197,7 +197,7 @@ pub fn dec_entry(ns: &Vec<Node>, x: &EntityEntry) -> Result<EtsEntry, DecompileE
     }
 }
 
-/// `decAction` (`SchemaDecompile.lean:128`).
+/// `decAction` (`SchemaDecompile.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn dec_action(ns: &Vec<Node>, x: &ActionEntry) -> Result<ActsEntry, DecompileErr> {
     match entities_of(ns, &x.principals) {
@@ -258,7 +258,7 @@ pub fn dec_actions(cs: &CompiledSchema) -> Result<Vec<ActsEntry>, DecompileErr> 
     Ok(acts)
 }
 
-/// `decompileSchema` (`SchemaDecompile.lean:137`).
+/// `decompileSchema` (`SchemaDecompile.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn decompile_schema(cs: &CompiledSchema) -> Result<Schema, DecompileErr> {
     match dec_entries(cs) {

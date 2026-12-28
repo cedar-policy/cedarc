@@ -452,7 +452,7 @@ theorem ip_net_eq_rel {a b : cedar_common_kernel.ext.ipaddr.IpNet} {a' b' : Ceda
   rw [this] at e
   cases r <;> simp_all
 
-/-- `lit_eq` is `==` on `Lit`, as `internLit` (`Compiler.lean:67`) uses it. -/
+/-- `lit_eq` is `==` on `Lit`, as `internLit` (`Compiler.lean`) uses it. -/
 theorem lit_eq_rel {a b : cedarc_kernel.bytecode.Lit} {a' b' : Cedarx.Lit} (ha : RLit a a')
     (hb : RLit b b') {r : Bool} (h : cedarc_kernel.eq.lit_eq a b = ok r) : r = decide (a' = b') := by
   unfold cedarc_kernel.eq.lit_eq at h

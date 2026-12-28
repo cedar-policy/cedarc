@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-//! The encoder of the compiled policy set of `CedarxSpec/Exec/Wire.lean:137-393`, with the links section and
-//! the link types section of a set with templates (282-357). A writer takes the buffer by value and returns it extended, or the error code where Lean
+//! The encoder of the compiled policy set of `CedarxSpec/Exec/Wire.lean`, with the links section and
+//! the link types section of a set with templates. A writer takes the buffer by value and returns it extended, or the error code where Lean
 //! throws. A string is its UTF-8 bytes, so `s.toUTF8` is `s`.
 
 use crate::arena::*;
@@ -30,7 +30,7 @@ use alloc::vec::Vec;
 use vstd::prelude::*;
 
 // The conditions under which the writers succeed: every count, operand and string length
-// fits in `u32` (`Wire.u32`, `Wire.lean:137`), the hash and schema id have `hashSize`
+// fits in `u32` (`Wire.u32`, `Wire.lean`), the hash and schema id have `hashSize`
 // bytes, no section is critical and the set has no templates. These are the conditions
 // under which the Lean writers return `.ok`.
 #[cfg(verus_keep_ghost)]
@@ -134,26 +134,26 @@ pub open spec fn policy_set_fits(md: Metadata, cps: PCompiledPolicySet) -> bool 
 
 }
 
-/// `version` (`Wire.lean:98`).
+/// `version` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const VERSION: u32 = 1;
-/// `hashSize` (`Wire.lean:107`).
+/// `hashSize` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const HASH_SIZE: usize = 32;
-/// `sectionCritical` (`Wire.lean:112`).
+/// `sectionCritical` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const SECTION_CRITICAL: u32 = 0x80000000;
-/// `sectionLinks` (`Wire.lean:117`).
+/// `sectionLinks` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const SECTION_LINKS: u32 = 0x80000001;
-/// `sectionLinkTypes` (`Wire.lean:123`).
+/// `sectionLinkTypes` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const SECTION_LINK_TYPES: u32 = 2;
 /// `policySetMax` (`Limits.lean`): the largest size in bytes of a compiled policy set.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const POLICY_SET_MAX: usize = 1073741824;
 
-/// `u32` (`Wire.lean:137`).
+/// `u32` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> fits(n as int)
 ))]
@@ -165,7 +165,7 @@ pub fn u32(b: Vec<u8>, n: usize) -> Result<Vec<u8>, WireErr> {
     }
 }
 
-/// `str` (`Wire.lean:141`).
+/// `str` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> fits(s@.len() as int)
 ))]
@@ -176,7 +176,7 @@ pub fn str(b: Vec<u8>, s: &Vec<u8>) -> Result<Vec<u8>, WireErr> {
     }
 }
 
-/// `varCode` (`Wire.lean:146`).
+/// `varCode` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn var_code(v: &RequestVar) -> u8 {
     match v {
@@ -187,7 +187,7 @@ pub fn var_code(v: &RequestVar) -> u8 {
     }
 }
 
-/// `errCode` (`Wire.lean:152`).
+/// `errCode` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn err_code(e: &Error) -> u8 {
     match e {
@@ -200,7 +200,7 @@ pub fn err_code(e: &Error) -> u8 {
     }
 }
 
-/// `pattern` (`Wire.lean:160`). A character's code is a `u32`, so its `u32` never fails.
+/// `pattern` (`Wire.lean`). A character's code is a `u32`, so its `u32` never fails.
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> fits(p@.len() as int)
 ))]
@@ -226,7 +226,7 @@ pub fn pattern(b: Vec<u8>, p: &Vec<LikePatElem>) -> Result<Vec<u8>, WireErr> {
     }
 }
 
-/// `for s in ss do b ← str b s` (`Wire.lean:170`).
+/// `for s in ss do b ← str b s` (`strs`, `Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> strs_fit(ss@)
 ))]
@@ -251,7 +251,7 @@ pub fn strs_body(b: Vec<u8>, ss: &Vec<Vec<u8>>) -> Result<Vec<u8>, WireErr> {
     Ok(b)
 }
 
-/// `strs b (a :: r)` (`Wire.lean:168`), the operands of `hasatc a r`.
+/// `strs b (a :: r)` (`Wire.lean`), the operands of `hasatc a r`.
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> fits(r@.len() as int + 1) && fits(a@.len() as int) && strs_fit(r@)
 ))]
@@ -268,7 +268,7 @@ pub fn strs_cons(b: Vec<u8>, a: &Vec<u8>, r: &Vec<Vec<u8>>) -> Result<Vec<u8>, W
     }
 }
 
-/// One step of `optStrs` (`Wire.lean:176-178`).
+/// One step of `optStrs` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> opt_fits(*k)
 ))]
@@ -279,7 +279,7 @@ pub fn opt_str(b: Vec<u8>, k: &Option<Vec<u8>>) -> Result<Vec<u8>, WireErr> {
     }
 }
 
-/// `for k in ks do …` (`Wire.lean:175-178`).
+/// `for k in ks do …` (`optStrs`, `Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> opt_strs_fit(ks@)
 ))]
@@ -304,7 +304,7 @@ pub fn opt_strs_body(b: Vec<u8>, ks: &Vec<Option<Vec<u8>>>) -> Result<Vec<u8>, W
     Ok(b)
 }
 
-/// `optStrs` (`Wire.lean:173`).
+/// `optStrs` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> fits(ks@.len() as int) && opt_strs_fit(ks@)
 ))]
@@ -315,7 +315,7 @@ pub fn opt_strs(b: Vec<u8>, ks: &Vec<Option<Vec<u8>>>) -> Result<Vec<u8>, WireEr
     }
 }
 
-/// `entries` (`Wire.lean:182`).
+/// `entries` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> entries_fit(tbl@)
 ))]
@@ -341,7 +341,7 @@ pub fn entries(b: Vec<u8>, tbl: &Vec<(u32, usize)>) -> Result<Vec<u8>, WireErr> 
 }
 
 /// `do u32 (← entries (← u32 b tbl.length) tbl) d`, the operands of `jmpact`
-/// (`Wire.lean:246-248`).
+/// (`encodeInstr`, `Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> fits(tbl@.len() as int) && entries_fit(tbl@) && fits(d as int)
 ))]
@@ -355,7 +355,7 @@ pub fn jmpact_ops(b: Vec<u8>, tbl: &Vec<(u32, usize)>, d: usize) -> Result<Vec<u
     }
 }
 
-/// The `jmpact` cases of `encodeInstr` (`Wire.lean:246-248`).
+/// The `jmpact` cases of `encodeInstr` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> jmpact_fits(*v, tbl@, d)
 ))]
@@ -372,7 +372,7 @@ pub fn encode_jmpact(
     }
 }
 
-/// `do u32 (← str b a) g`, the operands of `getatr` (`Wire.lean:215`).
+/// `do u32 (← str b a) g`, the operands of `getatr` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> fits(a@.len() as int) && fits(g as int)
 ))]
@@ -383,13 +383,13 @@ pub fn getatr_ops(b: Vec<u8>, a: &Vec<u8>, g: usize) -> Result<Vec<u8>, WireErr>
     }
 }
 
-/// `if v then 1 else 0`, the operand of `pshbol` (`Wire.lean:190`).
+/// `if v then 1 else 0`, the operand of `pshbol` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn bool_code(v: bool) -> u8 {
     if v { 1 } else { 0 }
 }
 
-/// `encodeInstr` (`Wire.lean:189`). `pushI64 b i` is `pushU64 b i.toUInt64`.
+/// `encodeInstr` (`Wire.lean`). `pushI64 b i` is `pushU64 b i.toUInt64`.
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> instr_fits(*i)
 ))]
@@ -457,7 +457,7 @@ pub fn encode_instr(b: Vec<u8>, i: &PInstr) -> Result<Vec<u8>, WireErr> {
     }
 }
 
-/// `for i in prog do b ← encodeInstr b i` (`Wire.lean:257`).
+/// `for i in prog do b ← encodeInstr b i` (`encodeProgram`, `Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> instrs_fit(prog@)
 ))]
@@ -482,7 +482,7 @@ pub fn encode_instrs(b: Vec<u8>, prog: &Vec<PInstr>) -> Result<Vec<u8>, WireErr>
     Ok(b)
 }
 
-/// `encodeProgram` (`Wire.lean:253`). The arena is `a`: a variable `arena` would hide the
+/// `encodeProgram` (`Wire.lean`). The arena is `a`: a variable `arena` would hide the
 /// Lean namespace `arena` in the translation.
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> program_fits(prog@, *a)
@@ -500,7 +500,7 @@ pub fn encode_program(b: Vec<u8>, prog: &Vec<PInstr>, a: &Arena) -> Result<Vec<u
     }
 }
 
-/// `effectCode` (`Wire.lean:260`).
+/// `effectCode` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn effect_code(e: &Effect) -> u8 {
     match e {
@@ -509,7 +509,7 @@ pub fn effect_code(e: &Effect) -> u8 {
     }
 }
 
-/// `encodeProg` (`Wire.lean:265`).
+/// `encodeProg` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> pprog_fits(*p)
 ))]
@@ -520,7 +520,7 @@ pub fn encode_prog(b: Vec<u8>, p: &PProg) -> Result<Vec<u8>, WireErr> {
     }
 }
 
-/// `kindCode` (`Wire.lean:269`).
+/// `kindCode` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn kind_code(k: &Kind) -> u8 {
     match k {
@@ -529,7 +529,7 @@ pub fn kind_code(k: &Kind) -> u8 {
     }
 }
 
-/// `sectionsBody` (`Wire.lean:275`).
+/// `sectionsBody` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> sections_fit(ss@)
 ))]
@@ -554,7 +554,7 @@ pub fn sections_body(b: Vec<u8>, ss: &Vec<(u32, Vec<u8>)>) -> Result<Vec<u8>, Wi
     Ok(b)
 }
 
-/// `encodeSections` (`Wire.lean:282`).
+/// `encodeSections` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> fits(ss@.len() as int) && sections_fit(ss@)
 ))]
@@ -565,7 +565,7 @@ pub fn encode_sections(b: Vec<u8>, ss: &Vec<(u32, Vec<u8>)>) -> Result<Vec<u8>, 
     }
 }
 
-/// `encodeMetadata` (`Wire.lean:289`).
+/// `encodeMetadata` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> metadata_fits(*md)
 ))]
@@ -581,7 +581,7 @@ pub fn encode_metadata(b: Vec<u8>, md: &Metadata) -> Result<Vec<u8>, WireErr> {
     }
 }
 
-/// `md.sections.any (fun s => sectionCritical ≤ s.1)` (`Wire.lean:384`).
+/// `md.sections.any (fun s => sectionCritical ≤ s.1)` (`encodePolicySet`, `Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res == critical(ss@)
 ))]
@@ -602,7 +602,7 @@ pub fn any_critical(ss: &Vec<(u32, Vec<u8>)>) -> bool {
     false
 }
 
-/// `for (id, eff) in cps.policies do …` (`Wire.lean:390-392`).
+/// `for (id, eff) in cps.policies do …` (`encodePolicySet`, `Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> policies_fit(ps@)
 ))]
@@ -667,7 +667,7 @@ pub fn encode_uids(b: Vec<u8>, uids: &Vec<Uid>) -> Result<Vec<u8>, WireErr> {
     Ok(b)
 }
 
-/// One row of `linksDigestInputRows` (`Wire.lean:298`): the link id, the template id, the
+/// One row of `linksDigestInputRows` (`Wire.lean`): the link id, the template id, the
 /// number of uids, then the uids.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn digest_row(
@@ -688,7 +688,7 @@ pub fn digest_row(
     }
 }
 
-/// `linksDigestInputRows` (`Wire.lean:298`).
+/// `linksDigestInputRows` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn links_digest_input_rows(
     rows: &Vec<(Vec<u8>, Vec<u8>, Vec<Uid>)>,
@@ -709,7 +709,7 @@ pub fn links_digest_input_rows(
     Ok(b)
 }
 
-/// The rows of `linksDigestInput` (`Wire.lean:310`): the `mapM` over `cps.links`.
+/// The rows of `linksDigestInput` (`Wire.lean`): the `mapM` over `cps.links`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn digest_rows(cps: &PCompiledPolicySet) -> Result<Vec<(Vec<u8>, Vec<u8>, Vec<Uid>)>, WireErr> {
     let mut out = Vec::new();
@@ -734,7 +734,7 @@ pub fn digest_rows(cps: &PCompiledPolicySet) -> Result<Vec<(Vec<u8>, Vec<u8>, Ve
     Ok(out)
 }
 
-/// `linksDigestInput` (`Wire.lean:310`).
+/// `linksDigestInput` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn links_digest_input(cps: &PCompiledPolicySet) -> Result<Vec<u8>, WireErr> {
     match digest_rows(cps) {
@@ -743,7 +743,7 @@ pub fn links_digest_input(cps: &PCompiledPolicySet) -> Result<Vec<u8>, WireErr> 
     }
 }
 
-/// `bytesLe` (`Wire.lean:317`).
+/// `bytesLe` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn bytes_le(a: &Vec<u8>, b: &Vec<u8>) -> bool {
     let mut i = 0;
@@ -778,7 +778,7 @@ impl Le<Vec<u8>> for BytesLe {
     }
 }
 
-/// `dedupAdj` (`Wire.lean:322`): an element equal to the next one is dropped.
+/// `dedupAdj` (`Wire.lean`): an element equal to the next one is dropped.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn dedup_adj(xs: &Vec<Vec<u8>>) -> Vec<Vec<u8>> {
     let mut out = Vec::new();
@@ -797,7 +797,7 @@ pub fn dedup_adj(xs: &Vec<Vec<u8>>) -> Vec<Vec<u8>> {
     out
 }
 
-/// `sigs.mapM fun tys => tys.foldlM str ByteArray.empty` (`Wire.lean:336`).
+/// `sigs.mapM fun tys => tys.foldlM str ByteArray.empty` (`encodeLinkTypes`, `Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn sigs_bytes(sigs: &Vec<Vec<Vec<u8>>>) -> Result<Vec<Vec<u8>>, WireErr> {
     let mut out = Vec::new();
@@ -832,7 +832,7 @@ pub fn push_all(b: Vec<u8>, xs: &Vec<Vec<u8>>) -> Vec<u8> {
     b
 }
 
-/// One entry of `encodeLinkTypes` (`Wire.lean:333-339`): the slot ids, then the number of
+/// One entry of `encodeLinkTypes` (`Wire.lean`): the slot ids, then the number of
 /// distinct signatures and the signatures in increasing order of their bytes.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn link_types_entry(
@@ -855,7 +855,7 @@ pub fn link_types_entry(
     }
 }
 
-/// `encodeLinkTypes` (`Wire.lean:331`).
+/// `encodeLinkTypes` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn encode_link_types(es: &Vec<(Vec<Vec<u8>>, Vec<Vec<Vec<u8>>>)>) -> Result<Vec<u8>, WireErr> {
     let mut b = match u32(Vec::new(), es.len()) {
@@ -877,7 +877,7 @@ pub fn encode_link_types(es: &Vec<(Vec<Vec<u8>>, Vec<Vec<Vec<u8>>>)>) -> Result<
     Ok(b)
 }
 
-/// `slotTestCode` (`Wire.lean:342`).
+/// `slotTestCode` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn slot_test_code(t: &SlotTest) -> u8 {
     match t {
@@ -887,7 +887,7 @@ pub fn slot_test_code(t: &SlotTest) -> u8 {
     }
 }
 
-/// One template of `encodeLinks` (`Wire.lean:355-360`): its id, effect and slot tests, then
+/// One template of `encodeLinks` (`Wire.lean`): its id, effect and slot tests, then
 /// its program (`encodeProg`) as a `u32` length and the bytes.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn encode_template(b: Vec<u8>, t: &PTemplate) -> Result<Vec<u8>, WireErr> {
@@ -909,7 +909,7 @@ pub fn encode_template(b: Vec<u8>, t: &PTemplate) -> Result<Vec<u8>, WireErr> {
     }
 }
 
-/// `for t in cps.templates do …` (`Wire.lean:355-360`).
+/// `for t in cps.templates do …` (`encodeLinks`, `Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn encode_templates(b: Vec<u8>, ts: &Vec<PTemplate>) -> Result<Vec<u8>, WireErr> {
     let mut b = b;
@@ -928,7 +928,7 @@ pub fn encode_templates(b: Vec<u8>, ts: &Vec<PTemplate>) -> Result<Vec<u8>, Wire
     Ok(b)
 }
 
-/// One link of `encodeLinks` (`Wire.lean:362-367`): its id, its template index, then the
+/// One link of `encodeLinks` (`Wire.lean`): its id, its template index, then the
 /// uids, without their number.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn encode_link(b: Vec<u8>, l: &PLink) -> Result<Vec<u8>, WireErr> {
@@ -941,7 +941,7 @@ pub fn encode_link(b: Vec<u8>, l: &PLink) -> Result<Vec<u8>, WireErr> {
     }
 }
 
-/// `for l in cps.links do …` (`Wire.lean:362-367`).
+/// `for l in cps.links do …` (`encodeLinks`, `Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn encode_link_rows(b: Vec<u8>, ls: &Vec<PLink>) -> Result<Vec<u8>, WireErr> {
     let mut b = b;
@@ -960,7 +960,7 @@ pub fn encode_link_rows(b: Vec<u8>, ls: &Vec<PLink>) -> Result<Vec<u8>, WireErr>
     Ok(b)
 }
 
-/// `encodeLinks` (`Wire.lean:350`).
+/// `encodeLinks` (`Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn encode_links(cps: &PCompiledPolicySet) -> Result<Vec<u8>, WireErr> {
     if cps.links_digest.len() != HASH_SIZE {
@@ -1021,7 +1021,7 @@ pub fn with_section(md: &Metadata, id: u32, s: Vec<u8>) -> Metadata {
     }
 }
 
-/// The part of `encodePolicySet` (`Wire.lean:388-393`) after the links section: the
+/// The part of `encodePolicySet` (`Wire.lean`) after the links section: the
 /// metadata, the id and effect of each policy, then the kind and the program.
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> set_body_fits(*md, *cps)
@@ -1057,7 +1057,7 @@ pub fn check_policy_set_size(b: Vec<u8>) -> Result<Vec<u8>, WireErr> {
     }
 }
 
-/// `encodePolicySet` (`Wire.lean:382`). With templates, the links section is added to the
+/// `encodePolicySet` (`Wire.lean`). With templates, the links section is added to the
 /// sections of a copy of `md`. The result is checked by [`check_policy_set_size`].
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures

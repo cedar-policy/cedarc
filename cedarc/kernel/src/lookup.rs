@@ -100,7 +100,7 @@ pub fn acts_contain(acts: &Vec<ActsEntry>, u: &Uid) -> bool {
     false
 }
 
-/// The index of the first entry of `acts` for `u` (`Map.find?`, `Cedar/Data/Map.lean:62`).
+/// The index of the first entry of `acts` for `u` (`Map.find?`, `Cedar/Data/Map.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(r => ensures r matches Some(j) ==> j < acts.len()))]
 pub fn find_acts(acts: &Vec<ActsEntry>, u: &Uid) -> Option<usize> {
     let mut i = 0;
@@ -117,7 +117,7 @@ pub fn find_acts(acts: &Vec<ActsEntry>, u: &Uid) -> Option<usize> {
     None
 }
 
-/// `Set.contains us u` (`Cedar/Data/Set.lean:65`).
+/// `Set.contains us u` (`Cedar/Data/Set.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn uids_contain(us: &Vec<Uid>, u: &Uid) -> bool {
     let mut i = 0;
@@ -134,7 +134,7 @@ pub fn uids_contain(us: &Vec<Uid>, u: &Uid) -> bool {
     false
 }
 
-/// `Set.contains ns n` (`Cedar/Data/Set.lean:65`).
+/// `Set.contains ns n` (`Cedar/Data/Set.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn names_contain(ns: &Vec<Name>, n: &Name) -> bool {
     let mut i = 0;
@@ -168,7 +168,7 @@ pub fn uids_any_ty(us: &Vec<Uid>, ety: &Name) -> bool {
     false
 }
 
-/// `ActionSchema.descendentOf acts u1 u2` (`Cedar/Validation/Types.lean:186`).
+/// `ActionSchema.descendentOf acts u1 u2` (`Cedar/Validation/Types.lean`).
 pub fn act_descendent_of(acts: &Vec<ActsEntry>, u1: &Uid, u2: &Uid) -> bool {
     if uid_eq(u1, u2) {
         true
@@ -180,7 +180,7 @@ pub fn act_descendent_of(acts: &Vec<ActsEntry>, u1: &Uid, u2: &Uid) -> bool {
     }
 }
 
-/// `ActionSchema.maybeDescendentOf acts e1 e2` (`Cedar/Validation/Types.lean:213`).
+/// `ActionSchema.maybeDescendentOf acts e1 e2` (`Cedar/Validation/Types.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn maybe_descendent_of(acts: &Vec<ActsEntry>, e1: &Name, e2: &Name) -> bool {
     let mut i = 0;
@@ -197,7 +197,7 @@ pub fn maybe_descendent_of(acts: &Vec<ActsEntry>, e1: &Name, e2: &Name) -> bool 
     false
 }
 
-/// `TypeEnv.descendentOf env e1 e2` (`Cedar/Validation/Types.lean:216`).
+/// `TypeEnv.descendentOf env e1 e2` (`Cedar/Validation/Types.lean`).
 pub fn env_descendent_of(env: &Env, e1: &Name, e2: &Name) -> bool {
     if name_eq(e1, e2) {
         true
@@ -212,7 +212,7 @@ pub fn env_descendent_of(env: &Env, e1: &Name, e2: &Name) -> bool {
     }
 }
 
-/// `ActionSchema.actionType? acts ety` (`Cedar/Validation/Types.lean:180`).
+/// `ActionSchema.actionType? acts ety` (`Cedar/Validation/Types.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn action_type(acts: &Vec<ActsEntry>, ety: &Name) -> bool {
     let mut i = 0;

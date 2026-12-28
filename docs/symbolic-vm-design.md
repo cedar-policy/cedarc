@@ -72,7 +72,7 @@ symbols. A query is a term: the read's operator applied to its arguments
 unknown (`PRequest` and `PStore` in Lean, `PInput` in Rust, §2.1). An *unknown* is a value the partial
 input does not give. A value unknown to the input is the term `hole n`, where `n` numbers the unknown and
 `σ : Nat → Value` gives each its value on a concrete input; a fact the input leaves open is the term of
-the read that asks for it (§2.1).
+the read of that fact (§2.1).
 
 A partial input answers some queries and not others. A concrete input (a request and entities) answers
 every query.

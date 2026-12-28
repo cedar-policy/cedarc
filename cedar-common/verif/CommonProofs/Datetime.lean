@@ -19,9 +19,9 @@ import CommonProofs.Duration
 /-!
 # The checks of `Datetime.parse` before its formats
 
-`Datetime.parse` (`Cedar/Spec/Ext/Datetime.lean:119`) runs three checks before its five
-`Std.Time` formats: `dateContainsLeapSeconds` (83), `checkOffsetLen` (109) and
-`tzOffsetMinsLt60` (92). None of these functions is public in Cedar's module. `DtC` restates
+`Datetime.parse` (`Cedar/Spec/Ext/Datetime.lean`) runs three checks before its five
+`Std.Time` formats: `dateContainsLeapSeconds`, `checkOffsetLen` and
+`tzOffsetMinsLt60`. None of these functions is public in Cedar's module. `DtC` restates
 them, the five formats and `Datetime.parse`; `DtC.parse_eq` checks the copy by `rfl`.
 
 The kernel's `datetime::parse` does not run the checks: of the strings its formats accept, the
@@ -111,7 +111,7 @@ def colPart (cs : List Char) : Bool :=
   | [_, o] => o.length == 4 && o.all Char.isDigit
   | _ => false
 
-/-- `checkOffsetLen` (`Datetime.lean:109`) on a character list. -/
+/-- `checkOffsetLen` (`Datetime.lean`) on a character list. -/
 def colL (cs : List Char) : Bool :=
   match List.splitOnP (· == 'T') cs with
   | [_] => true

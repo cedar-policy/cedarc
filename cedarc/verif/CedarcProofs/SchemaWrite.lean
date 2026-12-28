@@ -21,7 +21,7 @@ import CedarcProofs.SchemaDecode
 # The writers of the compiled schema
 
 Refinement of `wu32` … `tables_of` of `kernel/src/schema_check.rs` against `wu32` … `tablesOf`
-(`CedarcSpec/Exec/SchemaCheck.lean:243-360`), in the form of `Wire.lean`: when a Rust writer
+(`CedarcSpec/Exec/SchemaCheck.lean`), in the form of `Wire.lean`: when a Rust writer
 returns `ok (.Ok r)` on a buffer holding the bytes of `b'` and on related operands, the Lean
 writer returns `.ok y` and `r` holds the bytes of `y` (`WRel r`).
 
@@ -196,7 +196,7 @@ theorem wnode_wr : WrRel cedarc_kernel.schema_check.WNode.Insts.Cedarc_kernelSch
     RNode wnode :=
   fun _ _ _ _ _ hb hx h => wnode_rel hb hx h
 
-/-- The tags step of `wentry` (`SchemaCheck.lean:275-277`). -/
+/-- The tags step of `wentry` (`SchemaCheck.lean`). -/
 theorem wtags_rel {b r : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : RBytes b b')
     {t : Option Usize} {t' : Option Nat} (ht : ROpt RNat t t')
     (h : cedarc_kernel.schema_check.wtags b t = ok (.Ok r)) :
@@ -337,7 +337,7 @@ theorem encode_schema_rel {id r : alloc.vec.Vec Std.U8} {id' : ByteArray} (hid :
   · simp at h
 
 /-- `compile_schema_encoded id s` writes the bytes of `compileSchemaEncoded id' s'`
-    (`SchemaCheck.lean:333`), for any schema id. -/
+    (`SchemaCheck.lean`), for any schema id. -/
 theorem compile_schema_encoded_rel {id r : alloc.vec.Vec Std.U8} {id' : ByteArray}
     (hid : RBytes id id') {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema} (hs : RSchema s s')
     (h : cedarc_kernel.schema_check.compile_schema_encoded id s = ok (.Ok r)) :
@@ -353,7 +353,7 @@ theorem compile_schema_encoded_rel {id r : alloc.vec.Vec Std.U8} {id' : ByteArra
     rw [e1]
     exact encode_schema_rel hid e2 h
 
-/-- `tables_of s` writes the bytes of `tablesOf s'` (`SchemaCheck.lean:341`). -/
+/-- `tables_of s` writes the bytes of `tablesOf s'` (`SchemaCheck.lean`). -/
 theorem tables_of_rel {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema} (hs : RSchema s s')
     {r : alloc.vec.Vec Std.U8} (h : cedarc_kernel.schema_check.tables_of s = ok (.Ok r)) :
     WRel r (tablesOf s') := by

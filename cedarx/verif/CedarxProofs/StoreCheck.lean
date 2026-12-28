@@ -2379,7 +2379,7 @@ theorem check_store_run (hplat : System.Platform.numBits = 64) {ks : schema.KSch
     and the records of the entities are held, canonical, at their addresses. -/
 theorem store_facts {es : Entities} {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
     {ix0 : index.SortedIndex} (hplat : System.Platform.numBits = 64)
-    (hstore : EndToEnd.MainCrateStore es bf fe)
+    (hstore : CorrectOnBytes.MainCrateStore es bf fe)
     (hix : build_index.build_index fe = Result.ok (.Ok ix0)) (htr : es.Transitive) :
     ∃ ds addrs, IxOK ix0 ∧ IndexSem ix0 es ds addrs ∧ KeysUid ix0 ∧
       ∀ bf' : alloc.vec.Vec Std.U8, BExt (toBytes bf) (toBytes bf') →
@@ -2421,7 +2421,7 @@ theorem check_store_sound (hplat : System.Platform.numBits = 64) {sch : Schema}
     {cs : CompiledSchema} (hcs : compileSchema sch = .ok cs) {env : TypeEnv}
     (henv : env ∈ sch.environments) {ks : schema.KSchema} (hK : KSR ks cs) (hO : OrderR ks cs)
     {es : Entities} {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
-    {ix0 : index.SortedIndex} (hstore : EndToEnd.MainCrateStore es bf fe)
+    {ix0 : index.SortedIndex} (hstore : CorrectOnBytes.MainCrateStore es bf fe)
     (hix : build_index.build_index fe = Result.ok (.Ok ix0))
     (hcan : Cedarc.Compiler.EsCanonical es) (hwf : Map.WellFormed es)
     (hanc : ∀ u d, es.find? u = some d → d.ancestors.WellFormed) (htr : es.Transitive)
@@ -2458,7 +2458,7 @@ theorem check_store_sound (hplat : System.Platform.numBits = 64) {sch : Schema}
 theorem check_store_total (hplat : System.Platform.numBits = 64) {cs : CompiledSchema}
     {ks : schema.KSchema} (hK : KSR ks cs) (hO : OrderR ks cs) (hdist : ActsDistinct cs)
     {es : Entities} {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
-    {ix0 : index.SortedIndex} (hstore : EndToEnd.MainCrateStore es bf fe)
+    {ix0 : index.SortedIndex} (hstore : CorrectOnBytes.MainCrateStore es bf fe)
     (hix : build_index.build_index fe = Result.ok (.Ok ix0))
     (hcan : Cedarc.Compiler.EsCanonical es) (htr : es.Transitive) :
     actions.check_store ks bf ix0 ⦃ r =>
@@ -2492,7 +2492,7 @@ theorem check_store_complete (hplat : System.Platform.numBits = 64) {sch : Schem
     {cs : CompiledSchema} (hcs : compileSchema sch = .ok cs) {env : TypeEnv}
     (henv : env ∈ sch.environments) {ks : schema.KSchema} (hK : KSR ks cs) (hO : OrderR ks cs)
     {es : Entities} {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
-    {ix0 : index.SortedIndex} (hstore : EndToEnd.MainCrateStore es bf fe)
+    {ix0 : index.SortedIndex} (hstore : CorrectOnBytes.MainCrateStore es bf fe)
     (hix : build_index.build_index fe = Result.ok (.Ok ix0))
     (hcan : Cedarc.Compiler.EsCanonical es) (hwf : Map.WellFormed es) (htr : es.Transitive)
     (hchk : Cedarc.Schema.checkEntities cs (Cedarc.Schema.addActions cs es) = true) :

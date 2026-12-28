@@ -22,7 +22,7 @@ import CedarcSpec.OptPassesBytecode
 /-!
 # The packing of an assembled program
 
-Refinement of `kernel/src/prog.rs` against `CedarcSpec/Exec/Authorizer.lean:35-51`:
+Refinement of `kernel/src/prog.rs` against `CedarcSpec/Exec/Authorizer.lean`:
 `entry_hint`, `ety_hint`, `resolve_hint`, `resolve_hints` against `resolveHint` and
 `resolveHints`, `drop_nop_jumps` against `Steps.dropNopJumps` (`drop_nop_jumps_rel`), and
 `compile_prog` against `compileProg`, which composes `assemble_rel` (`Assemble.lean`),
@@ -438,7 +438,7 @@ theorem drop_nop_jumps_rel {c : cedarc_kernel.bytecode.CompiledProg} {c' : Cedar
   rw [this]
   exact forall₂_map_of (fun j y ⟨hj, hy⟩ => by simpa [Array.getD, hj] using hy) hq
 
-/-- `compile_prog` is `compileProg` (`Authorizer.lean:48`). -/
+/-- `compile_prog` is `compileProg` (`Authorizer.lean`). -/
 theorem compile_prog_rel {ets : alloc.vec.Vec cedarc_kernel.types.EtsEntry} {ets' : EntitySchema}
     (he : REts ets ets') {c : cedarc_kernel.ir.Code} {c' : IR.Code} (hc : RCode c c') (nres : Usize)
     {r} (h : cedarc_kernel.prog.compile_prog ets nres c = ok (.Ok r)) :

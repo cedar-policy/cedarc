@@ -14,7 +14,7 @@
  limitations under the License.
 -/
 
-import CedarxProofs.EndToEnd
+import CedarxProofs.CorrectOnBytes
 import CedarxProofs.Rec
 import CedarcSpec.Thm.SchemaCheck
 import CedarcSpec.Thm.CheckedAuthorization
@@ -30,8 +30,8 @@ request and an indexed store against the tables `decode_schema` reads from the b
 request, and `checkEntities` of the entities the memory holds with the schema's actions they
 lack (`insertActions`), and so (by `Cedarc.Schema.Thm.checked_instance`) the inputs are an
 instance of an environment of the schema. The actions are found by bisection
-(`find_action_sorted_ok`). `end_to_end_checked` is `EndToEnd.end_to_end` with the two checks in
-place of that hypothesis.
+(`find_action_sorted_ok`). `end_to_end_checked` is `CorrectOnBytes.end_to_end` with the two checks
+in place of that hypothesis.
 
 The store loaders and `CompiledSchema::check_entities` run `schema.check_entities_closed` instead
 of `schema.check_entities`. The theorem `StoreCheck.check_entities_closed_sound` states that if

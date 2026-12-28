@@ -159,9 +159,9 @@ public def freshEid (schema : Schema) : String :=
       | .standard _ => []
   String.ofList (List.replicate (eids.foldl (fun n s => max n s.length) 0 + 1) 'x')
 
-/-- The slot uids `hasValidLink` tries: one uid of each declared entity type that
-    is not an enumeration, with the eid `freshEid`; every member of each
-    enumeration; every action. Each passes `slotUIDValid`. -/
+/-- Returns the slot uids that `hasValidLink` substitutes for a slot: one uid of
+    each declared entity type that is not an enumeration, with the eid `freshEid`;
+    every member of each enumeration; every action. Each passes `slotUIDValid`. -/
 public def slotCandidates (schema : Schema) : List EntityUID :=
   let fresh := freshEid schema
   schema.ets.toList.flatMap (fun (ty, e) => match e with

@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-//! The combinators of extension calls (`Cedar/Validation/Typechecker.lean:337-389`) and
-//! `litStr`, `safeCall` (`CedarcSpec/Exec/Safe.lean:54,42`) on slim results, as in
-//! `comb.rs`. `justType` (`Typechecker.lean:337`) is the test of `outs_typed`
+//! The combinators of extension calls (`Cedar/Validation/Typechecker.lean`) and
+//! `litStr`, `safeCall` (`CedarcSpec/Exec/Safe.lean`) on slim results, as in
+//! `comb.rs`. `justType` (`Typechecker.lean`) is the test of `outs_typed`
 //! (`comb_attr.rs`): `rs.mapM justType` succeeds when every result is typed.
 
 use crate::clone::*;
@@ -30,7 +30,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `litStr xs` (`CedarcSpec/Exec/Safe.lean:54`), the typed arguments given by their
+/// `litStr xs` (`CedarcSpec/Exec/Safe.lean`), the typed arguments given by their
 /// expressions.
 pub fn lit_str(xs: &Vec<Expr>) -> Option<Vec<u8>> {
     if xs.len() != 1 {
@@ -42,7 +42,7 @@ pub fn lit_str(xs: &Vec<Expr>) -> Option<Vec<u8>> {
     }
 }
 
-/// `(mk s).isSome` for the parser `mk` that `typeOfCall` (`Typechecker.lean:356`) and
+/// `(mk s).isSome` for the parser `mk` that `typeOfCall` (`Typechecker.lean`) and
 /// `safeCall` use for the constructor `f`; `false` if `f` is not a constructor.
 pub fn ctor_accepts(f: &ExtFun, s: &Vec<u8>) -> bool {
     match f {
@@ -66,7 +66,7 @@ pub fn ctor_accepts(f: &ExtFun, s: &Vec<u8>) -> bool {
     }
 }
 
-/// `typeOfConstructor mk xs ty` (`Typechecker.lean:340`), `mk` the parser of `f`: whether it
+/// `typeOfConstructor mk xs ty` (`Typechecker.lean`), `mk` the parser of `f`: whether it
 /// is `ok (ty, ∅)`.
 pub fn type_of_constructor(f: &ExtFun, xs: &Vec<Expr>) -> bool {
     if xs.len() != 1 {
@@ -78,7 +78,7 @@ pub fn type_of_constructor(f: &ExtFun, xs: &Vec<Expr>) -> bool {
     }
 }
 
-/// `safeCall f xs` (`CedarcSpec/Exec/Safe.lean:58`), `xs` given by their expressions.
+/// `safeCall f xs` (`CedarcSpec/Exec/Safe.lean`), `xs` given by their expressions.
 pub fn safe_call(f: &ExtFun, xs: &Vec<Expr>) -> bool {
     match f {
         ExtFun::Decimal => safe_ctor(f, xs),
@@ -121,7 +121,7 @@ pub fn args2(rs: &Vec<Out>, e1: &ExtType, e2: &ExtType) -> bool {
     rs.len() == 2 && ty_ext(&rs[0], e1) && ty_ext(&rs[1], e2)
 }
 
-/// `typeOfIsInRange tys xs` (`Typechecker.lean:348`): whether it is `ok`, the arguments
+/// `typeOfIsInRange tys xs` (`Typechecker.lean`): whether it is `ok`, the arguments
 /// `tys` given by `rs`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn type_of_is_in_range(rs: &Vec<Out>) -> bool {
@@ -150,7 +150,7 @@ pub fn ty_if(b: bool, ty: CedarType) -> Option<CedarType> {
     if b { Some(ty) } else { None }
 }
 
-/// The type `typeOfCall f tys xs` (`Typechecker.lean:356`) gives the typed arguments `rs`
+/// The type `typeOfCall f tys xs` (`Typechecker.lean`) gives the typed arguments `rs`
 /// (`tys`), if any.
 pub fn call_ty(f: &ExtFun, rs: &Vec<Out>, xs: &Vec<Expr>) -> Option<CedarType> {
     match f {
@@ -234,8 +234,8 @@ pub fn call_slim(f: &ExtFun, rs: &Vec<Out>, es: &Vec<Expr>, ty: CedarType) -> Sl
 }
 
 /// The result of a call in one environment (the body of `callOut`,
-/// `MergedTyping.lean:454`): `rs.mapM justType`, then `typeOfCall f tys xs`
-/// (`Cedar/Validation/Typechecker.lean:356`), `xs` the arguments of the substituted call
+/// `MergedTyping.lean`): `rs.mapM justType`, then `typeOfCall f tys xs`
+/// (`Cedar/Validation/Typechecker.lean`), `xs` the arguments of the substituted call
 /// (`elemsE y`). Every `ok` of `typeOfCall` has no capabilities.
 pub fn type_of_call(f: &ExtFun, rs: &Vec<Out>, xs: &Vec<Expr>) -> Out {
     if !outs_typed(rs) {

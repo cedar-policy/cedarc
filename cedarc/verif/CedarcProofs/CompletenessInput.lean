@@ -13,38 +13,38 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -/
-import CedarcProofs.Completeness
-import CedarcProofs.CompleteSchemaSize
-import CedarcProofs.SizeTemplates
-import CedarcProofs.SizeFull
-import CedarcProofs.SizeFullW
-import CedarcProofs.SizeDecisionW
-import CedarcProofs.SizeFullCode
-import CedarcProofs.SizeFullAtoms
-import CedarcProofs.SizeFullTemplate
-import CedarcProofs.SizeDecision
-import CedarcProofs.SizeDecisionInst
-import CedarcProofs.SizeDecisionAtoms
-import CedarcProofs.SizeAsm3
-import CedarcProofs.SizeArenaLits
-import CedarcProofs.SizeWireDup
-import CedarcProofs.SizeWireSet
-import CedarcProofs.SizeAtomsL
-import CedarcProofs.SizeOps
+import CedarcProofs.RustCompilerCompleteness
+import CedarcProofs.RustCompilerCompletenessSchemaSize
+import CedarcProofs.Size.Templates
+import CedarcProofs.Size.Full.Bound
+import CedarcProofs.Size.Full.W
+import CedarcProofs.Size.Decision.W
+import CedarcProofs.Size.Full.Code
+import CedarcProofs.Size.Full.Atoms
+import CedarcProofs.Size.Full.Template
+import CedarcProofs.Size.Decision.Code
+import CedarcProofs.Size.Decision.Inst
+import CedarcProofs.Size.Decision.Atoms
+import CedarcProofs.Size.AsmMeas
+import CedarcProofs.Size.ArenaLits
+import CedarcProofs.Size.Wire.Dup
+import CedarcProofs.Size.Wire.Set
+import CedarcProofs.Size.AtomsL
+import CedarcProofs.Size.Ops
 
 /-!
 # Completeness of the Rust `cedarc` under bounds on the sizes of the input
 
 The completeness theorems `rust_cedarc_accepted_complete` and `rust_cedarc_accepted_c_complete`
-(`Completeness.lean`) take two size hypotheses: the measure of the compilation stages
+(`RustCompilerCompleteness.lean`) take two size hypotheses: the measure of the compilation stages
 `cedarcCompileMeas` is at most `Usize.max`, and the format measure `cedarcFormatMeas` is below
 `2^32`. Both measures are sizes of values that the Lean compiler computes. This module defines a
 measure of the input, `cedarcCompileMeasI`, and proves that it bounds `cedarcCompileMeasS`, which
 bounds `cedarcCompileMeas` (`cedarcCompileMeasS_le_I`). It also defines the parts `ltSecI` and
-`wireInputI` of the wire measure of the input. The modules `SizeUidSum.lean`, `SizeWirePay.lean`
-and `SizeCompileU.lean` define the other input measures, and the theorems that take bounds on
+`wireInputI` of the wire measure of the input. The modules `Size/UidSum.lean`, `Size/Wire/Pay.lean`
+and `Size/CompileU.lean` define the other input measures, and the theorems that take bounds on
 the input measures in place of the bounds on the measures of the compiler are in
-`CompletenessBound.lean`.
+`RustCompilerCompletenessWire.lean`.
 
 The input measures are explicit functions of the following sizes of the Lean input `inp`, the
 schema `s` and the metadata `md`: the number `E` of request environments of `s`; the numbers of
@@ -58,7 +58,7 @@ spec function `slotCandidates` on the schema; it is at most `schemaSize s`
 (`slotCandidates_length_le`). The word of an attribute hint of a `getAttr` instruction is not a
 component of the measures: the Lean writer stores it as a `u32`, and it is at most `2^32 - 1`
 for every hint (`AttrHint.word`). The slots and stack depths of the programs are bounded by the
-number of static policies (`SzO.fullCode_ops_le`, `SzO.decisionCode_ops_le`, `SizeOps.lean`).
+number of static policies (`SzO.fullCode_ops_le`, `SzO.decisionCode_ops_le`, `Size/Ops.lean`).
 -/
 
 open Aeneas Aeneas.Std Result

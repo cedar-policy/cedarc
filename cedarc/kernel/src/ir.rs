@@ -23,7 +23,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `IR.Code` (`IR.lean:46`). The expression of a leaf is `MTypedExpr::untyped` of its `MTypedExpr`.
+/// `IR.Code` (`IR.lean`). The expression of a leaf is `MTypedExpr::untyped` of its `MTypedExpr`.
 pub enum Code {
     Expr(Rc<MTypedExpr>),
     ActionEq(Uid),

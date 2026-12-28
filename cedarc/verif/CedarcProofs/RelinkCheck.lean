@@ -19,7 +19,7 @@ import CedarcProofs.Relink
 /-!
 # Relink: the checks and the added rows
 
-Refinement of the checks of `kernel/src/relink.rs` against `CedarcSpec/Exec/Relink.lean:243-280`:
+Refinement of the checks of `kernel/src/relink.rs` against `CedarcSpec/Exec/Relink.lean`:
 `fresh_check` (a loop against the recursion `freshCheck`), `removed_check` (against the `forM`
 of `relinkCheck`), `relink_check`, `added_row` and `added_rows` (against `A.mapM addedRow`).
 -/
@@ -169,7 +169,7 @@ theorem fresh_check_loop_ok {S T K ids : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
       rwa [add1_eq_ok hi2] at this
     · rename_i hi; rw [usize_lt_len] at hi; omega
 
-/-- `fresh_check` is `freshCheck` (`Relink.lean:243`). -/
+/-- `fresh_check` is `freshCheck` (`Relink.lean`). -/
 theorem fresh_check_ok {S T K ids : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
     {S' T' K' ids' : List String} (hS : List.Forall₂ RStr S.val S')
     (hT : List.Forall₂ RStr T.val T') (hK : List.Forall₂ RStr K.val K')
@@ -209,7 +209,7 @@ theorem any_row_id_rel {rows : alloc.vec.Vec cedarc_kernel.bytecode.PLink} {rows
         simp only [Result.ok.injEq] at h
         exact Or.inr ⟨by omega, h.symm⟩) 0#usize r h
 
-/-- On `Ok`, every removed id is the id of a row (the `forM` of `relinkCheck`, `Relink.lean:258`). -/
+/-- On `Ok`, every removed id is the id of a row (the `forM` of `relinkCheck`, `Relink.lean`). -/
 theorem removed_check_ok {rows : alloc.vec.Vec cedarc_kernel.bytecode.PLink} {rows' : List PLink}
     (hr : List.Forall₂ RPLink rows.val rows') {rm : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
     {R : List PolicyID} (hR : List.Forall₂ RStr rm.val R) {u}
@@ -389,7 +389,7 @@ theorem kept_ids_rel {rows : alloc.vec.Vec cedarc_kernel.bytecode.PLink} {rows' 
   rw [hys]
   exact List.forall₂_map_right_iff.mpr (forall₂_filter_idx rows' q hf)
 
-/-- `relink_check` is `relinkCheck` (`Relink.lean:255`). -/
+/-- `relink_check` is `relinkCheck` (`Relink.lean`). -/
 theorem relink_check_ok {sp : cedarc_kernel.relink.Split} {sp' : Split} (hs : RSplit sp sp')
     {a : alloc.vec.Vec cedarc_kernel.tinput.TemplateLinkedPolicy} {A : TemplateLinkedPolicies}
     (ha : List.Forall₂ RLink a.val A) {rm : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
@@ -469,7 +469,7 @@ theorem find_raw_template_rel {ts : alloc.vec.Vec cedarc_kernel.relink.RawTempla
     rw [List.findIdx?_eq_some_iff_getElem]
     exact ⟨hk, by simp [hp], fun j hj e => hmin j (Nat.zero_le _) hj ⟨_, by simpa using e⟩⟩
 
-/-- The lookup of a slot of `addedRow` (`Relink.lean:274`) with its message dropped. -/
+/-- The lookup of a slot of `addedRow` (`Relink.lean`) with its message dropped. -/
 def findOk (σ : SlotEnv) (s : SlotID) : Except String EntityUID :=
   match σ.find? s with
   | some u => .ok u
@@ -633,7 +633,7 @@ theorem sigs_contain_rel {sigs : alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.type
     · rintro ⟨j, _, hj, _, e⟩; exact ⟨j, hj, e⟩
   exact Bool.eq_iff_iff.mpr (this.trans e.symm)
 
-/-- `added_row` is `addedRow` (`Relink.lean:268`). -/
+/-- `added_row` is `addedRow` (`Relink.lean`). -/
 theorem added_row_rel {ts : alloc.vec.Vec cedarc_kernel.relink.RawTemplate} {ts' : List RawTemplate}
     (ht : List.Forall₂ RRawTemplate ts.val ts')
     {lt : alloc.vec.Vec (alloc.vec.Vec (alloc.vec.Vec Std.U8) × alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.types.Name))}
@@ -707,7 +707,7 @@ theorem added_row_rel {ts : alloc.vec.Vec cedarc_kernel.relink.RawTemplate} {ts'
   · obtain ⟨_, _, h⟩ := bind_eq_ok h
     simp at h
 
-/-- `added_rows` is `A.mapM (addedRow ts lt cs)` (`Relink.lean:326`). -/
+/-- `added_rows` is `A.mapM (addedRow ts lt cs)` (`Relink.lean`). -/
 theorem added_rows_rel {ts : alloc.vec.Vec cedarc_kernel.relink.RawTemplate} {ts' : List RawTemplate}
     (ht : List.Forall₂ RRawTemplate ts.val ts')
     {lt : alloc.vec.Vec (alloc.vec.Vec (alloc.vec.Vec Std.U8) × alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.types.Name))}
@@ -753,7 +753,7 @@ theorem clone_plink_ok (p : cedarc_kernel.bytecode.PLink) (r)
   simp only [Result.ok.injEq] at h
   rw [← h]
 
-/-- `new_rows` is `rows.filter (fun r => !R.contains r.id) ++ added` (`Relink.lean:327`). -/
+/-- `new_rows` is `rows.filter (fun r => !R.contains r.id) ++ added` (`Relink.lean`). -/
 theorem new_rows_rel {rows : alloc.vec.Vec cedarc_kernel.bytecode.PLink} {rows' : List PLink}
     (hr : List.Forall₂ RPLink rows.val rows') {rm : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
     {R : List PolicyID} (hR : List.Forall₂ RStr rm.val R)
@@ -820,7 +820,7 @@ theorem new_rows_rel {rows : alloc.vec.Vec cedarc_kernel.bytecode.PLink} {rows' 
   exact List.rel_append (forall₂_filter_idx rows' q hf)
     (map_loop_forall₂ (by simpa using hq) (fun j hj y hy => by obtain ⟨_, hy⟩ := hy; exact hy))
 
-/-- The row of the links digest input of `compileRelink` (`Relink.lean:328-330`), with its
+/-- The row of the links digest input of `compileRelink` (`Relink.lean`), with its
     message dropped. -/
 def digestRowOk (ts : List RawTemplate) (r : PLink) : Except String (String × String × List EntityUID) :=
   match ts[r.tpl]? with
@@ -979,7 +979,7 @@ theorem enc_raw_templates_wrel {b r : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb
         exact Or.inr ⟨by omega, h.symm⟩) b 0#usize _ r b' h rfl hb
   simpa using this
 
-/-- `encRow` (`Relink.lean:291`) writes what `encodeLinks` writes for a link. -/
+/-- `encRow` (`Relink.lean`) writes what `encodeLinks` writes for a link. -/
 theorem encRow_eq (b : ByteArray) (l : PLink) : (rl% encRow) b l = linkStep b l := by
   rl_unfold encRow
   simp only [linkStep, Bind.bind]
@@ -1055,7 +1055,7 @@ theorem encode_header_wrel {b r : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb : R
   exact e2
 
 /-- `relink_header` is `ps.take ns ++ rows.map fun r => (r.id, rowEffect ts r)`
-    (`Relink.lean:334`). -/
+    (`compileRelink`, `Relink.lean`). -/
 theorem relink_header_rel {ps : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Effect)}
     {ps' : List (PolicyID × Effect)} (hp : List.Forall₂ RHeader ps.val ps') (ns : Usize)
     {ts : alloc.vec.Vec cedarc_kernel.relink.RawTemplate} {ts' : List RawTemplate}
@@ -1143,7 +1143,7 @@ theorem schema_id_eq {sid sid2 : alloc.vec.Vec Std.U8} {s s2 : ByteArray} (h1 : 
   have : s.data = s2.data := Array.toList_inj.mp this
   simp [this]
 
-/-- The part of the first stage after the link types are decoded (`Relink.lean:323-330`). -/
+/-- The part of the first stage after the link types are decoded (`compileRelink`). -/
 theorem compile_relink_rows_ok {sp : cedarc_kernel.relink.Split} {sp' : Split} (hs : RSplit sp sp')
     {lt : alloc.vec.Vec (alloc.vec.Vec (alloc.vec.Vec Std.U8) × alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.types.Name))}
     {lt' : List (List SlotID × List (List EntityType))} (hlt : List.Forall₂ RTypesEntry lt.val lt')
@@ -1187,7 +1187,7 @@ theorem compile_relink_rows_ok {sp : cedarc_kernel.relink.Split} {sp' : Split} (
       relink_check_ok hs ha hR hchk, hadd', enr, hdr', hdi', edi⟩
   · simp at h
 
-/-- The first stage of `compileRelink` (`Relink.lean:316-330`). -/
+/-- The first stage of `compileRelink` (`Relink.lean`). -/
 theorem compile_relink_1_ok {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : ByteArray}
     (hart : RBytes art art') (hc : RBytes cesc cesc')
     {a : alloc.vec.Vec cedarc_kernel.tinput.TemplateLinkedPolicy} {A : TemplateLinkedPolicies}
@@ -1249,7 +1249,7 @@ theorem compile_relink_1_ok {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : Byte
 /-- What `cedarc relink` writes, for any hash `H` of the links digest: if stage 1
     (`compile_relink_1`) returns the split compiled policy set `sp`, the rows `rows` and the digest
     input `di`, the digest `d` holds the bytes of `H` of the bytes of `di`, and stage 2
-    (`compile_relink_2`) writes `r`, then `compileRelink` (`Relink.lean:316`) returns the bytes of
+    (`compile_relink_2`) writes `r`, then `compileRelink` (`Relink.lean`) returns the bytes of
     `r`. -/
 theorem compile_relink_rel {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : ByteArray}
     (hart : RBytes art art') (hc : RBytes cesc cesc')

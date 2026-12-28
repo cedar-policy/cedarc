@@ -69,12 +69,12 @@ Terms used below.
   are exactly four, and the store segment is `SEG_STORE = 0`, the request segment `SEG_REQUEST = 1`.
 - *Entity id*: the position of a UID in the base `SortedIndex` (`kernel/src/index.rs`). The
   index has one entry per entity and per UID that is only named as a parent (`has_data` false).
-  The VM reads the store through the kernel trait `Entities` (`kernel/src/exec.rs:48`):
+  The VM reads the store through the kernel trait `Entities` (`kernel/src/exec.rs`):
   `entity`, `attrs`, `tags`, `is_ancestor`, `large`.
 - *Closed ancestors*: the index stores, for each entity, the transitive closure of its parents.
   Entities whose ancestor sets are all of this form are *closed*
   ([Definition 11](DESIGN.md#def-closed)), which the Cedar Lean spec states as `Entities.Transitive`. The
-  end-to-end theorems of cedarx assume it of their entities (`EndToEnd.lean`, `htr`).
+  end-to-end theorems of cedarx assume it of their entities (`CorrectOnBytes.lean`, `htr`).
 
 Out of scope: removing or replacing a base entity per request; changing the
 attributes of a base entity; adding entities to a `MultiSession` and to `evaluate` (§5.4);
@@ -94,11 +94,11 @@ Facts about the code that the design relies on:
 - `attrs(id)` and `tags(id)` are addresses in the store segment for a base entity and in the request
   segment for an added entity (the doc comments of `Entities::attrs` and `tags` say so), and the VM does
   not depend on which. `op_get_attr`/`op_tag` pass the returned address to `rec_find`/`cell_from`,
-  which resolve it with `seg(st, rq, li, wk, addr)` (`mem.rs:193`). The Lean relation
-  `StoreR m EI ents es` (`verif/CedarxProofs/Store.lean:87`) is stated over an arbitrary memory
+  which resolve it with `seg(st, rq, li, wk, addr)` (`mem.rs`). The Lean relation
+  `StoreR m EI ents es` (`verif/CedarxProofs/Store.lean`) is stated over an arbitrary memory
   `m` and requires `OCorr m v a`, which is segment-agnostic. This is what makes decision 1 cheap.
 - The schema check is pointwise. `checkEntities cs es = es.all checkEntity ∧ cs.acts.all
-  (es.contains ·.uid)` (`spec/CedarxSpec/Exec/SchemaTables.lean:144`). Kernel `check_entities`
+  (es.contains ·.uid)` (`spec/CedarxSpec/Exec/SchemaTables.lean`). Kernel `check_entities`
   is `entries_ok` over every entry with data (`kernel/src/schema.rs`); it does not require the
   schema actions in the store, and `check_entities_sound` concludes `checkEntities` of the store
   with the schema's actions added (`insertActions cs es`).
@@ -616,8 +616,8 @@ exist only for `examples/overlay_cost.rs`, which times the phases.
   `link_statuses`, which fix `Index.EI` (`LinksEnd.lean` has 13 occurrences of `Index.EI`, and the
   links program reads entities). The overlay theorems do not cover them, so the overlay methods return
   `EntitiesError::Templates` on such a set and the test of §11 checks it. The API docs state this.
-- `MultiPolicySet`/`MultiSession` (`multi.rs`), `evaluate`, and `ManyEndToEnd.lean`, which fixes
-  `Index.EI` (14 occurrences) and has no overlay theorem.
+- `MultiPolicySet`/`MultiSession` (`multi.rs`), `evaluate`, and `CorrectOnBytesMany.lean`, which
+  fixes `Index.EI` (14 occurrences) and has no overlay theorem.
 - `Memoized` on the overlay path (§3.2).
 
 ### 5.5 API names
@@ -762,7 +762,7 @@ are the reference; index proofs of the form `ds[j]'(by omega)` are written `ds[j
 (`OverlayClose.lean`); the layout `build` writes, `build_spec`, `Built.facts` (`OverlayBuild.lean`);
 `prepare_overlay_facts` and `prepare_overlay_spec` (`OverlaySpec.lean`); `transitive_left`,
 `canonical_split`, `overlay_transitive`, `reqR_extend`, `overlaid_storeR` (`OverlayEnd.lean`);
-`end_to_end_overlay`, `_decision` (`OverlayEndToEnd.lean`); `check_overlay_sound`,
+`end_to_end_overlay`, `_decision` (`CorrectOnBytesOverlay.lean`); `check_overlay_sound`,
 `checkEntities_union`, `end_to_end_overlay_checked`, `_checked_decision` (`OverlayChecked.lean`);
 `overlay_agrees_with_rebuild`, `_decision` and the four `_proto` variants (`OverlayAgree.lean`).
 `SchemaCheck.check_entity_sound_at` is `check_entity_sound` restated for `IxOK0` and any memory;
@@ -781,8 +781,8 @@ is refused before the VM runs. The differential tests of §11 assert each reject
 input without a violated rule is rejected.
 
 `es_b` is the base's entities, `es_a` the added ones, `es` the combined map. The statements use the names
-and style of `EndToEnd.lean` and `CheckedEndToEnd.lean`. The helper names (`kb`, `ast`, `anc`, `qb`,
-`ukb`) are those of `Index.lean` and `IndexBuild.lean`.
+and style of `CorrectOnBytes.lean` and `CorrectOnBytesChecked.lean`. The helper names (`kb`, `ast`,
+`anc`, `qb`, `ukb`) are those of `Index.lean` and `IndexBuild.lean`.
 
 ### 7.1 The combined map, the closure, and the Rust side
 
@@ -1134,8 +1134,8 @@ The chain from the program to the VM relation is stated for any `EI`. `LinksEnd.
 `hlarge : EI.large ents ⦃ _ => True ⦄` and `hsto : ∀ li wk, StoreR (Mem.ofVecs bf rq li wk) EI ents es` for
 the one request buffer `rq`; `LinksEnd.progRun` is its corollary with `EI := Index.EI`.
 `ProgRun.exec_prog_correct` and `Authz.is_authorized_correct` are generic in `EI`. `LinksEnd.lean` has 13
-occurrences of `Index.EI`. Sets with templates are not covered (§5.4), so `ManyEndToEnd.lean` and the `_t`
-theorems state `Index.EI`.
+occurrences of `Index.EI`. Sets with templates are not covered (§5.4), so `CorrectOnBytesMany.lean`
+and the `_t` theorems state `Index.EI`.
 
 ### 7.4 Headline theorem, unchecked path, full program
 
@@ -1257,7 +1257,7 @@ not depend on.
 
 Protobuf bases. `Store::from_protobuf` and `UncheckedStore::from_protobuf` are public, so a base built by
 `load_entities` can be given to the overlay methods. The existing theorems for it are `end_to_end_proto`
-and its siblings (`ProtoLoad.lean:275`), which replace `MainCrateStore` by `proto.load_entities b = ok (.Ok (bf, fe))`.
+and its siblings (`ProtoLoad.lean`), which replace `MainCrateStore` by `proto.load_entities b = ok (.Ok (bf, fe))`.
 The parsers of the extension strings are those of `cedar-common-kernel`, proved equal to Cedar's (`ext_agree`), so
 the theorems below take no hypothesis for them. The overlay has the same four variants
 (`OverlayAgree.lean`):
@@ -1573,7 +1573,7 @@ Lean, `cedarx/verif/CedarxProofs/`:
 | `OverlayBuild.lean` | `build_spec`, `Built.facts` (phase C) |
 | `OverlaySpec.lean` | `prepare_overlay_facts`, `prepare_overlay_spec` |
 | `OverlayEnd.lean` | `transitive_left`, `canonical_split`, `overlay_transitive`, `reqR_extend`, `overlaid_storeR` |
-| `OverlayEndToEnd.lean` | `end_to_end_overlay`, `end_to_end_overlay_decision` |
+| `CorrectOnBytesOverlay.lean` | `end_to_end_overlay`, `end_to_end_overlay_decision` |
 | `OverlayChecked.lean` | `check_overlay_sound`, `checkEntities_union`, `OverlayRunChecked`, `overlay_checked_facts`, `end_to_end_overlay_checked`, `end_to_end_overlay_checked_decision` |
 | `OverlayAgree.lean` | `overlay_agrees_with_rebuild`, `_decision`, and `end_to_end_overlay_proto`, `_proto_decision`, `_checked_proto`, `_checked_decision_proto` |
 
@@ -1583,7 +1583,8 @@ corollary). The nine `Overlay*.lean` files have 3973 lines; phases 0 to C (`Over
 `OverlayBuild`, `OverlaySpec`) are 2580 of them. `Axioms.lean` guards each headline theorem.
 
 Not covered: sets with templates (the `_t` theorems and the generalization of the links program in
-`LinksEnd`), `MultiSession` and `evaluate` (`ManyEndToEnd.lean`), and `Memoized` on the overlay path (§5.4).
+`LinksEnd`), `MultiSession` and `evaluate` (`CorrectOnBytesMany.lean`), and `Memoized` on the
+overlay path (§5.4).
 
 ## 11. Tests and measurements
 

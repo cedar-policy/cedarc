@@ -14,7 +14,7 @@
  limitations under the License.
 -/
 
-import CedarxProofs.EndToEnd
+import CedarxProofs.CorrectOnBytes
 import CedarxProofs.PackComplete
 import CedarxProofs.SchemaCheck
 
@@ -376,7 +376,7 @@ end CedarxProofs.Pack
 
 /-! ### A request for a packed request -/
 
-namespace CedarxProofs.EndToEnd
+namespace CedarxProofs.CorrectOnBytes
 
 open CedarxProofs
 open CedarxProofs.Pack
@@ -421,5 +421,5 @@ theorem request_exists {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
   · show Canonical (Cedarx.InstrSem.erase (.record (.mk kvs)))
     rw [he]; exact hc
 
-end CedarxProofs.EndToEnd
+end CedarxProofs.CorrectOnBytes
 

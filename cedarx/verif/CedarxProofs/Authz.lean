@@ -29,7 +29,7 @@ the status of a Cedar error is an erroring policy. `authz.decide` runs the decis
 and reads its one slot. This file relates both to `Cedar.Spec.isAuthorized`. What the
 programs compute is the hypothesis of the theorems (`exec_prog` returns Cedar's statuses or
 runs out of memory); `ProgRun.exec_prog_correct` and the Lean theorems about the compiler give
-it for a compiled policy set (`EndToEnd.lean`).
+it for a compiled policy set (`CorrectOnBytes.lean`).
 
 * `scan_loop_spec`: the loop of `scan` over the slots from `i` appends, in index order, the
   satisfied permits, the satisfied forbids and the erroring policies, and never fails.
@@ -872,6 +872,45 @@ def OrderedPost (ps : List Policy) (req : Request) (es : Entities) (r : AuthzOut
       ps.filterMap (satisfiedWithEffect .forbid · req es) ∧
     r.2.2.2.2.2.2.2.2.2.val.map (fun x => ps[x.1.val]!.id) =
       ps.filterMap (errored · req es)
+
+/-- Returns the vector of the indices of the permit policies that are satisfied, in the result
+    `r` of `authz.is_authorized`. -/
+abbrev permitsOf (r : AuthzOut) : alloc.vec.Vec Std.U32 := r.2.2.2.2.2.2.2.1
+
+/-- Returns the vector of the indices of the forbid policies that are satisfied, in the result
+    `r` of `authz.is_authorized`. -/
+abbrev forbidsOf (r : AuthzOut) : alloc.vec.Vec Std.U32 := r.2.2.2.2.2.2.2.2.1
+
+/-- Returns the vector of the indices of the policies whose evaluation errors, with the error,
+    in the result `r` of `authz.is_authorized`. -/
+abbrev erroringOf (r : AuthzOut) : alloc.vec.Vec (Std.U32 × prog.CedarError) :=
+  r.2.2.2.2.2.2.2.2.2
+
+/-- We say that the result `r` of `authz.is_authorized` is *Cedar's full response* on the
+    policies `ps`, the request `req` and the entities `es` if `r` satisfies `AuthzPost ps req es`
+    (every VM failure is `OutOfMemory`, and on `Ok allow` the decision, the determining policies
+    and the erroring policies are those of `isAuthorized req es ps`) and, on `Ok allow`, the
+    vectors `permitsOf r`, `forbidsOf r` and `erroringOf r`, mapped to policy ids, are Cedar's
+    lists of the satisfied permits, the satisfied forbids and the erroring policies of `ps`,
+    before `Set.make` and in the same order. -/
+abbrev FullPost (ps : List Policy) (req : Request) (es : Entities) (r : AuthzOut) : Prop :=
+  AuthzPost ps req es r ∧
+    ∀ allow, r.1 = .Ok allow →
+      (permitsOf r).val.map (fun k => ps[k.val]!.id) =
+        ps.filterMap (satisfiedWithEffect .permit · req es) ∧
+      (forbidsOf r).val.map (fun k => ps[k.val]!.id) =
+        ps.filterMap (satisfiedWithEffect .forbid · req es) ∧
+      (erroringOf r).val.map (fun x => ps[x.1.val]!.id) =
+        ps.filterMap (errored · req es)
+
+/-- We say that the result `r` of `authz.decide` (its first component is the decision, the
+    others are the scratch vectors of type `α`) is *Cedar's decision* on the policies `ps`, the
+    request `req` and the entities `es` if every VM failure is `OutOfMemory` and, on `Ok allow`,
+    `allow` is `true` exactly when the decision of `isAuthorized req es ps` is `allow`. -/
+abbrev DecisionPost {α : Type} (ps : List Policy) (req : Request) (es : Entities)
+    (r : core.result.Result Bool exec.VmFailure × α) : Prop :=
+  (∀ f, r.1 = .Err f → f = .OutOfMemory) ∧
+    (∀ allow, r.1 = .Ok allow → (allow = true ↔ (isAuthorized req es ps).decision = .allow))
 
 /-- `RunPost` gives `OrderedPost`. -/
 theorem orderedPost_of_run {ps : List Policy} {req : Request} {es : Entities}

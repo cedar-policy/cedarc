@@ -23,10 +23,10 @@
       cedarc-dump --schema-id <input.pb>
 
   The input is the protobuf `ValidationRequest` `cedarc` reads. `--typing` prints
-  `typePolicies` (`CedarcSpec/Exec/Policy.lean:111`) of the static policies of
+  `typePolicies` (`CedarcSpec/Exec/Policy.lean`) of the static policies of
   `TInput.ofProto`, with the schema of the request. `--ir` prints the structured code
   `fullProg` (in the mode `.dispatch` of `compileSetT`) or `decisionProg`
-  (`CedarcSpec/Exec/Authorizer.lean:94-116`) passes to `compileProg` for those policies,
+  (`CedarcSpec/Exec/Authorizer.lean`) passes to `compileProg` for those policies,
   with the number of result slots and the id and effect of each policy. `--schema-id`
   prints the schema id `cedarc` writes in the metadata (`Cli/Cedarc.lean`): the
   lowercase hex of `SHA-256(Schema.tablesOf schema)`, or 64 zeros if `tablesOf` fails.

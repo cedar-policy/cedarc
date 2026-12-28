@@ -14,8 +14,8 @@
  limitations under the License.
 -/
 import CedarcProofs.SchemaDecompile
-import CedarcProofs.TotalClone
-import CedarcProofs.TotalSchema
+import CedarcProofs.Total.Clone
+import CedarcProofs.Total.Schema
 
 /-!
 # Completeness of `decompile_schema`

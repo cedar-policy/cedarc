@@ -21,7 +21,7 @@ import CedarcProofs.WireLinks
 
 Refinement of `enc_names`, `enc_sigs`, `link_types_entries_with`, `link_types_section_with`,
 `append_sections`, `compile_policy_set_encoded_h_1` and `compile_policy_set_encoded_h_2`
-(`kernel/src/authorizer.rs`) against `CedarcSpec/Exec/Authorizer.lean:272-289` (`linkTypesSection`,
+(`kernel/src/authorizer.rs`) against `CedarcSpec/Exec/Authorizer.lean` (`linkTypesSection`,
 `compilePolicySetEncodedH`).
 
 `compilePolicySetEncodedH` takes the hash `H` of the links digest as a parameter. The kernel splits
@@ -105,7 +105,7 @@ theorem enc_sigs_rel {sigs : alloc.vec.Vec (alloc.vec.Vec cedarc_kernel.types.Na
   rw [show sigs.val.length = L.length by omega] at hq
   exact map_loop_forall₂ (by simpa using hq) (fun j hj y hy => by obtain ⟨_, hy⟩ := hy; exact hy)
 
-/-- The entries `linkTypesSection` passes to `encodeLinkTypes` (`Authorizer.lean:277-278`). -/
+/-- The entries `linkTypesSection` passes to `encodeLinkTypes` (`Authorizer.lean`). -/
 def linkTypesEntries (ts : List (TemplateID × Template)) (s : Schema) :
     List (List String × List (List String)) :=
   ts.map fun (_, t) => (slotIds t, (linkTypes t s).map (·.map encName))
@@ -231,7 +231,7 @@ theorem append_sections_ok {ss xs : alloc.vec.Vec (Std.U32 × alloc.vec.Vec Std.
     (`compile_policy_set_encoded_h_1`) returns the set `cps`, the metadata `md2` and the digest
     input `di`, the digest `d` holds the bytes of `H` of the bytes of `di`, and stage 2
     (`compile_policy_set_encoded_h_2`) writes `r`, then `compilePolicySetEncodedH`
-    (`Authorizer.lean:291`) returns the bytes of `r`. -/
+    (`Authorizer.lean`) returns the bytes of `r`. -/
 theorem compile_policy_set_encoded_h_rel {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput}
     (hi : RTInput inp inp') {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
     (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}

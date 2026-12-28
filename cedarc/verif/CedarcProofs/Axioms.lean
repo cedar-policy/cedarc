@@ -70,50 +70,48 @@ import CedarcProofs.SchemaIntern
 import CedarcProofs.SchemaCompile
 import CedarcProofs.SchemaWrite
 import CedarcProofs.SchemaDecompile
-import CedarcProofs.EndToEnd
-import CedarcProofs.Totality
-import CedarcProofs.TotalRelinkWire
-import CedarcProofs.TotalRelinkRead
-import CedarcProofs.TotalRelinkName
-import CedarcProofs.TotalRelinkLinks
-import CedarcProofs.TotalRelinkTypes
-import CedarcProofs.TotalRelinkCheck
-import CedarcProofs.TotalRelinkRows
-import CedarcProofs.TotalRelinkStage1
-import CedarcProofs.TotalRelinkStage2
-import CedarcProofs.TotalRelinkCompose
-import CedarcProofs.TotalRelinkFinal
-import CedarcProofs.TotalRelinkSchema
+import CedarcProofs.RustCompilerSoundness
+import CedarcProofs.RustCompilerTotalitySchema
+import CedarcProofs.Total.RelinkWire
+import CedarcProofs.Total.RelinkRead
+import CedarcProofs.Total.RelinkName
+import CedarcProofs.Total.RelinkLinks
+import CedarcProofs.Total.RelinkTypes
+import CedarcProofs.Total.RelinkCheck
+import CedarcProofs.Total.RelinkRows
+import CedarcProofs.Total.RelinkStage1
+import CedarcProofs.Total.RelinkStage2
+import CedarcProofs.Total.RelinkFinal
+import CedarcProofs.Total.RelinkSchema
 import CedarcProofs.TotalRelinkNameEnc
-import CedarcProofs.TotalClone
-import CedarcProofs.TotalArena
-import CedarcProofs.TotalArtifactH
-import CedarcProofs.TotalWire
-import CedarcProofs.TotalWireSet
-import CedarcProofs.TotalWireTypes
-import CedarcProofs.TotalWireLinks
-import CedarcProofs.TotalLoad
-import CedarcProofs.TotalLoadSeed
-import CedarcProofs.TotalProg
-import CedarcProofs.TotalAssemble
-import CedarcProofs.TotalCanon
-import CedarcProofs.TotalEq
-import CedarcProofs.TotalLub
-import CedarcProofs.TotalCaps
+import CedarcProofs.Total.Clone
+import CedarcProofs.Total.Wire
+import CedarcProofs.Total.ArtifactH
+import CedarcProofs.Total.WireSet
+import CedarcProofs.Total.WireTypes
+import CedarcProofs.Total.WireLinks
+import CedarcProofs.Total.Load
+import CedarcProofs.Total.LoadSeed
+import CedarcProofs.Total.Prog
+import CedarcProofs.Total.Assemble
+import CedarcProofs.Total.Canon
+import CedarcProofs.Total.Eq
+import CedarcProofs.Total.Lub
+import CedarcProofs.Total.Caps
 import CedarcProofs.TotalTypingBound
-import CedarcProofs.TotalSubst
-import CedarcProofs.TotalValidate
-import CedarcProofs.TotalCombCall
-import CedarcProofs.TotalWalk
+import CedarcProofs.Total.Subst
+import CedarcProofs.Total.Validate
+import CedarcProofs.Total.CombCall
+import CedarcProofs.Total.Walk
 import CedarcProofs.TotalAtypeAll
-import CedarcProofs.TotalClasses
+import CedarcProofs.Total.Classes
 import CedarcProofs.TotalWalkC
 import CedarcProofs.TotalTyping
-import CedarcProofs.Completeness
-import CedarcProofs.CompleteSchema
-import CedarcProofs.CompleteSchemaSize
+import CedarcProofs.RustCompilerCompleteness
+import CedarcProofs.RustCompilerCompletenessSchema
+import CedarcProofs.RustCompilerCompletenessSchemaSize
 import CedarcProofs.CompletenessInput
-import CedarcProofs.CompletenessBound
+import CedarcProofs.RustCompilerCompletenessWire
 
 /-- info: 'CedarcProofs.string_lt_iff' depends on axioms: [propext] -/
 #guard_msgs in #print axioms CedarcProofs.string_lt_iff
@@ -1510,17 +1508,17 @@ import CedarcProofs.CompletenessBound
 /-- info: 'CedarcProofs.rust_cedarc_accepted_c_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rust_cedarc_accepted_c_complete
 
-/-- info: 'CedarcProofs.rust_cedarc_accepted_complete_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.rust_cedarc_accepted_complete_i
+/-- info: 'CedarcProofs.rust_cedarc_accepted_complete_wire' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_accepted_complete_wire
 
-/-- info: 'CedarcProofs.rust_cedarc_accepted_c_complete_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.rust_cedarc_accepted_c_complete_i
+/-- info: 'CedarcProofs.rust_cedarc_accepted_c_complete_wire' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_accepted_c_complete_wire
 
-/-- info: 'CedarcProofs.rust_cedarc_policy_set_encoded_complete_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.rust_cedarc_policy_set_encoded_complete_i
+/-- info: 'CedarcProofs.rust_cedarc_policy_set_encoded_complete_wire' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_policy_set_encoded_complete_wire
 
-/-- info: 'CedarcProofs.rust_cedarc_policy_set_encoded_c_complete_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.rust_cedarc_policy_set_encoded_c_complete_i
+/-- info: 'CedarcProofs.rust_cedarc_policy_set_encoded_c_complete_wire' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_policy_set_encoded_c_complete_wire
 
 /-- info: 'CedarcProofs.cedarcCompileMeasS_le_I' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.cedarcCompileMeasS_le_I
@@ -1754,8 +1752,8 @@ import CedarcProofs.CompletenessBound
 /-- info: 'CedarcProofs.rust_cedarc_schema_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rust_cedarc_schema_complete
 
-/-- info: 'CedarcProofs.rust_cedarc_schema_complete_s' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.rust_cedarc_schema_complete_s
+/-- info: 'CedarcProofs.rust_cedarc_schema_complete_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_schema_complete_size
 
 /-- info: 'CedarcProofs.SchOk.schemaMeas_le_schemaSize' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.SchOk.schemaMeas_le_schemaSize

@@ -23,7 +23,7 @@
 //! that an invocation with several errors gets the same message from both.
 //!
 //! Before a compiled policy set is written, `cedarc::check_limits` applies the limits that the Lean
-//! tool checks with `Cli.Decode.decodeArtifact` (`Cli/Decode.lean:26-28`) and the checks of
+//! tool checks with `Cli.Decode.decodeArtifact` (`Cli/Decode.lean`) and the checks of
 //! cedarx's loader; a failure is reported as the compiled policy set exceeding the limits, as in
 //! the Lean tool. Exit code 0 on success (and for `--help` and `--version`), 1 on a usage, read,
 //! parse or compile error or a compiled policy set the loader rejects (message on stderr).

@@ -22,7 +22,7 @@ import CedarcSpec.Thm.Pass.Tree
 /-!
 # The dispatch tree
 
-Refinement of `kernel/src/tree.rs` against `CedarcSpec/Exec/Tree.lean:70-188`: the items of a
+Refinement of `kernel/src/tree.rs` against `CedarcSpec/Exec/Tree.lean`: the items of a
 policy set (`index`), the relation of a Rust `Tree` to a Lean `Tree Item` (`RTree`), the lowering
 (`lowerTree`), the items of the leaves (`leafItems`), and the trees `indexTree` and `splitTree`
 build. The Rust `lower_tree` and `split_tree` take a trait instance (`Lower`, `Split`); their

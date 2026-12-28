@@ -29,7 +29,7 @@ pub trait Rd<T> {
     fn rd(&self, b: &Vec<u8>, p: usize) -> Result<(T, usize), ReadErr>;
 }
 
-/// `u8` (`Read.lean:35`).
+/// `u8` (`Read.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn u8(b: &Vec<u8>, p: usize) -> Result<(u8, usize), ReadErr> {
     if p < b.len() {
@@ -39,7 +39,7 @@ pub fn u8(b: &Vec<u8>, p: usize) -> Result<(u8, usize), ReadErr> {
     }
 }
 
-/// `u32` (`Read.lean:39`): `p + 4 ≤ b.size`, then `Packed.readU32 b p` (`Bytes.lean:75`),
+/// `u32` (`Read.lean`): `p + 4 ≤ b.size`, then `Packed.readU32 b p` (`Bytes.lean`),
 /// little-endian.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn u32(b: &Vec<u8>, p: usize) -> Result<(usize, usize), ReadErr> {
@@ -72,7 +72,7 @@ pub fn extract(b: &Vec<u8>, p: usize, n: usize) -> Vec<u8> {
     out
 }
 
-/// `bytes` (`Read.lean:43`).
+/// `bytes` (`Read.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn bytes(b: &Vec<u8>, n: usize, p: usize) -> Result<(Vec<u8>, usize), ReadErr> {
     if p <= b.len() && n <= b.len() - p {
@@ -89,8 +89,8 @@ pub fn is_cont(b: u8) -> bool {
 }
 
 /// The size of the character at `i`, or 0 if it is not valid there:
-/// `ByteArray.validateUTF8At` (`Init/Data/String/Decode.lean:1097`, `parseFirstByte` and
-/// `verify₁…₄`) and `UInt8.utf8ByteSize` (1516).
+/// `ByteArray.validateUTF8At` (`Init/Data/String/Decode.lean`, `parseFirstByte` and
+/// `verify₁…₄`) and `UInt8.utf8ByteSize`.
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     requires i < s.len(),
     ensures r <= s.len() - i
@@ -134,8 +134,8 @@ pub fn utf8_at(s: &Vec<u8>, i: usize) -> usize {
     }
 }
 
-/// `ByteArray.validateUTF8` (`Init/Data/String/Basic.lean:89`), the test of
-/// `String.fromUTF8?` (185).
+/// `ByteArray.validateUTF8` (`Init/Data/String/Basic.lean`), the test of
+/// `String.fromUTF8?`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn validate_utf8(s: &Vec<u8>) -> bool {
     let mut i = 0;
@@ -153,7 +153,7 @@ pub fn validate_utf8(s: &Vec<u8>) -> bool {
     true
 }
 
-/// `str` (`Read.lean:48`): the bytes of a valid UTF-8 string.
+/// `str` (`Read.lean`): the bytes of a valid UTF-8 string.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn str(b: &Vec<u8>, p: usize) -> Result<(Vec<u8>, usize), ReadErr> {
     match u32(b, p) {
@@ -171,7 +171,7 @@ pub fn str(b: &Vec<u8>, p: usize) -> Result<(Vec<u8>, usize), ReadErr> {
     }
 }
 
-/// `items f n` (`Read.lean:56`).
+/// `items f n` (`Read.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn items<T, F: Rd<T>>(
     f: &F,
@@ -199,7 +199,7 @@ pub fn items<T, F: Rd<T>>(
     Ok((out, q))
 }
 
-/// `list b f` (`Read.lean:64`).
+/// `list b f` (`Read.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn list<T, F: Rd<T>>(b: &Vec<u8>, f: &F, p: usize) -> Result<(Vec<T>, usize), ReadErr> {
     match u32(b, p) {
@@ -208,7 +208,7 @@ pub fn list<T, F: Rd<T>>(b: &Vec<u8>, f: &F, p: usize) -> Result<(Vec<T>, usize)
     }
 }
 
-/// `atEnd` (`Read.lean:69`); the error has `b.size - p` (0 if `p > b.size`) and `p`.
+/// `atEnd` (`Read.lean`); the error has `b.size - p` (0 if `p > b.size`) and `p`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn at_end(b: &Vec<u8>, p: usize) -> Result<((), usize), ReadErr> {
     if p == b.len() {

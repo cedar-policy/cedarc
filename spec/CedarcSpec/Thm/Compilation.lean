@@ -166,6 +166,20 @@ theorem compilesT_accepted {inp : TInput} {schema : Schema} {kind : Kind} {mode 
       ∃ lps, inp.linked = .ok lps ∧ ∀ p ∈ lps, validatePolicy p schema = .ok () :=
   Proof.compileSetT_accepted h
 
+/-- We say that the input `inp` is *accepted* for the schema `schema` if the following hold:
+    `schema` is well formed and non-vacuous (it has a request environment); `validatePolicies`
+    accepts the static policies of `inp`; every template of `inp` has a slot (`hasSlot`) and a
+    valid link (`hasValidLink`), and has at most `slotCandidatesMax` slot candidates when it has
+    two slots (`slotCandidatesFit`, the limit that `compileSetT` checks); and the links of `inp`
+    give policies `lps` (`inp.linked = .ok lps`) that `validatePolicy` accepts. These are the
+    hypotheses of `acceptedT_compiles`, in one conjunction. -/
+abbrev AcceptedInput (inp : TInput) (schema : Schema) : Prop :=
+  schema.validateWellFormed = .ok () ∧ Cedarc.Schema.NonVacuous schema ∧
+    validatePolicies inp.statics schema = .ok () ∧
+    (∀ x ∈ inp.templates, hasSlot x.2 = true ∧ hasValidLink x.2 schema = true ∧
+      slotCandidatesFit x.2 schema = true) ∧
+    ∃ lps, inp.linked = .ok lps ∧ ∀ p ∈ lps, validatePolicy p schema = .ok ()
+
 /-- A set with templates compiles, to either kind and in every mode, if
     its schema is well formed and non-vacuous, `validatePolicies` accepts its static policies,
     every template has a slot and a valid link, every template with two slots has a schema with

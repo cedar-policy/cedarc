@@ -15,8 +15,8 @@
  */
 
 //! Templates, links and the input with templates: the types of `Cedar/Spec/Template.lean`,
-//! its `link?` functions (83-120), and `linkWith`, `TInput.linked`, `TInput.ofLists`
-//! (`spec/CedarcSpec/Exec/TInput.lean:52-79`). A `SlotEnv` is the list of its `Map`.
+//! its `link?` functions, and `linkWith`, `TInput.linked`, `TInput.ofLists`
+//! (`spec/CedarcSpec/Exec/TInput.lean`). A `SlotEnv` is the list of its `Map`.
 
 use crate::clone::*;
 use crate::eq::*;
@@ -26,13 +26,13 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `EntityUIDOrSlot` (`Template.lean:36`).
+/// `EntityUIDOrSlot` (`Template.lean`).
 pub enum UidOrSlot {
     EntityUid(Uid),
     Slot(Vec<u8>),
 }
 
-/// `ScopeTemplate` (`Template.lean:41`).
+/// `ScopeTemplate` (`Template.lean`).
 pub enum ScopeTemplate {
     Any,
     Eq(UidOrSlot),
@@ -41,7 +41,7 @@ pub enum ScopeTemplate {
     IsMem(Name, UidOrSlot),
 }
 
-/// `Template` (`Template.lean:59`); the principal and resource scopes are the
+/// `Template` (`Template.lean`); the principal and resource scopes are the
 /// `ScopeTemplate`s inside `PrincipalScopeTemplate` and `ResourceScopeTemplate`.
 pub struct Template {
     pub effect: Effect,
@@ -51,14 +51,14 @@ pub struct Template {
     pub condition: Vec<Condition>,
 }
 
-/// `TemplateLinkedPolicy` (`Template.lean:73`).
+/// `TemplateLinkedPolicy` (`Template.lean`).
 pub struct TemplateLinkedPolicy {
     pub id: Vec<u8>,
     pub template_id: Vec<u8>,
     pub slot_env: Vec<(Vec<u8>, Uid)>,
 }
 
-/// `TInput` (`TInput.lean:52`).
+/// `TInput` (`TInput.lean`).
 pub struct TInput {
     pub statics: Vec<Policy>,
     pub templates: Vec<(Vec<u8>, Template)>,
@@ -92,7 +92,7 @@ pub fn clone_template(t: &Template) -> Template {
     }
 }
 
-/// `Map.find?` (`Cedar/Data/Map.lean:62`) on a slot environment: the first binding of `s`.
+/// `Map.find?` (`Cedar/Data/Map.lean`) on a slot environment: the first binding of `s`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn slot_env_find(env: &Vec<(Vec<u8>, Uid)>, s: &Vec<u8>) -> Option<Uid> {
     let mut i = 0;
@@ -109,7 +109,7 @@ pub fn slot_env_find(env: &Vec<(Vec<u8>, Uid)>, s: &Vec<u8>) -> Option<Uid> {
     None
 }
 
-/// `EntityUIDOrSlot.link?` (`Template.lean:83`).
+/// `EntityUIDOrSlot.link?` (`Template.lean`).
 pub fn uid_or_slot_link(env: &Vec<(Vec<u8>, Uid)>, e: &UidOrSlot) -> Result<Uid, LinkErr> {
     match e {
         UidOrSlot::EntityUid(u) => Ok(clone_uid(u)),
@@ -120,7 +120,7 @@ pub fn uid_or_slot_link(env: &Vec<(Vec<u8>, Uid)>, e: &UidOrSlot) -> Result<Uid,
     }
 }
 
-/// `ScopeTemplate.link?` (`Template.lean:87`).
+/// `ScopeTemplate.link?` (`Template.lean`).
 pub fn scope_template_link(env: &Vec<(Vec<u8>, Uid)>, s: &ScopeTemplate) -> Result<Scope, LinkErr> {
     match s {
         ScopeTemplate::Any => Ok(Scope::Any),
@@ -140,7 +140,7 @@ pub fn scope_template_link(env: &Vec<(Vec<u8>, Uid)>, s: &ScopeTemplate) -> Resu
     }
 }
 
-/// `Template.link?` (`Template.lean:110`).
+/// `Template.link?` (`Template.lean`).
 pub fn template_link(
     t: &Template,
     id: &Vec<u8>,
@@ -162,7 +162,7 @@ pub fn template_link(
     }
 }
 
-/// `linkWith` (`TInput.lean:59`): link `l` to the first template of `ts` of its template id.
+/// `linkWith` (`TInput.lean`): link `l` to the first template of `ts` of its template id.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn link_with(
     ts: &Vec<(Vec<u8>, Template)>,
@@ -204,7 +204,7 @@ pub fn link_all(
     Ok(out)
 }
 
-/// `TInput.linked` (`TInput.lean:66`).
+/// `TInput.linked` (`TInput.lean`).
 pub fn tinput_linked(inp: &TInput) -> Result<Vec<Policy>, LinkErr> {
     link_all(&inp.templates, &inp.links)
 }
@@ -289,7 +289,7 @@ pub fn unused_templates(
     out
 }
 
-/// `TInput.ofLists` (`TInput.lean:71`).
+/// `TInput.ofLists` (`TInput.lean`).
 pub fn tinput_of_lists(
     ts: &Vec<(Vec<u8>, Template)>,
     ls: &Vec<TemplateLinkedPolicy>,

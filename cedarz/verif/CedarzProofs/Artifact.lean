@@ -15,8 +15,8 @@
 -/
 
 import CedarzProofs.Bridge
-import CedarxProofs.EndToEnd
-import CedarxProofs.CheckedEndToEnd
+import CedarxProofs.CorrectOnBytes
+import CedarxProofs.CorrectOnBytesChecked
 
 /-!
 # From the bytes of the compiled policy set to the leaves
@@ -32,7 +32,7 @@ size of the seeded arena and the number of instructions. Here they are proved fo
   evaluates to Cedar's decision (`1` for allow).
 
 Both hold for a concrete input that is an instance of an environment of the schema and
-canonical, as in `CedarxProofs.EndToEnd.end_to_end`. Assumed, not proved: the index meets
+canonical, as in `CedarxProofs.CorrectOnBytes.end_to_end`. Assumed, not proved: the index meets
 `IndexSpec` (`hS`), and the arena and the partial input decode to the Lean ones (`ArenaOK`,
 `InputR`), as `cedarz/src/input.rs`, which is not translated, builds them.
 -/
@@ -283,7 +283,7 @@ theorem schema_side (hplat : System.Platform.numBits = 64) {sid : ByteArray} {sc
         env ∈ sch.environments →
         cedarx_kernel.schema.check_entities ks st ix = Result.ok true →
         Cedarc.Schema.checkEntities cs (Cedarc.Schema.insertActions cs es) = true := by
-  obtain ⟨cs, hcs, hK⟩ := CedarxProofs.CheckedEndToEnd.decode_schema_correct hplat hc v hv hdec
+  obtain ⟨cs, hcs, hK⟩ := CedarxProofs.CorrectOnBytesChecked.decode_schema_correct hplat hc v hv hdec
   exact ⟨cs, hK, fun hix hS hE hcan hwf hanc henv h =>
     CedarxProofs.SchemaCheck.check_entities_sound hplat hcs hK hix hS hE hcan hwf hanc henv h⟩
 

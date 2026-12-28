@@ -35,7 +35,7 @@ its own list (`PartRun`).
 * `authzPost_of_many`, `orderedPost_of_many`: `ManyPost` read as Cedar's response, through
   `Authz.authzPost_of_run` and `Authz.orderedPost_of_run`.
 
-`EndToEnd`'s per-artifact hypotheses give `PartRun` (`ManyEndToEnd.lean`).
+`CorrectOnBytes`'s per-artifact hypotheses give `PartRun` (`CorrectOnBytesMany.lean`).
 -/
 
 open Aeneas Aeneas.Std Aeneas.Std.WP Result

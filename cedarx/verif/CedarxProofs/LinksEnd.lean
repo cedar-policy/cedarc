@@ -26,7 +26,7 @@ What the program machine computes on the programs `compileSetT` writes (the Lean
 the two compilation paths), and what the Rust loop `exec_prog` computes on their decoded programs, on either
 load path (`progRun`):
 
-* the main program (`mainFull_prun`, `mainDecision_prun`), as in `EndToEnd.end_to_end`;
+* the main program (`mainFull_prun`, `mainDecision_prun`), as in `CorrectOnBytes.end_to_end`;
 * the block of a template, on a request of an environment of `envsLive` (`blockFull_prun`,
   `blockDecision_prun`);
 * the forbids program (`forbids_prun`).
@@ -136,7 +136,7 @@ theorem mainFull_prun {schema : Schema} {ps : Policies} {cp : CompiledProg}
   rw [hpm] at hasF
   have hmlen : qs.length = ms.length := hF.length_eq
   have hok := fun (cp : CompiledProg) =>
-    Proof.items_ok (E := ProgSem.Env.ofProg cp req es) hF hmem hwf hin
+    Proof.items_ok (E := ProgSem.Env.ofProg cp req es) hF hmem hwf
   have hact : req.action ∈ IR.envActions schema.environments := by
     simp only [IR.envActions, List.mem_eraseDups, List.mem_map]
     exact ⟨_, hmem, hwf.2.1.2.1.symm⟩

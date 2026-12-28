@@ -15,14 +15,14 @@
 -/
 
 /-
-  CedarxProofs.Axioms — the axioms of the end-to-end theorems of `EndToEnd`,
-  `CheckedEndToEnd`, `ProtoLoad` (with the `_t` variants), `ManyEndToEnd`, `SliceEnd` and `SliceDecision`, and of
-  the kernel lemmas they compose, checked when the library is built: `#guard_msgs` fails
-  the build if one of them depends on an axiom other than `propext`, `Classical.choice`
-  and `Quot.sound` (`sorryAx` from a `sorry`, `Lean.ofReduceBool` from `native_decide`,
-  or a new `axiom`).
+  CedarxProofs.Axioms — the axioms of the end-to-end theorems of `CorrectOnBytes`,
+  `CorrectOnBytesChecked`, `ProtoLoad` (with the `_t` variants), `CorrectOnBytesMany`, `SliceEnd`
+  and `SliceDecision`, and of the kernel lemmas they compose, checked when the library is built:
+  `#guard_msgs` fails the build if one of them depends on an axiom other than `propext`,
+  `Classical.choice` and `Quot.sound` (`sorryAx` from a `sorry`, `Lean.ofReduceBool` from
+  `native_decide`, or a new `axiom`).
 -/
-import CedarxProofs.EndToEnd
+import CedarxProofs.CorrectOnBytes
 import CedarxProofs.WithActions
 import CedarxProofs.StoreCheck
 import CedarxProofs.JmpAct
@@ -48,7 +48,7 @@ import CedarxProofs.ProtoValue
 import CedarxProofs.ProtoLoad
 import CedarxProofs.ProtoRequest
 import CedarxProto.Agree
-import CedarxProofs.CheckedEndToEnd
+import CedarxProofs.CorrectOnBytesChecked
 import CedarxProofs.SchemaComplete
 import CedarxProofs.PackComplete
 import CedarxProofs.Index
@@ -73,7 +73,7 @@ import CedarxProofs.DecodeProgComplete
 import CedarxProofs.ArtifactComplete
 -- END decode imports
 import CedarxProofs.Many
-import CedarxProofs.ManyEndToEnd
+import CedarxProofs.CorrectOnBytesMany
 import CedarxProofs.OverlayAgree
 import CedarxProofs.SliceEnd
 import CedarxProofs.SliceDecision
@@ -92,11 +92,11 @@ import CedarxProofs.ProtoStrictEnt
 import CedarxProofs.ProtoStrictReq
 import CedarxProofs.ProtoLoadValid
 
-/-- info: 'CedarxProofs.EndToEnd.end_to_end' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.EndToEnd.end_to_end
+/-- info: 'CedarxProofs.CorrectOnBytes.end_to_end' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytes.end_to_end
 
-/-- info: 'CedarxProofs.EndToEnd.end_to_end_decision' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.EndToEnd.end_to_end_decision
+/-- info: 'CedarxProofs.CorrectOnBytes.end_to_end_decision' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytes.end_to_end_decision
 
 /-- info: 'CedarxProofs.JmpAct.stepSim_jmpAct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarxProofs.JmpAct.stepSim_jmpAct
@@ -182,20 +182,22 @@ import CedarxProofs.ProtoLoadValid
 /-- info: 'CedarxProofs.ProtoLoad.end_to_end_proto_decision' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarxProofs.ProtoLoad.end_to_end_proto_decision
 
-/-- info: 'CedarxProofs.CheckedEndToEnd.end_to_end_checked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.end_to_end_checked
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.end_to_end_checked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.end_to_end_checked
 
-/-- info: 'CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_decision' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_decision
 
-/-- info: 'CedarxProofs.CheckedEndToEnd.decode_schema_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.decode_schema_correct
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.decode_schema_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.decode_schema_correct
 
-/-- info: 'CedarxProofs.CheckedEndToEnd.decode_schema_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.decode_schema_complete
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.decode_schema_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.decode_schema_complete
 
-/-- info: 'CedarxProofs.CheckedEndToEnd.checked_store' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.checked_store
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.checked_store' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.checked_store
 
 /-- info: 'CedarxProofs.SchemaCheck.EidsR.spans' depends on axioms: [propext] -/
 #guard_msgs in #print axioms CedarxProofs.SchemaCheck.EidsR.spans
@@ -314,17 +316,19 @@ import CedarxProofs.ProtoLoadValid
 /-- info: 'CedarxProofs.Index.entity_hint_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarxProofs.Index.entity_hint_eq
 
-/-- info: 'CedarxProofs.EndToEnd.end_to_end_t' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.EndToEnd.end_to_end_t
+/-- info: 'CedarxProofs.CorrectOnBytes.end_to_end_t' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytes.end_to_end_t
 
-/-- info: 'CedarxProofs.EndToEnd.end_to_end_decision_t' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.EndToEnd.end_to_end_decision_t
+/-- info: 'CedarxProofs.CorrectOnBytes.end_to_end_decision_t' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytes.end_to_end_decision_t
 
-/-- info: 'CedarxProofs.CheckedEndToEnd.end_to_end_checked_t' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.end_to_end_checked_t
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_t' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_t
 
-/-- info: 'CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_t' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_t
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_decision_t' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_decision_t
 
 /-- info: 'CedarxProofs.ProtoLoad.end_to_end_proto_t' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarxProofs.ProtoLoad.end_to_end_proto_t
@@ -377,17 +381,17 @@ import CedarxProofs.ProtoLoadValid
 /-- info: 'CedarxProofs.Many.is_authorized_many_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarxProofs.Many.is_authorized_many_run
 
-/-- info: 'CedarxProofs.ManyEndToEnd.partRun_of_from' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.ManyEndToEnd.partRun_of_from
+/-- info: 'CedarxProofs.CorrectOnBytesMany.partRun_of_from' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesMany.partRun_of_from
 
-/-- info: 'CedarxProofs.ManyEndToEnd.end_to_end_many' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.ManyEndToEnd.end_to_end_many
+/-- info: 'CedarxProofs.CorrectOnBytesMany.end_to_end_many' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesMany.end_to_end_many
 
-/-- info: 'CedarxProofs.ManyEndToEnd.end_to_end_many_union' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.ManyEndToEnd.end_to_end_many_union
+/-- info: 'CedarxProofs.CorrectOnBytesMany.end_to_end_many_union' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesMany.end_to_end_many_union
 
-/-- info: 'CedarxProofs.ManyEndToEnd.end_to_end_many_checked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.ManyEndToEnd.end_to_end_many_checked
+/-- info: 'CedarxProofs.CorrectOnBytesMany.end_to_end_many_checked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesMany.end_to_end_many_checked
 
 /-- info: 'CedarxProofs.LinksEnd.progRunG' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarxProofs.LinksEnd.progRunG
@@ -2528,51 +2532,57 @@ import CedarxProofs.ProtoLoadValid
 /-- info: 'CedarxProofs.Pack.vr_exists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarxProofs.Pack.vr_exists
 
-/-- info: 'CedarxProofs.EndToEnd.request_exists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.EndToEnd.request_exists
+/-- info: 'CedarxProofs.CorrectOnBytes.request_exists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytes.request_exists
 
-/-- info: 'CedarxProofs.EndToEnd.packStore_length'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.EndToEnd.packStore_length'
+/-- info: 'CedarxProofs.CorrectOnBytes.packStore_length'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytes.packStore_length'
 
-/-- info: 'CedarxProofs.EndToEnd.packStore_sorted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.EndToEnd.packStore_sorted
+/-- info: 'CedarxProofs.CorrectOnBytes.packStore_sorted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytes.packStore_sorted
 
-/-- info: 'CedarxProofs.EndToEnd.entdata_exists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.EndToEnd.entdata_exists
+/-- info: 'CedarxProofs.CorrectOnBytes.entdata_exists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytes.entdata_exists
 
-/-- info: 'CedarxProofs.EndToEnd.anc_exists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.EndToEnd.anc_exists
+/-- info: 'CedarxProofs.CorrectOnBytes.anc_exists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytes.anc_exists
 
-/-- info: 'CedarxProofs.EndToEnd.forall₂_of_getElem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.EndToEnd.forall₂_of_getElem
+/-- info: 'CedarxProofs.CorrectOnBytes.forall₂_of_getElem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytes.forall₂_of_getElem
 
-/-- info: 'CedarxProofs.EndToEnd.uids_distinct'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.EndToEnd.uids_distinct'
+/-- info: 'CedarxProofs.CorrectOnBytes.uids_distinct'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytes.uids_distinct'
 
-/-- info: 'CedarxProofs.EndToEnd.find_mapOfArray' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.EndToEnd.find_mapOfArray
+/-- info: 'CedarxProofs.CorrectOnBytes.find_mapOfArray' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytes.find_mapOfArray
 
-/-- info: 'CedarxProofs.EndToEnd.store_exists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.EndToEnd.store_exists
+/-- info: 'CedarxProofs.CorrectOnBytes.store_exists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytes.store_exists
 
-/-- info: 'CedarxProofs.CheckedEndToEnd.end_to_end_checked_packed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.end_to_end_checked_packed
-
-/-- info: 'CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_packed' depends on axioms: [propext,
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_packed' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_packed
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_packed
 
-/-- info: 'CedarxProofs.CheckedEndToEnd.end_to_end_checked_t_packed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.end_to_end_checked_t_packed
-
-/-- info: 'CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_t_packed' depends on axioms: [propext,
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_decision_packed' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_t_packed
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_decision_packed
 
-/-- info: 'CedarxProofs.ManyEndToEnd.end_to_end_many_checked_packed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.ManyEndToEnd.end_to_end_many_checked_packed
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_t_packed' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_t_packed
+
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_decision_t_packed' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_decision_t_packed
+
+/-- info: 'CedarxProofs.CorrectOnBytesMany.end_to_end_many_checked_packed' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesMany.end_to_end_many_checked_packed
 
 /-- info: 'CedarxProofs.ProtoLoad.end_to_end_proto_checked_packed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarxProofs.ProtoLoad.end_to_end_proto_checked_packed
@@ -2639,24 +2649,28 @@ import CedarxProofs.ProtoLoadValid
  Quot.sound] -/
 #guard_msgs in #print axioms CedarxProofs.ProtoLoad.end_to_end_proto_checked_decision_t_preq
 
-/-- info: 'CedarxProofs.CheckedEndToEnd.end_to_end_checked_preq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.end_to_end_checked_preq
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_preq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_preq
 
-/-- info: 'CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_preq' depends on axioms: [propext,
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_decision_preq' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_preq
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_decision_preq
 
-/-- info: 'CedarxProofs.CheckedEndToEnd.end_to_end_checked_t_preq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.end_to_end_checked_t_preq
-
-/-- info: 'CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_t_preq' depends on axioms: [propext,
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_t_preq' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.end_to_end_checked_decision_t_preq
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_t_preq
 
-/-- info: 'CedarxProofs.ManyEndToEnd.end_to_end_many_checked_preq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.ManyEndToEnd.end_to_end_many_checked_preq
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_decision_t_preq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.end_to_end_checked_decision_t_preq
+
+/-- info: 'CedarxProofs.CorrectOnBytesMany.end_to_end_many_checked_preq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesMany.end_to_end_many_checked_preq
 
 /-- info: 'Cedarx.Proto.Thm.runs_request_principal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarx.Proto.Thm.runs_request_principal
@@ -2939,11 +2953,11 @@ import CedarxProofs.ProtoLoadValid
 /-- info: 'CedarxProofs.LinksEnd.linkStatuses_on' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarxProofs.LinksEnd.linkStatuses_on
 
-/-- info: 'CedarxProofs.ManyEndToEnd.partRun_of_on' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.ManyEndToEnd.partRun_of_on
+/-- info: 'CedarxProofs.CorrectOnBytesMany.partRun_of_on' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesMany.partRun_of_on
 
-/-- info: 'CedarxProofs.ManyEndToEnd.end_to_end_many_on' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.ManyEndToEnd.end_to_end_many_on
+/-- info: 'CedarxProofs.CorrectOnBytesMany.end_to_end_many_on' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesMany.end_to_end_many_on
 
 /-- info: 'CedarxProofs.SliceEnd.progRun_sliced_on' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarxProofs.SliceEnd.progRun_sliced_on
@@ -2951,11 +2965,11 @@ import CedarxProofs.ProtoLoadValid
 /-- info: 'CedarxProofs.SliceEnd.end_to_end_sliced_on' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarxProofs.SliceEnd.end_to_end_sliced_on
 
-/-- info: 'CedarxProofs.CheckedEndToEnd.checked_env' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.checked_env
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.checked_env' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.checked_env
 
-/-- info: 'CedarxProofs.CheckedEndToEnd.checked_facts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarxProofs.CheckedEndToEnd.checked_facts
+/-- info: 'CedarxProofs.CorrectOnBytesChecked.checked_facts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarxProofs.CorrectOnBytesChecked.checked_facts
 
 /-! ### The closed store check (`StoreCheck.lean`) -/
 

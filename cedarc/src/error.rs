@@ -15,15 +15,15 @@
  */
 
 //! Formatting of the kernel's error codes as messages. The messages are those of the Lean
-//! compiler (`spec/CedarcSpec/Exec/Policy.lean:57-115`,
-//! `Cedar/Validation/EnvironmentValidator.lean:45-216`, `spec/CedarcSpec/Exec/Compiler.lean`,
+//! compiler (`spec/CedarcSpec/Exec/Policy.lean`,
+//! `Cedar/Validation/EnvironmentValidator.lean`, `spec/CedarcSpec/Exec/Compiler.lean`,
 //! `spec/CedarxSpec/Exec/Wire.lean`, `spec/CedarcSpec/Exec/{TInput,Authorizer}.lean`,
-//! `Cedar/Spec/Template.lean:85`, `spec/CedarcSpec/Exec/{Read,SchemaDecode,Relink}.lean`).
+//! `Cedar/Spec/Template.lean`, `spec/CedarcSpec/Exec/{Read,SchemaDecode,Relink}.lean`).
 //!
 //! Two parts of the Lean messages are not reproduced: `checkRoot` ends the message of a
 //! policy that does not typecheck with `repr` of Cedar's `TypeError`, which the kernel does
 //! not compute; and the `repr` of the undeclared name of `checkNames`, and of the uid of
-//! `addedRow` (`Relink.lean:278`), is written here in the form Lean's derived `Repr` gives
+//! `addedRow` (`Relink.lean`), is written here in the form Lean's derived `Repr` gives
 //! on one line, which is not checked against Lean (Lean breaks the line past 120 columns,
 //! and quotes control characters in strings differently from Rust's `{:?}`).
 
@@ -48,7 +48,7 @@ fn text(b: &[u8]) -> String {
 
 /// Formats the name `n` in Cedar syntax (`A::B::C`).
 ///
-/// The text is that of `ToString Name` in the Lean spec (`Cedar/Spec/Value.lean:46`).
+/// The text is that of `ToString Name` in the Lean spec (`Cedar/Spec/Value.lean`).
 pub fn name(n: &Name) -> String {
     let mut s = String::new();
     for p in n.path.iter() {
@@ -61,7 +61,7 @@ pub fn name(n: &Name) -> String {
 
 /// Formats the UID `u` in Cedar syntax (`Type::"id"`).
 ///
-/// The text is that of `ToString EntityUID` in the Lean spec (`Cedar/Spec/Value.lean:58`).
+/// The text is that of `ToString EntityUID` in the Lean spec (`Cedar/Spec/Value.lean`).
 pub fn uid(u: &Uid) -> String {
     format!("{}::\"{}\"", name(&u.ty), text(&u.eid))
 }
@@ -170,7 +170,7 @@ pub fn type_policies(e: &Err, ps: &[Policy], schema: &Schema) -> String {
 /// Formats the error `e` of the expression compiler. `Overflow` and `NoNode` have no Lean
 /// counterpart: Lean's `Nat` does not overflow, and `NoNode` is not reached.
 ///
-/// The other messages are those of `Compiler.lean:125-142,486` in the Lean spec.
+/// The other messages are those of `Compiler.lean` in the Lean spec.
 pub fn compile(e: &CompileErr) -> String {
     match e {
         CompileErr::InvalidDecimal => "invalid decimal literal",
@@ -186,7 +186,7 @@ pub fn compile(e: &CompileErr) -> String {
 
 /// Formats the error `e` of the encoder of the compiled policy set.
 ///
-/// The messages are those of `Wire.lean:139-385` in the Lean spec.
+/// The messages are those of `Wire.lean` in the Lean spec.
 pub fn wire(e: &WireErr) -> String {
     match e {
         WireErr::NotU32(n) => format!("value {n} does not fit in u32"),
@@ -219,7 +219,7 @@ pub fn decompile(e: &DecompileErr) -> String {
 
 /// Formats the error `e` of the schema compiler.
 ///
-/// The messages are those of `tablesOf` and `compileSchemaEncoded` (`SchemaCheck.lean:149-357`)
+/// The messages are those of `tablesOf` and `compileSchemaEncoded` (`SchemaCheck.lean`)
 /// in the Lean spec.
 pub fn schema(e: &SchemaErr) -> String {
     match e {
@@ -252,7 +252,7 @@ pub fn set(e: &PolicySetErr, ps: &[Policy], schema: &Schema) -> String {
 
 /// Formats the error `e` of the linking of a template.
 ///
-/// The messages are those of `linkWith` (`TInput.lean:59`, `Template.link?`) in the Lean spec.
+/// The messages are those of `linkWith` (`TInput.lean`, `Template.link?`) in the Lean spec.
 pub fn link(e: &LinkErr) -> String {
     match e {
         LinkErr::TemplateNotFound(id) => format!("templateId {} not found", text(id)),
@@ -265,7 +265,7 @@ pub fn link(e: &LinkErr) -> String {
 /// template is typed.
 ///
 /// The messages are those of `compileSetT` and `compilePolicySetEncodedH`
-/// (`Authorizer.lean:237-289`) in the Lean spec, where the environment is one of `envsLive`.
+/// (`Authorizer.lean`) in the Lean spec, where the environment is one of `envsLive`.
 pub fn set_t(e: &SetTErr, inp: &TInput, schema: &Schema) -> String {
     let tid = |i: usize| inp.templates.get(i).map(|t| text(&t.0)).unwrap_or_default();
     let lid = |i: usize| inp.links.get(i).map(|l| text(&l.id)).unwrap_or_default();
@@ -301,8 +301,8 @@ pub fn set_t(e: &SetTErr, inp: &TInput, schema: &Schema) -> String {
 
 /// Formats the error `e` of the readers of compiled policy sets and compiled schemas.
 ///
-/// The messages are those of `Read.lean:37-71`, `SchemaDecode.lean:49-116` and
-/// `Relink.lean:101-234` in the Lean spec.
+/// The messages are those of `Read.lean`, `SchemaDecode.lean` and
+/// `Relink.lean` in the Lean spec.
 pub fn read(e: &ReadErr) -> String {
     match e {
         ReadErr::Truncated(p) => format!("truncated at byte {p}"),
@@ -356,7 +356,7 @@ pub fn read(e: &ReadErr) -> String {
 
 /// Formats the error `e` of a relink.
 ///
-/// The messages are those of `compileRelink` (`Relink.lean:243-330`) in the Lean spec.
+/// The messages are those of `compileRelink` (`Relink.lean`) in the Lean spec.
 pub fn relink(e: &RelinkErr) -> String {
     match e {
         RelinkErr::Read(e) => read(e),

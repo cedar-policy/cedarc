@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! Node interning of `CedarcSpec/Exec/SchemaCheck.lean:108-144`: `eidsOf`, `intern`
+//! Node interning of `CedarcSpec/Exec/SchemaCheck.lean`: `eidsOf`, `intern`
 //! with the last-occurrence lookup, `keysSorted`; the compilation and the writers
 //!.
 

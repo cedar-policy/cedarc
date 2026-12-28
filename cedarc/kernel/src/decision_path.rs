@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! `CedarcSpec/Exec/DecisionPath.lean` (68-323): the decision-only program.
+//! `CedarcSpec/Exec/DecisionPath.lean`: the decision-only program.
 //!
 //! `profile` and its mutual forms add to an accumulator (`profile_into m acc` is
 //! `acc ++ profile m`), and so does `mflat` (`mflat_into`). `saving` and `covers` return
@@ -69,7 +69,7 @@ pub fn all_ann_ff(xs: &Vec<Ann>) -> bool {
     true
 }
 
-/// `restrictItem` (`DecisionPath.lean:84`).
+/// `restrictItem` (`DecisionPath.lean`).
 pub fn restrict_item(keep: &Vec<bool>, it: &Item) -> Option<Item> {
     if all_ann_ff(&pick(keep, anns(&it.typing))) {
         None
@@ -82,12 +82,12 @@ pub fn restrict_item(keep: &Vec<bool>, it: &Item) -> Option<Item> {
     }
 }
 
-/// `refineItem` (`DecisionPath.lean:90`).
+/// `refineItem` (`DecisionPath.lean`).
 pub fn refine_item(keep: &Vec<bool>, _genvs: &Vec<Env>, it: &Item) -> Option<Item> {
     restrict_item(keep, it)
 }
 
-/// `nodeProfile` (`DecisionPath.lean:96`).
+/// `nodeProfile` (`DecisionPath.lean`).
 pub fn node_profile(m: &MTypedExpr) -> Prof {
     (
         dead_everywhere(m),
@@ -96,7 +96,7 @@ pub fn node_profile(m: &MTypedExpr) -> Prof {
     )
 }
 
-/// `acc ++ profile m` (`DecisionPath.lean:103`).
+/// `acc ++ profile m` (`DecisionPath.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases m))]
 pub fn profile_into(m: &MTypedExpr, acc: Vec<Prof>) -> Vec<Prof> {
     let mut acc = acc;
@@ -118,7 +118,7 @@ pub fn profile_into(m: &MTypedExpr, acc: Vec<Prof>) -> Vec<Prof> {
     }
 }
 
-/// `acc ++ profileList xs` (`DecisionPath.lean:113`).
+/// `acc ++ profileList xs` (`DecisionPath.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases xs))]
 pub fn profile_list_into(xs: &Vec<MTypedExpr>, acc: Vec<Prof>) -> Vec<Prof> {
     let mut acc = acc;
@@ -135,7 +135,7 @@ pub fn profile_list_into(xs: &Vec<MTypedExpr>, acc: Vec<Prof>) -> Vec<Prof> {
     acc
 }
 
-/// `acc ++ profileRec axs` (`DecisionPath.lean:117`).
+/// `acc ++ profileRec axs` (`DecisionPath.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases axs))]
 pub fn profile_rec_into(axs: &Vec<(Vec<u8>, MTypedExpr)>, acc: Vec<Prof>) -> Vec<Prof> {
     let mut acc = acc;
@@ -152,12 +152,12 @@ pub fn profile_rec_into(axs: &Vec<(Vec<u8>, MTypedExpr)>, acc: Vec<Prof>) -> Vec
     acc
 }
 
-/// `profile` (`DecisionPath.lean:103`).
+/// `profile` (`DecisionPath.lean`).
 pub fn profile(m: &MTypedExpr) -> Vec<Prof> {
     profile_into(m, Vec::new())
 }
 
-/// `classKey` (`DecisionPath.lean:129`).
+/// `classKey` (`DecisionPath.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn class_key(its: &Vec<Item>) -> Vec<(usize, bool, Vec<Prof>)> {
     let mut out = Vec::new();
@@ -173,7 +173,7 @@ pub fn class_key(its: &Vec<Item>) -> Vec<(usize, bool, Vec<Prof>)> {
     out
 }
 
-/// `acc ++ mflat m` (`DecisionPath.lean:142`).
+/// `acc ++ mflat m` (`DecisionPath.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases m))]
 pub fn mflat_into(m: &MTypedExpr, acc: Vec<MTypedExpr>) -> Vec<MTypedExpr> {
     match m {
@@ -211,7 +211,7 @@ pub fn conjuncts_a(p: &MTypedExpr, x: &MTypedExpr) -> Vec<MTypedExpr> {
     }
 }
 
-/// `conjunctsM` (`DecisionPath.lean:148`).
+/// `conjunctsM` (`DecisionPath.lean`).
 pub fn conjuncts_m(m: &MTypedExpr) -> Vec<MTypedExpr> {
     match m {
         MTypedExpr::And(p, x, _) => conjuncts_a(p, x),
@@ -219,7 +219,7 @@ pub fn conjuncts_m(m: &MTypedExpr) -> Vec<MTypedExpr> {
     }
 }
 
-/// `keptConj` (`DecisionPath.lean:154`).
+/// `keptConj` (`DecisionPath.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn kept_conj(it: &Item) -> Vec<bool> {
     let cs = conjuncts_m(&it.typing);
@@ -236,7 +236,7 @@ pub fn kept_conj(it: &Item) -> Vec<bool> {
     out
 }
 
-/// `saved` (`DecisionPath.lean:160`).
+/// `saved` (`DecisionPath.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn saved(ko: &Vec<bool>, ks: &Vec<bool>) -> usize {
     let mut n: usize = 0;
@@ -254,7 +254,7 @@ pub fn saved(ko: &Vec<bool>, ks: &Vec<bool>) -> usize {
     n
 }
 
-/// `saving` (`DecisionPath.lean:168`). `Overflow` if `3 * saved …` does not fit in a `usize`.
+/// `saving` (`DecisionPath.lean`). `Overflow` if `3 * saved …` does not fit in a `usize`.
 pub fn saving(o: &Option<Item>, s: &Option<Item>) -> Result<usize, CompileErr> {
     match o {
         None => Ok(0),
@@ -304,12 +304,12 @@ pub fn exec_with_effect(
     out
 }
 
-/// `execOrder` (`DecisionPath.lean:175`).
+/// `execOrder` (`DecisionPath.lean`).
 pub fn exec_order(ll: &Vec<Item>, l: &Vec<Option<Item>>) -> Vec<(Option<Item>, Option<Item>)> {
     exec_with_effect(true, ll, l, exec_with_effect(false, ll, l, Vec::new()))
 }
 
-/// `covers` (`DecisionPath.lean:183`). `Overflow` if the running sum does not fit in a
+/// `covers` (`DecisionPath.lean`). `Overflow` if the running sum does not fit in a
 /// `usize`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn covers(
@@ -348,7 +348,7 @@ pub fn is_none_item(x: &Option<Item>) -> bool {
     }
 }
 
-/// `pays` (`DecisionPath.lean:191`).
+/// `pays` (`DecisionPath.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn pays(ll: &Vec<Item>, grp: &Vec<Group>) -> Result<bool, CompileErr> {
     let mut k = 0;
@@ -371,7 +371,7 @@ pub fn pays(ll: &Vec<Item>, grp: &Vec<Group>) -> Result<bool, CompileErr> {
     Ok(true)
 }
 
-/// `blockCost` (`DecisionPath.lean:196`). `Err` where the block does not assemble (the Lean
+/// `blockCost` (`DecisionPath.lean`). `Err` where the block does not assemble (the Lean
 /// cost is then 0).
 pub fn block_cost(it: &Item) -> Result<usize, CompileErr> {
     match asm(Vec::new(), 0, &decision_block(it)) {
@@ -430,7 +430,7 @@ pub fn costed_items(xs: &Vec<Costed>) -> Vec<Item> {
     out
 }
 
-/// `sortByCost` (`DecisionPath.lean:207`): `merge_sort` on the items with their costs, so that
+/// `sortByCost` (`DecisionPath.lean`): `merge_sort` on the items with their costs, so that
 /// each cost is computed once.
 pub fn sort_by_cost(l: &Vec<Item>) -> Result<Vec<Item>, CompileErr> {
     match with_costs(l) {
@@ -451,7 +451,7 @@ impl Phase for DecisionPhase {
     }
 }
 
-/// `branchTree (·.2.1) allowOf stops` (`DecisionPath.lean:214`).
+/// `branchTree (·.2.1) allowOf stops` (`DecisionPath.lean`).
 pub fn branch_tree(envs: &Vec<Env>, l: &Vec<Item>) -> Result<Tree, CompileErr> {
     match phase_tree(envs, &pin_vars(), &run_forbids(&DecisionPhase, l)) {
         Ok(f) => match phase_tree(envs, &pin_vars(), &run_permits(&DecisionPhase, l)) {
@@ -465,7 +465,7 @@ pub fn branch_tree(envs: &Vec<Env>, l: &Vec<Item>) -> Result<Tree, CompileErr> {
     }
 }
 
-/// `branchFall (·.2.1) allowOf stops` (`DecisionPath.lean:222`).
+/// `branchFall (·.2.1) allowOf stops` (`DecisionPath.lean`).
 pub fn branch_fall(envs: &Vec<Env>, l: &Vec<Item>) -> Result<Tree, CompileErr> {
     match phase_tree(envs, &pin_vars(), &run_forbids(&DecisionPhase, l)) {
         Ok(f) => match phase_tree(envs, &pin_vars(), &run_permits(&DecisionPhase, l)) {
@@ -476,7 +476,7 @@ pub fn branch_fall(envs: &Vec<Env>, l: &Vec<Item>) -> Result<Tree, CompileErr> {
     }
 }
 
-/// The `base`, `refine` and `pays` of `splitBranch` (`DecisionPath.lean:228`).
+/// The `base`, `refine` and `pays` of `splitBranch` (`DecisionPath.lean`).
 pub struct BranchSplit;
 
 impl Split for BranchSplit {
@@ -499,7 +499,7 @@ impl Split for BranchSplit {
     }
 }
 
-/// `splitBranch splitVars` (`DecisionPath.lean:228`).
+/// `splitBranch splitVars` (`DecisionPath.lean`).
 pub fn split_branch(envs: &Vec<Env>, l: &Vec<Item>) -> Result<Tree, CompileErr> {
     split_tree(&BranchSplit, &split_vars(), 0, envs, l)
 }
@@ -523,7 +523,7 @@ pub fn restrict_items(keep: &Vec<bool>, all: &Vec<Item>) -> Vec<Item> {
     out
 }
 
-/// `perAction` (`DecisionPath.lean:234`). `[a].contains` is `class_keep` on `[a]`.
+/// `perAction` (`DecisionPath.lean`). `[a].contains` is `class_keep` on `[a]`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn per_action(envs: &Vec<Env>, all: &Vec<Item>) -> Vec<(Uid, Vec<Item>)> {
     let acts = env_actions(envs);
@@ -557,7 +557,7 @@ pub fn class_uids(g: &Vec<(Uid, Vec<Item>)>) -> Vec<Uid> {
     out
 }
 
-/// `classItems` (`DecisionPath.lean:242`).
+/// `classItems` (`DecisionPath.lean`).
 pub fn class_items(envs: &Vec<Env>, all: &Vec<Item>, g: &Vec<(Uid, Vec<Item>)>) -> Vec<Item> {
     if g.len() == 1 {
         clone_items(&g[0].1)
@@ -730,7 +730,7 @@ pub fn class_groups(gs: &Vec<(ClassKey, Vec<(Uid, Vec<Item>)>)>) -> Vec<Vec<(Uid
     out
 }
 
-/// `classList` (`DecisionPath.lean:249`).
+/// `classList` (`DecisionPath.lean`).
 pub fn class_list(envs: &Vec<Env>, all: &Vec<Item>) -> Vec<Vec<(Uid, Vec<Item>)>> {
     let pa = per_action(envs, all);
     let keys = class_keys(&pa);
@@ -755,7 +755,7 @@ pub fn no_ann_ff(xs: &Vec<Ann>) -> bool {
     true
 }
 
-/// `hoistable` (`DecisionPath.lean:275`).
+/// `hoistable` (`DecisionPath.lean`).
 pub fn hoistable(it: &Item) -> bool {
     no_ann_ff(anns(&it.typing)) && !stops(it) && !allow_of(it)
 }
@@ -794,12 +794,12 @@ pub fn permits_before_all(leaves: &Vec<Vec<Item>>, n: usize) -> bool {
     true
 }
 
-/// `hoistableLast` (`DecisionPath.lean:282`).
+/// `hoistableLast` (`DecisionPath.lean`).
 pub fn hoistable_last(leaves: &Vec<Vec<Item>>, it: &Item) -> bool {
     no_ann_ff(anns(&it.typing)) && !stops(it) && allow_of(it) && permits_before_all(leaves, it.pos)
 }
 
-/// `codeKey` (`DecisionPath.lean:288`).
+/// `codeKey` (`DecisionPath.lean`).
 pub fn code_key(it: &Item) -> (bool, Vec<Prof>) {
     (safe_item(it), profile(&it.typing))
 }
@@ -809,7 +809,7 @@ pub fn code_key_eq(a: &(bool, Vec<Prof>), b: &(bool, Vec<Prof>)) -> bool {
     a.0 == b.0 && profs_eq(&a.1, &b.1)
 }
 
-/// The `base`, `refine` and `pays` of `rawBranch` (`DecisionPath.lean:292`).
+/// The `base`, `refine` and `pays` of `rawBranch` (`DecisionPath.lean`).
 pub struct RawSplit;
 
 impl Split for RawSplit {
@@ -829,7 +829,7 @@ impl Split for RawSplit {
     }
 }
 
-/// `rawBranch splitVars` (`DecisionPath.lean:292`).
+/// `rawBranch splitVars` (`DecisionPath.lean`).
 pub fn raw_branch(envs: &Vec<Env>, l: &Vec<Item>) -> Result<Tree, CompileErr> {
     split_tree(&RawSplit, &split_vars(), 0, envs, l)
 }
@@ -915,7 +915,7 @@ pub fn shared_in(leaves: &Vec<Vec<Item>>, all: &Vec<Item>) -> Vec<usize> {
     out
 }
 
-/// `sharedPositions` (`DecisionPath.lean:298`).
+/// `sharedPositions` (`DecisionPath.lean`).
 pub fn shared_positions(
     envs: &Vec<Env>,
     all: &Vec<Item>,
@@ -966,7 +966,7 @@ pub fn at_positions(b: bool, s: &Vec<usize>, l: &Vec<Item>) -> Vec<Item> {
     out
 }
 
-/// The `base`, `refine` and `pays` of `splitFall S` (`DecisionPath.lean:307`).
+/// The `base`, `refine` and `pays` of `splitFall S` (`DecisionPath.lean`).
 pub struct FallSplit {
     pub s: Vec<usize>,
 }
@@ -991,7 +991,7 @@ impl Split for FallSplit {
     }
 }
 
-/// `splitFall S splitVars` (`DecisionPath.lean:307`), with `S` in `sp`.
+/// `splitFall S splitVars` (`DecisionPath.lean`), with `S` in `sp`.
 pub fn split_fall(sp: &FallSplit, envs: &Vec<Env>, l: &Vec<Item>) -> Result<Tree, CompileErr> {
     split_tree(sp, &split_vars(), 0, envs, l)
 }
@@ -1022,7 +1022,7 @@ pub fn fall_classes(
     Ok(out)
 }
 
-/// `factoredTree` (`DecisionPath.lean:314`).
+/// `factoredTree` (`DecisionPath.lean`).
 pub fn factored_tree(
     envs: &Vec<Env>,
     all: &Vec<Item>,
@@ -1076,7 +1076,7 @@ pub fn branch_classes(
     Ok(out)
 }
 
-/// `decisionTree` (`DecisionPath.lean:326`).
+/// `decisionTree` (`DecisionPath.lean`).
 pub fn decision_tree(envs: &Vec<Env>, all: &Vec<Item>) -> Result<Tree, CompileErr> {
     let cs = class_list(envs, all);
     match shared_positions(envs, all, &cs) {
@@ -1114,7 +1114,7 @@ pub fn lower_items(envs: &Vec<Env>, items: &Vec<Item>) -> Result<Code, CompileEr
     }
 }
 
-/// `codeOfItems` (`DecisionPath.lean:334`).
+/// `codeOfItems` (`DecisionPath.lean`).
 pub fn code_of_items(envs: &Vec<Env>, items: &Vec<Item>) -> Result<Code, CompileErr> {
     match lower_items(envs, items) {
         Ok(c) => Ok(merge_action(c)),
@@ -1122,7 +1122,7 @@ pub fn code_of_items(envs: &Vec<Env>, items: &Vec<Item>) -> Result<Code, Compile
     }
 }
 
-/// `codeOf` (`DecisionPath.lean:341`).
+/// `codeOf` (`DecisionPath.lean`).
 pub fn code_of(envs: &Vec<Env>, pm: Vec<(Policy, MTypedExpr)>) -> Result<Code, CompileErr> {
     match index(0, pm) {
         Ok(items) => code_of_items(envs, &items),

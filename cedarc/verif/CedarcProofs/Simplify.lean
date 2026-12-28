@@ -20,7 +20,7 @@ import CedarcSpec.Exec.Simplify
 /-!
 # The merge of the classes of a dispatch on actions
 
-Refinement of `kernel/src/simplify.rs` against `CedarcSpec/Exec/Simplify.lean:52-109`:
+Refinement of `kernel/src/simplify.rs` against `CedarcSpec/Exec/Simplify.lean`:
 `Code.same`, `chainOf`, `chainBuild`, `pairwiseDisj`, `mergeEq` (well-founded on the number of
 classes; the Rust loop runs `merge_step` while classes are left), `mergeChain` and
 `mergeAction`. The classes are related by `RClass` (`CedarcProofs/IR.lean`).

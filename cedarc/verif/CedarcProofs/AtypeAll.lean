@@ -21,7 +21,7 @@ import CedarcProofs.Walk
 
 `atype_all_rel`: if `atype_all x envs sts` returns `ok (m, rs)` on inputs related to the Lean
 inputs `sts'` (`RSts`) and `x` is related to `x'`, then `m` is related to the `MTypedExpr` of
-`atypeAll x' sts'` (`spec/CedarcSpec/Exec/MergedTyping.lean:464`) and `rs` to its results, one
+`atypeAll x' sts'` (`spec/CedarcSpec/Exec/MergedTyping.lean`) and `rs` to its results, one
 per environment. The proof is by induction on the size `esz` of the Rust expression, as
 `substitute_action_rel_n` (`CedarcProofs/Subst.lean`).
 
@@ -923,7 +923,7 @@ theorem atype_all_rel_n : ∀ (n : Nat) (x : cedarc_kernel.types.Expr), esz x < 
       simp only [RMExpr]
       exact ⟨⟨trivial, em, ha⟩, hr⟩
 
-/-- The walk (`walk.rs`) refines `Merged.atypeAll` (`MergedTyping.lean:448`): on related
+/-- The walk (`walk.rs`) refines `Merged.atypeAll` (`MergedTyping.lean`): on related
     inputs, when `atype_all` returns `ok (m, rs)`, `m` is related to the `MTypedExpr` of `atypeAll`
     and `rs` to its results, environment by environment. -/
 theorem atype_all_rel {x : cedarc_kernel.types.Expr} {x' : Expr} (hx : RExpr x x') {envs sts}

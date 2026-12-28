@@ -26,7 +26,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `VarSet` (`MergedTyping.lean:561`).
+/// `VarSet` (`MergedTyping.lean`).
 pub struct VarSet {
     pub principal: bool,
     pub action: bool,
@@ -371,7 +371,7 @@ pub fn canon_row(ids: &EnvIds, code: usize, n: usize) -> Vec<usize> {
     row
 }
 
-/// `canonTab` (`MergedTyping.lean:620`): the 16 rows, by `VarSet.code`.
+/// `canonTab` (`MergedTyping.lean`): the 16 rows, by `VarSet.code`.
 #[cfg_attr(verus_keep_ghost, verus_spec(r => ensures r.len() == 16))]
 pub fn canon_tab(ids: &EnvIds, n: usize) -> Vec<Vec<usize>> {
     let mut out = Vec::with_capacity(16);
@@ -392,7 +392,7 @@ pub fn canon_of_envs(envs: &Vec<Env>) -> Vec<Vec<usize>> {
     canon_tab(&env_ids(envs), envs.len())
 }
 
-/// `capsEq` (`MergedTyping.lean:628`): the lists are equal.
+/// `capsEq` (`MergedTyping.lean`): the lists are equal.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn caps_eq(a: &Vec<Cap>, b: &Vec<Cap>) -> bool {
     if a.len() != b.len() {
@@ -538,7 +538,7 @@ fn class_of(
     }
 }
 
-/// `groupFirstFit` (`MergedTyping.lean:652`) of `keysOf (canonRow canon vs) sts idx`: the
+/// `groupFirstFit` (`MergedTyping.lean`) of `keysOf (canonRow canon vs) sts idx`: the
 /// representatives (the entries that are the first of their key) and, per entry, its class.
 /// The key of a dead entry is shared by all dead entries; the key of a live one is the canon
 /// number of its environment and its capabilities. `slot[n]` is the first class with canon

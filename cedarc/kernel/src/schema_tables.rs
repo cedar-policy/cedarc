@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! The tables of a compiled schema (`spec/CedarxSpec/Exec/SchemaTables.lean:35-83`). A node
+//! The tables of a compiled schema (`spec/CedarxSpec/Exec/SchemaTables.lean`). A node
 //! index or a field's node is a `Nat` in Lean, a `usize` here.
 
 use crate::eq::bytes_eq;
@@ -23,13 +23,13 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `Eids` (`SchemaTables.lean:35`).
+/// `Eids` (`SchemaTables.lean`).
 pub enum Eids {
     Any,
     OneOf(Vec<Vec<u8>>),
 }
 
-/// `Node` (`SchemaTables.lean:40`); a record field is key, required, node.
+/// `Node` (`SchemaTables.lean`); a record field is key, required, node.
 pub enum Node {
     BoolAny,
     BoolTrue,
@@ -45,7 +45,7 @@ pub enum Node {
     Ipaddr,
 }
 
-/// `EntityEntry` (`SchemaTables.lean:52`).
+/// `EntityEntry` (`SchemaTables.lean`).
 pub struct EntityEntry {
     pub ety: Name,
     pub eids: Eids,
@@ -54,7 +54,7 @@ pub struct EntityEntry {
     pub tags: Option<usize>,
 }
 
-/// `ActionEntry` (`SchemaTables.lean:63`).
+/// `ActionEntry` (`SchemaTables.lean`).
 pub struct ActionEntry {
     pub uid: Uid,
     pub ancestors: Vec<Uid>,
@@ -63,7 +63,7 @@ pub struct ActionEntry {
     pub context: usize,
 }
 
-/// `CompiledSchema` (`SchemaTables.lean:73`).
+/// `CompiledSchema` (`SchemaTables.lean`).
 pub struct CompiledSchema {
     pub nodes: Vec<Node>,
     pub ets: Vec<EntityEntry>,
@@ -87,7 +87,7 @@ pub fn contains_bytes(es: &Vec<Vec<u8>>, e: &Vec<u8>) -> bool {
     false
 }
 
-/// `eidOk` (`SchemaTables.lean:81`).
+/// `eidOk` (`SchemaTables.lean`).
 pub fn eid_ok(es: &Eids, e: &Vec<u8>) -> bool {
     match es {
         Eids::Any => true,

@@ -14,5 +14,5 @@
  limitations under the License.
 -/
 
-import Verif.EndToEnd
+import Verif.CompilerRuntimeComposition
 import Verif.Axioms

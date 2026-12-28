@@ -22,7 +22,7 @@ import CedarcSpec.Exec.Compiler
 # The helpers of the expression compiler
 
 Refinement of the helpers of `kernel/src/compiler.rs` against `CedarcSpec/Exec/Compiler.lean`
-(lines 46-347) and `Merged.MTypedExpr.untyped` (`MergedTyping.lean:568`): literal interning, opcodes,
+and `Merged.MTypedExpr.untyped` (`MergedTyping.lean`): literal interning, opcodes,
 constructor folding, attribute hints, the booleans the typing decides, `MTypedExpr.untyped`, the shared
 context and `fill`. The literal context `Ctx` is related element by element (`RCtx`), an `SCtx`
 entry by its expression and its depth (`RShared`), and a `Slot` by its instruction (`RSlot`).
@@ -1826,7 +1826,7 @@ theorem left_at_rel : ∀ (k : Nat) {m : cedarc_kernel.types.MTypedExpr} {m' : M
 
 /-! ### Candidates for sharing -/
 
-/-- The test of the `filter` of `cands` (`Compiler.lean:312`). -/
+/-- The test of the `filter` of `cands` (`Compiler.lean`). -/
 def candL (em : Expr) (s : Merged.MTypedExpr) : Bool :=
   Compiler.worth s && !s.deadEverywhere && (Compiler.foldB s).isNone &&
     decide (2 ≤ Compiler.occE (Merged.MTypedExpr.untyped s) em)
@@ -2102,7 +2102,7 @@ theorem cands_rel {ctx : alloc.vec.Vec cedarc_kernel.compiler.Shared} {ctx' : Co
 
 /-! ### Splitting a connective -/
 
-/-- The `match` of `splits` (`Compiler.lean:361`). -/
+/-- The `match` of `splits` (`Compiler.lean`). -/
 def splitsShape : Merged.MTypedExpr → Bool
   | .and a b _ => !Compiler.isTrue a && !Compiler.isTrue b
   | .or a b _ => !Compiler.isFalse a && !Compiler.isFalse b

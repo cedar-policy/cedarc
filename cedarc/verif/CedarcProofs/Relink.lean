@@ -20,7 +20,7 @@ import CedarcSpec.Exec.Relink
 /-!
 # Relink: reading the compiled policy set
 
-Refinement of the readers of `kernel/src/relink.rs` against `CedarcSpec/Exec/Relink.lean:97-237`:
+Refinement of the readers of `kernel/src/relink.rs` against `CedarcSpec/Exec/Relink.lean`:
 `rd_effect`, `rd_test`, `rd_kind`, `rd_policy`, `rd_sections` (a loop against the recursion
 `rdSections`), `rd_template`, `rd_row`, `rd_rows`, `rd_links`, `header_links_ok`, `rd_split`,
 `split_policy_set`, `extract_range`, `rd_sigs` (a loop against `rdSigs`), `rd_types_entry`,

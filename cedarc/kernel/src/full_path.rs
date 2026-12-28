@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! `CedarcSpec/Exec/FullPath.lean` (53-147): the full program, through a dispatch tree.
+//! `CedarcSpec/Exec/FullPath.lean`: the full program, through a dispatch tree.
 //!
 //! The key of `groupByKey` in `actionClasses` is the vector of the positions of the items
 //! that may hold for an action (`action_keys`). `splitFull` is `split_tree` at `FullSplit`
@@ -43,13 +43,13 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `Mode` (`FullPath.lean:69`).
+/// `Mode` (`FullPath.lean`).
 pub enum Mode {
     Plain,
     Dispatch,
 }
 
-/// `anyAction` (`FullPath.lean:75`).
+/// `anyAction` (`FullPath.lean`).
 pub fn any_action(p: &Policy) -> bool {
     match &p.action_scope {
         ActionScope::ActionScope(Scope::Any) => true,
@@ -294,7 +294,7 @@ pub fn live_in_acts(shared: &Vec<ActsEntry>, us: &Vec<Uid>, items: &Vec<Item>) -
     out
 }
 
-/// `liveIn` (`FullPath.lean:87`), with `sa` as in the module comment.
+/// `liveIn` (`FullPath.lean`), with `sa` as in the module comment.
 pub fn live_in(
     envs: &Vec<Env>,
     sa: Option<&Vec<ActsEntry>>,
@@ -307,7 +307,7 @@ pub fn live_in(
     }
 }
 
-/// `liveIn` (`FullPath.lean:87`).
+/// `liveIn` (`FullPath.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn live_in_envs(envs: &Vec<Env>, us: &Vec<Uid>, items: &Vec<Item>) -> Vec<Item> {
     let mut out = Vec::new();
@@ -325,7 +325,7 @@ pub fn live_in_envs(envs: &Vec<Env>, us: &Vec<Uid>, items: &Vec<Item>) -> Vec<It
     out
 }
 
-/// `liveRefine` (`FullPath.lean:112`).
+/// `liveRefine` (`FullPath.lean`).
 pub fn live_refine(_keep: &Vec<bool>, genvs: &Vec<Env>, it: &Item) -> Option<Item> {
     if live_for(genvs, it) {
         Some(clone_item(it))
@@ -334,7 +334,7 @@ pub fn live_refine(_keep: &Vec<bool>, genvs: &Vec<Env>, it: &Item) -> Option<Ite
     }
 }
 
-/// The `base`, `refine` and `pays` of `splitFull` (`FullPath.lean:118`).
+/// The `base`, `refine` and `pays` of `splitFull` (`FullPath.lean`).
 pub struct FullSplit;
 
 impl Split for FullSplit {
@@ -481,7 +481,7 @@ pub fn arrange_sa(
     }
 }
 
-/// `falseEverywhere` (`FullPath.lean:156`).
+/// `falseEverywhere` (`FullPath.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn false_everywhere(it: &Item) -> bool {
     let xs: &Vec<Ann> = anns(&it.typing);
@@ -517,7 +517,7 @@ pub fn not_false_everywhere(items: &Vec<Item>) -> Vec<Item> {
     out
 }
 
-/// `codeOf` (`FullPath.lean:160`).
+/// `codeOf` (`FullPath.lean`).
 pub fn code_of(
     envs: &Vec<Env>,
     mode: &Mode,

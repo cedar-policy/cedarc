@@ -15,7 +15,7 @@
  */
 
 //! The string functions the extension parsers call: `toNat?'` and `toInt?'`
-//! (`Cedar/Spec/Ext/Util.lean:11,18`), and the searches that stand for
+//! (`Cedar/Spec/Ext/Util.lean`), and the searches that stand for
 //! `String.splitToList (· = c)` and `String.splitOn "::"` (Lean's
 //! `Init/Data/String/Legacy.lean`), on UTF-8 bytes. The parsers take the pieces as
 //! subslices between the separators `find`, `find2` and `find_dcolon` return; nothing is
@@ -94,7 +94,7 @@ pub fn nat_step(acc: u64, d: u8) -> u64 {
     if n < NAT_SAT { n } else { NAT_SAT }
 }
 
-/// `toNat?' s` (`Util.lean:18`), saturated: `none` if `s` is empty or has a byte that is
+/// `toNat?' s` (`Util.lean`), saturated: `none` if `s` is empty or has a byte that is
 /// not an ASCII digit (this covers `_`, which `toNat?'` rejects, and every non-ASCII
 /// character), else `min(n, NAT_SAT)` for the number `n` the digits denote.
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
@@ -121,7 +121,7 @@ pub fn to_nat(s: &[u8]) -> Option<u64> {
     Some(acc)
 }
 
-/// `toInt?' s` (`Util.lean:11`): `String.toInt?` drops one leading `-` and reads the rest
+/// `toInt?' s` (`Util.lean`): `String.toInt?` drops one leading `-` and reads the rest
 /// with `toNat?`. The result is the sign (`true` for `-`) and `to_nat` of the digits.
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     ensures r matches Some(v) ==> v.1 <= 100_000_000_000_000_000u64

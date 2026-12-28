@@ -26,7 +26,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `ExtOp` (`Bytecode.lean:40`).
+/// `ExtOp` (`Bytecode.lean`).
 pub enum ExtOp {
     Offset,
     DurationSince,
@@ -48,21 +48,21 @@ pub enum ExtOp {
     IsInRange(usize),
 }
 
-/// `AttrHint` (`Bytecode.lean:88`).
+/// `AttrHint` (`Bytecode.lean`).
 pub enum AttrHint {
     None,
     Pos(usize),
     Ety(Name),
 }
 
-/// `NumKind` (`Arena.lean:309`).
+/// `NumKind` (`Arena.lean`).
 pub enum NumKind {
     Decimal,
     Datetime,
     Duration,
 }
 
-/// Cedar's `Error` (`Cedar/Spec/Value.lean:30`).
+/// Cedar's `Error` (`Cedar/Spec/Value.lean`).
 pub enum Error {
     EntityDoesNotExist,
     AttrDoesNotExist,
@@ -72,7 +72,7 @@ pub enum Error {
     ExtensionError,
 }
 
-/// `Instr` (`Bytecode.lean:112`). The `jmpAct` table is a list of (literal, target).
+/// `Instr` (`Bytecode.lean`). The `jmpAct` table is a list of (literal, target).
 pub enum Instr {
     PushBool(bool),
     PushInt(i64),
@@ -120,32 +120,32 @@ pub enum Instr {
     Halt,
 }
 
-/// `Lit` (`Bytecode.lean:195`); an IP literal is the parser's `IpNet`.
+/// `Lit` (`Bytecode.lean`); an IP literal is the parser's `IpNet`.
 pub enum Lit {
     Str(Vec<u8>),
     Uid(Uid),
     Ip(IpNet),
 }
 
-/// `Compiled` (`Bytecode.lean:203`).
+/// `Compiled` (`Bytecode.lean`).
 pub struct Compiled {
     pub instrs: Vec<Instr>,
     pub lits: Vec<Lit>,
 }
 
-/// `CompiledProg` (`Bytecode.lean:210`).
+/// `CompiledProg` (`Bytecode.lean`).
 pub struct CompiledProg {
     pub instrs: Vec<Instr>,
     pub lits: Vec<Lit>,
     pub nres: usize,
 }
 
-/// `Packed.Arena` (`Arena.lean:77`).
+/// `Packed.Arena` (`Arena.lean`).
 pub struct Arena {
     pub data: Vec<u8>,
 }
 
-/// `PInstr` (`VM.lean:59`). A `Ref` is a `u32`, a tag a `u8`; the `jmpact` table is a
+/// `PInstr` (`VM.lean`). A `Ref` is a `u32`, a tag a `u8`; the `jmpact` table is a
 /// list of (ref, target), and a `mkrec_` key of `None` drops its cell.
 pub enum PInstr {
     Pshbol(bool),
@@ -209,27 +209,27 @@ pub enum PInstr {
     Haltpg,
 }
 
-/// `PProg` (`CedarxSpec/Exec/Authorizer.lean:73`).
+/// `PProg` (`CedarxSpec/Exec/Authorizer.lean`).
 pub struct PProg {
     pub prog: Vec<PInstr>,
     pub arena: Arena,
     pub nres: usize,
 }
 
-/// `Kind` (`CedarxSpec/Exec/Authorizer.lean:82`).
+/// `Kind` (`CedarxSpec/Exec/Authorizer.lean`).
 pub enum Kind {
     Full,
     Decision,
 }
 
-/// `SlotTest` (`CedarxSpec/Exec/Authorizer.lean:90`).
+/// `SlotTest` (`CedarxSpec/Exec/Authorizer.lean`).
 pub enum SlotTest {
     None,
     Eq,
     Mem,
 }
 
-/// `PTemplate` (`CedarxSpec/Exec/Authorizer.lean:99`).
+/// `PTemplate` (`CedarxSpec/Exec/Authorizer.lean`).
 pub struct PTemplate {
     pub id: Vec<u8>,
     pub effect: Effect,
@@ -238,14 +238,14 @@ pub struct PTemplate {
     pub prog: PProg,
 }
 
-/// `PLink` (`CedarxSpec/Exec/Authorizer.lean:109`).
+/// `PLink` (`CedarxSpec/Exec/Authorizer.lean`).
 pub struct PLink {
     pub id: Vec<u8>,
     pub tpl: usize,
     pub uids: Vec<Uid>,
 }
 
-/// `PCompiledPolicySet` (`CedarxSpec/Exec/Authorizer.lean:123`).
+/// `PCompiledPolicySet` (`CedarxSpec/Exec/Authorizer.lean`).
 pub struct PCompiledPolicySet {
     pub kind: Kind,
     pub prog: PProg,
@@ -256,7 +256,7 @@ pub struct PCompiledPolicySet {
     pub links_digest: Vec<u8>,
 }
 
-/// `Wire.Metadata` (`Wire.lean:131`).
+/// `Wire.Metadata` (`Wire.lean`).
 pub struct Metadata {
     pub hash: Vec<u8>,
     pub schema_id: Vec<u8>,

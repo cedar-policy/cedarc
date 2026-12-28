@@ -20,14 +20,14 @@ import CedarcSpec.Exec.Template
 /-!
 # Slot typing and link validity
 
-Refinement of `kernel/src/template.rs` against `CedarcSpec/Exec/Template.lean:53-133`:
+Refinement of `kernel/src/template.rs` against `CedarcSpec/Exec/Template.lean`:
 `trueify_scope`, `trueified`, `slot_uid_valid`, `scope_slot`, `scope_slot_valid`,
 `slots_valid`, `slot_test`, `test_ff`, `slot_ff`, `fail_envs_of`, `fail_envs` against
 `trueifyScope`, `trueified`, `slotUIDValid`, `scopeSlot`, `scopeSlotValid`, `slotsValid`,
 `slotTest`, `testFF`, `slotFF`, `failEnvsOf`, `failEnvs`; and `root_types` (`typing.rs`)
-against `rootTypes` (`Policy.lean:82`).
+against `rootTypes` (`Policy.lean`).
 
-Then `Template.lean:135-229`: the relation `RTemplateInfo`, `link_valid_with`,
+Then `Template.lean`: the relation `RTemplateInfo`, `link_valid_with`,
 `fresh_eid`, `slot_candidates`, `candidate_envs`, `has_valid_link_with`,
 `slot_ids`, `slot_types`, `type_candidates`, `link_types_with`. `utf8_length` counts the bytes that do not continue a code
 point (`b &&& 0xC0 ≠ 0x80`); every character's UTF-8 encoding has exactly one such byte
@@ -66,7 +66,7 @@ theorem trueify_scope_rel {s : cedarc_kernel.tinput.ScopeTemplate} {s' : ScopeTe
          | (rw [clone_name_ok _ _ hv]; exact hs.1)
          | (rw [clone_name_ok _ _ hv]; exact hs))
 
-/-- `trueified` (`Template.lean:66`). -/
+/-- `trueified` (`Template.lean`). -/
 theorem trueified_rel {id : alloc.vec.Vec Std.U8} {id' : PolicyID} (hid : RStr id id')
     {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t') {r}
     (h : cedarc_kernel.template.trueified id t = ok r) : RPolicy r (trueified id' t') := by
@@ -91,7 +91,7 @@ theorem RStr_empty : RStr (alloc.vec.Vec.new Std.U8) (default : PolicyID) := by
 
 /-! ### Slots -/
 
-/-- `slot_uid_valid` (`Template.lean:76`). -/
+/-- `slot_uid_valid` (`Template.lean`). -/
 theorem slot_uid_valid_rel {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')
     {u : cedarc_kernel.types.Uid} {u' : EntityUID} (hu : RUid u u') {r}
     (h : cedarc_kernel.template.slot_uid_valid u s = ok r) : r = slotUIDValid u' s' := by
@@ -105,7 +105,7 @@ theorem slot_uid_valid_rel {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : 
   rcases c with _ | n <;> rcases c' with _ | _ <;> simp only [RChk] at e <;>
     simp only [Result.ok.injEq] at h2 <;> subst h2 <;> rfl
 
-/-- `scope_slot` (`Template.lean:80`). -/
+/-- `scope_slot` (`Template.lean`). -/
 theorem scope_slot_rel {st : cedarc_kernel.tinput.ScopeTemplate} {st' : ScopeTemplate}
     (hs : RScopeTemplate st st') {r} (h : cedarc_kernel.template.scope_slot st = ok r) :
     ROpt RStr r (scopeSlot st') := by
@@ -119,7 +119,7 @@ theorem scope_slot_rel {st : cedarc_kernel.tinput.ScopeTemplate} {st' : ScopeTem
        simp only [Result.ok.injEq] at h1; subst h1
        rw [clone_bytes_ok _ _ hv]; first | exact hs | exact hs.2)
 
-/-- `scope_slot_valid` (`Template.lean:85`). -/
+/-- `scope_slot_valid` (`Template.lean`). -/
 theorem scope_slot_valid_rel {env : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Uid)}
     {σ : SlotEnv} (he : RSlotEnv env σ) {s : cedarc_kernel.types.Schema} {s' : Schema}
     (hs : RSchema s s') {st : cedarc_kernel.tinput.ScopeTemplate} {st' : ScopeTemplate}
@@ -139,7 +139,7 @@ theorem scope_slot_valid_rel {env : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedar
     · simp only [Result.ok.injEq] at h2; exact h2.symm
     · exact slot_uid_valid_rel hs e1 h2
 
-/-- `slots_valid` (`Template.lean:93`). -/
+/-- `slots_valid` (`Template.lean`). -/
 theorem slots_valid_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
     {env : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Uid)} {σ : SlotEnv}
     (he : RSlotEnv env σ) {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
@@ -155,7 +155,7 @@ theorem slots_valid_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht 
   · rename_i hb1; rw [hb1, Bool.true_and]; exact scope_slot_valid_rel he hs hrs h1
   · rename_i hb1; simp only [Result.ok.injEq] at h1; subst h1; simp_all
 
-/-- `slot_test` (`Template.lean:100`). -/
+/-- `slot_test` (`Template.lean`). -/
 theorem slot_test_rel (v : cedarc_kernel.types.RequestVar)
     {env : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Uid)} {σ : SlotEnv}
     (he : RSlotEnv env σ) {st : cedarc_kernel.tinput.ScopeTemplate} {st' : ScopeTemplate}
@@ -178,7 +178,7 @@ theorem slot_test_rel (v : cedarc_kernel.types.RequestVar)
 
 /-! ### Slot tests typed `false` -/
 
-/-- `test_ff` (`Template.lean:106`). -/
+/-- `test_ff` (`Template.lean`). -/
 theorem test_ff_rel {env : cedarc_kernel.types.Env} {env' : TypeEnv} (he : REnv env env')
     {x : Option cedarc_kernel.types.Expr} {x' : Option Expr} (hx : ROpt RExpr x x') {r}
     (h : cedarc_kernel.template.test_ff env x = ok r) : r = testFF env' x' := by
@@ -188,7 +188,7 @@ theorem test_ff_rel {env : cedarc_kernel.types.Env} {env' : TypeEnv} (he : REnv 
   · obtain ⟨o, ho, h1⟩ := bind_eq_ok h
     exact is_ff_rel (type_in_rel he hx ho) h1
 
-/-- `slot_ff` (`Template.lean:116`). -/
+/-- `slot_ff` (`Template.lean`). -/
 theorem slot_ff_rel {env : cedarc_kernel.types.Env} {env' : TypeEnv} (he : REnv env env')
     {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
     {senv : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Uid)} {σ : SlotEnv}
@@ -234,7 +234,7 @@ theorem slot_ff_rel {env : cedarc_kernel.types.Env} {env' : TypeEnv} (he : REnv 
 
 /-! ### `failEnvs` -/
 
-/-- `fail_envs_of` refines `failEnvsOf p` for every `p` (`Template.lean:124`). -/
+/-- `fail_envs_of` refines `failEnvsOf p` for every `p` (`Template.lean`). -/
 theorem fail_envs_of_rel (p : Policy) {envs : alloc.vec.Vec cedarc_kernel.types.Env}
     {envs' : List TypeEnv} (he : List.Forall₂ REnv envs.val envs')
     {rs : alloc.vec.Vec cedarc_kernel.types.Out} {rs' : List ResultType}
@@ -292,7 +292,7 @@ theorem fail_envs_of_rel (p : Policy) {envs : alloc.vec.Vec cedarc_kernel.types.
   unfold failEnvsOf
   exact List.forall₂_map_right_iff.mpr this
 
-/-- `root_types` refines `rootTypes` (`Policy.lean:82`). -/
+/-- `root_types` refines `rootTypes` (`Policy.lean`). -/
 theorem root_types_rel {p : cedarc_kernel.types.Policy} {p' : Policy} (hp : RPolicy p p')
     {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv}
     (he : List.Forall₂ REnv envs.val envs') {r} (h : cedarc_kernel.typing.root_types p envs = ok r) :
@@ -333,7 +333,7 @@ theorem any_of_idx {α} (l : List α) (p : α → Bool) (r : Bool)
     · rintro ⟨j, _, hj, _, hx⟩; exact ⟨_, List.getElem_mem hj, hx⟩
   exact Bool.eq_iff_iff.mpr (h.trans e.symm)
 
-/-- `info.failEnvs.all (slotFF · t σ)` (`Template.lean:147`). -/
+/-- `info.failEnvs.all (slotFF · t σ)` (`linkValidWith`, `Template.lean`). -/
 theorem all_slot_ff_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv}
     (he : List.Forall₂ REnv envs.val envs') {t : cedarc_kernel.tinput.Template} {t' : Template}
     (ht : RTemplate t t') {senv : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Uid)}
@@ -363,7 +363,7 @@ theorem all_slot_ff_rel {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : 
         simp only [Result.ok.injEq] at h
         exact Or.inr ⟨by omega, h.symm⟩) 0#usize r h
 
-/-- `link_valid_with` (`Template.lean:146`). -/
+/-- `link_valid_with` (`Template.lean`). -/
 theorem link_valid_with_rel {i : cedarc_kernel.template.TemplateInfo} {i' : TemplateInfo}
     (hi : RTemplateInfo i i') {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
     {senv : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Uid)} {σ : SlotEnv}
@@ -591,7 +591,7 @@ theorem fresh_eid_loop_ok (n : Usize) : ∀ (out : alloc.vec.Vec Std.U8) (i : Us
       rfl
     · rename_i hi; rw [UScalar.lt_equiv] at hi; omega
 
-/-- `fresh_eid` (`Template.lean:155`). -/
+/-- `fresh_eid` (`Template.lean`). -/
 theorem fresh_eid_rel {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
     (h : cedarc_kernel.template.fresh_eid s = ok r) : RStr r (freshEid s') := by
   unfold cedarc_kernel.template.fresh_eid at h
@@ -649,7 +649,7 @@ theorem enum_uids_into_loop_ok {ty : cedarc_kernel.types.Name} {ty' : Name} (hty
         simp only [Result.ok.injEq] at h
         exact Or.inr ⟨by omega, h.symm⟩)
 
-/-- The candidates of one entry of the entity schema (`Template.lean:167`). -/
+/-- The candidates of one entry of the entity schema (`slotCandidates`, `Template.lean`). -/
 def candF (fresh : String) : EntityType × EntitySchemaEntry → List EntityUID
   | (ty, .standard _) => [({ ty, eid := fresh } : EntityUID)]
   | (ty, .enum eids) => eids.toList.map fun eid => ({ ty, eid } : EntityUID)
@@ -700,7 +700,7 @@ theorem slot_candidates_loop0_ok {s : cedarc_kernel.types.Schema} {s' : Schema} 
         refine ⟨ys ++ zs, by rw [hr, hys, List.append_assoc], List.rel_append hy hz⟩
     · rename_i hi; rw [usize_lt_len] at hi; omega
 
-/-- `slot_candidates` (`Template.lean:165`). -/
+/-- `slot_candidates` (`Template.lean`). -/
 theorem slot_candidates_rel {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
     (h : cedarc_kernel.template.slot_candidates s = ok r) :
     List.Forall₂ RUid r.val (slotCandidates s') := by
@@ -760,7 +760,7 @@ theorem slot_env1_rel {s : alloc.vec.Vec Std.U8} {s' : SlotID} (hs : RStr s s')
     alloc.vec.Vec.new]
   exact List.Forall₂.cons ⟨hs, hu⟩ List.Forall₂.nil
 
-/-- `slot_env2`: `Map.make [(s, u), (s2, u2)]` (`Cedar/Data/List.lean:34,51`). -/
+/-- `slot_env2`: `Map.make [(s, u), (s2, u2)]` (`Cedar/Data/List.lean`). -/
 theorem slot_env2_rel {s : alloc.vec.Vec Std.U8} {s' : SlotID} (hs : RStr s s')
     {u : cedarc_kernel.types.Uid} {u' : EntityUID} (hu : RUid u u')
     {s2 : alloc.vec.Vec Std.U8} {s2' : SlotID} (hs2 : RStr s2 s2')
@@ -896,7 +896,7 @@ theorem slot_envs2_rel {s : alloc.vec.Vec Std.U8} {s' : SlotID} (hs : RStr s s')
   simp only [alloc.vec.Vec.new] at hr
   rw [hr]; exact hy
 
-/-- `candidate_envs` (`Template.lean:175`). -/
+/-- `candidate_envs` (`Template.lean`). -/
 theorem candidate_envs_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
     {cs : alloc.vec.Vec cedarc_kernel.types.Uid} {cs' : List EntityUID} (hc : List.Forall₂ RUid cs.val cs')
     {r} (h : cedarc_kernel.template.candidate_envs t cs = ok r) :
@@ -952,7 +952,7 @@ theorem any_link_valid_rel {i : cedarc_kernel.template.TemplateInfo} {i' : Templ
         simp only [Result.ok.injEq] at h
         exact Or.inr ⟨by omega, h.symm⟩) 0#usize r h
 
-/-- `has_valid_link_with` (`Template.lean:184`). -/
+/-- `has_valid_link_with` (`Template.lean`). -/
 theorem has_valid_link_with_rel {i : cedarc_kernel.template.TemplateInfo} {i' : TemplateInfo}
     (hi : RTemplateInfo i i') {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
     {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
@@ -970,7 +970,7 @@ theorem has_valid_link_with_rel {i : cedarc_kernel.template.TemplateInfo} {i' : 
 
 /-! ### The link types table -/
 
-/-- `slot_ids` (`Template.lean:195`). -/
+/-- `slot_ids` (`Template.lean`). -/
 theorem slot_ids_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t') {r}
     (h : cedarc_kernel.template.slot_ids t = ok r) : List.Forall₂ RStr r.val (slotIds t') := by
   obtain ⟨e', ⟨pst⟩, a', ⟨rst⟩, c'⟩ := t'
@@ -1071,7 +1071,7 @@ theorem slot_types_loop_ok {senv : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc
           refine ⟨u.ty :: ys, by rw [hw, push_eq_ok ho1]; simp, .cons eo.1 hy⟩
     · rename_i hi; rw [usize_lt_len] at hi; omega
 
-/-- `slot_types` (`Template.lean:200`). -/
+/-- `slot_types` (`Template.lean`). -/
 theorem slot_types_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
     {senv : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Uid)} {σ : SlotEnv}
     (hσ : RSlotEnv senv σ) {r} (h : cedarc_kernel.template.slot_types t senv = ok r) :
@@ -1213,7 +1213,7 @@ theorem erase_dups_ty_rel {xs : alloc.vec.Vec cedarc_kernel.types.Uid} {xs' : Li
   have := erase_dups_ty_loop_ok hx _ 0#usize [] r (by simp [alloc.vec.Vec.new]) h
   simpa [List.eraseDupsBy] using this
 
-/-- `type_candidates` (`Template.lean:205`). -/
+/-- `type_candidates` (`Template.lean`). -/
 theorem type_candidates_rel {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}
     (h : cedarc_kernel.template.type_candidates s = ok r) :
     List.Forall₂ RUid r.val (typeCandidates s') := by
@@ -1255,7 +1255,7 @@ theorem forall₂_filterMap_idx {β γ δ : Type} {R : β → δ → Prop} (l : 
         rw [hf, Option.some.injEq] at hz'; subst hz'
         exact .cons hr' (ih (i + 1) hr hm')
 
-/-- `link_types_with` (`Template.lean:210`). -/
+/-- `link_types_with` (`Template.lean`). -/
 theorem link_types_with_rel {i : cedarc_kernel.template.TemplateInfo} {i' : TemplateInfo}
     (hi : RTemplateInfo i i') {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
     {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {r}

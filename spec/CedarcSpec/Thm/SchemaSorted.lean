@@ -30,7 +30,7 @@
   The conclusion of `compileSchema_eids_sorted` is the hypothesis `hs` of
   `decode_schema_enc_complete` (`cedarx/verif`, `CedarxProofs/SchemaDecode.lean`), under which the
   decoder accepts the bytes of `compileSchemaEncoded`; `decode_schema_complete`
-  (`CedarxProofs/CheckedEndToEnd.lean`) obtains it from a request environment of the schema.
+  (`CedarxProofs/CorrectOnBytesChecked.lean`) obtains it from a request environment of the schema.
 -/
 import CedarcSpec.Exec.SchemaCheck
 import CedarcSpec.Thm.SchemaCheck
