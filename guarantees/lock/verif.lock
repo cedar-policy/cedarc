@@ -2,54 +2,53 @@
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end
   axioms: Classical.choice Quot.sound propext
-  closure: 3343f631e4e6c2a90dd69d1d9700a1521e2d9751eb47378c0774ee59617b2478 (836 repository constants, 105 implementation, 404 external)
+  closure: feb205cc4b2f977cd5af579eae5a305f43a815dd3cc4dfeb02e452cc18efd09b (842 repository constants, 105 implementation, 404 external)
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_complete
   axioms: Classical.choice Quot.sound propext
-  closure: 92b13dbf3c63e8594ac0e23edd7addf4094a445eb0fde2fd37960f39478ca205 (1350 repository constants, 215 implementation, 474 external)
+  closure: 9ec90beecc7f08d9c1618b18c4b163ba5f9b59b9cc2559dcd79b26049e601812 (1043 repository constants, 148 implementation, 448 external)
 
-[E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_complete_i
+[E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_complete_wire
   axioms: Classical.choice Quot.sound propext
-  closure: d6705347cb743a03fee7a07dec294796564fedba4f6fbaa8bfeb8d0366cccd27 (1041 repository constants, 116 implementation, 476 external)
+  closure: 8e18cc108ca4fa65a09471af8d99126a9844ebbce6c94f19fbb1a88e71ad4a15 (1034 repository constants, 122 implementation, 477 external)
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision
   axioms: Classical.choice Quot.sound propext
-  closure: 0a96d223690e7bed18fc5812c089ef48b8a532f47b102f7ce3c131b9cdd6a1da (826 repository constants, 103 implementation, 382 external)
+  closure: 3d8d569fbcafe50d0a5e4a6d2cec59a573ec242d10e530fc28d95acc450add6a (832 repository constants, 103 implementation, 382 external)
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision_complete
   axioms: Classical.choice Quot.sound propext
-  closure: 7095444fec7362545d94bfb404217a65ccbcdb95116352a0c707fb3f1657fae3 (1340 repository constants, 213 implementation, 460 external)
+  closure: 387e98220f24879f9f7dcfdcbbff3f71e1757179b0975a026abe0fb9792f9eab (1033 repository constants, 146 implementation, 431 external)
 
-[E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision_complete_i
+[E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision_complete_wire
   axioms: Classical.choice Quot.sound propext
-  closure: 212e918c5a5d5755002da98867e2559f1cf45897f6c41308b1ba33f393546a53 (1031 repository constants, 114 implementation, 459 external)
+  closure: 2b6f0bcc00d879e9b4b8ef964e9a29352ed2679f366538a2cb04589a8a902c41 (1024 repository constants, 120 implementation, 460 external)
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision_t
   axioms: Classical.choice Quot.sound propext
-  closure: 88358a4de52132e63613b98540b279480a8d136e64a4f7db20b30e7f86e68004 (840 repository constants, 113 implementation, 382 external)
+  closure: f32fad7e46398bb344405e5552856076e4035599bbb90a0444105aa3b681b63d (846 repository constants, 113 implementation, 382 external)
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision_t_complete
   axioms: Classical.choice Quot.sound propext
-  closure: df001ab9985d4e2dfd1f8ca317d62a9c783b9364600f0c005cec22639f83aa36 (1357 repository constants, 226 implementation, 460 external)
+  closure: 0fabb8bdfa022daa8782c26f5df1392b1d09fc58a415f9092e76caf2f91c28d0 (1046 repository constants, 155 implementation, 431 external)
 
-[E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision_t_complete_i
+[E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision_t_complete_wire
   axioms: Classical.choice Quot.sound propext
-  closure: af5c569a09bd00611e285909b3f6ee1356ca5db608d112fb129a25bb121dc5f1 (1048 repository constants, 127 implementation, 459 external)
+  closure: 33623357bbd7ff383eab79b5b372d833cfef627363856bc6cfe3012793d79ef0 (1037 repository constants, 129 implementation, 460 external)
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_t
   axioms: Classical.choice Quot.sound propext
-  closure: aaa99a04822ae7847dfc1a4be2d8e4076c7403b2a5c1a3f08a5fe5459f4ef6a1 (852 repository constants, 116 implementation, 404 external)
+  closure: af82984563c4ccf903d01ecfb45501f1b0f797ce4097eb066eea467de753f1b9 (858 repository constants, 116 implementation, 404 external)
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_t_complete
   axioms: Classical.choice Quot.sound propext
-  closure: 79afde289eb0ce0737fbea0d35b32caedbdd06c71dfb640eedd34f986717f9c7 (1369 repository constants, 229 implementation, 474 external)
+  closure: 2443f42d9440c211985fab001a3e36c27ef7649646cde37b333c51078a096b82 (1058 repository constants, 158 implementation, 448 external)
 
-[E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_t_complete_i
+[E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_t_complete_wire
   axioms: Classical.choice Quot.sound propext
-  closure: 381e4c0b07a251e0a116cb6d3c406bf45d54848f67f69539809bc90bfe19721f (1060 repository constants, 130 implementation, 476 external)
+  closure: 56cad15dc75636ce45f23d2c1556e39b76464a74faa7b9b9c5e6688787f1a291 (1049 repository constants, 132 implementation, 477 external)
 
 ## repository constants reached (kind, name, hash, guarantees)
-impl Cedarc.CompileM 43e2ade58971cc9f E2E-CEDARC
 def Cedarc.Compiler.EsCanonical da43e3f36d6aec8e E2E-CEDARC
 def Cedarc.Compiler.InputsCanonical 19827f6557815aae E2E-CEDARC
 def Cedarc.Compiler.exprNodes 36aec20092f66f2c E2E-CEDARC
@@ -59,120 +58,16 @@ def Cedarc.Compiler.exprNodesList._f e492d07a950caf2e E2E-CEDARC
 def Cedarc.Compiler.exprNodesList.match_1 0dfe12c14493fdac E2E-CEDARC
 def Cedarc.Compiler.exprNodesRec._f 3cd565484b4fe0ef E2E-CEDARC
 def Cedarc.Compiler.exprNodesRec.match_1 40a143319d6c15a9 E2E-CEDARC
-impl Cedarc.DecisionPath.allowOf 12e78450a9edebb3 E2E-CEDARC
-impl Cedarc.DecisionPath.block 85d8349fdc343bf1 E2E-CEDARC
-impl Cedarc.DecisionPath.branchFall dc34fcb1f6dfe393 E2E-CEDARC
-impl Cedarc.DecisionPath.branchTree cf97d721d48e7356 E2E-CEDARC
-impl Cedarc.DecisionPath.classItems 625e55ed1e5663ee E2E-CEDARC
-impl Cedarc.DecisionPath.classList 7a97e20740f52258 E2E-CEDARC
-impl Cedarc.DecisionPath.codeOf 43c1ec1bb99aaf11 E2E-CEDARC
-impl Cedarc.DecisionPath.conjunctsM a0cda188211b6fe4 E2E-CEDARC
-impl Cedarc.DecisionPath.execOrder c58b6371d8ff6f39 E2E-CEDARC
-impl Cedarc.DecisionPath.lowerItems dac124bbfdc7a97a E2E-CEDARC
-impl Cedarc.DecisionPath.pays bb6973ed9d01e709 E2E-CEDARC
-impl Cedarc.DecisionPath.perAction 434457bea43d1675 E2E-CEDARC
-impl Cedarc.DecisionPath.profile eaf0d60e4777fbc9 E2E-CEDARC
-impl Cedarc.DecisionPath.rawBranch 698e167a52fedcc0 E2E-CEDARC
-impl Cedarc.DecisionPath.refineItem 8ff5985ea5752e2e E2E-CEDARC
-impl Cedarc.DecisionPath.runForbids a27a396ab92b0c43 E2E-CEDARC
-impl Cedarc.DecisionPath.runPermits 6a3d54f30ac9e8a2 E2E-CEDARC
-impl Cedarc.DecisionPath.saving 1ae0b0056c8f107c E2E-CEDARC
-impl Cedarc.DecisionPath.sharedPositions 215763395f88658f E2E-CEDARC
-impl Cedarc.DecisionPath.sortByCost 5f35ba1b67120699 E2E-CEDARC
-impl Cedarc.DecisionPath.stops f9fc9b98aa616ba6 E2E-CEDARC
 inductive Cedarc.FullPath.Mode 33c4cdc5f16f2cab E2E-CEDARC
 ctor Cedarc.FullPath.Mode.dispatch 6c7b6673dd193ae3 E2E-CEDARC
 ctor Cedarc.FullPath.Mode.plain f988a33e12815936 E2E-CEDARC
 impl Cedarc.FullPath.anyAction 1911b13a209dfaa3 E2E-CEDARC
-impl Cedarc.FullPath.codeOf 551e515afbaa8442 E2E-CEDARC
-inductive Cedarc.IR.Code 184da2c5e09c6466 E2E-CEDARC
-ctor Cedarc.IR.Code.actionEq e19cb4370e413eb0 E2E-CEDARC
-impl Cedarc.IR.Code.below 3da6d95722cf7b36 E2E-CEDARC
-impl Cedarc.IR.Code.brecOn f67f09f10cf908bf E2E-CEDARC
-ctor Cedarc.IR.Code.cond f38d4f9c46cdf7cd E2E-CEDARC
-impl Cedarc.IR.Code.ctorIdx f76dc7f20d080eba E2E-CEDARC
-ctor Cedarc.IR.Code.expr cb6b6ade6a556629 E2E-CEDARC
-ctor Cedarc.IR.Code.guard e701761e56ec760d E2E-CEDARC
-ctor Cedarc.IR.Code.halt ca1d43b34b56436b E2E-CEDARC
-ctor Cedarc.IR.Code.handle 4893e5b3831e3646 E2E-CEDARC
-ctor Cedarc.IR.Code.lit 78a53d27ee9b0db0 E2E-CEDARC
-ctor Cedarc.IR.Code.pick 0feff208e065068f E2E-CEDARC
-rec Cedarc.IR.Code.rec 9ab6e92e94df4163 E2E-CEDARC
-ctor Cedarc.IR.Code.seq 4c67b67dfa221a77 E2E-CEDARC
-ctor Cedarc.IR.Code.setErr 13712077228f1385 E2E-CEDARC
-ctor Cedarc.IR.Code.setRes 9c5f87f8ca02a7a6 E2E-CEDARC
-ctor Cedarc.IR.Code.skip d87b9ec9bca37e27 E2E-CEDARC
-ctor Cedarc.IR.Code.typeIs ed36395c1979aea0 E2E-CEDARC
-ctor Cedarc.IR.Code.uidIn a8aeb67181341beb E2E-CEDARC
-impl Cedarc.IR.asm edd9764d34ec8977 E2E-CEDARC
-impl Cedarc.IR.assemble 108fc7ea3840650a E2E-CEDARC
-impl Cedarc.IR.chainOf b2d3c35c8bbab6ea E2E-CEDARC
 impl Cedarc.IR.envActions b1fadc340a8030ba E2E-CEDARC
-impl Cedarc.IR.envsOf 0698feb54377f41e E2E-CEDARC
-impl Cedarc.IR.groupsOf 38641a6dec5499e2 E2E-CEDARC
-def Cedarc.IR.pinVars ad675320f9beafdb E2E-CEDARC
-def Cedarc.IR.splitVars 1d70f9ba668e2dbf E2E-CEDARC
-impl Cedarc.IR.varType 6e733320ca8b6e41 E2E-CEDARC
-def Cedarc.Merged.Ann dc52634cbe78f7c6 E2E-CEDARC
-inductive Cedarc.Merged.MTypedExpr b4ce86a77bddc668 E2E-CEDARC
-ctor Cedarc.Merged.MTypedExpr.and 72f507b3d2b01088 E2E-CEDARC
-impl Cedarc.Merged.MTypedExpr.anns 6aaad5ada4bec3fa E2E-CEDARC
-impl Cedarc.Merged.MTypedExpr.below 87c17f444737df3d E2E-CEDARC
-impl Cedarc.Merged.MTypedExpr.below_1 9cefd01e2058d0cf E2E-CEDARC
-impl Cedarc.Merged.MTypedExpr.below_2 c195a1657991d768 E2E-CEDARC
-impl Cedarc.Merged.MTypedExpr.below_3 49c3263979368445 E2E-CEDARC
-ctor Cedarc.Merged.MTypedExpr.binaryApp f8a7c1aa8580eeaa E2E-CEDARC
-impl Cedarc.Merged.MTypedExpr.brecOn f08157cd5efca467 E2E-CEDARC
-ctor Cedarc.Merged.MTypedExpr.call 2b6e10180d90f4b5 E2E-CEDARC
-impl Cedarc.Merged.MTypedExpr.casesOn 3a2c36e131636ea1 E2E-CEDARC
-impl Cedarc.Merged.MTypedExpr.ctorIdx 0ecfb8e2ec6986fa E2E-CEDARC
-ctor Cedarc.Merged.MTypedExpr.extHasAttr c532d77bbd97f5a1 E2E-CEDARC
-ctor Cedarc.Merged.MTypedExpr.getAttr f12db1e7934c0d74 E2E-CEDARC
-ctor Cedarc.Merged.MTypedExpr.hasAttr db2367e34bd6072f E2E-CEDARC
-ctor Cedarc.Merged.MTypedExpr.ite 90da47c8142ecba6 E2E-CEDARC
-ctor Cedarc.Merged.MTypedExpr.lit 70376c2ecd3ed59a E2E-CEDARC
-ctor Cedarc.Merged.MTypedExpr.or 2c0fcd7fc8b937de E2E-CEDARC
-rec Cedarc.Merged.MTypedExpr.rec 911a1c59d7f3ffee E2E-CEDARC
-ctor Cedarc.Merged.MTypedExpr.record 3da5f9d6a963a329 E2E-CEDARC
-ctor Cedarc.Merged.MTypedExpr.set f077efa420c84990 E2E-CEDARC
-ctor Cedarc.Merged.MTypedExpr.unaryApp 3714477ca7d9ecf7 E2E-CEDARC
-ctor Cedarc.Merged.MTypedExpr.var 3903ada9308cb05b E2E-CEDARC
-inductive Cedarc.Merged.Slim 12fd957a33fe2333 E2E-CEDARC
-impl Cedarc.Merged.Slim.guards 4b4372f9be834fe2 E2E-CEDARC
-ctor Cedarc.Merged.Slim.mk 2c976c5671cb4835 E2E-CEDARC
-impl Cedarc.Merged.Slim.reads 8153f0eb5d7c11ae E2E-CEDARC
-impl Cedarc.Normalize.normMerged a416670115d6863f E2E-CEDARC
-inductive Cedarc.OptPasses.Level 1d2c8b54dff1f108 E2E-CEDARC
-impl Cedarc.OptPasses.Level.Inv d3c0d6a8b86c8047 E2E-CEDARC
-impl Cedarc.OptPasses.Level.Sim 3ee7432b5442df5a E2E-CEDARC
-ctor Cedarc.OptPasses.Level.mk 41a28af46a51219c E2E-CEDARC
-impl Cedarc.OptPasses.Level0 aeb98ad8192c7e28 E2E-CEDARC
-inductive Cedarc.OptPasses.Obs 8dc751229af93fe7 E2E-CEDARC
-ctor Cedarc.OptPasses.Obs.decision df0380f5b1f2b564 E2E-CEDARC
-ctor Cedarc.OptPasses.Obs.status e7adc537aa47a63d E2E-CEDARC
-inductive Cedarc.OptPasses.Step 621115af8fa11359 E2E-CEDARC
-ctor Cedarc.OptPasses.Step.mk 5d140575734b77a8 E2E-CEDARC
-impl Cedarc.OptPasses.Step.pipeline 0cac11a4ef78fad4 E2E-CEDARC
-impl Cedarc.OptPasses.Step.run 29f5f4cf8ab7b0a1 E2E-CEDARC
-impl Cedarc.OptPasses.dedupConj ad31b4df9069fbe5 E2E-CEDARC
-def Cedarc.OptPasses.fullPolicySteps fa1c0aafd3164d82 E2E-CEDARC
-impl Cedarc.OptPasses.normStep 91b1ab68f81b1212 E2E-CEDARC
-def Cedarc.Pass.Item 13070db703a462ff E2E-CEDARC
-inductive Cedarc.Pass.Tree 97928330036573d3 E2E-CEDARC
-ctor Cedarc.Pass.Tree.action 1b3decd5be3d3721 E2E-CEDARC
-ctor Cedarc.Pass.Tree.halt 6fd6ce5c592052a1 E2E-CEDARC
-ctor Cedarc.Pass.Tree.leaf 3d7b6d68d53e2223 E2E-CEDARC
-ctor Cedarc.Pass.Tree.seq f045d0b9942b1631 E2E-CEDARC
-ctor Cedarc.Pass.Tree.typeIs 38a308236d2d121a E2E-CEDARC
-ctor Cedarc.Pass.Tree.uid 1eba31fc49ebbaac E2E-CEDARC
+impl Cedarc.Limits.withinLimits 0f325befd149bdff E2E-CEDARC
 def Cedarc.Pass.actW b808282f124cd788 E2E-CEDARC
 impl Cedarc.Pass.actionHolds 43cdabeb532deb4e E2E-CEDARC
 def Cedarc.Pass.copies 5edaaf143b243d41 E2E-CEDARC
 def Cedarc.Pass.dsize 30abb5b5f60607c0 E2E-CEDARC
-impl Cedarc.Pass.index f4227a26704dc39e E2E-CEDARC
-impl Cedarc.Pass.leafItems 32610e4b50d2fcd2 E2E-CEDARC
-impl Cedarc.Rewrite.dedupPolicy 886a162aa3183dec E2E-CEDARC
-impl Cedarc.Rewrite.retypeWith 6bd10f0a50d9f805 E2E-CEDARC
 inductive Cedarc.Schema.ActionEntry f1baef63b31a4aea E2E-CEDARC
 impl Cedarc.Schema.ActionEntry.ancestors 30379533f34e050e E2E-CEDARC
 ctor Cedarc.Schema.ActionEntry.mk 661ed60565c72870 E2E-CEDARC
@@ -214,87 +109,34 @@ impl Cedarc.Schema.addActions 5145e20cba11ac18 E2E-CEDARC
 impl Cedarc.Schema.compileSchema d0dc058329d0a5ce E2E-CEDARC
 impl Cedarc.Schema.compileTables a8b83d3eb5336b83 E2E-CEDARC
 def Cedarc.Schema.maxDepth d544859d9142f6b8 E2E-CEDARC
-impl Cedarc.Steps.decisionCode d80596714f85a4c9 E2E-CEDARC
-impl Cedarc.Steps.decisionItems 7c89ac26a7f865b9 E2E-CEDARC
-impl Cedarc.Steps.decisionPolicy 1173fe2f65d05ace E2E-CEDARC
-impl Cedarc.Steps.fullCode acf498191e3777aa E2E-CEDARC
-impl Cedarc.Steps.progCode c18556e3990e9f87 E2E-CEDARC
 inductive Cedarc.TInput 40c9bb29c2d1649b E2E-CEDARC
 impl Cedarc.TInput.linked 1a11430426da6c6f E2E-CEDARC
 impl Cedarc.TInput.links 514aa8197aac1ac4 E2E-CEDARC
 ctor Cedarc.TInput.mk 3796bf78f5f8a9fc E2E-CEDARC
 impl Cedarc.TInput.statics 2c9671b7d4fbbae1 E2E-CEDARC
 impl Cedarc.TInput.templates e0ec439b8b81e1ae E2E-CEDARC
+def Cedarc.Thm.AcceptedInput a76860d56368f98d E2E-CEDARC
 impl Cedarc.compileSetT 67c0fa083667670d E2E-CEDARC
-impl Cedarc.compileTyped 24df6ca00e16fc05 E2E-CEDARC
 impl Cedarc.envsLive effce7ba2aa4bf05 E2E-CEDARC
-impl Cedarc.freshEid 907a2b34109e1206 E2E-CEDARC
 impl Cedarc.hasSlot 362b298fb367bd52 E2E-CEDARC
 impl Cedarc.hasValidLink 5ed8d66cd668a506 E2E-CEDARC
 impl Cedarc.linkTypes 98db656f743839b0 E2E-CEDARC
 impl Cedarc.linkTypesSection 15489ce032fb7d13 E2E-CEDARC
-impl Cedarc.mergedIn 3bcc597a888a1f52 E2E-CEDARC
-impl Cedarc.resolveHints 81d76c9ffa83188e E2E-CEDARC
+impl Cedarc.sectionsIncreasing 193bb2024d9484f7 E2E-CEDARC
 impl Cedarc.slotCandidates 545b34c36f8c502c E2E-CEDARC
 impl Cedarc.slotCandidatesFit 47807c1d1ad8e35d E2E-CEDARC
 impl Cedarc.slotIds 15d6dc60312571d6 E2E-CEDARC
 impl Cedarc.trueified 7bf2b6547b3eab85 E2E-CEDARC
-impl Cedarc.typePolicies 6e9f92498490a803 E2E-CEDARC
 def Cedarc.validatePolicies 0fe776bddd81cf93 E2E-CEDARC
 def Cedarc.validatePolicy 24fa543fe70db45b E2E-CEDARC
 def Cedarc.validatePolicy._sparseCasesOn_1 571c48182a3c0dda E2E-CEDARC
 def Cedarc.validatePolicy._sparseCasesOn_2 4b51de9d10f442e7 E2E-CEDARC
 def Cedarc.validatePolicy.match_1 43c485bff1683623 E2E-CEDARC
-def CedarcProofs.CF.andN 9b1ddbc4327e3999 E2E-CEDARC
-def CedarcProofs.CF.andN._f d3f39a9d28a9dfb5 E2E-CEDARC
-def CedarcProofs.CF.andW 7ba47e0092d81f5c E2E-CEDARC
-def CedarcProofs.CF.andW._f 06f5be27511968cc E2E-CEDARC
-def CedarcProofs.CF.andW._sparseCasesOn_1 2d0ef8af818b4e59 E2E-CEDARC
-def CedarcProofs.CF.andW.match_1 f169cb29c3caa618 E2E-CEDARC
-def CedarcProofs.CF.annW f9877538f5328354 E2E-CEDARC
-def CedarcProofs.CF.annW._sparseCasesOn_1 ab441e57d4cda0f0 E2E-CEDARC
-def CedarcProofs.CF.annW._sparseCasesOn_2 1a0812ec5c82c705 E2E-CEDARC
-def CedarcProofs.CF.annW.match_1 fd28f2e8dc45ac8a E2E-CEDARC
-def CedarcProofs.CF.annsW 89664c65c3245ab6 E2E-CEDARC
-def CedarcProofs.CF.dedupMeas 1b544f435d44aabc E2E-CEDARC
-def CedarcProofs.CF.normMergedBound c9262b262b62e344 E2E-CEDARC
-def CedarcProofs.CF.notRMeas._sparseCasesOn_2 a46363aeb3a62837 E2E-CEDARC
-def CedarcProofs.CF.policyMeas dd45efb73fe2cc7c E2E-CEDARC
-def CedarcProofs.CF.slimW 3cdec61cdd5012b8 E2E-CEDARC
-def CedarcProofs.CF.slimW.match_1 4fd366a68ecb9b9e E2E-CEDARC
-def CedarcProofs.Dec.blocksMeas 8d1e8b63071e548a E2E-CEDARC
-def CedarcProofs.Dec.branchBase 23da8085857f697a E2E-CEDARC
-def CedarcProofs.Dec.branchBaseMeas 2d1e92e1ab40b822 E2E-CEDARC
-def CedarcProofs.Dec.chainUids 99c79206bc3693d7 E2E-CEDARC
-def CedarcProofs.Dec.classListMeas de3f3112312b9337 E2E-CEDARC
-def CedarcProofs.Dec.coversSum 0bf43bf9701ec9be E2E-CEDARC
-def CedarcProofs.Dec.decisionTreeMeas 855c508434279b93 E2E-CEDARC
-def CedarcProofs.Dec.dedupMeas 05de3ca223c4669f E2E-CEDARC
-def CedarcProofs.Dec.fallBase 592bae4a6b8e8cbf E2E-CEDARC
-def CedarcProofs.Dec.fallBaseMeas fc09ffee8f54343e E2E-CEDARC
-def CedarcProofs.Dec.lmax 6c15d5a395a676e1 E2E-CEDARC
-def CedarcProofs.Dec.mergeMeas 7191648fd7ee3844 E2E-CEDARC
-def CedarcProofs.Dec.mergeMeas._f b467c5af779db1aa E2E-CEDARC
-def CedarcProofs.Dec.mergeMeas._sparseCasesOn_1 909bfdfad3a05ce5 E2E-CEDARC
-def CedarcProofs.Dec.mergeMeas._sparseCasesOn_2 bf5654c46fd7a1a0 E2E-CEDARC
-def CedarcProofs.Dec.mergeMeas.match_1 e36592c77bbcc886 E2E-CEDARC
-def CedarcProofs.Dec.optConj 664178c24a4c26f7 E2E-CEDARC
-def CedarcProofs.Dec.optConj.match_1 34693b1eaa0036cb E2E-CEDARC
-def CedarcProofs.Dec.paysMeas c27b3a2874256ddc E2E-CEDARC
-def CedarcProofs.Dec.phasesMeas a9f097eda2f0a588 E2E-CEDARC
-def CedarcProofs.Dec.profMeas 309235dd828c3fc5 E2E-CEDARC
-def CedarcProofs.Dec.rawBase 6f202278d0ee8cbb E2E-CEDARC
-def CedarcProofs.Dec.splitCallsMeas 80ef9757d4da65e2 E2E-CEDARC
-def CedarcProofs.Dec.splitCallsMeas._f af4e53727a8e7366 E2E-CEDARC
-def CedarcProofs.Dec.splitCallsMeas.match_1 4380561ed1a8a2f1 E2E-CEDARC
-def CedarcProofs.Dec.splitMeas 3c035341035abd50 E2E-CEDARC
-def CedarcProofs.Dec.zeroIT 88c4f9484d9f2198 E2E-CEDARC
+impl Cedarc.withLinkTypes 4cbfdc07df066429 E2E-CEDARC
+def CedarcProofs.CompileFits 8e39f8164596be53 E2E-CEDARC
+def CedarcProofs.CompileFitsI f586a39b393fc19b E2E-CEDARC
 def CedarcProofs.HashOut32 7a94a0f1acd4503c E2E-CEDARC
-inductive CedarcProofs.IRMeas 21cea70c826cfb86 E2E-CEDARC
-def CedarcProofs.IRMeas.asm 128bf08fe7e1f27a E2E-CEDARC
-ctor CedarcProofs.IRMeas.mk d7786912abbfc412 E2E-CEDARC
-def CedarcProofs.IRMeas.normStep d46600ae6afaafb9 E2E-CEDARC
-def CedarcProofs.LGrp 62e59284b2835ea0 E2E-CEDARC
+def CedarcProofs.MetadataOk c8aa8757a1398914 E2E-CEDARC
 def CedarcProofs.RActEntry 2c0b23de3d84a1de E2E-CEDARC
 def CedarcProofs.RActionScope 8dd1be59f0b7d8e7 E2E-CEDARC
 def CedarcProofs.RActionScope._sparseCasesOn_1 21266f026e00b19d E2E-CEDARC
@@ -402,6 +244,8 @@ def CedarcProofs.RUnaryOp.match_1 2fe8180395b1661a E2E-CEDARC
 def CedarcProofs.RustCompilePolicySet 7419d966f5b8a9ee E2E-CEDARC
 def CedarcProofs.RustCompileSchema 80daebb3ee8ac6fc E2E-CEDARC
 def CedarcProofs.SchOk.SchemaDepthOk 22200ff4e91cce03 E2E-CEDARC
+def CedarcProofs.SchOk.SchemaFits 736e0867528fbd25 E2E-CEDARC
+def CedarcProofs.SchOk.SchemaFitsS 4be9b4317eb94d88 E2E-CEDARC
 inductive CedarcProofs.SchOk.TypeDepth be6380965c6b090f E2E-CEDARC
 ctor CedarcProofs.SchOk.TypeDepth.bool 7b23c589978d1afe E2E-CEDARC
 ctor CedarcProofs.SchOk.TypeDepth.entity 869df6e293602ff3 E2E-CEDARC
@@ -435,23 +279,11 @@ def CedarcProofs.SchOk.tySz 719f5d459426c531 E2E-CEDARC
 def CedarcProofs.SchOk.tySz._f 8ad1652bb8bc85bc E2E-CEDARC
 def CedarcProofs.SchOk.tySz.match_1 87f7644f733cd2b1 E2E-CEDARC
 def CedarcProofs.SchOk.uidSz 5ade64d688f44a78 E2E-CEDARC
-inductive CedarcProofs.StageMeas 70231eb95eca86ae E2E-CEDARC
-def CedarcProofs.StageMeas.decisionCodeOf 4477a96d8c2b3391 E2E-CEDARC
-def CedarcProofs.StageMeas.fullCodeOf 22d49ebe825778ee E2E-CEDARC
-ctor CedarcProofs.StageMeas.mk f2ca958e84baefa6 E2E-CEDARC
-def CedarcProofs.StageMeas.normMerged c75a8627e220a81a E2E-CEDARC
-def CedarcProofs.StageMeas.prog d83ede2a3b77d5ae E2E-CEDARC
-def CedarcProofs.StageMeas.typed 89c8047bb73ca767 E2E-CEDARC
-def CedarcProofs.SzD.decTreeBound 0af05d655a6bd2fa E2E-CEDARC
-def CedarcProofs.SzD.nodesMax 8bb6eccbf742941a E2E-CEDARC
 def CedarcProofs.SzDW.decW 41bf99276c083659 E2E-CEDARC
 def CedarcProofs.SzI.decCodeB 8790d03ef808b156 E2E-CEDARC
 def CedarcProofs.SzI.decCodeW 4f7c4c628c3ed26f E2E-CEDARC
-def CedarcProofs.SzI.decTreeI eb0b2a890bbe78e2 E2E-CEDARC
 def CedarcProofs.SzI.forbidsOf e17b661394a3b160 E2E-CEDARC
 def CedarcProofs.SzI.fullCodeW dd02cedf5433a63e E2E-CEDARC
-def CedarcProofs.SzI.mergeI a634280a46ca55b6 E2E-CEDARC
-def CedarcProofs.SzI.progI 3e69ede59bc25387 E2E-CEDARC
 def CedarcProofs.SzI.tplDecCodeB c3a5ff154fda548e E2E-CEDARC
 def CedarcProofs.SzI.tplDecCodeW 5c4f93355fa358e6 E2E-CEDARC
 def CedarcProofs.SzI.tplFullCodeB 9a7d76ae3c249618 E2E-CEDARC
@@ -492,8 +324,6 @@ def CedarcProofs.SzP.polPay ec7d8c82a7c00beb E2E-CEDARC
 def CedarcProofs.SzP.progWireA 9ad9ed13c1ad1ba5 E2E-CEDARC
 def CedarcProofs.SzP.progWireLQ 72afe1418fa0eb99 E2E-CEDARC
 def CedarcProofs.SzP.templatePay 35c7fd876f27cbab E2E-CEDARC
-def CedarcProofs.SzU.mergeIU fea17e6174933b9f E2E-CEDARC
-def CedarcProofs.SzU.progIU 8b008aabea0cbe28 E2E-CEDARC
 def CedarcProofs.absBT bb690200228441c8 E2E-CEDARC
 def CedarcProofs.absBT.match_1 1097fa7ff4921af6 E2E-CEDARC
 def CedarcProofs.absBinOp 8e7c8636fc058fa0 E2E-CEDARC
@@ -513,36 +343,19 @@ def CedarcProofs.actionScopeAtom bf87dd27b5480088 E2E-CEDARC
 def CedarcProofs.actionScopeSize 58a27967738eca88 E2E-CEDARC
 def CedarcProofs.actionScopeSize.match_1 5dc5337e4599c789 E2E-CEDARC
 def CedarcProofs.actsAtomMax 35536a11ad6ed2ae E2E-CEDARC
-def CedarcProofs.asmBound 98c6298caa86e925 E2E-CEDARC
-def CedarcProofs.asmMeas de404e9c7f5f3687 E2E-CEDARC
-def CedarcProofs.asmMeasOf b831c4be677c0a2d E2E-CEDARC
-def CedarcProofs.asmMeasOf.match_1 f3acfe872656d97c E2E-CEDARC
 def CedarcProofs.attrsAtomMax._f f42789ab4d444843 E2E-CEDARC
 def CedarcProofs.attrsAtomMax.match_1 cee29c3a47201b04 E2E-CEDARC
 def CedarcProofs.attrsMeas._f 064c0ec0fe755b40 E2E-CEDARC
 def CedarcProofs.attrsMeas.match_1 092d53f3fdc83a77 E2E-CEDARC
-def CedarcProofs.blockMeas c38fa0d1442b8588 E2E-CEDARC
-def CedarcProofs.blockMeas.match_1 ac7f5e0a903dbaeb E2E-CEDARC
-def CedarcProofs.blockMeas.match_3 37d3d31bc179bb30 E2E-CEDARC
-def CedarcProofs.blockMeasI ccc7c6ad6c40cb2d E2E-CEDARC
-def CedarcProofs.blockMeasU 2894961e76aca5c2 E2E-CEDARC
 def CedarcProofs.callAtom 09fab101a382efcc E2E-CEDARC
 def CedarcProofs.callAtom._sparseCasesOn_1 ab546a7e27c9be50 E2E-CEDARC
 def CedarcProofs.callAtom.match_1 c84571b33f814551 E2E-CEDARC
-def CedarcProofs.cedarcCompileMeas 86642783bec23452 E2E-CEDARC
-def CedarcProofs.cedarcCompileMeasB 95a3b275eba5dc77 E2E-CEDARC
-def CedarcProofs.cedarcCompileMeasI 726d132d1e4100c0 E2E-CEDARC
-def CedarcProofs.cedarcCompileMeasI.match_1 d3d448201f0c27b7 E2E-CEDARC
-def CedarcProofs.cedarcCompileMeasU 5f9c88c8b7deceee E2E-CEDARC
-def CedarcProofs.cedarcCompileMeasU.match_1 5cd3abb72284054c E2E-CEDARC
-def CedarcProofs.cedarcFormatMeas 7af2b71e224416df E2E-CEDARC
-def CedarcProofs.cedarcMeas.match_1 2c04ee66ab7b466a E2E-CEDARC
-def CedarcProofs.cedarcMeas.match_3 1d967fa39a17ffa4 E2E-CEDARC
+def CedarcProofs.cedarcFormatMeas 1e9fa71b6df0025b E2E-CEDARC
+def CedarcProofs.cedarcFormatMeas.match_1 0dda4bd974d8daf4 E2E-CEDARC
+def CedarcProofs.cedarcFormatMeas.match_3 196ade177112510f E2E-CEDARC
 def CedarcProofs.cedarcWireMeasP bb18bf375af9fff3 E2E-CEDARC
 def CedarcProofs.condAtom 9fbf24eb2f21ef80 E2E-CEDARC
 def CedarcProofs.condSize 13998401566c0c78 E2E-CEDARC
-def CedarcProofs.decisionCodeOfMeas 9c8261e6ccdd931d E2E-CEDARC
-def CedarcProofs.decisionMeas e802a112cb585928 E2E-CEDARC
 def CedarcProofs.digest0 a44dd6bc1bd5b42d E2E-CEDARC
 def CedarcProofs.digestRowBound 64648a8dd6cf1a8a E2E-CEDARC
 def CedarcProofs.entAtom 32b687061078defd E2E-CEDARC
@@ -551,10 +364,6 @@ def CedarcProofs.etsAtomMax 0aa8bd554d867a6e E2E-CEDARC
 def CedarcProofs.exprAtomMax 1fe67b6cb74291b7 E2E-CEDARC
 def CedarcProofs.exprAtomMax._f c0ac005239b191ee E2E-CEDARC
 def CedarcProofs.exprAtomMax.match_1 982239cccfd65121 E2E-CEDARC
-def CedarcProofs.exprMax d9df2740f78b80fe E2E-CEDARC
-def CedarcProofs.exprMax._f 1aefe5f950a2c223 E2E-CEDARC
-def CedarcProofs.exprMax._sparseCasesOn_1 7ba078e6b4e9775a E2E-CEDARC
-def CedarcProofs.exprMax.match_1 a1fac4ebfbb515d0 E2E-CEDARC
 def CedarcProofs.exprMeas 17dd2a12d0565ec4 E2E-CEDARC
 def CedarcProofs.exprMeas._f fbd9a4057299358f E2E-CEDARC
 def CedarcProofs.exprMeas.match_1 1c62ae40abae3e68 E2E-CEDARC
@@ -562,64 +371,29 @@ def CedarcProofs.exprsAtomMax._f a925c883b02550f6 E2E-CEDARC
 def CedarcProofs.exprsAtomMax.match_1 dcd6ae00e96bd8c8 E2E-CEDARC
 def CedarcProofs.exprsMeas._f f8f33c2f1046a129 E2E-CEDARC
 def CedarcProofs.exprsMeas.match_1 810aab2939d0dad0 E2E-CEDARC
-def CedarcProofs.forbidsAsPermits 92a108021631a7c5 E2E-CEDARC
-def CedarcProofs.forbidsAsPermits.match_1 f51baa490bf17820 E2E-CEDARC
-def CedarcProofs.forbidsMeas 049205440546eb49 E2E-CEDARC
-def CedarcProofs.forbidsMeasI f59c504ad9e98fac E2E-CEDARC
-def CedarcProofs.forbidsMeasU 777b89095349aa43 E2E-CEDARC
-def CedarcProofs.fullCodeOfMeas dd918748a2f9c999 E2E-CEDARC
-def CedarcProofs.fullMeas a782f57c64f4ab36 E2E-CEDARC
 def CedarcProofs.idsAtomMax 2734f2cdb32c5411 E2E-CEDARC
-def CedarcProofs.indexMeas 91065c95e041874f E2E-CEDARC
-def CedarcProofs.indexTreeMeas 2a2fed6bc486761f E2E-CEDARC
 def CedarcProofs.inputAtomMax aed783581705a240 E2E-CEDARC
 def CedarcProofs.instrNum 8bdceec0b9c386fd E2E-CEDARC
 def CedarcProofs.instrNum._sparseCasesOn_1 518d0eb8e94d0828 E2E-CEDARC
 def CedarcProofs.instrNum.match_1 1b0cd8c703ac3fd7 E2E-CEDARC
 def CedarcProofs.ipAtom efb61846292c6084 E2E-CEDARC
-def CedarcProofs.irMeas d043d1d273d338b9 E2E-CEDARC
-def CedarcProofs.isTypeMax 59022f799051a565 E2E-CEDARC
-def CedarcProofs.isTypeMax._sparseCasesOn_1 33794c327c5491b3 E2E-CEDARC
-def CedarcProofs.isTypeMax.match_1 784a189be5f1d737 E2E-CEDARC
-def CedarcProofs.keyMax 701709ee7d9bd49d E2E-CEDARC
 def CedarcProofs.linkAtom 4f8861d579b794a0 E2E-CEDARC
 def CedarcProofs.linkAtomMax 07f13105c2155e28 E2E-CEDARC
-def CedarcProofs.linkTypesBound 5d1382468e86eead E2E-CEDARC
 def CedarcProofs.linkTypesBytesBound 2915c97914fe1443 E2E-CEDARC
 def CedarcProofs.linkTypesEntries 1a23de35deef8ce4 E2E-CEDARC
 def CedarcProofs.linkTypesEntries.match_1 52b2edd69e6bb98f E2E-CEDARC
 def CedarcProofs.linkTypesFitBound 43852dd453bb7dd1 E2E-CEDARC
 def CedarcProofs.linkTypesFitMeas 1d421dd4599b07d5 E2E-CEDARC
-def CedarcProofs.linkTypesMeas e3c6723f86acc0f7 E2E-CEDARC
-def CedarcProofs.linkTypesMeas.match_1 94427e80ab0d9528 E2E-CEDARC
 def CedarcProofs.litAtomMax da3e3f88a92289fa E2E-CEDARC
 def CedarcProofs.litAtomMax.match_1 8cf496fed2e50155 E2E-CEDARC
-def CedarcProofs.litKeySize 818e068f4b933697 E2E-CEDARC
-def CedarcProofs.litKeySize._sparseCasesOn_1 49b50be3bfcd2c46 E2E-CEDARC
-def CedarcProofs.litKeySize.match_1 f4da5602d0279cec E2E-CEDARC
-def CedarcProofs.lowerTreeMeas c732f2f40063df12 E2E-CEDARC
 def CedarcProofs.ltSecI 1c396cf01fbff5d0 E2E-CEDARC
-def CedarcProofs.mdepth 1f168bf45bf83548 E2E-CEDARC
-def CedarcProofs.mdepth._f 52c82354e152a2be E2E-CEDARC
-def CedarcProofs.mdepth.match_1 490adb7194b4c863 E2E-CEDARC
-def CedarcProofs.mdepthL._f 66c8f6b68dc3a55d E2E-CEDARC
-def CedarcProofs.mdepthL.match_1 aa6b6888a700053c E2E-CEDARC
-def CedarcProofs.mdepthR._f e2abc87e803dc1ee E2E-CEDARC
-def CedarcProofs.mdepthR.match_1 2a4d750168a44232 E2E-CEDARC
-def CedarcProofs.normMergedMeas c6f5ad4f18de6229 E2E-CEDARC
-def CedarcProofs.normStepMeas 086c550981d625bb E2E-CEDARC
 def CedarcProofs.polAtomMax 118403cb06bb2659 E2E-CEDARC
 def CedarcProofs.primAtom 2c4a23954daab768 E2E-CEDARC
 def CedarcProofs.primAtom._sparseCasesOn_1 1cc7910e5995af0d E2E-CEDARC
 def CedarcProofs.primAtom.match_1 f3686aefbdb3c4bc E2E-CEDARC
-def CedarcProofs.progBound 46a6bbd460ee48cb E2E-CEDARC
-def CedarcProofs.progMeas 01bcb5d835ad9142 E2E-CEDARC
-def CedarcProofs.progMeasOf db854e00f73e468c E2E-CEDARC
-def CedarcProofs.progMeasOf.match_1 fafe6d359343bd39 E2E-CEDARC
 def CedarcProofs.progSumP 5750eb7381ae9b4f E2E-CEDARC
 def CedarcProofs.ptScope 6c5dbc7bfc2fbb43 E2E-CEDARC
 def CedarcProofs.ptScope.match_1 b62b1397988f41f5 E2E-CEDARC
-def CedarcProofs.rawOf 1f2c6991c9b41ba1 E2E-CEDARC
 def CedarcProofs.recAtom 9882a77409b9b527 E2E-CEDARC
 def CedarcProofs.rowOf 1bdae8ac1229ba8f E2E-CEDARC
 def CedarcProofs.rtScope d61e426a22d7e15b E2E-CEDARC
@@ -631,17 +405,10 @@ def CedarcProofs.scopeSize.match_1 27874c1f8e61eddb E2E-CEDARC
 def CedarcProofs.scopeTAtom 417375e4751ddca6 E2E-CEDARC
 def CedarcProofs.scopeTSize 82da328aec7ff614 E2E-CEDARC
 def CedarcProofs.scopeTSize.match_1 e0f131a31fee214c E2E-CEDARC
-def CedarcProofs.setTMeas cc9986acf5aa1ece E2E-CEDARC
-def CedarcProofs.setTMeas.match_1 3f3ed18d336932c7 E2E-CEDARC
-def CedarcProofs.setTMeas.match_3 3de8e1f15c548bd8 E2E-CEDARC
-def CedarcProofs.setTMeas.match_5 340f252daefd6238 E2E-CEDARC
-def CedarcProofs.setTplBound 362675a65ed62b45 E2E-CEDARC
 def CedarcProofs.slotAtom 715469d5a9da7930 E2E-CEDARC
 def CedarcProofs.slotAtom.match_1 f99aff6f5435118d E2E-CEDARC
 def CedarcProofs.slotIdsMax c5e630f14cc78884 E2E-CEDARC
 def CedarcProofs.slotIdsW 90c15b247c7bb83c E2E-CEDARC
-def CedarcProofs.splitTreeMeas 617d965209a87f14 E2E-CEDARC
-def CedarcProofs.stageMeas 8688aa22a3725570 E2E-CEDARC
 def CedarcProofs.strAtom 67cd8dccc197c9d1 E2E-CEDARC
 def CedarcProofs.strsMax 7125012bf007e317 E2E-CEDARC
 def CedarcProofs.templateAtomMax d4cc85644dbb6e10 E2E-CEDARC
@@ -651,18 +418,7 @@ def CedarcProofs.templateSize.match_3 2669227b93114ae9 E2E-CEDARC
 def CedarcProofs.tplWireP d3060c3148ffb6d1 E2E-CEDARC
 def CedarcProofs.tplWireP.match_1 012c2ccee0ca31dd E2E-CEDARC
 def CedarcProofs.tyAtom cd1b5de6828a52c4 E2E-CEDARC
-def CedarcProofs.typedMeas c04e3cd8612517ef E2E-CEDARC
-def CedarcProofs.typedMeas.match_1 e3ea2a8e1485dafb E2E-CEDARC
-def CedarcProofs.typedMeasI f95ce5f9103684f9 E2E-CEDARC
-def CedarcProofs.typedMeasI.match_1 d78422a4da4a82a7 E2E-CEDARC
-def CedarcProofs.typedMeasU 3d8ee4048592b4ee E2E-CEDARC
-def CedarcProofs.typedMeasU.match_1 d2d76d9336e80655 E2E-CEDARC
-def CedarcProofs.typingMeasL 4ebdedd4899be7cd E2E-CEDARC
 def CedarcProofs.uidAtom 4d1efee1c3909717 E2E-CEDARC
-def CedarcProofs.uidCount 8c92ea5048ecb6c9 E2E-CEDARC
-def CedarcProofs.uidCount._f 2958563a4d82fa49 E2E-CEDARC
-def CedarcProofs.uidCount._sparseCasesOn_1 5ccb029c78f30eb3 E2E-CEDARC
-def CedarcProofs.uidCount.match_1 f121e87921f4e355 E2E-CEDARC
 def CedarcProofs.unaryAtom 1feddded812917c5 E2E-CEDARC
 def CedarcProofs.unaryAtom._sparseCasesOn_1 d9753ca0f6e18a1d E2E-CEDARC
 def CedarcProofs.unaryAtom.match_1 614a9d2d5b10edb5 E2E-CEDARC
@@ -692,96 +448,16 @@ def CedarcProofs.wStrs 265b02ff465dfcff E2E-CEDARC
 def CedarcProofs.wTpl 5df445eb93ceadf4 E2E-CEDARC
 def CedarcProofs.wUid 20948ca15d876536 E2E-CEDARC
 def CedarcProofs.wireInputI d6c4c55f11eb584b E2E-CEDARC
-def CedarcProofs.wireMeasL fc08448ba51203f2 E2E-CEDARC
-inductive Cedarx.AttrHint 6ca388fd67df60fd E2E-CEDARC
-ctor Cedarx.AttrHint.ety 3ff9f5dc9540fc95 E2E-CEDARC
-ctor Cedarx.AttrHint.none 712a3c9ea58c79c7 E2E-CEDARC
-ctor Cedarx.AttrHint.pos 6f8d8f4b4d7e283c E2E-CEDARC
-inductive Cedarx.CompiledProg 65b1cdf6840f69d7 E2E-CEDARC
-impl Cedarx.CompiledProg.instrs 9924db243d131212 E2E-CEDARC
-impl Cedarx.CompiledProg.lits d7707183d382e0b4 E2E-CEDARC
-ctor Cedarx.CompiledProg.mk 94a1ae93979189bf E2E-CEDARC
-inductive Cedarx.ExtOp a4827cd7f7d0463d E2E-CEDARC
-ctor Cedarx.ExtOp.decimalGe 20e7bfca3a556c1f E2E-CEDARC
-ctor Cedarx.ExtOp.decimalGt d8fc367332a99604 E2E-CEDARC
-ctor Cedarx.ExtOp.decimalLe b58ba8dba8543026 E2E-CEDARC
-ctor Cedarx.ExtOp.decimalLt 1ba736dac7bc8c29 E2E-CEDARC
-ctor Cedarx.ExtOp.durationSince 3dcefe13cc2ae0ce E2E-CEDARC
-ctor Cedarx.ExtOp.isInRange adaa6acfb57ccfe7 E2E-CEDARC
-ctor Cedarx.ExtOp.isIpv4 9e969df6eca88c73 E2E-CEDARC
-ctor Cedarx.ExtOp.isIpv6 35ddc762da9881e4 E2E-CEDARC
-ctor Cedarx.ExtOp.isLoopback 64f2ae2236ffbc69 E2E-CEDARC
-ctor Cedarx.ExtOp.isMulticast bcaac494f3ac9a80 E2E-CEDARC
-ctor Cedarx.ExtOp.offset 922561cb9a5eb467 E2E-CEDARC
-ctor Cedarx.ExtOp.toDate a5d948d279a06f37 E2E-CEDARC
-ctor Cedarx.ExtOp.toDays c286aa702416d6ba E2E-CEDARC
-ctor Cedarx.ExtOp.toHours 3aef6a22326d51b5 E2E-CEDARC
-ctor Cedarx.ExtOp.toMilliseconds 377cb1cb58a39a41 E2E-CEDARC
-ctor Cedarx.ExtOp.toMinutes 4a993a52686b4a81 E2E-CEDARC
-ctor Cedarx.ExtOp.toSeconds ccc89de7a5f0bd59 E2E-CEDARC
-ctor Cedarx.ExtOp.toTime ada0550b05d1bae7 E2E-CEDARC
-inductive Cedarx.Instr 6deb92d7f7dc202a E2E-CEDARC
-ctor Cedarx.Instr.add 764473b9f103af06 E2E-CEDARC
-ctor Cedarx.Instr.contains 570e9ec9549496f9 E2E-CEDARC
-ctor Cedarx.Instr.containsAll f6da187fced90a71 E2E-CEDARC
-ctor Cedarx.Instr.containsAny 99db4a8a58863888 E2E-CEDARC
-impl Cedarx.Instr.ctorIdx 3b30ded7b78bd87f E2E-CEDARC
-ctor Cedarx.Instr.dup 269922bb9d3a4267 E2E-CEDARC
-ctor Cedarx.Instr.eq 4c46b40230d31382 E2E-CEDARC
-ctor Cedarx.Instr.ext 13559590d30577d3 E2E-CEDARC
-ctor Cedarx.Instr.getAttr 3bb6e5f2749287dd E2E-CEDARC
-ctor Cedarx.Instr.getTag 2c4a791c56e44224 E2E-CEDARC
-ctor Cedarx.Instr.halt cb16e12de725f6ac E2E-CEDARC
-ctor Cedarx.Instr.hasAttr 233f2314acaa75f4 E2E-CEDARC
-ctor Cedarx.Instr.hasAttrs 8573fbc90a6f1bd8 E2E-CEDARC
-ctor Cedarx.Instr.hasTag 6cbcb71f42c10eb0 E2E-CEDARC
-ctor Cedarx.Instr.isEmpty a39e4c56cce949ae E2E-CEDARC
-ctor Cedarx.Instr.isType 911559b3e6f84ab4 E2E-CEDARC
-ctor Cedarx.Instr.jmp 261691ad9073cfef E2E-CEDARC
-ctor Cedarx.Instr.jmpAct 7db52fa4fbc5b2e6 E2E-CEDARC
-ctor Cedarx.Instr.jmpIfFalse 8a8fe7dc13cb9726 E2E-CEDARC
-ctor Cedarx.Instr.jmpIfTrue 23abb1e58de5054d E2E-CEDARC
-ctor Cedarx.Instr.less 2323046b2d4a9c68 E2E-CEDARC
-ctor Cedarx.Instr.lessEq 407c8bde12b9c3c3 E2E-CEDARC
-ctor Cedarx.Instr.like 88fb87bd79c2421f E2E-CEDARC
-ctor Cedarx.Instr.loadVar 1fdcb5a13f78bb3a E2E-CEDARC
-ctor Cedarx.Instr.mem eb6e8f86f5c34cf3 E2E-CEDARC
-ctor Cedarx.Instr.mkRecord beb035c84b57e69c E2E-CEDARC
-ctor Cedarx.Instr.mkSet d6cc921b7b689302 E2E-CEDARC
-ctor Cedarx.Instr.mul 2d2afbb6265e5711 E2E-CEDARC
-ctor Cedarx.Instr.neg df6411e4abcccaa5 E2E-CEDARC
-ctor Cedarx.Instr.nip c32fc2cb0d6b1ba6 E2E-CEDARC
-ctor Cedarx.Instr.not f00b73c5427a23ff E2E-CEDARC
-ctor Cedarx.Instr.pick af4520fc15912e4f E2E-CEDARC
-ctor Cedarx.Instr.pushBool de753c073a87021e E2E-CEDARC
-ctor Cedarx.Instr.pushInt 305b0ae92bdd414a E2E-CEDARC
-ctor Cedarx.Instr.pushIp 385131060e9816ac E2E-CEDARC
-ctor Cedarx.Instr.pushNum 29511e1aa289ff42 E2E-CEDARC
-ctor Cedarx.Instr.pushStr ef39811e2de2428a E2E-CEDARC
-ctor Cedarx.Instr.pushUid 33f544972957b705 E2E-CEDARC
-ctor Cedarx.Instr.raise 6aa6195752279d18 E2E-CEDARC
-rec Cedarx.Instr.rec d9d8e193f53cc0b6 E2E-CEDARC
-ctor Cedarx.Instr.ret 42d52898012688d6 E2E-CEDARC
-ctor Cedarx.Instr.setErr e67d235bb3a8c678 E2E-CEDARC
-ctor Cedarx.Instr.setRes 639360ace1544a80 E2E-CEDARC
-ctor Cedarx.Instr.sub bdc7f941a1d2e071 E2E-CEDARC
-ctor Cedarx.Instr.tryBeg af74b1f93aaa426d E2E-CEDARC
-ctor Cedarx.Instr.tryEnd be7ab8648a000d23 E2E-CEDARC
+def CedarcProofs.wireMeasL 10edc3ce5e9d7f09 E2E-CEDARC
 def Cedarx.InstrSem.erase 5244a291eee93a78 E2E-CEDARC
 def Cedarx.InstrSem.erase._f a8ae541fe5149212 E2E-CEDARC
 def Cedarx.InstrSem.eraseFields._f 702f23f56c6a31b3 E2E-CEDARC
 def Cedarx.InstrSem.eraseList._f 580a9dc6db31283d E2E-CEDARC
 inductive Cedarx.Lit 29864d03c1cf9a56 E2E-CEDARC
 impl Cedarx.Lit.casesOn 5552ed46ef390fdf E2E-CEDARC
-impl Cedarx.Lit.ctorIdx 31e93edaa4429696 E2E-CEDARC
 ctor Cedarx.Lit.ip 55871919459c3bac E2E-CEDARC
-rec Cedarx.Lit.rec 087fb21da87b58b2 E2E-CEDARC
 ctor Cedarx.Lit.str 1def8e88592a6b5e E2E-CEDARC
 ctor Cedarx.Lit.uid e6d5cd5438af414d E2E-CEDARC
-inductive Cedarx.NumKind da9d528b2a9f2bd0 E2E-CEDARC
-ctor Cedarx.NumKind.datetime 3e34faaf21ba2395 E2E-CEDARC
-ctor Cedarx.NumKind.decimal a44bafe8326320e8 E2E-CEDARC
-ctor Cedarx.NumKind.duration b4e253871b162151 E2E-CEDARC
 inductive Cedarx.Packed.Arena 8cd77403fa4dd00e E2E-CEDARC
 impl Cedarx.Packed.Arena.data 49f017dedec56334 E2E-CEDARC
 ctor Cedarx.Packed.Arena.mk 7a5d3b5a8f99969c E2E-CEDARC
@@ -890,17 +566,22 @@ ctor Cedarx.Packed.Wire.Metadata.mk 1bb40ec549ab75d9 E2E-CEDARC
 impl Cedarx.Packed.Wire.Metadata.payload a774ed523680e7c7 E2E-CEDARC
 impl Cedarx.Packed.Wire.Metadata.schemaId 6231f62906bdc659 E2E-CEDARC
 impl Cedarx.Packed.Wire.Metadata.sections 98896148a6ede8fd E2E-CEDARC
-impl Cedarx.Packed.Wire.encodeLinkTypes f12b67d5ccf69fcf E2E-CEDARC
+def Cedarx.Packed.Wire.sectionCritical daacbd84f96f496b E2E-CEDARC
+def Cedarx.Packed.Wire.sectionLinkTypes 9d2cf592bdbed5a8 E2E-CEDARC
 impl Cedarx.Packed.encName 6570ccd54e1d33b2 E2E-CEDARC
 impl Cedarx.Packed.ipFields 2964351ea80f155c E2E-CEDARC
-impl Cedarx.Packed.seedLits 7f7db5924ccd176c E2E-CEDARC
 def CedarxProofs.Authz.AuthzOut 2933bd7ab39f723d E2E-CEDARC
 def CedarxProofs.Authz.AuthzPost 2cae8948ecc3a043 E2E-CEDARC
+def CedarxProofs.Authz.DecisionPost 8799d47025f9bef6 E2E-CEDARC
+def CedarxProofs.Authz.FullPost ab76425735929d20 E2E-CEDARC
 def CedarxProofs.Authz.RunPost.match_1 2cbff9a6fa259068 E2E-CEDARC
-inductive CedarxProofs.EndToEnd.MainCrateRequest 9ad53bbdfb08d238 E2E-CEDARC
-ctor CedarxProofs.EndToEnd.MainCrateRequest.mk 690f95f298790d61 E2E-CEDARC
-inductive CedarxProofs.EndToEnd.MainCrateStore 3cfd72467b47df25 E2E-CEDARC
-ctor CedarxProofs.EndToEnd.MainCrateStore.mk 4af9ad81bcc9574f E2E-CEDARC
+def CedarxProofs.Authz.erroringOf c35bfbf920eca482 E2E-CEDARC
+def CedarxProofs.Authz.forbidsOf d7e8d046b18c5121 E2E-CEDARC
+def CedarxProofs.Authz.permitsOf 85d3ef165a404421 E2E-CEDARC
+inductive CedarxProofs.CorrectOnBytes.MainCrateRequest 75975bf24a5b6bb5 E2E-CEDARC
+ctor CedarxProofs.CorrectOnBytes.MainCrateRequest.mk 6f8c13bc924e0ea3 E2E-CEDARC
+inductive CedarxProofs.CorrectOnBytes.MainCrateStore 86b6e835e937ba76 E2E-CEDARC
+ctor CedarxProofs.CorrectOnBytes.MainCrateStore.mk 9b344fe322cf4b19 E2E-CEDARC
 def CedarxProofs.Index.EI 54a523d14fe82d18 E2E-CEDARC
 def CedarxProofs.Index.N 40217456f764687d E2E-CEDARC
 def CedarxProofs.Index.ukb f0d91e75ff96ceeb E2E-CEDARC
@@ -944,21 +625,22 @@ def CommonProofs.RStr 03881d759a6de47c E2E-CEDARC
 def CommonProofs.le32 4813fd558bd97a6c E2E-CEDARC
 def CommonProofs.toU8 02b7153c94a94ec9 E2E-CEDARC
 def Verif.CedarcInput ad3cd526b09477b4 E2E-CEDARC
-theorem Verif.cedarc_cedarx_end_to_end f7c5eaba3a06de21 E2E-CEDARC
-theorem Verif.cedarc_cedarx_end_to_end_complete 4f4547e7655b4bfa E2E-CEDARC
-theorem Verif.cedarc_cedarx_end_to_end_complete_i 7ebaaaf79b43886d E2E-CEDARC
-theorem Verif.cedarc_cedarx_end_to_end_decision 82f4af9400535180 E2E-CEDARC
-theorem Verif.cedarc_cedarx_end_to_end_decision_complete 59c8001dff8c3d65 E2E-CEDARC
-theorem Verif.cedarc_cedarx_end_to_end_decision_complete_i 4905367a9ec55f26 E2E-CEDARC
-theorem Verif.cedarc_cedarx_end_to_end_decision_t 2c26a6d906649fdc E2E-CEDARC
-theorem Verif.cedarc_cedarx_end_to_end_decision_t_complete 5355517be1ce8350 E2E-CEDARC
-theorem Verif.cedarc_cedarx_end_to_end_decision_t_complete_i 29f2639a5e17c10a E2E-CEDARC
-theorem Verif.cedarc_cedarx_end_to_end_t 6f3eae5b8bb058f8 E2E-CEDARC
-theorem Verif.cedarc_cedarx_end_to_end_t_complete 14df65304b9153f7 E2E-CEDARC
-theorem Verif.cedarc_cedarx_end_to_end_t_complete_i c8310bb7c0296403 E2E-CEDARC
-def Verif.erroringOf bc55ad02757a97a3 E2E-CEDARC
-def Verif.forbidsOf 02899faef784673f E2E-CEDARC
-def Verif.permitsOf 2082e1497b209d17 E2E-CEDARC
+def Verif.RunsDecision 9cac2ff4e7a456db E2E-CEDARC
+def Verif.RunsDecisionT ceed50983aa111fc E2E-CEDARC
+def Verif.RunsFull 06550e30302d216a E2E-CEDARC
+def Verif.RunsFullT c7796d571fc25f27 E2E-CEDARC
+theorem Verif.cedarc_cedarx_end_to_end 1b6709e8141b9bb7 E2E-CEDARC
+theorem Verif.cedarc_cedarx_end_to_end_complete 8e6b2df1445cba6a E2E-CEDARC
+theorem Verif.cedarc_cedarx_end_to_end_complete_wire a3b8998ad19bbc73 E2E-CEDARC
+theorem Verif.cedarc_cedarx_end_to_end_decision ca97aaaaca8c3682 E2E-CEDARC
+theorem Verif.cedarc_cedarx_end_to_end_decision_complete 4299373133b2f3b4 E2E-CEDARC
+theorem Verif.cedarc_cedarx_end_to_end_decision_complete_wire 790cff6c2d6442e5 E2E-CEDARC
+theorem Verif.cedarc_cedarx_end_to_end_decision_t 19385fd2b135c589 E2E-CEDARC
+theorem Verif.cedarc_cedarx_end_to_end_decision_t_complete 3f154fa470e521a9 E2E-CEDARC
+theorem Verif.cedarc_cedarx_end_to_end_decision_t_complete_wire f038e928dd07c39f E2E-CEDARC
+theorem Verif.cedarc_cedarx_end_to_end_t d22c307f3e152a0e E2E-CEDARC
+theorem Verif.cedarc_cedarx_end_to_end_t_complete a8d5e095f50cc5ff E2E-CEDARC
+theorem Verif.cedarc_cedarx_end_to_end_t_complete_wire f2f2b4fd53d1e2bd E2E-CEDARC
 def _private.CedarxSpec.Semantics.InstrSem.0.Cedarx.InstrSem.erase.match_1 ef5e8cf8dfea5fd8 E2E-CEDARC
 def _private.CedarxSpec.Semantics.InstrSem.0.Cedarx.InstrSem.eraseFields.match_1 065fc794f3d365c5 E2E-CEDARC
 def _private.CedarxSpec.Semantics.InstrSem.0.Cedarx.InstrSem.eraseList.match_1 95cab66e23920ecd E2E-CEDARC
@@ -1085,16 +767,20 @@ ctor cedarc_kernel.err.SchemaErr.NotWellFormed 82b5c073c94564b8 E2E-CEDARC
 ctor cedarc_kernel.err.SchemaErr.TooDeep c57323ff9ae28cae E2E-CEDARC
 ctor cedarc_kernel.err.SchemaErr.TooLarge 0162591d687118f2 E2E-CEDARC
 ctor cedarc_kernel.err.SchemaErr.UnsortedKeys 2ccd9bd14268836d E2E-CEDARC
-inductive cedarc_kernel.err.SetTErr 488aeee1b861e005 E2E-CEDARC
+inductive cedarc_kernel.err.SetTErr c3e3cb2c3585780d E2E-CEDARC
 ctor cedarc_kernel.err.SetTErr.Compile 54c8e8991ed51296 E2E-CEDARC
+ctor cedarc_kernel.err.SetTErr.InputTooLarge c03c61f229ab4df7 E2E-CEDARC
 ctor cedarc_kernel.err.SetTErr.Link 51bb3a7587801285 E2E-CEDARC
 ctor cedarc_kernel.err.SetTErr.LinkNotValid 4056cb07f15c4096 E2E-CEDARC
 ctor cedarc_kernel.err.SetTErr.MissingSlot b153eba6180ae72f E2E-CEDARC
 ctor cedarc_kernel.err.SetTErr.NoSlot c8e32fad1b016284 E2E-CEDARC
 ctor cedarc_kernel.err.SetTErr.NoValidLink bbcb2f1719f7a5f4 E2E-CEDARC
+ctor cedarc_kernel.err.SetTErr.SectionLinkTypes b5409f0e6205a80f E2E-CEDARC
+ctor cedarc_kernel.err.SetTErr.SectionOrder 196bc42f2f4f32cc E2E-CEDARC
 ctor cedarc_kernel.err.SetTErr.TemplateNotFound 4dd667f7778d0b65 E2E-CEDARC
 ctor cedarc_kernel.err.SetTErr.TemplateTyping 73f55877f652a952 E2E-CEDARC
 ctor cedarc_kernel.err.SetTErr.TooManyCandidates 321c4b3520ec7da5 E2E-CEDARC
+ctor cedarc_kernel.err.SetTErr.TooManyEnvironments dcff3129c2c9a66a E2E-CEDARC
 ctor cedarc_kernel.err.SetTErr.Typing caaa7c740ef0f617 E2E-CEDARC
 ctor cedarc_kernel.err.SetTErr.Wire 43379fc7fa881131 E2E-CEDARC
 inductive cedarc_kernel.err.WfErr 3297e4a7b57a6abb E2E-CEDARC
@@ -1588,4 +1274,4 @@ ctor cedarx_kernel.schema.Span.mk c49a867960b4b76d E2E-CEDARC
 impl cedarx_kernel.schema.check_request 1d880275625e3dcd E2E-CEDARC
 impl cedarx_kernel.schema.decode_schema 3ba8869da7fe5280 E2E-CEDARC
 
-## external constants: 504, sha256 3a6e47416f5cf1195cfe5466b505650dbec1dc5e4e9ca243bb4a4fbd95a98aa8
+## external constants: 486, sha256 87ff5ccac048804c7e912b694855fd3d794287660d48564a9da3b32fb8fe8415

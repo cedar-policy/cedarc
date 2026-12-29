@@ -13,7 +13,7 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -/
-import CedarcProofs.TotalWalk
+import CedarcProofs.Total.Walk
 
 /-!
 # Totality of `atype_all`
@@ -22,7 +22,7 @@ import CedarcProofs.TotalWalk
 `Out` per environment, and every list in it (capabilities, reads, guards) has at most `xsz x`
 entries, provided the capabilities of the inputs have at most `I` entries and `I + xsz x` fits in a
 `Vec` (`AtypeAllSpec`). The proof is by induction on `n` with `xsz x < n`, as in
-`clone_expr_total_n` (`TotalClone.lean`). The loops over the elements of a set, call or record take
+`clone_expr_total_n` (`Total/Clone.lean`). The loops over the elements of a set, call or record take
 the specification of their elements as a hypothesis.
 
 The second input of `ite` and `and` carries the first result's capabilities

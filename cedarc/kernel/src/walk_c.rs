@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! `Merged.atypeC` (`spec/CedarcSpec/Exec/MergedTyping.lean:693`): `atypeAll` over the classes
+//! `Merged.atypeC` (`spec/CedarcSpec/Exec/MergedTyping.lean`): `atypeAll` over the classes
 //! of environments of each node. The entries `sts` are those of the parent, one per class; `ea`
 //! holds the environment of each entry and `idx` its position among the `nenv` environments,
 //! and `mem` maps each environment to its entry. A node groups its entries
@@ -141,7 +141,7 @@ pub fn clone_out(o: &Out) -> Out {
     }
 }
 
-/// `classRes own rs` (`MergedTyping.lean:684`): the result of each entry before grouping. The
+/// `classRes own rs` (`MergedTyping.lean`): the result of each entry before grouping. The
 /// first entry of class `k` is `reps[k]`; it takes the result, the later ones get copies.
 #[cfg_attr(verus_keep_ghost, verus_spec(r => ensures r.len() == own.len()))]
 pub fn expand_outs(own: &Vec<usize>, reps: &Vec<usize>, mut rs: Vec<Out>) -> Vec<Out> {

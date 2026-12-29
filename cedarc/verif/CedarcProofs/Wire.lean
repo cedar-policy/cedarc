@@ -20,7 +20,7 @@ import CedarxSpec.Exec.Wire
 /-!
 # The compiled policy set writers
 
-Refinement of `kernel/src/wire.rs` against `CedarxSpec/Exec/Wire.lean:137-393`: when a Rust
+Refinement of `kernel/src/wire.rs` against `CedarxSpec/Exec/Wire.lean`: when a Rust
 writer returns `ok (.Ok r)` on a buffer holding the bytes of `b'` and on related operands, the
 Lean writer returns `.ok y` and `r` holds the bytes of `y` (`WRel r`).
 

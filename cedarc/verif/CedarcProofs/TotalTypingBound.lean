@@ -13,8 +13,8 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -/
-import CedarcProofs.TotalCaps
-import CedarcProofs.TotalLoad
+import CedarcProofs.Total.Caps
+import CedarcProofs.Total.Load
 import CedarcProofs.Typing
 
 /-!
@@ -168,7 +168,7 @@ theorem esz_le_xsz (x : types.Expr) : esz x ≤ xsz x := esz_le_xsz_n (xsz x + 1
 
 /-! ## `step` bridges of the clones
 
-The clones are identities (`TotalClone.lean`). The loops `clone_*_loop` are covered through
+The clones are identities (`Total/Clone.lean`). The loops `clone_*_loop` are covered through
 their callers: `clone_loop_total` proves the loop from its initial state. -/
 
 theorem clone_exprs_total (xs : alloc.vec.Vec types.Expr) : clone.clone_exprs xs = ok xs := by

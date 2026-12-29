@@ -21,9 +21,9 @@ import CommonProofs.DatetimeFmt
 /-!
 # The combinators of extension calls
 
-The body of `callOut` (`MergedTyping.lean:438`): `rs.mapM justType`, then `typeOfCall`
-(`Typechecker.lean:356`), with `typeOfConstructor` (340) and `typeOfIsInRange` (348), and the
-slim annotation of the call through `safeCall` and `litStr` (`CedarcSpec/Exec/Safe.lean:54,42`).
+The body of `callOut` (`MergedTyping.lean`): `rs.mapM justType`, then `typeOfCall`
+(`Typechecker.lean`), with `typeOfConstructor` and `typeOfIsInRange`, and the
+slim annotation of the call through `safeCall` and `litStr` (`CedarcSpec/Exec/Safe.lean`).
 `justType` is the test of `outs_typed` (`CombSet.lean`).
 
 `typeOfCall_eq` restates `typeOfCall` through `callTy`, a Lean function in the shape of the
@@ -460,7 +460,7 @@ theorem typeOfIsInRange_eq (tys : List TypedExpr) (xs : List Expr) :
 
 def ifTy (b : Bool) (ty : CedarType) : Option CedarType := if b then some ty else none
 
-/-- The type of `typeOfCall f tys xs` (`Typechecker.lean:356`), `ts` the types of `tys`, in the
+/-- The type of `typeOfCall f tys xs` (`Typechecker.lean`), `ts` the types of `tys`, in the
     shape of the Rust `call_ty`; `none` for `.extensionErr xs`. -/
 def callTy (f : ExtFun) (ts : List CedarType) (xs : List Expr) : Option CedarType :=
   match f with
@@ -565,7 +565,7 @@ theorem call_slim_rel (f : cedarc_kernel.types.ExtFun) {rs : alloc.vec.Vec cedar
   refine ⟨hty, ?_, hr, RReads_nil⟩
   rw [hb', all_outSafe_eq ht]
 
-/-- The body of `callOut` (`MergedTyping.lean:438`). -/
+/-- The body of `callOut` (`MergedTyping.lean`). -/
 theorem type_of_call_rel (f : cedarc_kernel.types.ExtFun) {rs : alloc.vec.Vec cedarc_kernel.types.Out}
     {rs' : List ResultType} (hr : List.Forall₂ RRes rs.val rs')
     {xs : alloc.vec.Vec cedarc_kernel.types.Expr} {xs' : List Expr}

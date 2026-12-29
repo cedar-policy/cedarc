@@ -23,7 +23,7 @@ import CedarcSpec.Thm.MergedTyping.Classes
 # The typing pass
 
 `type_policies_rel`: the kernel's `type_policies` (`cedarc/kernel/src/typing.rs`) refines
-`typePolicies` (`spec/CedarcSpec/Exec/Policy.lean:111`). On related policies and schema, when
+`typePolicies` (`spec/CedarcSpec/Exec/Policy.lean`). On related policies and schema, when
 `type_policies` returns `ok (Ok ms)`, `typePolicies` returns `.ok ms'` with `ms` related to `ms'`
 by `RMExpr`, and when it returns `ok (Err _)`, `typePolicies` returns an error. `RExc` relates
 `Ok` to `.ok` through a relation on the values and `Err` to `.error`; the error code is not
@@ -36,7 +36,7 @@ only for more than one environment; with at most one environment `type_all_in_c`
 relate the walk over an arbitrary list of environments (`typeAllIn`, `mergedIn`), which the
 retyping and template paths use.
 
-`type_in_rel` is `Merged.typeIn` (`spec/CedarcSpec/Exec/MergedTyping.lean:614`); `is_ff_rel`
+`type_in_rel` is `Merged.typeIn` (`spec/CedarcSpec/Exec/MergedTyping.lean`); `is_ff_rel`
 and `is_bool_rel` are `isFF` and `isBool`.
 -/
 
@@ -164,7 +164,7 @@ theorem res_ofs_rel {rs : alloc.vec.Vec cedarc_kernel.types.Out} {l : List (Opti
     simp only [Result.ok.injEq] at h
     exact Or.inr ⟨by have := f.1; omega, h.symm⟩
 
-/-- `type_all_in` refines `typeAllIn` (`Policy.lean:76`). -/
+/-- `type_all_in` refines `typeAllIn` (`Policy.lean`). -/
 theorem type_all_in_rel {p : cedarc_kernel.types.Policy} {p' : Policy} (hp : RPolicy p p')
     {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv}
     (he : List.Forall₂ REnv envs.val envs') {r} (h : cedarc_kernel.typing.type_all_in p envs = ok r) :
@@ -184,7 +184,7 @@ theorem typeAllIn_len (p : Policy) (envs : List TypeEnv) : (typeAllIn p envs).2.
 
 /-! ### `mergedIn` -/
 
-/-- `merged_in` refines `mergedIn` (`Policy.lean:91`). -/
+/-- `merged_in` refines `mergedIn` (`Policy.lean`). -/
 theorem merged_in_rel {i : Usize} {p : cedarc_kernel.types.Policy} {p' : Policy} (hp : RPolicy p p')
     {envs : alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List TypeEnv}
     (he : List.Forall₂ REnv envs.val envs') {r} (h : cedarc_kernel.typing.merged_in i p envs = ok r) :
@@ -265,7 +265,7 @@ theorem mapM_loop {γ α β ε : Type} (R : α → β → Prop) (l : List γ) (f
 
 /-! ### `checkNames` and `typePolicies` -/
 
-/-- `check_names` refines `checkNames` (`Policy.lean:98`). -/
+/-- `check_names` refines `checkNames` (`Policy.lean`). -/
 theorem check_names_rel {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s') {i : Usize}
     {p : cedarc_kernel.types.Policy} {p' : Policy} (hp : RPolicy p p') {r}
     (h : cedarc_kernel.typing.check_names s i p = ok r) : RExc (fun _ _ => True) r (checkNames s' p') := by
@@ -769,7 +769,7 @@ theorem merged_in_all_c_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps'
   simp only [alloc.vec.Vec.new] at hv
   rw [RMExprVec, hv]; exact hf
 
-/-- The typing pass of the kernel refines `typePolicies` (`Policy.lean:111`): on related
+/-- The typing pass of the kernel refines `typePolicies` (`Policy.lean`): on related
     policies and schema, when `type_policies` returns `ok (Ok ms)`, `typePolicies` returns
     `.ok ms'` with `List.Forall₂ RMExpr ms.val ms'`; when it returns `ok (Err _)`,
     `typePolicies` returns an error. -/
@@ -873,7 +873,7 @@ theorem root_type_rel {rs : alloc.vec.Vec cedarc_kernel.types.Out} {l : List (Op
       · rename_i heq; simp at heq
       · trivial
 
-/-- `type_in` refines `Merged.typeIn` (`MergedTyping.lean:598`). -/
+/-- `type_in` refines `Merged.typeIn` (`MergedTyping.lean`). -/
 theorem type_in_rel {env : cedarc_kernel.types.Env} {env' : TypeEnv} (he : REnv env env')
     {x : cedarc_kernel.types.Expr} {x' : Expr} (hx : RExpr x x') {r}
     (h : cedarc_kernel.typing.type_in env x = ok r) : ROptTy r (typeIn env' x') := by

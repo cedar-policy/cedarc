@@ -21,8 +21,8 @@ import CedarcProofs.Canon
 # The combinators of `||`, `has`, the `has` chain, sets and records
 
 `typeOfOr`, `hasAttrInRecord`, `typeOfHasAttr`, `typeOfExtHasAttr` and `typeOfSet`
-(`Typechecker.lean:107-334`), and the bodies of `extHasAttrOut`, `setOut` and `recordOut`
-(`MergedTyping.lean:415-436`). The Rust `has_attr_ty`, `get_attr_ty` and
+(`Typechecker.lean`), and the bodies of `extHasAttrOut`, `setOut` and `recordOut`
+(`MergedTyping.lean`). The Rust `has_attr_ty`, `get_attr_ty` and
 `type_of_ext_has_attr` work on the operand's type; `hasAttrTy`, `getAttrTy` and `extHasAttrTy`
 are Lean functions in that shape with Cedar's error values, and `typeOfHasAttr_eq`,
 `typeOfGetAttr_eq` and `typeOfExtHasAttr_eq` state Cedar's combinators through them.
@@ -717,7 +717,7 @@ theorem slimT_extHasAttr (x : TypedExpr) (a : Attr) (l : List Attr) (ty : CedarT
     slimT (.extHasAttr x a l ty) = ⟨ty, safeT x, readsT x, []⟩ := by
   simp [slimT, TypedExpr.typeOf, safeT, readsT, guardsT]
 
-/-- The body of `extHasAttrOut` (`MergedTyping.lean:415`) once the operand is typed. -/
+/-- The body of `extHasAttrOut` (`MergedTyping.lean`) once the operand is typed. -/
 theorem type_of_ext_has_attr_node_rel {s1 : cedarc_kernel.types.Slim} {e1 : cedarc_kernel.types.Expr}
     {tx1 : TypedExpr} (hs : RSlim s1 (slimT tx1)) (he : RExpr e1 tx1.toExpr)
     {x : cedarc_kernel.types.Expr} {x' : Expr} (hx : RExpr x x') {a : alloc.vec.Vec Std.U8} {a' : Attr}

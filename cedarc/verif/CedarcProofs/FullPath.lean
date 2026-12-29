@@ -20,7 +20,7 @@ import CedarcSpec.Exec.FullPath
 /-!
 # The full program
 
-Refinement of `kernel/src/full_path.rs` against `CedarcSpec/Exec/FullPath.lean:69-163`. The key
+Refinement of `kernel/src/full_path.rs` against `CedarcSpec/Exec/FullPath.lean`. The key
 of an action in `actionClasses` is a Rust vector of positions, related to the Lean `List Nat` by
 `RPos`. The instances of the generic functions of `IR.lean` and `Tree.lean` are discharged here:
 `ClassRel` at `ActionClass` (`action_class_rel`), `SizeRel` at `ClassSize` (`class_size_rel`),

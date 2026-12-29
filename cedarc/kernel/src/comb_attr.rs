@@ -15,7 +15,7 @@
  */
 
 //! The combinators of `||`, `has`, the `has` chain, set literals and record literals
-//! (`Cedar/Validation/Typechecker.lean:107-334`, `CedarcSpec/Exec/MergedTyping.lean:433-449`)
+//! (`Cedar/Validation/Typechecker.lean`, `CedarcSpec/Exec/MergedTyping.lean`)
 //! on slim results, as in `comb.rs`.
 
 use crate::canon::*;
@@ -45,7 +45,7 @@ pub fn or_expr(a: Expr, b: Expr) -> Expr {
     Expr::Or(Rc::new(a), Rc::new(b))
 }
 
-/// `typeOfOr (tx1, c1) r2` (`Cedar/Validation/Typechecker.lean:107`).
+/// `typeOfOr (tx1, c1) r2` (`Cedar/Validation/Typechecker.lean`).
 pub fn type_of_or(s1: Rc<Slim>, e1: Expr, c1: &Vec<Cap>, r2: Out) -> Out {
     match as_bool(&s1.ty) {
         Some(BoolType::TT) => Out::Typed(s1, e1, Vec::new()),
@@ -85,7 +85,7 @@ pub fn type_of_or(s1: Rc<Slim>, e1: Expr, c1: &Vec<Cap>, r2: Out) -> Out {
     }
 }
 
-/// `hasAttrInRecord rty x a c knownToExist` (`Cedar/Validation/Typechecker.lean:240`).
+/// `hasAttrInRecord rty x a c knownToExist` (`Cedar/Validation/Typechecker.lean`).
 pub fn has_attr_in_record(
     rty: &Vec<Field>,
     x: &Expr,
@@ -110,9 +110,9 @@ pub fn has_attr_in_record(
     }
 }
 
-/// The type and capabilities `typeOfHasAttr` (`Typechecker.lean:248`) gives an operand
+/// The type and capabilities `typeOfHasAttr` (`Typechecker.lean`) gives an operand
 /// of type `t`, if any. An enum entity type has no attributes (`EntitySchemaEntry.attrs`,
-/// `Cedar/Validation/Types.lean:134`), so `hasAttrInRecord` gives `ff`.
+/// `Cedar/Validation/Types.lean`), so `hasAttrInRecord` gives `ff`.
 pub fn has_attr_ty(
     t: &CedarType,
     x: &Expr,
@@ -154,7 +154,7 @@ pub fn has_attr_slim(s1: &Slim, e1: &Expr, a: &Vec<u8>, ty: CedarType) -> Slim {
     }
 }
 
-/// `typeOfHasAttr tx1 x a c env` (`Cedar/Validation/Typechecker.lean:248`).
+/// `typeOfHasAttr tx1 x a c env` (`Cedar/Validation/Typechecker.lean`).
 pub fn type_of_has_attr(
     s1: &Slim,
     e1: Expr,
@@ -172,7 +172,7 @@ pub fn type_of_has_attr(
     }
 }
 
-/// The type `getAttrInRecord` (`Typechecker.lean:261`) gives, if any.
+/// The type `getAttrInRecord` (`Typechecker.lean`) gives, if any.
 pub fn get_attr_in_record_ty(
     rty: &Vec<Field>,
     x: &Expr,
@@ -191,7 +191,7 @@ pub fn get_attr_in_record_ty(
     }
 }
 
-/// The type `typeOfGetAttr` (`Typechecker.lean:267`) gives an operand of type `t`, if any.
+/// The type `typeOfGetAttr` (`Typechecker.lean`) gives an operand of type `t`, if any.
 pub fn get_attr_ty(
     t: &CedarType,
     x: &Expr,
@@ -251,7 +251,7 @@ pub fn ext_has_attr_rest(
     }
 }
 
-/// `typeOfExtHasAttr t1 x attrs c env` (`Cedar/Validation/Typechecker.lean:295`) on the
+/// `typeOfExtHasAttr t1 x attrs c env` (`Cedar/Validation/Typechecker.lean`) on the
 /// suffix of `attrs` from `i`, `t1` given by its type.
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     decreases attrs.len() - i, 1nat
@@ -303,7 +303,7 @@ pub fn cons_attr(a: &Vec<u8>, rest: &Vec<Vec<u8>>) -> Vec<Vec<u8>> {
 }
 
 /// The result of `x has a.as…` in one environment (`extHasAttrOut`,
-/// `MergedTyping.lean:419`, after `resOf r1`): `typeOfExtHasAttr tx1 x (a :: as) c env`,
+/// `MergedTyping.lean`, after `resOf r1`): `typeOfExtHasAttr tx1 x (a :: as) c env`,
 /// then `.extHasAttr tx1 a as (.bool bty)`.
 pub fn type_of_ext_has_attr_node(
     s1: &Slim,
@@ -471,8 +471,8 @@ pub fn outs_lub(rs: &Vec<Out>) -> Option<CedarType> {
 }
 
 /// The result of a set literal in one environment (the body of `setOut`,
-/// `MergedTyping.lean:433`): `rs.mapM justType`, then `typeOfSet`
-/// (`Cedar/Validation/Typechecker.lean:328`).
+/// `MergedTyping.lean`): `rs.mapM justType`, then `typeOfSet`
+/// (`Cedar/Validation/Typechecker.lean`).
 pub fn type_of_set(rs: Vec<Out>) -> Out {
     if !outs_typed(&rs) {
         return Out::Error;
@@ -541,7 +541,7 @@ pub fn rec_parts(ars: &Vec<(Vec<u8>, Out)>) -> (Vec<(Vec<u8>, Expr)>, Vec<Field>
 }
 
 /// The result of a record literal in one environment (the body of `recordOut`,
-/// `MergedTyping.lean:438`): if every field is typed, `.record atys (.record (Map.make …))`
+/// `MergedTyping.lean`): if every field is typed, `.record atys (.record (Map.make …))`
 /// with no capabilities.
 pub fn type_of_record(ars: &Vec<(Vec<u8>, Out)>) -> Out {
     let rs = rec_outs(ars);

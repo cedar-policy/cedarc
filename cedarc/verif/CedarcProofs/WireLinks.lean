@@ -20,7 +20,7 @@ import CedarcProofs.Templates
 # The links writers
 
 Refinement of the template part of `kernel/src/wire.rs` against
-`CedarxSpec/Exec/Wire.lean:298-393`: `encode_uid`, `encode_uids`, `digest_row`,
+`CedarxSpec/Exec/Wire.lean`: `encode_uid`, `encode_uids`, `digest_row`,
 `links_digest_input_rows`, `digest_rows`, `links_digest_input` against the steps and the
 `mapM` of `linksDigestInputRows` and `linksDigestInput`; `bytes_le`, `dedup_adj`,
 `sigs_bytes`, `push_all`, `link_types_entry`, `encode_link_types` against `bytesLe`,
@@ -162,7 +162,7 @@ theorem links_digest_input_rows_wrel
         exact Or.inr ⟨by omega, h.symm⟩) _ 0#usize _ r ByteArray.empty h rfl (by simp [RBytes, alloc.vec.Vec.new])
   simpa using this
 
-/-- The row of a link in `linksDigestInput` (`Wire.lean:311-313`). -/
+/-- The row of a link in `linksDigestInput` (`Wire.lean`). -/
 def digestRowOf (cps : PCompiledPolicySet) (l : PLink) :
     Except String (String × String × List EntityUID) :=
   match cps.templates[l.tpl]? with
@@ -219,7 +219,7 @@ theorem digest_rows_rel {cps : cedarc_kernel.bytecode.PCompiledPolicySet}
   simp only [alloc.vec.Vec.new] at hr
   rw [hr]; exact hf
 
-/-- `links_digest_input` writes the bytes of `linksDigestInput` (`Wire.lean:310`). -/
+/-- `links_digest_input` writes the bytes of `linksDigestInput` (`Wire.lean`). -/
 theorem links_digest_input_rel {cps : cedarc_kernel.bytecode.PCompiledPolicySet}
     {cps' : PCompiledPolicySet} (hc : RPCompiledPolicySet cps cps') {r}
     (h : cedarc_kernel.wire.links_digest_input cps = ok (.Ok r)) :
@@ -472,7 +472,7 @@ def RLTEntry (p : alloc.vec.Vec (alloc.vec.Vec Std.U8) × alloc.vec.Vec (alloc.v
     List.Forall₂ (fun (v : alloc.vec.Vec (alloc.vec.Vec Std.U8)) l => List.Forall₂ RStr v.val l)
       p.2.val q.2
 
-/-- The body of the loop of `encodeLinkTypes` (`Wire.lean:334-339`). -/
+/-- The body of the loop of `encodeLinkTypes` (`Wire.lean`). -/
 def ltStep (b : ByteArray) (e : List String × List (List String)) : Except String ByteArray :=
   (foldE (wire% str) b e.1).bind fun b =>
   (e.2.mapM fun (tys : List String) => tys.foldlM (wire% str) ByteArray.empty).bind fun bs =>
@@ -547,7 +547,7 @@ theorem link_types_entry_wrel {b r : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb 
   rw [hy2]
   exact wrel_ok (push_all_rel e2 es hv1)
 
-/-- `encode_link_types` writes the bytes of `encodeLinkTypes` (`Wire.lean:331`). -/
+/-- `encode_link_types` writes the bytes of `encodeLinkTypes` (`Wire.lean`). -/
 theorem encode_link_types_wrel
     {es : alloc.vec.Vec (alloc.vec.Vec (alloc.vec.Vec Std.U8) ×
       alloc.vec.Vec (alloc.vec.Vec (alloc.vec.Vec Std.U8)))}
@@ -587,7 +587,7 @@ theorem slot_test_code_rel {t : cedarc_kernel.bytecode.SlotTest} {c : Std.U8}
   unfold cedarc_kernel.wire.slot_test_code at h
   cases t <;> simp only [Result.ok.injEq] at h <;> subst h <;> rfl
 
-/-- One template of `encodeLinks` (`Wire.lean:356-360`). -/
+/-- One template of `encodeLinks` (`Wire.lean`). -/
 def tplStep (b : ByteArray) (t : PTemplate) : Except String ByteArray :=
   ((wire% str) b t.id).bind fun b =>
   let b := pushU8 (pushU8 (pushU8 b ((wire% effectCode) t.effect)) (Wire.slotTestCode t.ptest))
@@ -595,11 +595,11 @@ def tplStep (b : ByteArray) (t : PTemplate) : Except String ByteArray :=
   (Wire.encodeProg ByteArray.empty t.prog).bind fun pb =>
   ((wire% u32) b pb.size).bind fun b => .ok (pushBytes b pb)
 
-/-- One link of `encodeLinks` (`Wire.lean:363-367`). -/
+/-- One link of `encodeLinks` (`Wire.lean`). -/
 def linkStep (b : ByteArray) (l : PLink) : Except String ByteArray :=
   ((wire% str) b l.id).bind fun b => ((wire% u32) b l.tpl).bind fun b => foldE uidStep b l.uids
 
-/-- The end of `encodeLinks` (`Wire.lean:368-371`). -/
+/-- The end of `encodeLinks` (`Wire.lean`). -/
 def linksTail (cps : PCompiledPolicySet) (b : ByteArray) : Except String ByteArray :=
   match cps.kind, cps.forbids with
   | .full, _ => .ok b
@@ -745,7 +745,7 @@ theorem encode_link_rows_wrel {b r : alloc.vec.Vec Std.U8} {b' : ByteArray} (hb 
         exact Or.inr ⟨by omega, h.symm⟩) b 0#usize _ r b' h rfl hb
   simpa using this
 
-/-- `encode_links` writes the bytes of `encodeLinks` (`Wire.lean:350`). -/
+/-- `encode_links` writes the bytes of `encodeLinks` (`Wire.lean`). -/
 theorem encode_links_wrel {cps : cedarc_kernel.bytecode.PCompiledPolicySet}
     {cps' : PCompiledPolicySet} (hc : RPCompiledPolicySet cps cps') {r}
     (h : cedarc_kernel.wire.encode_links cps = ok (.Ok r)) : WRel r (Wire.encodeLinks cps') := by
@@ -840,7 +840,7 @@ theorem with_section_rel {md : cedarc_kernel.bytecode.Metadata} {md' : Wire.Meta
   rw [push_eq_ok hss1, clone_sections_ok hss]
   exact List.rel_append h4 (List.Forall₂.cons ⟨hid, hs⟩ List.Forall₂.nil)
 
-/-- The part of `encodePolicySet` after the links section (`Wire.lean:388-393`). -/
+/-- The part of `encodePolicySet` after the links section (`Wire.lean`). -/
 def setBody (md : Wire.Metadata) (cps : PCompiledPolicySet) : Except String ByteArray :=
   (Wire.encodeMetadata "CEPA".toUTF8 md).bind fun b =>
   ((wire% u32) b cps.policies.length).bind fun b =>
@@ -907,7 +907,7 @@ theorem encodePolicySet_eq (md : Wire.Metadata) (cps : PCompiledPolicySet)
             intro y b; simp only [polStep]; cases (wire% str) b y.1 <;> rfl)]
           cases foldE polStep b cps.policies <;> rfl
 
-/-- `encode_policy_set` writes the bytes of `encodePolicySet` (`Wire.lean:382`), with or
+/-- `encode_policy_set` writes the bytes of `encodePolicySet` (`Wire.lean`), with or
     without templates. -/
 theorem encode_policy_set_t_rel {md : cedarc_kernel.bytecode.Metadata} {md' : Wire.Metadata}
     (hm : RMetadata md md') {cps : cedarc_kernel.bytecode.PCompiledPolicySet}

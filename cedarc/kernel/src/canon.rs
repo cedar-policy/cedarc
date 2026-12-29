@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-//! `Map.make` on record types (`Cedar/Data/Map.lean:43`): `List.canonicalize Prod.fst`
-//! (`Cedar/Data/List.lean:34,51`), an insertion sort on the attribute that keeps, of two
+//! `Map.make` on record types (`Cedar/Data/Map.lean`): `List.canonicalize Prod.fst`
+//! (`Cedar/Data/List.lean`), an insertion sort on the attribute that keeps, of two
 //! fields with the same attribute, the one earlier in the input. Attributes are compared
 //! as byte strings; on UTF-8 this is the order `<` of Lean's `String`.
 

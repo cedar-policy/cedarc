@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! `cedarc relink` (`spec/CedarcSpec/Exec/Relink.lean:68-338`): reading the compiled policy set
+//! `cedarc relink` (`spec/CedarcSpec/Exec/Relink.lean`): reading the compiled policy set
 //! (`splitPolicySet`, `decodeLinkTypes`, with the readers of `read.rs`), the checks and the
 //! writers. The recursive readers `rdSections` and `rdSigs` are loops, and `ts.mapM
 //! (rdTypesEntry s)` is the loop of `rd_types_entries`. `compileRelink` is split around `H`
@@ -41,7 +41,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `RawTemplate` (`Relink.lean:70`).
+/// `RawTemplate` (`Relink.lean`).
 pub struct RawTemplate {
     pub id: Vec<u8>,
     pub effect: Effect,
@@ -50,7 +50,7 @@ pub struct RawTemplate {
     pub block: Vec<u8>,
 }
 
-/// `RawLinks` (`Relink.lean:79`).
+/// `RawLinks` (`Relink.lean`).
 pub struct RawLinks {
     pub digest: Vec<u8>,
     pub templates: Vec<RawTemplate>,
@@ -58,7 +58,7 @@ pub struct RawLinks {
     pub forbids: Vec<u8>,
 }
 
-/// `Split` (`Relink.lean:88`).
+/// `Split` (`Relink.lean`).
 pub struct Split {
     pub md: Metadata,
     pub policies: Vec<(Vec<u8>, Effect)>,
@@ -67,7 +67,7 @@ pub struct Split {
     pub links: RawLinks,
 }
 
-/// `rdEffect` (`Relink.lean:97`).
+/// `rdEffect` (`Relink.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_effect(b: &Vec<u8>, p: usize) -> Result<(Effect, usize), ReadErr> {
     match u8(b, p) {
@@ -78,7 +78,7 @@ pub fn rd_effect(b: &Vec<u8>, p: usize) -> Result<(Effect, usize), ReadErr> {
     }
 }
 
-/// `rdTest` (`Relink.lean:103`).
+/// `rdTest` (`Relink.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_test(b: &Vec<u8>, p: usize) -> Result<(SlotTest, usize), ReadErr> {
     match u8(b, p) {
@@ -90,7 +90,7 @@ pub fn rd_test(b: &Vec<u8>, p: usize) -> Result<(SlotTest, usize), ReadErr> {
     }
 }
 
-/// `rdKind` (`Relink.lean:110`).
+/// `rdKind` (`Relink.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_kind(b: &Vec<u8>, p: usize) -> Result<(Kind, usize), ReadErr> {
     match u8(b, p) {
@@ -101,7 +101,7 @@ pub fn rd_kind(b: &Vec<u8>, p: usize) -> Result<(Kind, usize), ReadErr> {
     }
 }
 
-/// `testCount` (`Relink.lean:117`).
+/// `testCount` (`Relink.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(r => ensures r <= 1))]
 pub fn test_count(t: &SlotTest) -> usize {
     match t {
@@ -116,7 +116,7 @@ pub fn slot_count(ptest: &SlotTest, rtest: &SlotTest) -> usize {
     test_count(ptest) + test_count(rtest)
 }
 
-/// `rdPolicy` (`Relink.lean:121`).
+/// `rdPolicy` (`Relink.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_policy(b: &Vec<u8>, p: usize) -> Result<((Vec<u8>, Effect), usize), ReadErr> {
     match str(b, p) {
@@ -137,7 +137,7 @@ impl Rd<(Vec<u8>, Effect)> for RdPolicy {
     }
 }
 
-/// `rdSections b n 0` (`Relink.lean:129`), as a loop: `last` is the id of the section
+/// `rdSections b n 0` (`Relink.lean`), as a loop: `last` is the id of the section
 /// before. The links section is returned apart (the first one, as the recursion keeps the
 /// `some s` of its own step); another critical section is an error.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
@@ -189,7 +189,7 @@ pub fn rd_sections(
     Ok(((ss, lsec), q))
 }
 
-/// `rdTemplate` (`Relink.lean:145`).
+/// `rdTemplate` (`Relink.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_template(b: &Vec<u8>, p: usize) -> Result<(RawTemplate, usize), ReadErr> {
     match str(b, p) {
@@ -237,7 +237,7 @@ impl Rd<RawTemplate> for RdTemplate {
     }
 }
 
-/// `rdRow` (`Relink.lean:155`).
+/// `rdRow` (`Relink.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_row(b: &Vec<u8>, ts: &Vec<RawTemplate>, p: usize) -> Result<(PLink, usize), ReadErr> {
     match str(b, p) {
@@ -306,7 +306,7 @@ pub fn rd_forbids(s: &Vec<u8>, kind: &Kind, p: usize) -> Result<(Vec<u8>, usize)
     }
 }
 
-/// `rdLinks` (`Relink.lean:163`), from offset `p`.
+/// `rdLinks` (`Relink.lean`), from offset `p`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_links(
     s: &Vec<u8>,
@@ -355,7 +355,7 @@ pub fn rd_links(
     }
 }
 
-/// `rowEffect` (`Relink.lean:177`).
+/// `rowEffect` (`Relink.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn row_effect(ts: &Vec<RawTemplate>, r: &PLink) -> Effect {
     if r.tpl < ts.len() {
@@ -381,7 +381,7 @@ pub fn nat_sub(a: usize, b: usize) -> usize {
     if b <= a { a - b } else { 0 }
 }
 
-/// The test of `rdSplit` (`Relink.lean:197-198`): `policies.drop ns == links.rows.map (fun r
+/// The test of `rdSplit` (`Relink.lean`): `policies.drop ns == links.rows.map (fun r
 /// => (r.id, rowEffect links.templates r))` with `ns = policies.length - links.rows.length`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn header_links_ok(policies: &Vec<(Vec<u8>, Effect)>, ls: &RawLinks) -> bool {
@@ -414,7 +414,7 @@ pub fn cepa_magic() -> Vec<u8> {
     m
 }
 
-/// `rdSplit` (`Relink.lean:180`) after the hash and the schema id: from the payload to
+/// `rdSplit` (`Relink.lean`) after the hash and the schema id: from the payload to
 /// the end.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_split_body(
@@ -475,7 +475,7 @@ pub fn rd_split_body(
     }
 }
 
-/// `rdSplit` (`Relink.lean:180`).
+/// `rdSplit` (`Relink.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_split(b: &Vec<u8>, p: usize) -> Result<(Split, usize), ReadErr> {
     match bytes(b, 4, p) {
@@ -505,7 +505,7 @@ pub fn rd_split(b: &Vec<u8>, p: usize) -> Result<(Split, usize), ReadErr> {
     }
 }
 
-/// `splitPolicySet` (`Relink.lean:203`).
+/// `splitPolicySet` (`Relink.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn split_policy_set(b: &Vec<u8>) -> Result<Split, ReadErr> {
     match rd_split(b, 0) {
@@ -535,7 +535,7 @@ impl Rd<Name> for RdName {
     }
 }
 
-/// `rdSigs s k n none` (`Relink.lean:210`), as a loop: `prev` is the bytes of the
+/// `rdSigs s k n none` (`Relink.lean`), as a loop: `prev` is the bytes of the
 /// signature before.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_sigs(
@@ -576,7 +576,7 @@ pub fn rd_sigs(
     Ok((sigs, q))
 }
 
-/// `rdTypesEntry` (`Relink.lean:222`).
+/// `rdTypesEntry` (`Relink.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_types_entry(
     s: &Vec<u8>,
@@ -623,7 +623,7 @@ pub fn rd_types_entries(
     Ok((es, q))
 }
 
-/// `decodeLinkTypes` (`Relink.lean:231`).
+/// `decodeLinkTypes` (`Relink.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn decode_link_types(
     s: &Vec<u8>,
@@ -663,7 +663,7 @@ pub fn contains_bytes_from(xs: &Vec<Vec<u8>>, k: usize, e: &Vec<u8>) -> bool {
     false
 }
 
-/// `freshCheck` (`Relink.lean:243`), as a loop over the added ids `ids`: the tail of
+/// `freshCheck` (`Relink.lean`), as a loop over the added ids `ids`: the tail of
 /// `ids[i]` is `ids[i+1..]`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn fresh_check(
@@ -713,7 +713,7 @@ pub fn any_row_id(rows: &Vec<PLink>, r: &Vec<u8>) -> bool {
     false
 }
 
-/// `R.forM fun r => if rows.any (·.id == r) then .ok () else .error …` (`Relink.lean:258-259`).
+/// `R.forM fun r => if rows.any (·.id == r) then .ok () else .error …` (`relinkCheck`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn removed_check(rows: &Vec<PLink>, rm: &Vec<Vec<u8>>) -> Result<(), RelinkErr> {
     let mut i = 0;
@@ -796,7 +796,7 @@ pub fn added_ids(a: &Vec<TemplateLinkedPolicy>) -> Vec<Vec<u8>> {
     out
 }
 
-/// `relinkCheck` (`Relink.lean:255`).
+/// `relinkCheck` (`Relink.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn relink_check(
     sp: &Split,
@@ -834,7 +834,7 @@ pub fn find_raw_template(ts: &Vec<RawTemplate>, id: &Vec<u8>) -> Option<usize> {
     None
 }
 
-/// `slots.mapM fun s => match a.slotEnv.find? s with …` (`Relink.lean:274-276`), for the
+/// `slots.mapM fun s => match a.slotEnv.find? s with …` (`addedRow`, `Relink.lean`), for the
 /// link of id `aid`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn slot_uids(
@@ -864,7 +864,7 @@ pub fn slot_uids(
 }
 
 /// `uids.forM fun u => if Schema.uidValidIn cs u then .ok () else .error …`
-/// (`Relink.lean:277-278`), for the link of id `aid`.
+/// (`Relink.lean`), for the link of id `aid`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn uids_valid(cs: &CompiledSchema, uids: &Vec<Uid>, aid: &Vec<u8>) -> Result<(), RelinkErr> {
     let mut i = 0;
@@ -914,7 +914,7 @@ pub fn sigs_contain(sigs: &Vec<Vec<Name>>, tys: &Vec<Name>) -> bool {
     false
 }
 
-/// The part of `addedRow` (`Relink.lean:274-280`) after the template `i` and its link
+/// The part of `addedRow` (`Relink.lean`) after the template `i` and its link
 /// types `slots`, `sigs` are found.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn added_row_of(
@@ -943,7 +943,7 @@ pub fn added_row_of(
     }
 }
 
-/// `addedRow` (`Relink.lean:268`).
+/// `addedRow` (`Relink.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn added_row(
     ts: &Vec<RawTemplate>,
@@ -997,7 +997,7 @@ pub fn clone_plink(r: &PLink) -> PLink {
     }
 }
 
-/// `rows.filter (fun r => !R.contains r.id) ++ added` (`Relink.lean:327`).
+/// `rows.filter (fun r => !R.contains r.id) ++ added` (`compileRelink`, `Relink.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn new_rows(rows: &Vec<PLink>, rm: &Vec<Vec<u8>>, added: &Vec<PLink>) -> Vec<PLink> {
     let mut out = Vec::new();
@@ -1024,7 +1024,7 @@ pub fn new_rows(rows: &Vec<PLink>, rm: &Vec<Vec<u8>>, added: &Vec<PLink>) -> Vec
     out
 }
 
-/// `rows.mapM fun r => match ts[r.tpl]? with …` (`Relink.lean:328-330`): the rows of
+/// `rows.mapM fun r => match ts[r.tpl]? with …` (`compileRelink`, `Relink.lean`): the rows of
 /// `Wire.linksDigestInputRows`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn relink_digest_rows(
@@ -1056,7 +1056,7 @@ pub fn relink_digest_rows(
     Ok(out)
 }
 
-/// `encRawTemplate` (`Relink.lean:284`).
+/// `encRawTemplate` (`Relink.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn enc_raw_template(b: Vec<u8>, t: &RawTemplate) -> Result<Vec<u8>, WireErr> {
     match wire::str(b, &t.id) {
@@ -1093,7 +1093,7 @@ pub fn enc_raw_templates(b: Vec<u8>, ts: &Vec<RawTemplate>) -> Result<Vec<u8>, W
     Ok(b)
 }
 
-/// `encodeRawLinks` (`Relink.lean:298`). `rows.foldlM encRow b` (`encRow`, 275) is
+/// `encodeRawLinks` (`Relink.lean`). `rows.foldlM encRow b` (`encRow`, 275) is
 /// `encode_link_rows`: `encRow` writes what `encode_link` does.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn encode_raw_links(
@@ -1121,7 +1121,7 @@ pub fn encode_raw_links(
     }
 }
 
-/// `encodeHeader` (`Relink.lean:309`): the count, then `encode_policies`.
+/// `encodeHeader` (`Relink.lean`): the count, then `encode_policies`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn encode_header(b: Vec<u8>, ps: &Vec<(Vec<u8>, Effect)>) -> Result<Vec<u8>, WireErr> {
     match wire::u32(b, ps.len()) {
@@ -1130,7 +1130,7 @@ pub fn encode_header(b: Vec<u8>, ps: &Vec<(Vec<u8>, Effect)>) -> Result<Vec<u8>,
     }
 }
 
-/// `sp.policies.take ns ++ rows.map fun r => (r.id, rowEffect ts r)` (`Relink.lean:334`).
+/// `sp.policies.take ns ++ rows.map fun r => (r.id, rowEffect ts r)` (`compileRelink`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn relink_header(
     ps: &Vec<(Vec<u8>, Effect)>,
@@ -1178,7 +1178,7 @@ pub fn find_section(ss: &Vec<(u32, Vec<u8>)>, id: u32) -> Option<usize> {
 }
 
 /// The part of the first stage of `compileRelink` after the link types `lt` are decoded
-/// (`Relink.lean:323-330`): the compiled schema, the checks, the new rows and the input of
+/// (`Relink.lean`): the compiled schema, the checks, the new rows and the input of
 /// `H`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn compile_relink_rows(
@@ -1214,7 +1214,7 @@ pub fn compile_relink_rows(
     }
 }
 
-/// The first stage of `compileRelink` (`Relink.lean:316-330`): the split compiled policy set, the new
+/// The first stage of `compileRelink` (`Relink.lean`): the split compiled policy set, the new
 /// rows, and the input of `H`, `Wire.linksDigestInputRows` of the rows with their
 /// templates' ids.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
@@ -1239,7 +1239,7 @@ pub fn compile_relink_1(
     }
 }
 
-/// The second stage of `compileRelink` (`Relink.lean:331-338`): with the digest `d` (the
+/// The second stage of `compileRelink` (`Relink.lean`): with the digest `d` (the
 /// glue's `H` of the input stage 1 returned), the links section, the metadata with it, the
 /// header, the kind and the program, checked by `check_policy_set_size`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]

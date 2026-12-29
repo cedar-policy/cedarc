@@ -25,7 +25,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `ActionSchemaEntry.requestTypes` (`Cedar/Validation/Validator.lean:36`): one request type
+/// `ActionSchemaEntry.requestTypes` (`Cedar/Validation/Validator.lean`): one request type
 /// per principal and resource type, principals in the outer loop (`List.product`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn request_types(action: &Uid, entry: &ActEntry) -> Vec<Rc<RequestType>> {
@@ -58,7 +58,7 @@ pub fn request_types(action: &Uid, entry: &ActEntry) -> Vec<Rc<RequestType>> {
     out
 }
 
-/// `Schema.environments` (`Cedar/Validation/Validator.lean:46`): the request types of every
+/// `Schema.environments` (`Cedar/Validation/Validator.lean`): the request types of every
 /// action, in the order of `acts`, each with the schema's `ets` and `acts`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn environments(schema: &Schema) -> Vec<Env> {
@@ -91,7 +91,7 @@ pub fn environments(schema: &Schema) -> Vec<Env> {
     out
 }
 
-/// `EntitySchema.contains ets ety` (`Cedar/Validation/Types.lean:162`).
+/// `EntitySchema.contains ets ety` (`Cedar/Validation/Types.lean`).
 pub fn ets_contain(ets: &Vec<EtsEntry>, ety: &Name) -> bool {
     match find_ets(ets, ety) {
         Some(_) => true,
@@ -99,7 +99,7 @@ pub fn ets_contain(ets: &Vec<EtsEntry>, ety: &Name) -> bool {
     }
 }
 
-/// `checkEntities` (`Cedar/Validation/Validator.lean:118`); the error is the entity type of
+/// `checkEntities` (`Cedar/Validation/Validator.lean`); the error is the entity type of
 /// `.unknownEntity`.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases expr_size(*x), 0int))]
 pub fn check_entities(schema: &Schema, x: &Expr) -> Result<(), Name> {

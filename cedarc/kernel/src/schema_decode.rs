@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! The decoder of the compiled schema (`spec/CedarcSpec/Exec/SchemaDecode.lean:44-132`):
+//! The decoder of the compiled schema (`spec/CedarcSpec/Exec/SchemaDecode.lean`):
 //! `decodeSchema` and `uidValidIn`, with the readers of `read.rs`.
 
 use crate::eq::{bytes_eq, name_eq, uid_eq};
@@ -28,7 +28,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `decName` (`Arena.lean:249`), on the UTF-8 bytes of `s`: `::` is a `:` of a component,
+/// `decName` (`Arena.lean`), on the UTF-8 bytes of `s`: `::` is a `:` of a component,
 /// `:/` ends a component, any other `:` is rejected. `go` reads characters; the bytes `:`
 /// (`0x3a`) and `/` (`0x2f`) are those characters, and no other character has them in its
 /// UTF-8 encoding, so reading bytes splits at the same places.
@@ -64,7 +64,7 @@ pub fn dec_name(s: &Vec<u8>) -> Option<Name> {
     })
 }
 
-/// `rdName` (`SchemaDecode.lean:44`).
+/// `rdName` (`SchemaDecode.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_name(b: &Vec<u8>, p: usize) -> Result<(Name, usize), ReadErr> {
     match str(b, p) {
@@ -76,7 +76,7 @@ pub fn rd_name(b: &Vec<u8>, p: usize) -> Result<(Name, usize), ReadErr> {
     }
 }
 
-/// `rdEids` (`SchemaDecode.lean:51`).
+/// `rdEids` (`SchemaDecode.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_eids(b: &Vec<u8>, p: usize) -> Result<(Eids, usize), ReadErr> {
     match u8(b, p) {
@@ -101,7 +101,7 @@ pub fn rd_req(b: &Vec<u8>, p: usize) -> Result<(bool, usize), ReadErr> {
     }
 }
 
-/// `rdField` (`SchemaDecode.lean:57`).
+/// `rdField` (`SchemaDecode.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_field(b: &Vec<u8>, p: usize) -> Result<((Vec<u8>, bool, usize), usize), ReadErr> {
     match str(b, p) {
@@ -137,7 +137,7 @@ pub fn rd_entity_node(b: &Vec<u8>, p: usize) -> Result<(Node, usize), ReadErr> {
     }
 }
 
-/// `rdNode` (`SchemaDecode.lean:66`).
+/// `rdNode` (`SchemaDecode.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_node(b: &Vec<u8>, p: usize) -> Result<(Node, usize), ReadErr> {
     match u8(b, p) {
@@ -187,7 +187,7 @@ pub fn rd_tags(b: &Vec<u8>, p: usize) -> Result<(Option<usize>, usize), ReadErr>
     }
 }
 
-/// `rdEntry` (`SchemaDecode.lean:82`).
+/// `rdEntry` (`SchemaDecode.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_entry(b: &Vec<u8>, p: usize) -> Result<(EntityEntry, usize), ReadErr> {
     match rd_name(b, p) {
@@ -226,7 +226,7 @@ impl Rd<EntityEntry> for RdEntry {
     }
 }
 
-/// `rdUid` (`SchemaDecode.lean:93`).
+/// `rdUid` (`SchemaDecode.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_uid(b: &Vec<u8>, p: usize) -> Result<(Uid, usize), ReadErr> {
     match rd_name(b, p) {
@@ -253,7 +253,7 @@ impl Rd<Uid> for RdUid {
     }
 }
 
-/// `rdAction` (`SchemaDecode.lean:98`).
+/// `rdAction` (`SchemaDecode.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_action(b: &Vec<u8>, p: usize) -> Result<(ActionEntry, usize), ReadErr> {
     match rd_uid(b, p) {
@@ -350,7 +350,7 @@ pub fn rd_tables(b: &Vec<u8>, p: usize) -> Result<(CompiledSchema, usize), ReadE
     }
 }
 
-/// `rdSchema` (`SchemaDecode.lean:106`).
+/// `rdSchema` (`SchemaDecode.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rd_schema(b: &Vec<u8>, p: usize) -> Result<((Vec<u8>, CompiledSchema), usize), ReadErr> {
     match bytes(b, 4, p) {
@@ -380,7 +380,7 @@ pub fn rd_schema(b: &Vec<u8>, p: usize) -> Result<((Vec<u8>, CompiledSchema), us
     }
 }
 
-/// `decodeSchema` (`SchemaDecode.lean:121`): the schema id and the tables.
+/// `decodeSchema` (`SchemaDecode.lean`): the schema id and the tables.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn decode_schema(b: &Vec<u8>) -> Result<(Vec<u8>, CompiledSchema), ReadErr> {
     match rd_schema(b, 0) {
@@ -432,7 +432,7 @@ pub fn entity_valid_in(cs: &CompiledSchema, u: &Uid) -> bool {
     }
 }
 
-/// `uidValidIn` (`SchemaDecode.lean:126`).
+/// `uidValidIn` (`SchemaDecode.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn uid_valid_in(cs: &CompiledSchema, u: &Uid) -> bool {
     entity_valid_in(cs, u) || any_action(&cs.acts, u)

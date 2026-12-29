@@ -35,7 +35,7 @@ open Cedarx.Packed
 open Cedar.Spec
 open Cedar.Data
 
-namespace CedarxProofs.EndToEnd
+namespace CedarxProofs.CorrectOnBytes
 
 open CedarxProofs
 open CedarxProofs.Pack
@@ -257,4 +257,4 @@ theorem store_exists {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
         obtain ⟨_, -, -, -, -, -, ha⟩ := hqd k (by omega)
         exact ha u hu }
 
-end CedarxProofs.EndToEnd
+end CedarxProofs.CorrectOnBytes

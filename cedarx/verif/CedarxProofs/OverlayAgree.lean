@@ -44,7 +44,7 @@ open Cedar.Data
 
 namespace CedarxProofs.Overlay
 
-open CedarxProofs CedarxProofs.Index CedarxProofs.IndexBuild CedarxProofs.EndToEnd
+open CedarxProofs CedarxProofs.Index CedarxProofs.IndexBuild CedarxProofs.CorrectOnBytes
 
 /-- The run on a store built from all the entities `es`, as `end_to_end` has it. -/
 structure RebuildRun (req : Request) (es : Entities) (bf' rq' : alloc.vec.Vec Std.U8)

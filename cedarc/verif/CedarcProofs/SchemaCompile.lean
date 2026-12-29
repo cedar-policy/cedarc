@@ -21,7 +21,7 @@ import CedarcProofs.WellFormed
 # Compilation of a schema to its tables
 
 Refinement of `compile_type` … `compile_schema` of `kernel/src/schema_check.rs` against
-`compileType` … `compileSchema` (`CedarcSpec/Exec/SchemaCheck.lean:108-233`).
+`compileType` … `compileSchema` (`CedarcSpec/Exec/SchemaCheck.lean`).
 
 Each theorem carries the node table: from `RTbl t t'` and `TblInv t'` before the call to
 `RTbl` and `TblInv` of the tables after it, by `intern_rel` (`SchemaIntern.lean`). The

@@ -56,18 +56,17 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
                 CedarcProofs.RBytes r b
 
 [RUST-TOTAL] CedarcProofs.compile_relink_total
-    ∀ {art cesc : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {art' cesc' : ByteArray},
-      CedarcProofs.RBytes art art' →
-        CedarcProofs.RBytes cesc cesc' →
-          ∀ {a : Aeneas.Std.alloc.vec.Vec cedarc_kernel.tinput.TemplateLinkedPolicy}
-            {A : Cedar.Spec.TemplateLinkedPolicies},
-            List.Forall₂ CedarcProofs.RLink (↑a) A →
-              ∀ {rm : Aeneas.Std.alloc.vec.Vec (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} {R : List String},
-                List.Forall₂ CommonProofs.RStr (↑rm) R →
-                  ∀ (H : ByteArray → ByteArray) {b : ByteArray},
-                    Cedarc.compileRelink H art' cesc' A R = Except.ok b →
-                      (∀ (x : Cedarc.Split × List Cedarx.Packed.PLink × ByteArray),
-                          CedarcProofs.relinkStage1 art' cesc' A R = Except.ok x → x.2.2.size ≤ Aeneas.Std.Usize.max) →
+    System.Platform.numBits = 64 →
+      ∀ {art cesc : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {art' cesc' : ByteArray},
+        CedarcProofs.RBytes art art' →
+          CedarcProofs.RBytes cesc cesc' →
+            ∀ {a : Aeneas.Std.alloc.vec.Vec cedarc_kernel.tinput.TemplateLinkedPolicy}
+              {A : Cedar.Spec.TemplateLinkedPolicies},
+              List.Forall₂ CedarcProofs.RLink (↑a) A →
+                ∀ {rm : Aeneas.Std.alloc.vec.Vec (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} {R : List String},
+                  List.Forall₂ CommonProofs.RStr (↑rm) R →
+                    ∀ (H : ByteArray → ByteArray) {b : ByteArray},
+                      Cedarc.compileRelink H art' cesc' A R = Except.ok b →
                         ∃ sp rows di,
                           cedarc_kernel.relink.compile_relink_1 art cesc a rm =
                               Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok (sp, rows, di)) ∧
@@ -79,127 +78,83 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
                                     CedarcProofs.RBytes r b
 
 [RUST-TOTAL] CedarcProofs.rust_cedarc_accepted_complete
-    ∀ {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput},
-      CedarcProofs.RTInput inp inp' →
-        ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
-          CedarcProofs.RSchema s s' →
-            ∀ (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
-              {md' : Cedarx.Packed.Wire.Metadata},
-              CedarcProofs.RMetadata md md' →
-                ∀ (H : ByteArray → ByteArray),
-                  CedarcProofs.HashOut32 H →
-                    s'.validateWellFormed = Except.ok () →
-                      Cedarc.Schema.NonVacuous s' →
-                        Cedarc.validatePolicies inp'.statics s' = Except.ok () →
-                          (∀ x ∈ inp'.templates, Cedarc.hasSlot x.2 = Bool.true ∧ Cedarc.hasValidLink x.2 s' = Bool.true) →
-                            (∀ x ∈ inp'.templates, Cedarc.slotCandidatesFit x.2 s' = Bool.true) →
-                              ∀ {lps : Cedar.Spec.Policies},
-                                inp'.linked = Except.ok lps →
-                                  (∀ p ∈ lps, Cedarc.validatePolicy p s' = Except.ok ()) →
-                                    (∀ x ∈ md'.sections, x.1 < Cedarx.Packed.Wire.sectionCritical) →
-                                      md'.hash.size = 32 ∧ md'.schemaId.size = 32 →
-                                        CedarcProofs.cedarcCompileMeas inp' s' (CedarcProofs.absProgKind kind) ≤
-                                            Aeneas.Std.Usize.max →
-                                          CedarcProofs.cedarcFormatMeas inp' s' (CedarcProofs.absProgKind kind) md' ≤
-                                              2 ^ 30 →
-                                            ∃ b r,
-                                              Cedarc.compilePolicySetEncodedH inp' s' (CedarcProofs.absProgKind kind) md'
-                                                    H =
-                                                  Except.ok b ∧
-                                                CedarcProofs.RustCompilePolicySet inp s kind md H r ∧
-                                                  CedarcProofs.RBytes r b
+    System.Platform.numBits = 64 →
+      ∀ {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput},
+        CedarcProofs.RTInput inp inp' →
+          ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
+            CedarcProofs.RSchema s s' →
+              ∀ (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
+                {md' : Cedarx.Packed.Wire.Metadata},
+                CedarcProofs.RMetadata md md' →
+                  ∀ (H : ByteArray → ByteArray),
+                    CedarcProofs.HashOut32 H →
+                      Cedarc.Thm.AcceptedInput inp' s' →
+                        CedarcProofs.MetadataOk md' →
+                          CedarcProofs.CompileFits inp' s' (CedarcProofs.absProgKind kind) md' →
+                            ∃ b r,
+                              Cedarc.compilePolicySetEncodedH inp' s' (CedarcProofs.absProgKind kind) md' H = Except.ok b ∧
+                                CedarcProofs.RustCompilePolicySet inp s kind md H r ∧ CedarcProofs.RBytes r b
 
-[RUST-TOTAL] CedarcProofs.rust_cedarc_accepted_complete_i
-    ∀ {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput},
-      CedarcProofs.RTInput inp inp' →
-        ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
-          CedarcProofs.RSchema s s' →
-            ∀ (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
-              {md' : Cedarx.Packed.Wire.Metadata},
-              CedarcProofs.RMetadata md md' →
-                ∀ (H : ByteArray → ByteArray),
-                  CedarcProofs.HashOut32 H →
-                    s'.validateWellFormed = Except.ok () →
-                      Cedarc.Schema.NonVacuous s' →
-                        Cedarc.validatePolicies inp'.statics s' = Except.ok () →
-                          (∀ x ∈ inp'.templates, Cedarc.hasSlot x.2 = Bool.true ∧ Cedarc.hasValidLink x.2 s' = Bool.true) →
-                            (∀ x ∈ inp'.templates, Cedarc.slotCandidatesFit x.2 s' = Bool.true) →
-                              ∀ {lps : Cedar.Spec.Policies},
-                                inp'.linked = Except.ok lps →
-                                  (∀ p ∈ lps, Cedarc.validatePolicy p s' = Except.ok ()) →
-                                    (∀ x ∈ md'.sections, x.1 < Cedarx.Packed.Wire.sectionCritical) →
-                                      md'.hash.size = 32 ∧ md'.schemaId.size = 32 →
-                                        CedarcProofs.cedarcCompileMeasB inp' s' (CedarcProofs.absProgKind kind) ≤
-                                            Aeneas.Std.Usize.max →
-                                          CedarcProofs.cedarcWireMeasP inp' s' (CedarcProofs.absProgKind kind) md' ≤
-                                              2 ^ 30 →
-                                            ∃ b r,
-                                              Cedarc.compilePolicySetEncodedH inp' s' (CedarcProofs.absProgKind kind) md'
-                                                    H =
-                                                  Except.ok b ∧
-                                                CedarcProofs.RustCompilePolicySet inp s kind md H r ∧
-                                                  CedarcProofs.RBytes r b
+[RUST-TOTAL] CedarcProofs.rust_cedarc_accepted_complete_wire
+    System.Platform.numBits = 64 →
+      ∀ {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput},
+        CedarcProofs.RTInput inp inp' →
+          ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
+            CedarcProofs.RSchema s s' →
+              ∀ (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
+                {md' : Cedarx.Packed.Wire.Metadata},
+                CedarcProofs.RMetadata md md' →
+                  ∀ (H : ByteArray → ByteArray),
+                    CedarcProofs.HashOut32 H →
+                      Cedarc.Thm.AcceptedInput inp' s' →
+                        CedarcProofs.MetadataOk md' →
+                          CedarcProofs.CompileFitsI inp' s' (CedarcProofs.absProgKind kind) md' →
+                            ∃ b r,
+                              Cedarc.compilePolicySetEncodedH inp' s' (CedarcProofs.absProgKind kind) md' H = Except.ok b ∧
+                                CedarcProofs.RustCompilePolicySet inp s kind md H r ∧ CedarcProofs.RBytes r b
 
 [RUST-TOTAL] CedarcProofs.rust_cedarc_policy_set_encoded_complete
-    ∀ {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput},
-      CedarcProofs.RTInput inp inp' →
-        ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
-          CedarcProofs.RSchema s s' →
-            ∀ (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
-              {md' : Cedarx.Packed.Wire.Metadata},
-              CedarcProofs.RMetadata md md' →
-                ∀ (H : ByteArray → ByteArray),
-                  CedarcProofs.HashOut32 H →
-                    ∀ {b : ByteArray},
-                      Cedarc.compilePolicySetEncodedH inp' s' (CedarcProofs.absProgKind kind) md' H = Except.ok b →
-                        CedarcProofs.cedarcMeas inp' s' (CedarcProofs.absProgKind kind) md' ≤ Aeneas.Std.Usize.max →
+    System.Platform.numBits = 64 →
+      ∀ {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput},
+        CedarcProofs.RTInput inp inp' →
+          ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
+            CedarcProofs.RSchema s s' →
+              ∀ (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
+                {md' : Cedarx.Packed.Wire.Metadata},
+                CedarcProofs.RMetadata md md' →
+                  ∀ (H : ByteArray → ByteArray),
+                    CedarcProofs.HashOut32 H →
+                      ∀ {b : ByteArray},
+                        Cedarc.compilePolicySetEncodedH inp' s' (CedarcProofs.absProgKind kind) md' H = Except.ok b →
                           ∃ r, CedarcProofs.RustCompilePolicySet inp s kind md H r ∧ CedarcProofs.RBytes r b
 
-[RUST-TOTAL] CedarcProofs.rust_cedarc_policy_set_encoded_complete_i
-    ∀ {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput},
-      CedarcProofs.RTInput inp inp' →
-        ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
-          CedarcProofs.RSchema s s' →
-            ∀ (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
-              {md' : Cedarx.Packed.Wire.Metadata},
-              CedarcProofs.RMetadata md md' →
-                ∀ (H : ByteArray → ByteArray),
-                  CedarcProofs.HashOut32 H →
-                    ∀ {b : ByteArray},
-                      Cedarc.compilePolicySetEncodedH inp' s' (CedarcProofs.absProgKind kind) md' H = Except.ok b →
-                        CedarcProofs.cedarcCompileMeasB inp' s' (CedarcProofs.absProgKind kind) ≤ Aeneas.Std.Usize.max →
-                          CedarcProofs.cedarcWireMeasP inp' s' (CedarcProofs.absProgKind kind) md' ≤ 2 ^ 32 - 1 →
-                            ∃ r, CedarcProofs.RustCompilePolicySet inp s kind md H r ∧ CedarcProofs.RBytes r b
-
 [RUST-TOTAL] CedarcProofs.rust_cedarc_schema_complete
-    ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
-      CedarcProofs.RSchema s s' →
-        s'.validateWellFormed = Except.ok () →
-          Cedarc.Schema.NonVacuous s' →
-            CedarcProofs.SchOk.SchemaDepthOk s' →
-              CedarcProofs.SchOk.schemaMeas s' ≤ 2 ^ 32 - 1 →
-                s'.environments.length ≤ Aeneas.Std.Usize.max →
-                  ∀ (H : ByteArray → ByteArray), CedarcProofs.HashOut32 H → ∃ r, CedarcProofs.RustCompileSchema s H r
+    System.Platform.numBits = 64 →
+      ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
+        CedarcProofs.RSchema s s' →
+          s'.validateWellFormed = Except.ok () →
+            Cedarc.Schema.NonVacuous s' →
+              CedarcProofs.SchOk.SchemaFits s' →
+                ∀ (H : ByteArray → ByteArray), CedarcProofs.HashOut32 H → ∃ r, CedarcProofs.RustCompileSchema s H r
 
-[RUST-TOTAL] CedarcProofs.rust_cedarc_schema_complete_s
-    ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
-      CedarcProofs.RSchema s s' →
-        s'.validateWellFormed = Except.ok () →
-          Cedarc.Schema.NonVacuous s' →
-            CedarcProofs.SchOk.SchemaDepthOk s' →
-              56 + 2 * CedarcProofs.SchOk.schemaSize s' ≤ 2 ^ 32 - 1 →
-                s'.environments.length ≤ Aeneas.Std.Usize.max →
-                  ∀ (H : ByteArray → ByteArray), CedarcProofs.HashOut32 H → ∃ r, CedarcProofs.RustCompileSchema s H r
+[RUST-TOTAL] CedarcProofs.rust_cedarc_schema_complete_size
+    System.Platform.numBits = 64 →
+      ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
+        CedarcProofs.RSchema s s' →
+          s'.validateWellFormed = Except.ok () →
+            Cedarc.Schema.NonVacuous s' →
+              CedarcProofs.SchOk.SchemaFitsS s' →
+                ∀ (H : ByteArray → ByteArray), CedarcProofs.HashOut32 H → ∃ r, CedarcProofs.RustCompileSchema s H r
 
 [RUST-TOTAL] CedarcProofs.rust_cedarc_schema_total
-    ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
-      CedarcProofs.RSchema s s' →
-        ∀ (H : ByteArray → ByteArray) {b : ByteArray},
-          (do
-                let t ← Cedarc.Schema.tablesOf s'
-                Cedarc.Schema.compileSchemaEncoded (H t) s') =
-              Except.ok b →
-            s'.environments.length ≤ Aeneas.Std.Usize.max →
+    System.Platform.numBits = 64 →
+      ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
+        CedarcProofs.RSchema s s' →
+          ∀ (H : ByteArray → ByteArray) {b : ByteArray},
+            (do
+                  let t ← Cedarc.Schema.tablesOf s'
+                  Cedarc.Schema.compileSchemaEncoded (H t) s') =
+                Except.ok b →
               ∃ t,
                 cedarc_kernel.schema_check.tables_of s = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok t) ∧
                   ∀ (d : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
@@ -208,13 +163,6 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
                         cedarc_kernel.schema_check.compile_schema_encoded d s =
                             Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok r) ∧
                           CedarcProofs.RBytes r b
-
-[RUST-TOTAL] CedarcProofs.rust_tables_of_fails
-    ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
-      CedarcProofs.RSchema s s' →
-        ∀ {e : String},
-          Cedarc.Schema.tablesOf s' = Except.error e →
-            ¬∃ t, cedarc_kernel.schema_check.tables_of s = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok t)
 
 [RUST-TOTAL] CedarcProofs.rust_tables_of_ok_iff
     ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
@@ -232,229 +180,51 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
                 cedarc_kernel.schema_check.tables_of s = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok t) ∧
                   CedarcProofs.RBytes t t'
 
-[STEPS] CedarcProofs.decision_code_rel_steps
-    ∀ {envs : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List Cedar.Validation.TypeEnv},
-      CedarcProofs.REnvs envs envs' →
-        ∀ {ps : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.Policy} {ps' : List Cedar.Spec.Policy},
-          List.Forall₂ CedarcProofs.RPolicy (↑ps) ps' →
-            ∀ {ms : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.MTypedExpr} {ms' : List Cedarc.Merged.MTypedExpr},
-              List.Forall₂ CedarcProofs.RMExpr (↑ms) ms' →
-                ∀ {c : cedarc_kernel.ir.Code},
-                  cedarc_kernel.steps.decision_code envs ps ms = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok c) →
-                    CedarcProofs.RCode c (Cedarc.Steps.decisionCode envs' ps' ms')
-
-[STEPS] CedarcProofs.decision_items_rel
-    CedarcProofs.RefinesStep CedarcProofs.REnvs CedarcProofs.RItems Cedarc.OptPasses.decisionItemSteps
-      cedarc_kernel.steps.decision_items
-
-[STEPS] CedarcProofs.decision_policy_rel
-    CedarcProofs.RefinesStep CedarcProofs.REnvs CedarcProofs.RPM Cedarc.OptPasses.decisionPolicySteps
-      cedarc_kernel.steps.decision_policy
-
-[STEPS] CedarcProofs.dedup_conj_refines
-    ∀ (o : Cedarc.OptPasses.Obs),
-      CedarcProofs.RefinesStep CedarcProofs.REnvs CedarcProofs.RPM (Cedarc.OptPasses.dedupConj o)
-        cedarc_kernel.rewrite.dedup_conj
-
-[STEPS] CedarcProofs.drop_dominated_refines
-    CedarcProofs.RefinesStep CedarcProofs.REnvs CedarcProofs.RItems Cedarc.OptPasses.dropDominated
-      cedarc_kernel.steps.drop_dominated
-
-[STEPS] CedarcProofs.full_code_rel_steps
-    ∀ {envs : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.Env} {envs' : List Cedar.Validation.TypeEnv},
-      CedarcProofs.REnvs envs envs' →
-        ∀ {sa : Option (Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.ActsEntry)},
-          CedarcProofs.SharedActs sa envs' →
-            ∀ (mode : cedarc_kernel.full_path.Mode) {ps : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.Policy}
-              {ps' : List Cedar.Spec.Policy},
-              List.Forall₂ CedarcProofs.RPolicy (↑ps) ps' →
-                ∀ {ms : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.MTypedExpr} {ms' : List Cedarc.Merged.MTypedExpr},
-                  List.Forall₂ CedarcProofs.RMExpr (↑ms) ms' →
-                    ∀ {c : cedarc_kernel.ir.Code},
-                      cedarc_kernel.steps.full_code envs sa mode ps ms =
-                          Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok c) →
-                        CedarcProofs.RCode c (Cedarc.Steps.fullCode envs' (CedarcProofs.absMode mode) ps' ms')
-
-[STEPS] CedarcProofs.full_policy_rel
-    CedarcProofs.RefinesStep CedarcProofs.REnvs CedarcProofs.RPM Cedarc.OptPasses.fullPolicySteps
-      cedarc_kernel.steps.full_policy
-
-[STEPS] CedarcProofs.norm_step_refines
-    ∀ (o : Cedarc.OptPasses.Obs),
-      CedarcProofs.RefinesStep CedarcProofs.REnvs CedarcProofs.RPM (Cedarc.OptPasses.normStep o)
-        cedarc_kernel.steps.norm_step
-
-[TOTAL-PARTS] CedarcProofs.append_sections_total
-    ∀ (ss xs : Aeneas.Std.alloc.vec.Vec (Aeneas.Std.U32 × Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)),
-      (↑ss).length + (↑xs).length ≤ Aeneas.Std.Usize.max →
-        ∃ r, cedarc_kernel.authorizer.append_sections ss xs = Aeneas.Std.Result.ok r
-
-[TOTAL-PARTS] CedarcProofs.canon_tbl_spec
-    ∀ (lits : Aeneas.Std.alloc.vec.Vec cedarc_kernel.bytecode.Lit)
-      (tbl : Aeneas.Std.alloc.vec.Vec (Aeneas.Std.Usize × Aeneas.Std.Usize)),
-      CedarcProofs.UidKeysOk lits → Aeneas.Std.WP.spec (cedarc_kernel.assemble.canon_tbl lits tbl) fun x => True
-
-[TOTAL-PARTS] CedarcProofs.clone_loop_total
-    ∀ {α : Type} (a : Aeneas.Std.alloc.vec.Vec α) (g : α → Aeneas.Std.Result α),
-      (∀ (j : ℕ) (h : j < (↑a).length), g (↑a)[j] = Aeneas.Std.Result.ok (↑a)[j]) →
-        ∀ (L : Aeneas.Std.alloc.vec.Vec α → Aeneas.Std.Usize → Aeneas.Std.Result (Aeneas.Std.alloc.vec.Vec α)),
-          (∀ (out : Aeneas.Std.alloc.vec.Vec α) (i : Aeneas.Std.Usize),
-              L out i =
-                if i < a.len then do
-                  let x ← Aeneas.Std.alloc.vec.Vec.index (Aeneas.Std.core.slice.index.SliceIndexUsizeSlice α) a i
-                  let y ← g x
-                  let out1 ← out.push y
-                  let i1 ← i + 1#usize
-                  L out1 i1
-                else Aeneas.Std.Result.ok out) →
-            L (Aeneas.Std.alloc.vec.Vec.new α) 0#usize = Aeneas.Std.Result.ok a
-
-[TOTAL-PARTS] CedarcProofs.drop_nop_jumps_spec
-    ∀ (cp : cedarc_kernel.bytecode.CompiledProg),
-      (↑cp.instrs).length < Aeneas.Std.Usize.max → Aeneas.Std.WP.spec (cedarc_kernel.prog.drop_nop_jumps cp) fun x => True
-
-[TOTAL-PARTS] CedarcProofs.enc_names_total
-    ∀ {ns : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.Name} {ns' : List Cedar.Spec.Name},
-      List.Forall₂ CedarcProofs.RName (↑ns) ns' →
-        (∀ n ∈ ns', (Cedarx.Packed.encName n).toUTF8.size ≤ Aeneas.Std.Usize.max) →
-          ∃ r, cedarc_kernel.authorizer.enc_names ns = Aeneas.Std.Result.ok r
-
-[TOTAL-PARTS] CedarcProofs.enc_sigs_total
-    ∀ {sigs : Aeneas.Std.alloc.vec.Vec (Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.Name)}
-      {sigs' : List (List Cedar.Spec.Name)},
-      List.Forall₂ (fun v l => List.Forall₂ CedarcProofs.RName (↑v) l) (↑sigs) sigs' →
-        (∀ l ∈ sigs', ∀ n ∈ l, (Cedarx.Packed.encName n).toUTF8.size ≤ Aeneas.Std.Usize.max) →
-          ∃ r, cedarc_kernel.authorizer.enc_sigs sigs = Aeneas.Std.Result.ok r
-
-[TOTAL-PARTS] CedarcProofs.encode_instr_total
-    ∀ {b : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {b' : ByteArray},
-      CedarcProofs.RBytes b b' →
-        ∀ {i : cedarc_kernel.bytecode.PInstr} {i' : Cedarx.Packed.PInstr},
-          CedarcProofs.RPInstr i i' →
-            ∀ {y : ByteArray},
-              Cedarx.Packed.Wire.encodeInstr b' i' = Except.ok y →
-                y.size ≤ Aeneas.Std.Usize.max →
-                  ∃ r, cedarc_kernel.wire.encode_instr b i = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok r)
-
-[TOTAL-PARTS] CedarcProofs.encode_policies_total
-    ∀ {b : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {b' : ByteArray},
-      CedarcProofs.RBytes b b' →
-        ∀ {ps : Aeneas.Std.alloc.vec.Vec (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × cedarc_kernel.types.Effect)}
-          {ps' : List (Cedar.Spec.PolicyID × Cedar.Spec.Effect)},
-          List.Forall₂ CedarcProofs.RHeader (↑ps) ps' →
-            ∀ {y : ByteArray},
-              CedarcProofs.foldE CedarcProofs.polStep b' ps' = Except.ok y →
-                y.size ≤ Aeneas.Std.Usize.max →
-                  ∃ r, cedarc_kernel.wire.encode_policies b ps = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok r)
-
-[TOTAL-PARTS] CedarcProofs.encode_program_total
-    ∀ {b : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {b' : ByteArray},
-      CedarcProofs.RBytes b b' →
-        ∀ {prog : Aeneas.Std.alloc.vec.Vec cedarc_kernel.bytecode.PInstr} {prog' : Cedarx.Packed.PProgram},
-          List.Forall₂ CedarcProofs.RPInstr (↑prog) prog'.toList →
-            ∀ {a : cedarc_kernel.bytecode.Arena} {a' : Cedarx.Packed.Arena},
-              CedarcProofs.RArena a a' →
-                ∀ {y : ByteArray},
-                  Cedarx.Packed.Wire.encodeProgram b' prog' a' = Except.ok y →
-                    y.size ≤ Aeneas.Std.Usize.max →
-                      ∃ r,
-                        cedarc_kernel.wire.encode_program b prog a =
-                          Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok r)
-
-[TOTAL-PARTS] CedarcProofs.prefix_counts_spec
-    ∀ (instrs : Aeneas.Std.alloc.vec.Vec cedarc_kernel.bytecode.Instr),
-      (↑instrs).length < Aeneas.Std.Usize.max → Aeneas.Std.WP.spec (cedarc_kernel.prog.prefix_counts instrs) fun x => True
-
-[TOTAL-PARTS] CedarcProofs.seed_lits_total
-    ∀ {ls : Aeneas.Std.alloc.vec.Vec cedarc_kernel.bytecode.Lit} {ls' : Array Cedarx.Lit},
-      List.Forall₂ CedarcProofs.RLit (↑ls) ls'.toList →
-        (Cedarx.Packed.seedLits ls').1.data.size ≤ Aeneas.Std.Usize.max →
-          ∃ r, cedarc_kernel.load.seed_lits ls = Aeneas.Std.Result.ok r
-
-[TOTAL-PARTS] CedarcProofs.sort_tbl_spec
-    ∀ (lits : Aeneas.Std.alloc.vec.Vec cedarc_kernel.bytecode.Lit)
-      (tbl : Aeneas.Std.alloc.vec.Vec (Aeneas.Std.Usize × Aeneas.Std.Usize)),
-      CedarcProofs.UidKeysOk lits → Aeneas.Std.WP.spec (cedarc_kernel.assemble.sort_tbl lits tbl) fun x => True
-
-[TOTAL-PARTS] CedarcProofs.to_packed_prog_total
-    ∀ {c : cedarc_kernel.bytecode.CompiledProg} {c' : Cedarx.CompiledProg},
-      CedarcProofs.RCompiledProg c c' →
-        (Cedarx.Packed.seedLits c'.lits).1.data.size ≤ Aeneas.Std.Usize.max →
-          (∀ (n' : Cedar.Spec.EntityType),
-              Cedarx.Instr.isType n' ∈ c'.instrs.toList → (Cedarx.Packed.encName n').toUTF8.size ≤ Aeneas.Std.Usize.max) →
-            ∃ r, cedarc_kernel.load.to_packed_prog c = Aeneas.Std.Result.ok r
-
 [TRUSTED-CESC] CedarcProofs.rust_cedarc_accepted_c_complete
-    ∀ {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput},
-      CedarcProofs.RTInput inp inp' →
-        ∀ {cs : cedarc_kernel.schema_tables.CompiledSchema} {cs' : Cedarc.Schema.CompiledSchema},
-          CedarcProofs.RCompiledSchema cs cs' →
-            ∀ {s' : Cedar.Validation.Schema},
-              Cedarc.Schema.compileSchema s' = Except.ok cs' →
-                ∀ (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
-                  {md' : Cedarx.Packed.Wire.Metadata},
-                  CedarcProofs.RMetadata md md' →
-                    ∀ (H : ByteArray → ByteArray),
-                      CedarcProofs.HashOut32 H →
-                        s'.validateWellFormed = Except.ok () →
-                          Cedarc.Schema.NonVacuous s' →
-                            Cedarc.validatePolicies inp'.statics s' = Except.ok () →
-                              (∀ x ∈ inp'.templates,
-                                  Cedarc.hasSlot x.2 = Bool.true ∧ Cedarc.hasValidLink x.2 s' = Bool.true) →
-                                (∀ x ∈ inp'.templates, Cedarc.slotCandidatesFit x.2 s' = Bool.true) →
-                                  ∀ {lps : Cedar.Spec.Policies},
-                                    inp'.linked = Except.ok lps →
-                                      (∀ p ∈ lps, Cedarc.validatePolicy p s' = Except.ok ()) →
-                                        (∀ x ∈ md'.sections, x.1 < Cedarx.Packed.Wire.sectionCritical) →
-                                          md'.hash.size = 32 ∧ md'.schemaId.size = 32 →
-                                            CedarcProofs.cedarcCompileMeas inp' s' (CedarcProofs.absProgKind kind) ≤
-                                                Aeneas.Std.Usize.max →
-                                              CedarcProofs.cedarcFormatMeas inp' s' (CedarcProofs.absProgKind kind) md' ≤
-                                                  2 ^ 30 →
-                                                ∃ b s r,
-                                                  Cedarc.Schema.compilePolicySetEncodedHC inp' cs'
-                                                        (CedarcProofs.absProgKind kind) md' H =
-                                                      Except.ok b ∧
-                                                    cedarc_kernel.schema_decompile.decompile_schema cs =
-                                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok s) ∧
-                                                      CedarcProofs.RustCompilePolicySet inp s kind md H r ∧
-                                                        CedarcProofs.RBytes r b
+    System.Platform.numBits = 64 →
+      ∀ {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput},
+        CedarcProofs.RTInput inp inp' →
+          ∀ {cs : cedarc_kernel.schema_tables.CompiledSchema} {cs' : Cedarc.Schema.CompiledSchema},
+            CedarcProofs.RCompiledSchema cs cs' →
+              ∀ {s' : Cedar.Validation.Schema},
+                Cedarc.Schema.compileSchema s' = Except.ok cs' →
+                  ∀ (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
+                    {md' : Cedarx.Packed.Wire.Metadata},
+                    CedarcProofs.RMetadata md md' →
+                      ∀ (H : ByteArray → ByteArray),
+                        CedarcProofs.HashOut32 H →
+                          Cedarc.Thm.AcceptedInput inp' s' →
+                            CedarcProofs.MetadataOk md' →
+                              CedarcProofs.CompileFits inp' s' (CedarcProofs.absProgKind kind) md' →
+                                ∃ b s r,
+                                  Cedarc.Schema.compilePolicySetEncodedHC inp' cs' (CedarcProofs.absProgKind kind) md' H =
+                                      Except.ok b ∧
+                                    cedarc_kernel.schema_decompile.decompile_schema cs =
+                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok s) ∧
+                                      CedarcProofs.RustCompilePolicySet inp s kind md H r ∧ CedarcProofs.RBytes r b
 
-[TRUSTED-CESC] CedarcProofs.rust_cedarc_accepted_c_complete_i
-    ∀ {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput},
-      CedarcProofs.RTInput inp inp' →
-        ∀ {cs : cedarc_kernel.schema_tables.CompiledSchema} {cs' : Cedarc.Schema.CompiledSchema},
-          CedarcProofs.RCompiledSchema cs cs' →
-            ∀ {s' : Cedar.Validation.Schema},
-              Cedarc.Schema.compileSchema s' = Except.ok cs' →
-                ∀ (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
-                  {md' : Cedarx.Packed.Wire.Metadata},
-                  CedarcProofs.RMetadata md md' →
-                    ∀ (H : ByteArray → ByteArray),
-                      CedarcProofs.HashOut32 H →
-                        s'.validateWellFormed = Except.ok () →
-                          Cedarc.Schema.NonVacuous s' →
-                            Cedarc.validatePolicies inp'.statics s' = Except.ok () →
-                              (∀ x ∈ inp'.templates,
-                                  Cedarc.hasSlot x.2 = Bool.true ∧ Cedarc.hasValidLink x.2 s' = Bool.true) →
-                                (∀ x ∈ inp'.templates, Cedarc.slotCandidatesFit x.2 s' = Bool.true) →
-                                  ∀ {lps : Cedar.Spec.Policies},
-                                    inp'.linked = Except.ok lps →
-                                      (∀ p ∈ lps, Cedarc.validatePolicy p s' = Except.ok ()) →
-                                        (∀ x ∈ md'.sections, x.1 < Cedarx.Packed.Wire.sectionCritical) →
-                                          md'.hash.size = 32 ∧ md'.schemaId.size = 32 →
-                                            CedarcProofs.cedarcCompileMeasB inp' s' (CedarcProofs.absProgKind kind) ≤
-                                                Aeneas.Std.Usize.max →
-                                              CedarcProofs.cedarcWireMeasP inp' s' (CedarcProofs.absProgKind kind) md' ≤
-                                                  2 ^ 30 →
-                                                ∃ b s r,
-                                                  Cedarc.Schema.compilePolicySetEncodedHC inp' cs'
-                                                        (CedarcProofs.absProgKind kind) md' H =
-                                                      Except.ok b ∧
-                                                    cedarc_kernel.schema_decompile.decompile_schema cs =
-                                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok s) ∧
-                                                      CedarcProofs.RustCompilePolicySet inp s kind md H r ∧
-                                                        CedarcProofs.RBytes r b
+[TRUSTED-CESC] CedarcProofs.rust_cedarc_accepted_c_complete_wire
+    System.Platform.numBits = 64 →
+      ∀ {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput},
+        CedarcProofs.RTInput inp inp' →
+          ∀ {cs : cedarc_kernel.schema_tables.CompiledSchema} {cs' : Cedarc.Schema.CompiledSchema},
+            CedarcProofs.RCompiledSchema cs cs' →
+              ∀ {s' : Cedar.Validation.Schema},
+                Cedarc.Schema.compileSchema s' = Except.ok cs' →
+                  ∀ (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
+                    {md' : Cedarx.Packed.Wire.Metadata},
+                    CedarcProofs.RMetadata md md' →
+                      ∀ (H : ByteArray → ByteArray),
+                        CedarcProofs.HashOut32 H →
+                          Cedarc.Thm.AcceptedInput inp' s' →
+                            CedarcProofs.MetadataOk md' →
+                              CedarcProofs.CompileFitsI inp' s' (CedarcProofs.absProgKind kind) md' →
+                                ∃ b s r,
+                                  Cedarc.Schema.compilePolicySetEncodedHC inp' cs' (CedarcProofs.absProgKind kind) md' H =
+                                      Except.ok b ∧
+                                    cedarc_kernel.schema_decompile.decompile_schema cs =
+                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok s) ∧
+                                      CedarcProofs.RustCompilePolicySet inp s kind md H r ∧ CedarcProofs.RBytes r b
 
 [TRUSTED-CESC] CedarcProofs.rust_cedarc_decompile
     ∀ {cs : cedarc_kernel.schema_tables.CompiledSchema} {cs' : Cedarc.Schema.CompiledSchema},
@@ -492,83 +262,20 @@ Statements of the guarantees of package `cedarc`, as Lean prints them. Generated
                             CedarcProofs.RBytes r b
 
 [TRUSTED-CESC] CedarcProofs.rust_cedarc_policy_set_encoded_c_complete
-    ∀ {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput},
-      CedarcProofs.RTInput inp inp' →
-        ∀ {cs : cedarc_kernel.schema_tables.CompiledSchema} {cs' : Cedarc.Schema.CompiledSchema},
-          CedarcProofs.RCompiledSchema cs cs' →
-            ∀ (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
-              {md' : Cedarx.Packed.Wire.Metadata},
-              CedarcProofs.RMetadata md md' →
-                ∀ (H : ByteArray → ByteArray),
-                  CedarcProofs.HashOut32 H →
-                    ∀ {b : ByteArray},
-                      Cedarc.Schema.compilePolicySetEncodedHC inp' cs' (CedarcProofs.absProgKind kind) md' H = Except.ok b →
-                        CedarcProofs.cedarcMeasC inp' cs' (CedarcProofs.absProgKind kind) md' ≤ Aeneas.Std.Usize.max →
+    System.Platform.numBits = 64 →
+      ∀ {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput},
+        CedarcProofs.RTInput inp inp' →
+          ∀ {cs : cedarc_kernel.schema_tables.CompiledSchema} {cs' : Cedarc.Schema.CompiledSchema},
+            CedarcProofs.RCompiledSchema cs cs' →
+              ∀ (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
+                {md' : Cedarx.Packed.Wire.Metadata},
+                CedarcProofs.RMetadata md md' →
+                  ∀ (H : ByteArray → ByteArray),
+                    CedarcProofs.HashOut32 H →
+                      ∀ {b : ByteArray},
+                        Cedarc.Schema.compilePolicySetEncodedHC inp' cs' (CedarcProofs.absProgKind kind) md' H =
+                            Except.ok b →
                           ∃ s r,
                             cedarc_kernel.schema_decompile.decompile_schema cs =
                                 Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok s) ∧
                               CedarcProofs.RustCompilePolicySet inp s kind md H r ∧ CedarcProofs.RBytes r b
-
-[TRUSTED-CESC] CedarcProofs.rust_cedarc_policy_set_encoded_c_complete_i
-    ∀ {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput},
-      CedarcProofs.RTInput inp inp' →
-        ∀ {cs : cedarc_kernel.schema_tables.CompiledSchema} {cs' : Cedarc.Schema.CompiledSchema},
-          CedarcProofs.RCompiledSchema cs cs' →
-            ∀ (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
-              {md' : Cedarx.Packed.Wire.Metadata},
-              CedarcProofs.RMetadata md md' →
-                ∀ (H : ByteArray → ByteArray),
-                  CedarcProofs.HashOut32 H →
-                    ∀ {b : ByteArray},
-                      Cedarc.Schema.compilePolicySetEncodedHC inp' cs' (CedarcProofs.absProgKind kind) md' H = Except.ok b →
-                        CedarcProofs.cedarcCompileMeasBC inp' cs' (CedarcProofs.absProgKind kind) ≤ Aeneas.Std.Usize.max →
-                          CedarcProofs.cedarcWireMeasPC inp' cs' (CedarcProofs.absProgKind kind) md' ≤ 2 ^ 32 - 1 →
-                            ∃ s r,
-                              cedarc_kernel.schema_decompile.decompile_schema cs =
-                                  Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok s) ∧
-                                CedarcProofs.RustCompilePolicySet inp s kind md H r ∧ CedarcProofs.RBytes r b
-
-[TYPING-TOTAL] CedarcProofs.atype_all_c_spec
-    ∀ (x : cedarc_kernel.types.Expr) (vt : cedarc_kernel.classes.VTree)
-      (ea : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.Env) (nenv : Aeneas.Std.Usize)
-      (canon : Aeneas.Std.alloc.vec.Vec (Aeneas.Std.alloc.vec.Vec Aeneas.Std.Usize))
-      (idx : Aeneas.Std.alloc.vec.Vec Aeneas.Std.Usize) (sts : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.In)
-      (mem : Aeneas.Std.alloc.vec.Vec Aeneas.Std.Usize) (I : ℕ),
-      (↑idx).length = (↑sts).length →
-        (↑ea).length = (↑sts).length →
-          CedarcProofs.AllInCap I ↑sts →
-            I + CedarcProofs.xsz x ≤ Aeneas.Std.Usize.max →
-              Aeneas.Std.WP.spec (cedarc_kernel.walk_c.atype_all_c x vt ea nenv canon idx sts mem) fun r =>
-                (↑r.2).length = (↑sts).length ∧ CedarcProofs.AllOutLe (CedarcProofs.xsz x) ↑r.2
-
-[TYPING-TOTAL] CedarcProofs.atype_all_spec
-    ∀ (x : cedarc_kernel.types.Expr) (envs : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.Env)
-      (sts : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.In) (I : ℕ),
-      (↑envs).length = (↑sts).length →
-        CedarcProofs.AllInCap I ↑sts →
-          I + CedarcProofs.xsz x ≤ Aeneas.Std.Usize.max →
-            Aeneas.Std.WP.spec (cedarc_kernel.walk.atype_all x envs sts) fun r =>
-              (↑r.2).length = (↑sts).length ∧ CedarcProofs.AllOutLe (CedarcProofs.xsz x) ↑r.2
-
-[TYPING-TOTAL] CedarcProofs.type_policies_complete
-    ∀ {ps : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.Policy} {ps' : List Cedar.Spec.Policy},
-      List.Forall₂ CedarcProofs.RPolicy (↑ps) ps' →
-        ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
-          CedarcProofs.RSchema s s' →
-            CedarcProofs.TypingFits ps' s' →
-              ∀ {ms' : List Cedarc.Merged.MTypedExpr},
-                Cedarc.typePolicies ps' s' = Except.ok ms' →
-                  ∃ ms,
-                    cedarc_kernel.typing.type_policies ps s = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ms) ∧
-                      List.Forall₂ CedarcProofs.RMExpr (↑ms) ms'
-
-[TYPING-TOTAL] CedarcProofs.type_policies_total
-    ∀ (ps : Aeneas.Std.alloc.vec.Vec cedarc_kernel.types.Policy) (s : cedarc_kernel.types.Schema),
-      CedarcProofs.typingMeas (↑ps) s ≤ Aeneas.Std.Usize.max →
-        Aeneas.Std.WP.spec (cedarc_kernel.typing.type_policies ps s) fun x => True
-
-[TYPING-TOTAL] CedarcProofs.typingMeas_eq
-    ∀ {ps : List cedarc_kernel.types.Policy} {ps' : List Cedar.Spec.Policy},
-      List.Forall₂ CedarcProofs.RPolicy ps ps' →
-        ∀ {s : cedarc_kernel.types.Schema} {s' : Cedar.Validation.Schema},
-          CedarcProofs.RSchema s s' → CedarcProofs.typingMeas ps s = CedarcProofs.typingMeasL ps' s'

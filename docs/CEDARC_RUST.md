@@ -28,11 +28,11 @@ each pass.
   function returns.
 - Composing the refinement theorems of the passes gives `rust_cedarc_policy_set_encoded`,
   `rust_cedarc_policy_set_encoded_c`, `rust_cedarc_schema` and `rust_cedarc_relink`
-  (`cedarc/verif/CedarcProofs/EndToEnd.lean`). Each holds for any hash `H`: if the inputs are
-  related and the Rust function of the mode returns bytes, they are the bytes of the Lean function
-  of that mode. The hypothesis "the Rust function returns bytes" has one definition per mode
-  (`RustCompilePolicySet`, `RustCompileSchema`, `RustRelink`): both kernel stages return `ok`, and
-  the digest that the main crate passes to the second stage is `H` of the bytes that the first
+  (`cedarc/verif/CedarcProofs/RustCompilerSoundness.lean`). Each holds for any hash `H`: if the
+  inputs are related and the Rust function of the mode returns bytes, they are the bytes of the Lean
+  function of that mode. The hypothesis "the Rust function returns bytes" has one definition per
+  mode (`RustCompilePolicySet`, `RustCompileSchema`, `RustRelink`): both kernel stages return `ok`,
+  and the digest that the main crate passes to the second stage is `H` of the bytes that the first
   stage returned. The Lean functions are `compilePolicySetEncodedH` (`--policies` with
   `--schema`), `compilePolicySetEncodedHC` (`--policies` with `--trusted-cesc`), `tablesOf`
   followed by `compileSchemaEncoded` (`--schema`), and `compileRelink` (`cedarc relink`). With `H`
@@ -40,10 +40,11 @@ each pass.
 - `rust_cedarc_accepted`, `rust_cedarc_authorization`, `rust_cedarc_decision` and
   `rust_cedarc_accepted_compiles` restate `compilesT_accepted`, `authorization_correct_t`,
   `decision_correct_t` and `acceptedT_compiles` of the Rust output, with the same hypotheses.
-- The converse of each refinement theorem, completeness, is stated in `GUARANTEES.md` A7; its
-  lemmas are in the files `Total*.lean`, `Complete*.lean`, `Completeness.lean` and
-  `CompletenessBound.lean` of `cedarc/verif/CedarcProofs`. The composition with the cedarx kernel
-  is in the package `verif/` (`GUARANTEES.md` §1).
+- The converse of each refinement theorem, completeness, is stated in `GUARANTEES.md` §1 and A7;
+  its lemmas are in the directories `Total/`, `Complete/` and `Size/` of
+  `cedarc/verif/CedarcProofs`, and the theorems in the files `Total*.lean` and `Complete*.lean`
+  at its root. The composition with the cedarx kernel is in the package `verif/`
+  (`GUARANTEES.md` [E2E-CEDARC]).
 
 ## 2. Layout
 
@@ -104,7 +105,7 @@ kernel's types in the main crate, outside the kernel. The Lean `cedarc` reads on
   These models are trusted like Aeneas's own models of `Vec` and the integers (`GUARANTEES.md` G3).
 - **Tools.** Charon, Aeneas, Verus and Z3.
 
-**Totality and completeness.** The files `Total*.lean` prove the converse of `rust_cedarc_schema`
+**Totality and completeness.** The files `Total*.lean` and `Total/*.lean` prove the converse of `rust_cedarc_schema`
 (`rust_cedarc_schema_total`, `rust_tables_of_total`), of `rust_cedarc_relink`
 (`compile_relink_total`), and of single functions below `compilePolicySetEncodedH`, each of the
 form "if the Lean counterpart returns, the kernel function returns `ok`" under a bound on the
@@ -113,18 +114,23 @@ hashes the digest input between the calls ("The hash" above). The files `Complet
 for each part of the policy compile path and for `decompile_schema`, that the kernel function
 returns `ok (.Ok _)` on inputs related to Lean inputs on which the Lean function succeeds, under a
 bound on a measure of the Lean inputs; the relation of the results comes from the soundness lemma
-of the same function. They are grouped as `CompleteFull*.lean` (the full path),
-`CompleteDecision*.lean` (the decision path), `CompleteTemplates*.lean` (templates and the link
-types section), `CompleteEncoder*.lean` (the expression compiler, the assembler and the writer),
-`CompleteSchema*.lean` and `CompleteDecompile.lean`; the `Size*.lean` files bound the measures by
-measures of the input. The hypotheses of these theorems are in the table of hypotheses of
-`GUARANTEES.md` §3, and the measures are defined in the docstrings of `Completeness.lean` and
-`CompletenessBound.lean`.
+of the same function. They are grouped in the directories `Complete/Full/` (the full path),
+`Complete/Decision/` (the decision path), `Complete/Templates/` (templates and the link types
+section) and `Complete/Encoder/` (the expression compiler, the assembler and the writer), and in
+the files `RustCompilerCompletenessSchema*.lean` and `CompleteDecompile.lean`; the files of `Size/`
+bound the measures by measures of the input. `Size/InputSize.lean` bounds the atoms of these
+measures by the size of the input (`GUARANTEES.md` §5), `Size/CompileN.lean` bounds the measure of
+the compile stages below `2^63` within the limits on the input and the size of the output, and
+`Complete/Encoder/LeanLower.lean` bounds the arenas, the links and the link types section by the
+size of the output; with them, `RustCompilerCompleteness.lean` proves the completeness of
+`cedarc --policies` from the bytes of the Lean compiler with no size hypothesis.
+`GUARANTEES.md` §1 states the hypotheses of the top-level theorems, and the measures are defined
+in their docstrings (`GUARANTEES.md` G24 names the files).
 
 The relation between a kernel error code and the Lean message is not proved.
 `spec/CedarcSpec/Exec/Checked.lean` (`addActions`, `checkStore`, `isAuthorizedChecked`) is not
 ported, since no path from the compiler entry points reaches it; its Rust counterpart is
-`cedarx/kernel/src/schema.rs`, proved in `cedarx/verif/CedarxProofs/CheckedEndToEnd.lean`.
+`cedarx/kernel/src/schema.rs`, proved in `cedarx/verif/CedarxProofs/CorrectOnBytesChecked.lean`.
 
 ## 4. How the Lean code maps to Rust
 

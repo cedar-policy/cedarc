@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! The packing of an assembled program (`CedarcSpec/Exec/Authorizer.lean:35-51`): the level 4
+//! The packing of an assembled program (`CedarcSpec/Exec/Authorizer.lean`): the level 4
 //! steps (`steps::prog_code`), the attribute hints of entities resolved from the entity schema,
 //! then the loader. The deletion of the no-op jumps (`drop_nop_jumps`, `Steps.dropNopJumps` of
 //! `CedarcSpec/Exec/Steps.lean`) is here too.
@@ -32,8 +32,8 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `hintOfType a (.record (EntitySchemaEntry.attrs e))` (`Compiler.lean:172`;
-/// `Cedar/Validation/Types.lean:134`): the position of `a` in the attributes of `e`; an
+/// `hintOfType a (.record (EntitySchemaEntry.attrs e))` (`Compiler.lean`;
+/// `Cedar/Validation/Types.lean`): the position of `a` in the attributes of `e`; an
 /// enum entry has none.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn entry_hint(e: &Entry, a: &Vec<u8>) -> AttrHint {
@@ -46,7 +46,7 @@ pub fn entry_hint(e: &Entry, a: &Vec<u8>) -> AttrHint {
     }
 }
 
-/// The hint of `resolveHint` (`Authorizer.lean:37`): `match ets.attrs? t with …`.
+/// The hint of `resolveHint` (`Authorizer.lean`): `match ets.attrs? t with …`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn ety_hint(ets: &Vec<EtsEntry>, t: &Name, a: &Vec<u8>) -> AttrHint {
     match find_ets(ets, t) {
@@ -55,7 +55,7 @@ pub fn ety_hint(ets: &Vec<EtsEntry>, t: &Name, a: &Vec<u8>) -> AttrHint {
     }
 }
 
-/// `resolveHint` (`Authorizer.lean:35`).
+/// `resolveHint` (`Authorizer.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn resolve_hint(ets: &Vec<EtsEntry>, i: &Instr) -> Instr {
     match i {
@@ -64,7 +64,7 @@ pub fn resolve_hint(ets: &Vec<EtsEntry>, i: &Instr) -> Instr {
     }
 }
 
-/// `resolveHints` (`Authorizer.lean:43`).
+/// `resolveHints` (`Authorizer.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn resolve_hints(ets: &Vec<EtsEntry>, cp: CompiledProg) -> CompiledProg {
     let CompiledProg { instrs, lits, nres } = cp;

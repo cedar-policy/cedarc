@@ -26,7 +26,7 @@ Refinement of `kernel/src/read.rs` against `CedarcSpec/Exec/Read.lean`. A Rust r
 returns the value and the next offset; `RdOk g F R` says that whenever `g p` returns
 `Ok (x, q)`, the Lean reader `F` run from `p` returns `.ok (y, q)` with `R x y`.
 
-`validate_utf8` is the loop of `ByteArray.validateUTF8.go` (`Init/Data/String/Basic.lean:89`)
+`validate_utf8` is the loop of `ByteArray.validateUTF8.go` (`Init/Data/String/Basic.lean`)
 and `utf8_at` is `validateUTF8At` with `utf8ByteSize` (`utf8_at_ok`); the lemmas `vat_one` to
 `vat_four` on `validateUTF8At` are in `cedar-common/verif/CommonProofs/Utf8.lean`.
 -/

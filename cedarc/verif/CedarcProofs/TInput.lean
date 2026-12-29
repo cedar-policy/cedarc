@@ -21,9 +21,9 @@ import CedarcSpec.Thm.Template.LinkScopes
 /-!
 # Links and the input with templates
 
-Refinement of `kernel/src/tinput.rs` against `Cedar/Spec/Template.lean:83-120`
+Refinement of `kernel/src/tinput.rs` against `Cedar/Spec/Template.lean`
 (`EntityUIDOrSlot.link?`, `ScopeTemplate.link?`, `Template.link?`, with `Map.find?` for
-`slot_env_find`) and `CedarcSpec/Exec/TInput.lean:59-79` (`linkWith`, `TInput.linked`,
+`slot_env_find`) and `CedarcSpec/Exec/TInput.lean` (`linkWith`, `TInput.linked`,
 `TInput.ofLists`). A kernel `LinkErr` relates to any `.error` (`RExc`); the glue formats the
 message.
 -/
@@ -64,7 +64,7 @@ theorem first_loop {α β ρ : Type} [BEq α] [LawfulBEq α] (l : List (α × β
 
 /-! ### `Map.find?` and `link?` -/
 
-/-- `slot_env_find` is `Map.find?` (`Cedar/Data/Map.lean:62`). -/
+/-- `slot_env_find` is `Map.find?` (`Cedar/Data/Map.lean`). -/
 theorem slot_env_find_rel {env : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Uid)}
     {σ : SlotEnv} (he : RSlotEnv env σ) {s : alloc.vec.Vec Std.U8} {s' : SlotID} (hs : RStr s s')
     {r} (h : cedarc_kernel.tinput.slot_env_find env s = ok r) : ROpt RUid r (σ.find? s') := by
@@ -212,7 +212,7 @@ theorem link_err_of_scopeLink {t : Template} {id : PolicyID} {σ : SlotEnv} {ps 
     rw [scopeLink_of_ScopeLink h8, scopeLink_of_ScopeLink h9] at hn
     simp at hn
 
-/-- `template_link` refines `Template.link?` (`Cedar/Spec/Template.lean:110`). -/
+/-- `template_link` refines `Template.link?` (`Cedar/Spec/Template.lean`). -/
 theorem template_link_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t')
     {id : alloc.vec.Vec Std.U8} {id' : PolicyID} (hid : RStr id id')
     {env : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Uid)} {σ : SlotEnv}
@@ -263,7 +263,7 @@ theorem template_link_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (h
 
 /-! ### `linkWith` and `TInput.linked` -/
 
-/-- `link_with` refines `linkWith` (`TInput.lean:59`). -/
+/-- `link_with` refines `linkWith` (`TInput.lean`). -/
 theorem link_with_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.tinput.Template)}
     {ts' : List (TemplateID × Template)} (hts : RTemplates ts ts')
     {l : cedarc_kernel.tinput.TemplateLinkedPolicy} {l' : TemplateLinkedPolicy} (hl : RLink l l') {r}
@@ -329,7 +329,7 @@ theorem link_all_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.
   revert this
   cases r <;> cases ls'.mapM (linkWith ts') <;> simp [RExc, alloc.vec.Vec.new]
 
-/-- `tinput_linked` refines `TInput.linked` (`TInput.lean:66`). -/
+/-- `tinput_linked` refines `TInput.linked` (`TInput.lean`). -/
 theorem tinput_linked_rel {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput} (hi : RTInput inp inp')
     {r} (h : cedarc_kernel.tinput.tinput_linked inp = ok r) :
     RExc (fun v ys => List.Forall₂ RPolicy v.val ys) r inp'.linked :=

@@ -15,8 +15,8 @@
  */
 
 //! The parsers of Cedar's extension types (`Cedar/Spec/Ext/`), on UTF-8 byte strings.
-//! `typeOfConstructor` (`Typechecker.lean:340`) checks that they succeed on a string
-//! literal; the expression compiler (`Compiler.lean:498`) folds the value they return.
+//! `typeOfConstructor` (`Typechecker.lean`) checks that they succeed on a string
+//! literal; the expression compiler (`Compiler.lean`) folds the value they return.
 
 pub mod datetime;
 pub mod decimal;

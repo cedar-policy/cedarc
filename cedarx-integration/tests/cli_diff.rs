@@ -356,6 +356,37 @@ fn run() {
         }
     }
     bin.remove();
+    // A schema with one action over 1025 principal types and 1025 resource types: 1050625
+    // request environments, above the limit of 1048576. Rejected in both kinds, by both
+    // binaries, with the same message.
+    let ps: Vec<String> = (0..1025).map(|i| format!("P{i}")).collect();
+    let rs: Vec<String> = (0..1025).map(|i| format!("R{i}")).collect();
+    let wide = format!(
+        "entity {}; action a appliesTo {{ principal: [{}], resource: [{}] }};",
+        ps.iter()
+            .chain(rs.iter())
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(", "),
+        ps.join(", "),
+        rs.join(", ")
+    );
+    let (wide, _) = Schema::from_cedarschema_str(&wide).unwrap();
+    let win = PbInputs::write(&dir, "wide", &wide, &plain).unwrap();
+    for mode in ["full", "decision"] {
+        nextra += 1;
+        let l = compile_exe(&lean, &dir, mode, &[], &win);
+        if !matches!(&l, Err(e) if e.contains("the number of request environments of the schema is above the limit of 1048576"))
+        {
+            bad.push(format!(
+                "--{mode} on 1050625 request environments: lean {l:?}"
+            ));
+        }
+        if let Some(d) = compare(&l, &compile_exe(&rust, &dir, mode, &[], &win)) {
+            bad.push(format!("--{mode} on 1050625 request environments: {d}"));
+        }
+    }
+    win.remove();
     let garbage = fresh(&dir, "pb");
     std::fs::write(&garbage, [0xffu8, 0xff, 0xff]).unwrap();
     let (g, out) = (garbage.to_str().unwrap(), fresh(&dir, "out"));

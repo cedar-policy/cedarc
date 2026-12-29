@@ -15,7 +15,7 @@
  */
 
 //! A merged typing restricted to some of its environments (`Merged.pick`, `restrict`,
-//! `restrictList`, `restrictRec`, `MergedTyping.lean:531-563`), and the clones of `Ann` and
+//! `restrictList`, `restrictRec`, `MergedTyping.lean`), and the clones of `Ann` and
 //! `MTypedExpr`.
 
 use crate::clone::*;
@@ -131,7 +131,7 @@ pub fn clone_mexpr_rec(axs: &Vec<(Vec<u8>, MTypedExpr)>) -> Vec<(Vec<u8>, MTyped
     out
 }
 
-/// `Merged.pick` (`MergedTyping.lean:531`): the annotations at the positions where `keep` is
+/// `Merged.pick` (`MergedTyping.lean`): the annotations at the positions where `keep` is
 /// `true`, up to the shorter of the two lists (`zip`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn pick(keep: &Vec<bool>, l: &Vec<Ann>) -> Vec<Ann> {
@@ -150,7 +150,7 @@ pub fn pick(keep: &Vec<bool>, l: &Vec<Ann>) -> Vec<Ann> {
     out
 }
 
-/// `Merged.restrict` (`MergedTyping.lean:540`).
+/// `Merged.restrict` (`MergedTyping.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases m))]
 pub fn restrict(keep: &Vec<bool>, m: &MTypedExpr) -> MTypedExpr {
     match m {
@@ -203,7 +203,7 @@ pub fn restrict(keep: &Vec<bool>, m: &MTypedExpr) -> MTypedExpr {
     }
 }
 
-/// `Merged.restrictList` (`MergedTyping.lean:555`).
+/// `Merged.restrictList` (`MergedTyping.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases xs))]
 pub fn restrict_list(keep: &Vec<bool>, xs: &Vec<MTypedExpr>) -> Vec<MTypedExpr> {
     let mut out = Vec::new();
@@ -220,7 +220,7 @@ pub fn restrict_list(keep: &Vec<bool>, xs: &Vec<MTypedExpr>) -> Vec<MTypedExpr> 
     out
 }
 
-/// `Merged.restrictRec` (`MergedTyping.lean:559`).
+/// `Merged.restrictRec` (`MergedTyping.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases axs))]
 pub fn restrict_rec(
     keep: &Vec<bool>,

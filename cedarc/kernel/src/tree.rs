@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! `CedarcSpec/Exec/Tree.lean` (54-172): the items of a policy set, the dispatch tree, its
+//! `CedarcSpec/Exec/Tree.lean`: the items of a policy set, the dispatch tree, its
 //! lowering to code, the items of its leaves, and the trees `indexTree` and `splitTree` build.
 //!
 //! The Lean is generic in the item type `α`, and `cedarc` only builds trees of `Item`, so the
@@ -37,7 +37,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `Item` (`Tree.lean:70`): a policy with its position and its merged typing.
+/// `Item` (`Tree.lean`): a policy with its position and its merged typing.
 pub struct Item {
     pub pos: usize,
     pub policy: Rc<Policy>,
@@ -95,7 +95,7 @@ fn take_pm(ps: &mut Vec<(Policy, MTypedExpr)>, i: usize) -> (Policy, MTypedExpr)
     d
 }
 
-/// `index` (`Tree.lean:73`). Takes `ps` by value and moves each policy and typing into its
+/// `index` (`Tree.lean`). Takes `ps` by value and moves each policy and typing into its
 /// `Item`. `Overflow` if the last position does not fit in a `usize`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn index(k: usize, mut ps: Vec<(Policy, MTypedExpr)>) -> Result<Vec<Item>, CompileErr> {
@@ -121,7 +121,7 @@ pub fn index(k: usize, mut ps: Vec<(Policy, MTypedExpr)>) -> Result<Vec<Item>, C
     Ok(out)
 }
 
-/// `Tree Item` (`Tree.lean:78`).
+/// `Tree Item` (`Tree.lean`).
 pub enum Tree {
     Leaf(Vec<Env>, Vec<Item>),
     Action(Vec<(Vec<Uid>, Tree)>),
@@ -168,7 +168,7 @@ pub fn lower_items<L: Lower>(
     Ok(out)
 }
 
-/// `lowerTree` (`Tree.lean:97`).
+/// `lowerTree` (`Tree.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases t))]
 pub fn lower_tree<L: Lower>(l: &L, cls: Option<&Vec<Uid>>, t: &Tree) -> Result<Code, CompileErr> {
     match t {
@@ -202,7 +202,7 @@ pub fn lower_tree<L: Lower>(l: &L, cls: Option<&Vec<Uid>>, t: &Tree) -> Result<C
     }
 }
 
-/// `lowerClasses` (`Tree.lean:106`).
+/// `lowerClasses` (`Tree.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases cs))]
 pub fn lower_classes<L: Lower>(
     l: &L,
@@ -225,7 +225,7 @@ pub fn lower_classes<L: Lower>(
     Ok(out)
 }
 
-/// `lowerCases` (`Tree.lean:112`).
+/// `lowerCases` (`Tree.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases cs))]
 pub fn lower_cases<L: Lower>(
     l: &L,
@@ -249,7 +249,7 @@ pub fn lower_cases<L: Lower>(
     Ok(out)
 }
 
-/// `lowerGroups` (`Tree.lean:118`).
+/// `lowerGroups` (`Tree.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases gs))]
 pub fn lower_groups<L: Lower>(
     l: &L,
@@ -273,7 +273,7 @@ pub fn lower_groups<L: Lower>(
     Ok(out)
 }
 
-/// `acc ++ leafItems t` (`Tree.lean:126`).
+/// `acc ++ leafItems t` (`Tree.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases t))]
 pub fn leaf_items_into(t: &Tree, acc: Vec<Vec<Item>>) -> Vec<Vec<Item>> {
     match t {
@@ -290,7 +290,7 @@ pub fn leaf_items_into(t: &Tree, acc: Vec<Vec<Item>>) -> Vec<Vec<Item>> {
     }
 }
 
-/// `acc ++ leafItemsClasses cs` (`Tree.lean:135`).
+/// `acc ++ leafItemsClasses cs` (`Tree.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases cs))]
 pub fn leaf_items_classes(cs: &Vec<(Vec<Uid>, Tree)>, acc: Vec<Vec<Item>>) -> Vec<Vec<Item>> {
     let mut acc = acc;
@@ -307,7 +307,7 @@ pub fn leaf_items_classes(cs: &Vec<(Vec<Uid>, Tree)>, acc: Vec<Vec<Item>>) -> Ve
     acc
 }
 
-/// `acc ++ leafItemsCases cs` (`Tree.lean:140`).
+/// `acc ++ leafItemsCases cs` (`Tree.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases cs))]
 pub fn leaf_items_cases(cs: &Vec<(Name, Tree)>, acc: Vec<Vec<Item>>) -> Vec<Vec<Item>> {
     let mut acc = acc;
@@ -324,7 +324,7 @@ pub fn leaf_items_cases(cs: &Vec<(Name, Tree)>, acc: Vec<Vec<Item>>) -> Vec<Vec<
     acc
 }
 
-/// `acc ++ leafItemsGroups gs` (`Tree.lean:145`).
+/// `acc ++ leafItemsGroups gs` (`Tree.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases gs))]
 pub fn leaf_items_groups(gs: &Vec<(Uid, Tree)>, acc: Vec<Vec<Item>>) -> Vec<Vec<Item>> {
     let mut acc = acc;
@@ -516,7 +516,7 @@ pub fn pinned_leaves(envs: &Vec<Env>, gs: &Vec<(Uid, Vec<Item>)>) -> Vec<(Uid, T
     out
 }
 
-/// `indexTree (·.2.1) envs (vs.drop i) L` (`Tree.lean:162`).
+/// `indexTree (·.2.1) envs (vs.drop i) L` (`Tree.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     decreases vs.len() - i
 ))]
@@ -674,7 +674,7 @@ pub fn split_cases<S: Split>(
     Ok(out)
 }
 
-/// `splitTree base refine pays (vs.drop i) envs L` (`Tree.lean:177`).
+/// `splitTree base refine pays (vs.drop i) envs L` (`Tree.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     requires i <= vs.len(),
     decreases vs.len() - i, 0nat

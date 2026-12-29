@@ -490,6 +490,12 @@ The sections of version 1:
 | 2 | link types (`Wire.sectionLinkTypes`, `cepa::SECTION_LINK_TYPES`) | not critical; written by `cedarc` iff the set has a template; layout below |
 | `0x8000_0001` | links (`Wire.sectionLinks`, `cepa::SECTION_LINKS`) | critical; present iff the set has a template; layout in §4.2 |
 
+`cedarc` places section 2 after the sections of the caller with id 1 and before every other
+section of the caller, so the section ids stay strictly increasing, as the decoders require. The
+caller may not write a section with id 2: `cedarc` rejects metadata with a section of id 2, and
+metadata whose section ids are not strictly increasing from 1, whether the set has a template or
+not ([`GUARANTEES.md`](../GUARANTEES.md) §5).
+
 The link types section (`Wire.encodeLinkTypes`, `linkTypesSection`) holds, for
 each template, its slot ids and the entity types of the slot uids of its valid
 links:
@@ -1652,26 +1658,30 @@ VM. The decoders and `end_to_end` assume `System.Platform.numBits = 64`.
   zero bytes from a zero `rd_u64`, and `LoopPost.skip8` shows that eight slots
   of status 0 add nothing to the three vectors.
 - **Entities added for one request** (`Overlay.lean`, `OverlayPrep.lean`, `OverlayClose.lean`,
-  `OverlayBuild.lean`, `OverlaySpec.lean`, `OverlayEnd.lean`, `OverlayEndToEnd.lean`, `OverlayChecked.lean`,
-  `OverlayAgree.lean`; [`ENTITY_OVERLAY_DESIGN.md`](ENTITY_OVERLAY_DESIGN.md) §7). `ov_find_spec` and
-  `ov_is_ancestor_spec` give `Overlay::find` and `is_ancestor` the specification of the index's, through `OvSem`
-  (the overlay holds the added entities with their ancestor sets). `prepare_overlay_spec`: if `prepare_overlay`
-  returns `Ok` on a `KEntities` that holds the added entities with their direct parents (`KRelDirect`) and a base with
-  `IxOK` and `IndexSem`, the overlay satisfies `OvSem` for the combined entities, the added keys are disjoint from
-  the base's, an entity the base only names has no parents, no added entity has an added parent, and each
-  ancestor set has at most 64 members; the proof goes through the validation loops (`validate_spec`), the
-  closure (`close_direct_loop_spec`) and the layout `build` writes (`build_spec`). `overlay_transitive`: the combined
-  entities are transitive if the base's are. `overlaid_storeR`: `StoreR` for the `Overlaid` instance, which with
-  `reqR_extend` (the request segment extended by the tail still holds the request) is what `end_to_end_overlay` and
-  `_decision` need; the loop and the `exec_prog` proofs are those of `end_to_end`, with `LinksEnd.progRunG` taking
-  any `Entities` instance in place of `Index.EI`. `check_overlay_sound` and `checkEntities_union`: what the overlay check accepts conforms,
-  and the union of the base entities (checked at their load) and the added ones passes `checkEntities`, which
-  gives `end_to_end_overlay_checked` and `_checked_decision`. `overlay_agrees_with_rebuild` states the overlay's
-  result equals that of `end_to_end` on the store `build_index` builds from the combined lists; the four
-  `_proto` theorems take the base from the protobuf loader. `SchemaCheck.check_entity_sound_at` is
-  `check_entity_sound` for any memory and explicit record addresses (`Index.IxOK0`). Not proved: that every input
-  without a violated rule is accepted (the completeness of `prepare_overlay`; [`ENTITY_OVERLAY_DESIGN.md`](ENTITY_OVERLAY_DESIGN.md)
-  §7.3) and the completeness half of the overlay check.
+  `OverlayBuild.lean`, `OverlaySpec.lean`, `OverlayEnd.lean`, `CorrectOnBytesOverlay.lean`,
+  `OverlayChecked.lean`, `OverlayAgree.lean`; [`ENTITY_OVERLAY_DESIGN.md`](ENTITY_OVERLAY_DESIGN.md)
+  §7). `ov_find_spec` and `ov_is_ancestor_spec` give `Overlay::find` and `is_ancestor` the
+  specification of the index's, through `OvSem` (the overlay holds the added entities with their
+  ancestor sets). `prepare_overlay_spec`: if `prepare_overlay` returns `Ok` on a `KEntities` that
+  holds the added entities with their direct parents (`KRelDirect`) and a base with `IxOK` and
+  `IndexSem`, the overlay satisfies `OvSem` for the combined entities, the added keys are disjoint
+  from the base's, an entity the base only names has no parents, no added entity has an added
+  parent, and each ancestor set has at most 64 members; the proof goes through the validation loops
+  (`validate_spec`), the closure (`close_direct_loop_spec`) and the layout `build` writes
+  (`build_spec`). `overlay_transitive`: the combined entities are transitive if the base's are.
+  `overlaid_storeR`: `StoreR` for the `Overlaid` instance, which with `reqR_extend` (the request
+  segment extended by the tail still holds the request) is what `end_to_end_overlay` and `_decision`
+  need; the loop and the `exec_prog` proofs are those of `end_to_end`, with `LinksEnd.progRunG`
+  taking any `Entities` instance in place of `Index.EI`. `check_overlay_sound` and
+  `checkEntities_union`: what the overlay check accepts conforms, and the union of the base entities
+  (checked at their load) and the added ones passes `checkEntities`, which gives
+  `end_to_end_overlay_checked` and `_checked_decision`. `overlay_agrees_with_rebuild` states the
+  overlay's result equals that of `end_to_end` on the store `build_index` builds from the combined
+  lists; the four `_proto` theorems take the base from the protobuf loader.
+  `SchemaCheck.check_entity_sound_at` is `check_entity_sound` for any memory and explicit record
+  addresses (`Index.IxOK0`). Not proved: that every input without a violated rule is accepted (the
+  completeness of `prepare_overlay`; [`ENTITY_OVERLAY_DESIGN.md`](ENTITY_OVERLAY_DESIGN.md) §7.3)
+  and the completeness half of the overlay check.
 - **Sliced sets** (`SliceAbs.lean`, `SliceRust.lean`, `SliceLink.lean`, `SliceEnd.lean`;
   [`SLICING_DESIGN.md`](SLICING_DESIGN.md) §7). `ProgRun.exec_prog_f_correct`
   and `Authz.is_authorized_correct_f` are `exec_prog_correct` and `is_authorized_correct` with the fuel as a
@@ -1692,13 +1702,13 @@ VM. The decoders and `end_to_end` assume `System.Platform.numBits = 64`.
   and effects, the kind byte of `kind`, and a program that
   satisfies the conclusion of `decode_correct` for the assembled plan of
   `kind` with its attribute hints resolved (`resolveHints`, `ArtifactOK`).
-- **End to end** (`EndToEnd.lean`, `end_to_end`, `end_to_end_decision`): see
+- **End to end** (`CorrectOnBytes.lean`, `end_to_end`, `end_to_end_decision`): see
   [`DESIGN.md`](DESIGN.md) §3.1. The runs of the program machine come from
   `FullPath.codeOf_exec`, `DecisionPath.codeOf_exec` and `assemble_correct`
   ([`COMPILER_DESIGN.md`](COMPILER_DESIGN.md) §11).
 - **Templates** (`Shift.lean`, `LinksDecode.lean`, `LinksIndex.lean`, `LinksRun.lean`,
-  `LinksEnd.lean`, and the `_t` theorems of `EndToEnd.lean`,
-  `CheckedEndToEnd.lean`, `ProtoLoad.lean`): `decode_policy_set_correct_t`,
+  `LinksEnd.lean`, and the `_t` theorems of `CorrectOnBytes.lean`,
+  `CorrectOnBytesChecked.lean`, `ProtoLoad.lean`): `decode_policy_set_correct_t`,
   the decoder on the bytes of `Cedarc.compilePolicySetEncodedT`, links section
   included (each template block and the forbids program decoded as the main
   program is, `ProgFor`); `link_holds_spec`, `link_holds` against the slot
@@ -1716,7 +1726,7 @@ VM. The decoders and `end_to_end` assume `System.Platform.numBits = 64`.
   On a compiled policy set of `compilePolicySetEncoded`, `decode_policy_set_correct` also states
   that the decoded links are empty.
 - **The compiled schema** (`SchemaCheck.lean`, `SchemaDecode.lean`,
-  `CheckedEndToEnd.lean`): `check_request_sound` and `check_entities_sound`
+  `CorrectOnBytesChecked.lean`): `check_request_sound` and `check_entities_sound`
   (the kernel checks imply `checkRequest` and `checkEntities` of the values the
   memory holds, through `check_value_sound`: a node accepts only instances of
   the type it denotes), `decode_schema_correct` (on `encodeSchema`'s output,
@@ -1764,10 +1774,10 @@ VM. The decoders and `end_to_end` assume `System.Platform.numBits = 64`.
 | `IndexItems.lean`, `IndexFirst.lean`, `IndexSort.lean`, `IndexDedup.lean`, `IndexClosure.lean`, `IndexFlat.lean` | the index builder is complete in parts: `item_cmp`, `item_hash`, `first_items`, the sorts, `dedup`, `closure` and `flat_keys` return `ok` with the specified results (`item_cmp_total_preorder`, `first_items_spec`, `sort_run_spec`, `dedup_spec`, `closure_complete`, `flat_keys_complete`) |
 | `IndexKeyIndex.lean`, `IndexCheck.lean`, `IndexChecks.lean`, `IndexBuildComplete.lean`, `IndexClosureFit.lean`, `IndexAncSum.lean` | the rest of the index builder and its composition: `key_index_spec`, `check_complete`, `check_ents_complete`, `check_ids_complete`, `check_parents_complete`, `ixOK_of_parts`, `build_index_complete`, `build_index_complete_sized` |
 | `Overlay.lean`, `OverlayPrep.lean`, `OverlayClose.lean`, `OverlayBuild.lean`, `OverlaySpec.lean` | the overlay's lookups and `prepare_overlay_spec`: validation, closure, layout |
-| `OverlayEnd.lean`, `OverlayEndToEnd.lean`, `OverlayChecked.lean`, `OverlayAgree.lean` | `overlaid_storeR`, `end_to_end_overlay`, its checked and `_proto` forms, `overlay_agrees_with_rebuild` |
+| `OverlayEnd.lean`, `CorrectOnBytesOverlay.lean`, `OverlayChecked.lean`, `OverlayAgree.lean` | `overlaid_storeR`, `end_to_end_overlay`, its checked and `_proto` forms, `overlay_agrees_with_rebuild` |
 | `SliceAbs.lean`, `SliceRust.lean`, `SliceLink.lean`, `SliceEnd.lean` | `rewrite_sim`, `compact_sim`, `slice_program_facts`, `slice_run`, `isAuthorized_drop`, `end_to_end_sliced` and its checked and `_t` forms, `slice_matches_sound`, `slice_matches_complete` |
-| `EndToEnd.lean` | `end_to_end`, `end_to_end_decision` |
-| `SchemaCheck.lean`, `SchemaComplete.lean`, `SchemaDecode.lean`, `CheckedEndToEnd.lean` | the compiled schema, its checks sound (`SchemaCheck`) and complete (`SchemaComplete`), and its decoder; `end_to_end_checked` |
+| `CorrectOnBytes.lean` | `end_to_end`, `end_to_end_decision` |
+| `SchemaCheck.lean`, `SchemaComplete.lean`, `SchemaDecode.lean`, `CorrectOnBytesChecked.lean` | the compiled schema, its checks sound (`SchemaCheck`) and complete (`SchemaComplete`), and its decoder; `end_to_end_checked` |
 | `ProtoWire.lean`, `ProtoUtf8.lean`, `ProtoName.lean`, `ProtoValue.lean`, `ProtoExpr.lean`, `ProtoRec.lean`, `ProtoValues.lean`, `ProtoEntity.lean`, `ProtoLoad.lean` | the protobuf loader against `Cedarx.Proto.entities` (§7.5); `ProtoExpr.ext_agree` and its converse `ext_complete`, from `CommonProofs` |
 | `ProtoStrict.lean`, `ProtoStrictWire.lean`, `ProtoStrictName.lean`, `ProtoStrictUid.lean`, `ProtoStrictValue.lean`, `ProtoStrictExt.lean`, `ProtoStrictExtApp.lean`, `ProtoStrictRec.lean`, `ProtoStrictVal.lean` | a Lean model of the fragment that the value layer of `proto.rs` decodes, and the converse for that layer: wherever the model accepts a range of bytes, `value`, `set_value`, `record_value` and `map_entry` return `Ok` (`val_both_complete`) |
 | `cedar-common/verif/CommonProofs/{Strings,Decimal,IpAddr,Duration,Datetime,DatetimeFmt}.lean`, `{Total,IpTotal,DurTotal,DatetimeTotal,Complete}.lean` | the parsers of `cedar-common-kernel` against Cedar's `Decimal.parse`, `IPAddr.ip`, `Duration.parse`, `Datetime.parse`, on `b[o..q]` (`decimal_parse_rel`, `ip_rel`, `duration_parse_rel`, `datetime_parse_rel`), and the converse: each parser returns `ok` on every input in range (`decimal_parse_total`, `ip_total`, `datetime_parse_total`, `duration_parse_total`) and Cedar's value wherever Cedar's parser returns one (`decimal_parse_complete`, `ip_complete`, `datetime_parse_complete`, `duration_parse_complete`) |
@@ -1922,7 +1932,7 @@ The gaps are listed once, with their size and where the detail is, in
 - `Store::from_json`: tested against `cedar::store_direct`, not proved; the store it
   builds is then packed and indexed by the proved kernel code.
 - Completeness of the protobuf loader, the decoders and the index builder: what is proved, under
-  which bounds, and what is not, is in `GUARANTEES.md` G12. That the loader accepts every encoding
+  which bounds, is in `GUARANTEES.md` §1, and what is not in G12. That the loader accepts every encoding
   that cedar-policy's decoder accepts is false (§6.4). Trusted: that the copies of the expression
   parser and of `exprToValue` in `Cedarx.Proto` equal `CedarProto`'s, and that the entity messages
   of `Cedarx.Proto` agree with `CedarProto`'s (tested, §7.5); and the main-crate code of
@@ -2186,5 +2196,5 @@ Properties of the format against common practice for binary formats:
 | the binding to what the compiled policy set depends on | the schema id |
 | stated limits that every runtime accepts | §4.5; the Lean VM and both decoders enforce them, and `cedarc` does not write a compiled policy set beyond them |
 | the opcode table in one place | §4.4 |
-| completeness of the decoder: it accepts what the encoder writes | proved for the bytes of `compilePolicySetEncoded` (`decode_policy_set_complete`); not proved for a compiled policy set with templates ([`GUARANTEES.md`](../GUARANTEES.md) G12) |
+| completeness of the decoder: it accepts what the encoder writes | proved: the decoder is complete for `compilePolicySetEncoded` and `compilePolicySetEncodedT` ([`GUARANTEES.md`](../GUARANTEES.md) §1, [ROUNDTRIP], [DECODE-COMPLETE]) |
 | the hash algorithm named | not named: SHA-256 is fixed by the version. Another hash can be added as a section without a new version |

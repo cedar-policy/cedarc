@@ -62,18 +62,18 @@ satisfied forbid and some part has a satisfied permit).
   (`decreases`). A total of `2^32` policies or more is a `Fault`.
 - `cedarx/verif/CedarxProofs/Many.lean`: `is_authorized_many_run`, from the per-program `Authz.RunPost`
   of each part to `RunPost` of the concatenation.
-- `cedarx/verif/CedarxProofs/ManyEndToEnd.lean`: `end_to_end_many` (from the bytes `cedarc` wrote for
-  each part, by either load path, with or without templates, to Cedar's `isAuthorized req es
-  pss.flatten`, in order, or `OutOfMemory`), `end_to_end_many_union` (the same stated through
-  `isAuthorized_flatten`, as the union of the parts' responses) and `end_to_end_many_checked` (with the
-  kernel's schema checks in place of conformance, as `end_to_end_checked`). Besides the hypotheses of
-  `end_to_end` (conformance or the checks, canonical inputs (proved in the `_packed` theorem), `es.Transitive`, and the main-crate
-  hypotheses `MainCrateRequest`, `MainCrateStore`, `LoadProg`, `LoadLinks`, `LoadIndex` for each part),
-  they take one `schema` for every part (`PartFrom schema`) and fewer than `2^32` policies in all
-  (`htot`). They have no hypothesis that the ids are distinct: Cedar's
-  `isAuthorized` on a list of policies does not read the ids. The translation adds no trusted Aeneas
-  model, and the axiom guards of `spec/CedarcSpec/Axioms.lean` and `cedarx/verif/CedarxProofs/Axioms.lean`
-  cover the theorems.
+- `cedarx/verif/CedarxProofs/CorrectOnBytesMany.lean`: `end_to_end_many` (from the bytes `cedarc`
+  wrote for each part, by either load path, with or without templates, to Cedar's
+  `isAuthorized req es pss.flatten`, in order, or `OutOfMemory`), `end_to_end_many_union` (the same
+  stated through `isAuthorized_flatten`, as the union of the parts' responses) and
+  `end_to_end_many_checked` (with the kernel's schema checks in place of conformance, as
+  `end_to_end_checked`). Besides the hypotheses of `end_to_end` (conformance or the checks,
+  canonical inputs (proved in the `_packed` theorem), `es.Transitive`, and the main-crate hypotheses
+  `MainCrateRequest`, `MainCrateStore`, `LoadProg`, `LoadLinks`, `LoadIndex` for each part), they
+  take one `schema` for every part (`PartFrom schema`) and fewer than `2^32` policies in all
+  (`htot`). They have no hypothesis that the ids are distinct: Cedar's `isAuthorized` on a list of
+  policies does not read the ids. The translation adds no trusted Aeneas model, and the axiom guards
+  of `spec/CedarcSpec/Axioms.lean` and `cedarx/verif/CedarxProofs/Axioms.lean` cover the theorems.
 
 ## 3. The API (`cedarx/src/multi.rs`)
 

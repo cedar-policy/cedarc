@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! The helpers of `CedarcSpec/Exec/IR.lean` (76-207): sequences, the dispatch chains, the
+//! The helpers of `CedarcSpec/Exec/IR.lean`: sequences, the dispatch chains, the
 //! classes of actions, the groups of pinned items and of environments by type.
 //!
 //! The Lean functions with a function argument take, in Rust, the values of that function
@@ -56,7 +56,7 @@ pub fn take_code_in<A>(cs: &mut Vec<(A, Code)>, i: usize) -> Code {
     c
 }
 
-/// `seqs` (`IR.lean:92`).
+/// `seqs` (`IR.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn seqs(mut cs: Vec<Code>) -> Code {
     let mut out = Code::Skip;
@@ -72,7 +72,7 @@ pub fn seqs(mut cs: Vec<Code>) -> Code {
     out
 }
 
-/// `dispatchIn` (`IR.lean:105`).
+/// `dispatchIn` (`IR.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn dispatch_in(mut cs: Vec<(Vec<Uid>, Code)>) -> Code {
     if cs.len() == 0 {
@@ -104,7 +104,7 @@ pub fn singleton_uid(u: Uid) -> Vec<Uid> {
     us
 }
 
-/// `uidChain` (`IR.lean:117`).
+/// `uidChain` (`IR.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn uid_chain(v: &RequestVar, mut gs: Vec<(Uid, Code)>) -> Code {
     let mut out = Code::Skip;
@@ -126,7 +126,7 @@ pub fn uid_chain(v: &RequestVar, mut gs: Vec<(Uid, Code)>) -> Code {
     out
 }
 
-/// `pinVars` (`IR.lean:122`).
+/// `pinVars` (`IR.lean`).
 pub fn pin_vars() -> Vec<RequestVar> {
     let mut vs = Vec::new();
     vs.push(RequestVar::Principal);
@@ -171,7 +171,7 @@ pub fn all_far<A>(gs: &Vec<(Uid, Vec<A>)>, n: usize) -> bool {
     true
 }
 
-/// `paysPinned` (`IR.lean:128`). `Overflow` if the number of items does not fit in a
+/// `paysPinned` (`IR.lean`). `Overflow` if the number of items does not fit in a
 /// `usize`.
 pub fn pays_pinned<A>(gs: &Vec<(Uid, Vec<A>)>) -> Result<bool, CompileErr> {
     match sum_lens(gs) {
@@ -207,7 +207,7 @@ pub fn find_class<K, A, C: Class<K, A>>(c: &C, k: &K, gs: &Vec<(K, Vec<A>)>) -> 
     None
 }
 
-/// `addToClass` (`IR.lean:145`): in place, on the first class whose key equals `k`.
+/// `addToClass` (`IR.lean`): in place, on the first class whose key equals `k`.
 pub fn add_to_class<K, A, C: Class<K, A>>(
     c: &C,
     k: K,
@@ -226,7 +226,7 @@ pub fn add_to_class<K, A, C: Class<K, A>>(
     gs
 }
 
-/// `groupByKey key xs` (`IR.lean:150`), with `keys[i]` the key of `xs[i]`.
+/// `groupByKey key xs` (`IR.lean`), with `keys[i]` the key of `xs[i]`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn group_by_key<K, A, C: Class<K, A>>(c: &C, keys: &Vec<K>, xs: &Vec<A>) -> Vec<(K, Vec<A>)> {
     let mut gs: Vec<(K, Vec<A>)> = Vec::new();
@@ -248,7 +248,7 @@ pub trait SizeOf<T> {
     fn dup(&self, x: &T) -> T;
 }
 
-/// `largestLast` (`IR.lean:155`): the bubble pass, `cur` the index of the `a` of
+/// `largestLast` (`IR.lean`): the bubble pass, `cur` the index of the `a` of
 /// `a :: b :: l`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn largest_last<T, S: SizeOf<T>>(s: &S, xs: &Vec<T>) -> Vec<T> {
@@ -275,7 +275,7 @@ pub fn largest_last<T, S: SizeOf<T>>(s: &S, xs: &Vec<T>) -> Vec<T> {
     out
 }
 
-/// `pinOf` (`IR.lean:170`).
+/// `pinOf` (`IR.lean`).
 pub fn pin_of(v: &RequestVar, p: &Policy) -> Option<Uid> {
     match v {
         RequestVar::Principal => match &p.principal_scope {
@@ -374,7 +374,7 @@ pub fn with_key<A, C: Class<Uid, A>>(
     out
 }
 
-/// `pinnedGroups key xs` (`IR.lean:179`), with `keys[i]` the key of `xs[i]`.
+/// `pinnedGroups key xs` (`IR.lean`), with `keys[i]` the key of `xs[i]`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn pinned_groups<A, C: Class<Uid, A>>(
     c: &C,
@@ -408,7 +408,7 @@ pub fn pinned_groups<A, C: Class<Uid, A>>(
     out
 }
 
-/// `varType` (`IR.lean:190`).
+/// `varType` (`IR.lean`).
 pub fn var_type(v: &RequestVar, env: &Env) -> Name {
     match v {
         RequestVar::Principal => clone_name(&env.reqty.principal),
@@ -463,7 +463,7 @@ pub fn envs_of_type(v: &RequestVar, envs: &Vec<Env>, t: &Name) -> Vec<Env> {
     out
 }
 
-/// `groupsOf` (`IR.lean:197`).
+/// `groupsOf` (`IR.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn groups_of(v: &RequestVar, envs: &Vec<Env>) -> Vec<(Name, Vec<Env>)> {
     let mut tys = Vec::new();
@@ -490,7 +490,7 @@ pub fn groups_of(v: &RequestVar, envs: &Vec<Env>) -> Vec<(Name, Vec<Env>)> {
     largest_last(&EnvGroupSize, &gs)
 }
 
-/// `envActions` (`IR.lean:202`).
+/// `envActions` (`IR.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn env_actions(envs: &Vec<Env>) -> Vec<Uid> {
     let mut acts = Vec::new();
@@ -506,7 +506,7 @@ pub fn env_actions(envs: &Vec<Env>) -> Vec<Uid> {
     erase_dups_uids(&acts)
 }
 
-/// `envsOf` (`IR.lean:206`).
+/// `envsOf` (`IR.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn envs_of(envs: &Vec<Env>, us: &Vec<Uid>) -> Vec<Env> {
     let mut out = Vec::new();
@@ -524,7 +524,7 @@ pub fn envs_of(envs: &Vec<Env>, us: &Vec<Uid>) -> Vec<Env> {
     out
 }
 
-/// `splitVars` (`IR.lean:210`).
+/// `splitVars` (`IR.lean`).
 pub fn split_vars() -> Vec<RequestVar> {
     let mut vs = Vec::new();
     vs.push(RequestVar::Principal);
@@ -532,7 +532,7 @@ pub fn split_vars() -> Vec<RequestVar> {
     vs
 }
 
-/// `testCost` (`IR.lean:215`). `Overflow` if `3 * min (k + 1) (n - 1)` does not fit in a
+/// `testCost` (`IR.lean`). `Overflow` if `3 * min (k + 1) (n - 1)` does not fit in a
 /// `usize`.
 pub fn test_cost(k: usize, n: usize) -> Result<usize, CompileErr> {
     let m = min_succ(k, pred(n));
@@ -555,7 +555,7 @@ pub fn min_succ(k: usize, n1: usize) -> usize {
     if k < n1 { k + 1 } else { n1 }
 }
 
-/// `typeChain` (`IR.lean:219`).
+/// `typeChain` (`IR.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn type_chain(v: &RequestVar, mut cs: Vec<(Name, Code)>) -> Code {
     if cs.len() == 0 {

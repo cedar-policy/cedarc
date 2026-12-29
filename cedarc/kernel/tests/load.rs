@@ -15,7 +15,7 @@
  */
 
 //! The arena appenders, the loader and the packing. The expected bytes are worked
-//! out by hand from `Arena.lean`, `Load.lean` and `Authorizer.lean:35-51`.
+//! out by hand from `Arena.lean`, `Load.lean` and `Authorizer.lean`.
 
 use cedarc_kernel::bytecode::*;
 use cedarc_kernel::ext::ipaddr::*;

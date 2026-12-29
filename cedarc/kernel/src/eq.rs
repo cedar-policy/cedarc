@@ -598,7 +598,7 @@ pub fn ip_net_eq(a: &IpNet, b: &IpNet) -> bool {
     }
 }
 
-/// `==` on `Lit` (`Bytecode.lean:195`), as `internLit` uses it (`Compiler.lean:67`).
+/// `==` on `Lit` (`Bytecode.lean`), as `internLit` uses it (`Compiler.lean`).
 pub fn lit_eq(a: &Lit, b: &Lit) -> bool {
     match a {
         Lit::Str(x) => match b {

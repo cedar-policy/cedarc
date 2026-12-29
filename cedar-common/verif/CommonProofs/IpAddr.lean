@@ -23,7 +23,7 @@ import CedarxSpec.Exec.Arena
 
 `ip_rel`: when the bytes of `b[o..q]` are those of `str` and the kernel's `ipaddr::ip b o q`
 (`kernel/src/ext/ipaddr.rs`) returns `ok w`, `w` and `IPAddr.ip str`
-(`Cedar/Spec/Ext/IPAddr.lean:237`) have the same version, address and prefix (`absIp`,
+(`Cedar/Spec/Ext/IPAddr.lean`) have the same version, address and prefix (`absIp`,
 `absIP`).
 
 The parse functions of `IPAddr.lean` other than `ip` are private. `IpC` restates their bodies
@@ -42,7 +42,7 @@ open Cedar.Spec.Ext Cedar.Spec.Ext.IPAddr
 
 namespace CommonProofs
 
-/-! ### Copies of the private functions of `IPAddr.lean` (lines 141-235) -/
+/-! ### Copies of the private functions of `IPAddr.lean` -/
 
 namespace IpC
 
@@ -706,7 +706,7 @@ theorem digits_facts {s : Slice Std.U8} {cs : List Char} (hs : bs s = enc cs) {n
   · rw [hs, beq_iff_eq]; exact enc_head (by decide) rfl
   · rw [hs]; exact ⟨fun e => enc_inj (e.trans rfl), fun e => by subst e; rfl⟩
 
-/-- The kernel's `parse_prefix_nat` is `parsePrefixNat` (`IPAddr.lean:141`) on the value. -/
+/-- The kernel's `parse_prefix_nat` is `parsePrefixNat` (`IPAddr.lean`) on the value. -/
 theorem parse_prefix_nat_rel {s : Slice Std.U8} {cs : List Char} (hs : bs s = enc cs)
     {digits : Usize} {size : Std.U64} (hsz : size.val < natSat) {o : Option Std.U64}
     (h : cedar_common_kernel.ext.ipaddr.parse_prefix_nat s digits size = ok o) :
@@ -789,7 +789,7 @@ theorem parse_prefix_nat_rel {s : Slice Std.U8} {cs : List Char} (hs : bs s = en
       simp only [Result.ok.injEq] at h; subst h
       rw [ite_eq_right (by omega)]; rfl
 
-/-- The kernel's `parse_num_v4` is `parseNumV4` (`IPAddr.lean:149`) on the value. -/
+/-- The kernel's `parse_num_v4` is `parseNumV4` (`IPAddr.lean`) on the value. -/
 theorem parse_num_v4_rel {s : Slice Std.U8} {cs : List Char} (hs : bs s = enc cs)
     {o : Option Std.U8} (h : cedar_common_kernel.ext.ipaddr.parse_num_v4 s = ok o) :
     o.map (·.val) = prefL cs 3 255 := by
@@ -915,7 +915,7 @@ theorem segsV4L_ne4 {cs : List Char} (h : (List.splitOnP (fun c => decide (c = '
   generalize List.splitOnP (fun c => decide (c = '.')) cs = L at h
   rcases L with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, _ | ⟨e, t⟩⟩⟩⟩⟩ <;> simp_all
 
-/-- The kernel's `parse_segs_v4` is `parseSegsV4` (`IPAddr.lean:157`) on the value. -/
+/-- The kernel's `parse_segs_v4` is `parseSegsV4` (`IPAddr.lean`) on the value. -/
 theorem parse_segs_v4_rel {s : Slice Std.U8} {cs : List Char} (hs : bs s = enc cs)
     {o : Option Std.U32} (h : cedar_common_kernel.ext.ipaddr.parse_segs_v4 s = ok o) :
     o.map (·.val) = segsV4L cs := by
@@ -1078,7 +1078,7 @@ def absIp : cedar_common_kernel.ext.ipaddr.IpNet → Bool × Nat × Option Nat
   | .V4 c => (true, c.addr.val, c.pre.map (·.val))
   | .V6 c => (false, c.addr.val, c.pre.map (·.val))
 
-/-- The kernel's `parse_ipv4_net` at the first `/` is `parseIPv4Net` (`IPAddr.lean:167`). -/
+/-- The kernel's `parse_ipv4_net` at the first `/` is `parseIPv4Net` (`IPAddr.lean`). -/
 theorem parse_ipv4_net_rel {s : Slice Std.U8} {cs : List Char} (hs : bs s = enc cs) {j : Usize}
     (hj : cedar_common_kernel.ext.util.find s 0#usize 47#u8 = ok j)
     {o : Option cedar_common_kernel.ext.ipaddr.IpNet}
@@ -1530,7 +1530,7 @@ theorem parse_num_segs_v6_loop_ok (s : Slice Std.U8) :
       simp only [Option.bind_some, List.length_singleton, List.foldl_cons, List.foldl_nil]
       rw [ite_eq_left (by omega), Option.map_some, ea, ek]
 
-/-- The kernel's `parse_num_segs_v6` is `parseNumSegsV6` (`IPAddr.lean:199`) on the values,
+/-- The kernel's `parse_num_segs_v6` is `parseNumSegsV6` (`IPAddr.lean`) on the values,
 appended to `acc`. -/
 theorem parse_num_segs_v6_rel {s : Slice Std.U8} {cs : List Char} (hs : bs s = enc cs)
     {acc : Std.U128} {k : Usize} (hk : k.val ≤ 8) {o : Option (Std.U128 × Usize)}
@@ -1733,7 +1733,7 @@ theorem find_dcolon_pieces {s : Slice Std.U8} {i p : Usize} {rest : List (List C
     rw [List.map_cons, List.cons.injEq] at hr
     exact ⟨x, rest', rfl, by simpa using hr.1.symm, hr.2⟩
 
-/-- The kernel's `parse_segs_v6` is `parseSegsV6` (`IPAddr.lean:204`) on the value. -/
+/-- The kernel's `parse_segs_v6` is `parseSegsV6` (`IPAddr.lean`) on the value. -/
 theorem parse_segs_v6_rel {s : Slice Std.U8} {cs : List Char} (hs : bs s = enc cs)
     {o : Option Std.U128} (h : cedar_common_kernel.ext.ipaddr.parse_segs_v6 s = ok o) :
     o.map (·.val) = segsV6L cs := by
@@ -1930,7 +1930,7 @@ theorem parse_segs_v6_rel {s : Slice Std.U8} {cs : List Char} (hs : bs s = enc c
   congr 3
   omega
 
-/-- The kernel's `parse_ipv6_net` at the first `/` is `parseIPv6Net` (`IPAddr.lean:221`). -/
+/-- The kernel's `parse_ipv6_net` at the first `/` is `parseIPv6Net` (`IPAddr.lean`). -/
 theorem parse_ipv6_net_rel {s : Slice Std.U8} {cs : List Char} (hs : bs s = enc cs) {j : Usize}
     (hj : cedar_common_kernel.ext.util.find s 0#usize 47#u8 = ok j)
     {o : Option cedar_common_kernel.ext.ipaddr.IpNet}
@@ -1967,7 +1967,7 @@ theorem parse_ipv6_net_rel {s : Slice Std.U8} {cs : List Char} (hs : bs s = enc 
   simp only [Option.map_some] at r1
   simp [← rp, ← r1, absIp, r2]
 
-/-- The kernel's `ip` of `b[o..q]` is Cedar's `IPAddr.ip` (`IPAddr.lean:237`): when the bytes of
+/-- The kernel's `ip` of `b[o..q]` is Cedar's `IPAddr.ip` (`IPAddr.lean`): when the bytes of
 `b[o..q]` are those of `str` and it returns `ok w`, `w` and `IPAddr.ip str` have the same
 version, address and prefix. -/
 theorem ip_rel {b : Slice Std.U8} {o q : Usize} {str : String}

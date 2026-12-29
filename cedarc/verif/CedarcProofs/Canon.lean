@@ -23,9 +23,9 @@ import CedarcProofs.Types
 `insert_canonical x xs` copies the fields of `xs` before the first one whose attribute is not
 smaller than `x`'s (index `j`, `canon_pos`), then `x`, then the rest of `xs` from `j`, or from
 `j + 1` if the field at `j` has `x`'s attribute. `insertCanonical_at_lt` and
-`insertCanonical_at_ge` say Lean's recursive `List.insertCanonical` (`Cedar/Data/List.lean:34`)
+`insertCanonical_at_ge` say Lean's recursive `List.insertCanonical` (`Cedar/Data/List.lean`)
 gives the same list. `canonicalize` inserts the fields from the last to the first, as
-`List.canonicalize` (`Cedar/Data/List.lean:51`) does by its recursion on the tail.
+`List.canonicalize` (`Cedar/Data/List.lean`) does by its recursion on the tail.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -271,7 +271,7 @@ theorem canonicalize_rel {xs : alloc.vec.Vec cedarc_kernel.types.Field} {l : Lis
   rw [List.drop_eq_nil_of_le (by simp [alloc.vec.Vec.len, hl.length_eq])]
   simp [List.canonicalize, alloc.vec.Vec.new]
 
-/-- The record type of a record literal (`Typechecker.lean:430`). -/
+/-- The record type of a record literal (the `.record` case of `typeOf`, `Typechecker.lean`). -/
 theorem canonicalize_make_rel {xs : alloc.vec.Vec cedarc_kernel.types.Field} {l : List (Attr × QualifiedType)}
     (hl : RFields xs.val l) {r} (h : canonicalize xs = ok r) :
     RTy (.Record r) (.record (Map.make l)) := by

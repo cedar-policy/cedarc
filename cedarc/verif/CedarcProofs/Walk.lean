@@ -23,7 +23,7 @@ import CedarcProofs.Subst
 The per-environment loops of `atype_all` (`down`, `ff_ins`, `tt_ins`, `lit_outs`, `var_outs`,
 `and_outs`, `ite_outs`, `get_attr_outs`, `or_outs`, `unary_outs`, `binary_outs`,
 `has_attr_outs`, `ext_has_attr_outs`, `set_outs`, `record_outs`, `call_outs`, `anns_of`) are
-the `map`s and `zipWith`s of `atypeAll` (`MergedTyping.lean:448`), element by element.
+the `map`s and `zipWith`s of `atypeAll` (`MergedTyping.lean`), element by element.
 `atype_all_rel` (`CedarcProofs/AtypeAll.lean`) composes them.
 -/
 

@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-//! The typing pass (`spec/CedarcSpec/Exec/Policy.lean:57-115`): `checkRoot`, `typeAllIn`,
+//! The typing pass (`spec/CedarcSpec/Exec/Policy.lean`): `checkRoot`, `typeAllIn`,
 //! `mergedIn`, `checkNames`, `typePolicies`, and `Merged.typeIn`, `isTT`, `isFF`, `isBool`
-//! (`spec/CedarcSpec/Exec/MergedTyping.lean:614-635`). Errors carry the index of the policy
+//! (`spec/CedarcSpec/Exec/MergedTyping.lean`). Errors carry the index of the policy
 //! in `ps` and of the environment in `Schema.environments`.
 
 use crate::classes::*;
@@ -34,7 +34,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `checkRoot` (`Policy.lean:57`) on the root result `r` of policy `p` in environment `e`.
+/// `checkRoot` (`Policy.lean`) on the root result `r` of policy `p` in environment `e`.
 pub fn check_root(p: usize, e: usize, r: &Out) -> Result<(), Err> {
     match r {
         Out::Typed(s, _, _) => {
@@ -81,7 +81,7 @@ pub fn res_ofs(mut rs: Vec<Out>) -> Vec<Out> {
     out
 }
 
-/// `typeAllIn` (`Policy.lean:76`).
+/// `typeAllIn` (`Policy.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(r => ensures r.1.len() == envs.len()))]
 pub fn type_all_in(p: &Policy, envs: &Vec<Env>) -> (MTypedExpr, Vec<Out>) {
     let x = policy_to_expr(p);
@@ -90,14 +90,14 @@ pub fn type_all_in(p: &Policy, envs: &Vec<Env>) -> (MTypedExpr, Vec<Out>) {
     (m, res_ofs(rs))
 }
 
-/// `rootTypes` (`Policy.lean:82`).
+/// `rootTypes` (`Policy.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(r => ensures r.len() == envs.len()))]
 pub fn root_types(p: &Policy, envs: &Vec<Env>) -> Vec<Out> {
     let (_, rs) = type_all_in(p, envs);
     rs
 }
 
-/// `mergedIn` (`Policy.lean:91`) for policy `i` of the set.
+/// `mergedIn` (`Policy.lean`) for policy `i` of the set.
 pub fn merged_in(i: usize, p: &Policy, envs: &Vec<Env>) -> Result<MTypedExpr, Err> {
     let (m, rs) = type_all_in(p, envs);
     let mut e = 0;
@@ -115,7 +115,7 @@ pub fn merged_in(i: usize, p: &Policy, envs: &Vec<Env>) -> Result<MTypedExpr, Er
     Ok(m)
 }
 
-/// `checkNames` (`Policy.lean:98`) for policy `i` of the set.
+/// `checkNames` (`Policy.lean`) for policy `i` of the set.
 pub fn check_names(schema: &Schema, i: usize, p: &Policy) -> Result<(), Err> {
     match check_entities(schema, &policy_to_expr(p)) {
         Ok(()) => Ok(()),
@@ -266,7 +266,7 @@ pub fn root_envs_c(envs: &Vec<Env>, reps: &Vec<usize>) -> Vec<Env> {
     out
 }
 
-/// `typeAllC` (`MergedTyping.lean:794`) with `canon = canonTab envs`: the `MTypedExpr`, the
+/// `typeAllC` (`MergedTyping.lean`) with `canon = canonTab envs`: the `MTypedExpr`, the
 /// root result of each class (`resOf`), and `mem`, the class of each environment. The Lean
 /// function returns the root result of each environment, which is `mem.map (rs[·])`. With at
 /// most one environment there is one class, and the result is that of `type_all_in`
@@ -290,7 +290,7 @@ pub fn type_all_in_c(
     (m, res_ofs(rs), own)
 }
 
-/// `mergedInC` (`Policy.lean:113`) for policy `i` of the set: `checkRoot` on the root result of
+/// `mergedInC` (`Policy.lean`) for policy `i` of the set: `checkRoot` on the root result of
 /// each environment, in order.
 pub fn merged_in_c(
     i: usize,
@@ -341,7 +341,7 @@ pub fn merged_in_all_c(
     Ok(out)
 }
 
-/// `typePolicies` (`Policy.lean:111`). `Schema.environments` is computed once; Lean
+/// `typePolicies` (`Policy.lean`). `Schema.environments` is computed once; Lean
 /// evaluates it per policy, to the same list. `canonTab` is built once for all policies, and
 /// only for more than one environment, since `type_all_in_c` does not read it otherwise.
 pub fn type_policies(ps: &Vec<Policy>, schema: &Schema) -> Result<Vec<MTypedExpr>, Err> {
@@ -377,7 +377,7 @@ pub fn root_type(rs: &Vec<Out>) -> Option<CedarType> {
     }
 }
 
-/// `Merged.typeIn` (`MergedTyping.lean:598`).
+/// `Merged.typeIn` (`MergedTyping.lean`).
 pub fn type_in(env: &Env, x: &Expr) -> Option<CedarType> {
     let mut envs = Vec::new();
     envs.push(clone_env(env));
@@ -387,7 +387,7 @@ pub fn type_in(env: &Env, x: &Expr) -> Option<CedarType> {
     root_type(&rs)
 }
 
-/// `Merged.isFF` (`MergedTyping.lean:609`).
+/// `Merged.isFF` (`MergedTyping.lean`).
 pub fn is_ff(t: &Option<CedarType>) -> bool {
     match t {
         Some(CedarType::Bool(BoolType::FF)) => true,
@@ -395,7 +395,7 @@ pub fn is_ff(t: &Option<CedarType>) -> bool {
     }
 }
 
-/// `Merged.isBool` (`MergedTyping.lean:614`).
+/// `Merged.isBool` (`MergedTyping.lean`).
 pub fn is_bool(t: &Option<CedarType>) -> bool {
     match t {
         Some(ty) => subty(ty, &CedarType::Bool(BoolType::AnyBool)),

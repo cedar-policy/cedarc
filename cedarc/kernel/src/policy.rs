@@ -15,7 +15,7 @@
  */
 
 //! `Policy.toExpr` and the scope and condition expressions it is built from
-//! (`Cedar/Spec/Policy.lean:85-135`).
+//! (`Cedar/Spec/Policy.lean`).
 
 use crate::clone::*;
 use crate::types::*;
@@ -24,7 +24,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `Var.eqEntityUID` (`Policy.lean:85`).
+/// `Var.eqEntityUID` (`Policy.lean`).
 pub fn var_eq_entity_uid(v: &RequestVar, uid: &Uid) -> Expr {
     Expr::BinaryApp(
         BinaryOp::Eq,
@@ -33,7 +33,7 @@ pub fn var_eq_entity_uid(v: &RequestVar, uid: &Uid) -> Expr {
     )
 }
 
-/// `Var.inEntityUID` (`Policy.lean:88`).
+/// `Var.inEntityUID` (`Policy.lean`).
 pub fn var_in_entity_uid(v: &RequestVar, uid: &Uid) -> Expr {
     Expr::BinaryApp(
         BinaryOp::Mem,
@@ -42,7 +42,7 @@ pub fn var_in_entity_uid(v: &RequestVar, uid: &Uid) -> Expr {
     )
 }
 
-/// `Var.isEntityType` (`Policy.lean:91`).
+/// `Var.isEntityType` (`Policy.lean`).
 pub fn var_is_entity_type(v: &RequestVar, ety: &Name) -> Expr {
     Expr::UnaryApp(
         UnaryOp::Is(clone_name(ety)),
@@ -50,7 +50,7 @@ pub fn var_is_entity_type(v: &RequestVar, ety: &Name) -> Expr {
     )
 }
 
-/// `Scope.toExpr` (`Policy.lean:94`).
+/// `Scope.toExpr` (`Policy.lean`).
 pub fn scope_to_expr(s: &Scope, v: &RequestVar) -> Expr {
     match s {
         Scope::Any => Expr::Lit(Prim::Bool(true)),
@@ -64,12 +64,12 @@ pub fn scope_to_expr(s: &Scope, v: &RequestVar) -> Expr {
     }
 }
 
-/// `PrincipalScope.toExpr` (`Policy.lean:102`) on the scope inside the `PrincipalScope`.
+/// `PrincipalScope.toExpr` (`Policy.lean`) on the scope inside the `PrincipalScope`.
 pub fn principal_scope_to_expr(s: &Scope) -> Expr {
     scope_to_expr(s, &RequestVar::Principal)
 }
 
-/// `ResourceScope.toExpr` (`Policy.lean:105`) on the scope inside the `ResourceScope`.
+/// `ResourceScope.toExpr` (`Policy.lean`) on the scope inside the `ResourceScope`.
 pub fn resource_scope_to_expr(s: &Scope) -> Expr {
     scope_to_expr(s, &RequestVar::Resource)
 }
@@ -90,7 +90,7 @@ pub fn uid_lits(es: &Vec<Uid>) -> Vec<Expr> {
     out
 }
 
-/// `ActionScope.toExpr` (`Policy.lean:108`).
+/// `ActionScope.toExpr` (`Policy.lean`).
 pub fn action_scope_to_expr(s: &ActionScope) -> Expr {
     match s {
         ActionScope::ActionScope(s) => scope_to_expr(s, &RequestVar::Action),
@@ -102,7 +102,7 @@ pub fn action_scope_to_expr(s: &ActionScope) -> Expr {
     }
 }
 
-/// `Condition.toExpr` (`Policy.lean:114`).
+/// `Condition.toExpr` (`Policy.lean`).
 pub fn condition_to_expr(c: &Condition) -> Expr {
     match c.kind {
         ConditionKind::When => clone_expr(&c.body),
@@ -110,7 +110,7 @@ pub fn condition_to_expr(c: &Condition) -> Expr {
     }
 }
 
-/// `Conditions.toExpr` (`Policy.lean:120`): the fold over `cs.reverse`, from the last
+/// `Conditions.toExpr` (`Policy.lean`): the fold over `cs.reverse`, from the last
 /// condition to the first.
 pub fn conditions_to_expr(cs: &Vec<Condition>) -> Expr {
     if cs.len() == 0 {
@@ -130,7 +130,7 @@ pub fn conditions_to_expr(cs: &Vec<Condition>) -> Expr {
     }
 }
 
-/// `Policy.toExpr` (`Policy.lean:126`).
+/// `Policy.toExpr` (`Policy.lean`).
 pub fn policy_to_expr(p: &Policy) -> Expr {
     Expr::And(
         Rc::new(principal_scope_to_expr(&p.principal_scope)),

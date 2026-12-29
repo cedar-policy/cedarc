@@ -94,6 +94,7 @@ pub use cedar_common_kernel::ext;
 pub mod full_path;
 pub mod ir;
 pub mod irhelp;
+pub mod limits;
 pub mod load;
 pub mod lookup;
 pub mod lub;

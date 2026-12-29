@@ -20,7 +20,7 @@ import CedarcProofs.WellFormed
 /-!
 # The IR helpers
 
-Refinement of `kernel/src/irhelp.rs` against `CedarcSpec/Exec/IR.lean:92-223`: the chains
+Refinement of `kernel/src/irhelp.rs` against `CedarcSpec/Exec/IR.lean`: the chains
 (`seqs`, `dispatchIn`, `uidChain`, `typeChain`), the classes (`addToClass`, `groupByKey`,
 `largestLast`), the pinned groups (`pinOf`, `pinnedGroups`), the groups of environments
 (`varType`, `groupsOf`, `envActions`, `envsOf`), `paysPinned`, `testCost`, `pinVars` and

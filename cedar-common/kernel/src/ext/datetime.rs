@@ -17,15 +17,15 @@
 //! Cedar's `datetime` and `duration` parsers (`Cedar/Spec/Ext/Datetime.lean`). A
 //! `Datetime` and a `Duration` are an `Int64` of milliseconds; here an `i64`.
 //!
-//! `Datetime.parse` (line 119) runs five `Std.Time` formats (lines 74-78). Their parsers
+//! `Datetime.parse` runs five `Std.Time` formats. Their parsers
 //! are those of `Std/Time/Format/Basic.lean` in Lean v4.36.0: `yyyy` is `parseNum 4`
-//! (line 672, exactly 4 ASCII digits), `MM`, `dd`, `HH`, `mm`, `ss` are `parseNum 2`
-//! bounded by `parseNatToBounded` (690) to the `Ordinal` of the unit (month 1-12, day
+//! (exactly 4 ASCII digits), `MM`, `dd`, `HH`, `mm`, `ss` are `parseNum 2`
+//! bounded by `parseNatToBounded` to the `Ordinal` of the unit (month 1-12, day
 //! 1-31, hour 0-23, minute 0-59, second 0-59 since `allowLeapSeconds` is false),
 //! `SSS` is `parseFractionNum 3 9` (684: 3 digits, nanoseconds `d * 10^6`), `xx` is
-//! `parseOffset .yes .no false` (703), and each format ends with `eof`. `build` (985)
+//! `parseOffset .yes .no false`, and each format ends with `eof`. `build`
 //! then checks `day ≤ Month.days year.isLeap month` and the timestamp is
-//! `toEpochDay` (`Std/Time/Date/PlainDate.lean:146`) in seconds plus the time, minus the
+//! `toEpochDay` (`Std/Time/Date/PlainDate.lean`) in seconds plus the time, minus the
 //! offset. Every value is a whole number of milliseconds, so the millisecond count is
 //! exact.
 //!
@@ -45,7 +45,7 @@ use crate::ext::util::*;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `MAX_OFFSET_SECONDS` (line 72).
+/// `MAX_OFFSET_SECONDS`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const MAX_OFFSET_SECONDS: i64 = 86400;
 
@@ -146,7 +146,7 @@ pub fn bounded2(s: &[u8], i: usize, lo: u32, hi: u32) -> Option<u32> {
     }
 }
 
-/// The fields a format reads (`DateBuilder`, `Basic.lean:885`, for the modifiers of the
+/// The fields a format reads (`DateBuilder`, `Basic.lean`, for the modifiers of the
 /// five formats); `milli` is the `S` nanoseconds divided by `10^6`, `offset` the `x`
 /// offset in seconds (`Offset.zero` if the format has none).
 pub struct Fields {
@@ -232,7 +232,7 @@ pub fn millis_part(s: &[u8]) -> Option<u32> {
     if lit(s, 19, b'.') { num3(s, 20) } else { None }
 }
 
-/// `parseOneOrTwoNum` (`Basic.lean:697`) at `i`: one digit and, if the next byte is a
+/// `parseOneOrTwoNum` (`Basic.lean`) at `i`: one digit and, if the next byte is a
 /// digit, that one too. Returns the value and the position after it.
 #[inline(always)]
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
@@ -249,7 +249,7 @@ pub fn one_or_two(s: &[u8], i: usize) -> Option<(u32, usize)> {
     }
 }
 
-/// `parseOffset .yes .no false` (`Basic.lean:703`) at `i`: a sign, hours (at most 23),
+/// `parseOffset .yes .no false` (`Basic.lean`) at `i`: a sign, hours (at most 23),
 /// minutes (at most 59), no colon. Returns the signed offset in seconds and the position
 /// after it.
 #[inline(always)]
@@ -305,7 +305,7 @@ pub fn fields_of(d: (u32, u32, u32), t: (u32, u32, u32), milli: u32, offset: i64
     }
 }
 
-/// `DateOnly` (line 74): `yyyy-MM-dd`, then `eof`.
+/// `DateOnly`: `yyyy-MM-dd`, then `eof`.
 #[inline(always)]
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     ensures r matches Some(f) ==> f.year <= 9999 && 1 <= f.month && f.month <= 12
@@ -325,7 +325,7 @@ pub fn date_only(s: &[u8]) -> Option<Fields> {
     }
 }
 
-/// `DateUTC` (line 75): `yyyy-MM-dd'T'HH:mm:ss'Z'`, then `eof`.
+/// `DateUTC`: `yyyy-MM-dd'T'HH:mm:ss'Z'`, then `eof`.
 #[inline(always)]
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     ensures r matches Some(f) ==> f.year <= 9999 && 1 <= f.month && f.month <= 12
@@ -348,7 +348,7 @@ pub fn date_utc(s: &[u8]) -> Option<Fields> {
     }
 }
 
-/// `DateUTCWithMillis` (line 76): `yyyy-MM-dd'T'HH:mm:ss.SSS'Z'`, then `eof`.
+/// `DateUTCWithMillis`: `yyyy-MM-dd'T'HH:mm:ss.SSS'Z'`, then `eof`.
 #[inline(always)]
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     ensures r matches Some(f) ==> f.year <= 9999 && 1 <= f.month && f.month <= 12
@@ -374,7 +374,7 @@ pub fn date_utc_millis(s: &[u8]) -> Option<Fields> {
     }
 }
 
-/// `DateWithOffset` (line 77): `yyyy-MM-dd'T'HH:mm:ssxx`, then `eof`.
+/// `DateWithOffset`: `yyyy-MM-dd'T'HH:mm:ssxx`, then `eof`.
 #[inline(always)]
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     ensures r matches Some(f) ==> f.year <= 9999 && 1 <= f.month && f.month <= 12
@@ -400,7 +400,7 @@ pub fn date_offset(s: &[u8]) -> Option<Fields> {
     }
 }
 
-/// `DateWithOffsetAndMillis` (line 78): `yyyy-MM-dd'T'HH:mm:ss.SSSxx`, then `eof`.
+/// `DateWithOffsetAndMillis`: `yyyy-MM-dd'T'HH:mm:ss.SSSxx`, then `eof`.
 #[inline(always)]
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     ensures r matches Some(f) ==> f.year <= 9999 && 1 <= f.month && f.month <= 12
@@ -429,13 +429,13 @@ pub fn date_offset_millis(s: &[u8]) -> Option<Fields> {
     }
 }
 
-/// `Year.Offset.isLeap` (`Std/Time/Date/Unit/Year.lean:94`).
+/// `Year.Offset.isLeap` (`Std/Time/Date/Unit/Year.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn is_leap(y: u32) -> bool {
     y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)
 }
 
-/// `Month.Ordinal.days leap m` (`Std/Time/Date/Unit/Month.lean:263`).
+/// `Month.Ordinal.days leap m` (`Std/Time/Date/Unit/Month.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn month_days(leap: bool, m: u32) -> u32 {
     if m == 2 {
@@ -447,7 +447,7 @@ pub fn month_days(leap: bool, m: u32) -> u32 {
     }
 }
 
-/// `PlainDate.toEpochDay` (`Std/Time/Date/PlainDate.lean:146`), computed on the year shifted by
+/// `PlainDate.toEpochDay` (`Std/Time/Date/PlainDate.lean`), computed on the year shifted by
 /// 400 so that every operand is unsigned (the year is `year - 1` before March, which is `-1`
 /// for year 0). With `y = year - (month <= 2)`, the spec's era is `y.tdiv 400` for `y >= 0` and
 /// `-1` for `y = -1`, one less than the era of `y + 400`; the year of the era and the day of the
@@ -467,8 +467,8 @@ pub fn to_epoch_day(year: u32, month: u32, day: u32) -> i64 {
     (era as i64) * 146097 + (doe as i64) - 865565
 }
 
-/// `build` (`Basic.lean:985`) for the five formats, then the rest of `Datetime.parse`
-/// (line 131): `none` if the day is past the end of the month or the offset is not
+/// `build` (`Basic.lean`) for the five formats, then the rest of `Datetime.parse`
+/// after it: `none` if the day is past the end of the month or the offset is not
 /// below `MAX_OFFSET_SECONDS`, else the milliseconds since the epoch, `datetime?` of a
 /// value that always fits in an `Int64` here.
 #[inline(always)]
@@ -490,10 +490,10 @@ pub fn build(f: Fields) -> Option<i64> {
     Some(secs * 1000 + (f.milli as i64))
 }
 
-/// The `<|>` of the five formats (line 123), as one test of the byte after the date and of the
+/// The `<|>` of the five formats, as one test of the byte after the date and of the
 /// byte after the time: they are exclusive, so at most one can parse. The offset formats are
 /// tried only at the length of a four-digit offset (`hhmm`), the only one `checkOffsetLen`
-/// (line 109) accepts; `dateContainsLeapSeconds` (83) and `tzOffsetMinsLt60` (92) reject
+/// accepts; `dateContainsLeapSeconds` and `tzOffsetMinsLt60` reject
 /// nothing these formats accept (seconds are below 60, offset minutes below 60).
 #[inline(always)]
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
@@ -521,7 +521,7 @@ pub fn formats(s: &[u8]) -> Option<Fields> {
     }
 }
 
-/// `Datetime.parse` (line 119), which `datetime` abbreviates, of `b[o..q]`.
+/// `Datetime.parse`, which `datetime` abbreviates, of `b[o..q]`.
 #[cfg_attr(verus_keep_ghost, verus_spec(
     requires o <= q, q <= b.len()
 ))]
@@ -533,7 +533,7 @@ pub fn parse(b: &[u8], o: usize, q: usize) -> Option<i64> {
     }
 }
 
-/// The suffixes of `durationUnits?` (line 197): `ms`, `s`, `m`, `h`, `d`.
+/// The suffixes of `durationUnits?`: `ms`, `s`, `m`, `h`, `d`.
 pub enum Unit {
     Ms,
     S,
@@ -570,7 +570,7 @@ pub fn ends_with_unit(s: &[u8], u: &Unit) -> bool {
     }
 }
 
-/// `i * MILLISECONDS_PER_<unit>` (lines 180-186) in `Int`.
+/// `i * MILLISECONDS_PER_<unit>` in `Int`.
 #[inline(always)]
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     requires -0x8000_0000_0000_0001i128 <= i && i <= 0x8000_0000_0000_0001i128
@@ -648,7 +648,7 @@ pub fn trailing_digits(s: &[u8], e: usize) -> usize {
     k
 }
 
-/// `durationUnits? n suffix` (line 197) with `n = ±m` (`Int.negOfNat m` if `neg`):
+/// `durationUnits? n suffix` with `n = ±m` (`Int.negOfNat m` if `neg`):
 /// `Int64.ofInt? n`, then `n` times the unit. `m` is saturated at `DUR_SAT`, which
 /// neither sign accepts.
 #[inline(always)]
@@ -671,7 +671,7 @@ pub fn duration_units(neg: bool, m: u64, u: &Unit) -> Option<i128> {
     }
 }
 
-/// `parseUnit? isNegative str suffix` (line 221): the units of the digits before the
+/// `parseUnit? isNegative str suffix`: the units of the digits before the
 /// suffix and the length of the string before those digits, `(0, s.len())` if `s` does not
 /// end with the suffix.
 #[inline(always)]
@@ -696,7 +696,7 @@ pub fn parse_unit(neg: bool, s: &[u8], u: Unit) -> Option<(i128, usize)> {
     }
 }
 
-/// `duration?` (line 191): `Int64.ofInt?`.
+/// `duration?`: `Int64.ofInt?`.
 #[inline(always)]
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn duration_of(v: i128) -> Option<i64> {
@@ -707,7 +707,7 @@ pub fn duration_of(v: i128) -> Option<i64> {
     }
 }
 
-/// `parseDuration? isNegative str` (line 238).
+/// `parseDuration? isNegative str`.
 #[inline(always)]
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn parse_duration(neg: bool, s: &[u8]) -> Option<i64> {
@@ -738,8 +738,8 @@ pub fn parse_duration(neg: bool, s: &[u8]) -> Option<i64> {
     }
 }
 
-/// `Duration.parse` (line 249), which `duration` abbreviates, of `b[o..q]`:
-/// `isNegativeDuration` (line 216) takes a leading `-` off.
+/// `Duration.parse`, which `duration` abbreviates, of `b[o..q]`:
+/// `isNegativeDuration` takes a leading `-` off.
 #[cfg_attr(verus_keep_ghost, verus_spec(
     requires o <= q, q <= b.len()
 ))]

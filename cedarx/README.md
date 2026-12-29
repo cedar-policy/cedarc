@@ -180,10 +180,8 @@ loader returns `Err(AuthzError::Protobuf { offset, msg })` for bytes it does not
 bytes, a message with no principal, action or resource, with a repeated field or a repeated context key, or
 with a context expression that is not a value (`../GUARANTEES.md` G17). `MultiSession` has the same two
 methods for the full programs; the overlay methods (`*_with_entities`) and the sliced sessions have none.
-The theorems are `end_to_end_proto_checked_preq` for a store of `Store::from_protobuf`,
-`end_to_end_checked_preq` for a store of `Store::new` and the other loaders,
-`end_to_end_many_checked_preq` for `MultiSession`, and their `_decision`, `_t` and `_decision_t` variants
-(`../GUARANTEES.md` §3).
+The theorems are those of [E2E-PROTO] in `../GUARANTEES.md`, and `end_to_end_many_checked_preq` for
+`MultiSession` ([MANY]).
 
 `is_authorized` and `decide` return `Err(AuthzError::Vm(failure))` when the VM fails. `failure` is `Fault` (an
 operand of the wrong type) or `OutOfMemory` (the working arena exceeds 1 GiB). `VmFailure::OutOfFuel` comes only
@@ -216,14 +214,10 @@ incomplete (`../docs/DESIGN.md` §4.1). A `Store` records the compiled
 schema that checked it, and a set of another compiled schema rejects it
 (`SchemaError::OtherCompiledSchema`).
 
-The checks run in the kernel, on the packed values, and are proved sound.
-`CedarxProofs.CheckedEndToEnd.end_to_end_checked` (`verif/`) has the conclusion of `end_to_end`, with
-the checks in place of the hypothesis that the request and the entities conform to the schema, and
-`end_to_end_checked_decision` has the conclusion of `end_to_end_decision` in the same way.
-
-Two conditions outside the hypotheses of the theorems are the caller's: the `.cepa` and the `.cesc` come from a source you trust (the compiled policy set
-carries no checksum of its bytes, and a corrupted instruction operand can change decisions), and the `.cesc`
-was written by `cedarc --schema`. The details are in §2 of `../GUARANTEES.md`.
+The checks run in the kernel, on the packed values; `../GUARANTEES.md` §1 states what they accept
+([CHECK-IFF]) and the theorems of the checked path ([E2E-CHECKED], [E2E-PACKED]). The integrity and
+the provenance of the `.cepa` and the `.cesc` are conditions on the caller's side (C1 and C2 of
+`../GUARANTEES.md` §2).
 
 `MultiPolicySet` (`../docs/MULTI_POLICY_SET.md`) runs several full policy sets compiled for one schema on
 one request and returns Cedar's response on their union, with global policy indices. It takes full programs
@@ -322,30 +316,11 @@ repository root runs the checks of this section and reports a checked-in transla
 translation is checked in, so `lake build` needs neither tool. If `lake build` stops with `failed to read
 file '….olean', incompatible header`, delete the `.lake/build` directory the message names
 (`../README.md`, "Build and test"). The kernel is written in the subset of Rust both tools accept (see the
-header of `kernel/src/lib.rs`). The top-level Lean theorems hold on a request and a store that conform to the
-schema and are canonical, with closed entities (`../README.md`, "Proven guarantees"; `../GUARANTEES.md` A3):
-
-- `CedarxProofs.EndToEnd.end_to_end` (`verif/CedarxProofs/EndToEnd.lean`): `is_authorized` on the program
-  decoded from the bytes of the compiled policy set returns Cedar's response or runs out of memory; `end_to_end_decision` the
-  same for `decide`; `end_to_end_t`, `end_to_end_decision_t` for a compiled policy set with templates. All hold for
-  both load paths (`from_bytes`, `from_bytes_with` with `optimize`: the hypotheses `Fuse.LoadProg`,
-  `LinksEnd.LoadLinks`).
-- `CedarxProofs.CheckedEndToEnd.end_to_end_checked` and its variants: the same with the compiled schema's
-  checks in place of conformance (`PolicySet`).
-- `CedarxProofs.ProtoLoad.end_to_end_proto` and its variants: the same with the store loaded by
-  `proto::load_entities` (`Store::from_protobuf`) from the bytes `Cedarx.Proto.entities` decodes. The parsers
-  of the extension strings are those of `cedar-common-kernel` (`../cedar-common`), proved equal to Cedar's
-  (`ext_agree`); the main crate's loaders and `cedar::value` call the same ones.
-- `CedarxProofs.ProtoLoad.end_to_end_proto_checked_preq` and `CedarxProofs.CheckedEndToEnd.end_to_end_checked_preq`
-  and their variants: the same with the request loaded by `proto::load_request`
-  (`Session::is_authorized_protobuf`) from the bytes `Cedarx.Proto.request` decodes
-  (`ProtoRequest.load_request_correct`, `load_request_canonical`).
-
-The code of this crate outside `kernel/` is not translated and is trusted: the conversions appear as the
-`MainCrate*` hypotheses, and `PolicySet::load` (the kind check, the choice of program and links) is linked to
-`LoadProg` and `LoadLinks` by its docstring and that of `end_to_end`; building `Response` from the kernel's
-lists is not covered. `../GUARANTEES.md` lists the gaps, `../docs/DESIGN.md` §3.5 what is trusted, and
-`../docs/BYTECODE_DESIGN.md` §7.4 the content of each proof file.
+header of `kernel/src/lib.rs`). `../GUARANTEES.md` §1 states the top-level Lean theorems
+about this crate with their hypotheses ([E2E], [E2E-CHECKED], [E2E-PACKED], [E2E-PROTO]), and A5 the
+code of this crate outside `kernel/`, which is not translated and appears in the theorems as the
+`MainCrate*`, `LoadProg` and `LoadLinks` hypotheses. `../docs/BYTECODE_DESIGN.md` §7.4 has the content of
+each proof file.
 
 ## Benchmarks and internals
 

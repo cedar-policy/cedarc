@@ -19,9 +19,9 @@ import CedarcProofs.Comb
 /-!
 # The unary, equality, `in` and subtyping combinators
 
-`typeOfUnaryApp`, `typeOfEq`, `typeOfInₑ`, `typeOfInₛ` and `subty` (`Typechecker.lean:127-185`,
-`Subtyping.lean:62`), with the tests they use: `entityUID?`, `entityUIDs?`, `actionUID?`,
-`ActionSchema.descendentOf`, `TypeEnv.descendentOf` (`Types.lean:186,216`). The types the Rust
+`typeOfUnaryApp`, `typeOfEq`, `typeOfInₑ`, `typeOfInₛ` and `subty` (`Typechecker.lean`,
+`Subtyping.lean`), with the tests they use: `entityUID?`, `entityUIDs?`, `actionUID?`,
+`ActionSchema.descendentOf`, `TypeEnv.descendentOf` (`Types.lean`). The types the Rust
 `unary_ty` and `eq_ty` return are those of `unaryTy` and `eqTy`, Lean functions written here in
 the shape of the Rust; `typeOfUnaryApp_eq` and `typeOfEq_eq` state Cedar's combinators through
 them.

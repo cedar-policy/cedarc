@@ -93,6 +93,8 @@
     decision only (`codeOf`).
   * `Exec/Steps.lean`: the fixed sequences of optimization passes the compiler runs, and the code they
     give to the two paths (`fullCode`, `decisionCode`).
+  * `Exec/Limits.lean`: the limits on the input of `cedarc --policies` (`inputSize`,
+    `environmentCount`, `withinLimits`).
   * `Exec/Authorizer.lean`: compiled policy sets (`compileDecision`,
     `compilePolicySet`, `compilePolicySetEncoded`), and with templates (`compileSetT`,
     `compilePolicySetEncodedT`: one block per template, one row per link).
@@ -132,6 +134,7 @@ public import CedarcSpec.Exec.Steps
 public import CedarcSpec.Exec.Policy
 public import CedarcSpec.Exec.Template
 public import CedarcSpec.Exec.TInput
+public import CedarcSpec.Exec.Limits
 public import CedarcSpec.Exec.Authorizer
 public import CedarcSpec.Exec.SchemaCheck
 public import CedarcSpec.Exec.SchemaDecompile

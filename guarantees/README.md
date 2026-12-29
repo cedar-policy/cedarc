@@ -41,7 +41,7 @@ Three rules decide what is hashed:
   recorded as `external`. Their revisions are in `pins.lock`.
 
 The guarantees are also pinned against each other: a compiler that rejects everything would satisfy
-every correctness theorem, but not `[COMPILES]`, whose statement says that the Lean compiler accepts
+every correctness theorem, but not [COMPILES], whose statement says that the Lean compiler accepts
 every policy set that cedar-spec's validator accepts for a well-formed, non-vacuous schema. This is why the passes themselves are not
 guarantees, and why `impl-modules` can be that wide.
 
@@ -50,6 +50,45 @@ guarantees, and why `impl-modules` can be that wide.
 The manifest is the list. `GUARANTEES.md` §7 describes it, and `scripts/check_guarantees.sh` checks
 that the two have the same tags. Every change below ends with `scripts/guarantee_lock.sh` and a commit
 of `guarantees/` with the change.
+
+We call an *entry point* a public function of a main crate (`cedarx/src`, `cedarc/src`,
+`cedarz/src`), a mode of the `cedarc` CLI, or a function run by the Lean reference executables
+(`spec/Cli`). The main crates are not translated, so a theorem about an entry point is stated on the
+kernel functions that the entry point calls, with the main-crate work as hypotheses. The manifest
+lists the theorems of three classes:
+
+- **T (top-level).** The conclusion states the result of an entry point, directly or on the kernel
+  functions that the entry point calls with only main-crate code around them, in terms of Cedar or
+  Lean specification definitions. For example, `load_request_exists` states that if the kernel
+  function `load_request` behind `LoadedRequest::from_protobuf` returns a request, then
+  `Cedarx.Proto.request` decodes the same bytes to a request with a canonical context that is
+  related to it by `MainCrateRequest`, a hypothesis of the end-to-end theorems.
+- **P (pin).** The theorem states the meaning of a definition of an `impl-modules` module, whose
+  body the lock does not record, or of the specification that a T statement reaches (for example
+  `insertActions_eq_cedar` for `addActions`).
+- **K (kernel step).** The theorem states a fact about the kernel function behind one step of an
+  entry point, and no T theorem contains or composes the fact, because the composition needs the
+  completeness of main-crate code or because the theorem *completes a composition*: it discharges a
+  hypothesis of a listed theorem `L`, the listed theorems discharge the other hypotheses of `L` on
+  the same object, and no listed theorem states the composition.
+
+The manifest does not list a theorem `T` that another listed theorem `T'` subsumes, that is, when
+one of these holds:
+
+1. `T'` implies `T` by itself: the hypotheses of `T` imply those of `T'`, and the conclusion of
+   `T'` implies that of `T`. A second name for the same statement, or a theorem listed under two
+   tags, is a case of this.
+2. `T` is a lemma about a function that is not an entry point, `T'` is a theorem about an entry
+   point that calls the function, and `T` completes no composition. That is, for every listed
+   theorem `L` other than `T'` with a hypothesis that `T` discharges, either `L` has another
+   hypothesis on the same object that no listed theorem discharges, or a listed theorem states the
+   composition of `T` and `L`. For example, the lemma that states `IxOK ix ∧ IndexSem ix es ds
+   addrs` for the index `ix` that `build_index` returns discharges a hypothesis of
+   `check_entities_iff`, but `check_entities_iff` also takes `KeysUid ix`, which no listed theorem
+   gives on the index of `build_index`.
+
+A lemma that is removed from the manifest keeps its `#print axioms` guard in the `Axioms.lean` file
+of its package, so the build still checks its axioms.
 
 **Add a theorem to a tag.** Find its full name from the directory of the package that defines it:
 
@@ -74,7 +113,7 @@ the removal is a visible change and goes through review.
 function of the module changes, so expect a large diff of the lock. Put a module there only if the
 guarantees pin what its functions compute from outside: a function that appears as a hypothesis of a
 theorem (a decoder, a check) is covered by the completeness theorems for it, such as
-`[DECODE-COMPLETE]` and `[CHECK-IFF]`.
+[ROUNDTRIP], [DECODE-COMPLETE] and [CHECK-IFF].
 
 **A new Lean module or package.** Add its first name component to `repo-roots`, and a
 `package KEY import MODULES` line (`import-all ROOT` imports every compiled module under `ROOT`).
@@ -171,8 +210,8 @@ The theorems bound what a covered change can do. These are the changes that no t
   pass can change the bytes of the compiled policy set, the run time or the memory use. The benchmark numbers are the
   check on those.
 - **Inputs that a theorem excludes by hypothesis.** A theorem that assumes `compile ps = ok bytes`
-  says nothing about the inputs that the function rejects. The completeness theorems (`[COMPILES]`,
-  `[TYPING-TOTAL]`, `[DECODE-COMPLETE]`, `[CHECK-IFF]`) bound that, and the lock lists the `impl`
+  says nothing about the inputs that the function rejects. The completeness theorems ([COMPILES],
+  [ROUNDTRIP], [DECODE-COMPLETE], [CHECK-IFF]) bound that, and the lock lists the `impl`
   constants of each statement so that a reviewer can see which functions a guarantee is about.
 - **The tools.** Lean, Aeneas, Charon and Verus are trusted. `pins.lock` records their versions, and
   a change to it needs a review.

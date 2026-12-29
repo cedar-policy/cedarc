@@ -22,7 +22,7 @@ import CedarcSpec.Exec.DecisionPath
 /-!
 # The decision program
 
-Refinement of `kernel/src/decision_path.rs` against `CedarcSpec/Exec/DecisionPath.lean:84-339`.
+Refinement of `kernel/src/decision_path.rs` against `CedarcSpec/Exec/DecisionPath.lean`.
 A profile is a Rust triple of booleans, equal to the Lean one. The Rust `sort_by_cost` sorts the
 items paired with their `blockCost` (`RCost`), with `merge_sort_rel` at the comparator on the
 costs. The instances of the generic functions of `IR.lean`, `Tree.lean` and `Schedule.lean` are

@@ -2386,6 +2386,7 @@ theorem sym_is_type_spec {c : vm.Ctx I} (hc : c.m = m) {x : vm.Mach I}
     rw [symIsType_many _ (len_ne_one_lts hl h1)]
     exact pure_op_spec hplat hS hc hA (.isType ty s hty) (by simp [Folds]) hts hno h
 
+omit hplat hS in
 theorem symNot_many {lts : List Term} (hne : ∀ t, lts ≠ [t]) :
     Cedarz.symNot lts = Cedarz.pureOp .notbol lts := by
   unfold Cedarz.symNot; split
@@ -2422,7 +2423,7 @@ theorem sym_not_spec {c : vm.Ctx I} (hc : c.m = m) {x : vm.Mach I}
       · simp only [ok.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h
         exact OBuilt.of_res hA (by simp only [OpResR]; exact hn)
   · simp only [h1, ↓reduceIte] at h
-    rw [symNot_many hplat hS (len_ne_one_lts hl h1)]
+    rw [symNot_many (len_ne_one_lts hl h1)]
     exact pure_op_spec hplat hS hc hA .not (by simp [Folds]) hts hno h
 
 theorem sym_eq_spec {c : vm.Ctx I} (hc : c.m = m) {x : vm.Mach I}

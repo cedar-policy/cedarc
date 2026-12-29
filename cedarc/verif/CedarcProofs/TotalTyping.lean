@@ -14,8 +14,8 @@
  limitations under the License.
 -/
 import CedarcProofs.TotalWalkC
-import CedarcProofs.TotalValidate
-import CedarcProofs.TotalWellFormed
+import CedarcProofs.Total.Validate
+import CedarcProofs.Total.WellFormed
 import CedarcProofs.Typing
 
 /-!

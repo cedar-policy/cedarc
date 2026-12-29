@@ -1352,7 +1352,6 @@ theorem tag_t_spec (hA : ArenaOK inst view m wk t)
     rw [htm]
     exact Built.refl hA hx
 
-include hS in
 /-- `open_k` is what `open_t` builds for an ancestor, read as a boolean: the schema never says
     that a UID is an ancestor (`ancBy_ne_true`). -/
 theorem open_k_spec (hR : PStoreR view (memOf m wk) t.nodes.val st S) {k : alloc.vec.Vec Std.U8}
@@ -1409,7 +1408,7 @@ theorem in_k_spec (hR : PStoreR view (memOf m wk) t.nodes.val st S) {k : alloc.v
       rw [hf]; simp only [Bool.false_eq_true, ↓reduceIte] at h ⊢
       rw [← hR.isOpen]
       split at h
-      · rename_i hop; simp only [hop, ↓reduceIte]; exact open_k_spec hS hR hk hkv h
+      · rename_i hop; simp only [hop, ↓reduceIte]; exact open_k_spec hR hk hkv h
       · rename_i hop; simp only [hop, Bool.false_eq_true, ↓reduceIte]
         simp only [ok.injEq] at h; subst h; rfl
     | some j =>
@@ -1455,7 +1454,7 @@ theorem in_k_spec (hR : PStoreR view (memOf m wk) t.nodes.val st S) {k : alloc.v
           simp only [hl1, Bool.false_eq_true, ↓reduceIte]
           rw [← hb2, hE.ancOpen] at h
           split at h
-          · rename_i ho1; simp only [ho1, ↓reduceIte]; exact open_k_spec hS hR hk hkv h
+          · rename_i ho1; simp only [ho1, ↓reduceIte]; exact open_k_spec hR hk hkv h
           · rename_i ho1; simp only [ho1, Bool.false_eq_true, ↓reduceIte]
             simp only [ok.injEq] at h; subst h; rfl
 

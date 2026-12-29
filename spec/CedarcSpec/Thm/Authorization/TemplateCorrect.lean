@@ -235,7 +235,7 @@ theorem fullSet_run {ps : Policies} {schema : Schema} {mode : Mode}
   obtain ⟨-, -, qs, ms, hN, hF, hfull⟩ := compilePolicySet_full_inv hcps
   have hlen : qs.length = ms.length := forall₂_length hF
   have hok := fun (cp : CompiledProg) =>
-    items_ok (E := ProgSem.Env.ofProg cp req es) hF hmem henv hin
+    items_ok (E := ProgSem.Env.ofProg cp req es) hF hmem henv
   have hact : req.action ∈ envActions schema.environments := by
     simp only [envActions, List.mem_eraseDups, List.mem_map]
     exact ⟨env, hmem, henv.2.1.2.1.symm⟩

@@ -39,7 +39,7 @@ length 1, where the run on the sliced program satisfies `FullProgOK_f` at one sl
 
 A set with templates is not sliced (`UncheckedSlicedDecisionSet` loads it unfiltered). It is the
 unfiltered set run by `authz.decide` at the fuel of its program, which is
-`EndToEnd.end_to_end_decision_t`.
+`CorrectOnBytes.end_to_end_decision_t`.
 -/
 
 open Aeneas Aeneas.Std Aeneas.Std.WP Result
@@ -62,8 +62,8 @@ open CedarxProofs.SliceEnd
     (`LoadSliceProg`) and the fuel is the number of instructions of the decoded program. For a
     request `req` that agrees with `req0` on the variables `fx` fixes (`Agrees`), whose entities
     give each fixed entity exactly the pinned ancestors when `pin.hier` holds (`HierAgrees`), with
-    the hypotheses of `EndToEnd.end_to_end_decision` on `req`, `es` and the main crate: the kind
-    byte is `KIND_DECISION`, the decoded set has no template, and either
+    the hypotheses of `CorrectOnBytes.end_to_end_decision` on `req`, `es` and the main crate: the
+    kind byte is `KIND_DECISION`, the decoded set has no template, and either
 
     * `sp.keep` is empty and Cedar's decision is `deny` (the sliced program writes no result slot;
       the main crate returns `Deny`), or
@@ -91,9 +91,9 @@ theorem end_to_end_sliced_decision (hplat : System.Platform.numBits = 64)
     (hwf : InstanceOfWellFormedEnvironment req es env) (hin : Cedarc.Compiler.InputsCanonical req es)
     (htr : es.Transitive) (hagree : Agrees fx req0 req)
     (hhier : pin.hier = true → HierAgrees fx Pv req es)
-    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : EndToEnd.MainCrateRequest req rq vars)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : CorrectOnBytes.MainCrateRequest req rq vars)
     {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
-    {ix : index.SortedIndex} (hstore : EndToEnd.MainCrateStore es bf fe)
+    {ix : index.SortedIndex} (hstore : CorrectOnBytes.MainCrateStore es bf fe)
     (hix : build_index.build_index fe = Result.ok (.Ok ix)) :
     kps.kind = cepa.KIND_DECISION ∧ kps.links.templates.val = [] ∧
     ((sp.keep.length = 0 ∧ (isAuthorized req es ps).decision = .deny) ∨
@@ -110,7 +110,7 @@ theorem end_to_end_sliced_decision (hplat : System.Platform.numBits = 64)
       (DecodeInstr.litAddrs (seedLits (resolveHints schema.ets cpD).lits).2) :=
     ⟨hdecp.1, hdecp.2.1, hdecp.2.2, hlk⟩
   -- the requests and the store
-  have hR := EndToEnd.request_facts hplat hreq
+  have hR := CorrectOnBytes.request_facts hplat hreq
   obtain ⟨hR0, hPR⟩ := sliceRequest_facts hplat hreq0
   obtain ⟨st, stf, items, addrs, ds, us, hpk, hargs, hrel⟩ := hstore.pack
   have hsto : ∀ rq li wk, StoreR (Mem.ofVecs bf rq li wk) Index.EI ix es :=

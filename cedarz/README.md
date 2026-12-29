@@ -7,18 +7,9 @@ templates are not supported: `PolicySet::from_bytes` rejects them with
 `PolicySetLoadError::Templates`. The design is in `../docs/symbolic-vm-design.md`, and its
 verification in §12 of that document.
 
-**Guarantees.** The soundness theorems are `CedarzProofs.run_sym_full_sound` and
-`run_sym_decision_sound`. For a compiled policy set without templates: if `run_sym` returns leaves, then on every concrete request and entities that
-conform to the schema, are canonical and are consistent with the partial input,
-some leaf's guard holds and every leaf whose guard holds gives the policies'
-statuses (full program) or Cedar's decision (decision program). The partial
-input built by `src/input.rs` (`InputR`, `ArenaOK`) and `IndexSpec` for
-`FastIndex` are assumed (§12.3). The concrete request and entities are assumed to
-conform and to be canonical; unlike the theorems of cedarx, these do not assume that the
-entities are closed. Users read leaves through `leaf_decision`, `run_decision`, `eval.rs` and
-`pretty`, which are not verified, and the full program ends at the policies' statuses and not at the
-determining and erroring lists. §12.5 lists the gaps, and `../GUARANTEES.md` (G22) puts them with the
-others.
+**Guarantees.** `../GUARANTEES.md` §1 states the soundness theorems `CedarzProofs.run_sym_full_sound`
+and `run_sym_decision_sound` ([SYM-RUST]) with their hypotheses, and G22 the gaps; §12 of the design
+has the detail, and §12.5 lists the gaps.
 
 - `kernel/` (`cedarz_kernel`): the VM. It has the same functions and cases as the Lean VM
   `runSym` (`../spec/CedarzSpec/Exec`). It is written in the Rust subset of the cedarx kernel and

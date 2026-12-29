@@ -15,7 +15,7 @@
 -/
 
 import CedarxProofs.OverlaySpec
-import CedarxProofs.EndToEnd
+import CedarxProofs.CorrectOnBytes
 
 /-!
 # The entity overlay: end to end

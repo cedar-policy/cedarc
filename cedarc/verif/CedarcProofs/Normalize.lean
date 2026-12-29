@@ -22,7 +22,7 @@ import CedarcSpec.Exec.Normalize
 # The re-association of conditions
 
 Refinement of `kernel/src/normalize.rs` against `CedarcSpec/Exec/Normalize.lean`, the part on
-expressions (40-121): `costE`, `worthE`, `leftPathE`, `candE`, `shareIdx`, `spineE`, `foldAnd`,
+expressions: `costE`, `worthE`, `leftPathE`, `candE`, `shareIdx`, `spineE`, `foldAnd`,
 `conjAny`, `rassocAt`, `rassocBody` and `rassocPolicy`. A list of conjuncts
 `(spineE b).1 :: (spineE b).2` is one Rust vector (`spine_list`); a suffix of it is the vector
 and the index it starts at, and is related to `L.drop i`. A function that returns

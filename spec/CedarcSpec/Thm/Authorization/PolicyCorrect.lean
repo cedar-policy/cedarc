@@ -278,7 +278,7 @@ theorem mergedFacts {p : Policy} {envs : List TypeEnv} {m : Merged.MTypedExpr} {
 theorem items_ok {ps : Policies} {schema : Schema} {ms : List Merged.MTypedExpr} {env : TypeEnv}
     {E : Env} (hF : List.Forall₂ (fun p m => mergedIn p schema.environments = .ok m) ps ms)
     (hmem : env ∈ schema.environments)
-    (henv : InstanceOfWellFormedEnvironment E.req E.es env) (hin : InputsCanonical E.req E.es) :
+    (henv : InstanceOfWellFormedEnvironment E.req E.es env) :
     ∀ it ∈ index 0 (ps.zip ms), Valid E.req E.es it.2.1.toExpr it.2.2 ∧ ItemOK E.req E.es it ∧
       ∀ us, E.req.action ∈ us →
         Valid E.req E.es it.2.1.toExpr (classTyping schema.environments us it.2.2) := by
@@ -441,7 +441,7 @@ theorem isAuthorizedP_correct_corr {ps : Policies} {schema : Schema} {mode : Mod
   -- the policies compiled are those the fixed sequence of steps returns, which authorize as `ps` does
   have hlen : qs.length = ms.length := forall₂_length hF
   have hok := fun (cp : CompiledProg) =>
-    items_ok (E := ProgSem.Env.ofProg cp req es) hF hmem henv hin
+    items_ok (E := ProgSem.Env.ofProg cp req es) hF hmem henv
   have hact : req.action ∈ envActions schema.environments := by
     simp only [envActions, List.mem_eraseDups, List.mem_map]
     exact ⟨env, hmem, henv.2.1.2.1.symm⟩

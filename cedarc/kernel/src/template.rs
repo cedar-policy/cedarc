@@ -31,7 +31,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `trueifyScope` (`Template.lean:53`).
+/// `trueifyScope` (`Template.lean`).
 pub fn trueify_scope(s: &ScopeTemplate) -> Scope {
     match s {
         ScopeTemplate::Any => Scope::Any,
@@ -47,7 +47,7 @@ pub fn trueify_scope(s: &ScopeTemplate) -> Scope {
     }
 }
 
-/// `trueified` (`Template.lean:66`).
+/// `trueified` (`Template.lean`).
 pub fn trueified(id: &Vec<u8>, t: &Template) -> Policy {
     Policy {
         id: clone_bytes(id),
@@ -59,7 +59,7 @@ pub fn trueified(id: &Vec<u8>, t: &Template) -> Policy {
     }
 }
 
-/// `slotUIDValid` (`Template.lean:76`).
+/// `slotUIDValid` (`Template.lean`).
 pub fn slot_uid_valid(u: &Uid, schema: &Schema) -> bool {
     match check_entities(schema, &Expr::Lit(Prim::Uid(clone_uid(u)))) {
         Ok(()) => true,
@@ -67,7 +67,7 @@ pub fn slot_uid_valid(u: &Uid, schema: &Schema) -> bool {
     }
 }
 
-/// `scopeSlot` (`Template.lean:80`).
+/// `scopeSlot` (`Template.lean`).
 pub fn scope_slot(st: &ScopeTemplate) -> Option<Vec<u8>> {
     match st {
         ScopeTemplate::Eq(UidOrSlot::Slot(s)) => Some(clone_bytes(s)),
@@ -77,7 +77,7 @@ pub fn scope_slot(st: &ScopeTemplate) -> Option<Vec<u8>> {
     }
 }
 
-/// `scopeSlotValid` (`Template.lean:85`).
+/// `scopeSlotValid` (`Template.lean`).
 pub fn scope_slot_valid(env: &Vec<(Vec<u8>, Uid)>, schema: &Schema, st: &ScopeTemplate) -> bool {
     match scope_slot(st) {
         Some(s) => match slot_env_find(env, &s) {
@@ -88,13 +88,13 @@ pub fn scope_slot_valid(env: &Vec<(Vec<u8>, Uid)>, schema: &Schema, st: &ScopeTe
     }
 }
 
-/// `slotsValid` (`Template.lean:93`).
+/// `slotsValid` (`Template.lean`).
 pub fn slots_valid(t: &Template, env: &Vec<(Vec<u8>, Uid)>, schema: &Schema) -> bool {
     scope_slot_valid(env, schema, &t.principal_scope)
         && scope_slot_valid(env, schema, &t.resource_scope)
 }
 
-/// `slotTest` (`Template.lean:100`).
+/// `slotTest` (`Template.lean`).
 pub fn slot_test(v: &RequestVar, env: &Vec<(Vec<u8>, Uid)>, st: &ScopeTemplate) -> Option<Expr> {
     match st {
         ScopeTemplate::Eq(UidOrSlot::Slot(s)) => match slot_env_find(env, s) {
@@ -113,7 +113,7 @@ pub fn slot_test(v: &RequestVar, env: &Vec<(Vec<u8>, Uid)>, st: &ScopeTemplate) 
     }
 }
 
-/// `testFF` (`Template.lean:106`).
+/// `testFF` (`Template.lean`).
 pub fn test_ff(env: &Env, x: &Option<Expr>) -> bool {
     match x {
         Some(x) => is_ff(&type_in(env, x)),
@@ -121,7 +121,7 @@ pub fn test_ff(env: &Env, x: &Option<Expr>) -> bool {
     }
 }
 
-/// `slotFF` (`Template.lean:116`).
+/// `slotFF` (`Template.lean`).
 pub fn slot_ff(env: &Env, t: &Template, senv: &Vec<(Vec<u8>, Uid)>) -> bool {
     test_ff(
         env,
@@ -138,7 +138,7 @@ pub fn slot_ff(env: &Env, t: &Template, senv: &Vec<(Vec<u8>, Uid)>) -> bool {
     )))
 }
 
-/// `failEnvsOf` (`Template.lean:124`): the environments of `envs` (zipped with `rs`) whose
+/// `failEnvsOf` (`Template.lean`): the environments of `envs` (zipped with `rs`) whose
 /// root result fails `checkRoot`. The policy argument of the Lean function is read only by
 /// the messages of `checkRoot`, so it is dropped.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
@@ -159,14 +159,14 @@ pub fn fail_envs_of(envs: &Vec<Env>, rs: &Vec<Out>) -> Vec<Env> {
     out
 }
 
-/// `failEnvs` (`Template.lean:129`).
+/// `failEnvs` (`Template.lean`).
 pub fn fail_envs(t: &Template, schema: &Schema) -> Vec<Env> {
     let p = trueified(&Vec::new(), t);
     let envs = environments(schema);
     fail_envs_of(&envs, &root_types(&p, &envs))
 }
 
-/// `TemplateInfo` (`Template.lean:135`).
+/// `TemplateInfo` (`Template.lean`).
 pub struct TemplateInfo {
     pub entities_ok: bool,
     pub fail_envs: Vec<Env>,
@@ -180,7 +180,7 @@ pub fn is_ok_entities(r: Result<(), Name>) -> bool {
     }
 }
 
-/// `info.failEnvs.all (slotFF · t σ)` (`Template.lean:147`).
+/// `info.failEnvs.all (slotFF · t σ)` (`linkValidWith`, `Template.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn all_slot_ff(envs: &Vec<Env>, t: &Template, senv: &Vec<(Vec<u8>, Uid)>) -> bool {
     let mut i = 0;
@@ -197,7 +197,7 @@ pub fn all_slot_ff(envs: &Vec<Env>, t: &Template, senv: &Vec<(Vec<u8>, Uid)>) ->
     true
 }
 
-/// `linkValidWith` (`Template.lean:146`).
+/// `linkValidWith` (`Template.lean`).
 pub fn link_valid_with(
     info: &TemplateInfo,
     t: &Template,
@@ -282,7 +282,7 @@ pub fn max_len_ets(ets: &Vec<EtsEntry>, n: usize) -> usize {
     m
 }
 
-/// `freshEid` (`Template.lean:155`): `x` repeated one more time than the longest eid.
+/// `freshEid` (`Template.lean`): `x` repeated one more time than the longest eid.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn fresh_eid(schema: &Schema) -> Vec<u8> {
     let n = max_len_ets(&schema.ets, max_len_acts(&schema.acts, 0));
@@ -319,7 +319,7 @@ pub fn enum_uids_into(acc: Vec<Uid>, ty: &Name, eids: &Vec<Vec<u8>>) -> Vec<Uid>
     out
 }
 
-/// `slotCandidates` (`Template.lean:165`).
+/// `slotCandidates` (`Template.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn slot_candidates(schema: &Schema) -> Vec<Uid> {
     let fresh = Rc::new(fresh_eid(schema));
@@ -363,7 +363,7 @@ pub fn slot_env1(s: &Vec<u8>, u: &Uid) -> Vec<(Vec<u8>, Uid)> {
     out
 }
 
-/// `Map.make [(s, u), (s2, u2)]` (`Cedar/Data/List.lean:34,51`): sorted by slot, and of two
+/// `Map.make [(s, u), (s2, u2)]` (`Cedar/Data/List.lean`): sorted by slot, and of two
 /// equal slots the first binding.
 pub fn slot_env2(s: &Vec<u8>, u: &Uid, s2: &Vec<u8>, u2: &Uid) -> Vec<(Vec<u8>, Uid)> {
     let mut out = Vec::new();
@@ -433,7 +433,7 @@ pub fn slot_envs2(s: &Vec<u8>, s2: &Vec<u8>, cs: &Vec<Uid>) -> Vec<Vec<(Vec<u8>,
     out
 }
 
-/// `candidateEnvs` (`Template.lean:175`).
+/// `candidateEnvs` (`Template.lean`).
 pub fn candidate_envs(t: &Template, cs: &Vec<Uid>) -> Vec<Vec<(Vec<u8>, Uid)>> {
     match scope_slot(&t.principal_scope) {
         None => match scope_slot(&t.resource_scope) {
@@ -473,7 +473,7 @@ pub fn any_link_valid(
     false
 }
 
-/// `hasValidLinkWith` (`Template.lean:184`).
+/// `hasValidLinkWith` (`Template.lean`).
 pub fn has_valid_link_with(info: &TemplateInfo, t: &Template, schema: &Schema) -> bool {
     info.entities_ok
         && any_link_valid(
@@ -484,7 +484,7 @@ pub fn has_valid_link_with(info: &TemplateInfo, t: &Template, schema: &Schema) -
         )
 }
 
-/// `slotIds` (`Template.lean:195`).
+/// `slotIds` (`Template.lean`).
 pub fn slot_ids(t: &Template) -> Vec<Vec<u8>> {
     let mut out = Vec::new();
     match scope_slot(&t.principal_scope) {
@@ -498,7 +498,7 @@ pub fn slot_ids(t: &Template) -> Vec<Vec<u8>> {
     out
 }
 
-/// `slotTypes` (`Template.lean:200`).
+/// `slotTypes` (`Template.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn slot_types(t: &Template, senv: &Vec<(Vec<u8>, Uid)>) -> Option<Vec<Name>> {
     let ids = slot_ids(t);
@@ -587,12 +587,12 @@ pub fn too_many_candidates(t: &Template, schema: &Schema) -> Option<usize> {
     }
 }
 
-/// `typeCandidates` (`Template.lean:205`).
+/// `typeCandidates` (`Template.lean`).
 pub fn type_candidates(schema: &Schema) -> Vec<Uid> {
     erase_dups_ty(&valid_uids(&slot_candidates(schema), schema))
 }
 
-/// `linkTypesWith` (`Template.lean:210`).
+/// `linkTypesWith` (`Template.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn link_types_with(info: &TemplateInfo, t: &Template, schema: &Schema) -> Vec<Vec<Name>> {
     let envs = candidate_envs(t, &type_candidates(schema));

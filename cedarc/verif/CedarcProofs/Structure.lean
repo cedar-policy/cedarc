@@ -21,7 +21,7 @@ import CedarcSpec.Exec.Structure
 /-!
 # The blocks of the full and the decision program
 
-Refinement of `kernel/src/structure.rs` against `CedarcSpec/Exec/Structure.lean:64-188`. The
+Refinement of `kernel/src/structure.rs` against `CedarcSpec/Exec/Structure.lean`. The
 function argument `tail` of `Pass.peel` is the Rust data `Tail`; `LTail t` is the Lean function
 it stands for (`handledRes k` or `DecisionPath.handledStop allow`). `annSafe` and `safeAnns` are
 proved in `NormalizeM.lean` (`ann_safe_rel`, `safe_anns_rel`).

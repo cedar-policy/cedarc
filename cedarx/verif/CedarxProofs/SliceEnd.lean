@@ -15,7 +15,7 @@
 -/
 
 import CedarxProofs.SliceLink
-import CedarxProofs.CheckedEndToEnd
+import CedarxProofs.CorrectOnBytesChecked
 import CedarcSpec.Thm.Insensitive
 
 /-!
@@ -127,13 +127,13 @@ inductive PackPins : alloc.vec.Vec Std.U8 → List EntityUID → alloc.vec.Vec S
     of `pin`. `SliceWith` is the case with no ancestors (`of_request`). -/
 structure MainCrateSliceRequest (req0 : Request) (rq0 : alloc.vec.Vec Std.U8) (vars0 : exec.Vars)
     (pin : slice.Pin) (Pv : prog.Var → List EntityUID) : Prop where
-  args : ∃ rqA b1 b2, EndToEnd.MainCrateRequest req0 rqA vars0 ∧
+  args : ∃ rqA b1 b2, CorrectOnBytes.MainCrateRequest req0 rqA vars0 ∧
     PackPins rqA (Pv .Principal) b1 pin.principal.val ∧ PackPins b1 (Pv .Action) b2 pin.action.val ∧
     PackPins b2 (Pv .Resource) rq0 pin.resource.val
 
 /-- `SliceWith`: no ancestors, `Pin::default()`. -/
 theorem MainCrateSliceRequest.of_request {req0 : Request} {rq0 : alloc.vec.Vec Std.U8}
-    {vars0 : exec.Vars} (h : EndToEnd.MainCrateRequest req0 rq0 vars0) :
+    {vars0 : exec.Vars} (h : CorrectOnBytes.MainCrateRequest req0 rq0 vars0) :
     MainCrateSliceRequest req0 rq0 vars0
       ⟨false, alloc.vec.Vec.new _, alloc.vec.Vec.new _, alloc.vec.Vec.new _⟩ (fun _ => []) :=
   ⟨⟨rq0, rq0, rq0, h, .nil _, .nil _, .nil _⟩⟩
@@ -159,7 +159,7 @@ theorem PackPins.facts (hplat : System.Platform.numBits = 64) {buf bf : alloc.ve
 /-- `LoadedRequest::repack` into a buffer that later grows: the four addresses hold the request
     in the grown buffer. -/
 theorem reqR_ext (hplat : System.Platform.numBits = 64) {req : Request} {rq rq' : alloc.vec.Vec Std.U8}
-    {vars : exec.Vars} (h : EndToEnd.MainCrateRequest req rq vars) (he : BExt (toBytes rq) (toBytes rq')) :
+    {vars : exec.Vars} (h : CorrectOnBytes.MainCrateRequest req rq vars) (he : BExt (toBytes rq) (toBytes rq')) :
     Pack.ReqR rq' req vars := by
   obtain ⟨pt, pe, at', ae, rt, re, ctx, b1, b2, b3, stk, stk', hargs, h1, h2, h3, h4⟩ := h.args
   have hs : (1#u32 : Std.U32).val < 4 := by decide
@@ -443,7 +443,7 @@ theorem end_to_end_sliced_on (hplat : System.Platform.numBits = 64)
     (hwf : InstanceOfWellFormedEnvironment req es env) (hin : Cedarc.Compiler.InputsCanonical req es)
     (hagree : Agrees fx req0 req)
     (hhier : pin.hier = true → HierAgrees fx Pv req es)
-    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : EndToEnd.MainCrateRequest req rq vars)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : CorrectOnBytes.MainCrateRequest req rq vars)
     {bf : alloc.vec.Vec Std.U8} {E : Type} (EI : exec.Entities E) (ix : E)
     (hlarge : EI.large ix ⦃ _ => True ⦄)
     (hsto : ∀ li wk, StoreR (Mem.ofVecs bf rq li wk) EI ix es) :
@@ -459,7 +459,7 @@ theorem end_to_end_sliced_on (hplat : System.Platform.numBits = 64)
   have H := Artifact.decode_policy_set_correct hplat hc v hv
   rw [hdec, WP.spec_ok] at H
   obtain ⟨-, -, -, -, -, -, heffs, hkind, ⟨cpF, hpath, hfull⟩, hlt, hll⟩ := H kps rfl
-  obtain ⟨helen, heff0⟩ := EndToEnd.effects_of heffs
+  obtain ⟨helen, heff0⟩ := CorrectOnBytes.effects_of heffs
   have hmax : ps.length < 2^32 := (Artifact.compilePolicySetEncoded_ok hc).choose_spec.choose_spec.2.1
   obtain ⟨nA, cA, hasm⟩ := hpath.assemble
   have hlk := Decode.resolveHints_litKind (ets := schema.ets) (Decode.assembleProg_litKind hasm)
@@ -467,7 +467,7 @@ theorem end_to_end_sliced_on (hplat : System.Platform.numBits = 64)
       (DecodeInstr.litAddrs (seedLits (resolveHints schema.ets cpF).lits).2) :=
     ⟨hfull.1, hfull.2.1, hfull.2.2, hlk⟩
   -- the requests and the store
-  have hR := EndToEnd.request_facts hplat hreq
+  have hR := CorrectOnBytes.request_facts hplat hreq
   obtain ⟨hR0, hPR⟩ := sliceRequest_facts hplat hreq0
   -- the program machine runs the code
   obtain ⟨hrun, hn⟩ := LinksEnd.mainFull_prun hpath hmem hwf hin
@@ -569,7 +569,7 @@ theorem end_to_end_sliced_on (hplat : System.Platform.numBits = 64)
     `SliceWith` there are none (`MainCrateSliceRequest.of_request`). For a request `req` that agrees
     with `req0` on the variables `fx` fixes, whose entities give each fixed entity exactly the
     pinned ancestors when `pin.hier` holds (`HierAgrees`), with the hypotheses of
-    `EndToEnd.end_to_end` on `req`, `es` and the main crate, the kind byte is `KIND_FULL`, and
+    `CorrectOnBytes.end_to_end` on `req`, `es` and the main crate, the kind byte is `KIND_FULL`, and
     `authz.is_authorized_f` on `fp`, the fuel, the links of `kps` (none here), the effect bytes
     `sp.effects`, the store and the request returns what `isAuthorized req es ps` decides, over all
     the policies of `ps`: every VM failure is `OutOfMemory`, and on `Ok allow` the decision, the
@@ -597,9 +597,9 @@ theorem end_to_end_sliced (hplat : System.Platform.numBits = 64)
     (hwf : InstanceOfWellFormedEnvironment req es env) (hin : Cedarc.Compiler.InputsCanonical req es)
     (htr : es.Transitive) (hagree : Agrees fx req0 req)
     (hhier : pin.hier = true → HierAgrees fx Pv req es)
-    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : EndToEnd.MainCrateRequest req rq vars)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : CorrectOnBytes.MainCrateRequest req rq vars)
     {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
-    {ix : index.SortedIndex} (hstore : EndToEnd.MainCrateStore es bf fe)
+    {ix : index.SortedIndex} (hstore : CorrectOnBytes.MainCrateStore es bf fe)
     (hix : build_index.build_index fe = Result.ok (.Ok ix)) :
     kps.kind = cepa.KIND_FULL ∧
     (∀ (lx : links.KLinkIndex) (wk : alloc.vec.Vec Std.U8) (stack : alloc.vec.Vec prog.Cell)
@@ -741,21 +741,21 @@ theorem slice_matches_iff (hplat : System.Platform.numBits = 64) {rq0 rq : alloc
     fixed one on the fixed variables. -/
 theorem slice_matches_sound (hplat : System.Platform.numBits = 64) {rq0 rq : alloc.vec.Vec Std.U8}
     {req0 req : Request} {vars0 vars : exec.Vars}
-    (hreq0 : EndToEnd.MainCrateRequest req0 rq0 vars0) (hreq : EndToEnd.MainCrateRequest req rq vars)
+    (hreq0 : CorrectOnBytes.MainCrateRequest req0 rq0 vars0) (hreq : CorrectOnBytes.MainCrateRequest req rq vars)
     (fx : slice.SliceFix) :
     slice.slice_matches rq0 vars0 rq vars fx ⦃ r => r = 0#u8 → Agrees fx req0 req ⦄ :=
-  WP.spec_mono (slice_matches_iff hplat (EndToEnd.request_facts hplat hreq0)
-    (EndToEnd.request_facts hplat hreq) fx) (fun _ h => h.1)
+  WP.spec_mono (slice_matches_iff hplat (CorrectOnBytes.request_facts hplat hreq0)
+    (CorrectOnBytes.request_facts hplat hreq) fx) (fun _ h => h.1)
 
 /-- **The check is complete.** `slice_matches` returns 0 for every request that agrees with the
     fixed one on the fixed variables. -/
 theorem slice_matches_complete (hplat : System.Platform.numBits = 64) {rq0 rq : alloc.vec.Vec Std.U8}
     {req0 req : Request} {vars0 vars : exec.Vars}
-    (hreq0 : EndToEnd.MainCrateRequest req0 rq0 vars0) (hreq : EndToEnd.MainCrateRequest req rq vars)
+    (hreq0 : CorrectOnBytes.MainCrateRequest req0 rq0 vars0) (hreq : CorrectOnBytes.MainCrateRequest req rq vars)
     (fx : slice.SliceFix) :
     slice.slice_matches rq0 vars0 rq vars fx ⦃ r => Agrees fx req0 req → r = 0#u8 ⦄ :=
-  WP.spec_mono (slice_matches_iff hplat (EndToEnd.request_facts hplat hreq0)
-    (EndToEnd.request_facts hplat hreq) fx) (fun _ h => h.2)
+  WP.spec_mono (slice_matches_iff hplat (CorrectOnBytes.request_facts hplat hreq0)
+    (CorrectOnBytes.request_facts hplat hreq) fx) (fun _ h => h.2)
 
 /-! ### The hierarchy check -/
 
@@ -1032,14 +1032,14 @@ theorem slice_hier_matches_sound (hplat : System.Platform.numBits = 64)
     {pin : slice.Pin} {Pv : prog.Var → List EntityUID} {fx : slice.SliceFix}
     (hreq0 : MainCrateSliceRequest req0 rq0 vars0 pin Pv)
     (hsp : slice.slice_program p effects rq0 vars0 pin fx = Result.ok (.Ok sp))
-    (hreq : EndToEnd.MainCrateRequest req rq vars)
+    (hreq : CorrectOnBytes.MainCrateRequest req rq vars)
     {es : Entities} {fe : build_index.KEntities} {ix : index.SortedIndex} {ds addrs us}
     (hrel : IndexBuild.KRel fe es ds addrs us) (htr : es.Transitive)
     (hix : build_index.build_index fe = Result.ok (.Ok ix))
     (h : slice.slice_hier_matches ix rq0 pin rq vars fx = Result.ok 0#u8) :
     HierAgrees fx Pv req es := by
   obtain ⟨-, hPR⟩ := sliceRequest_facts hplat hreq0
-  have hR := EndToEnd.request_facts hplat hreq
+  have hR := CorrectOnBytes.request_facts hplat hreq
   obtain ⟨ixok, hsem⟩ := IndexBuild.build_index_sem hix hrel htr
   obtain ⟨_, _, _, _, _, _, hF⟩ := slice_program_facts hsp
   intro v a hv hva w
@@ -1290,7 +1290,7 @@ theorem checked_hier_matches_sound_sem (hplat : System.Platform.numBits = 64)
     {pin : slice.Pin} {Pv : prog.Var → List EntityUID} {fx : slice.SliceFix}
     (hreq0 : MainCrateSliceRequest req0 rq0 vars0 pin Pv)
     (hsp : slice.slice_program p effects rq0 vars0 pin fx = Result.ok (.Ok sp))
-    (hreq : EndToEnd.MainCrateRequest req rq vars)
+    (hreq : CorrectOnBytes.MainCrateRequest req rq vars)
     {es : Entities} {ix : index.SortedIndex} {ds : List EntityData}
     {addrs : List (Std.U32 × Std.U32)}
     (hixok : Index.IxOK ix) (hsem : Index.IndexSem ix es ds addrs)
@@ -1302,7 +1302,7 @@ theorem checked_hier_matches_sound_sem (hplat : System.Platform.numBits = 64)
     (h : actions.checked_hier_matches ks ix rq0 pin rq vars fx = Result.ok 0#u8) :
     HierAgrees fx Pv req (Cedarc.Schema.insertActions cs es) := by
   obtain ⟨-, hPR⟩ := sliceRequest_facts hplat hreq0
-  have hR := EndToEnd.request_facts hplat hreq
+  have hR := CorrectOnBytes.request_facts hplat hreq
   obtain ⟨_, _, _, _, _, _, hF⟩ := slice_program_facts hsp
   intro v a hv hva w
   obtain ⟨hl, hp⟩ := hPR v (fixed_ne_context hv)
@@ -1328,7 +1328,7 @@ theorem checked_hier_matches_sound (hplat : System.Platform.numBits = 64)
     {pin : slice.Pin} {Pv : prog.Var → List EntityUID} {fx : slice.SliceFix}
     (hreq0 : MainCrateSliceRequest req0 rq0 vars0 pin Pv)
     (hsp : slice.slice_program p effects rq0 vars0 pin fx = Result.ok (.Ok sp))
-    (hreq : EndToEnd.MainCrateRequest req rq vars)
+    (hreq : CorrectOnBytes.MainCrateRequest req rq vars)
     {es : Entities} {fe : build_index.KEntities} {ix : index.SortedIndex} {ds addrs us}
     (hrel : IndexBuild.KRel fe es ds addrs us) (htr : es.Transitive)
     (hix : build_index.build_index fe = Result.ok (.Ok ix))
@@ -1669,14 +1669,14 @@ theorem slice_hier_matches_complete (hplat : System.Platform.numBits = 64)
     {pin : slice.Pin} {Pv : prog.Var → List EntityUID} {fx : slice.SliceFix}
     (hreq0 : MainCrateSliceRequest req0 rq0 vars0 pin Pv)
     (hsp : slice.slice_program p effects rq0 vars0 pin fx = Result.ok (.Ok sp))
-    (hreq : EndToEnd.MainCrateRequest req rq vars)
+    (hreq : CorrectOnBytes.MainCrateRequest req rq vars)
     {es : Entities} {fe : build_index.KEntities} {ix : index.SortedIndex} {ds addrs us}
     (hrel : IndexBuild.KRel fe es ds addrs us) (htr : es.Transitive)
     (hix : build_index.build_index fe = Result.ok (.Ok ix))
     (h : HierAgrees fx Pv req es) :
     slice.slice_hier_matches ix rq0 pin rq vars fx = Result.ok 0#u8 := by
   obtain ⟨-, hPR⟩ := sliceRequest_facts hplat hreq0
-  have hR := EndToEnd.request_facts hplat hreq
+  have hR := CorrectOnBytes.request_facts hplat hreq
   obtain ⟨ixok, hsem⟩ := IndexBuild.build_index_sem hix hrel htr
   have hrk := build_index_runKeys_of_rel hix hrel
   obtain ⟨_, _, _, _, _, _, hF⟩ := slice_program_facts hsp
@@ -1846,7 +1846,7 @@ theorem checked_hier_matches_complete (hplat : System.Platform.numBits = 64)
     {pin : slice.Pin} {Pv : prog.Var → List EntityUID} {fx : slice.SliceFix}
     (hreq0 : MainCrateSliceRequest req0 rq0 vars0 pin Pv)
     (hsp : slice.slice_program p effects rq0 vars0 pin fx = Result.ok (.Ok sp))
-    (hreq : EndToEnd.MainCrateRequest req rq vars)
+    (hreq : CorrectOnBytes.MainCrateRequest req rq vars)
     {es : Entities} {ix : index.SortedIndex} {ds : List EntityData}
     {addrs : List (Std.U32 × Std.U32)}
     (hixok : Index.IxOK ix) (hsem : Index.IndexSem ix es ds addrs) (hrk : RunKeys ix)
@@ -1858,7 +1858,7 @@ theorem checked_hier_matches_complete (hplat : System.Platform.numBits = 64)
     (h : HierAgrees fx Pv req (Cedarc.Schema.insertActions cs es)) :
     actions.checked_hier_matches ks ix rq0 pin rq vars fx = Result.ok 0#u8 := by
   obtain ⟨-, hPR⟩ := sliceRequest_facts hplat hreq0
-  have hR := EndToEnd.request_facts hplat hreq
+  have hR := CorrectOnBytes.request_facts hplat hreq
   obtain ⟨_, _, _, _, _, _, hF⟩ := slice_program_facts hsp
   apply checked_hier_matches_of_true
   intro v hv
@@ -1882,7 +1882,7 @@ theorem checked_hier_matches_complete_build (hplat : System.Platform.numBits = 6
     {pin : slice.Pin} {Pv : prog.Var → List EntityUID} {fx : slice.SliceFix}
     (hreq0 : MainCrateSliceRequest req0 rq0 vars0 pin Pv)
     (hsp : slice.slice_program p effects rq0 vars0 pin fx = Result.ok (.Ok sp))
-    (hreq : EndToEnd.MainCrateRequest req rq vars)
+    (hreq : CorrectOnBytes.MainCrateRequest req rq vars)
     {es : Entities} {fe : build_index.KEntities} {ix : index.SortedIndex} {ds addrs us}
     (hrel : IndexBuild.KRel fe es ds addrs us) (htr : es.Transitive)
     (hix : build_index.build_index fe = Result.ok (.Ok ix))
@@ -1924,7 +1924,7 @@ theorem checked_hier_matches_complete_store (hplat : System.Platform.numBits = 6
     {pin : slice.Pin} {Pv : prog.Var → List EntityUID} {fx : slice.SliceFix}
     (hreq0 : MainCrateSliceRequest req0 rq0 vars0 pin Pv)
     (hsp : slice.slice_program p effects rq0 vars0 pin fx = Result.ok (.Ok sp))
-    (hreq : EndToEnd.MainCrateRequest req rq vars)
+    (hreq : CorrectOnBytes.MainCrateRequest req rq vars)
     {s : Schema} {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema s = .ok cs)
     {env : TypeEnv} (henv : env ∈ s.environments) {ks : schema.KSchema}
     (hK : SchemaCheck.KSR ks cs) (hO : SchemaComplete.OrderR ks cs)
@@ -1932,14 +1932,14 @@ theorem checked_hier_matches_complete_store (hplat : System.Platform.numBits = 6
     {es : Entities} (hcan : Cedarc.Compiler.EsCanonical es) (hwf : Cedar.Data.Map.WellFormed es)
     (hanc : ∀ u d, es.find? u = some d → d.ancestors.WellFormed) (htr : es.Transitive)
     {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities} {ix0 : index.SortedIndex}
-    (hstore : EndToEnd.MainCrateStore es bf fe)
+    (hstore : CorrectOnBytes.MainCrateStore es bf fe)
     (hix0 : build_index.build_index fe = Result.ok (.Ok ix0))
     {ix : index.SortedIndex} {empty : Std.U32} {bf' : alloc.vec.Vec Std.U8}
     (hchk : actions.check_store ks bf ix0 = Result.ok (.Ok empty, bf', ix))
     (h : HierAgrees fx Pv req (Cedarc.Schema.addActions cs es)) :
     actions.checked_hier_matches ks ix rq0 pin rq vars fx = Result.ok 0#u8 := by
   obtain ⟨hck, -, -, -, -, heq, ixok, ⟨ds, addrs, hsem, -⟩, -, hfeq, hN, hmono, -⟩ :=
-    CheckedEndToEnd.checked_store hplat hcs henv hK hO hcan hwf hanc htr hstore hix0 hchk
+    CorrectOnBytesChecked.checked_store hplat hcs henv hK hO hcan hwf hanc htr hstore hix0 hchk
   obtain ⟨st, stf, items, addrs0, ds0, us, hpk, hargs, hrel⟩ := hstore.pack
   have hrk := runKeys_of_has_data (build_index_runKeys_of_rel hix0 hrel) hfeq hN hmono
   rw [← heq] at h hck
@@ -1952,7 +1952,7 @@ theorem checked_hier_matches_complete_store (hplat : System.Platform.numBits = 6
     and `HierAgrees`. Let the compiled schema `sbytes` of `sch` be decoded into `ks` (`hsc`,
     `hsv`, `hsdec`), let `check_request` return `true` (`hcr`), and let `check_store ks bf ix0`
     on the packed store indexed into `ix0` return `Ok(empty)` with the buffer `bf'` and the
-    index `ix` (`hstore`, `hix0`, `hchk`), as in `CheckedEndToEnd.end_to_end_checked`. Let
+    index `ix` (`hstore`, `hix0`, `hchk`), as in `CorrectOnBytesChecked.end_to_end_checked`. Let
     `slice_matches` return 0 on the packed fixed request and the packed request (`hmatch`) and,
     when `pin.hier` holds, `checked_hier_matches` return 0 on `ks` and `ix` (`hmatchH`). Let
     `nbase` be at least the number of index entries and leave room for one id per action (`hnb`,
@@ -1980,9 +1980,9 @@ theorem end_to_end_sliced_checked (hplat : System.Platform.numBits = 64)
     {cs : Cedarc.Schema.CompiledSchema} (hcs : Cedarc.Schema.compileSchema sch = .ok cs)
     {req : Request} {es : Entities} (hin : Cedarc.Compiler.InputsCanonical req es)
     (hanc : ∀ u d, es.find? u = some d → d.ancestors.WellFormed) (htr : es.Transitive)
-    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : EndToEnd.MainCrateRequest req rq vars)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : CorrectOnBytes.MainCrateRequest req rq vars)
     {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
-    {ix0 : index.SortedIndex} (hstore : EndToEnd.MainCrateStore es bf fe)
+    {ix0 : index.SortedIndex} (hstore : CorrectOnBytes.MainCrateStore es bf fe)
     (hix0 : build_index.build_index fe = Result.ok (.Ok ix0))
     {ix : index.SortedIndex} {empty : Std.U32} {bf' : alloc.vec.Vec Std.U8}
     (hchk : actions.check_store ks bf ix0 = Result.ok (.Ok empty, bf', ix))
@@ -2000,7 +2000,7 @@ theorem end_to_end_sliced_checked (hplat : System.Platform.numBits = 64)
       authz.is_authorized_f (WithActions.WAI Index.EI) fp fuel kps.links lx sp.effects bf' rq vars ⟨ix, ks, nbase, empty⟩ wk stack refs fields
         res tres permits forbids erroring ⦃ r =>
           SlicedAuthzPost ps sp.keep req (Cedarc.Schema.addActions cs es) r ∧ SlicedOrdered ps sp.keep req (Cedarc.Schema.addActions cs es) r ⦄) := by
-  obtain ⟨hR, hin', ⟨env, hmem, hwf⟩, hsto⟩ := CheckedEndToEnd.checked_facts hplat hsc sv hsv
+  obtain ⟨hR, hin', ⟨env, hmem, hwf⟩, hsto⟩ := CorrectOnBytesChecked.checked_facts hplat hsc sv hsv
     hsdec hcs hin hanc htr hreq hstore hix0 hchk e1 e2 e3 hcr hnb hlen
   have hagree : Agrees fx req0 req :=
     ok_of_spec (slice_matches_iff hplat (sliceRequest_facts hplat hreq0).1 hR fx) hmatch |>.1 rfl
@@ -2010,7 +2010,7 @@ theorem end_to_end_sliced_checked (hplat : System.Platform.numBits = 64)
     rw [hcs] at hcs'
     cases hcs'
     obtain ⟨hck, -, -, -, -, heq, ixok, ⟨ds, addrs, hsem, -⟩, -⟩ :=
-      CheckedEndToEnd.checked_store hplat hcs hmem hK hO hin.2.1 hin.2.2 hanc htr hstore hix0 hchk
+      CorrectOnBytesChecked.checked_store hplat hcs hmem hK hO hin.2.1 hin.2.2 hanc htr hstore hix0 hchk
     rw [← heq] at hck ⊢
     exact checked_hier_matches_sound_sem hplat hreq0 hsp hreq ixok hsem hcs hmem hK hO hE hck
       (hmatchH hh)
@@ -2037,7 +2037,7 @@ theorem is_authorized_eq_f {E : Type} (EI : exec.Entities E) (p : prog.Program) 
 
 /-- **End to end, a template set loaded by the sliced path.** A set with templates is loaded
     unfiltered (design §4.5): its program, links and effect bytes are those of
-    `EndToEnd.end_to_end_t`, and the sliced set runs `is_authorized_f` with the program's own
+    `CorrectOnBytes.end_to_end_t`, and the sliced set runs `is_authorized_f` with the program's own
     length as the fuel. The response is that of `end_to_end_t`, for every request; the per-request
     check only decides which requests the API accepts. -/
 theorem end_to_end_sliced_t (hplat : System.Platform.numBits = 64)
@@ -2051,9 +2051,9 @@ theorem end_to_end_sliced_t (hplat : System.Platform.numBits = 64)
     {req : Request} {es : Entities} {env : TypeEnv} (hmem : env ∈ schema.environments)
     (hwf : InstanceOfWellFormedEnvironment req es env) (hin : Cedarc.Compiler.InputsCanonical req es)
     (htr : es.Transitive)
-    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : EndToEnd.MainCrateRequest req rq vars)
+    {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars} (hreq : CorrectOnBytes.MainCrateRequest req rq vars)
     {bf : alloc.vec.Vec Std.U8} {fe : build_index.KEntities}
-    {ix : index.SortedIndex} (hstore : EndToEnd.MainCrateStore es bf fe)
+    {ix : index.SortedIndex} (hstore : CorrectOnBytes.MainCrateStore es bf fe)
     (hix : build_index.build_index fe = Result.ok (.Ok ix)) {fuel : Std.Usize}
     (hfuel : fuel.val = fp.ops.length) :
     kps.kind = cepa.KIND_FULL ∧ ∃ lps, inp.linked = .ok lps ∧
@@ -2070,7 +2070,7 @@ theorem end_to_end_sliced_t (hplat : System.Platform.numBits = 64)
               (inp.statics ++ lps).filterMap (satisfiedWithEffect .forbid · req es) ∧
             r.2.2.2.2.2.2.2.2.2.val.map (fun x => (inp.statics ++ lps)[x.1.val]!.id) =
               (inp.statics ++ lps).filterMap (errored · req es) ⦄) := by
-  obtain ⟨hk, lps, hl, h⟩ := EndToEnd.end_to_end_t hplat hc v hv hdec hload hlinks hlx hmem hwf hin htr
+  obtain ⟨hk, lps, hl, h⟩ := CorrectOnBytes.end_to_end_t hplat hc v hv hdec hload hlinks hlx hmem hwf hin htr
     hreq hstore hix
   refine ⟨hk, lps, hl, fun wk stack refs fields res tres permits forbids erroring => ?_⟩
   rw [is_authorized_eq_f Index.EI fp fuel hfuel]

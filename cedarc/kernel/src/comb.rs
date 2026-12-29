@@ -276,7 +276,7 @@ pub fn type_of_get_attr(
     }
 }
 
-/// `safeOp₁ op` (`CedarcSpec/Exec/Safe.lean:36`).
+/// `safeOp₁ op` (`CedarcSpec/Exec/Safe.lean`).
 pub fn safe_op1(op: &UnaryOp) -> bool {
     match op {
         UnaryOp::Neg => false,
@@ -284,7 +284,7 @@ pub fn safe_op1(op: &UnaryOp) -> bool {
     }
 }
 
-/// `safeOp₂ op` (`CedarcSpec/Exec/Safe.lean:40`).
+/// `safeOp₂ op` (`CedarcSpec/Exec/Safe.lean`).
 pub fn safe_op2(op: &BinaryOp) -> bool {
     match op {
         BinaryOp::Add => false,
@@ -330,7 +330,7 @@ pub fn binary_expr(op: &BinaryOp, a: Expr, b: Expr) -> Expr {
     Expr::BinaryApp(clone_binary_op(op), Rc::new(a), Rc::new(b))
 }
 
-/// `BoolType.not b` (`Cedar/Validation/Types.lean:36`).
+/// `BoolType.not b` (`Cedar/Validation/Types.lean`).
 pub fn bt_not(b: &BoolType) -> BoolType {
     match b {
         BoolType::AnyBool => BoolType::AnyBool,
@@ -369,7 +369,7 @@ pub fn unary_ty(op: &UnaryOp, t: &CedarType) -> Option<CedarType> {
     }
 }
 
-/// `typeOfUnaryApp op tx1` (`Cedar/Validation/Typechecker.lean:127`), `tx1` given by its
+/// `typeOfUnaryApp op tx1` (`Cedar/Validation/Typechecker.lean`), `tx1` given by its
 /// slim annotation and expression.
 pub fn type_of_unary_app(op: &UnaryOp, s1: &Slim, e1: Expr) -> Out {
     match unary_ty(op, &s1.ty) {
@@ -411,7 +411,7 @@ pub fn eq_ty(t1: &CedarType, t2: &CedarType, x1: &Expr, x2: &Expr) -> Option<Boo
     }
 }
 
-/// `entityUID? x` (`Cedar/Validation/Typechecker.lean:149`).
+/// `entityUID? x` (`Cedar/Validation/Typechecker.lean`).
 pub fn entity_uid(x: &Expr) -> Option<Uid> {
     match x {
         Expr::Lit(Prim::Uid(u)) => Some(clone_uid(u)),
@@ -438,7 +438,7 @@ pub fn entity_uids_list(xs: &Vec<Expr>) -> Option<Vec<Uid>> {
     Some(out)
 }
 
-/// `entityUIDs? x` (`Cedar/Validation/Typechecker.lean:153`).
+/// `entityUIDs? x` (`Cedar/Validation/Typechecker.lean`).
 pub fn entity_uids(x: &Expr) -> Option<Vec<Uid>> {
     match x {
         Expr::Set(xs) => entity_uids_list(xs),
@@ -446,7 +446,7 @@ pub fn entity_uids(x: &Expr) -> Option<Vec<Uid>> {
     }
 }
 
-/// `actionUID? x acts` (`Cedar/Validation/Typechecker.lean:157`).
+/// `actionUID? x acts` (`Cedar/Validation/Typechecker.lean`).
 pub fn action_uid(x: &Expr, acts: &Vec<ActsEntry>) -> Option<Uid> {
     match entity_uid(x) {
         Some(u) => {
@@ -469,7 +469,7 @@ pub fn in_ety(env: &Env, e1: &Name, e2: &Name) -> BoolType {
     }
 }
 
-/// `typeOfInₑ e1 e2 x1 x2 env` (`Cedar/Validation/Typechecker.lean:162`).
+/// `typeOfInₑ e1 e2 x1 x2 env` (`Cedar/Validation/Typechecker.lean`).
 pub fn type_of_in_e(e1: &Name, e2: &Name, x1: &Expr, x2: &Expr, env: &Env) -> BoolType {
     match action_uid(x1, &env.acts) {
         Some(u1) => match entity_uid(x2) {
@@ -497,7 +497,7 @@ pub fn any_act_descendent_of(acts: &Vec<ActsEntry>, u1: &Uid, uids: &Vec<Uid>) -
     false
 }
 
-/// `typeOfInₛ e1 e2 x1 x2 env` (`Cedar/Validation/Typechecker.lean:174`).
+/// `typeOfInₛ e1 e2 x1 x2 env` (`Cedar/Validation/Typechecker.lean`).
 pub fn type_of_in_s(e1: &Name, e2: &Name, x1: &Expr, x2: &Expr, env: &Env) -> BoolType {
     match action_uid(x1, &env.acts) {
         Some(u1) => match entity_uids(x2) {
@@ -508,7 +508,7 @@ pub fn type_of_in_s(e1: &Name, e2: &Name, x1: &Expr, x2: &Expr, env: &Env) -> Bo
     }
 }
 
-/// `env.ets.tags? ety` (`Cedar/Validation/Types.lean:168`): `None` if `ety` is not in
+/// `env.ets.tags? ety` (`Cedar/Validation/Types.lean`): `None` if `ety` is not in
 /// the entity schema, `Some(None)` if its entry has no tags.
 pub fn ets_tags(ets: &Vec<EtsEntry>, ety: &Name) -> Option<Option<CedarType>> {
     match find_ets(ets, ety) {
@@ -523,7 +523,7 @@ pub fn ets_tags(ets: &Vec<EtsEntry>, ety: &Name) -> Option<Option<CedarType>> {
     }
 }
 
-/// `typeOfHasTag ety x t c env` (`Cedar/Validation/Typechecker.lean:185`).
+/// `typeOfHasTag ety x t c env` (`Cedar/Validation/Typechecker.lean`).
 pub fn type_of_has_tag(
     ety: &Name,
     x: &Expr,
@@ -555,7 +555,7 @@ pub fn type_of_has_tag(
     }
 }
 
-/// `typeOfGetTag ety x t c env` (`Cedar/Validation/Typechecker.lean:197`).
+/// `typeOfGetTag ety x t c env` (`Cedar/Validation/Typechecker.lean`).
 pub fn type_of_get_tag(
     ety: &Name,
     x: &Expr,
@@ -576,7 +576,7 @@ pub fn type_of_get_tag(
     }
 }
 
-/// `ifLubThenBool t1 t2` (`Cedar/Validation/Typechecker.lean:203`).
+/// `ifLubThenBool t1 t2` (`Cedar/Validation/Typechecker.lean`).
 pub fn if_lub_then_bool(t1: &CedarType, t2: &CedarType) -> Option<(CedarType, Vec<Cap>)> {
     match lub(t1, t2) {
         Some(_) => Some((CedarType::Bool(BoolType::AnyBool), Vec::new())),
@@ -749,7 +749,7 @@ pub fn binary_ty(
     }
 }
 
-/// `typeOfBinaryApp op tx1 tx2 x1 x2 c env` (`Cedar/Validation/Typechecker.lean:208`),
+/// `typeOfBinaryApp op tx1 tx2 x1 x2 c env` (`Cedar/Validation/Typechecker.lean`),
 /// `tx1` and `tx2` given by their slim annotations and expressions.
 pub fn type_of_binary_app(
     op: &BinaryOp,

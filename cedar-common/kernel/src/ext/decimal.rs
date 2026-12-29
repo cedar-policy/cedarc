@@ -21,7 +21,7 @@ use crate::ext::util::*;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `DECIMAL_DIGITS` (`Decimal.lean:36`).
+/// `DECIMAL_DIGITS` (`Decimal.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const DECIMAL_DIGITS: usize = 4;
 
@@ -44,7 +44,7 @@ pub fn frac_part(r: u64, rlen: usize) -> u128 {
 
 /// The value of `parse` once both parts are read: `l * 10^4 ± r * 10^(4 - rlen)` (minus
 /// if `neg`, the left part starting with `-`, whose value is then `-l`), then
-/// `decimal?` (`Decimal.lean:45`, `Int64.ofInt?`): `none` outside `[-2^63, 2^63)`.
+/// `decimal?` (`Decimal.lean`, `Int64.ofInt?`): `none` outside `[-2^63, 2^63)`.
 /// `l` and `r` are saturated at `NAT_SAT`; a saturated `l` gives a magnitude of at
 /// least `10^21`, out of range as the exact one is.
 #[cfg_attr(verus_keep_ghost, verus_spec(
@@ -73,7 +73,7 @@ pub fn is_minus(s: &[u8]) -> bool {
     s.len() == 1 && s[0] == b'-'
 }
 
-/// `Decimal.parse` (`Decimal.lean:48`), which is `decimal`, of `b[o..q]`: exactly one `.`, a
+/// `Decimal.parse` (`Decimal.lean`), which is `decimal`, of `b[o..q]`: exactly one `.`, a
 /// left part `toInt?'` reads (not `-` alone), a right part of 1 to 4 digits.
 #[cfg_attr(verus_keep_ghost, verus_spec(
     requires o <= q, q <= b.len()

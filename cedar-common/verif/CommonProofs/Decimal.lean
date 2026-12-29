@@ -22,7 +22,7 @@ import Cedar.Spec.Ext.Decimal
 
 `decimal_parse_rel`: when the bytes of `b[o..q]` are those of `str` and the kernel's
 `decimal::parse b o q` (`kernel/src/ext/decimal.rs`) returns `ok w`, the value of `w` is the value of
-`Decimal.parse str` (`Cedar/Spec/Ext/Decimal.lean:48`). `decimal_parse_eq` first states
+`Decimal.parse str` (`Cedar/Spec/Ext/Decimal.lean`). `decimal_parse_eq` first states
 `Decimal.parse` on the character list (`decL`); the proof then follows the kernel through
 `find_split`, `to_int_rel` and `to_nat_rel` (`Strings.lean`).
 
@@ -239,7 +239,7 @@ theorem natL_bytes {r : List Char} {b : Nat} (h : natL r = some b) :
   refine ⟨by rw [enc_digits hd, List.length_map], ?_⟩
   simpa using ofDigitChars_lt r hd 0
 
-/-- The kernel's `decimal::parse` of `b[o..q]` is `Decimal.parse` (`Decimal.lean:48`) on the
+/-- The kernel's `decimal::parse` of `b[o..q]` is `Decimal.parse` (`Decimal.lean`) on the
 value, when the bytes of `b[o..q]` are those of `str`. -/
 theorem decimal_parse_rel {b : Slice Std.U8} {o q : Usize} {str : String}
     (hv : (b.val.slice o.val q.val).map toU8 = str.toUTF8.data.toList)

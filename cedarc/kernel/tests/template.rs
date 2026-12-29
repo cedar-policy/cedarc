@@ -314,6 +314,10 @@ fn set_t_err(r: Result<PCompiledPolicySet, SetTErr>) -> String {
         Err(SetTErr::MissingSlot(j, _)) => format!("missing slot {j}"),
         Err(SetTErr::TemplateTyping(_)) => "template typing".to_string(),
         Err(SetTErr::Wire(_)) => "wire".to_string(),
+        Err(SetTErr::InputTooLarge) => "input too large".to_string(),
+        Err(SetTErr::TooManyEnvironments) => "too many environments".to_string(),
+        Err(SetTErr::SectionOrder) => "section order".to_string(),
+        Err(SetTErr::SectionLinkTypes) => "section link types".to_string(),
     }
 }
 
@@ -427,6 +431,73 @@ fn compiled_set_with_templates() {
     };
     assert!(md2.sections.is_empty() && di.is_empty());
     assert!(matches!(compile_policy_set_encoded_h_2(cps, &md2, &Vec::new()), Ok(x) if x == a));
+}
+
+#[test]
+fn metadata_sections() {
+    let sc = schema();
+    let edit = vec![(s("?principal"), uid("Action", "edit"))];
+    let inp = TInput {
+        statics: Vec::new(),
+        templates: vec![(s("t1"), template(n_lt_1()))],
+        links: vec![link("l1", "t1", edit)],
+    };
+    let with = |ids: &[u32]| Metadata {
+        sections: ids.iter().map(|i| (*i, vec![9])).collect(),
+        ..md()
+    };
+    let h1 = |m: Metadata| {
+        set_t_err(compile_policy_set_encoded_h_1(&inp, &sc, Kind::Full, m).map(|r| r.0))
+    };
+    assert_eq!(h1(with(&[3, 1])), "section order");
+    assert_eq!(h1(with(&[0])), "section order");
+    assert_eq!(h1(with(&[1, 1])), "section order");
+    assert_eq!(h1(with(&[2])), "section link types");
+    assert_eq!(h1(with(&[1, 2, 5])), "section link types");
+    let (_, md2, _) = match compile_policy_set_encoded_h_1(&inp, &sc, Kind::Full, with(&[1, 5])) {
+        Ok(r) => r,
+        Err(_) => panic!("compile_policy_set_encoded_h_1 with sections 1 and 5"),
+    };
+    let ids: Vec<u32> = md2.sections.iter().map(|x| x.0).collect();
+    assert_eq!(ids, vec![1, 2, 5]);
+    let statics = TInput {
+        statics: vec![trueified(&s("p0"), &static_t())],
+        templates: Vec::new(),
+        links: Vec::new(),
+    };
+    let (_, md3, _) = match compile_policy_set_encoded_h_1(&statics, &sc, Kind::Full, with(&[1, 5]))
+    {
+        Ok(r) => r,
+        Err(_) => panic!("compile_policy_set_encoded_h_1 without templates, sections 1 and 5"),
+    };
+    assert_eq!(md3.sections, with(&[1, 5]).sections);
+}
+
+#[test]
+fn too_many_environments() {
+    // One action over 1025 principal types and 1025 resource types: 1050625 request
+    // environments, above the limit of 1048576.
+    let ps: Vec<Name> = (0..1025).map(|i| name(&format!("P{i}"))).collect();
+    let rs: Vec<Name> = (0..1025).map(|i| name(&format!("R{i}"))).collect();
+    let sc = Schema {
+        ets: Vec::new(),
+        acts: vec![ActsEntry {
+            uid: uid("Action", "view"),
+            entry: ActEntry {
+                applies_to_principal: ps,
+                applies_to_resource: rs,
+                ancestors: Vec::new(),
+                context: Vec::new(),
+            },
+        }],
+    };
+    let inp = TInput {
+        statics: Vec::new(),
+        templates: Vec::new(),
+        links: Vec::new(),
+    };
+    let r = compile_policy_set_encoded_h_1(&inp, &sc, Kind::Full, md()).map(|r| r.0);
+    assert_eq!(set_t_err(r), "too many environments");
 }
 
 #[test]

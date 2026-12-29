@@ -21,7 +21,7 @@
 //! (`cedar-policy-4.16.0/src/proto/{validator,policy,ast}.rs`):
 //!
 //! - entity types and actions sorted by `Name.lt` and `EntityUID.lt`
-//!   (`Cedar/Spec/Value.lean:226,235`: the `id` first, then the `path`), duplicates dropped
+//!   (`Cedar/Spec/Value.lean`: the `id` first, then the `path`), duplicates dropped
 //!   (`Data.mapOfArray`, `CedarProto/Data.lean`);
 //! - ancestors computed from the descendants of every declaration
 //!   (`descendantsToAncestors`), as sorted sets; `appliesTo` sets and enum choices sorted,
@@ -303,7 +303,7 @@ fn binary_op(o: &ast::BinaryOp) -> BinaryOp {
     }
 }
 
-/// `ExtensionFunctionApp.mergeName` (`CedarProto/Expr.lean:502`).
+/// `ExtensionFunctionApp.mergeName` (`CedarProto/Expr.lean`).
 fn ext_fun(n: &ast::Name) -> Result<ExtFun, ConvErr> {
     Ok(match n.as_ref().basename().as_ref() {
         "decimal" => ExtFun::Decimal,
@@ -404,7 +404,7 @@ fn exprs(xs: &[ast::Expr]) -> Result<Vec<Expr>, ConvErr> {
 }
 
 /// `EntityUIDOrSlot.withSlot slot` of the reference Lean decodes from cedar-policy's encoding
-/// of `r` (`CedarProto/EntityReference.lean:90`): the encoding of a slot has no id, the
+/// of `r` (`CedarProto/EntityReference.lean`): the encoding of a slot has no id, the
 /// decoder names it after the scope it is in.
 fn uid_or_slot(r: &ast::EntityReference, slot: &str) -> UidOrSlot {
     match r {
@@ -413,7 +413,7 @@ fn uid_or_slot(r: &ast::EntityReference, slot: &str) -> UidOrSlot {
     }
 }
 
-/// `ScopeTemplate.withSlot slot` (`CedarProto/PrincipalOrResourceConstraint.lean:292`) of
+/// `ScopeTemplate.withSlot slot` (`CedarProto/PrincipalOrResourceConstraint.lean`) of
 /// the scope Lean decodes from cedar-policy's encoding of `c`.
 fn scope_template(c: &ast::PrincipalOrResourceConstraint, slot: &str) -> ScopeTemplate {
     match c {
@@ -440,7 +440,7 @@ fn action_scope(c: &ast::ActionConstraint) -> ActionScope {
 /// Converts the template `t` to the kernel's `Template`, and returns it with its id.
 ///
 /// The result is what the Lean `cedarc` decodes from cedar-policy's protobuf encoding of `t`
-/// (`Proto.Template.toIdAndTemplate`, `CedarProto/TemplateBody.lean:131` of cedar-spec).
+/// (`Proto.Template.toIdAndTemplate`, `CedarProto/TemplateBody.lean` of cedar-spec).
 pub fn template(t: &ast::Template) -> Result<(Vec<u8>, Template), ConvErr> {
     Ok((
         bytes(t.id().as_ref()),
@@ -469,7 +469,7 @@ pub fn template(t: &ast::Template) -> Result<(Vec<u8>, Template), ConvErr> {
 ///
 /// The result is what the Lean `cedarc` decodes from cedar-policy's protobuf encoding of `p`
 /// (`From<&ast::Policy> for models::Policy`, then `Proto.Policy.toTemplateLinkedPolicy`,
-/// `CedarProto/Policy.lean:57` of cedar-spec). There, the slot environment is `Map.make` of the
+/// `CedarProto/Policy.lean` of cedar-spec). There, the slot environment is `Map.make` of the
 /// bindings, which sorts them (`"?principal" < "?resource"`).
 pub fn link(p: &ast::Policy) -> TemplateLinkedPolicy {
     let template_id = bytes(p.template().id().as_ref());

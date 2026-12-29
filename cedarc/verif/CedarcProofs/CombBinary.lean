@@ -20,8 +20,8 @@ import CedarcProofs.CombUnary
 # The binary-application combinators
 
 `typeOfHasTag`, `typeOfGetTag`, `ifLubThenBool` and `typeOfBinaryApp`
-(`Typechecker.lean:185-237`), with the tests they use: `(x, .tag t) ∈ c`,
-`ActionSchema.actionType?` and `EntitySchema.tags?` (`Types.lean:168,180`). The type and
+(`Typechecker.lean`), with the tests they use: `(x, .tag t) ∈ c`,
+`ActionSchema.actionType?` and `EntitySchema.tags?` (`Types.lean`). The type and
 capabilities the Rust `binary_ty` returns are those of `binaryTy`, a Lean function written here
 in the shape of the Rust; `typeOfBinaryApp_eq` states Cedar's combinator through it.
 -/

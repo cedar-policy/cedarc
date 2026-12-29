@@ -21,7 +21,7 @@
 use crate::types::*;
 use alloc::vec::Vec;
 
-/// Why the typing pass rejected the input (`typePolicies`, `Policy.lean:111`).
+/// Why the typing pass rejected the input (`typePolicies`, `Policy.lean`).
 pub enum Err {
     /// `Schema.validateWellFormed` failed.
     SchemaNotWellFormed(WfErr),
@@ -36,60 +36,60 @@ pub enum Err {
 }
 
 /// Why `Schema.validateWellFormed` failed: one variant per `.typeError` message of
-/// `Cedar/Validation/EnvironmentValidator.lean:45-216`, with the names the message prints.
+/// `Cedar/Validation/EnvironmentValidator.lean`, with the names the message prints.
 pub enum WfErr {
-    /// `entity type {ety} is not defined in the schema` (45).
+    /// `entity type {ety} is not defined in the schema`.
     UndefinedEntityType(Name),
-    /// `record type is not a well-formed map` (67).
+    /// `record type is not a well-formed map`.
     RecordNotWellFormed,
-    /// `bool type is not lifted` (88).
+    /// `bool type is not lifted`.
     BoolNotLifted,
-    /// `ancestors set is not well-formed` (113, 148).
+    /// `ancestors set is not well-formed`.
     AncestorsNotWellFormed,
-    /// `ancestor entity type {ety} does not exist` (113).
+    /// `ancestor entity type {ety} does not exist`.
     UndefinedAncestor(Name),
-    /// `enum entity is not well-formed` (132).
+    /// `enum entity is not well-formed`.
     EnumNotWellFormed,
-    /// `enum entity is empty` (132).
+    /// `enum entity is empty`.
     EnumEmpty,
-    /// `entity schema is not a well-formed map` (141).
+    /// `entity schema is not a well-formed map`.
     EntitySchemaNotWellFormed,
-    /// `appliesToPrincipal set is not well-formed` (148).
+    /// `appliesToPrincipal set is not well-formed`.
     PrincipalsNotWellFormed,
-    /// `appliesToResource set is not well-formed` (148).
+    /// `appliesToResource set is not well-formed`.
     ResourcesNotWellFormed,
-    /// `non-action ancestor {uid}` (148).
+    /// `non-action ancestor {uid}`.
     NonActionAncestor(Uid),
-    /// `action hierarchy is cyclic at {uid}` (167).
+    /// `action hierarchy is cyclic at {uid}`.
     Cyclic(Uid),
-    /// `action hierarchy is not transitive from {uid₁} to {uid₂}` (173).
+    /// `action hierarchy is not transitive from {uid₁} to {uid₂}`.
     NotTransitive(Uid, Uid),
-    /// `action schema is not a well-formed map` (182).
+    /// `action schema is not a well-formed map`.
     ActionSchemaNotWellFormed,
-    /// `action entity type {ety} should not be in the entity schema` (182).
+    /// `action entity type {ety} should not be in the entity schema`.
     ActionTypeInEntitySchema(Name),
-    /// `action {action} does not apply to principal {principal}` (195).
+    /// `action {action} does not apply to principal {principal}`.
     PrincipalNotApplied(Uid, Name),
-    /// `action {action} does not apply to resource {resource}` (195).
+    /// `action {action} does not apply to resource {resource}`.
     ResourceNotApplied(Uid, Name),
-    /// `action {action} context type does not match schema` (195).
+    /// `action {action} context type does not match schema`.
     ContextMismatch(Uid),
-    /// `action {action} does not exist in schema` (195).
+    /// `action {action} does not exist in schema`.
     UndefinedAction(Uid),
 }
 
-/// Why the expression compiler failed (`CompileM`, `Compiler.lean:56`): one variant per
+/// Why the expression compiler failed (`CompileM`, `Compiler.lean`): one variant per
 /// message of `Compiler.lean`, and `Overflow` for a `Nat` that does not fit in a `usize`.
 pub enum CompileErr {
-    /// `invalid decimal literal` (109).
+    /// `invalid decimal literal`.
     InvalidDecimal,
-    /// `invalid datetime literal` (114).
+    /// `invalid datetime literal`.
     InvalidDatetime,
-    /// `invalid duration literal` (119).
+    /// `invalid duration literal`.
     InvalidDuration,
-    /// `invalid ip literal` (126).
+    /// `invalid ip literal`.
     InvalidIp,
-    /// `extension constructor requires a literal string argument` (486).
+    /// `extension constructor requires a literal string argument`.
     CtorNeedsLiteral,
     /// A count, depth or index above `usize::MAX`.
     Overflow,
@@ -98,22 +98,22 @@ pub enum CompileErr {
     NoNode,
 }
 
-/// Why `compileSchema` (`SchemaCheck.lean:232`), `compileSchemaEncoded` (333) or `tablesOf`
-/// (341) failed: one variant per message of `SchemaCheck.lean:146-360`.
+/// Why `compileSchema` (`SchemaCheck.lean`), `compileSchemaEncoded` or `tablesOf`
+/// failed: one variant per message of `SchemaCheck.lean`.
 pub enum SchemaErr {
-    /// `schema is not well formed: {·}` (217).
+    /// `schema is not well formed: {·}`.
     NotWellFormed(WfErr),
     /// The schema has no request environment (`noEnvironmentError`).
     NoEnvironment,
-    /// `schema: type nested too deeply` (133).
+    /// `schema: type nested too deeply`.
     TooDeep,
-    /// `schema: record type with unsorted keys` (151).
+    /// `schema: record type with unsorted keys`.
     UnsortedKeys,
-    /// `schema: the ancestors of an action are not a well-formed set` (191).
+    /// `schema: the ancestors of an action are not a well-formed set`.
     ActionAncestors,
-    /// `value {n} does not fit in u32` (229).
+    /// `value {n} does not fit in u32`.
     NotU32(usize),
-    /// `a schema id of {n} bytes, expected {idSize}` (330).
+    /// `a schema id of {n} bytes, expected {idSize}`.
     IdSize(usize),
     /// `a compiled schema of {n} bytes, above the limit of 4294967295 bytes`
     /// (`checkSchemaSize`): the size of the compiled schema.
@@ -128,23 +128,23 @@ pub enum DecompileErr {
 }
 
 /// Why the encoder of the compiled policy set failed (`Except String` of `CedarxSpec/Exec/Wire.lean`): one
-/// variant per message of `Wire.lean:137-393`.
+/// variant per message of `Wire.lean`.
 pub enum WireErr {
-    /// `value {n} does not fit in u32` (123, 170).
+    /// `value {n} does not fit in u32`.
     NotU32(usize),
-    /// `jmpact on the context` (231).
+    /// `jmpact on the context`.
     JmpactContext,
-    /// `a section of {n} bytes does not fit in u32` (263).
+    /// `a section of {n} bytes does not fit in u32`.
     SectionTooLarge(usize),
-    /// `a hash of {h} bytes and a schema id of {s}, expected 32` (277).
+    /// `a hash of {h} bytes and a schema id of {s}, expected 32`.
     HashSize(usize, usize),
-    /// `a section of the metadata has the critical bit` (369).
+    /// `a section of the metadata has the critical bit`.
     CriticalSection,
-    /// `link {id}: template index {t} out of range` (297): the link id and the index.
+    /// `link {id}: template index {t} out of range`: the link id and the index.
     TplRange(Vec<u8>, usize),
-    /// `a links digest of {n} bytes, expected 32` (336).
+    /// `a links digest of {n} bytes, expected 32`.
     DigestSize(usize),
-    /// `a decision set with templates and no forbids program` (355).
+    /// `a decision set with templates and no forbids program`.
     NoForbids,
     /// `a compiled policy set of {n} bytes, above the limit of 1073741824 bytes`
     /// (`checkPolicySetSize`): the size of the compiled policy set.
@@ -152,7 +152,7 @@ pub enum WireErr {
 }
 
 /// Why compiling a policy set failed (`Except String` of `compilePolicySet` and
-/// `compilePolicySetEncoded`, `CedarcSpec/Exec/Authorizer.lean:133-141`): the typing pass, the code
+/// `compilePolicySetEncoded`, `CedarcSpec/Exec/Authorizer.lean`): the typing pass, the code
 /// construction and assembler, or the encoder.
 pub enum PolicySetErr {
     Typing(Err),
@@ -161,7 +161,7 @@ pub enum PolicySetErr {
 }
 
 /// Why compiling a policy set with templates failed (`compileSetT` and `compilePolicySetEncodedT`,
-/// `CedarcSpec/Exec/Authorizer.lean:237-269`). A template index is its position in
+/// `CedarcSpec/Exec/Authorizer.lean`). A template index is its position in
 /// `inp.templates`, a link index its position in `inp.links`.
 pub enum SetTErr {
     /// `typePolicies` on the static policies.
@@ -189,108 +189,119 @@ pub enum SetTErr {
     TemplateTyping(Err),
     /// The encoder (`compilePolicySetEncodedT` only).
     Wire(WireErr),
+    /// `the size of the policies, templates and schema is above the limit of 1073741824`
+    /// (`compilePolicySetEncodedH`).
+    InputTooLarge,
+    /// `the number of request environments of the schema is above the limit of 1048576`
+    /// (`compilePolicySetEncodedH`).
+    TooManyEnvironments,
+    /// `the section ids of the metadata are not increasing from 1` (`compilePolicySetEncodedH`).
+    SectionOrder,
+    /// `a section of the metadata has the id 2 of the link types section`
+    /// (`compilePolicySetEncodedH`).
+    SectionLinkTypes,
 }
 
-/// Why linking a template failed (`linkWith`, `TInput.lean:59`).
+/// Why linking a template failed (`linkWith`, `TInput.lean`).
 pub enum LinkErr {
-    /// `templateId {id} not found` (`TInput.lean:63`).
+    /// `templateId {id} not found` (`TInput.lean`).
     TemplateNotFound(Vec<u8>),
-    /// `missing binding for slot {id}` (`Cedar/Spec/Template.lean:85`).
+    /// `missing binding for slot {id}` (`Cedar/Spec/Template.lean`).
     MissingSlot(Vec<u8>),
 }
 
 /// Why reading a compiled schema or a compiled policy set (`Read.lean`, `SchemaDecode.lean`,
 /// `Relink.lean`) failed: one variant per message, with the values the message prints.
 pub enum ReadErr {
-    /// `truncated at byte {p}` (`Read.lean:37`).
+    /// `truncated at byte {p}` (`Read.lean`).
     Truncated(usize),
-    /// `truncated at byte {p}: a u32 expected` (25).
+    /// `truncated at byte {p}: a u32 expected`.
     TruncatedU32(usize),
-    /// `truncated at byte {p}: {n} bytes expected` (29).
+    /// `truncated at byte {p}: {n} bytes expected`.
     TruncatedBytes(usize, usize),
-    /// `string at byte {p} is not UTF-8` (37).
+    /// `string at byte {p} is not UTF-8`.
     NotUtf8(usize),
-    /// `{b.size - p} trailing bytes at byte {p}` (55).
+    /// `{b.size - p} trailing bytes at byte {p}`.
     Trailing(usize, usize),
-    /// `entity type {s} at byte {p} is not an encoded name` (`SchemaDecode.lean:49`).
+    /// `entity type {s} at byte {p} is not an encoded name` (`SchemaDecode.lean`).
     NotName(Vec<u8>, usize),
-    /// `eids code {t}` (39).
+    /// `eids code {t}`.
     EidsCode(u8),
-    /// `required bit {t}` (46).
+    /// `required bit {t}`.
     RequiredBit(u8),
-    /// `node code {c}` (64).
+    /// `node code {c}`.
     NodeCode(u8),
-    /// `tags code {t}` (74).
+    /// `tags code {t}`.
     TagsCode(u8),
-    /// `not a compiled schema: bad magic` (92).
+    /// `not a compiled schema: bad magic`.
     BadMagic,
-    /// `compiled schema version {v}, expected {version}` (94).
+    /// `compiled schema version {v}, expected {version}`.
     Version(usize),
-    /// `the action order is not that of the actions` (100).
+    /// `the action order is not that of the actions`.
     ActionOrder,
-    /// `effect code {e}` (`Relink.lean:101`).
+    /// `effect code {e}` (`Relink.lean`).
     EffectCode(u8),
-    /// `slot test code {t}` (92).
+    /// `slot test code {t}`.
     SlotTestCode(u8),
-    /// `program kind {k}` (98).
+    /// `program kind {k}`.
     KindCode(u8),
-    /// `section {id} at byte {p}: ids start at 1 and increase` (119).
+    /// `section {id} at byte {p}: ids start at 1 and increase`.
     SectionOrder(usize, usize),
-    /// `unknown critical section {id} at byte {p}` (124).
+    /// `unknown critical section {id} at byte {p}`.
     CriticalSection(usize, usize),
-    /// `template {id} with no slot` (134).
+    /// `template {id} with no slot`.
     NoSlot(Vec<u8>),
-    /// `link {id}: template index {i} of {ts.length}` (142).
+    /// `link {id}: template index {i} of {ts.length}`.
     TemplateIndex(Vec<u8>, usize, usize),
-    /// `links section with no template` (150).
+    /// `links section with no template`.
     NoTemplate,
-    /// `{nl} links and {np} policies in the header` (153).
+    /// `{nl} links and {np} policies in the header`.
     TooManyLinks(usize, usize),
-    /// `not a CEPA compiled policy set (bad magic)` (166).
+    /// `not a CEPA compiled policy set (bad magic)`.
     NotCepa,
-    /// `format version {v}, expected {Wire.version}` (168).
+    /// `format version {v}, expected {Wire.version}`.
     CepaVersion(usize),
-    /// `no templates: the compiled policy set has no links section` (174).
+    /// `no templates: the compiled policy set has no links section`.
     NoLinksSection,
-    /// `the last entries of the header are not the links' ids and template effects` (183).
+    /// `the last entries of the header are not the links' ids and template effects`.
     HeaderLinks,
-    /// `link types: the signature at byte {p} is not above the one before` (202).
+    /// `link types: the signature at byte {p} is not above the one before`.
     SigOrder(usize),
-    /// `link types: {nt} entries for {ts.length} templates` (218).
+    /// `link types: {nt} entries for {ts.length} templates`.
     LinkTypesCount(usize, usize),
 }
 
-/// Why `compileRelink` (`Relink.lean:316`) failed: reading the compiled policy set, the link types or
-/// the compiled schema, writing it again, or one variant per message of `Relink.lean:243-330`,
+/// Why `compileRelink` (`Relink.lean`) failed: reading the compiled policy set, the link types or
+/// the compiled schema, writing it again, or one variant per message of `Relink.lean`,
 /// with the values the message prints. An id is a link id unless the variant says otherwise.
 pub enum RelinkErr {
     /// `splitPolicySet`, `decodeLinkTypes` or `Schema.decodeSchema`.
     Read(ReadErr),
     /// The writers, `Wire.linksDigestInputRows`, and `link {id}: template index {t} out of
-    /// range` (314), which is the message of `WireErr::TplRange`.
+    /// range`, which is the message of `WireErr::TplRange`.
     Wire(WireErr),
-    /// `no linkTypes section: the compiled policy set cannot be relinked` (304).
+    /// `no linkTypes section: the compiled policy set cannot be relinked`.
     NoLinkTypes,
-    /// `the compiled schema is for another schema` (308).
+    /// `the compiled schema is for another schema`.
     OtherSchema,
-    /// `link {r} is not in the compiled policy set` (243): the removed id.
+    /// `link {r} is not in the compiled policy set`: the removed id.
     NotInPolicySet(Vec<u8>),
-    /// `link {a} is added twice` (230).
+    /// `link {a} is added twice`.
     AddedTwice(Vec<u8>),
-    /// `link {a} is a static policy` (231).
+    /// `link {a} is a static policy`.
     IsStatic(Vec<u8>),
-    /// `link {a} is a template` (232).
+    /// `link {a} is a template`.
     IsTemplate(Vec<u8>),
-    /// `link {a} is a link` (233).
+    /// `link {a} is a link`.
     IsLink(Vec<u8>),
-    /// `templateId {id} not found` (255): the template id.
+    /// `templateId {id} not found`: the template id.
     TemplateNotFound(Vec<u8>),
-    /// `templateId {id}: no link types` (257): the template id.
+    /// `templateId {id}: no link types`: the template id.
     NoLinkTypesFor(Vec<u8>),
-    /// `link {id}: missing binding for slot {s}` (260).
+    /// `link {id}: missing binding for slot {s}`.
     MissingSlot(Vec<u8>, Vec<u8>),
-    /// `link {id}: {reprStr u} is not a valid uid` (262).
+    /// `link {id}: {reprStr u} is not a valid uid`.
     InvalidUid(Vec<u8>, Uid),
-    /// `link {id} is not valid` (264).
+    /// `link {id} is not valid`.
     LinkNotValid(Vec<u8>),
 }

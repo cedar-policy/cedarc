@@ -14,7 +14,7 @@
  limitations under the License.
 -/
 
-import CedarcProofs.TotalRelinkSchema
+import CedarcProofs.Total.RelinkSchema
 import CedarxSpec.Thm.VM.NameEnc
 
 /-!
@@ -339,21 +339,32 @@ theorem decodeSchema_acts_bound {b' : ByteArray} (hsz : b'.size ≤ Usize.max)
 rows and the input `di` of `H`, and for every digest `d` that holds `H` of the bytes of `di`,
 `compile_relink_2` returns the bytes `b`.
 
-The only hypothesis is that the input of `H` fits in a `Vec`: it repeats the id of a template once
-per row that uses it, so the size of `b`, at most `2^30` bytes (`compileRelink` checks it), does
-not bound it. -/
-theorem compile_relink_total {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : ByteArray}
+The only bound that the theorem assumes is that the platform is 64-bit. The input of `H` repeats the
+id of a template once per row that uses it, so it can be longer than `b`; it has at most
+`b.size + b.size * (b.size + 4)` bytes (`relinkStage1_input_le`), and `b` has at most `2^30` bytes
+(`compileRelink` checks it), so the input fits in a `Vec` when `usize` has 64 bits. -/
+theorem compile_relink_total (hplat : System.Platform.numBits = 64)
+    {art cesc : alloc.vec.Vec Std.U8} {art' cesc' : ByteArray}
     (hart : RBytes art art') (hc : RBytes cesc cesc')
     {a : alloc.vec.Vec cedarc_kernel.tinput.TemplateLinkedPolicy} {A : Cedar.Spec.TemplateLinkedPolicies}
     (ha : List.Forall₂ RLink a.val A) {rm : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
     {R : List String} (hR : List.Forall₂ RStr rm.val R) (H : ByteArray → ByteArray)
-    {b : ByteArray} (hb : compileRelink H art' cesc' A R = .ok b)
-    (hdisz : ∀ x, relinkStage1 art' cesc' A R = .ok x → x.2.2.size ≤ Usize.max) :
+    {b : ByteArray} (hb : compileRelink H art' cesc' A R = .ok b) :
     ∃ sp rows di, cedarc_kernel.relink.compile_relink_1 art cesc a rm = ok (.Ok (sp, rows, di)) ∧
       ∀ d : alloc.vec.Vec Std.U8, (∀ y, RBytes di y → RBytes d (H y)) →
         ∃ r, cedarc_kernel.relink.compile_relink_2 sp rows d = ok (.Ok r) ∧ RBytes r b := by
   have hsz : cesc'.size ≤ Usize.max := by
     rw [rbytes_size hc]; exact vec_len_le cesc
+  have hdisz : ∀ x, relinkStage1 art' cesc' A R = .ok x → x.2.2.size ≤ Usize.max := by
+    intro x hx
+    have hle := relinkStage1_input_le hb hx
+    obtain ⟨-, -, -, -, -, -, -, -, -, -, -, hbmax⟩ := compileRelink_ok_inv hb
+    have hu := usize_max_of_64 hplat
+    have hm : b.size * (b.size + 4) ≤ 2^30 * (2^30 + 4) :=
+      Nat.mul_le_mul (by unfold policySetMax at hbmax; omega)
+        (by unfold policySetMax at hbmax; omega)
+    unfold policySetMax at hbmax
+    omega
   exact compile_relink_total_of_bound hart hc ha hR H hb
     (fun x hx => decodeSchema_acts_bound hsz hx) hdisz
 

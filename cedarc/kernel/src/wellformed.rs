@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//! `Schema.validateWellFormed` (`Cedar/Validation/EnvironmentValidator.lean:45-216`): the
+//! `Schema.validateWellFormed` (`Cedar/Validation/EnvironmentValidator.lean`): the
 //! schema's maps and sets are sorted, every entity type it names is declared, attribute and
 //! tag types are lifted, the action hierarchy is acyclic and transitive, and every request
 //! type matches its action entry. The error is the `WfErr` of the first failing check, in
@@ -55,7 +55,7 @@ pub fn path_lt(a: &Vec<Vec<u8>>, b: &Vec<Vec<u8>>) -> bool {
     i < b.len()
 }
 
-/// `Name.lt` (`Cedar/Spec/Value.lean:226`): `(a.id :: a.path) < (b.id :: b.path)`.
+/// `Name.lt` (`Cedar/Spec/Value.lean`): `(a.id :: a.path) < (b.id :: b.path)`.
 pub fn name_lt(a: &Name, b: &Name) -> bool {
     if bytes_lt(&a.id, &b.id) {
         true
@@ -66,12 +66,12 @@ pub fn name_lt(a: &Name, b: &Name) -> bool {
     }
 }
 
-/// `EntityUID.lt` (`Cedar/Spec/Value.lean:235`).
+/// `EntityUID.lt` (`Cedar/Spec/Value.lean`).
 pub fn uid_lt(a: &Uid, b: &Uid) -> bool {
     name_lt(&a.ty, &b.ty) || (name_eq(&a.ty, &b.ty) && bytes_lt(&a.eid, &b.eid))
 }
 
-/// `Map.wellFormed` on a record type (`Cedar/Data/Map.lean:124`): `isSortedBy Prod.fst`.
+/// `Map.wellFormed` on a record type (`Cedar/Data/Map.lean`): `isSortedBy Prod.fst`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn fields_sorted(fs: &Vec<Field>) -> bool {
     if fs.len() == 0 {
@@ -91,7 +91,7 @@ pub fn fields_sorted(fs: &Vec<Field>) -> bool {
     true
 }
 
-/// `Set.wellFormed` on a set of entity types (`Cedar/Data/Set.lean:120`): `isSorted`.
+/// `Set.wellFormed` on a set of entity types (`Cedar/Data/Set.lean`): `isSorted`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn names_sorted(ns: &Vec<Name>) -> bool {
     if ns.len() == 0 {
@@ -191,7 +191,7 @@ pub fn acts_sorted(acts: &Vec<ActsEntry>) -> bool {
     true
 }
 
-/// `Set.subset a b` (`Cedar/Data/Set.lean:69`) on entity UIDs.
+/// `Set.subset a b` (`Cedar/Data/Set.lean`) on entity UIDs.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn uids_subset(a: &Vec<Uid>, b: &Vec<Uid>) -> bool {
     let mut i = 0;
@@ -208,7 +208,7 @@ pub fn uids_subset(a: &Vec<Uid>, b: &Vec<Uid>) -> bool {
     true
 }
 
-/// `EntityType.validateWellFormed` (`EnvironmentValidator.lean:45`).
+/// `EntityType.validateWellFormed` (`EnvironmentValidator.lean`).
 pub fn entity_type_wf(env: &Env, ety: &Name) -> Result<(), WfErr> {
     if ets_contain(&env.ets, ety) {
         Ok(())
@@ -219,7 +219,7 @@ pub fn entity_type_wf(env: &Env, ety: &Name) -> Result<(), WfErr> {
     }
 }
 
-/// `validateAttrsWellFormed` (59), with `QualifiedType.validateWellFormed` (52) on each
+/// `validateAttrsWellFormed`, with `QualifiedType.validateWellFormed` on each
 /// field's type.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases fs, 0int))]
 pub fn attrs_wf(env: &Env, fs: &Vec<Field>) -> Result<(), WfErr> {
@@ -239,7 +239,7 @@ pub fn attrs_wf(env: &Env, fs: &Vec<Field>) -> Result<(), WfErr> {
     Ok(())
 }
 
-/// The `.record` case of `CedarType.validateWellFormed` (67).
+/// The `.record` case of `CedarType.validateWellFormed`.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases fs, 1int))]
 pub fn record_wf(env: &Env, fs: &Vec<Field>) -> Result<(), WfErr> {
     if fields_sorted(fs) {
@@ -249,7 +249,7 @@ pub fn record_wf(env: &Env, fs: &Vec<Field>) -> Result<(), WfErr> {
     }
 }
 
-/// `CedarType.validateWellFormed` (67).
+/// `CedarType.validateWellFormed`.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases ty, 0int))]
 pub fn cedar_type_wf(env: &Env, ty: &CedarType) -> Result<(), WfErr> {
     match ty {
@@ -263,7 +263,7 @@ pub fn cedar_type_wf(env: &Env, ty: &CedarType) -> Result<(), WfErr> {
     }
 }
 
-/// The `.record` case of `CedarType.validateLifted` (88): each field's type, in order.
+/// The `.record` case of `CedarType.validateLifted`: each field's type, in order.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases fs))]
 pub fn fields_lifted(fs: &Vec<Field>) -> Result<(), WfErr> {
     let mut i = 0;
@@ -282,7 +282,7 @@ pub fn fields_lifted(fs: &Vec<Field>) -> Result<(), WfErr> {
     Ok(())
 }
 
-/// `CedarType.validateLifted` (88).
+/// `CedarType.validateLifted`.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases ty))]
 pub fn cedar_type_lifted(ty: &CedarType) -> Result<(), WfErr> {
     match ty {
@@ -307,7 +307,7 @@ pub fn record_wf_lifted(env: &Env, fs: &Vec<Field>) -> Result<(), WfErr> {
     }
 }
 
-/// The ancestors loop of `StandardSchemaEntry.validateWellFormed` (113): every ancestor is in
+/// The ancestors loop of `StandardSchemaEntry.validateWellFormed`: every ancestor is in
 /// `env.ets`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn ancestors_declared(env: &Env, ns: &Vec<Name>) -> Result<(), WfErr> {
@@ -325,7 +325,7 @@ pub fn ancestors_declared(env: &Env, ns: &Vec<Name>) -> Result<(), WfErr> {
     Ok(())
 }
 
-/// `StandardSchemaEntry.validateWellFormed` (113).
+/// `StandardSchemaEntry.validateWellFormed`.
 pub fn standard_entry_wf(env: &Env, e: &StdEntry) -> Result<(), WfErr> {
     if !names_sorted(&e.ancestors) {
         return Err(WfErr::AncestorsNotWellFormed);
@@ -347,7 +347,7 @@ pub fn standard_entry_wf(env: &Env, e: &StdEntry) -> Result<(), WfErr> {
     }
 }
 
-/// `EntitySchemaEntry.validateWellFormed` (132).
+/// `EntitySchemaEntry.validateWellFormed`.
 pub fn entry_wf(env: &Env, e: &Entry) -> Result<(), WfErr> {
     match e {
         Entry::Standard(se) => standard_entry_wf(env, se),
@@ -363,7 +363,7 @@ pub fn entry_wf(env: &Env, e: &Entry) -> Result<(), WfErr> {
     }
 }
 
-/// `EntitySchema.validateWellFormed` (141).
+/// `EntitySchema.validateWellFormed`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn entity_schema_wf(env: &Env, ets: &Vec<EtsEntry>) -> Result<(), WfErr> {
     if !ets_sorted(ets) {
@@ -385,7 +385,7 @@ pub fn entity_schema_wf(env: &Env, ets: &Vec<EtsEntry>) -> Result<(), WfErr> {
 }
 
 /// `ns.forM (EntityType.validateWellFormed env)`, the `appliesTo` loops of
-/// `ActionSchemaEntry.validateWellFormed` (148).
+/// `ActionSchemaEntry.validateWellFormed`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn entity_types_wf(env: &Env, ns: &Vec<Name>) -> Result<(), WfErr> {
     let mut i = 0;
@@ -403,7 +403,7 @@ pub fn entity_types_wf(env: &Env, ns: &Vec<Name>) -> Result<(), WfErr> {
     Ok(())
 }
 
-/// The ancestors loop of `ActionSchemaEntry.validateWellFormed` (148): every ancestor is in
+/// The ancestors loop of `ActionSchemaEntry.validateWellFormed`: every ancestor is in
 /// `env.acts`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn ancestors_actions(env: &Env, us: &Vec<Uid>) -> Result<(), WfErr> {
@@ -421,7 +421,7 @@ pub fn ancestors_actions(env: &Env, us: &Vec<Uid>) -> Result<(), WfErr> {
     Ok(())
 }
 
-/// `ActionSchemaEntry.validateWellFormed` (148).
+/// `ActionSchemaEntry.validateWellFormed`.
 pub fn action_entry_wf(env: &Env, e: &ActEntry) -> Result<(), WfErr> {
     if !names_sorted(&e.applies_to_principal) {
         return Err(WfErr::PrincipalsNotWellFormed);
@@ -447,7 +447,7 @@ pub fn action_entry_wf(env: &Env, e: &ActEntry) -> Result<(), WfErr> {
     record_wf_lifted(env, &e.context)
 }
 
-/// `ActionSchema.validateAcyclicActionHierarchy` (167).
+/// `ActionSchema.validateAcyclicActionHierarchy`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn acyclic_action_hierarchy(acts: &Vec<ActsEntry>) -> Result<(), WfErr> {
     let mut i = 0;
@@ -464,7 +464,7 @@ pub fn acyclic_action_hierarchy(acts: &Vec<ActsEntry>) -> Result<(), WfErr> {
     Ok(())
 }
 
-/// The inner loop of `ActionSchema.validateTransitiveActionHierarchy` (173), for the
+/// The inner loop of `ActionSchema.validateTransitiveActionHierarchy`, for the
 /// entry `acts[i]`.
 #[cfg_attr(verus_keep_ghost, verus_spec(
     requires i < acts.len()
@@ -489,7 +489,7 @@ pub fn transitive_from(acts: &Vec<ActsEntry>, i: usize) -> Result<(), WfErr> {
     Ok(())
 }
 
-/// `ActionSchema.validateTransitiveActionHierarchy` (173).
+/// `ActionSchema.validateTransitiveActionHierarchy`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn transitive_action_hierarchy(acts: &Vec<ActsEntry>) -> Result<(), WfErr> {
     let mut i = 0;
@@ -507,7 +507,7 @@ pub fn transitive_action_hierarchy(acts: &Vec<ActsEntry>) -> Result<(), WfErr> {
     Ok(())
 }
 
-/// `ActionSchema.validateWellFormed` (182).
+/// `ActionSchema.validateWellFormed`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn action_schema_wf(env: &Env, acts: &Vec<ActsEntry>) -> Result<(), WfErr> {
     if !acts_sorted(acts) {
@@ -534,7 +534,7 @@ pub fn action_schema_wf(env: &Env, acts: &Vec<ActsEntry>) -> Result<(), WfErr> {
     }
 }
 
-/// `RequestType.validateWellFormed` (195).
+/// `RequestType.validateWellFormed`.
 pub fn request_type_wf(env: &Env, r: &RequestType) -> Result<(), WfErr> {
     match find_acts(&env.acts, &r.action) {
         Some(i) => {
@@ -559,7 +559,7 @@ pub fn request_type_wf(env: &Env, r: &RequestType) -> Result<(), WfErr> {
     }
 }
 
-/// `Schema.validateWellFormed` (216): `TypeEnv.validateWellFormed` (209) on each environment of
+/// `Schema.validateWellFormed`: `TypeEnv.validateWellFormed` on each environment of
 /// `Schema.environments`, the first error in their order. Every environment holds the
 /// schema's `ets` and `acts`, and their checks do not read `reqty`, so they are done once,
 /// on the first environment, then `request_type_wf` on each.

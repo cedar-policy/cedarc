@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-//! `CedarcSpec/Exec/Structure.lean`: the blocks of the full program (`Cedarc.Pass`, 48-129)
-//! and of the decision program (`Cedarc.DecisionPath`, 135-172).
+//! `CedarcSpec/Exec/Structure.lean`: the blocks of the full program (`Cedarc.Pass`)
+//! and of the decision program (`Cedarc.DecisionPath`).
 //!
 //! The function argument `tail` of `peel` is data (`Tail`): `Tail::Res(k)` for
 //! `handledRes k` and `Tail::Stop(allow)` for `handledStop allow`, its two instances.
@@ -34,7 +34,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `scopeOnly` (`Structure.lean:64`).
+/// `scopeOnly` (`Structure.lean`).
 pub fn scope_only(p: &Policy) -> bool {
     p.condition.len() == 0
         && match &p.action_scope {
@@ -43,7 +43,7 @@ pub fn scope_only(p: &Policy) -> bool {
         }
 }
 
-/// `dropAction` (`Structure.lean:72`).
+/// `dropAction` (`Structure.lean`).
 pub fn drop_action(p: &Policy) -> Policy {
     Policy {
         id: clone_bytes(&p.id),
@@ -55,7 +55,7 @@ pub fn drop_action(p: &Policy) -> Policy {
     }
 }
 
-/// `needsHandler` (`Structure.lean:80`).
+/// `needsHandler` (`Structure.lean`).
 pub fn needs_handler(decided: bool, p: &Policy) -> bool {
     if decided {
         let q = drop_action(p);
@@ -65,7 +65,7 @@ pub fn needs_handler(decided: bool, p: &Policy) -> bool {
     }
 }
 
-/// `annSafe` (`Structure.lean:86`).
+/// `annSafe` (`Structure.lean`).
 pub fn ann_safe(a: &Ann) -> bool {
     match a {
         Ann::Dead => true,
@@ -77,7 +77,7 @@ pub fn ann_safe(a: &Ann) -> bool {
     }
 }
 
-/// `safeAnns` (`Structure.lean:97`).
+/// `safeAnns` (`Structure.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn safe_anns(m: &MTypedExpr) -> bool {
     let xs: &Vec<Ann> = anns(m);
@@ -109,7 +109,7 @@ pub fn apply_tail(t: &Tail, m: &MTypedExpr) -> Code {
     }
 }
 
-/// `peel` (`Structure.lean:107`).
+/// `peel` (`Structure.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases m))]
 pub fn peel(t: &Tail, m: &MTypedExpr) -> Code {
     match m {
@@ -126,7 +126,7 @@ pub fn peel(t: &Tail, m: &MTypedExpr) -> Code {
     }
 }
 
-/// `handledRes` (`Structure.lean:116`).
+/// `handledRes` (`Structure.lean`).
 pub fn handled_res(k: usize, m: &MTypedExpr) -> Code {
     Code::Handle(
         Box::new(Code::Seq(
@@ -137,7 +137,7 @@ pub fn handled_res(k: usize, m: &MTypedExpr) -> Code {
     )
 }
 
-/// `block` (`Structure.lean:123`).
+/// `block` (`Structure.lean`).
 pub fn block(decided: bool, it: &Item, m: &Rc<MTypedExpr>) -> Code {
     if needs_handler(decided, &it.policy) && !safe_anns(m) {
         peel(&Tail::Res(it.pos), m)
@@ -149,7 +149,7 @@ pub fn block(decided: bool, it: &Item, m: &Rc<MTypedExpr>) -> Code {
     }
 }
 
-/// `fullBlock` (`Structure.lean:128`).
+/// `fullBlock` (`Structure.lean`).
 pub fn full_block(it: &Item) -> Code {
     block(false, it, &it.typing)
 }
@@ -170,7 +170,7 @@ pub fn class_keep(envs: &Vec<Env>, us: &Vec<Uid>) -> Vec<bool> {
     out
 }
 
-/// `classTyping` (`Structure.lean:133`).
+/// `classTyping` (`Structure.lean`).
 pub fn class_typing(envs: &Vec<Env>, us: &Vec<Uid>, m: &MTypedExpr) -> MTypedExpr {
     restrict(&class_keep(envs, us), m)
 }
@@ -192,7 +192,7 @@ pub fn all_must_hold(envs: &Vec<Env>, us: &Vec<Uid>, p: &Policy) -> bool {
     true
 }
 
-/// `classBlock` (`Structure.lean:140`).
+/// `classBlock` (`Structure.lean`).
 pub fn class_block(envs: &Vec<Env>, us: &Vec<Uid>, it: &Item) -> Code {
     if all_must_hold(envs, us, &it.policy) {
         block(true, it, &Rc::new(class_typing(envs, us, &it.typing)))
@@ -201,7 +201,7 @@ pub fn class_block(envs: &Vec<Env>, us: &Vec<Uid>, it: &Item) -> Code {
     }
 }
 
-/// `DecisionPath.annFF` (`Structure.lean:151`).
+/// `DecisionPath.annFF` (`Structure.lean`).
 pub fn ann_ff(a: &Ann) -> bool {
     match a {
         Ann::Typed(s) => match &s.ty {
@@ -212,7 +212,7 @@ pub fn ann_ff(a: &Ann) -> bool {
     }
 }
 
-/// `DecisionPath.dropped` (`Structure.lean:159`).
+/// `DecisionPath.dropped` (`Structure.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn dropped(it: &Item) -> bool {
     let xs: &Vec<Ann> = anns(&it.typing);
@@ -230,12 +230,12 @@ pub fn dropped(it: &Item) -> bool {
     true
 }
 
-/// `DecisionPath.safeItem` (`Structure.lean:163`).
+/// `DecisionPath.safeItem` (`Structure.lean`).
 pub fn safe_item(it: &Item) -> bool {
     safe_anns(&it.typing)
 }
 
-/// `DecisionPath.stops` (`Structure.lean:167`).
+/// `DecisionPath.stops` (`Structure.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn stops(it: &Item) -> bool {
     let xs: &Vec<Ann> = anns(&it.typing);
@@ -253,7 +253,7 @@ pub fn stops(it: &Item) -> bool {
     true
 }
 
-/// `DecisionPath.allowOf` (`Structure.lean:170`).
+/// `DecisionPath.allowOf` (`Structure.lean`).
 pub fn allow_of(it: &Item) -> bool {
     match &it.policy.effect {
         Effect::Permit => true,
@@ -261,7 +261,7 @@ pub fn allow_of(it: &Item) -> bool {
     }
 }
 
-/// `DecisionPath.stop` (`Structure.lean:173`).
+/// `DecisionPath.stop` (`Structure.lean`).
 pub fn stop(allow: bool) -> Code {
     if allow {
         Code::Seq(
@@ -273,7 +273,7 @@ pub fn stop(allow: bool) -> Code {
     }
 }
 
-/// `DecisionPath.handledStop` (`Structure.lean:178`).
+/// `DecisionPath.handledStop` (`Structure.lean`).
 pub fn handled_stop(allow: bool, m: &MTypedExpr) -> Code {
     Code::Handle(
         Box::new(Code::Seq(
@@ -284,7 +284,7 @@ pub fn handled_stop(allow: bool, m: &MTypedExpr) -> Code {
     )
 }
 
-/// `DecisionPath.block` (`Structure.lean:185`).
+/// `DecisionPath.block` (`Structure.lean`).
 pub fn decision_block(it: &Item) -> Code {
     if stops(it) {
         stop(allow_of(it))

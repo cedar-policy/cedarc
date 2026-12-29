@@ -20,7 +20,7 @@ import CedarcProofs.Template
 # The compiled set with templates
 
 Refinement of the template part of `kernel/src/authorizer.rs` against
-`CedarcSpec/Exec/Authorizer.lean:151-263`: `slot_test_of`, `has_slot`, `live_envs_of`,
+`CedarcSpec/Exec/Authorizer.lean`: `slot_test_of`, `has_slot`, `live_envs_of`,
 `envs_live`, `template_info_live`, `template_block_with`, `template_decision_block_with`,
 `forbids_as_permits`, `forbids_prog`, `compile_template_with`, `find_template_idx`, `link_row`,
 `link_rows`, `compile_templates_with`, `template_infos_live`, `check_templates`,
@@ -111,7 +111,7 @@ theorem find?_of_findIdx? {α : Type} {l : List α} {p : α → Bool} {i : Nat}
 
 /-! ### Slot tests and live environments -/
 
-/-- `slot_test_of` is `slotTestOf` (`Authorizer.lean:151`). -/
+/-- `slot_test_of` is `slotTestOf` (`Authorizer.lean`). -/
 theorem slot_test_of_rel {st : cedarc_kernel.tinput.ScopeTemplate} {st' : ScopeTemplate}
     (hs : RScopeTemplate st st') {r} (h : cedarc_kernel.authorizer.slot_test_of st = ok r) :
     absSlotTest r = slotTestOf st' := by
@@ -121,7 +121,7 @@ theorem slot_test_of_rel {st : cedarc_kernel.tinput.ScopeTemplate} {st' : ScopeT
     simp only [RScopeTemplate, RUidOrSlot, and_false] at hs <;>
     simp only [Result.ok.injEq] at h <;> subst h <;> rfl
 
-/-- `has_slot` is `hasSlot` (`Authorizer.lean:160`). -/
+/-- `has_slot` is `hasSlot` (`Authorizer.lean`). -/
 theorem has_slot_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : RTemplate t t') {r}
     (h : cedarc_kernel.authorizer.has_slot t = ok r) : r = hasSlot t' := by
   obtain ⟨e', ⟨pst⟩, a', ⟨rst⟩, c'⟩ := t'
@@ -145,7 +145,7 @@ theorem has_slot_rel {t : cedarc_kernel.tinput.Template} {t' : Template} (ht : R
   all_goals (simp only [Result.ok.injEq] at hb; subst hb; simp only [Bool.false_eq_true, ite_false,
     Result.ok.injEq] at h2; subst h2; simp [absSlotTest])
 
-/-- `live_envs_of` refines `liveEnvsOf p` for every `p` (`Authorizer.lean:167`). -/
+/-- `live_envs_of` refines `liveEnvsOf p` for every `p` (`Authorizer.lean`). -/
 theorem live_envs_of_rel (p : Policy) {envs : alloc.vec.Vec cedarc_kernel.types.Env}
     {envs' : List TypeEnv} (he : List.Forall₂ REnv envs.val envs')
     {rs : alloc.vec.Vec cedarc_kernel.types.Out} {rs' : List ResultType}
@@ -337,7 +337,7 @@ theorem template_decision_block_with_rel {i : Usize} {id : alloc.vec.Vec Std.U8}
             simp only [Bind.bind, Except.bind]
             exact compile_prog_rel hs.1 ec 1#usize hr2
 
-/-- The static forbids as permits, with their typings (`Authorizer.lean:201`). -/
+/-- The static forbids as permits, with their typings (`forbidsProg`, `Authorizer.lean`). -/
 def forbidsAsPermits (ps : Policies) (ms : List Merged.MTypedExpr) : List (Policy × Merged.MTypedExpr) :=
   ((ps.zip ms).filter (·.1.effect == .forbid)).map fun (p, m) => ({ p with effect := .permit }, m)
 
@@ -401,7 +401,7 @@ theorem forbids_as_permits_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {
   unfold forbidsAsPermits
   exact List.forall₂_map_right_iff.mpr this
 
-/-- `forbids_prog` is `forbidsProg` (`Authorizer.lean:198`). -/
+/-- `forbids_prog` is `forbidsProg` (`Authorizer.lean`). -/
 theorem forbids_prog_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' : List Policy}
     (hp : List.Forall₂ RPolicy ps.val ps') {ms : alloc.vec.Vec cedarc_kernel.types.MTypedExpr}
     {ms' : List Merged.MTypedExpr} (hm : List.Forall₂ RMExpr ms.val ms')
@@ -505,7 +505,7 @@ theorem find_template_idx_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedar
     rw [List.findIdx?_eq_some_iff_getElem]
     exact ⟨hk, by simp [hp], fun j hj e => hmin j (Nat.zero_le _) hj ⟨_, by simpa using e⟩⟩
 
-/-- `link_row` is `linkRow` (`Authorizer.lean:215`). -/
+/-- `link_row` is `linkRow` (`Authorizer.lean`). -/
 theorem link_row_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.tinput.Template)}
     {ts' : List (TemplateID × Template)} (hts : RTemplates ts ts') (li : Usize)
     {l : cedarc_kernel.tinput.TemplateLinkedPolicy} {l' : TemplateLinkedPolicy} (hl : RLink l l') {r}
@@ -662,7 +662,7 @@ theorem link_row_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.
                       rw [push_eq_ok hu2, push_eq_ok hu1]
                       exact List.Forall₂.cons e3 (List.Forall₂.cons e4 List.Forall₂.nil)
 
-/-- `link_rows` is `ls.mapM (linkRow ts)` (`Authorizer.lean:254`). -/
+/-- `link_rows` is `ls.mapM (linkRow ts)` (`Authorizer.lean`). -/
 theorem link_rows_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.tinput.Template)}
     {ts' : List (TemplateID × Template)} (hts : RTemplates ts ts')
     {ls : alloc.vec.Vec cedarc_kernel.tinput.TemplateLinkedPolicy} {ls' : TemplateLinkedPolicies}
@@ -805,7 +805,7 @@ theorem template_infos_live_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × ced
   exact ⟨by rw [hr1]; exact hy, by unfold RLives; rw [hr2]; exact hz⟩
 
 /-- If `check_templates` returns `Ok`, every template has a slot, fits the limit on the slot
-    candidates and has a valid link (`Authorizer.lean:242-245`). -/
+    candidates and has a valid link (`compileSetT`, `Authorizer.lean`). -/
 theorem check_templates_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.tinput.Template)}
     {ts' : List (TemplateID × Template)} (hts : RTemplates ts ts')
     {infos : alloc.vec.Vec cedarc_kernel.template.TemplateInfo}
@@ -859,7 +859,7 @@ theorem check_templates_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_
   exact this j hj (Nat.zero_le _)
 
 /-- If `check_links` returns `Ok`, the template of every link is found and the link is valid
-    (`Authorizer.lean:246-249`). -/
+    (`compileSetT`, `Authorizer.lean`). -/
 theorem check_links_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.tinput.Template)}
     {ts' : List (TemplateID × Template)} (hts : RTemplates ts ts')
     {infos : alloc.vec.Vec cedarc_kernel.template.TemplateInfo}
@@ -919,7 +919,7 @@ theorem check_links_rel {ts : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kern
   exact this j hj (Nat.zero_le _)
 
 /-- `link_heads` is `policies ++ links.map fun l => (l.id, (templates[l.tpl]?.map
-    (·.effect)).getD .permit)` (`Authorizer.lean:259-260`). -/
+    (·.effect)).getD .permit)` (`compileSetT`, `Authorizer.lean`). -/
 theorem link_heads_rel {pol : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kernel.types.Effect)}
     {pol' : List (PolicyID × Effect)} (hp : List.Forall₂ RHeader pol.val pol')
     {links : alloc.vec.Vec cedarc_kernel.bytecode.PLink} {links' : List PLink}
@@ -973,7 +973,7 @@ theorem link_heads_rel {pol : alloc.vec.Vec (alloc.vec.Vec Std.U8 × cedarc_kern
 
 /-! ### `compileSetT` -/
 
-/-- `compile_set_t_i` is `compileSetT` (`Authorizer.lean:237`), and the `templateInfo` of each
+/-- `compile_set_t_i` is `compileSetT` (`Authorizer.lean`), and the `templateInfo` of each
     template. -/
 theorem compile_set_t_i_rel {inp : cedarc_kernel.tinput.TInput} {inp' : Cedarc.TInput} (hi : RTInput inp inp')
     {s : cedarc_kernel.types.Schema} {s' : Schema} (hs : RSchema s s')

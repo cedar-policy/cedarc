@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-//! `CedarcSpec/Exec/Normalize.lean` (40-276): the conjuncts of a condition re-associated to
+//! `CedarcSpec/Exec/Normalize.lean`: the conjuncts of a condition re-associated to
 //! the right from the first one that shares a node with a later one, then cut after the
 //! leading safe conjuncts of the first condition, with the merged typing rewritten along, and
-//! `Merged.andSlim`, `Merged.notSlim` (`MergedTyping.lean:199,217`).
+//! `Merged.andSlim`, `Merged.notSlim` (`MergedTyping.lean`).
 //!
 //! A Lean list of conjuncts `(spineE b).1 :: (spineE b).2` is one `Vec<Expr>` (`spine_list`);
 //! a suffix `ys` of it is the vector and the index it starts at. The functions on typings that
@@ -37,7 +37,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// The head of `leftPathE x` (`Normalize.lean:56`).
+/// The head of `leftPathE x` (`Normalize.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     ensures r matches Some(a) ==> decreases_to!(*x => *a)
 ))]
@@ -77,7 +77,7 @@ pub fn left_child_e(x: &Expr) -> Option<&Expr> {
     }
 }
 
-/// `worthE` (`Normalize.lean:64`).
+/// `worthE` (`Normalize.lean`).
 pub fn worth_e(x: &Expr) -> bool {
     match x {
         Expr::Lit(_) => false,
@@ -116,7 +116,7 @@ pub fn cost_get_attr(a: &Expr) -> Result<usize, CompileErr> {
     }
 }
 
-/// `costE` (`Normalize.lean:72`).
+/// `costE` (`Normalize.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases expr_size(*x), 0int))]
 pub fn cost_e(x: &Expr) -> Result<usize, CompileErr> {
     match x {
@@ -148,7 +148,7 @@ pub fn cost_e(x: &Expr) -> Result<usize, CompileErr> {
     }
 }
 
-/// `costEList` (`Normalize.lean:83`).
+/// `costEList` (`Normalize.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases exprs_size(xs@), 2int))]
 pub fn cost_e_list(xs: &Vec<Expr>) -> Result<usize, CompileErr> {
     let mut n = 0;
@@ -168,7 +168,7 @@ pub fn cost_e_list(xs: &Vec<Expr>) -> Result<usize, CompileErr> {
     Ok(n)
 }
 
-/// `costERec` (`Normalize.lean:87`).
+/// `costERec` (`Normalize.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases rec_size(axs@), 2int))]
 pub fn cost_e_rec(axs: &Vec<(Vec<u8>, Expr)>) -> Result<usize, CompileErr> {
     let mut n = 0;
@@ -233,7 +233,7 @@ pub fn cand_here(s: &Expr, l: &Vec<Expr>, from: usize) -> Result<bool, CompileEr
     }
 }
 
-/// `candE y ys` (`Normalize.lean:94`), `ys` the elements of `l` from `from` on: the test on
+/// `candE y ys` (`Normalize.lean`), `ys` the elements of `l` from `from` on: the test on
 /// `y`, then on the nodes of its leftmost path.
 #[cfg_attr(verus_keep_ghost, verus_spec(
     requires from <= l.len()
@@ -250,7 +250,7 @@ pub fn cand_e(y: &Expr, l: &Vec<Expr>, from: usize) -> Result<bool, CompileErr> 
     }
 }
 
-/// `shareIdx` (`Normalize.lean:98`).
+/// `shareIdx` (`Normalize.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn share_idx(l: &Vec<Expr>) -> Result<Option<usize>, CompileErr> {
     let mut i = 0;
@@ -269,7 +269,7 @@ pub fn share_idx(l: &Vec<Expr>) -> Result<Option<usize>, CompileErr> {
     Ok(None)
 }
 
-/// `(spineE b).1 :: (spineE b).2` (`spineE`, `Normalize.lean:103`): the conjuncts of the left
+/// `(spineE b).1 :: (spineE b).2` (`spineE`, `Normalize.lean`): the conjuncts of the left
 /// spine of `b`, the first one first.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases b))]
 pub fn spine_list(b: &Expr) -> Vec<Expr> {
@@ -287,7 +287,7 @@ pub fn spine_list(b: &Expr) -> Vec<Expr> {
     }
 }
 
-/// `foldAnd l[0] l[1..hi]` (`Normalize.lean:108`).
+/// `foldAnd l[0] l[1..hi]` (`Normalize.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(
     requires 1 <= hi, hi <= l.len()
 ))]
@@ -305,7 +305,7 @@ pub fn fold_and(l: &Vec<Expr>, hi: usize) -> Expr {
     acc
 }
 
-/// `conjAny l[lo] l[lo+1..]` (`Normalize.lean:113`).
+/// `conjAny l[lo] l[lo+1..]` (`Normalize.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(
     requires lo < l.len()
 ))]
@@ -323,7 +323,7 @@ pub fn conj_any(l: &Vec<Expr>, lo: usize) -> Expr {
     acc
 }
 
-/// `rassocAt` (`Normalize.lean:119`).
+/// `rassocAt` (`Normalize.lean`).
 pub fn rassoc_at(i: usize, b: &Expr) -> Expr {
     let l = spine_list(b);
     if i < l.len() {
@@ -337,7 +337,7 @@ pub fn rassoc_at(i: usize, b: &Expr) -> Expr {
     }
 }
 
-/// `rassocBody` (`Normalize.lean:130`).
+/// `rassocBody` (`Normalize.lean`).
 pub fn rassoc_body(b: &Expr) -> Result<Expr, CompileErr> {
     match share_idx(&spine_list(b)) {
         Ok(None) => Ok(clone_expr(b)),
@@ -368,7 +368,7 @@ pub fn rassoc_conditions(cs: &Vec<Condition>) -> Result<Vec<Condition>, CompileE
     Ok(out)
 }
 
-/// `rassocPolicy` (`Normalize.lean:136`).
+/// `rassocPolicy` (`Normalize.lean`).
 pub fn rassoc_policy(p: &Policy) -> Result<Policy, CompileErr> {
     match rassoc_conditions(&p.condition) {
         Ok(cs) => Ok(with_conditions(p, cs)),
@@ -376,7 +376,7 @@ pub fn rassoc_policy(p: &Policy) -> Result<Policy, CompileErr> {
     }
 }
 
-/// `Merged.andSlim s1 r2` (`MergedTyping.lean:199`), with `None` for `.error ()`. (The typing
+/// `Merged.andSlim s1 r2` (`MergedTyping.lean`), with `None` for `.error ()`. (The typing
 /// pass's `and_slim`, `comb.rs`, is the record `mk` builds.)
 pub fn merged_and_slim(s1: &Slim, r2: Option<&Slim>) -> Option<Slim> {
     match &s1.ty {
@@ -394,7 +394,7 @@ pub fn merged_and_slim(s1: &Slim, r2: Option<&Slim>) -> Option<Slim> {
     }
 }
 
-/// `Merged.notSlim (.ok s)` (`MergedTyping.lean:217`), with `None` for `.error ()`.
+/// `Merged.notSlim (.ok s)` (`MergedTyping.lean`), with `None` for `.error ()`.
 pub fn merged_not_slim(s: &Slim) -> Option<Slim> {
     match &s.ty {
         CedarType::Bool(b) => Some(Slim {
@@ -407,7 +407,7 @@ pub fn merged_not_slim(s: &Slim) -> Option<Slim> {
     }
 }
 
-/// `annRes` (`Normalize.lean:142`), with `None` for `.error ()`.
+/// `annRes` (`Normalize.lean`), with `None` for `.error ()`.
 pub fn ann_res(a: &Ann) -> Option<&Slim> {
     match a {
         Ann::Typed(s) => Some(&**s),
@@ -415,7 +415,7 @@ pub fn ann_res(a: &Ann) -> Option<&Slim> {
     }
 }
 
-/// `andAnn` (`Normalize.lean:149`).
+/// `andAnn` (`Normalize.lean`).
 pub fn and_ann(a: &Ann, b: &Ann) -> Ann {
     match a {
         Ann::Dead => Ann::Dead,
@@ -427,7 +427,7 @@ pub fn and_ann(a: &Ann, b: &Ann) -> Ann {
     }
 }
 
-/// `notAnn` (`Normalize.lean:156`).
+/// `notAnn` (`Normalize.lean`).
 pub fn not_ann(a: &Ann) -> Ann {
     match a {
         Ann::Dead => Ann::Dead,
@@ -471,19 +471,19 @@ pub fn not_anns(a: &Vec<Ann>) -> Vec<Ann> {
     out
 }
 
-/// `andM` (`Normalize.lean:161`).
+/// `andM` (`Normalize.lean`).
 pub fn and_m(a: MTypedExpr, b: MTypedExpr) -> MTypedExpr {
     let an = and_anns(anns(&a), anns(&b));
     MTypedExpr::And(Box::new(a), Box::new(b), an)
 }
 
-/// `notM` (`Normalize.lean:164`).
+/// `notM` (`Normalize.lean`).
 pub fn not_m(a: MTypedExpr) -> MTypedExpr {
     let an = not_anns(anns(&a));
     MTypedExpr::UnaryApp(UnaryOp::Not, Box::new(a), an)
 }
 
-/// `rotR` (`Normalize.lean:177`).
+/// `rotR` (`Normalize.lean`).
 pub fn rot_r(m: MTypedExpr) -> MTypedExpr {
     match m {
         MTypedExpr::And(x, c, an) => match *x {
@@ -494,7 +494,7 @@ pub fn rot_r(m: MTypedExpr) -> MTypedExpr {
     }
 }
 
-/// `rotN` (`Normalize.lean:182`).
+/// `rotN` (`Normalize.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn rot_n(n: usize, m: MTypedExpr) -> MTypedExpr {
     let mut m = m;
@@ -510,7 +510,7 @@ pub fn rot_n(n: usize, m: MTypedExpr) -> MTypedExpr {
     m
 }
 
-/// The function `condM k (rotN n)` (`condM`, `Normalize.lean:208`) on the typing of one
+/// The function `condM k (rotN n)` (`condM`, `Normalize.lean`) on the typing of one
 /// condition; `unless` is `k = .unless`. `rassocBodyM b` and `rassocAtM i b` are `rotN` of a
 /// count, the identity `rotN 0`.
 pub struct CondF {
@@ -518,14 +518,14 @@ pub struct CondF {
     pub n: usize,
 }
 
-/// The function `policyM` (`Normalize.lean:221`) applies to the typing of the conditions:
+/// The function `policyM` (`Normalize.lean`) applies to the typing of the conditions:
 /// `condsM fs` (`Conds`), or `andR f id` (`Head`, `splitPolicyM` with two conditions or more).
 pub enum CondsF {
     Conds(Vec<CondF>),
     Head(CondF),
 }
 
-/// `notR (rotN n)` (`Normalize.lean:172`).
+/// `notR (rotN n)` (`Normalize.lean`).
 pub fn not_r(n: usize, m: MTypedExpr) -> MTypedExpr {
     match m {
         MTypedExpr::UnaryApp(op, a, an) => match op {
@@ -536,7 +536,7 @@ pub fn not_r(n: usize, m: MTypedExpr) -> MTypedExpr {
     }
 }
 
-/// `condM` (`Normalize.lean:208`) applied.
+/// `condM` (`Normalize.lean`) applied.
 pub fn cond_m(f: &CondF, m: MTypedExpr) -> MTypedExpr {
     if f.unless {
         not_r(f.n, m)
@@ -545,7 +545,7 @@ pub fn cond_m(f: &CondF, m: MTypedExpr) -> MTypedExpr {
     }
 }
 
-/// `condsM fs[i..]` (`Normalize.lean:214`) applied.
+/// `condsM fs[i..]` (`Normalize.lean`) applied.
 #[cfg_attr(verus_keep_ghost, verus_spec(
     requires i <= fs.len(),
     decreases fs.len() - i
@@ -574,7 +574,7 @@ pub fn apply_conds(cf: &CondsF, m: MTypedExpr) -> MTypedExpr {
     }
 }
 
-/// `andR id` `d` times around `cf` applied; `policyM` (`Normalize.lean:221`) is `d = 3`.
+/// `andR id` `d` times around `cf` applied; `policyM` (`Normalize.lean`) is `d = 3`.
 #[cfg_attr(verus_keep_ghost, verus_spec(
     decreases d
 ))]
@@ -589,7 +589,7 @@ pub fn policy_m(d: usize, cf: &CondsF, m: MTypedExpr) -> MTypedExpr {
     }
 }
 
-/// `rassocCount` (`Normalize.lean:188`).
+/// `rassocCount` (`Normalize.lean`).
 pub fn rassoc_count(i: usize, b: &Expr) -> usize {
     let n = spine_list(b).len();
     if i < n {
@@ -604,7 +604,7 @@ pub fn rassoc_count(i: usize, b: &Expr) -> usize {
     }
 }
 
-/// The count of `rassocBodyM b` (`Normalize.lean:202`): `0` for `id`.
+/// The count of `rassocBodyM b` (`Normalize.lean`): `0` for `id`.
 pub fn rassoc_body_n(b: &Expr) -> Result<usize, CompileErr> {
     match share_idx(&spine_list(b)) {
         Ok(None) => Ok(0),
@@ -642,7 +642,7 @@ pub fn rassoc_cond_fs(cs: &Vec<Condition>) -> Result<Vec<CondF>, CompileErr> {
     Ok(out)
 }
 
-/// `rassocPolicyM` (`Normalize.lean:225`) applied.
+/// `rassocPolicyM` (`Normalize.lean`) applied.
 pub fn rassoc_policy_m(p: &Policy, m: MTypedExpr) -> Result<MTypedExpr, CompileErr> {
     match rassoc_cond_fs(&p.condition) {
         Ok(fs) => Ok(policy_m(3, &CondsF::Conds(fs), m)),
@@ -650,7 +650,7 @@ pub fn rassoc_policy_m(p: &Policy, m: MTypedExpr) -> Result<MTypedExpr, CompileE
     }
 }
 
-/// `normMergedShare` (`Normalize.lean:230`).
+/// `normMergedShare` (`Normalize.lean`).
 pub fn norm_merged_share(p: &Policy, m: MTypedExpr) -> Result<(Policy, MTypedExpr), CompileErr> {
     match rassoc_policy(p) {
         Ok(q) => match rassoc_policy_m(p, m) {
@@ -661,7 +661,7 @@ pub fn norm_merged_share(p: &Policy, m: MTypedExpr) -> Result<(Policy, MTypedExp
     }
 }
 
-/// `spineSafe` (`Normalize.lean:236`).
+/// `spineSafe` (`Normalize.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases m))]
 pub fn spine_safe(m: &MTypedExpr) -> Result<(usize, usize), CompileErr> {
     match m {
@@ -688,7 +688,7 @@ pub fn spine_safe(m: &MTypedExpr) -> Result<(usize, usize), CompileErr> {
     }
 }
 
-/// `cutIdx` (`Normalize.lean:245`); `r.2 + 2 ≤ r.1` is `2 ≤ r.1 ∧ r.2 ≤ r.1 - 2`.
+/// `cutIdx` (`Normalize.lean`); `r.2 + 2 ≤ r.1` is `2 ≤ r.1 ∧ r.2 ≤ r.1 - 2`.
 pub fn cut_idx(m: &MTypedExpr) -> Result<Option<usize>, CompileErr> {
     match spine_safe(m) {
         Ok(r) => {
@@ -725,7 +725,7 @@ pub fn first_body_of(n: usize, mc: &MTypedExpr) -> Option<&MTypedExpr> {
     }
 }
 
-/// `firstBodyM` (`Normalize.lean:251`).
+/// `firstBodyM` (`Normalize.lean`).
 pub fn first_body_m<'a>(p: &Policy, m: &'a MTypedExpr) -> Option<&'a MTypedExpr> {
     match and_right(m) {
         Some(x) => match and_right(x) {
@@ -739,7 +739,7 @@ pub fn first_body_m<'a>(p: &Policy, m: &'a MTypedExpr) -> Option<&'a MTypedExpr>
     }
 }
 
-/// `policyCut` (`Normalize.lean:260`).
+/// `policyCut` (`Normalize.lean`).
 pub fn policy_cut(p: &Policy, m: &MTypedExpr) -> Result<Option<usize>, CompileErr> {
     if p.condition.len() == 0 {
         Ok(None)
@@ -754,7 +754,7 @@ pub fn policy_cut(p: &Policy, m: &MTypedExpr) -> Result<Option<usize>, CompileEr
     }
 }
 
-/// `splitPolicy` (`Normalize.lean:269`).
+/// `splitPolicy` (`Normalize.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn split_policy(k: usize, p: &Policy) -> Policy {
     let cs = &p.condition;
@@ -778,7 +778,7 @@ pub fn split_policy(k: usize, p: &Policy) -> Policy {
     with_conditions(p, out)
 }
 
-/// `splitPolicyM` (`Normalize.lean:275`) applied.
+/// `splitPolicyM` (`Normalize.lean`) applied.
 pub fn split_policy_m(k: usize, p: &Policy, m: MTypedExpr) -> MTypedExpr {
     let n = p.condition.len();
     if n == 0 {
@@ -798,7 +798,7 @@ pub fn split_policy_m(k: usize, p: &Policy, m: MTypedExpr) -> MTypedExpr {
     }
 }
 
-/// `normMerged` (`Normalize.lean:284`).
+/// `normMerged` (`Normalize.lean`).
 pub fn norm_merged(p: &Policy, m: MTypedExpr) -> Result<(Policy, MTypedExpr), CompileErr> {
     match norm_merged_share(p, m) {
         Ok((q, m1)) => match policy_cut(&q, &m1) {

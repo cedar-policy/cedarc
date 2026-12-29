@@ -35,7 +35,7 @@ use crate::{convert, error};
 /// their template) are linked, in the order of the links. The templates that no static policy
 /// uses and the other links are in input order.
 ///
-/// In the Lean spec, the split is `TInput.ofProto` (`spec/CedarxProto/TInput.lean:64`), the
+/// In the Lean spec, the split is `TInput.ofProto` (`spec/CedarxProto/TInput.lean`), the
 /// kernel's `tinput_of_lists`.
 pub struct Input {
     /// The schema.

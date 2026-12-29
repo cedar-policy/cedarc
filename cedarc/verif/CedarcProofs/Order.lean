@@ -20,8 +20,8 @@ import CedarcProofs.Eq
 # The order on strings is the order on their UTF-8 bytes
 
 In Lean v4.36.0, `s < t` on `String` is `s.toByteArray < t.toByteArray`
-(`Init/Data/String/Compare.lean:16`), the lexicographic order on the byte arrays
-(`Init/Data/ByteArray/Lex.lean:23`). `string_lt_iff` states it on the byte lists that `RStr`
+(`Init/Data/String/Compare.lean`), the lexicographic order on the byte arrays
+(`Init/Data/ByteArray/Lex.lean`). `string_lt_iff` states it on the byte lists that `RStr`
 relates, and `bytes_lt_rel` says the kernel's `bytes_lt` decides it.
 -/
 

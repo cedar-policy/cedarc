@@ -443,7 +443,7 @@ open _root_.Proto in
 theorem load_request_ok_canon (hx : ExtAgree) {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
     (h : proto.load_request b = ok (.Ok (rq, vars))) :
     ∃ req : Cedar.Spec.Request, Cedarx.Proto.request (sBytes b) = .ok req ∧
-      EndToEnd.MainCrateRequest req rq vars ∧ Cedarx.Packed.Canonical (.record req.context) := by
+      CorrectOnBytes.MainCrateRequest req rq vars ∧ Cedarx.Packed.Canonical (.record req.context) := by
   have hsz : (sBytes b).size = b.length := sBytes_size b
   unfold proto.load_request at h
   dsimp only at h
@@ -475,7 +475,7 @@ theorem load_request_ok_canon (hx : ExtAgree) {rq : alloc.vec.Vec Std.U8} {vars 
 theorem load_request_correct {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
     (h : proto.load_request b = ok (.Ok (rq, vars))) :
     ∃ req : Cedar.Spec.Request, Cedarx.Proto.request (sBytes b) = .ok req ∧
-      EndToEnd.MainCrateRequest req rq vars := by
+      CorrectOnBytes.MainCrateRequest req rq vars := by
   obtain ⟨req, h1, h2, -⟩ := load_request_ok_canon b ext_agree h
   exact ⟨req, h1, h2⟩
 
@@ -496,7 +496,7 @@ theorem load_request_canonical {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
 theorem load_request_exists {rq : alloc.vec.Vec Std.U8} {vars : exec.Vars}
     (h : proto.load_request b = ok (.Ok (rq, vars))) :
     ∃ req : Cedar.Spec.Request, Cedarx.Proto.request (sBytes b) = .ok req ∧
-      Cedarx.Packed.Canonical (.record req.context) ∧ EndToEnd.MainCrateRequest req rq vars := by
+      Cedarx.Packed.Canonical (.record req.context) ∧ CorrectOnBytes.MainCrateRequest req rq vars := by
   obtain ⟨req, h1, h2, h3⟩ := load_request_ok_canon b ext_agree h
   exact ⟨req, h1, h3, h2⟩
 

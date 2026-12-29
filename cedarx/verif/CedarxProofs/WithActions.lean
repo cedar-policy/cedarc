@@ -17,7 +17,7 @@
 import CedarxProofs.SchemaComplete
 import CedarxProofs.SchemaDecode
 import CedarxProofs.Overlay
-import CedarxProofs.EndToEnd
+import CedarxProofs.CorrectOnBytes
 
 /-!
 # The schema's actions as a fallback of a store
@@ -30,7 +30,7 @@ schema they lack. Hits on the table come from `find_action_sorted_ok`, misses fr
 `decode_schema_full` proves of a decoded compiled policy set.
 
 `end_to_end_on`, `end_to_end_decision_on`, `end_to_end_t_on` and `end_to_end_decision_t_on` are
-`EndToEnd.end_to_end` and its variants for any `Entities` instance that is a store of `es`.
+`CorrectOnBytes.end_to_end` and its variants for any `Entities` instance that is a store of `es`.
 -/
 
 open Aeneas Aeneas.Std Aeneas.Std.WP Result
@@ -356,7 +356,7 @@ theorem vr_empty_record : Pack.VR (.record Map.empty) (.Record (alloc.vec.Vec.ne
 /-! ### The compiled schema -/
 
 /-- **The decoder of the compiled schema, with the order and the ancestor ids.** As
-    `CheckedEndToEnd.decode_schema_correct`, and the order of the decoded actions is the one
+    `CorrectOnBytesChecked.decode_schema_correct`, and the order of the decoded actions is the one
     `cedarc` writes (`OrderR`), and the ids of the ancestors of the actions have fewer than `2^32`
     bytes. -/
 theorem decode_schema_full (hplat : System.Platform.numBits = 64) {sid : ByteArray}
@@ -384,8 +384,9 @@ theorem indexEI_large (ix : index.SortedIndex) : Index.EI.large ix ⦃ _ => True
 
 /-! ### End to end on any store -/
 
-/-- **End to end, full program, on any store.** `EndToEnd.end_to_end` for an `Entities` instance
-    `EI` on `ents` that is a store of `es` (`hsto`), and the packed request `rq` (`Pack.ReqR`). -/
+/-- **End to end, full program, on any store.** `CorrectOnBytes.end_to_end` for an `Entities`
+    instance `EI` on `ents` that is a store of `es` (`hsto`), and the packed request `rq`
+    (`Pack.ReqR`). -/
 theorem end_to_end_on (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
     (hc : Cedarc.compilePolicySetEncoded ps schema .full md = .ok bytes)
@@ -415,7 +416,7 @@ theorem end_to_end_on (hplat : System.Platform.numBits = 64)
   have H := Artifact.decode_policy_set_correct hplat hc v hv
   rw [hdec, WP.spec_ok] at H
   obtain ⟨-, -, -, -, -, -, heffs, hkind, ⟨cpF, hpath, hfull⟩, hlt, hll⟩ := H kps rfl
-  obtain ⟨helen, heff0⟩ := EndToEnd.effects_of heffs
+  obtain ⟨helen, heff0⟩ := CorrectOnBytes.effects_of heffs
   have hpermit : authz.PERMIT = 0#u8 := by simp [authz.PERMIT]
   have heff : ∀ (k : Nat) (h : k < ps.length),
       (kps.effects.val[k]! = authz.PERMIT ↔ ps[k].effect = .permit) :=
@@ -437,7 +438,7 @@ theorem end_to_end_on (hplat : System.Platform.numBits = 64)
   rw [hx, WP.spec_ok]
   exact ⟨hx1, h2⟩
 
-/-- **End to end, decision program, on any store.** `EndToEnd.end_to_end_decision` for an
+/-- **End to end, decision program, on any store.** `CorrectOnBytes.end_to_end_decision` for an
     `Entities` instance that is a store of `es`. -/
 theorem end_to_end_decision_on (hplat : System.Platform.numBits = 64)
     {schema : Schema} {ps : Policies} {md : Cedarx.Packed.Wire.Metadata} {bytes : ByteArray}
@@ -473,7 +474,7 @@ theorem end_to_end_decision_on (hplat : System.Platform.numBits = 64)
   apply UScalar.eq_of_val_eq; rw [hkind]; unfold cepa.KIND_DECISION; rfl
 
 open CedarxProofs.LinksEnd (LoadLinks LoadIndex) in
-/-- **End to end, full program, with templates, on any store.** `EndToEnd.end_to_end_t` for an
+/-- **End to end, full program, with templates, on any store.** `CorrectOnBytes.end_to_end_t` for an
     `Entities` instance that is a store of `es`. -/
 theorem end_to_end_t_on (hplat : System.Platform.numBits = 64)
     {schema : Schema} {inp : TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
@@ -507,9 +508,9 @@ theorem end_to_end_t_on (hplat : System.Platform.numBits = 64)
   have H := LinksDecode.decode_policy_set_correct_t hplat hc v hv
   rw [hdec, WP.spec_ok] at H
   obtain ⟨cps, hcps, hpl, -, -, -, -, -, -, heffs, hkind, ⟨cp, hpath, hok⟩, hcase⟩ := H kps rfl
-  obtain ⟨lps, hlps, hhdr⟩ := EndToEnd.header_t hcps
-  have heffs' := EndToEnd.effects_t heffs hhdr
-  obtain ⟨helen, heff0⟩ := EndToEnd.effects_of heffs'
+  obtain ⟨lps, hlps, hhdr⟩ := CorrectOnBytes.header_t hcps
+  have heffs' := CorrectOnBytes.effects_t heffs hhdr
+  obtain ⟨helen, heff0⟩ := CorrectOnBytes.effects_of heffs'
   have hpermit : authz.PERMIT = 0#u8 := by simp [authz.PERMIT]
   have heff : ∀ (k : Nat) (h : k < (inp.statics ++ lps).length),
       (kps.effects.val[k]! = authz.PERMIT ↔ (inp.statics ++ lps)[k].effect = .permit) :=
@@ -529,9 +530,9 @@ theorem end_to_end_t_on (hplat : System.Platform.numBits = 64)
       res tres permits forbids erroring ⦃ Authz.RunPost (inp.statics ++ lps) req es ⦄ := by
     rcases hcase with ⟨hct, hkt, hkl⟩ | ⟨hne, hntl, hLOK⟩
     · -- no template
-      have hl0 := EndToEnd.noTemplates_t hcps hct hlps
+      have hl0 := CorrectOnBytes.noTemplates_t hcps hct hlps
       subst hl0
-      obtain ⟨hft, hfl⟩ := EndToEnd.loadLinks_nil hlinks hkt hkl
+      obtain ⟨hft, hfl⟩ := CorrectOnBytes.loadLinks_nil hlinks hkt hkl
       rw [List.append_nil] at helen hmax heff ⊢
       have hlen : (alloc.vec.Vec.len kps.effects).val = inp.statics.length := by
         simp only [alloc.vec.Vec.len_val]; exact helen
@@ -572,7 +573,7 @@ theorem end_to_end_t_on (hplat : System.Platform.numBits = 64)
 
 open CedarxProofs.LinksEnd (LoadLinks LoadIndex) in
 /-- **End to end, decision program, with templates, on any store.**
-    `EndToEnd.end_to_end_decision_t` for an `Entities` instance that is a store of `es`. -/
+    `CorrectOnBytes.end_to_end_decision_t` for an `Entities` instance that is a store of `es`. -/
 theorem end_to_end_decision_t_on (hplat : System.Platform.numBits = 64)
     {schema : Schema} {inp : TInput} {md : Cedarx.Packed.Wire.Metadata} {ld bytes : ByteArray}
     (hc : Cedarc.compilePolicySetEncodedT inp schema .decision md ld = .ok bytes)
@@ -599,7 +600,7 @@ theorem end_to_end_decision_t_on (hplat : System.Platform.numBits = 64)
   have H := LinksDecode.decode_policy_set_correct_t hplat hc v hv
   rw [hdec, WP.spec_ok] at H
   obtain ⟨cps, hcps, hpl, -, -, -, -, -, -, -, hkind, ⟨cp, hpath, hok⟩, hcase⟩ := H kps rfl
-  obtain ⟨lps, hlps, hhdr⟩ := EndToEnd.header_t hcps
+  obtain ⟨lps, hlps, hhdr⟩ := CorrectOnBytes.header_t hcps
   have hmax : (inp.statics ++ lps).length < 2^32 := by
     rw [hhdr] at hpl; simpa using hpl
   refine ⟨?_, lps, hlps, fun wk stack refs fields res tres => ?_⟩
@@ -611,9 +612,9 @@ theorem end_to_end_decision_t_on (hplat : System.Platform.numBits = 64)
     (by rw [hnS]; rfl)
   rcases hcase with ⟨hct, hkt, hkl⟩ | ⟨hne, hntl, hLOK⟩
   · -- no template
-    have hl0 := EndToEnd.noTemplates_t hcps hct hlps
+    have hl0 := CorrectOnBytes.noTemplates_t hcps hct hlps
     subst hl0
-    obtain ⟨hft, -⟩ := EndToEnd.loadLinks_nil hlinks hkt hkl
+    obtain ⟨hft, -⟩ := CorrectOnBytes.loadLinks_nil hlinks hkt hkl
     rw [List.append_nil]
     exact Authz.decide_correct EI inp.statics flk lx hft hexec wk stack refs fields res tres
   -- with templates

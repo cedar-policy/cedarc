@@ -70,50 +70,48 @@ import CedarcProofs.SchemaIntern
 import CedarcProofs.SchemaCompile
 import CedarcProofs.SchemaWrite
 import CedarcProofs.SchemaDecompile
-import CedarcProofs.EndToEnd
-import CedarcProofs.Totality
-import CedarcProofs.TotalRelinkWire
-import CedarcProofs.TotalRelinkRead
-import CedarcProofs.TotalRelinkName
-import CedarcProofs.TotalRelinkLinks
-import CedarcProofs.TotalRelinkTypes
-import CedarcProofs.TotalRelinkCheck
-import CedarcProofs.TotalRelinkRows
-import CedarcProofs.TotalRelinkStage1
-import CedarcProofs.TotalRelinkStage2
-import CedarcProofs.TotalRelinkCompose
-import CedarcProofs.TotalRelinkFinal
-import CedarcProofs.TotalRelinkSchema
+import CedarcProofs.RustCompilerSoundness
+import CedarcProofs.RustCompilerTotalitySchema
+import CedarcProofs.Total.RelinkWire
+import CedarcProofs.Total.RelinkRead
+import CedarcProofs.Total.RelinkName
+import CedarcProofs.Total.RelinkLinks
+import CedarcProofs.Total.RelinkTypes
+import CedarcProofs.Total.RelinkCheck
+import CedarcProofs.Total.RelinkRows
+import CedarcProofs.Total.RelinkStage1
+import CedarcProofs.Total.RelinkStage2
+import CedarcProofs.Total.RelinkFinal
+import CedarcProofs.Total.RelinkSchema
 import CedarcProofs.TotalRelinkNameEnc
-import CedarcProofs.TotalClone
-import CedarcProofs.TotalArena
-import CedarcProofs.TotalArtifactH
-import CedarcProofs.TotalWire
-import CedarcProofs.TotalWireSet
-import CedarcProofs.TotalWireTypes
-import CedarcProofs.TotalWireLinks
-import CedarcProofs.TotalLoad
-import CedarcProofs.TotalLoadSeed
-import CedarcProofs.TotalProg
-import CedarcProofs.TotalAssemble
-import CedarcProofs.TotalCanon
-import CedarcProofs.TotalEq
-import CedarcProofs.TotalLub
-import CedarcProofs.TotalCaps
+import CedarcProofs.Total.Clone
+import CedarcProofs.Total.Wire
+import CedarcProofs.Total.ArtifactH
+import CedarcProofs.Total.WireSet
+import CedarcProofs.Total.WireTypes
+import CedarcProofs.Total.WireLinks
+import CedarcProofs.Total.Load
+import CedarcProofs.Total.LoadSeed
+import CedarcProofs.Total.Prog
+import CedarcProofs.Total.Assemble
+import CedarcProofs.Total.Canon
+import CedarcProofs.Total.Eq
+import CedarcProofs.Total.Lub
+import CedarcProofs.Total.Caps
 import CedarcProofs.TotalTypingBound
-import CedarcProofs.TotalSubst
-import CedarcProofs.TotalValidate
-import CedarcProofs.TotalCombCall
-import CedarcProofs.TotalWalk
+import CedarcProofs.Total.Subst
+import CedarcProofs.Total.Validate
+import CedarcProofs.Total.CombCall
+import CedarcProofs.Total.Walk
 import CedarcProofs.TotalAtypeAll
-import CedarcProofs.TotalClasses
+import CedarcProofs.Total.Classes
 import CedarcProofs.TotalWalkC
 import CedarcProofs.TotalTyping
-import CedarcProofs.Completeness
-import CedarcProofs.CompleteSchema
-import CedarcProofs.CompleteSchemaSize
+import CedarcProofs.RustCompilerCompleteness
+import CedarcProofs.RustCompilerCompletenessSchema
+import CedarcProofs.RustCompilerCompletenessSchemaSize
 import CedarcProofs.CompletenessInput
-import CedarcProofs.CompletenessBound
+import CedarcProofs.RustCompilerCompletenessWire
 
 /-- info: 'CedarcProofs.string_lt_iff' depends on axioms: [propext] -/
 #guard_msgs in #print axioms CedarcProofs.string_lt_iff
@@ -1510,29 +1508,23 @@ import CedarcProofs.CompletenessBound
 /-- info: 'CedarcProofs.rust_cedarc_accepted_c_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rust_cedarc_accepted_c_complete
 
-/-- info: 'CedarcProofs.rust_cedarc_accepted_complete_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.rust_cedarc_accepted_complete_i
+/-- info: 'CedarcProofs.rust_cedarc_accepted_complete_wire' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_accepted_complete_wire
 
-/-- info: 'CedarcProofs.rust_cedarc_accepted_c_complete_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.rust_cedarc_accepted_c_complete_i
+/-- info: 'CedarcProofs.rust_cedarc_accepted_c_complete_wire' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_accepted_c_complete_wire
 
-/-- info: 'CedarcProofs.rust_cedarc_policy_set_encoded_complete_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.rust_cedarc_policy_set_encoded_complete_i
+/-- info: 'CedarcProofs.rust_cedarc_policy_set_encoded_complete_wire' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_policy_set_encoded_complete_wire
 
-/-- info: 'CedarcProofs.rust_cedarc_policy_set_encoded_c_complete_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.rust_cedarc_policy_set_encoded_c_complete_i
+/-- info: 'CedarcProofs.rust_cedarc_policy_set_encoded_c_complete_wire' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_policy_set_encoded_c_complete_wire
 
 /-- info: 'CedarcProofs.cedarcCompileMeasS_le_I' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.cedarcCompileMeasS_le_I
 
 /-- info: 'CedarcProofs.cedarcCompileMeasS_le_B' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.cedarcCompileMeasS_le_B
-
-/-- info: 'CedarcProofs.cedarcMeas_le_usize_P' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.cedarcMeas_le_usize_P
-
-/-- info: 'CedarcProofs.cedarcCompileMeas_le_B' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.cedarcCompileMeas_le_B
 
 /-- info: 'CedarcProofs.cedarcCompileMeas_le_cedarcCompileMeasS' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.cedarcCompileMeas_le_cedarcCompileMeasS
@@ -1748,20 +1740,23 @@ import CedarcProofs.CompletenessBound
 /-- info: 'CedarcProofs.rust_tables_of_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rust_tables_of_fails
 
+/-- info: 'CedarcProofs.environments_le_usize' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.environments_le_usize
+
+/-- info: 'CedarcProofs.applies_le_encoded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.applies_le_encoded
+
 /-- info: 'CedarcProofs.rust_cedarc_schema_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rust_cedarc_schema_total
 
 /-- info: 'CedarcProofs.rust_cedarc_schema_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.rust_cedarc_schema_complete
 
-/-- info: 'CedarcProofs.rust_cedarc_schema_complete_s' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.rust_cedarc_schema_complete_s
+/-- info: 'CedarcProofs.rust_cedarc_schema_complete_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rust_cedarc_schema_complete_size
 
 /-- info: 'CedarcProofs.SchOk.schemaMeas_le_schemaSize' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.SchOk.schemaMeas_le_schemaSize
-
-/-- info: 'CedarcProofs.cedarcMeas_le_usize' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.cedarcMeas_le_usize
 
 /-- info: 'CedarcProofs.encodePolicySet_size_le_wireMeasL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.encodePolicySet_size_le_wireMeasL
@@ -2633,6 +2628,27 @@ import CedarcProofs.CompletenessBound
 /-- info: 'CedarcProofs.compileRelink_ok_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.compileRelink_ok_inv
 
+/-- info: 'CedarcProofs.u32_eq_size' depends on axioms: [propext] -/
+#guard_msgs in #print axioms CedarcProofs.u32_eq_size
+
+/-- info: 'CedarcProofs.foldE_uidStep_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.foldE_uidStep_size
+
+/-- info: 'CedarcProofs.rowStep_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.rowStep_size
+
+/-- info: 'CedarcProofs.linkStep_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.linkStep_size
+
+/-- info: 'CedarcProofs.digest_rows_size_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.digest_rows_size_le
+
+/-- info: 'CedarcProofs.encodeRawLinks_size_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.encodeRawLinks_size_inv
+
+/-- info: 'CedarcProofs.relinkStage1_input_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.relinkStage1_input_le
+
 /-- info: 'CedarcProofs.compile_relink_total_of_decode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.compile_relink_total_of_decode
 
@@ -3119,8 +3135,26 @@ import CedarcProofs.CompletenessBound
 /-- info: 'CedarcProofs.policy_heads_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.policy_heads_total
 
-/-- info: 'CedarcProofs.append_sections_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms CedarcProofs.append_sections_total
+/-- info: 'CedarcProofs.sections_increasing_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.sections_increasing_total
+
+/-- info: 'CedarcProofs.has_link_types_section_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.has_link_types_section_total
+
+/-- info: 'CedarcProofs.insert_sections_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.insert_sections_total
+
+/-- info: 'CedarcProofs.input_size_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.input_size_spec
+
+/-- info: 'CedarcProofs.env_count_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.env_count_spec
+
+/-- info: 'CedarcProofs.input_size_gt_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.input_size_gt_iff
+
+/-- info: 'CedarcProofs.env_count_gt_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.env_count_gt_iff
 
 /-- info: 'CedarcProofs.wire_u32_size' depends on axioms: [propext] -/
 #guard_msgs in #print axioms CedarcProofs.wire_u32_size
@@ -4631,3 +4665,42 @@ import CedarcProofs.CompletenessBound
 
 /-- info: 'CedarcProofs.merged_in_all_c_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CedarcProofs.merged_in_all_c_rel
+
+/-- info: 'CedarcProofs.cedarcCompileMeas_le_written' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.cedarcCompileMeas_le_written
+
+/-- info: 'CedarcProofs.digestMeas_le_written' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.digestMeas_le_written
+
+/-- info: 'CedarcProofs.cedarcCompileMeasN_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.cedarcCompileMeasN_le
+
+/-- info: 'CedarcProofs.cedarcCompileMeasS_le_N' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.cedarcCompileMeasS_le_N
+
+/-- info: 'CedarcProofs.arenaMax_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.arenaMax_le
+
+/-- info: 'CedarcProofs.encodePolicySet_lower' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.encodePolicySet_lower
+
+/-- info: 'CedarcProofs.encodeLinks_lower' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.encodeLinks_lower
+
+/-- info: 'CedarcProofs.linksDigestInput_size_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.linksDigestInput_size_le
+
+/-- info: 'CedarcProofs.SzLim.templateSize_le_limits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzLim.templateSize_le_limits
+
+/-- info: 'CedarcProofs.SzLim.templateAtomMax_le_limits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzLim.templateAtomMax_le_limits
+
+/-- info: 'CedarcProofs.SzLim.schemaSize_eq_limits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzLim.schemaSize_eq_limits
+
+/-- info: 'CedarcProofs.SzLim.schemaAtomMax_le_limits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.SzLim.schemaAtomMax_le_limits
+
+/-- info: 'CedarcProofs.compileSetT_links_length' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CedarcProofs.compileSetT_links_length

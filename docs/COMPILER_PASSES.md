@@ -494,8 +494,9 @@ A sequence is related to its Lean list with `Refines.seq`: it chains the refinem
 function with that of the second, and the arguments `s` and `t` have to be the `run` of the steps in the
 order of the list. A Rust function that calls the steps in another order does not satisfy `IsSeq` for
 that list, so the theorem does not typecheck. `rust_cedarc_policy_set_encoded` and its siblings
-(`EndToEnd.lean`) do not mention the steps: `decision_prog_rel` and `full_prog_rel` (`Pipeline.lean`)
-compose the two code theorems, and `compilePolicySetEncodedH` is the Lean function that runs the sequences.
+(`RustCompilerSoundness.lean`) do not mention the steps: `decision_prog_rel` and `full_prog_rel`
+(`Pipeline.lean`) compose the two code theorems, and `compilePolicySetEncodedH` is the Lean function
+that runs the sequences.
 
 ### 5.3 The parts of a step
 

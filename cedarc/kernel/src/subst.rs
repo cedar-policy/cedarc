@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-//! `substituteAction` (`Cedar/Validation/Validator.lean:193`), as `mapOnVars`
-//! (`Validator.lean:150`) with its `f` inlined (the kernel has no closures), and
-//! `Merged.subst` (`spec/CedarcSpec/Exec/MergedTyping.lean:59`).
+//! `substituteAction` (`Cedar/Validation/Validator.lean`), as `mapOnVars`
+//! (`Validator.lean`) with its `f` inlined (the kernel has no closures), and
+//! `Merged.subst` (`spec/CedarcSpec/Exec/MergedTyping.lean`).
 
 use crate::classes::*;
 use crate::clone::*;
@@ -26,7 +26,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// The `f` of `substituteAction uid` (`Validator.lean:194-197`).
+/// The `f` of `substituteAction uid` (`Validator.lean`).
 pub fn subst_var(uid: &Uid, v: &RequestVar) -> Expr {
     match v {
         RequestVar::Action => Expr::Lit(Prim::Uid(clone_uid(uid))),
@@ -80,7 +80,7 @@ fn rc3(
     }
 }
 
-/// `substituteAction uid x`: `mapOnVars` (`Validator.lean:150`) with `f = subst_var uid`.
+/// `substituteAction uid x`: `mapOnVars` (`Validator.lean`) with `f = subst_var uid`.
 /// `None` means no `action` variable occurs in `x`, so the result is `x`; a node is rebuilt
 /// only if one of its children changed.
 #[cfg_attr(verus_keep_ghost, verus_spec(decreases x))]
@@ -213,7 +213,7 @@ pub fn sub_action_rec(uid: &Uid, axs: &Vec<(Vec<u8>, Expr)>) -> Option<Vec<(Vec<
     if any { Some(out) } else { None }
 }
 
-/// `Merged.subst env x` (`MergedTyping.lean:43`).
+/// `Merged.subst env x` (`MergedTyping.lean`).
 pub fn subst(env: &Env, x: &Expr) -> Expr {
     substitute_action(&env.reqty.action, x)
 }

@@ -14,14 +14,14 @@
  * limitations under the License.
  */
 
-//! `spec/CedarcSpec/Exec/SchemaCheck.lean`: node interning (73-128), the compilation of a
-//! schema to its tables (130-217), and the parts the decoder of the compiled schema uses
-//! (`version`, `idSize`, `actionOrder`, 290-311), and the writers of the compiled schema
-//! (227-344). Where Lean looks up the index of a node in a `Std.HashMap`, which holds the last
+//! `spec/CedarcSpec/Exec/SchemaCheck.lean`: node interning, the compilation of a
+//! schema to its tables, and the parts the decoder of the compiled schema uses
+//! (`version`, `idSize`, `actionOrder`), and the writers of the compiled schema.
+//! Where Lean looks up the index of a node in a `Std.HashMap`, which holds the last
 //! index each node was pushed at, the Rust table indexes its node vector by buckets of a hash
 //! (`node_hash`) and takes the largest index of an equal node in the bucket of the node, which
 //! is its last index in the vector (`docs/CEDARC_RUST.md` §4). `Eids.hash`,
-//! `hashEty` and `Node.hash` (73-87) are the `Hashable` instance of that map and are not ported.
+//! `hashEty` and `Node.hash` are the `Hashable` instance of that map and are not ported.
 
 use crate::arena::{enc_name, push_bytes, push_u8, push_u32};
 use crate::assemble::uid_key;
@@ -60,7 +60,7 @@ pub fn action_eids(acc: Vec<Vec<u8>>, acts: &Vec<ActsEntry>, ety: &Name) -> Vec<
     out
 }
 
-/// `eidsOf` (`SchemaCheck.lean:108`).
+/// `eidsOf` (`SchemaCheck.lean`).
 pub fn eids_of(s: &Schema, ety: &Name) -> Eids {
     match find_ets(&s.ets, ety) {
         Some(i) => match &s.ets[i].entry {
@@ -119,7 +119,7 @@ pub fn node_eq(a: &Node, b: &Node) -> bool {
     }
 }
 
-/// `Tbl` (`SchemaCheck.lean:117`) with `buckets` for the map `idx`: bucket `b` holds the
+/// `Tbl` (`SchemaCheck.lean`) with `buckets` for the map `idx`: bucket `b` holds the
 /// indices `j` with `node_hash(&nodes[j]) % buckets.len() == b`.
 pub struct Tbl {
     pub nodes: Vec<Node>,
@@ -295,7 +295,7 @@ pub fn grow(t: Tbl) -> Tbl {
     }
 }
 
-/// `push` (`SchemaCheck.lean:128`); `h` is the hash of `n`.
+/// `push` (`SchemaCheck.lean`); `h` is the hash of `n`.
 pub fn push(t: Tbl, n: Node, h: usize) -> (Tbl, usize) {
     let t1 = grow(t);
     let i = t1.nodes.len();
@@ -324,7 +324,7 @@ pub fn fields_below(i: usize, fs: &Vec<(Vec<u8>, bool, usize)>) -> bool {
     true
 }
 
-/// `Node.below` (`SchemaCheck.lean:122`).
+/// `Node.below` (`SchemaCheck.lean`).
 pub fn node_below(i: usize, n: &Node) -> bool {
     match n {
         Node::Set(j) => *j < i,
@@ -333,7 +333,7 @@ pub fn node_below(i: usize, n: &Node) -> bool {
     }
 }
 
-/// `intern` (`SchemaCheck.lean:133`). `lookup` answers the last index of `n` in `t.nodes`,
+/// `intern` (`SchemaCheck.lean`). `lookup` answers the last index of `n` in `t.nodes`,
 /// where the node is `n`, so the check `t.nodes[j]? == some n` of Lean always holds here and
 /// is left out.
 pub fn intern(t: Tbl, n: Node) -> (Tbl, usize) {
@@ -350,7 +350,7 @@ pub fn intern(t: Tbl, n: Node) -> (Tbl, usize) {
     }
 }
 
-/// `keysSorted` (`SchemaCheck.lean:139`) on the fields of a record type.
+/// `keysSorted` (`SchemaCheck.lean`) on the fields of a record type.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn keys_sorted(fs: &Vec<Field>) -> bool {
     let mut i = 0;
@@ -367,11 +367,11 @@ pub fn keys_sorted(fs: &Vec<Field>) -> bool {
     true
 }
 
-/// `maxDepth` (`SchemaCheck.lean:144`).
+/// `maxDepth` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const MAX_DEPTH: usize = 1000;
 
-/// `compileType` (`SchemaCheck.lean:148`). The Verus measure is `(d, k)` with `k` 0, 1, 2 for
+/// `compileType` (`SchemaCheck.lean`). The Verus measure is `(d, k)` with `k` 0, 1, 2 for
 /// `compile_type`, `compile_fields`, `compile_record`: only `compile_type` lowers `d`.
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     decreases d, 0nat
@@ -425,7 +425,7 @@ pub fn compile_record(
     }
 }
 
-/// `compileFields` (`SchemaCheck.lean:169`).
+/// `compileFields` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(r =>
     decreases d, 1nat
 ))]
@@ -455,7 +455,7 @@ pub fn compile_fields(
     Ok((t, out))
 }
 
-/// `entityNodes` (`SchemaCheck.lean:179`).
+/// `entityNodes` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn entity_nodes(s: &Schema, ns: Tbl, tys: &Vec<Name>) -> (Tbl, Vec<usize>) {
     let mut t = ns;
@@ -474,7 +474,7 @@ pub fn entity_nodes(s: &Schema, ns: Tbl, tys: &Vec<Name>) -> (Tbl, Vec<usize>) {
     (t, out)
 }
 
-/// `compileTags` (`SchemaCheck.lean:187`).
+/// `compileTags` (`SchemaCheck.lean`).
 pub fn compile_tags(
     s: &Schema,
     ns: Tbl,
@@ -489,7 +489,7 @@ pub fn compile_tags(
     }
 }
 
-/// `compileEntry` (`SchemaCheck.lean:192`) on a standard entry.
+/// `compileEntry` (`SchemaCheck.lean`) on a standard entry.
 pub fn compile_std_entry(
     s: &Schema,
     ns: Tbl,
@@ -517,7 +517,7 @@ pub fn compile_std_entry(
     }
 }
 
-/// `compileEntry` (`SchemaCheck.lean:192`) on an enum entry: no attributes, ancestors or tags.
+/// `compileEntry` (`SchemaCheck.lean`) on an enum entry: no attributes, ancestors or tags.
 pub fn compile_enum_entry(
     s: &Schema,
     ns: Tbl,
@@ -544,7 +544,7 @@ pub fn compile_enum_entry(
     }
 }
 
-/// `compileEntry` (`SchemaCheck.lean:192`).
+/// `compileEntry` (`SchemaCheck.lean`).
 pub fn compile_entry(
     s: &Schema,
     ns: Tbl,
@@ -557,7 +557,7 @@ pub fn compile_entry(
     }
 }
 
-/// `compileAction` (`SchemaCheck.lean:200`).
+/// `compileAction` (`SchemaCheck.lean`).
 pub fn compile_action(
     s: &Schema,
     ns: Tbl,
@@ -587,7 +587,7 @@ pub fn compile_action(
     }
 }
 
-/// `compileEntries` (`SchemaCheck.lean:209`).
+/// `compileEntries` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn compile_entries(
     s: &Schema,
@@ -614,7 +614,7 @@ pub fn compile_entries(
     Ok((t, out))
 }
 
-/// `compileActions` (`SchemaCheck.lean:217`).
+/// `compileActions` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn compile_actions(
     s: &Schema,
@@ -641,7 +641,7 @@ pub fn compile_actions(
     Ok((t, out))
 }
 
-/// `compileTables` (`SchemaCheck.lean:226`); `{}` is the empty table.
+/// `compileTables` (`SchemaCheck.lean`); `{}` is the empty table.
 pub fn compile_tables(s: &Schema) -> Result<CompiledSchema, SchemaErr> {
     match compile_entries(s, empty_tbl(), &s.ets) {
         Ok((ns1, ets)) => match compile_actions(s, ns1, &s.acts) {
@@ -656,7 +656,7 @@ pub fn compile_tables(s: &Schema) -> Result<CompiledSchema, SchemaErr> {
     }
 }
 
-/// `compileSchema` (`SchemaCheck.lean:232`).
+/// `compileSchema` (`SchemaCheck.lean`).
 pub fn compile_schema(s: &Schema) -> Result<CompiledSchema, SchemaErr> {
     match schema_wf(s) {
         Ok(()) => {}
@@ -668,11 +668,11 @@ pub fn compile_schema(s: &Schema) -> Result<CompiledSchema, SchemaErr> {
     compile_tables(s)
 }
 
-/// `version` (`SchemaCheck.lean:306`).
+/// `version` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const VERSION: usize = 1;
 
-/// `idSize` (`SchemaCheck.lean:309`).
+/// `idSize` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const ID_SIZE: usize = 32;
 
@@ -697,7 +697,7 @@ pub fn check_schema_size(b: Vec<u8>) -> Result<Vec<u8>, SchemaErr> {
     }
 }
 
-/// `keyLe` (`SchemaCheck.lean:321`).
+/// `keyLe` (`SchemaCheck.lean`).
 pub fn key_le(a: &Vec<u8>, b: &Vec<u8>) -> bool {
     a.len() < b.len() || (a.len() == b.len() && bytes_le(a, b))
 }
@@ -725,7 +725,7 @@ impl Le<usize> for OrderLe {
     }
 }
 
-/// `acts.map (uidKey ·.uid)`; `uidKey` (`SchemaCheck.lean:313`) is `Assemble.uidKey` (57).
+/// `acts.map (uidKey ·.uid)`; `uidKey` (`SchemaCheck.lean`) is `Assemble.uidKey`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn action_keys(acts: &Vec<ActionEntry>) -> Vec<Vec<u8>> {
     let mut out = Vec::new();
@@ -757,7 +757,7 @@ pub fn range(n: usize) -> Vec<usize> {
     out
 }
 
-/// `actionOrder` (`SchemaCheck.lean:325`).
+/// `actionOrder` (`SchemaCheck.lean`).
 pub fn action_order(acts: &Vec<ActionEntry>) -> Vec<usize> {
     let le = OrderLe {
         ks: action_keys(acts),
@@ -766,7 +766,7 @@ pub fn action_order(acts: &Vec<ActionEntry>) -> Vec<usize> {
     merge_sort(&le, &range(acts.len()))
 }
 
-/// `wu32` (`SchemaCheck.lean:243`).
+/// `wu32` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn wu32(b: Vec<u8>, n: usize) -> Result<Vec<u8>, SchemaErr> {
     if n <= 4294967295 {
@@ -776,7 +776,7 @@ pub fn wu32(b: Vec<u8>, n: usize) -> Result<Vec<u8>, SchemaErr> {
     }
 }
 
-/// `wstr` (`SchemaCheck.lean:247`).
+/// `wstr` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn wstr(b: Vec<u8>, s: &Vec<u8>) -> Result<Vec<u8>, SchemaErr> {
     match wu32(b, s.len()) {
@@ -790,7 +790,7 @@ pub trait Wr<T> {
     fn w(&self, b: Vec<u8>, x: &T) -> Result<Vec<u8>, SchemaErr>;
 }
 
-/// `witems` (`SchemaCheck.lean:253`).
+/// `witems` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn witems<T, F: Wr<T>>(f: &F, b: Vec<u8>, xs: &Vec<T>) -> Result<Vec<u8>, SchemaErr> {
     let mut b = b;
@@ -809,7 +809,7 @@ pub fn witems<T, F: Wr<T>>(f: &F, b: Vec<u8>, xs: &Vec<T>) -> Result<Vec<u8>, Sc
     Ok(b)
 }
 
-/// `wlist` (`SchemaCheck.lean:259`).
+/// `wlist` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn wlist<T, F: Wr<T>>(b: Vec<u8>, xs: &Vec<T>, f: &F) -> Result<Vec<u8>, SchemaErr> {
     match wu32(b, xs.len()) {
@@ -836,7 +836,7 @@ impl Wr<usize> for WU32 {
     }
 }
 
-/// `weids` (`SchemaCheck.lean:264`).
+/// `weids` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn weids(b: Vec<u8>, e: &Eids) -> Result<Vec<u8>, SchemaErr> {
     match e {
@@ -845,7 +845,7 @@ pub fn weids(b: Vec<u8>, e: &Eids) -> Result<Vec<u8>, SchemaErr> {
     }
 }
 
-/// `wfield` (`SchemaCheck.lean:268`).
+/// `wfield` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn wfield(b: Vec<u8>, f: &(Vec<u8>, bool, usize)) -> Result<Vec<u8>, SchemaErr> {
     match wstr(b, &f.0) {
@@ -863,7 +863,7 @@ impl Wr<(Vec<u8>, bool, usize)> for WField {
     }
 }
 
-/// `wnode` (`SchemaCheck.lean:272`).
+/// `wnode` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn wnode(b: Vec<u8>, n: &Node) -> Result<Vec<u8>, SchemaErr> {
     match n {
@@ -894,7 +894,7 @@ impl Wr<Node> for WNode {
     }
 }
 
-/// The last step of `wentry` (`SchemaCheck.lean:291-293`): the tags.
+/// The last step of `wentry` (`SchemaCheck.lean`): the tags.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn wtags(b: Vec<u8>, t: &Option<usize>) -> Result<Vec<u8>, SchemaErr> {
     match t {
@@ -903,7 +903,7 @@ pub fn wtags(b: Vec<u8>, t: &Option<usize>) -> Result<Vec<u8>, SchemaErr> {
     }
 }
 
-/// `wentry` (`SchemaCheck.lean:286`).
+/// `wentry` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn wentry(b: Vec<u8>, e: &EntityEntry) -> Result<Vec<u8>, SchemaErr> {
     match wstr(b, &enc_name(&e.ety)) {
@@ -930,7 +930,7 @@ impl Wr<EntityEntry> for WEntry {
     }
 }
 
-/// `wuid` (`SchemaCheck.lean:295`).
+/// `wuid` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn wuid(b: Vec<u8>, u: &Uid) -> Result<Vec<u8>, SchemaErr> {
     match wstr(b, &enc_name(&u.ty)) {
@@ -948,7 +948,7 @@ impl Wr<Uid> for WUid {
     }
 }
 
-/// `waction` (`SchemaCheck.lean:299`).
+/// `waction` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn waction(b: Vec<u8>, a: &ActionEntry) -> Result<Vec<u8>, SchemaErr> {
     match wuid(b, &a.uid) {
@@ -975,7 +975,7 @@ impl Wr<ActionEntry> for WAction {
     }
 }
 
-/// `encodeTables` (`SchemaCheck.lean:331`); `cs.nodes.toList` is `cs.nodes`.
+/// `encodeTables` (`SchemaCheck.lean`); `cs.nodes.toList` is `cs.nodes`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn encode_tables(b: Vec<u8>, cs: &CompiledSchema) -> Result<Vec<u8>, SchemaErr> {
     match wlist(b, &cs.nodes, &WNode) {
@@ -990,7 +990,7 @@ pub fn encode_tables(b: Vec<u8>, cs: &CompiledSchema) -> Result<Vec<u8>, SchemaE
     }
 }
 
-/// `encodeSchema` (`SchemaCheck.lean:414`). The result is checked by [`check_schema_size`].
+/// `encodeSchema` (`SchemaCheck.lean`). The result is checked by [`check_schema_size`].
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn encode_schema(id: &Vec<u8>, cs: &CompiledSchema) -> Result<Vec<u8>, SchemaErr> {
     if id.len() == ID_SIZE {
@@ -1006,7 +1006,7 @@ pub fn encode_schema(id: &Vec<u8>, cs: &CompiledSchema) -> Result<Vec<u8>, Schem
     }
 }
 
-/// `compileSchemaEncoded` (`SchemaCheck.lean:349`). With `tables_of`, the two kernel stages
+/// `compileSchemaEncoded` (`SchemaCheck.lean`). With `tables_of`, the two kernel stages
 /// around the hash of `cedarc --schema` (`Cli/Cedarc.lean`): the glue hashes the bytes
 /// of `tables_of s` and passes the hash as `id`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
@@ -1017,7 +1017,7 @@ pub fn compile_schema_encoded(id: &Vec<u8>, s: &Schema) -> Result<Vec<u8>, Schem
     }
 }
 
-/// `tablesOf` (`SchemaCheck.lean:357`).
+/// `tablesOf` (`SchemaCheck.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn tables_of(s: &Schema) -> Result<Vec<u8>, SchemaErr> {
     match compile_tables(s) {

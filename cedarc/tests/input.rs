@@ -240,6 +240,22 @@ fn template_errors() {
         msg(SetTErr::TooManyCandidates(0, 65536)),
         "template policy3 has two slots and the schema has 65536 slot candidates, above the limit of 65535"
     );
+    assert_eq!(
+        msg(SetTErr::InputTooLarge),
+        "the size of the policies, templates and schema is above the limit of 1073741824"
+    );
+    assert_eq!(
+        msg(SetTErr::TooManyEnvironments),
+        "the number of request environments of the schema is above the limit of 1048576"
+    );
+    assert_eq!(
+        msg(SetTErr::SectionOrder),
+        "the section ids of the metadata are not increasing from 1"
+    );
+    assert_eq!(
+        msg(SetTErr::SectionLinkTypes),
+        "a section of the metadata has the id 2 of the link types section"
+    );
     assert_eq!(msg(SetTErr::LinkNotValid(0)), "link l0 is not valid");
     assert_eq!(
         msg(SetTErr::TemplateNotFound(b"t".to_vec())),

@@ -24,7 +24,7 @@ import CedarcProofs.DecisionPath
 /-!
 # The pipeline without templates
 
-Refinement of `kernel/src/authorizer.rs` against `CedarcSpec/Exec/Authorizer.lean:94-141`:
+Refinement of `kernel/src/authorizer.rs` against `CedarcSpec/Exec/Authorizer.lean`:
 `decision_prog`, `full_prog`, `policy_heads`, `kind_prog` and `compile_typed` against
 `decisionProg`, `fullProg`, `ps.map fun p => (p.id, p.effect)`, the `match kind` of
 `compileTyped` and `compileTyped`. They compose `type_policies_rel` (`Typing.lean`),
@@ -41,7 +41,7 @@ namespace CedarcProofs
 
 open Cedarx Cedarx.Packed Cedarc
 
-/-- `decision_prog` is `decisionProg` (`Authorizer.lean:96`). -/
+/-- `decision_prog` is `decisionProg` (`Authorizer.lean`). -/
 theorem decision_prog_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' : List Policy}
     (hp : List.Forall₂ RPolicy ps.val ps') {ms : alloc.vec.Vec cedarc_kernel.types.MTypedExpr}
     {ms' : List Merged.MTypedExpr} (hm : List.Forall₂ RMExpr ms.val ms')
@@ -58,7 +58,7 @@ theorem decision_prog_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' :
     have hc := decision_code_rel_steps (environments_rel hs hv) hp hm hr1
     exact compile_prog_rel hs.1 hc 1#usize h2
 
-/-- `full_prog` is `fullProg` (`Authorizer.lean:112`). -/
+/-- `full_prog` is `fullProg` (`Authorizer.lean`). -/
 theorem full_prog_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' : List Policy}
     (hp : List.Forall₂ RPolicy ps.val ps') {ms : alloc.vec.Vec cedarc_kernel.types.MTypedExpr}
     {ms' : List Merged.MTypedExpr} (hm : List.Forall₂ RMExpr ms.val ms')
@@ -81,7 +81,7 @@ theorem full_prog_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' : Lis
     simp only [alloc.vec.Vec.len, Usize.ofNatCore_val_eq, hp.length_eq] at e
     exact e
 
-/-- `policy_heads` is `ps.map fun p => (p.id, p.effect)` (`Authorizer.lean:125`). -/
+/-- `policy_heads` is `ps.map fun p => (p.id, p.effect)` (`Authorizer.lean`). -/
 theorem policy_heads_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' : List Policy}
     (hp : List.Forall₂ RPolicy ps.val ps') {r}
     (h : cedarc_kernel.authorizer.policy_heads ps = ok r) :
@@ -117,7 +117,7 @@ theorem policy_heads_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' : 
   rw [show ps.val.length = L.length by omega] at hq
   exact map_loop_forall₂ (by simpa using hq) (fun j hj y hy => by obtain ⟨_, hy⟩ := hy; exact hy)
 
-/-- `kind_prog` is the `match kind` of `compileTyped` (`Authorizer.lean:122-124`). -/
+/-- `kind_prog` is the `match kind` of `compileTyped` (`Authorizer.lean`). -/
 theorem kind_prog_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' : List Policy}
     (hp : List.Forall₂ RPolicy ps.val ps') {ms : alloc.vec.Vec cedarc_kernel.types.MTypedExpr}
     {ms' : List Merged.MTypedExpr} (hm : List.Forall₂ RMExpr ms.val ms')
@@ -132,7 +132,7 @@ theorem kind_prog_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' : Lis
   | Full => exact full_prog_rel hp hm hs mode h
   | Decision => exact decision_prog_rel hp hm hs h
 
-/-- `compile_typed` is `compileTyped` (`Authorizer.lean:119`) on a set without templates. -/
+/-- `compile_typed` is `compileTyped` (`Authorizer.lean`) on a set without templates. -/
 theorem compile_typed_rel {ps : alloc.vec.Vec cedarc_kernel.types.Policy} {ps' : List Policy}
     (hp : List.Forall₂ RPolicy ps.val ps') {ms : alloc.vec.Vec cedarc_kernel.types.MTypedExpr}
     {ms' : List Merged.MTypedExpr} (hm : List.Forall₂ RMExpr ms.val ms')

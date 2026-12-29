@@ -23,7 +23,7 @@ import Cedar.Validation.EnvironmentValidator
 # Schema well-formedness
 
 `schema_wf_rel`: the kernel's `schema_wf` (`cedarc/kernel/src/wellformed.rs`) refines
-`Schema.validateWellFormed` (`Cedar/Validation/EnvironmentValidator.lean:216`). `RWf` relates
+`Schema.validateWellFormed` (`Cedar/Validation/EnvironmentValidator.lean`). `RWf` relates
 `Ok ()` to `.ok ()` and `Err _` to `.error _`; the `WfErr` code is not related to the message
 (the glue formats it). The sortedness loops are `List.isSortedBy` and `List.isSorted`
 (`sorted_rel`) under `name_lt` and `uid_lt`, which decide `<` on `Name` and `EntityUID`.

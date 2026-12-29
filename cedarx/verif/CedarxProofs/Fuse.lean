@@ -42,7 +42,7 @@ superinstructions and the compiled policy set has no opcode for them, so the int
   `FProgSim` and `WfP` from `ProgSim`.
 * `LoadProg p q`: `q` is `p` (`PolicySet::from_bytes`) or `fuse_program p`
   (`PolicySet::from_bytes_with`); `loadProg_correct` gives `FProgSim` and `WfP` for
-  both, which is what `EndToEnd.end_to_end` uses.
+  both, which is what `CorrectOnBytes.end_to_end` uses.
 -/
 
 open Aeneas Aeneas.Std Aeneas.Std.WP Result

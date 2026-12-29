@@ -15,8 +15,8 @@
  */
 
 //! The byte writers of `CedarxSpec/Exec/Bytes.lean`, the arena appenders of
-//! `CedarxSpec/Exec/Arena.lean:77-217` that `seedLits` calls, and the encoding of
-//! entity-type names (`Arena.lean:219-245`). A `ByteArray` is a `Vec<u8>`; a writer takes it
+//! `CedarxSpec/Exec/Arena.lean` that `seedLits` calls, and the encoding of
+//! entity-type names (`Arena.lean`). A `ByteArray` is a `Vec<u8>`; a writer takes it
 //! by value and returns it extended. A `Ref` is a `u32`; `Nat.toUInt32` is `as u32`.
 
 use crate::bytecode::Arena;
@@ -26,14 +26,14 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `pushU8` (`Bytes.lean:36`).
+/// `pushU8` (`Bytes.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn push_u8(mut b: Vec<u8>, v: u8) -> Vec<u8> {
     b.push(v);
     b
 }
 
-/// `pushU32` (`Bytes.lean:39`): `v`, little-endian.
+/// `pushU32` (`Bytes.lean`): `v`, little-endian.
 pub fn push_u32(mut b: Vec<u8>, v: u32) -> Vec<u8> {
     b.push(v as u8);
     b.push((v >> 8) as u8);
@@ -42,7 +42,7 @@ pub fn push_u32(mut b: Vec<u8>, v: u32) -> Vec<u8> {
     b
 }
 
-/// `pushU64` (`Bytes.lean:45`): `v`, little-endian.
+/// `pushU64` (`Bytes.lean`): `v`, little-endian.
 pub fn push_u64(mut b: Vec<u8>, v: u64) -> Vec<u8> {
     b.push(v as u8);
     b.push((v >> 8) as u8);
@@ -55,7 +55,7 @@ pub fn push_u64(mut b: Vec<u8>, v: u64) -> Vec<u8> {
     b
 }
 
-/// `pushBytes` (`Bytes.lean:59`): `b ++ bs`.
+/// `pushBytes` (`Bytes.lean`): `b ++ bs`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn push_bytes(mut b: Vec<u8>, bs: &Vec<u8>) -> Vec<u8> {
     let mut i = 0;
@@ -70,7 +70,7 @@ pub fn push_bytes(mut b: Vec<u8>, bs: &Vec<u8>) -> Vec<u8> {
     b
 }
 
-/// `out ++ escComp s` (`Arena.lean:236`), on the UTF-8 bytes of `s`: every `:` doubled.
+/// `out ++ escComp s` (`Arena.lean`), on the UTF-8 bytes of `s`: every `:` doubled.
 /// `escChars` doubles the character `:`, which is the byte `0x3a`, and no other character
 /// has that byte in its UTF-8 encoding; without a `:`, `escComp s` is `s`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
@@ -90,7 +90,7 @@ pub fn esc_comp(mut out: Vec<u8>, s: &Vec<u8>) -> Vec<u8> {
     out
 }
 
-/// `encName` (`Arena.lean:245`), `encComps n.path n.id` (225): the escaped components,
+/// `encName` (`Arena.lean`), `encComps n.path n.id`: the escaped components,
 /// each followed by `:/`, then the escaped `id`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn enc_name(n: &Name) -> Vec<u8> {
@@ -109,26 +109,33 @@ pub fn enc_name(n: &Name) -> Vec<u8> {
     esc_comp(out, &n.id)
 }
 
-/// `TAG_STR` (`Arena.lean:62`).
+/// `TAG_STR` (`Arena.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const TAG_STR: u8 = 2;
-/// `TAG_UID` (`Arena.lean:63`).
+/// `TAG_UID` (`Arena.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const TAG_UID: u8 = 3;
-/// `TAG_IP` (`Arena.lean:66`).
+/// `TAG_IP` (`Arena.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const TAG_IP: u8 = 6;
-/// `TAG_DEC` (`Arena.lean:67`).
+/// `TAG_DEC` (`Arena.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const TAG_DEC: u8 = 7;
-/// `TAG_DT` (`Arena.lean:68`).
+/// `TAG_DT` (`Arena.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const TAG_DT: u8 = 8;
-/// `TAG_DUR` (`Arena.lean:69`).
+/// `TAG_DUR` (`Arena.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const TAG_DUR: u8 = 9;
 
-/// `Arena.pushStr` (`Arena.lean:109`), on the UTF-8 bytes of the string.
+/// Appends the string with the UTF-8 bytes `s` to the arena `a` and returns the arena and the
+/// offset of the string. The offset and the length prefix of `s` are cast to `u32` without a
+/// check. Both are at most the length of the arena, which [`crate::wire::encode_program`] writes
+/// through the checked `wire::u32`; so whenever the compiled policy set is written, neither is
+/// truncated.
+///
+/// In the Lean spec, this is `Arena.pushStr` (`CedarxSpec/Exec/Arena.lean`), which casts with
+/// `Nat.toUInt32` in the same places.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn push_str(a: Arena, s: &Vec<u8>) -> (Arena, u32) {
     let off = a.data.len() as u32;
@@ -139,7 +146,13 @@ pub fn push_str(a: Arena, s: &Vec<u8>) -> (Arena, u32) {
     (Arena { data: d }, off)
 }
 
-/// `Arena.pushUid` (`Arena.lean:117`).
+/// Appends the uid with the type bytes `ty` and the eid bytes `eid` to the arena `a` and returns
+/// the arena and the offset of the uid. The offset and the two length prefixes are cast to `u32`
+/// without a check; as for [`push_str`], they are at most the length of the arena, so none is
+/// truncated whenever the compiled policy set is written.
+///
+/// In the Lean spec, this is `Arena.pushUid` (`CedarxSpec/Exec/Arena.lean`), which casts with
+/// `Nat.toUInt32` in the same places.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn push_uid(a: Arena, ty: &Vec<u8>, eid: &Vec<u8>) -> (Arena, u32) {
     let off = a.data.len() as u32;
@@ -152,13 +165,19 @@ pub fn push_uid(a: Arena, ty: &Vec<u8>, eid: &Vec<u8>) -> (Arena, u32) {
     (Arena { data: d }, off)
 }
 
-/// `if v then 1 else 0` (`Arena.lean:131`).
+/// `if v then 1 else 0` (`pushBool`, `pushIp`, `Arena.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn bool_byte(v: bool) -> u8 {
     if v { 1 } else { 0 }
 }
 
-/// `Arena.pushIp` (`Arena.lean:128`).
+/// Appends the ip address or range `(v6, pre, hi, lo)` to the arena `a` and returns the arena and
+/// the offset of the value. The offset is cast to `u32` without a check; as for [`push_str`], it
+/// is below the length of the arena, so it is not truncated whenever the compiled policy set is
+/// written.
+///
+/// In the Lean spec, this is `Arena.pushIp` (`CedarxSpec/Exec/Arena.lean`), which casts with
+/// `Nat.toUInt32` in the same place.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn push_ip(a: Arena, v6: bool, pre: u8, hi: u64, lo: u64) -> (Arena, u32) {
     let off = a.data.len() as u32;
@@ -171,7 +190,7 @@ pub fn push_ip(a: Arena, v6: bool, pre: u8, hi: u64, lo: u64) -> (Arena, u32) {
     (Arena { data: d }, off)
 }
 
-/// `Arena.pushIpNet` (`Arena.lean:215`).
+/// `Arena.pushIpNet` (`Arena.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn push_ip_net(a: Arena, ip: &IpNet) -> (Arena, u32) {
     let (v6, pre, hi, lo) = ip_fields(ip);

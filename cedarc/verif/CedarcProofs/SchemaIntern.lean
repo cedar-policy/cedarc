@@ -22,7 +22,7 @@ import CedarcSpec.Exec.SchemaCheck
 # Node interning
 
 Refinement of `push` and `intern` of `kernel/src/schema_check.rs` against `push` and `intern`
-(`CedarcSpec/Exec/SchemaCheck.lean:128,117`).
+(`CedarcSpec/Exec/SchemaCheck.lean`).
 
 The Lean `Tbl` holds the nodes and a `Std.HashMap` from a node to an index; `intern` uses the
 map's answer `j` only if `t.nodes[j]? == some n` and `n.below j`. `TblInv t` says the map

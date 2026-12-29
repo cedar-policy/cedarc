@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-//! Compiling a policy set (`CedarcSpec/Exec/Authorizer.lean:94-290`): without templates, the
+//! Compiling a policy set (`CedarcSpec/Exec/Authorizer.lean`): without templates, the
 //! typing pass, the fixed sequences of optimization passes (`steps.rs`), the full or the decision
 //! program, the assembler and the
 //! encoder; with templates, one block per template, one row per link and the forbids program,
-//! and the link types section. `compilePolicySetEncodedH` (267) is split around the hash `H`:
+//! and the link types section. `compilePolicySetEncodedH` is split around the hash `H`:
 //! `compile_policy_set_encoded_h_1` returns the input of `H`, the glue hashes it, and
 //! `compile_policy_set_encoded_h_2` encodes with the digest.
 
@@ -31,6 +31,7 @@ use crate::err::*;
 use crate::full_path;
 use crate::full_path::Mode;
 use crate::ir::Code;
+use crate::limits::{ENVIRONMENTS_MAX, INPUT_SIZE_MAX, env_count, input_size};
 use crate::normalize::norm_merged;
 use crate::policy::policy_to_expr;
 use crate::prog::compile_prog;
@@ -46,7 +47,7 @@ use alloc::vec::Vec;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-/// `decisionProg` (`Authorizer.lean:96`).
+/// `decisionProg` (`Authorizer.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn decision_prog(
     ps: &Vec<Policy>,
@@ -59,7 +60,7 @@ pub fn decision_prog(
     }
 }
 
-/// `fullProg` (`Authorizer.lean:112`).
+/// `fullProg` (`Authorizer.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn full_prog(
     ps: &Vec<Policy>,
@@ -73,7 +74,7 @@ pub fn full_prog(
     }
 }
 
-/// `ps.map fun p => (p.id, p.effect)` (`Authorizer.lean:125`).
+/// `ps.map fun p => (p.id, p.effect)` (`compileTyped`, `Authorizer.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn policy_heads(ps: &Vec<Policy>) -> Vec<(Vec<u8>, Effect)> {
     let mut out = Vec::new();
@@ -89,7 +90,7 @@ pub fn policy_heads(ps: &Vec<Policy>) -> Vec<(Vec<u8>, Effect)> {
     out
 }
 
-/// The program of `kind` in `compileTyped` (`Authorizer.lean:122-124`).
+/// The program of `kind` in `compileTyped` (`Authorizer.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn kind_prog(
     ps: &Vec<Policy>,
@@ -104,7 +105,7 @@ pub fn kind_prog(
     }
 }
 
-/// `compileTyped` (`Authorizer.lean:119`), on a set without templates.
+/// `compileTyped` (`Authorizer.lean`), on a set without templates.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn compile_typed(
     ps: &Vec<Policy>,
@@ -127,7 +128,7 @@ pub fn compile_typed(
     }
 }
 
-/// `compilePolicySet` (`Authorizer.lean:133`).
+/// `compilePolicySet` (`Authorizer.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn compile_policy_set(
     ps: &Vec<Policy>,
@@ -144,7 +145,7 @@ pub fn compile_policy_set(
     }
 }
 
-/// `compilePolicySetEncoded` (`Authorizer.lean:139`), with the default mode `.dispatch`.
+/// `compilePolicySetEncoded` (`Authorizer.lean`), with the default mode `.dispatch`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn compile_policy_set_encoded(
     ps: &Vec<Policy>,
@@ -161,7 +162,7 @@ pub fn compile_policy_set_encoded(
     }
 }
 
-/// `slotTestOf` (`Authorizer.lean:151`).
+/// `slotTestOf` (`Authorizer.lean`).
 pub fn slot_test_of(st: &ScopeTemplate) -> SlotTest {
     match st {
         ScopeTemplate::Eq(UidOrSlot::Slot(_)) => SlotTest::Eq,
@@ -179,13 +180,13 @@ fn is_none_test(t: &SlotTest) -> bool {
     }
 }
 
-/// `hasSlot` (`Authorizer.lean:160`).
+/// `hasSlot` (`Authorizer.lean`).
 pub fn has_slot(t: &Template) -> bool {
     !is_none_test(&slot_test_of(&t.principal_scope))
         || !is_none_test(&slot_test_of(&t.resource_scope))
 }
 
-/// `liveEnvsOf` (`Authorizer.lean:167`). The policy argument of the Lean function is read
+/// `liveEnvsOf` (`Authorizer.lean`). The policy argument of the Lean function is read
 /// only by the messages of `checkRoot`, so it is dropped, as in `fail_envs_of`.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn live_envs_of(envs: &Vec<Env>, rs: &Vec<Out>) -> Vec<Env> {
@@ -205,7 +206,7 @@ pub fn live_envs_of(envs: &Vec<Env>, rs: &Vec<Out>) -> Vec<Env> {
     out
 }
 
-/// `envsLive` (`Authorizer.lean:172`). Lean builds the trueified template twice, to the
+/// `envsLive` (`Authorizer.lean`). Lean builds the trueified template twice, to the
 /// same policy.
 pub fn envs_live(t: &Template, schema: &Schema) -> Vec<Env> {
     let p = trueified(&Vec::new(), t);
@@ -214,7 +215,7 @@ pub fn envs_live(t: &Template, schema: &Schema) -> Vec<Env> {
 }
 
 /// `templateInfo t schema` and `envsLive t schema` from one typing of the trueified template:
-/// `failEnvs` (`Template.lean:129`) and `envsLive` filter the same `rootTypes`.
+/// `failEnvs` (`Template.lean`) and `envsLive` filter the same `rootTypes`.
 pub fn template_info_live(t: &Template, schema: &Schema) -> (TemplateInfo, Vec<Env>) {
     let p = trueified(&Vec::new(), t);
     let envs = environments(schema);
@@ -234,7 +235,7 @@ fn one_pm(p: Policy, m: MTypedExpr) -> Vec<(Policy, MTypedExpr)> {
     pm
 }
 
-/// `compileProg schema.ets 1` on a code construction (`Authorizer.lean:184, 178, 184`).
+/// `compileProg schema.ets 1` on a code construction, as in `templateBlock` (`Authorizer.lean`).
 #[inline(always)]
 fn block_prog(ets: &Vec<EtsEntry>, c: Result<Code, CompileErr>) -> Result<PProg, CompileErr> {
     match c {
@@ -294,7 +295,7 @@ pub fn template_decision_block_with(
 }
 
 /// `((ps.zip ms).filter (·.1.effect == .forbid)).map fun (p, m) => ({ p with effect :=
-/// .permit }, m)` (`Authorizer.lean:201`).
+/// .permit }, m)` (`forbidsProg`, `Authorizer.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn forbids_as_permits(ps: &Vec<Policy>, ms: &Vec<MTypedExpr>) -> Vec<(Policy, MTypedExpr)> {
     let mut out = Vec::new();
@@ -317,7 +318,7 @@ pub fn forbids_as_permits(ps: &Vec<Policy>, ms: &Vec<MTypedExpr>) -> Vec<(Policy
     out
 }
 
-/// `forbidsProg` (`Authorizer.lean:198`).
+/// `forbidsProg` (`Authorizer.lean`).
 pub fn forbids_prog(
     ps: &Vec<Policy>,
     ms: &Vec<MTypedExpr>,
@@ -372,7 +373,7 @@ pub fn find_template_idx(ts: &Vec<(Vec<u8>, Template)>, id: &Vec<u8>) -> Option<
     None
 }
 
-/// `linkRow` (`Authorizer.lean:215`) of link `li` of the set.
+/// `linkRow` (`Authorizer.lean`) of link `li` of the set.
 pub fn link_row(
     ts: &Vec<(Vec<u8>, Template)>,
     li: usize,
@@ -408,7 +409,7 @@ pub fn link_row(
     })
 }
 
-/// `inp.links.mapM (linkRow inp.templates)` (`Authorizer.lean:254`).
+/// `inp.links.mapM (linkRow inp.templates)` (`compileSetT`, `Authorizer.lean`).
 pub fn link_rows(
     ts: &Vec<(Vec<u8>, Template)>,
     ls: &Vec<TemplateLinkedPolicy>,
@@ -475,7 +476,7 @@ pub fn template_infos_live(
     (infos, lives)
 }
 
-/// The `infos.forM` of `compileSetT` (`Authorizer.lean:242-244`).
+/// The `infos.forM` of `compileSetT` (`Authorizer.lean`).
 pub fn check_templates(
     ts: &Vec<(Vec<u8>, Template)>,
     infos: &Vec<TemplateInfo>,
@@ -501,7 +502,7 @@ pub fn check_templates(
     Ok(())
 }
 
-/// The `inp.links.forM` of `compileSetT` (`Authorizer.lean:246-249`). `infos.find?` on the
+/// The `inp.links.forM` of `compileSetT` (`Authorizer.lean`). `infos.find?` on the
 /// template id finds the first template with that id, as `find_template_idx`.
 pub fn check_links(
     ts: &Vec<(Vec<u8>, Template)>,
@@ -533,7 +534,7 @@ pub fn check_links(
 }
 
 /// `policies ++ links.map fun l => (l.id, (templates[l.tpl]?.map (·.effect)).getD .permit)`
-/// (`Authorizer.lean:259-260`).
+/// (`compileSetT`, `Authorizer.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn link_heads(
     policies: Vec<(Vec<u8>, Effect)>,
@@ -569,7 +570,7 @@ fn clone_kind(k: &Kind) -> Kind {
     }
 }
 
-/// The forbids program of `compileSetT` (`Authorizer.lean:255-257`): none on `.full`.
+/// The forbids program of `compileSetT` (`Authorizer.lean`): none on `.full`.
 pub fn forbids_of(
     kind: &Kind,
     ps: &Vec<Policy>,
@@ -682,7 +683,7 @@ pub fn enc_sigs(sigs: &Vec<Vec<Name>>) -> Vec<Vec<Vec<u8>>> {
 }
 
 /// The link types entries of `ts`, with `infos[i]` = `templateInfo ts[i].1 schema`
-/// (`linkTypes t schema = linkTypesWith (templateInfo t schema) t schema`, `Template.lean:218`).
+/// (`linkTypes t schema = linkTypesWith (templateInfo t schema) t schema`, `Template.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn link_types_entries_with(
     ts: &Vec<(Vec<u8>, Template)>,
@@ -725,32 +726,128 @@ pub fn link_types_section_with(
     }
 }
 
-/// `ss ++ xs` on sections.
+/// Checks that the ids of the sections `ss` are strictly increasing and that the first is above
+/// 0.
+///
+/// In the Lean spec, this is `sectionsIncreasing` (`CedarcSpec/Exec/Authorizer.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn append_sections(ss: Vec<(u32, Vec<u8>)>, xs: &Vec<(u32, Vec<u8>)>) -> Vec<(u32, Vec<u8>)> {
-    let mut ss = ss;
+pub fn sections_increasing(ss: &Vec<(u32, Vec<u8>)>) -> bool {
+    let mut last: u32 = 0;
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant i <= xs.len(),
-        decreases xs.len() - i
+        invariant i <= ss.len(),
+        decreases ss.len() - i
     ))]
-    while i < xs.len() {
-        ss.push((xs[i].0, clone_bytes(&xs[i].1)));
+    while i < ss.len() {
+        if ss[i].0 <= last {
+            return false;
+        }
+        last = ss[i].0;
         i += 1;
     }
-    ss
+    true
 }
 
-/// The first stage of `compilePolicySetEncodedH` (`Authorizer.lean:283-287`): the compiled set
-/// (`compileSetT`, default mode `.dispatch`), the metadata `md` with the link types section
-/// added to its sections, and with templates the input of `H`, `Wire.linksDigestInput cps`
-/// (empty without templates, where `H` is not applied).
+/// Checks whether a section of `ss` has the id `SECTION_LINK_TYPES` of the link types section.
+///
+/// In the Lean spec, this is `md.sections.any (·.1 == Wire.sectionLinkTypes)` in
+/// `compilePolicySetEncodedH` (`CedarcSpec/Exec/Authorizer.lean`).
+#[cfg_attr(verus_keep_ghost, verus_spec)]
+pub fn has_link_types_section(ss: &Vec<(u32, Vec<u8>)>) -> bool {
+    let mut i = 0;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant i <= ss.len(),
+        decreases ss.len() - i
+    ))]
+    while i < ss.len() {
+        if ss[i].0 == SECTION_LINK_TYPES {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// Inserts the sections `xs` into the sections `ss` after the longest prefix of `ss` whose ids
+/// are below `SECTION_LINK_TYPES`, and returns the result.
+///
+/// On sections `ss` whose ids are strictly increasing from 1 and differ from
+/// `SECTION_LINK_TYPES`, and on `xs` empty or the link types section alone, the ids of the result
+/// are strictly increasing from 1, which the decoder of cedarx requires.
+///
+/// In the Lean spec, this is `withLinkTypes` (`CedarcSpec/Exec/Authorizer.lean`);
+/// `insert_sections_ok` (`cedarc/verif/CedarcProofs/ArtifactH.lean`) relates the two, and
+/// `incr_withLinkTypes` (`verif/Verif/CompilerRuntimeComposition.lean`) proves the order of the
+/// ids.
+#[cfg_attr(verus_keep_ghost, verus_spec)]
+pub fn insert_sections(ss: Vec<(u32, Vec<u8>)>, xs: &Vec<(u32, Vec<u8>)>) -> Vec<(u32, Vec<u8>)> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant i <= ss.len(),
+        decreases ss.len() - i
+    ))]
+    while i < ss.len() && ss[i].0 < SECTION_LINK_TYPES {
+        out.push((ss[i].0, clone_bytes(&ss[i].1)));
+        i += 1;
+    }
+    let mut j = 0;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant j <= xs.len(),
+        decreases xs.len() - j
+    ))]
+    while j < xs.len() {
+        out.push((xs[j].0, clone_bytes(&xs[j].1)));
+        j += 1;
+    }
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant i <= ss.len(),
+        decreases ss.len() - i
+    ))]
+    while i < ss.len() {
+        out.push((ss[i].0, clone_bytes(&ss[i].1)));
+        i += 1;
+    }
+    out
+}
+
+/// Runs the first stage of `cedarc --policies`: checks the limits on the input and the order of
+/// the sections of `md`, compiles the set, inserts the link types section into the sections of
+/// `md`, and with templates computes the input of the hash of the links digest (empty without
+/// templates, where the hash is not applied). It returns
+/// `SetTErr::InputTooLarge` if the size of the static policies, the templates and the schema is
+/// above `INPUT_SIZE_MAX` (`input_size`), `SetTErr::TooManyEnvironments` if the schema has more
+/// than `ENVIRONMENTS_MAX` request environments (`env_count`), `SetTErr::SectionOrder` if the ids
+/// of the sections of `md` are not strictly increasing from 1, `SetTErr::SectionLinkTypes` if a
+/// section of `md` has the id of the link types section, and otherwise the error of the
+/// compile.
+///
+/// The four checks run in this order before the compile, and each depends on the input only.
+///
+/// In the Lean spec, this is the part of `compilePolicySetEncodedH`
+/// (`CedarcSpec/Exec/Authorizer.lean`) before the hash, with `compileSetT` in the default mode
+/// `.dispatch`; it checks the same four conditions in the same order, with the messages of
+/// `cedarc/src/error.rs`. `input_size_gt_iff` and `env_count_gt_iff`
+/// (`cedarc/verif/CedarcProofs/Limits.lean`) state that the Rust and the Lean checks of the limits
+/// agree on related inputs.
 pub fn compile_policy_set_encoded_h_1(
     inp: &TInput,
     schema: &Schema,
     kind: Kind,
     md: Metadata,
 ) -> Result<(PCompiledPolicySet, Metadata, Vec<u8>), SetTErr> {
+    if input_size(inp, schema) > INPUT_SIZE_MAX {
+        return Err(SetTErr::InputTooLarge);
+    }
+    if env_count(schema) > ENVIRONMENTS_MAX {
+        return Err(SetTErr::TooManyEnvironments);
+    }
+    if !sections_increasing(&md.sections) {
+        return Err(SetTErr::SectionOrder);
+    }
+    if has_link_types_section(&md.sections) {
+        return Err(SetTErr::SectionLinkTypes);
+    }
     let (cps, infos) = match compile_set_t_i(inp, schema, kind, &Mode::Dispatch) {
         Ok(r) => r,
         Err(e) => return Err(e),
@@ -763,7 +860,7 @@ pub fn compile_policy_set_encoded_h_1(
         hash: md.hash,
         schema_id: md.schema_id,
         payload: md.payload,
-        sections: append_sections(md.sections, &lt),
+        sections: insert_sections(md.sections, &lt),
     };
     if cps.templates.len() == 0 {
         Ok((cps, md, Vec::new()))
@@ -775,7 +872,7 @@ pub fn compile_policy_set_encoded_h_1(
     }
 }
 
-/// The second stage of `compilePolicySetEncodedH` (`Authorizer.lean:288-289`): with templates, the
+/// The second stage of `compilePolicySetEncodedH` (`Authorizer.lean`): with templates, the
 /// digest `d` (the glue's `H` of the input stage 1 returned) as the links digest, then
 /// `Wire.encodePolicySet md cps`.
 pub fn compile_policy_set_encoded_h_2(
