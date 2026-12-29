@@ -71,10 +71,15 @@ list of the policies' ids and effects. The program refers to a policy by its
 position in `ps` only. The Lean `cedarc --full` and `cedarc --decision` write the
 compiled policy set ([`BYTECODE_DESIGN.md` Definition 7](BYTECODE_DESIGN.md#def-cepa))
 that `compilePolicySetEncodedH` returns with `H` the SHA-256 of `Cli/Sha256.lean`:
-`compilePolicySetEncoded` on an input without templates and links
-(`compilePolicySetEncodedH_static`), and otherwise `compilePolicySetEncodedT` with section 2
-added and the links digest `H (Wire.linksDigestInput cps)`
-(`compilePolicySetEncodedH_T`). `cedarc --schema` writes the compiled schema
+`compilePolicySetEncoded` on an input without templates and links that passes the four checks
+below (`compilePolicySetEncodedH_static`), and otherwise `compilePolicySetEncodedT` with section 2
+inserted and the links digest `H (Wire.linksDigestInput cps)`
+(`compilePolicySetEncodedH_T`). Before `compileSetT`, `compilePolicySetEncodedH` checks, in this
+order, that the size of the input is at most `2^30` (`Limits.inputSize`), that the schema has at
+most `2^20` request environments (`Limits.environmentCount`), that the section ids of the
+metadata are strictly increasing from 1 (`sectionsIncreasing`), and that no section of the
+metadata has the id 2 of the link types section; [`GUARANTEES.md`](../GUARANTEES.md) §5 defines the
+size and gives the messages. `cedarc --schema` writes the compiled schema
 ([`DESIGN.md` Definition 7](DESIGN.md#def-cesc)), and
 `cedarc relink` changes the links of a compiled policy set (§1.4).
 `compilePolicySetEncodedHC` is `compilePolicySetEncodedH` with the typing pass reading the
@@ -226,9 +231,10 @@ state which inputs `compileSetT` accepts: a well-formed schema with a request en
 static policies, `hasSlot` and `hasValidLink` on every template, and every link linking to a
 policy that `validatePolicy` accepts.
 
-`compilePolicySetEncodedH` adds the link types section, section 2
-(`linkTypesSection`, `BYTECODE_DESIGN.md` §4.4), to the metadata of a set with
-templates: per template its slot ids and `linkTypes t schema`, the slot-type
+`compilePolicySetEncodedH` inserts the link types section, section 2
+(`linkTypesSection`, `BYTECODE_DESIGN.md` §4.4), into the sections of the metadata of a set
+with templates, after the sections with an id below 2 and before the others (`withLinkTypes`);
+the section holds, per template, its slot ids and `linkTypes t schema`, the slot-type
 signatures with which a link passes the type part of `linkValid`
 (`linkTypes_iff`). It runs `linkValidWith` on every slot environment over
 `typeCandidates`, one valid candidate uid per entity type.

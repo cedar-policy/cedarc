@@ -39,7 +39,6 @@ cedarc CedarcProofs.rust_cedarc_decompile
 cedarc CedarcProofs.rust_cedarc_decompile_complete
 cedarc CedarcProofs.rust_cedarc_policy_set_encoded_c
 cedarc CedarcProofs.rust_cedarc_policy_set_encoded_c_complete
-cedarc CedarcProofs.rust_cedarc_policy_set_encoded_c_complete_wire
 spec Cedarc.Thm.compilePolicySetEncodedHC_eq
 
 [AST-ERROR]
@@ -69,7 +68,6 @@ cedarc CedarcProofs.compile_relink_total
 cedarc CedarcProofs.rust_cedarc_accepted_complete
 cedarc CedarcProofs.rust_cedarc_accepted_complete_wire
 cedarc CedarcProofs.rust_cedarc_policy_set_encoded_complete
-cedarc CedarcProofs.rust_cedarc_policy_set_encoded_complete_wire
 cedarc CedarcProofs.rust_cedarc_schema_complete
 cedarc CedarcProofs.rust_cedarc_schema_complete_size
 cedarc CedarcProofs.rust_cedarc_schema_total

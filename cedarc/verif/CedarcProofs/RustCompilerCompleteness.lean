@@ -13,65 +13,42 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -/
-import CedarcProofs.Complete.Full
-import CedarcProofs.Complete.Decision
-import CedarcProofs.Complete.Templates
-import CedarcProofs.Complete.Encoder
-import CedarcProofs.Complete.Encoder.LeanSize
-import CedarcProofs.Complete.Stage
-import CedarcProofs.RustCompilerSoundness
-import CedarcProofs.CompleteDecompile
-import CedarcProofs.Complete.TypingSize
-import CedarcSpec.Thm.SchemaDecompile
+import CedarcProofs.Complete.PolicySet
+import CedarcProofs.Complete.Encoder.LeanLower
+import CedarcProofs.Size.CompileN
+import CedarcProofs.Total.SchemaArtifact
 
 /-!
 # Completeness of the Rust `cedarc --full` and `--decision`
 
 `rust_cedarc_policy_set_encoded` (`RustCompilerSoundness.lean`) shows that, when the Rust compiler
 returns bytes, they are the bytes of the Lean `compilePolicySetEncodedH`. This file proves the
-converse (`rust_cedarc_policy_set_encoded_complete`): when the Lean `compilePolicySetEncodedH`
-returns bytes, the Rust compiler returns the same bytes, provided that the hash `H` returns 32 bytes
-(`HashOut32`) and that the combined measure `cedarcMeas` of the Lean inputs is at most
-`Usize.max`. `rust_cedarc_accepted_complete` composes it with `acceptedT_compiles`: on every
-policy set that the Cedar validator accepts for a well-formed, non-vacuous schema, both compilers
-return bytes, and they are the same bytes. `rust_cedarc_policy_set_encoded_c_complete` and
-`rust_cedarc_accepted_c_complete` are the same two theorems for `--trusted-cesc`.
+converse on a 64-bit platform, with no hypothesis on the size of the input
+(`rust_cedarc_policy_set_encoded_complete`): when the Lean `compilePolicySetEncodedH` returns bytes,
+the Rust compiler returns the same bytes, provided that the hash `H` returns 32 bytes
+(`HashOut32`). `rust_cedarc_accepted_complete` composes it with `acceptedT_compiles`: on every
+policy set that the Cedar validator accepts for a well-formed, non-vacuous schema, within the
+limits of `cedarc --policies` and whose compiled policy set fits the format (`CompileFits`), both
+compilers return bytes, and they are the same bytes. `rust_cedarc_policy_set_encoded_c_complete`
+and `rust_cedarc_accepted_c_complete` are the same two theorems for `--trusted-cesc`.
 
-We define the combined measure, `cedarcMeas inp s kind md`, as the maximum of the following
-numbers, each computed from the Lean inputs by the Lean compiler:
-- `setTMeas stageMeas inp s kind .dispatch`, the measure of `compile_set_t_i`
-  (`Complete/Templates/Set.lean`), with the measures of the stages that it calls (`stageMeas`):
-  the typing pass, the full and decision paths, normalisation and the program compiler;
-- `linkTypesMeas inp s`, the measure of `link_types_section_with`
-  (`Complete/Templates/LinkTypes.lean`);
-- `linkTypesFitMeas inp s`, the largest number that the Lean writer of the link types section
-  writes as a `u32` (`Complete/Encoder/LinkTypes.lean`);
-- on the set `cps` that `compileSetT` returns: the size of the links digest input
-  (`digestMeas`), its wire measure (`wDigest`), and the wire measure of the encoded set
-  (`wireMeasL`, on the sections that `linkTypesSection` returns).
+The Rust compiler holds every count, size and offset in a `usize`. The proof bounds each of them
+by two numbers that the success of the Lean compiler bounds: the size of the input, at most `2^30`
+(`Cedarc.Limits.inputSize`, which `compilePolicySetEncodedH` checks, with the number of request
+environments at most `2^20`), and the size of the output `b`, at most `2^30` (`policySetMax`). The
+measure of the compilation stages `cedarcCompileMeas` (`Complete/PolicySet.lean`) is below `2^63`
+(`cedarcCompileMeas_le_written`): its parts that count bytes of the output, the arenas of the
+compiled programs and the bytes of the link types section, are at most `b.size`
+(`encodePolicySet_lower`, `encodeLinks_lower`, `arenaMax_le`), and the other parts are below `2^63`
+within the limits (`cedarcCompileMeasN_le`, `Size/CompileN.lean`). The links digest input has at
+most `2 * b.size + b.size * b.size` bytes (`digestMeas_le_written`). On a 64-bit platform,
+`Usize.max` is `2^64 - 1` (`usize_max_of_64`).
 
-Each number is `0` where the Lean function that computes it fails. The size of the bytes that
-`compilePolicySetEncodedH` returns is not a component: it is at most `wireMeasL`
-(`encodePolicySet_size_le_wireMeasL`, `Complete/Encoder/LeanSize.lean`).
-
-We define the format measure, `cedarcFormatMeas inp s kind md`, as the maximum of the three
-numbers above that the Lean writer stores as a `u32`: `linkTypesFitMeas inp s`, `wDigest cps` and
-`wireMeasL`. We define the measure of the
-compilation stages, `cedarcCompileMeas inp s kind`, as the maximum of the first two numbers above,
-`setTMeas stageMeas inp s kind .dispatch` and `linkTypesMeas inp s`. The other components of
-`cedarcMeas` are at most the format measure (the size of the links digest input is at most its
-wire measure, `digestMeas_le_wDigest`), so `cedarcCompileMeas` at most `Usize.max` and
-`cedarcFormatMeas` at most `2^32 - 1` give `cedarcMeas` at most `Usize.max`
-(`cedarcMeas_le_usize`). The theorems on accepted policy sets take these two bounds:
-`cedarcCompileMeas` for the Rust compiler and `cedarcFormatMeas` for the Lean writer.
-
-We define a second measure of the compilation stages, `cedarcCompileMeasS`, as `cedarcCompileMeas`
-with `setTMeas stageMeasS` in place of `setTMeas stageMeas`. In `stageMeasS`, the components of
-normalisation that `stageMeas` states on the typings (the width `andW` and the count `andN`) are
-replaced by `12 * exprMeas p.toExpr + 4` on the policy `p`, which bounds them on the typings of the
-typing pass (`Complete/TypingSize.lean`). For every input, `cedarcCompileMeas` is at most
-`cedarcCompileMeasS` (`cedarcCompileMeas_le_cedarcCompileMeasS`); the input measures of
-`CompletenessInput.lean` and `Size/CompileU.lean` bound `cedarcCompileMeasS`.
+The theorems on accepted policy sets keep the hypothesis that the format measure
+`cedarcFormatMeas` is at most `2^30` (`CompileFits`). It bounds the numbers that the Lean writer
+stores as `u32` fields and the size of the output, so it is the condition under which the Lean
+compiler returns bytes (`compilePolicySetEncodedH_ok`); it is not a condition on the arithmetic of
+the Rust compiler.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -82,253 +59,170 @@ open Cedarc.Compiler (except_bind_ok_iff)
 
 namespace CedarcProofs
 
-/-! ### The measures of the stages -/
+/-! ### The parts of the compiled policy set that bound the measures -/
 
-/-- The measures of the functions of the generic tree engine, of `norm_step` and of the
-    assembler. -/
-noncomputable def irMeas : IRMeas :=
-  ⟨indexMeas, indexTreeMeas, lowerTreeMeas, splitTreeMeas, normStepMeas, asmMeas⟩
+/-- For every set `cps` that `compileSetT inp s kind` returns, `inp` and `cps` have the same
+    number of links. -/
+theorem compileSetT_links_length {inp : Cedarc.TInput} {s : Schema} {kind : Kind}
+    {mode : FullPath.Mode} {cps : PCompiledPolicySet} (h : compileSetT inp s kind mode = .ok cps) :
+    inp.links.length = cps.links.length := by
+  obtain ⟨-, -, -, -, -, -, hlinks, -⟩ := compileSetT_inv h
+  unfold compileSetT at h
+  obtain ⟨ms, -, h⟩ := except_bind_ok_iff.1 h
+  obtain ⟨cps0, hc0, h⟩ := except_bind_ok_iff.1 h
+  obtain ⟨-, -, hl0⟩ := compileTyped_shape hc0
+  dsimp only at h
+  obtain ⟨u1, -, h⟩ := except_bind_ok_iff.1 h
+  obtain ⟨lk, -, h⟩ := except_bind_ok_iff.1 h
+  obtain ⟨u2, -, h⟩ := except_bind_ok_iff.1 h
+  split at h
+  · rename_i h0
+    have h' : (Except.ok cps0 : Except String PCompiledPolicySet) = .ok cps := h
+    cases h'
+    rw [hl0]
+    cases hL : inp.links with
+    | nil => rfl
+    | cons l ls =>
+      obtain ⟨x, hx, -⟩ := hlinks l (by rw [hL]; exact List.mem_cons_self ..)
+      rw [List.isEmpty_iff.mp h0] at hx
+      simp at hx
+  · obtain ⟨templates, -, h⟩ := except_bind_ok_iff.1 h
+    obtain ⟨links, hlk, h⟩ := except_bind_ok_iff.1 h
+    have := mapM_length_ok hlk
+    split at h
+    all_goals
+      obtain ⟨f, -, h⟩ := except_bind_ok_iff.1 h
+      simp only [Except.ok.injEq] at h; subst h
+      exact this.symm
 
-/-- Returns the measure of `authorizer.compile_typed ps ms s kind mode` on the Lean policies
-    `ps`, typings `ms` and schema `s`: the number of environments of `s` and, on `.full`, the
-    measures of `steps.full_code` (`fullMeas`) and of `compile_prog` on the full code with one
-    result slot per policy; on `.decision`, the measures of `steps.decision_code`
-    (`decisionMeas`) and of `compile_prog` on the decision code with one result slot. -/
-noncomputable def typedMeas (ps : List Policy) (ms : List Merged.MTypedExpr) (s : Schema)
-    (kind : Kind) (mode : FullPath.Mode) : Nat :=
-  max s.environments.length
-    (match kind with
-     | .full => max (fullMeas s.environments mode ps ms)
-         (progMeas s.ets ps.length (Steps.fullCode s.environments mode ps ms))
-     | .decision => max (decisionMeas irMeas Dec.dedupMeas s.environments ps ms)
-         (progMeas s.ets 1 (Steps.decisionCode s.environments ps ms)))
+/-- **The measure of the compilation stages within the limits.** For every input `inp` within
+    the limits of `cedarc --policies` (`Cedarc.Limits.withinLimits`) for the schema `s`, kind
+    `kind`, metadata `md`, links digest `ld` and bytes `b`: if `compileSetT inp s kind` returns
+    the set `cps`, `linkTypesSection inp s` returns the sections `lt`, and `encodePolicySet`
+    returns `b` on the metadata `md` with the sections `lt` inserted (`withLinkTypes`) and on
+    `cps` with the links digest `ld`, then the measure of the compilation stages
+    `cedarcCompileMeas inp s kind` is below `2^63`. -/
+theorem cedarcCompileMeas_le_written {inp : Cedarc.TInput} {s : Schema} {kind : Kind}
+    {md : Wire.Metadata} {cps : PCompiledPolicySet} {lt : List (UInt32 × ByteArray)}
+    {ld b : ByteArray} (hlim : Cedarc.Limits.withinLimits inp s = true)
+    (hc : compileSetT inp s kind = .ok cps) (hlt : linkTypesSection inp s = .ok lt)
+    (hE : Wire.encodePolicySet { md with sections := withLinkTypes md.sections lt }
+      { cps with linksDigest := ld } = .ok b) :
+    cedarcCompileMeas inp s kind ≤ 9223372036854775807 := by
+  simp only [Cedarc.Limits.withinLimits, Bool.and_eq_true, decide_eq_true_eq] at hlim
+  obtain ⟨hS, hEn⟩ := hlim
+  rw [Cedarc.Proof.environmentCount_eq] at hEn
+  obtain ⟨hbs, -, hsec, hprog, hlinks⟩ := encodePolicySet_lower hE
+  have hbs' : b.size ≤ 1073741824 := hbs
+  simp only at hsec hprog hlinks
+  -- The arenas and the links.
+  have hT : cps.templates ≠ [] → (∀ t ∈ cps.templates, t.prog.arena.data.size ≤ b.size) ∧
+      cps.links.length ≤ b.size ∧
+      (cps.kind = .decision → ∀ f, cps.forbids = some f → f.arena.data.size ≤ b.size) := by
+    intro hne
+    obtain ⟨L, hL, hLb⟩ := hlinks hne
+    obtain ⟨h1, h2, -, h4⟩ := encodeLinks_lower hL
+    simp only at h1 h2 h4
+    exact ⟨fun t ht => le_trans (h1 t ht).2 hLb, le_trans h2 hLb,
+      fun hk f hf => le_trans (h4 hk f hf) hLb⟩
+  have hnl : inp.links.length ≤ 1073741824 := by
+    rw [compileSetT_links_length hc]
+    by_cases hne : cps.templates = []
+    · have : cps.links = [] := by
+        cases hl : cps.links with
+        | nil => rfl
+        | cons l _ =>
+          have := (compileSetT_shape hc).2.2 l (by rw [hl]; exact List.mem_cons_self ..)
+          rw [hne] at this; simp at this
+      rw [this]; simp
+    · have := (hT hne).2.1; omega
+  have hA := arenaMax_le hc hlt hprog
+    (fun t ht => by
+      have hne : cps.templates ≠ [] := by intro e; rw [e] at ht; cases ht
+      exact (hT hne).1 t ht)
+    (fun hne hk f hf => (hT hne).2.2 hk f hf)
+    (fun x hx => hsec x (Cedarc.Proof.withLinkTypes_mem.2 (List.mem_append_right _ hx)))
+  have hN := cedarcCompileMeasN_le kind hS hEn hnl
+  have h1 := cedarcCompileMeas_le_cedarcCompileMeasS inp s kind
+  have h2 := cedarcCompileMeasS_le_N inp s kind
+  omega
 
-/-- **Completeness of `authorizer.compile_typed`.** On Rust policies, typings and schema related
-    to Lean ones, where the typings are those of `mergedIn` over the environments of the schema:
-    if `compileTyped` returns a set and `typedMeas` fits in a `usize`, then `compile_typed`
-    returns `Ok`. -/
-theorem compile_typed_complete : CompileTypedComplete' typedMeas := by
-  intro ps ps' hp ms ms' hm s s' hs hT kind mode hL hfit
-  unfold typedMeas at hfit
-  have he : envCount s.acts.val ≤ Usize.max := by rw [envCount_eq hs]; omega
-  obtain ⟨v, hv, -⟩ := spec_ok_exists (environments_total s he)
-  have ee := environments_rel hs hv
-  obtain ⟨q, hq⟩ := hL
-  obtain ⟨hd, hhd⟩ := policy_heads_total ps
-  unfold cedarc_kernel.authorizer.compile_typed cedarc_kernel.authorizer.kind_prog
-  cases kind with
-  | Full =>
-    simp only [compileTyped, absProgKind] at hq hfit
-    obtain ⟨prog', hprog', -⟩ := bind_ok_ex hq
-    have hsa : SharedActs (some s.acts) s'.environments := fun A hA => by
-      simp only [Option.some.injEq] at hA; subst hA
-      exact ⟨s'.acts, hs.2, fun e he => (environments_schema s' he).2⟩
-    obtain ⟨c, hc⟩ := full_code_complete dec_total ee hsa mode hp hm (by omega)
-    have ec := full_code_rel_steps ee hsa mode hp hm hc
-    have hlen : (alloc.vec.Vec.len ps).val = ps'.length := by
-      simp [alloc.vec.Vec.len, hp.length_eq]
-    obtain ⟨pr, hpr⟩ := compile_prog_complete hs.1 ec (alloc.vec.Vec.len ps)
-      (by rw [hlen]; exact ⟨_, hprog'⟩) (by rw [hlen]; omega)
-    simp only [cedarc_kernel.authorizer.full_prog, hv, Std.bind_ok, hc, hpr, hhd]
-    exact ⟨_, rfl⟩
-  | Decision =>
-    simp only [compileTyped, absProgKind] at hq hfit
-    obtain ⟨prog', hprog', -⟩ := bind_ok_ex hq
-    obtain ⟨c, hc⟩ := decision_code_complete_dedup irMeas asm_complete norm_step_complete
-      ee hp hm hT (by omega)
-    have ec := decision_code_rel_steps ee hp hm hc
-    obtain ⟨pr, hpr⟩ := compile_prog_complete hs.1 ec 1#usize ⟨_, hprog'⟩ (by simpa using
-      (show progMeas s'.ets 1 (Steps.decisionCode s'.environments ps' ms') ≤ Usize.max by omega))
-    simp only [cedarc_kernel.authorizer.decision_prog, hv, Std.bind_ok, hc, hpr, hhd]
-    exact ⟨_, rfl⟩
-
-/-- The measures of the stages that `compile_set_t_i` calls. -/
-noncomputable def stageMeas : StageMeas :=
-  ⟨typedMeas, fullCodeOfMeas, decisionCodeOfMeas irMeas, normMergedMeas, progMeas⟩
-
-/-- The stages that `compile_set_t_i` calls are complete for the measures `stageMeas`. -/
-theorem stage_complete : StageComplete' stageMeas :=
-  ⟨compile_typed_complete, full_path_code_of_complete dec_total,
-    decision_path_code_of_complete irMeas asm_complete, norm_merged_complete,
-    compile_prog_complete⟩
-
-/-- Returns the measure of `authorizer.compile_typed` without the components that `typedMeas`
-    takes on the typings: `typedMeas` with `fullMeasS` in place of `fullMeas` and
-    `decisionMeasS` in place of `decisionMeas`. -/
-noncomputable def typedMeasS (ps : List Policy) (ms : List Merged.MTypedExpr) (s : Schema)
-    (kind : Kind) (mode : FullPath.Mode) : Nat :=
-  max s.environments.length
-    (match kind with
-     | .full => max (fullMeasS s.environments mode ps ms)
-         (progMeas s.ets ps.length (Steps.fullCode s.environments mode ps ms))
-     | .decision => max (decisionMeasS irMeas s.environments ps ms)
-         (progMeas s.ets 1 (Steps.decisionCode s.environments ps ms)))
-
-/-- On typings that `mergedIn` computes over the environments of the schema, `typedMeas` is at
-    most `typedMeasS`. -/
-theorem typedMeas_le_typedMeasS {ps : List Policy} {ms : List Merged.MTypedExpr} {s : Schema}
-    (hT : List.Forall₂ (fun p m => mergedIn p s.environments = .ok m) ps ms) (kind : Kind)
-    (mode : FullPath.Mode) : typedMeas ps ms s kind mode ≤ typedMeasS ps ms s kind mode := by
-  unfold typedMeas typedMeasS
-  cases kind
-  · have := fullMeas_le_fullMeasS mode hT
-    dsimp only
-    omega
-  · have := decisionMeas_le_decisionMeasS irMeas rfl hT
-    dsimp only
-    omega
-
-/-- The measures of the stages that `compile_set_t_i` calls, with the measures of the typing pass
-    and of normalisation stated on the policies only: `typedMeasS`, and
-    `12 * exprMeas p.toExpr + 4` for `norm_merged` on the policy `p`. It is a measure only:
-    `norm_merged` is complete for `normMergedMeas`, which this measure bounds on the typings that
-    `mergedIn` computes (`normMergedBound_mergedIn`). -/
-noncomputable def stageMeasS : StageMeas :=
-  { stageMeas with typed := typedMeasS, normMerged := fun p _ => 12 * exprMeas p.toExpr + 4 }
-
-/-- For every input, schema, kind and mode, the measure `setTMeas stageMeas` of
-    `compile_set_t_i` is at most `setTMeas stageMeasS`. -/
-theorem setTMeas_le_stageMeasS (inp : Cedarc.TInput) (s : Schema) (kind : Kind)
-    (mode : FullPath.Mode) : setTMeas stageMeas inp s kind mode ≤ setTMeas stageMeasS inp s kind mode :=
-  setTMeas_mono stageMeas typedMeasS (fun p _ => 12 * exprMeas p.toExpr + 4) inp s kind mode
-    (fun _ h => typedMeas_le_typedMeasS (Cedarc.Proof.typePolicies_inv h).2.2 kind mode)
-    (fun _ _ _ h => CF.normMergedBound_mergedIn h)
-
-/-! ### The combined measure -/
-
-/-- Returns the combined measure of the Rust `cedarc --full` and `--decision` on the Lean input
-    `inp`, schema `s`, kind `kind` and metadata `md`: the maximum of the measures
-    listed in the module docstring. -/
-noncomputable def cedarcMeas (inp : Cedarc.TInput) (s : Schema) (kind : Kind) (md : Wire.Metadata) :
-    Nat :=
-  max (setTMeas stageMeas inp s kind .dispatch)
-  (max (linkTypesMeas inp s)
-  (max (linkTypesFitMeas inp s)
-  (match compileSetT inp s kind with
-   | .ok cps => max (digestMeas cps) (max (wDigest cps)
-       (match linkTypesSection inp s with
-        | .ok lt => wireMeasL md cps lt
-        | .error _ => 0))
-   | .error _ => 0)))
-
-/-- Returns the format measure of the Lean `compilePolicySetEncodedH` on the input `inp`,
-    schema `s`, kind `kind` and metadata `md`: the maximum of the numbers that the Lean writer
-    stores as a `u32`, which are `linkTypesFitMeas inp s` and, on the set `cps` that
-    `compileSetT` returns, `wDigest cps` and `wireMeasL` on the sections that
-    `linkTypesSection` returns. Each number is `0` where the Lean function that computes it
-    fails. -/
-noncomputable def cedarcFormatMeas (inp : Cedarc.TInput) (s : Schema) (kind : Kind)
-    (md : Wire.Metadata) : Nat :=
-  max (linkTypesFitMeas inp s)
-  (match compileSetT inp s kind with
-   | .ok cps => max (wDigest cps)
-       (match linkTypesSection inp s with
-        | .ok lt => wireMeasL md cps lt
-        | .error _ => 0)
-   | .error _ => 0)
-
-/-! ### Helpers -/
-
-/-- `Usize.max` is at least `2^32 - 1`. -/
-theorem usize_max_ge_u32 : 4294967295 ≤ Usize.max := by
-  rcases Usize.bounds_eq with h | h <;> rw [h] <;> simp [U32.max, U64.max, U32.numBits, U64.numBits]
-
-/-- Every byte array of at most `Usize.max` bytes is held by a Rust vector. -/
-theorem rbytes_exists (b : ByteArray) (h : b.size ≤ Usize.max) :
-    ∃ v : alloc.vec.Vec Std.U8, RBytes v b := by
-  refine ⟨alloc.vec.Vec.from (b.data.toList.map fun x => (⟨x.toBitVec⟩ : Std.U8))
-    (by rw [List.length_map, Array.length_toList]; exact h), ?_⟩
-  unfold RBytes
-  rw [alloc.vec.Vec.from_val, List.map_map]
-  conv => rhs; rw [← List.map_id b.data.toList]
-  rfl
-
-/-- A Rust vector holds the bytes of at most one byte array. -/
-theorem rbytes_inj {v : alloc.vec.Vec Std.U8} {b b' : ByteArray} (h : RBytes v b)
-    (h' : RBytes v b') : b = b' := by
-  unfold RBytes at h h'
-  rcases b with ⟨a⟩; rcases b' with ⟨a'⟩
-  simp only at h h'
-  rw [Array.toList_inj.mp (h.symm.trans h')]
-
-/-! ### The measure of the compilation stages -/
-
-/-- Returns the measure of the stages of the Rust `cedarc --full` and `--decision` before the
-    encoding, on the Lean input `inp`, schema `s` and kind `kind`: the maximum of the measure of
-    `compile_set_t_i` (`setTMeas stageMeas`) and of `link_types_section_with`
-    (`linkTypesMeas`). It is `cedarcMeas` without the components of the encoded set; with the
-    format measure below `2^32`, it bounds `cedarcMeas` (`cedarcMeas_le_usize`). -/
-noncomputable def cedarcCompileMeas (inp : Cedarc.TInput) (s : Schema) (kind : Kind) : Nat :=
-  max (setTMeas stageMeas inp s kind .dispatch) (linkTypesMeas inp s)
-
-/-- For every set `cps` that `compileSetT` returns, if the wire measure of its links digest
-    input is below `2^32`, the size of the links digest input is at most that wire measure. -/
-theorem digestMeas_le_wDigest {inp : Cedarc.TInput} {s : Schema} {kind : Kind}
-    {cps : PCompiledPolicySet} (hc : compileSetT inp s kind = .ok cps)
-    (h : wDigest cps ≤ 2^32 - 1) : digestMeas cps ≤ wDigest cps := by
-  obtain ⟨y, hy, hs⟩ := linksDigestInput_fit cps (compileSetT_shape hc).2.2 (by omega)
-  simp only [digestMeas, hy]; exact hs
-
-/-- For every input, schema, kind and metadata: if the measure of the compilation stages is at
-    most `Usize.max` and the format measure is below `2^32`, the combined measure is at most
-    `Usize.max`. -/
-theorem cedarcMeas_le_usize {inp : Cedarc.TInput} {s : Schema} {kind : Kind} {md : Wire.Metadata}
-    (h1 : cedarcCompileMeas inp s kind ≤ Usize.max) (h2 : cedarcFormatMeas inp s kind md ≤ 2^32 - 1) :
-    cedarcMeas inp s kind md ≤ Usize.max := by
-  have hu := usize_max_ge_u32
-  unfold cedarcCompileMeas at h1
-  unfold cedarcFormatMeas at h2
-  unfold cedarcMeas
+/-- **The links digest input within the size of the output.** For every set `cps` that
+    `compileSetT inp s kind` returns with templates, metadata `md`, links digest `ld` and bytes
+    `b`: if `encodePolicySet` returns `b` on `md` and on `cps` with the links digest `ld`, then
+    the size of the links digest input of `cps` (`digestMeas`) is at most
+    `2 * b.size + b.size * b.size`. -/
+theorem digestMeas_le_written {inp : Cedarc.TInput} {s : Schema} {kind : Kind}
+    {md : Wire.Metadata} {cps : PCompiledPolicySet} {ld b : ByteArray}
+    (hc : compileSetT inp s kind = .ok cps) (hne : cps.templates ≠ [])
+    (hE : Wire.encodePolicySet md { cps with linksDigest := ld } = .ok b) :
+    digestMeas cps ≤ 2 * b.size + b.size * b.size := by
+  obtain ⟨-, -, -, -, hlinks⟩ := encodePolicySet_lower hE
+  obtain ⟨L, hL, hLb⟩ := hlinks hne
+  obtain ⟨h1, h2, h3, -⟩ := encodeLinks_lower hL
+  simp only at h1 h2 h3
+  have hin := (compileSetT_shape hc).2.2
+  have hw := wDigest_le_links (L := L.size) (T := L.size) hin (fun t ht => (h1 t ht).1) h3
+  have hm : cps.links.length * L.size ≤ b.size * b.size :=
+    Nat.mul_le_mul (le_trans h2 hLb) hLb
+  unfold digestMeas
   split
-  · rename_i cps hc
-    simp only [hc] at h2
-    have := digestMeas_le_wDigest hc (by omega)
-    split at h2 <;> omega
-  · omega
-
-/-- Returns `cedarcCompileMeas inp s kind` with `setTMeas stageMeasS` in place of
-    `setTMeas stageMeas`. -/
-noncomputable def cedarcCompileMeasS (inp : Cedarc.TInput) (s : Schema) (kind : Kind) : Nat :=
-  max (setTMeas stageMeasS inp s kind .dispatch) (linkTypesMeas inp s)
-
-/-- For every input, schema and kind, `cedarcCompileMeas` is at most `cedarcCompileMeasS`. -/
-theorem cedarcCompileMeas_le_cedarcCompileMeasS (inp : Cedarc.TInput) (s : Schema) (kind : Kind) :
-    cedarcCompileMeas inp s kind ≤ cedarcCompileMeasS inp s kind := by
-  have := setTMeas_le_stageMeasS inp s kind .dispatch
-  unfold cedarcCompileMeas cedarcCompileMeasS
-  omega
-
-/-- The sections of the metadata `md` and the sections `lt` number at most `wireMeasL md cps lt`. -/
-theorem sections_le_wireMeasL (md : Wire.Metadata) (cps : PCompiledPolicySet)
-    (lt : List (UInt32 × ByteArray)) : md.sections.length + lt.length ≤ wireMeasL md cps lt := by
-  unfold wireMeasL wSet wBody wMeta
-  simp only [List.length_append]
-  omega
+  · rename_i y hy
+    have := linksDigestInput_size_le hin hy
+    generalize cps.links.length * L.size = x at hw hm
+    generalize b.size * b.size = z at hm ⊢
+    omega
+  · exact Nat.zero_le _
 
 /-! ### The converse of `rust_cedarc_policy_set_encoded` -/
 
-/-- **Completeness of the Rust `cedarc --full` and `--decision`.** Let the Rust input `inp`,
-    schema `s` and metadata `md` be related to the Lean `inp'`, `s'` and `md'`, and let the hash
-    `H` return 32 bytes on every input. If `compilePolicySetEncodedH inp' s' kind md' H` returns
-    the bytes `b` and the combined measure `cedarcMeas` of the Lean inputs is at most
-    `Usize.max`, then the Rust compiler returns bytes `r` on `inp`, `s`, `kind` and `md` with the
-    hash `H`, and `r` holds the bytes of `b`:
+/-- **Completeness of the Rust `cedarc --full` and `--decision`.** Assume a 64-bit platform
+    (`hplat`). Let the Rust input `inp`, schema `s` and metadata `md` be related to the Lean
+    `inp'`, `s'` and `md'`, and let the hash `H` return 32 bytes on every input. If
+    `compilePolicySetEncodedH inp' s' kind md' H` returns the bytes `b`, then the Rust compiler
+    returns bytes `r` on `inp`, `s`, `kind` and `md` with the hash `H`, and `r` holds the bytes of
+    `b`:
 
         compilePolicySetEncodedH inp' s' kind md' H = .ok b  →
           ∃ r, RustCompilePolicySet inp s kind md H r ∧ RBytes r b
 
     With `rust_cedarc_policy_set_encoded`, the Rust compiler returns bytes exactly when the Lean
-    compiler does, under these hypotheses. `cedarcMeas` is a maximum of sizes and counts of
-    values that the Lean compiler computes (module docstring). The hash `H` is used to build the
-    digest of the links, which the Rust compiler holds in a vector. -/
-theorem rust_cedarc_policy_set_encoded_complete {inp : cedarc_kernel.tinput.TInput}
+    compiler does. There is no hypothesis on the size of the input: `compilePolicySetEncodedH`
+    returns bytes only on an input within the limits of `cedarc --policies`
+    (`Cedarc.Limits.withinLimits`, `Cedarc.Proof.compilePolicySetEncodedH_limits`), and the bytes
+    `b` have at most `2^30` bytes. Under these two bounds every value that the Rust compiler holds
+    in a `usize` is below `2^63` (`cedarcCompileMeas_le_written`, `digestMeas_le_written`), and
+    `hplat` gives `Usize.max = 2^64 - 1`. The hash `H` is used to build the digest of the links,
+    which the Rust compiler holds in a vector. -/
+theorem rust_cedarc_policy_set_encoded_complete (hplat : System.Platform.numBits = 64)
+    {inp : cedarc_kernel.tinput.TInput}
     {inp' : Cedarc.TInput} (hi : RTInput inp inp') {s : cedarc_kernel.types.Schema} {s' : Schema}
     (hs : RSchema s s') (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
     {md' : Wire.Metadata} (hmd : RMetadata md md') (H : ByteArray → ByteArray) (hH : HashOut32 H)
-    {b : ByteArray} (hb : compilePolicySetEncodedH inp' s' (absProgKind kind) md' H = .ok b)
-    (hfit : cedarcMeas inp' s' (absProgKind kind) md' ≤ Usize.max) :
+    {b : ByteArray} (hb : compilePolicySetEncodedH inp' s' (absProgKind kind) md' H = .ok b) :
     ∃ r, RustCompilePolicySet inp s kind md H r ∧ RBytes r b := by
-  unfold compilePolicySetEncodedH at hb
+  have hU : Usize.max = 18446744073709551615 := by rw [usize_max_of_64 hplat]; norm_num
+  obtain ⟨hinc, hno⟩ := Cedarc.Proof.compilePolicySetEncodedH_sections hb
+  have hlim := Cedarc.Proof.compilePolicySetEncodedH_limits hb
+  have hlim0 := hlim
+  have hb := Cedarc.Proof.compilePolicySetEncodedH_body hb
+  -- The limits on the input.
+  simp only [Cedarc.Limits.withinLimits, Bool.and_eq_true, decide_eq_true_eq] at hlim
+  obtain ⟨ni, hni, -⟩ := spec_ok_exists (input_size_spec hi hs)
+  have gi : ¬ ni > cedarc_kernel.limits.INPUT_SIZE_MAX := fun h => by
+    have := (input_size_gt_iff hi hs hni).1 h; omega
+  obtain ⟨ne, hne, -⟩ := spec_ok_exists (env_count_spec hs)
+  have ge : ¬ ne > cedarc_kernel.limits.ENVIRONMENTS_MAX := fun h => by
+    have := (env_count_gt_iff hs hne).1 h; omega
+  -- The checks of the sections of the metadata.
+  obtain ⟨bi, hbi⟩ := sections_increasing_total md.sections
+  have ebi : bi = true := by rw [sections_increasing_ok hmd.2.2.2 hbi, hinc]
+  subst ebi
+  obtain ⟨bl, hbl⟩ := has_link_types_section_total md.sections
+  have ebl : bl = false := by
+    rw [has_link_types_section_ok hmd.2.2.2 hbl, List.any_eq_false]
+    intro x hx; simpa using hno x hx
+  subst ebl
   cases hcq : compileSetT inp' s' (absProgKind kind) with
   | error _ => simp [hcq, Bind.bind, Except.bind] at hb
   | ok cps' =>
@@ -336,27 +230,46 @@ theorem rust_cedarc_policy_set_encoded_complete {inp : cedarc_kernel.tinput.TInp
   | error _ => simp [hcq, hlq, Bind.bind, Except.bind] at hb
   | ok lt' =>
   simp only [hcq, hlq, Bind.bind, Except.bind] at hb
-  simp only [cedarcMeas, hcq, hlq] at hfit
+  -- The call of `encodePolicySet` that returns `b`.
+  have hE : ∃ ld, Wire.encodePolicySet { md' with sections := withLinkTypes md'.sections lt' }
+      { cps' with linksDigest := ld } = .ok b := by
+    by_cases hT : cps'.templates = []
+    · simp only [hT, List.isEmpty_nil, ↓reduceIte] at hb
+      exact ⟨cps'.linksDigest, hb⟩
+    · have hT' : cps'.templates.isEmpty = false := by
+        cases e : cps'.templates with
+        | nil => exact absurd e hT
+        | cons _ _ => rfl
+      simp only [hT', Bool.false_eq_true, ↓reduceIte] at hb
+      cases hdq : Wire.linksDigestInput cps' with
+      | error _ => simp [hdq] at hb
+      | ok y => simp only [hdq] at hb; exact ⟨H y, hb⟩
+  obtain ⟨ld, hE⟩ := hE
+  have hfit := cedarcCompileMeas_le_written hlim0 hcq hlq hE
+  obtain ⟨hbs, hsl, -, -, -⟩ := encodePolicySet_lower hE
+  have hbs' : b.size ≤ 1073741824 := hbs
+  simp only [Cedarc.Proof.withLinkTypes_length] at hsl
+  have hfit1 : setTMeas stageMeas inp' s' (absProgKind kind) .dispatch ≤ Usize.max := by
+    unfold cedarcCompileMeas at hfit; omega
+  have hfit2 : linkTypesMeas inp' s' ≤ Usize.max := by
+    unfold cedarcCompileMeas at hfit; omega
   -- The first stage.
   obtain ⟨⟨c, infos⟩, hr0⟩ := compile_set_t_i_complete stageMeas stage_complete hi hs kind
-    .Dispatch ⟨cps', hcq⟩ (by simp only [absMode]; omega)
+    .Dispatch ⟨cps', hcq⟩ (by simp only [absMode]; exact hfit1)
   obtain ⟨q, hq, hc, einf⟩ := compile_set_t_i_rel hi hs kind .Dispatch hr0
   simp only [absMode, hcq, Except.ok.injEq] at hq
   subst hq
   dsimp only at hc einf
   obtain ⟨ltr, hltr⟩ := link_types_section_with_complete hi hs einf ⟨lt', hlq⟩
-    (Cedarc.Proof.compileSetT_slotCandidatesFit hcq) (by omega)
+    (Cedarc.Proof.compileSetT_slotCandidatesFit hcq) hfit2
   obtain ⟨lt'', hlt'', elt⟩ := link_types_section_with_rel hi hs einf hltr
   rw [hlq, Except.ok.injEq] at hlt''
   subst hlt''
-  have hl1 := sections_le_wireMeasL md' cps' lt'
-  obtain ⟨v, hv⟩ := append_sections_total md.sections ltr (by
+  obtain ⟨v, hv⟩ := insert_sections_total md.sections ltr (by
     rw [hmd.2.2.2.length_eq, elt.length_eq]; omega)
-  have hmd2 : RMetadata { md with sections := v } { md' with sections := md'.sections ++ lt' } := by
-    refine ⟨hmd.1, hmd.2.1, hmd.2.2.1, ?_⟩
-    dsimp only
-    rw [append_sections_ok hv]
-    exact List.rel_append hmd.2.2.2 elt
+  have hmd2 : RMetadata { md with sections := v }
+      { md' with sections := withLinkTypes md'.sections lt' } :=
+    ⟨hmd.1, hmd.2.1, hmd.2.2.1, insert_sections_ok hmd.2.2.2 elt hv⟩
   have hlen := hc.2.2.2.1.length_eq
   have hH' : ∀ x, (H x).size ≤ Usize.max := fun x => by rw [hH x]; have := usize_max_ge_u32; omega
   by_cases hT : cps'.templates = []
@@ -366,10 +279,18 @@ theorem rust_cedarc_policy_set_encoded_complete {inp : cedarc_kernel.tinput.TInp
       apply (UScalar.eq_equiv _ _).mpr; simp [alloc.vec.Vec.len, hlen, hT]
     obtain ⟨r, hr, er⟩ := encode_policy_set_complete hmd2 hc hb (by
       simp only [encodeMeas, hb]
-      have := encodePolicySet_size_le_wireMeasL (ld := cps'.linksDigest) hb; omega)
+      omega)
     obtain ⟨d, hd⟩ := rbytes_exists (H ByteArray.empty) (hH' _)
     refine ⟨r, ⟨c, { md with sections := v }, alloc.vec.Vec.new Std.U8, d, ?_, ?_, ?_⟩, er⟩
     · unfold cedarc_kernel.authorizer.compile_policy_set_encoded_h_1
+      rw [hni, Std.bind_ok]
+      simp only [gi, ↓reduceIte]
+      rw [hne, Std.bind_ok]
+      simp only [ge, ↓reduceIte]
+      rw [hbi, Std.bind_ok]
+      simp only [↓reduceIte]
+      rw [hbl, Std.bind_ok]
+      simp only [Bool.false_eq_true, ↓reduceIte]
       rw [hr0, Std.bind_ok]
       simp only [Std.uncurry_apply_pair, hltr, hv, h0, Std.bind_ok, ↓reduceIte]
     · intro y hy
@@ -390,23 +311,34 @@ theorem rust_cedarc_policy_set_encoded_complete {inp : cedarc_kernel.tinput.TInp
     cases hdq : Wire.linksDigestInput cps' with
     | error _ => simp [hdq] at hb
     | ok y =>
-    simp only [hdq] at hb hfit
+    simp only [hdq] at hb
+    have hdm := digestMeas_le_written hcq hT hb
+    have hbb : b.size * b.size ≤ 1152921504606846976 := Nat.mul_le_mul hbs' hbs'
     have h0 : ¬ alloc.vec.Vec.len c.templates = 0#usize := by
       intro e
       apply hT
       rw [← List.length_eq_zero_iff, ← hlen]
       have := congrArg UScalar.val e
       simpa [alloc.vec.Vec.len] using this
-    obtain ⟨di, hdi, edi⟩ := links_digest_input_complete hc hdq (by omega)
+    obtain ⟨di, hdi, edi⟩ := links_digest_input_complete hc hdq (by
+      generalize b.size * b.size = z at hdm hbb; omega)
     obtain ⟨d, hd⟩ := rbytes_exists (H y) (hH' _)
     obtain ⟨hk, hp, hps, ht', hl, hf, -⟩ := hc
     have hc' : RPCompiledPolicySet { c with links_digest := d } { cps' with linksDigest := H y } :=
       ⟨hk, hp, hps, ht', hl, hf, hd⟩
     obtain ⟨r, hr, er⟩ := encode_policy_set_complete hmd2 hc' hb (by
       simp only [encodeMeas, hb]
-      have := encodePolicySet_size_le_wireMeasL hb; omega)
+      omega)
     refine ⟨r, ⟨c, { md with sections := v }, di, d, ?_, ?_, ?_⟩, er⟩
     · unfold cedarc_kernel.authorizer.compile_policy_set_encoded_h_1
+      rw [hni, Std.bind_ok]
+      simp only [gi, ↓reduceIte]
+      rw [hne, Std.bind_ok]
+      simp only [ge, ↓reduceIte]
+      rw [hbi, Std.bind_ok]
+      simp only [↓reduceIte]
+      rw [hbl, Std.bind_ok]
+      simp only [Bool.false_eq_true, ↓reduceIte]
       rw [hr0, Std.bind_ok]
       simp only [Std.uncurry_apply_pair, hltr, hv, h0, Std.bind_ok, ↓reduceIte, hdi]
     · intro y' hy'
@@ -418,20 +350,25 @@ theorem rust_cedarc_policy_set_encoded_complete {inp : cedarc_kernel.tinput.TInp
 /-! ### Accepted policy sets -/
 
 /-- **Success of the Lean `compilePolicySetEncodedH` on a compiled set.** For every set `cps`
-    that `compileSetT inp s kind` returns, every metadata `md` with no critical section and a
-    hash and a schema id of 32 bytes, and every hash `H` that returns 32 bytes: if
+    that `compileSetT inp s kind` returns, every metadata `md` with no critical section, with
+    section ids strictly increasing from 1 and different from the id 2 of the link types section,
+    and with a hash and a schema id of 32 bytes, and every hash `H` that returns 32 bytes: if the
+    input is within the limits of `cedarc --policies` (`Cedarc.Limits.withinLimits`) and
     `cedarcFormatMeas inp s kind md` is at most `2^30` (`policySetMax`), then
     `compilePolicySetEncodedH inp s kind md H` returns bytes. -/
 theorem compilePolicySetEncodedH_ok {inp : TInput} {s : Schema} {kind : Kind}
     {md : Wire.Metadata} {H : ByteArray → ByteArray} (hH : HashOut32 H)
     {cps : PCompiledPolicySet} (hc : compileSetT inp s kind = .ok cps)
+    (hlim : Cedarc.Limits.withinLimits inp s = true)
     (hcrit : ∀ x ∈ md.sections, x.1 < Wire.sectionCritical)
+    (hinc : sectionsIncreasing md.sections = true)
+    (hno : ∀ x ∈ md.sections, x.1 ≠ Wire.sectionLinkTypes)
     (hmd32 : md.hash.size = 32 ∧ md.schemaId.size = 32)
     (hfit : cedarcFormatMeas inp s kind md ≤ 2^30) :
     ∃ b, compilePolicySetEncodedH inp s kind md H = .ok b := by
   obtain ⟨lt, hlt, -⟩ := linkTypesSection_ok inp s (by simp only [cedarcFormatMeas] at hfit; omega)
   simp only [cedarcFormatMeas, hc, hlt] at hfit
-  unfold compilePolicySetEncodedH
+  rw [Cedarc.Proof.compilePolicySetEncodedH_eq_of hlim hinc hno]
   simp only [hc, hlt, Bind.bind, Except.bind]
   by_cases hT : cps.templates = []
   · simp only [hT, List.isEmpty_nil, ↓reduceIte]
@@ -450,31 +387,40 @@ theorem compilePolicySetEncodedH_ok {inp : TInput} {s : Schema} {kind : Kind}
     exact ⟨b, hb⟩
 
 /-- We say that the metadata `md` is *well formed* if no section of `md` is critical (every
-    section number is below `Wire.sectionCritical`) and the hash and the schema id of `md` have
-    32 bytes each. -/
+    section id is below `Wire.sectionCritical`), the section ids are strictly increasing from 1
+    (`sectionsIncreasing`, the order that the decoder accepts), no section has the id 2 of the
+    link types section (`Wire.sectionLinkTypes`, which `cedarc` writes itself), and the hash and
+    the schema id of `md` have 32 bytes each. On metadata whose sections are not increasing or
+    contain the id 2, `compilePolicySetEncodedH` returns an error. -/
 abbrev MetadataOk (md : Wire.Metadata) : Prop :=
-  (∀ x ∈ md.sections, x.1 < Wire.sectionCritical) ∧ md.hash.size = 32 ∧ md.schemaId.size = 32
+  (∀ x ∈ md.sections, x.1 < Wire.sectionCritical) ∧ sectionsIncreasing md.sections = true ∧
+    (∀ x ∈ md.sections, x.1 ≠ Wire.sectionLinkTypes) ∧ md.hash.size = 32 ∧ md.schemaId.size = 32
 
 /-- We say that the compilation of the Lean input `inp` for the schema `s`, the kind `kind` and
-    the metadata `md` *fits* if the measure of the compilation stages `cedarcCompileMeas inp s kind`
-    is at most `Usize.max` and the format measure `cedarcFormatMeas inp s kind md` is at most
-    `2^30`. The format measure bounds every `u32` field and the size of the compiled policy set,
-    which `encodePolicySet` limits to `2^30` bytes (`policySetMax`). -/
+    the metadata `md` *fits* if the input is within the limits of `cedarc --policies`
+    (`Cedarc.Limits.withinLimits`, which `compilePolicySetEncodedH` checks) and the format
+    measure `cedarcFormatMeas inp s kind md` is at most `2^30`. The format measure bounds every
+    number that the Lean writer stores as a `u32` field and the size of the compiled policy set,
+    which `encodePolicySet` limits to `2^30` bytes (`policySetMax`). It is a condition on the
+    output of the Lean compiler: under it, `compilePolicySetEncodedH` returns bytes
+    (`compilePolicySetEncodedH_ok`). -/
 abbrev CompileFits (inp : Cedarc.TInput) (s : Schema) (kind : Kind) (md : Wire.Metadata) : Prop :=
-  cedarcCompileMeas inp s kind ≤ Usize.max ∧ cedarcFormatMeas inp s kind md ≤ 2^30
+  Cedarc.Limits.withinLimits inp s = true ∧ cedarcFormatMeas inp s kind md ≤ 2^30
 
-/-- **The Rust `cedarc --full` and `--decision` return bytes on every accepted policy set.** Let
-    the Rust input `inp`, schema `s` and metadata `md` be related to the Lean `inp'`, `s'` and
-    `md'`, and let the hash `H` return 32 bytes on every input. Assume that `inp'` is accepted for
-    `s'` (`Cedarc.Thm.AcceptedInput`), that `md'` is well formed (`MetadataOk`) and that the
-    compilation of `inp'` for `s'`, the kind and `md'` fits (`CompileFits`). Then the Lean
-    `compilePolicySetEncodedH` returns bytes `b`, the Rust compiler returns bytes `r` on `inp`,
-    `s`, `kind` and `md` with the hash `H`, and `r` holds the bytes of `b`.
+/-- **The Rust `cedarc --full` and `--decision` return bytes on every accepted policy set.** Assume
+    a 64-bit platform (`hplat`). Let the Rust input `inp`, schema `s` and metadata `md` be related
+    to the Lean `inp'`, `s'` and `md'`, and let the hash `H` return 32 bytes on every input. Assume
+    that `inp'` is accepted for `s'` (`Cedarc.Thm.AcceptedInput`), that `md'` is well formed
+    (`MetadataOk`) and that the compilation of `inp'` for `s'`, the kind and `md'` fits
+    (`CompileFits`). Then the Lean `compilePolicySetEncodedH` returns bytes `b`, the Rust compiler
+    returns bytes `r` on `inp`, `s`, `kind` and `md` with the hash `H`, and `r` holds the bytes of
+    `b`.
 
     In the Lean spec, the success of `compileSetT` is `acceptedT_compiles`
     (`spec/CedarcSpec/Thm/Compilation.lean`); the Rust side is
     `rust_cedarc_policy_set_encoded_complete`. -/
-theorem rust_cedarc_accepted_complete {inp : cedarc_kernel.tinput.TInput}
+theorem rust_cedarc_accepted_complete (hplat : System.Platform.numBits = 64)
+    {inp : cedarc_kernel.tinput.TInput}
     {inp' : Cedarc.TInput} (hi : RTInput inp inp') {s : cedarc_kernel.types.Schema} {s' : Schema}
     (hs : RSchema s s') (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
     {md' : Wire.Metadata} (hmd : RMetadata md md') (H : ByteArray → ByteArray) (hH : HashOut32 H)
@@ -483,55 +429,45 @@ theorem rust_cedarc_accepted_complete {inp : cedarc_kernel.tinput.TInput}
     ∃ b r, compilePolicySetEncodedH inp' s' (absProgKind kind) md' H = .ok b ∧
       RustCompilePolicySet inp s kind md H r ∧ RBytes r b := by
   obtain ⟨hw, hnv, hst, htc, lps, hl, hv⟩ := hacc
-  obtain ⟨hcrit, hmd32⟩ := hmdok
-  obtain ⟨hfit, hfmt⟩ := hfits
+  obtain ⟨hcrit, hinc, hno, hmd32⟩ := hmdok
+  obtain ⟨hlim, hfmt⟩ := hfits
   obtain ⟨cps, hc⟩ := Thm.acceptedT_compiles (kind := absProgKind kind) (mode := .dispatch)
     hw hnv hst (fun x hx => ⟨(htc x hx).1, (htc x hx).2.1⟩) (fun x hx => (htc x hx).2.2) hl hv
-  obtain ⟨b, hb⟩ := compilePolicySetEncodedH_ok hH hc hcrit hmd32 hfmt
-  obtain ⟨r, hr, er⟩ := rust_cedarc_policy_set_encoded_complete hi hs kind hmd H hH hb
-    (cedarcMeas_le_usize hfit (le_trans hfmt (by decide)))
+  obtain ⟨b, hb⟩ := compilePolicySetEncodedH_ok hH hc hlim hcrit hinc hno hmd32 hfmt
+  obtain ⟨r, hr, er⟩ := rust_cedarc_policy_set_encoded_complete hplat hi hs kind hmd H hH hb
   exact ⟨b, r, hb, hr, er⟩
 
 /-! ### `--trusted-cesc` -/
 
-/-- Returns the combined measure of `cedarc --trusted-cesc` on the Lean input `inp`, compiled
-    schema `cs`, kind and metadata: `cedarcMeas` on the schema that `decompileSchema cs`
-    returns, and `0` when it fails. -/
-noncomputable def cedarcMeasC (inp : Cedarc.TInput) (cs : Cedarc.Schema.CompiledSchema)
-    (kind : Kind) (md : Wire.Metadata) : Nat :=
-  match Cedarc.Schema.decompileSchema cs with
-  | .ok s => cedarcMeas inp s kind md
-  | .error _ => 0
-
-/-- **Completeness of the Rust `cedarc --trusted-cesc`.** Let the Rust input `inp`, compiled
-    schema `cs` and metadata `md` be related to the Lean `inp'`, `cs'` and `md'`, and let the hash
-    `H` return 32 bytes on every input. If `compilePolicySetEncodedHC inp' cs' kind md' H` returns
-    the bytes `b` and `cedarcMeasC` of the Lean inputs is at most `Usize.max`, then
+/-- **Completeness of the Rust `cedarc --trusted-cesc`.** Assume a 64-bit platform (`hplat`). Let
+    the Rust input `inp`, compiled schema `cs` and metadata `md` be related to the Lean `inp'`,
+    `cs'` and `md'`, and let the hash `H` return 32 bytes on every input. If
+    `compilePolicySetEncodedHC inp' cs' kind md' H` returns the bytes `b`, then
     `decompile_schema cs` returns a schema `s`, the Rust compiler returns bytes `r` on `inp`, `s`,
     `kind` and `md` with the hash `H`, and `r` holds the bytes of `b`.
 
     This is the converse of `rust_cedarc_policy_set_encoded_c`. It composes
     `rust_cedarc_decompile_complete` (`CompleteDecompile.lean`), which has no size hypothesis,
     with `rust_cedarc_policy_set_encoded_complete` on the decompiled schema. -/
-theorem rust_cedarc_policy_set_encoded_c_complete {inp : cedarc_kernel.tinput.TInput}
+theorem rust_cedarc_policy_set_encoded_c_complete (hplat : System.Platform.numBits = 64)
+    {inp : cedarc_kernel.tinput.TInput}
     {inp' : Cedarc.TInput} (hi : RTInput inp inp') {cs : cedarc_kernel.schema_tables.CompiledSchema}
     {cs' : Cedarc.Schema.CompiledSchema} (hcs : RCompiledSchema cs cs')
     (kind : cedarc_kernel.bytecode.Kind) {md : cedarc_kernel.bytecode.Metadata}
     {md' : Wire.Metadata} (hmd : RMetadata md md') (H : ByteArray → ByteArray) (hH : HashOut32 H)
     {b : ByteArray}
-    (hb : Cedarc.Schema.compilePolicySetEncodedHC inp' cs' (absProgKind kind) md' H = .ok b)
-    (hfit : cedarcMeasC inp' cs' (absProgKind kind) md' ≤ Usize.max) :
+    (hb : Cedarc.Schema.compilePolicySetEncodedHC inp' cs' (absProgKind kind) md' H = .ok b) :
     ∃ s r, cedarc_kernel.schema_decompile.decompile_schema cs = ok (.Ok s) ∧
       RustCompilePolicySet inp s kind md H r ∧ RBytes r b := by
   unfold Cedarc.Schema.compilePolicySetEncodedHC at hb
   obtain ⟨s', hs', hb'⟩ := except_bind_ok_iff.1 hb
   obtain ⟨s, hd, hrs⟩ := rust_cedarc_decompile_complete hcs hs'
-  simp only [cedarcMeasC, hs'] at hfit
-  obtain ⟨r, hr, er⟩ := rust_cedarc_policy_set_encoded_complete hi hrs kind hmd H hH hb' hfit
+  obtain ⟨r, hr, er⟩ := rust_cedarc_policy_set_encoded_complete hplat hi hrs kind hmd H hH hb'
   exact ⟨s, r, hd, hr, er⟩
 
-/-- **The Rust `cedarc --trusted-cesc` returns bytes on every accepted policy set.** Let the
-    Rust compiled schema `cs` be related to the tables `cs'` that `compileSchema s'` returns
+/-- **The Rust `cedarc --trusted-cesc` returns bytes on every accepted policy set.** Assume a
+    64-bit platform (`hplat`). Let the Rust compiled schema `cs` be related to the tables `cs'`
+    that `compileSchema s'` returns
     (`cedarc --schema` wrote them), and let the other hypotheses of
     `rust_cedarc_accepted_complete` (`AcceptedInput`, `MetadataOk` and `CompileFits`) hold on
     `s'`. Then the Lean `compilePolicySetEncodedHC`
@@ -540,7 +476,8 @@ theorem rust_cedarc_policy_set_encoded_c_complete {inp : cedarc_kernel.tinput.TI
 
     In the Lean spec, `decompileSchema_compileSchema` (`spec/CedarcSpec/Thm/SchemaDecompile.lean`)
     states that `decompileSchema` returns `s'` on the tables of `compileSchema s'`. -/
-theorem rust_cedarc_accepted_c_complete {inp : cedarc_kernel.tinput.TInput}
+theorem rust_cedarc_accepted_c_complete (hplat : System.Platform.numBits = 64)
+    {inp : cedarc_kernel.tinput.TInput}
     {inp' : Cedarc.TInput} (hi : RTInput inp inp') {cs : cedarc_kernel.schema_tables.CompiledSchema}
     {cs' : Cedarc.Schema.CompiledSchema} (hcs : RCompiledSchema cs cs') {s' : Schema}
     (hsc : Cedarc.Schema.compileSchema s' = .ok cs')
@@ -552,16 +489,15 @@ theorem rust_cedarc_accepted_c_complete {inp : cedarc_kernel.tinput.TInput}
       cedarc_kernel.schema_decompile.decompile_schema cs = ok (.Ok s) ∧
       RustCompilePolicySet inp s kind md H r ∧ RBytes r b := by
   obtain ⟨hw, hnv, hst, htc, lps, hl, hv⟩ := hacc
-  obtain ⟨hcrit, hmd32⟩ := hmdok
-  obtain ⟨hfit, hfmt⟩ := hfits
+  obtain ⟨hcrit, hinc, hno, hmd32⟩ := hmdok
+  obtain ⟨hlim, hfmt⟩ := hfits
   obtain ⟨cps, hc⟩ := Thm.acceptedT_compiles (kind := absProgKind kind) (mode := .dispatch)
     hw hnv hst (fun x hx => ⟨(htc x hx).1, (htc x hx).2.1⟩) (fun x hx => (htc x hx).2.2) hl hv
-  obtain ⟨b, hb⟩ := compilePolicySetEncodedH_ok hH hc hcrit hmd32 hfmt
+  obtain ⟨b, hb⟩ := compilePolicySetEncodedH_ok hH hc hlim hcrit hinc hno hmd32 hfmt
   have hbC : Cedarc.Schema.compilePolicySetEncodedHC inp' cs' (absProgKind kind) md' H = .ok b := by
     rw [Cedarc.Thm.compilePolicySetEncodedHC_eq inp' _ md' H hsc]; exact hb
-  obtain ⟨s, r, hd, hr, er⟩ := rust_cedarc_policy_set_encoded_c_complete hi hcs kind hmd H hH hbC
-    (by simp only [cedarcMeasC, Cedarc.Thm.decompileSchema_compileSchema hsc]
-        exact cedarcMeas_le_usize hfit (le_trans hfmt (by decide)))
+  obtain ⟨s, r, hd, hr, er⟩ :=
+    rust_cedarc_policy_set_encoded_c_complete hplat hi hcs kind hmd H hH hbC
   exact ⟨b, s, r, hbC, hd, hr, er⟩
 
 end CedarcProofs

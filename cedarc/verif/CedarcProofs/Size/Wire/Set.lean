@@ -284,9 +284,12 @@ theorem wireMeasL_le_input {inp : TInput} {s : Schema} {kind : Kind} {mode : Ful
     {cps : PCompiledPolicySet} (h : compileSetT inp s kind mode = .ok cps) (md : Wire.Metadata)
     (lt : List (UInt32 × ByteArray)) :
     wireMeasL md cps lt ≤ wMeta md + lt.length + (lt.map wSec).sum + wireInput inp + progSum cps := by
-  have hmeta : wMeta { md with sections := md.sections ++ lt } =
+  have hmeta : wMeta { md with sections := withLinkTypes md.sections lt } =
       wMeta md + lt.length + (lt.map wSec).sum := by
-    simp only [wMeta, List.length_append, List.map_append, List.sum_append]; omega
+    have hp := Cedarc.Proof.withLinkTypes_perm md.sections lt
+    simp only [wMeta, hp.length_eq, (hp.map wSec).sum_eq, List.length_append, List.map_append,
+      List.sum_append]
+    omega
   have hd : digest0.size = 32 := by
     show (Array.replicate 32 (0 : UInt8)).size = 32; simp
   unfold compileSetT at h

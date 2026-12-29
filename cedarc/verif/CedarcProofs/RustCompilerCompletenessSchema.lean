@@ -14,7 +14,7 @@
  limitations under the License.
 -/
 
-import CedarcProofs.RustCompilerCompleteness
+import CedarcProofs.Complete.PolicySet
 import CedarcProofs.RustCompilerTotalitySchema
 import CedarxSpec.Thm.VM.ByteLemmas
 

@@ -361,25 +361,147 @@ theorem compilePolicySetEncodedT_static {inp : TInput} {schema : Schema} {kind :
   | error e => rfl
   | ok c => simp [compilePolicySet_templates hc]
 
-/-- Without templates and links, `compilePolicySetEncodedH` is `compilePolicySetEncoded`. -/
+/-! ### The sections of the metadata -/
+
+theorem withLinkTypes_nil_left (lt : List (UInt32 × ByteArray)) : withLinkTypes [] lt = lt := by
+  simp [withLinkTypes]
+
+theorem withLinkTypes_nil_right (ss : List (UInt32 × ByteArray)) : withLinkTypes ss [] = ss := by
+  simp [withLinkTypes]
+
+theorem withLinkTypes_perm (ss lt : List (UInt32 × ByteArray)) :
+    (withLinkTypes ss lt).Perm (ss ++ lt) := by
+  unfold withLinkTypes
+  conv => rhs; rw [← List.takeWhile_append_dropWhile (p := (·.1 < Wire.sectionLinkTypes)) (l := ss)]
+  simp only [List.append_assoc]
+  exact List.Perm.append_left _ List.perm_append_comm
+
+theorem withLinkTypes_mem {ss lt : List (UInt32 × ByteArray)} {x : UInt32 × ByteArray} :
+    x ∈ withLinkTypes ss lt ↔ x ∈ ss ++ lt :=
+  (withLinkTypes_perm ss lt).mem_iff
+
+theorem withLinkTypes_length (ss lt : List (UInt32 × ByteArray)) :
+    (withLinkTypes ss lt).length = ss.length + lt.length := by
+  rw [(withLinkTypes_perm ss lt).length_eq, List.length_append]
+
+/-! ### The limits on the input -/
+
+private theorem product_length {α β : Type} (a : List α) (b : List β) :
+    (a.product b).length = a.length * b.length := by
+  induction a with
+  | nil => simp [List.product]
+  | cons x xs ih => simp [List.product, List.flatMap_cons] at ih ⊢; rw [ih, Nat.succ_mul]; omega
+
+/-- The number of request environments of the schema `s` (`Limits.environmentCount`) is the
+    length of `s.environments`. -/
+theorem environmentCount_eq (s : Schema) : Limits.environmentCount s = s.environments.length := by
+  have : s.environments = (s.acts.toList.flatMap fun x =>
+      (x.2.appliesToPrincipal.toList.product x.2.appliesToResource.toList).map (fun (p, r) =>
+        ({ principal := p, action := x.1, resource := r, context := x.2.context } : RequestType))).map
+      (fun rt => ({ ets := s.ets, acts := s.acts, reqty := rt } : TypeEnv)) := by
+    unfold Schema.environments; rfl
+  rw [this, List.length_map, List.length_flatMap]
+  unfold Limits.environmentCount
+  simp only [List.length_map, product_length]
+
+/-- If `compilePolicySetEncodedH` returns bytes, the input is within the limits of
+    `cedarc --policies` (`Limits.withinLimits`). -/
+theorem compilePolicySetEncodedH_limits {inp : TInput} {schema : Schema} {kind : Kind}
+    {md : Wire.Metadata} {H : ByteArray → ByteArray} {b : ByteArray}
+    (h : compilePolicySetEncodedH inp schema kind md H = .ok b) :
+    Limits.withinLimits inp schema = true := by
+  unfold compilePolicySetEncodedH at h
+  unfold Limits.withinLimits
+  by_cases h1 : Limits.inputSize inp schema > Limits.inputSizeMax
+  · simp [h1, bind, Except.bind] at h
+  · by_cases h2 : Limits.environmentCount schema > Limits.environmentsMax
+    · simp [h1, h2, bind, Except.bind] at h
+    · simp only [Bool.and_eq_true, decide_eq_true_eq]; omega
+
+/-- If `compilePolicySetEncodedH` returns bytes, the ids of the sections of `md` are strictly
+    increasing from 1 and none is the id of the link types section. -/
+theorem compilePolicySetEncodedH_sections {inp : TInput} {schema : Schema} {kind : Kind}
+    {md : Wire.Metadata} {H : ByteArray → ByteArray} {b : ByteArray}
+    (h : compilePolicySetEncodedH inp schema kind md H = .ok b) :
+    sectionsIncreasing md.sections = true ∧ ∀ x ∈ md.sections, x.1 ≠ Wire.sectionLinkTypes := by
+  have hl := compilePolicySetEncodedH_limits h
+  simp only [Limits.withinLimits, Bool.and_eq_true, decide_eq_true_eq] at hl
+  have h1 : ¬ Limits.inputSize inp schema > Limits.inputSizeMax := by omega
+  have h2 : ¬ Limits.environmentCount schema > Limits.environmentsMax := by omega
+  unfold compilePolicySetEncodedH at h
+  simp only [h1, h2, ↓reduceIte] at h
+  cases hi : sectionsIncreasing md.sections
+  · simp [hi, bind, Except.bind] at h
+  · cases ha : md.sections.any (·.1 == Wire.sectionLinkTypes)
+    · refine ⟨rfl, fun x hx he => ?_⟩
+      have : md.sections.any (·.1 == Wire.sectionLinkTypes) = true :=
+        List.any_eq_true.2 ⟨x, hx, by simp [he]⟩
+      rw [ha] at this; cases this
+    · simp [hi, ha, bind, Except.bind] at h
+
+/-- When the input is within the limits of `cedarc --policies`, the ids of the sections of `md`
+    are strictly increasing from 1 and none is the id of the link types section,
+    `compilePolicySetEncodedH` compiles the set and inserts the link types section. -/
+theorem compilePolicySetEncodedH_eq_of {inp : TInput} {schema : Schema} {kind : Kind}
+    {md : Wire.Metadata} {H : ByteArray → ByteArray}
+    (hlim : Limits.withinLimits inp schema = true)
+    (hinc : sectionsIncreasing md.sections = true)
+    (hno : ∀ x ∈ md.sections, x.1 ≠ Wire.sectionLinkTypes) :
+    compilePolicySetEncodedH inp schema kind md H = (do
+      let cps ← compileSetT inp schema kind
+      let lt ← linkTypesSection inp schema
+      let md := { md with sections := withLinkTypes md.sections lt }
+      if cps.templates.isEmpty then Wire.encodePolicySet md cps
+      else Wire.encodePolicySet md { cps with linksDigest := H (← Wire.linksDigestInput cps) }) := by
+  simp only [Limits.withinLimits, Bool.and_eq_true, decide_eq_true_eq] at hlim
+  have h1 : ¬ Limits.inputSize inp schema > Limits.inputSizeMax := by omega
+  have h2 : ¬ Limits.environmentCount schema > Limits.environmentsMax := by omega
+  have ha : md.sections.any (·.1 == Wire.sectionLinkTypes) = false := by
+    rw [List.any_eq_false]; intro x hx; simpa using hno x hx
+  unfold compilePolicySetEncodedH
+  simp only [h1, h2, hinc, ha, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+
+/-- If `compilePolicySetEncodedH` returns `b`, the compile of the set with the link types section
+    inserted returns `b`. -/
+theorem compilePolicySetEncodedH_body {inp : TInput} {schema : Schema} {kind : Kind}
+    {md : Wire.Metadata} {H : ByteArray → ByteArray} {b : ByteArray}
+    (h : compilePolicySetEncodedH inp schema kind md H = .ok b) :
+    (do
+      let cps ← compileSetT inp schema kind
+      let lt ← linkTypesSection inp schema
+      let md := { md with sections := withLinkTypes md.sections lt }
+      if cps.templates.isEmpty then Wire.encodePolicySet md cps
+      else Wire.encodePolicySet md { cps with linksDigest := H (← Wire.linksDigestInput cps) }) =
+      Except.ok (ε := String) b := by
+  obtain ⟨hinc, hno⟩ := compilePolicySetEncodedH_sections h
+  rw [← compilePolicySetEncodedH_eq_of (compilePolicySetEncodedH_limits h) hinc hno]; exact h
+
+/-- Without templates and links, when the input is within the limits of `cedarc --policies` and
+    the ids of the sections of `md` are strictly increasing from 1 and none is the id of the link
+    types section, `compilePolicySetEncodedH` is `compilePolicySetEncoded`. -/
 theorem compilePolicySetEncodedH_static {inp : TInput} {schema : Schema} {kind : Kind}
-    {md : Wire.Metadata} {H : ByteArray → ByteArray} (ht : inp.templates = []) (hl : inp.links = []) :
+    {md : Wire.Metadata} {H : ByteArray → ByteArray} (ht : inp.templates = []) (hl : inp.links = [])
+    (hlim : Limits.withinLimits inp schema = true)
+    (hinc : sectionsIncreasing md.sections = true)
+    (hno : ∀ x ∈ md.sections, x.1 ≠ Wire.sectionLinkTypes) :
     compilePolicySetEncodedH inp schema kind md H = compilePolicySetEncoded inp.statics schema kind md := by
-  unfold compilePolicySetEncodedH compilePolicySetEncoded linkTypesSection
+  rw [compilePolicySetEncodedH_eq_of hlim hinc hno]
+  unfold compilePolicySetEncoded linkTypesSection
   rw [compileSetT_static ht hl]
-  simp only [ht, ↓reduceIte, List.append_nil, bind, Except.bind]
+  simp only [ht, ↓reduceIte, withLinkTypes_nil_right, bind, Except.bind]
   cases hc : compilePolicySet inp.statics schema kind with
   | error e => rfl
   | ok c => simp [compilePolicySet_templates hc]
 
-/-- `compilePolicySetEncodedH` is `compilePolicySetEncodedT` with the link types section added
-    to the metadata, for some links digest. -/
+/-- `compilePolicySetEncodedH` is `compilePolicySetEncodedT` with the link types section inserted
+    into the sections of the metadata, for some links digest. -/
 theorem compilePolicySetEncodedH_T {inp : TInput} {schema : Schema} {kind : Kind}
     {md : Wire.Metadata} {H : ByteArray → ByteArray} {b : ByteArray}
     (h : compilePolicySetEncodedH inp schema kind md H = .ok b) :
     ∃ lt ld, linkTypesSection inp schema = .ok lt ∧
-      compilePolicySetEncodedT inp schema kind { md with sections := md.sections ++ lt } ld = .ok b := by
-  unfold compilePolicySetEncodedH at h
+      compilePolicySetEncodedT inp schema kind
+        { md with sections := withLinkTypes md.sections lt } ld = .ok b := by
+  have h := compilePolicySetEncodedH_body h
   unfold compilePolicySetEncodedT
   cases hc : compileSetT inp schema kind with
   | error e => rw [hc] at h; cases h

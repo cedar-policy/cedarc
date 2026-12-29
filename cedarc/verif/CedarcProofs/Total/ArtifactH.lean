@@ -20,7 +20,8 @@ import CedarcProofs.ArtifactH
 /-!
 # Totality of the helpers of `compilePolicySetEncodedH`
 
-`enc_names`, `enc_sigs`, `policy_heads` and `append_sections` (`authorizer.rs`). The name
+`enc_names`, `enc_sigs`, `policy_heads`, `sections_increasing`, `has_link_types_section` and
+`insert_sections` (`authorizer.rs`). The name
 encoder is the only one of them with a bound beyond the length of its argument: each encoded
 name must fit in a `Vec`, as in `enc_name_total`.
 -/
@@ -109,21 +110,157 @@ theorem policy_heads_total (ps : alloc.vec.Vec types.Policy) :
     (fun out i => by rw [authorizer.policy_heads_loop.eq_1]; simp)
     _ (by simp [vec_len_le ps])
 
-theorem append_sections_total (ss xs : alloc.vec.Vec (Std.U32 × alloc.vec.Vec Std.U8))
+theorem sections_increasing_total (ss : alloc.vec.Vec (Std.U32 × alloc.vec.Vec Std.U8)) :
+    ∃ b, authorizer.sections_increasing ss = ok b := by
+  have key : ∀ k (i : Usize) (last : Std.U32), ss.val.length - i.val = k →
+      ∃ b, authorizer.sections_increasing_loop ss last i = ok b := by
+    intro k
+    induction k with
+    | zero =>
+      intro i last hk
+      rw [authorizer.sections_increasing_loop.eq_1]
+      have : ¬ i < alloc.vec.Vec.len ss := by rw [usize_lt_len]; omega
+      simp [this]
+    | succ k ih =>
+      intro i last hk
+      rw [authorizer.sections_increasing_loop.eq_1]
+      have hi' : i.val < ss.val.length := by omega
+      have hi : i < alloc.vec.Vec.len ss := by rw [usize_lt_len]; exact hi'
+      simp only [hi, ↓reduceIte, index_ok ss i hi', Std.bind_ok]
+      generalize ss.val[i.val] = x
+      obtain ⟨x1, v⟩ := x
+      change ∃ b, (if x1 ≤ last then _ else _) = _
+      split
+      · exact ⟨_, rfl⟩
+      · obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by have := vec_len_le ss; omega)
+        rw [hi1, Std.bind_ok]
+        exact ih i1 x1 (by omega)
+  exact key _ 0#usize 0#u32 rfl
+
+theorem has_link_types_section_total (ss : alloc.vec.Vec (Std.U32 × alloc.vec.Vec Std.U8)) :
+    ∃ b, authorizer.has_link_types_section ss = ok b := by
+  have key : ∀ k (i : Usize), ss.val.length - i.val = k →
+      ∃ b, authorizer.has_link_types_section_loop ss i = ok b := by
+    intro k
+    induction k with
+    | zero =>
+      intro i hk
+      rw [authorizer.has_link_types_section_loop.eq_1]
+      have : ¬ i < alloc.vec.Vec.len ss := by rw [usize_lt_len]; omega
+      simp [this]
+    | succ k ih =>
+      intro i hk
+      rw [authorizer.has_link_types_section_loop.eq_1]
+      have hi' : i.val < ss.val.length := by omega
+      have hi : i < alloc.vec.Vec.len ss := by rw [usize_lt_len]; exact hi'
+      simp only [hi, ↓reduceIte, index_ok ss i hi', Std.bind_ok]
+      generalize ss.val[i.val] = x
+      obtain ⟨x1, v⟩ := x
+      change ∃ b, (if x1 = wire.SECTION_LINK_TYPES then _ else _) = _
+      split
+      · exact ⟨_, rfl⟩
+      · obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by have := vec_len_le ss; omega)
+        rw [hi1, Std.bind_ok]
+        exact ih i1 (by omega)
+  exact key _ 0#usize rfl
+
+theorem insert_sections_loop0_total (ss : alloc.vec.Vec (Std.U32 × alloc.vec.Vec Std.U8)) :
+    ∀ k out (i : Usize), ss.val.length - i.val = k →
+      out.val.length + (ss.val.length - i.val) ≤ Usize.max →
+      ∃ p, authorizer.insert_sections_loop0 ss out i = ok p := by
+  intro k
+  induction k with
+  | zero =>
+    intro out i hk hb
+    rw [authorizer.insert_sections_loop0.eq_1]
+    have : ¬ i < alloc.vec.Vec.len ss := by rw [usize_lt_len]; omega
+    simp [this]
+  | succ k ih =>
+    intro out i hk hb
+    rw [authorizer.insert_sections_loop0.eq_1]
+    have hi' : i.val < ss.val.length := by omega
+    have hi : i < alloc.vec.Vec.len ss := by rw [usize_lt_len]; exact hi'
+    simp only [hi, ↓reduceIte, index_ok ss i hi', Std.bind_ok]
+    generalize ss.val[i.val] = x
+    obtain ⟨x1, v⟩ := x
+    change ∃ p, (if x1 < wire.SECTION_LINK_TYPES then _ else _) = _
+    split
+    · rw [clone_bytes_total, Std.bind_ok]
+      obtain ⟨o1, ho1, eo1⟩ := push_ok out (x1, v) (by omega)
+      rw [ho1, Std.bind_ok]
+      obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by have := vec_len_le ss; omega)
+      rw [hi1, Std.bind_ok]
+      exact ih o1 i1 (by omega) (by rw [eo1, List.length_append, List.length_singleton]; omega)
+    · exact ⟨_, rfl⟩
+
+theorem insert_sections_loop2_total (ss : alloc.vec.Vec (Std.U32 × alloc.vec.Vec Std.U8)) :
+    ∀ k out (i : Usize), ss.val.length - i.val = k →
+      out.val.length + (ss.val.length - i.val) ≤ Usize.max →
+      ∃ r, authorizer.insert_sections_loop2 ss out i = ok r := by
+  intro k
+  induction k with
+  | zero =>
+    intro out i hk hb
+    rw [authorizer.insert_sections_loop2.eq_1]
+    have : ¬ i < alloc.vec.Vec.len ss := by rw [usize_lt_len]; omega
+    simp [this]
+  | succ k ih =>
+    intro out i hk hb
+    rw [authorizer.insert_sections_loop2.eq_1]
+    have hi' : i.val < ss.val.length := by omega
+    have hi : i < alloc.vec.Vec.len ss := by rw [usize_lt_len]; exact hi'
+    simp only [hi, ↓reduceIte, index_ok ss i hi', Std.bind_ok]
+    generalize ss.val[i.val] = x
+    obtain ⟨x1, v⟩ := x
+    change ∃ r, (do
+      let v1 ← clone.clone_bytes v
+      let out1 ← alloc.vec.Vec.push out (x1, v1)
+      let i3 ← i + 1#usize
+      authorizer.insert_sections_loop2 ss out1 i3) = ok r
+    rw [clone_bytes_total, Std.bind_ok]
+    obtain ⟨o1, ho1, eo1⟩ := push_ok out (x1, v) (by omega)
+    rw [ho1, Std.bind_ok]
+    obtain ⟨i1, hi1, ei1⟩ := add1_ok i (by have := vec_len_le ss; omega)
+    rw [hi1, Std.bind_ok]
+    exact ih o1 i1 (by omega) (by rw [eo1, List.length_append, List.length_singleton]; omega)
+
+theorem insert_sections_total (ss xs : alloc.vec.Vec (Std.U32 × alloc.vec.Vec Std.U8))
     (h : ss.val.length + xs.val.length ≤ Usize.max) :
-    ∃ r, authorizer.append_sections ss xs = ok r := by
-  unfold authorizer.append_sections
-  exact map_push_loop_total xs
+    ∃ r, authorizer.insert_sections ss xs = ok r := by
+  unfold authorizer.insert_sections
+  obtain ⟨⟨o0, j⟩, h0⟩ := insert_sections_loop0_total ss _
+    (alloc.vec.Vec.new (Std.U32 × alloc.vec.Vec Std.U8)) 0#usize rfl (by simp)
+  obtain ⟨e0, ej⟩ := insert_sections_loop0_val ss _ _ 0#usize o0 j rfl h0
+  have hw : (List.takeWhile belowLinkTypes (List.drop 0 ss.val)).length ≤ ss.val.length := by
+    have := congrArg List.length
+      (List.takeWhile_append_dropWhile (p := belowLinkTypes) (l := ss.val))
+    simp only [List.length_append] at this
+    simp only [List.drop_zero]; omega
+  have hj : j.val ≤ ss.val.length := by
+    rw [ej]; simpa using hw
+  have ho0 : o0.val.length = j.val := by
+    rw [e0, ej]; simp
+  obtain ⟨o1, h1⟩ := map_push_loop_total xs
     (fun p => do
       let v1 ← clone.clone_bytes p.2
       ok (p.1, v1))
     (fun j h => ⟨(xs.val[j].1, xs.val[j].2), by simp only [clone_bytes_total, Std.bind_ok]⟩)
-    (authorizer.append_sections_loop xs)
+    (authorizer.insert_sections_loop1 xs)
     (fun out i => by
-      rw [authorizer.append_sections_loop.eq_1]
+      rw [authorizer.insert_sections_loop1.eq_1]
       split
       · congr 1; funext x; obtain ⟨_, _⟩ := x; simp
       · rfl)
-    ss h
+    o0 (by omega)
+  have e1 := copy_sections_loop_val xs (authorizer.insert_sections_loop1 xs)
+    (fun out i => by rw [authorizer.insert_sections_loop1.eq_1]) o0 0#usize o1 h1
+  obtain ⟨r, h2⟩ := insert_sections_loop2_total ss _ o1 j rfl (by
+    rw [e1]; simp; omega)
+  refine ⟨r, ?_⟩
+  rw [h0, Std.bind_ok]
+  change (do
+    let out1 ← authorizer.insert_sections_loop1 xs o0 0#usize
+    authorizer.insert_sections_loop2 ss out1 j) = ok r
+  rw [h1, Std.bind_ok, h2]
 
 end CedarcProofs

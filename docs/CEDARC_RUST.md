@@ -118,9 +118,14 @@ of the same function. They are grouped in the directories `Complete/Full/` (the 
 `Complete/Decision/` (the decision path), `Complete/Templates/` (templates and the link types
 section) and `Complete/Encoder/` (the expression compiler, the assembler and the writer), and in
 the files `RustCompilerCompletenessSchema*.lean` and `CompleteDecompile.lean`; the files of `Size/`
-bound the measures by measures of the input. `GUARANTEES.md` §1 states the hypotheses of the
-top-level theorems, and the measures are defined in their docstrings (`GUARANTEES.md` G24 names the
-files).
+bound the measures by measures of the input. `Size/InputSize.lean` bounds the atoms of these
+measures by the size of the input (`GUARANTEES.md` §5), `Size/CompileN.lean` bounds the measure of
+the compile stages below `2^63` within the limits on the input and the size of the output, and
+`Complete/Encoder/LeanLower.lean` bounds the arenas, the links and the link types section by the
+size of the output; with them, `RustCompilerCompleteness.lean` proves the completeness of
+`cedarc --policies` from the bytes of the Lean compiler with no size hypothesis.
+`GUARANTEES.md` §1 states the hypotheses of the top-level theorems, and the measures are defined
+in their docstrings (`GUARANTEES.md` G24 names the files).
 
 The relation between a kernel error code and the Lean message is not proved.
 `spec/CedarcSpec/Exec/Checked.lean` (`addActions`, `checkStore`, `isAuthorizedChecked`) is not

@@ -336,6 +336,15 @@ import CedarcSpec.OptPassesBytecode
 /-- info: 'Cedarc.Thm.compilePolicySetEncodedH_T' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Thm.compilePolicySetEncodedH_T
 
+/-- info: 'Cedarc.Thm.compilePolicySetEncodedH_sections' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Thm.compilePolicySetEncodedH_sections
+
+/-- info: 'Cedarc.Thm.compilePolicySetEncodedH_limits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Thm.compilePolicySetEncodedH_limits
+
+/-- info: 'Cedarc.Proof.environmentCount_eq' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Cedarc.Proof.environmentCount_eq
+
 /-- info: 'Cedarc.Thm.compileRelink_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cedarc.Thm.compileRelink_eq
 

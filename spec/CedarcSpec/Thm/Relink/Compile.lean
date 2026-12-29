@@ -452,15 +452,15 @@ theorem relink_setup {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Met
       Wire.encodeLinkTypes (I.templates.map fun x =>
         (slotIds x.2, (linkTypes x.2 schema).map (·.map encName))) = .ok ltb ∧
       Wire.linksDigestInput cps = .ok di0 ∧
-      Wire.encodePolicySet { md with sections := md.sections ++ [(Wire.sectionLinkTypes, ltb)] }
+      Wire.encodePolicySet { md with sections := withLinkTypes md.sections [(Wire.sectionLinkTypes, ltb)] }
         { cps with linksDigest := H di0 } = .ok art ∧
       List.Forall₂ RawOf cps.templates ts ∧ FbOf cps fb ∧
       Wire.encodeProg ByteArray.empty cps.prog = .ok P ∧
       (∀ sp, splitPolicySet art = .ok sp →
-        sp = ⟨{ md with sections := md.sections ++ [(Wire.sectionLinkTypes, ltb)] }, cps.policies,
+        sp = ⟨{ md with sections := withLinkTypes md.sections [(Wire.sectionLinkTypes, ltb)] }, cps.policies,
           cps.kind, P, ⟨H di0, ts, cps.links, fb⟩⟩) ∧
       (md.sections = [] → splitPolicySet art =
-        .ok ⟨{ md with sections := md.sections ++ [(Wire.sectionLinkTypes, ltb)] }, cps.policies,
+        .ok ⟨{ md with sections := withLinkTypes md.sections [(Wire.sectionLinkTypes, ltb)] }, cps.policies,
           cps.kind, P, ⟨H di0, ts, cps.links, fb⟩⟩) ∧
       cps.templates ≠ [] ∧
       cps.policies = I.statics.map (fun p => (p.id, p.effect)) ++ cps.links.map (fun r =>
@@ -468,7 +468,7 @@ theorem relink_setup {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Met
       List.Forall₂ (fun x ct => compileTemplate x.1 x.2 schema kind .dispatch = .ok ct)
         I.templates cps.templates ∧
       List.Forall₂ (fun l row => linkRow I.templates l = .ok row) I.links cps.links := by
-  unfold compilePolicySetEncodedH at hc
+  have hc := compilePolicySetEncodedH_body hc
   obtain ⟨cps, hcps, hc⟩ := bind_ok hc
   obtain ⟨lt, hlt, hc⟩ := bind_ok hc
   obtain ⟨c, hc0, -, -, -, hcases⟩ := compileSetT_inv hcps
@@ -518,20 +518,32 @@ theorem relink_setup {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Met
   refine ⟨_, ltb, di0, ts, fb, P, hcps, hlt0, hltb, hdi0, hart, hts, hfb, hP, hsplit,
     fun hmd => hsplit' ltb (by rw [hmd]; rfl), hne, hpol, hF1, hF2⟩
 
+/-- A relink keeps the static policies and the templates, so the relinked input has the size of
+    the input (`Limits.inputSize`). -/
+theorem inputSize_relinked (I : TInput) (A : TemplateLinkedPolicies) (R : List PolicyID)
+    (s : Schema) : Limits.inputSize (I.relinked A R) s = Limits.inputSize I s := rfl
+
+/-- The relinked input is within the limits of `cedarc --policies` exactly when the input is. -/
+theorem withinLimits_relinked (I : TInput) (A : TemplateLinkedPolicies) (R : List PolicyID)
+    (s : Schema) : Limits.withinLimits (I.relinked A R) s = Limits.withinLimits I s := rfl
+
 theorem compilePolicySetEncodedH_ok_iff {J : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metadata}
-    {H : ByteArray → ByteArray} {out : ByteArray} (ht : J.templates ≠ []) :
+    {H : ByteArray → ByteArray} {out : ByteArray} (ht : J.templates ≠ [])
+    (hlim : Limits.withinLimits J schema = true)
+    (hinc : sectionsIncreasing md.sections = true)
+    (hno : ∀ x ∈ md.sections, x.1 ≠ Wire.sectionLinkTypes) :
     compilePolicySetEncodedH J schema kind md H = .ok out ↔ ∃ cps lt di,
       compileSetT J schema kind = .ok cps ∧ linkTypesSection J schema = .ok lt ∧
       Wire.linksDigestInput cps = .ok di ∧
-      Wire.encodePolicySet { md with sections := md.sections ++ lt } { cps with linksDigest := H di } =
-        .ok out := by
+      Wire.encodePolicySet { md with sections := withLinkTypes md.sections lt }
+        { cps with linksDigest := H di } = .ok out := by
   have hne : ∀ {cps}, compileSetT J schema kind = .ok cps → cps.templates.isEmpty = false := by
     intro cps h
     obtain ⟨_, _, _, _, _, hcases⟩ := compileSetT_inv h
     rcases hcases with ⟨ht', -⟩ | ⟨-, tps, rows, fb, hF1, -, -, rfl⟩
     · exact absurd ht' ht
     · simpa using forall₂_ne_nil hF1 ht
-  unfold compilePolicySetEncodedH
+  rw [compilePolicySetEncodedH_eq_of hlim hinc hno]
   constructor
   · intro h
     obtain ⟨cps, hcps, h⟩ := bind_ok h
@@ -621,13 +633,15 @@ theorem relink_eq {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.Metada
   have hcrit := encodePolicySet_crit hart
   rw [compileRelink_of_split (cps := { cps with linksDigest := H di0 }) hs hts hfb hP hcrit hne hpol
     H cesc A R out]
-  rw [compilePolicySetEncodedH_ok_iff (J := I.relinked A R) ht]
+  rw [compilePolicySetEncodedH_ok_iff (J := I.relinked A R) ht
+    (by rw [withinLimits_relinked]; exact compilePolicySetEncodedH_limits hc) (by rw [hmd]; rfl)
+    (by rw [hmd]; simp)]
   obtain ⟨hids, hcnt⟩ := ids_raw hF1 hts
   obtain ⟨lt0, hlt0, hrel⟩ := decodeLinkTypes_encode henc hcnt
   have hdec := Thm.decodeSchema_encodeSchema hk
   have hcsu := Thm.uidValidIn_iff hcs
   have hadd := mapM_iff (addedRow_ok_iff (cs := cs) hids hrel hcsu) A
-  have hfind : (({ md with sections := md.sections ++ [(Wire.sectionLinkTypes, ltb)] } :
+  have hfind : (({ md with sections := withLinkTypes md.sections [(Wire.sectionLinkTypes, ltb)] } :
       Wire.Metadata).sections.find? (·.1 == Wire.sectionLinkTypes)).map (·.2) = some ltb := by
     rw [hmd]; rfl
   obtain ⟨hlinks, hkept⟩ := ids_links hF2 R
@@ -682,7 +696,7 @@ theorem relink_ok_facts {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.
   obtain ⟨sp, hs⟩ := relink_split h
   by_cases ht : I.templates = []
   · exfalso
-    unfold compilePolicySetEncodedH at hc
+    have hc := compilePolicySetEncodedH_body hc
     obtain ⟨cps, hcps, hc⟩ := bind_ok hc
     obtain ⟨lt, -, hc⟩ := bind_ok hc
     obtain ⟨c, hc0, -, -, -, hcases⟩ := compileSetT_inv hcps

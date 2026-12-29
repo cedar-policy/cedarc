@@ -128,7 +128,14 @@ pub const TAG_DT: u8 = 8;
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const TAG_DUR: u8 = 9;
 
-/// `Arena.pushStr` (`Arena.lean`), on the UTF-8 bytes of the string.
+/// Appends the string with the UTF-8 bytes `s` to the arena `a` and returns the arena and the
+/// offset of the string. The offset and the length prefix of `s` are cast to `u32` without a
+/// check. Both are at most the length of the arena, which [`crate::wire::encode_program`] writes
+/// through the checked `wire::u32`; so whenever the compiled policy set is written, neither is
+/// truncated.
+///
+/// In the Lean spec, this is `Arena.pushStr` (`CedarxSpec/Exec/Arena.lean`), which casts with
+/// `Nat.toUInt32` in the same places.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn push_str(a: Arena, s: &Vec<u8>) -> (Arena, u32) {
     let off = a.data.len() as u32;
@@ -139,7 +146,13 @@ pub fn push_str(a: Arena, s: &Vec<u8>) -> (Arena, u32) {
     (Arena { data: d }, off)
 }
 
-/// `Arena.pushUid` (`Arena.lean`).
+/// Appends the uid with the type bytes `ty` and the eid bytes `eid` to the arena `a` and returns
+/// the arena and the offset of the uid. The offset and the two length prefixes are cast to `u32`
+/// without a check; as for [`push_str`], they are at most the length of the arena, so none is
+/// truncated whenever the compiled policy set is written.
+///
+/// In the Lean spec, this is `Arena.pushUid` (`CedarxSpec/Exec/Arena.lean`), which casts with
+/// `Nat.toUInt32` in the same places.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn push_uid(a: Arena, ty: &Vec<u8>, eid: &Vec<u8>) -> (Arena, u32) {
     let off = a.data.len() as u32;
@@ -158,7 +171,13 @@ pub fn bool_byte(v: bool) -> u8 {
     if v { 1 } else { 0 }
 }
 
-/// `Arena.pushIp` (`Arena.lean`).
+/// Appends the ip address or range `(v6, pre, hi, lo)` to the arena `a` and returns the arena and
+/// the offset of the value. The offset is cast to `u32` without a check; as for [`push_str`], it
+/// is below the length of the arena, so it is not truncated whenever the compiled policy set is
+/// written.
+///
+/// In the Lean spec, this is `Arena.pushIp` (`CedarxSpec/Exec/Arena.lean`), which casts with
+/// `Nat.toUInt32` in the same place.
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub fn push_ip(a: Arena, v6: bool, pre: u8, hi: u64, lo: u64) -> (Arena, u32) {
     let off = a.data.len() as u32;

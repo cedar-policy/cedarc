@@ -580,7 +580,7 @@ def arena.enc_name (n : types.Name) : Result (alloc.vec.Vec Std.U8) := do
 @[global_simps, irreducible] def arena.TAG_DUR : Std.U8 := 9#u8
 
 /-- [cedarc_kernel::arena::push_str]:
-    Source: 'kernel/src/arena.rs', lines 133:0-140:1
+    Source: 'kernel/src/arena.rs', lines 140:0-147:1
     Visibility: public -/
 def arena.push_str
   (a : bytecode.Arena) (s : alloc.vec.Vec Std.U8) :
@@ -596,7 +596,7 @@ def arena.push_str
   ok ({ data := d2 }, off)
 
 /-- [cedarc_kernel::arena::push_uid]:
-    Source: 'kernel/src/arena.rs', lines 144:0-153:1
+    Source: 'kernel/src/arena.rs', lines 157:0-166:1
     Visibility: public -/
 def arena.push_uid
   (a : bytecode.Arena) (ty : alloc.vec.Vec Std.U8) (eid : alloc.vec.Vec Std.U8)
@@ -617,7 +617,7 @@ def arena.push_uid
   ok ({ data := d4 }, off)
 
 /-- [cedarc_kernel::arena::bool_byte]:
-    Source: 'kernel/src/arena.rs', lines 157:0-159:1
+    Source: 'kernel/src/arena.rs', lines 170:0-172:1
     Visibility: public -/
 def arena.bool_byte (v : Bool) : Result Std.U8 := do
   if v
@@ -625,7 +625,7 @@ def arena.bool_byte (v : Bool) : Result Std.U8 := do
   else ok 0#u8
 
 /-- [cedarc_kernel::arena::push_ip]:
-    Source: 'kernel/src/arena.rs', lines 163:0-172:1
+    Source: 'kernel/src/arena.rs', lines 182:0-191:1
     Visibility: public -/
 def arena.push_ip
   (a : bytecode.Arena) (v6 : Bool) (pre : Std.U8) (hi : Std.U64) (lo : Std.U64)
@@ -643,7 +643,7 @@ def arena.push_ip
   ok ({ data := d4 }, off)
 
 /-- [cedarc_kernel::arena::push_ip_net]:
-    Source: 'kernel/src/arena.rs', lines 176:0-179:1
+    Source: 'kernel/src/arena.rs', lines 195:0-198:1
     Visibility: public -/
 def arena.push_ip_net
   (a : bytecode.Arena) (ip : cedar_common_kernel.ext.ipaddr.IpNet) :
@@ -21582,7 +21582,7 @@ def prog.compile_prog
   | core.result.Result.Err r1 => ok (core.result.Result.Err r1)
 
 /-- [cedarc_kernel::authorizer::decision_prog]:
-    Source: 'kernel/src/authorizer.rs', lines 51:0-60:1
+    Source: 'kernel/src/authorizer.rs', lines 52:0-61:1
     Visibility: public -/
 def authorizer.decision_prog
   (ps : alloc.vec.Vec types.Policy) (ms : alloc.vec.Vec types.MTypedExpr)
@@ -22893,7 +22893,7 @@ def steps.full_code
   | core.result.Result.Err r1 => ok (core.result.Result.Err r1)
 
 /-- [cedarc_kernel::authorizer::full_prog]:
-    Source: 'kernel/src/authorizer.rs', lines 64:0-74:1
+    Source: 'kernel/src/authorizer.rs', lines 65:0-75:1
     Visibility: public -/
 def authorizer.full_prog
   (ps : alloc.vec.Vec types.Policy) (ms : alloc.vec.Vec types.MTypedExpr)
@@ -22909,7 +22909,7 @@ def authorizer.full_prog
   | core.result.Result.Err r1 => ok (core.result.Result.Err r1)
 
 /-- [cedarc_kernel::authorizer::policy_heads]: loop 0:
-    Source: 'kernel/src/authorizer.rs', lines 85:4-88:5
+    Source: 'kernel/src/authorizer.rs', lines 86:4-89:5
     Visibility: public -/
 @[rust_loop]
 def authorizer.policy_heads_loop
@@ -22933,7 +22933,7 @@ def authorizer.policy_heads_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::authorizer::policy_heads]:
-    Source: 'kernel/src/authorizer.rs', lines 78:0-90:1
+    Source: 'kernel/src/authorizer.rs', lines 79:0-91:1
     Visibility: public -/
 @[reducible]
 def authorizer.policy_heads
@@ -22944,7 +22944,7 @@ def authorizer.policy_heads
     types.Effect)) 0#usize
 
 /-- [cedarc_kernel::authorizer::kind_prog]:
-    Source: 'kernel/src/authorizer.rs', lines 94:0-105:1
+    Source: 'kernel/src/authorizer.rs', lines 95:0-106:1
     Visibility: public -/
 def authorizer.kind_prog
   (ps : alloc.vec.Vec types.Policy) (ms : alloc.vec.Vec types.MTypedExpr)
@@ -22956,7 +22956,7 @@ def authorizer.kind_prog
   | bytecode.Kind.Decision => authorizer.decision_prog ps ms schema
 
 /-- [cedarc_kernel::authorizer::compile_typed]:
-    Source: 'kernel/src/authorizer.rs', lines 109:0-128:1
+    Source: 'kernel/src/authorizer.rs', lines 110:0-129:1
     Visibility: public -/
 def authorizer.compile_typed
   (ps : alloc.vec.Vec types.Policy) (ms : alloc.vec.Vec types.MTypedExpr)
@@ -26206,7 +26206,7 @@ def typing.type_policies
     ok (core.result.Result.Err (err.Err.SchemaNotWellFormed e))
 
 /-- [cedarc_kernel::authorizer::compile_policy_set]:
-    Source: 'kernel/src/authorizer.rs', lines 132:0-145:1
+    Source: 'kernel/src/authorizer.rs', lines 133:0-146:1
     Visibility: public -/
 def authorizer.compile_policy_set
   (ps : alloc.vec.Vec types.Policy) (schema : types.Schema)
@@ -26231,7 +26231,7 @@ def authorizer.compile_policy_set
 def wire.POLICY_SET_MAX : Std.Usize := 1073741824#usize
 
 /-- [cedarc_kernel::wire::check_policy_set_size]:
-    Source: 'kernel/src/wire.rs', lines 1052:0-1058:1
+    Source: 'kernel/src/wire.rs', lines 1079:0-1085:1
     Visibility: public -/
 def wire.check_policy_set_size
   (b : alloc.vec.Vec Std.U8) :
@@ -26245,7 +26245,7 @@ def wire.check_policy_set_size
     ok (core.result.Result.Err (err.WireErr.SetTooLarge i1))
 
 /-- [cedarc_kernel::wire::magic]:
-    Source: 'kernel/src/wire.rs', lines 632:0-639:1
+    Source: 'kernel/src/wire.rs', lines 659:0-666:1
     Visibility: public -/
 def wire.magic : Result (alloc.vec.Vec Std.U8) := do
   let b ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U8) 67#u8
@@ -26254,7 +26254,7 @@ def wire.magic : Result (alloc.vec.Vec Std.U8) := do
   alloc.vec.Vec.push b2 65#u8
 
 /-- [cedarc_kernel::wire::effect_code]:
-    Source: 'kernel/src/wire.rs', lines 505:0-510:1
+    Source: 'kernel/src/wire.rs', lines 527:0-532:1
     Visibility: public -/
 def wire.effect_code (e : types.Effect) : Result Std.U8 := do
   match e with
@@ -26262,7 +26262,7 @@ def wire.effect_code (e : types.Effect) : Result Std.U8 := do
   | types.Effect.Forbid => ok 1#u8
 
 /-- [cedarc_kernel::wire::u32]:
-    Source: 'kernel/src/wire.rs', lines 160:0-166:1
+    Source: 'kernel/src/wire.rs', lines 169:0-175:1
     Visibility: public -/
 def wire.u32
   (b : alloc.vec.Vec Std.U8) (n : Std.Usize) :
@@ -26276,7 +26276,7 @@ def wire.u32
   else ok (core.result.Result.Err (err.WireErr.NotU32 n))
 
 /-- [cedarc_kernel::wire::str]:
-    Source: 'kernel/src/wire.rs', lines 172:0-177:1
+    Source: 'kernel/src/wire.rs', lines 181:0-186:1
     Visibility: public -/
 def wire.str
   (b : alloc.vec.Vec Std.U8) (s : alloc.vec.Vec Std.U8) :
@@ -26291,7 +26291,7 @@ def wire.str
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::wire::encode_policies]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 617:4-628:1
+    Source: 'kernel/src/wire.rs', lines 644:4-655:1
     Visibility: public -/
 @[rust_loop]
 def wire.encode_policies_loop
@@ -26317,7 +26317,7 @@ def wire.encode_policies_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::encode_policies]:
-    Source: 'kernel/src/wire.rs', lines 609:0-628:1
+    Source: 'kernel/src/wire.rs', lines 636:0-655:1
     Visibility: public -/
 @[reducible]
 def wire.encode_policies
@@ -26328,7 +26328,7 @@ def wire.encode_policies
   wire.encode_policies_loop ps b 0#usize
 
 /-- [cedarc_kernel::wire::sections_body]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 544:4-555:1
+    Source: 'kernel/src/wire.rs', lines 571:4-582:1
     Visibility: public -/
 @[rust_loop]
 def wire.sections_body_loop
@@ -26356,7 +26356,7 @@ def wire.sections_body_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::sections_body]:
-    Source: 'kernel/src/wire.rs', lines 536:0-555:1
+    Source: 'kernel/src/wire.rs', lines 563:0-582:1
     Visibility: public -/
 @[reducible]
 def wire.sections_body
@@ -26367,7 +26367,7 @@ def wire.sections_body
   wire.sections_body_loop ss b 0#usize
 
 /-- [cedarc_kernel::wire::encode_sections]:
-    Source: 'kernel/src/wire.rs', lines 561:0-566:1
+    Source: 'kernel/src/wire.rs', lines 588:0-593:1
     Visibility: public -/
 def wire.encode_sections
   (b : alloc.vec.Vec Std.U8)
@@ -26391,7 +26391,7 @@ def wire.encode_sections
 @[global_simps, irreducible] def wire.VERSION : Std.U32 := 1#u32
 
 /-- [cedarc_kernel::wire::encode_metadata]:
-    Source: 'kernel/src/wire.rs', lines 572:0-582:1
+    Source: 'kernel/src/wire.rs', lines 599:0-609:1
     Visibility: public -/
 def wire.encode_metadata
   (b : alloc.vec.Vec Std.U8) (md : bytecode.Metadata) :
@@ -26420,7 +26420,7 @@ def wire.encode_metadata
     ok (core.result.Result.Err (err.WireErr.HashSize i1 i2))
 
 /-- [cedarc_kernel::wire::kind_code]:
-    Source: 'kernel/src/wire.rs', lines 525:0-530:1
+    Source: 'kernel/src/wire.rs', lines 547:0-552:1
     Visibility: public -/
 def wire.kind_code (k : bytecode.Kind) : Result Std.U8 := do
   match k with
@@ -26428,7 +26428,7 @@ def wire.kind_code (k : bytecode.Kind) : Result Std.U8 := do
   | bytecode.Kind.Decision => ok 1#u8
 
 /-- [cedarc_kernel::wire::bool_code]:
-    Source: 'kernel/src/wire.rs', lines 388:0-390:1
+    Source: 'kernel/src/wire.rs', lines 402:0-404:1
     Visibility: public -/
 def wire.bool_code (v : Bool) : Result Std.U8 := do
   if v
@@ -26436,7 +26436,7 @@ def wire.bool_code (v : Bool) : Result Std.U8 := do
   else ok 0#u8
 
 /-- [cedarc_kernel::wire::getatr_ops]:
-    Source: 'kernel/src/wire.rs', lines 379:0-384:1
+    Source: 'kernel/src/wire.rs', lines 393:0-398:1
     Visibility: public -/
 def wire.getatr_ops
   (b : alloc.vec.Vec Std.U8) (a : alloc.vec.Vec Std.U8) (g : Std.Usize) :
@@ -26448,7 +26448,7 @@ def wire.getatr_ops
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::wire::entries]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 330:4-341:1
+    Source: 'kernel/src/wire.rs', lines 344:4-355:1
     Visibility: public -/
 @[rust_loop]
 def wire.entries_loop
@@ -26474,7 +26474,7 @@ def wire.entries_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::entries]:
-    Source: 'kernel/src/wire.rs', lines 322:0-341:1
+    Source: 'kernel/src/wire.rs', lines 336:0-355:1
     Visibility: public -/
 @[reducible]
 def wire.entries
@@ -26484,7 +26484,7 @@ def wire.entries
   wire.entries_loop tbl b 0#usize
 
 /-- [cedarc_kernel::wire::jmpact_ops]:
-    Source: 'kernel/src/wire.rs', lines 348:0-356:1
+    Source: 'kernel/src/wire.rs', lines 362:0-370:1
     Visibility: public -/
 def wire.jmpact_ops
   (b : alloc.vec.Vec Std.U8) (tbl : alloc.vec.Vec (Std.U32 × Std.Usize))
@@ -26502,7 +26502,7 @@ def wire.jmpact_ops
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::wire::var_code]:
-    Source: 'kernel/src/wire.rs', lines 181:0-188:1
+    Source: 'kernel/src/wire.rs', lines 190:0-197:1
     Visibility: public -/
 def wire.var_code (v : types.RequestVar) : Result Std.U8 := do
   match v with
@@ -26512,7 +26512,7 @@ def wire.var_code (v : types.RequestVar) : Result Std.U8 := do
   | types.RequestVar.Context => ok 3#u8
 
 /-- [cedarc_kernel::wire::encode_jmpact]:
-    Source: 'kernel/src/wire.rs', lines 362:0-373:1
+    Source: 'kernel/src/wire.rs', lines 376:0-387:1
     Visibility: public -/
 def wire.encode_jmpact
   (b : alloc.vec.Vec Std.U8) (v : types.RequestVar)
@@ -26537,7 +26537,7 @@ def wire.encode_jmpact
     ok (core.result.Result.Err err.WireErr.JmpactContext)
 
 /-- [cedarc_kernel::wire::opt_str]:
-    Source: 'kernel/src/wire.rs', lines 275:0-280:1
+    Source: 'kernel/src/wire.rs', lines 284:0-289:1
     Visibility: public -/
 def wire.opt_str
   (b : alloc.vec.Vec Std.U8) (k : Option (alloc.vec.Vec Std.U8)) :
@@ -26550,7 +26550,7 @@ def wire.opt_str
               wire.str v s
 
 /-- [cedarc_kernel::wire::opt_strs_body]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 294:4-305:1
+    Source: 'kernel/src/wire.rs', lines 303:4-314:1
     Visibility: public -/
 @[rust_loop]
 def wire.opt_strs_body_loop
@@ -26574,7 +26574,7 @@ def wire.opt_strs_body_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::opt_strs_body]:
-    Source: 'kernel/src/wire.rs', lines 286:0-305:1
+    Source: 'kernel/src/wire.rs', lines 295:0-314:1
     Visibility: public -/
 @[reducible]
 def wire.opt_strs_body
@@ -26585,7 +26585,7 @@ def wire.opt_strs_body
   wire.opt_strs_body_loop ks b 0#usize
 
 /-- [cedarc_kernel::wire::opt_strs]:
-    Source: 'kernel/src/wire.rs', lines 311:0-316:1
+    Source: 'kernel/src/wire.rs', lines 320:0-325:1
     Visibility: public -/
 def wire.opt_strs
   (b : alloc.vec.Vec Std.U8)
@@ -26599,7 +26599,7 @@ def wire.opt_strs
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::wire::strs_body]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 241:4-252:1
+    Source: 'kernel/src/wire.rs', lines 250:4-261:1
     Visibility: public -/
 @[rust_loop]
 def wire.strs_body_loop
@@ -26623,7 +26623,7 @@ def wire.strs_body_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::strs_body]:
-    Source: 'kernel/src/wire.rs', lines 233:0-252:1
+    Source: 'kernel/src/wire.rs', lines 242:0-261:1
     Visibility: public -/
 @[reducible]
 def wire.strs_body
@@ -26633,7 +26633,7 @@ def wire.strs_body
   wire.strs_body_loop ss b 0#usize
 
 /-- [cedarc_kernel::wire::strs_cons]:
-    Source: 'kernel/src/wire.rs', lines 258:0-269:1
+    Source: 'kernel/src/wire.rs', lines 267:0-278:1
     Visibility: public -/
 def wire.strs_cons
   (b : alloc.vec.Vec Std.U8) (a : alloc.vec.Vec Std.U8)
@@ -26655,7 +26655,7 @@ def wire.strs_cons
     | core.result.Result.Err _ => ok r1
 
 /-- [cedarc_kernel::wire::pattern]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 216:12-222:13
+    Source: 'kernel/src/wire.rs', lines 225:12-231:13
     Visibility: public -/
 @[rust_loop]
 def wire.pattern_loop
@@ -26682,7 +26682,7 @@ def wire.pattern_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::pattern]:
-    Source: 'kernel/src/wire.rs', lines 207:0-227:1
+    Source: 'kernel/src/wire.rs', lines 216:0-236:1
     Visibility: public -/
 def wire.pattern
   (b : alloc.vec.Vec Std.U8) (p : alloc.vec.Vec types.LikePatElem) :
@@ -26697,7 +26697,7 @@ def wire.pattern
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::wire::err_code]:
-    Source: 'kernel/src/wire.rs', lines 192:0-201:1
+    Source: 'kernel/src/wire.rs', lines 201:0-210:1
     Visibility: public -/
 def wire.err_code (e : bytecode.Error) : Result Std.U8 := do
   match e with
@@ -26709,7 +26709,7 @@ def wire.err_code (e : bytecode.Error) : Result Std.U8 := do
   | bytecode.Error.ExtensionError => ok 5#u8
 
 /-- [cedarc_kernel::wire::encode_instr]:
-    Source: 'kernel/src/wire.rs', lines 396:0-458:1
+    Source: 'kernel/src/wire.rs', lines 410:0-472:1
     Visibility: public -/
 def wire.encode_instr
   (b : alloc.vec.Vec Std.U8) (i : bytecode.PInstr) :
@@ -26894,7 +26894,7 @@ def wire.encode_instr
     ok (core.result.Result.Ok v)
 
 /-- [cedarc_kernel::wire::encode_instrs]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 472:4-483:1
+    Source: 'kernel/src/wire.rs', lines 486:4-497:1
     Visibility: public -/
 @[rust_loop]
 def wire.encode_instrs_loop
@@ -26918,7 +26918,7 @@ def wire.encode_instrs_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::encode_instrs]:
-    Source: 'kernel/src/wire.rs', lines 464:0-483:1
+    Source: 'kernel/src/wire.rs', lines 478:0-497:1
     Visibility: public -/
 @[reducible]
 def wire.encode_instrs
@@ -26928,7 +26928,7 @@ def wire.encode_instrs
   wire.encode_instrs_loop prog b 0#usize
 
 /-- [cedarc_kernel::wire::encode_program]:
-    Source: 'kernel/src/wire.rs', lines 490:0-501:1
+    Source: 'kernel/src/wire.rs', lines 512:0-523:1
     Visibility: public -/
 def wire.encode_program
   (b : alloc.vec.Vec Std.U8) (prog : alloc.vec.Vec bytecode.PInstr)
@@ -26948,7 +26948,7 @@ def wire.encode_program
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::wire::encode_prog]:
-    Source: 'kernel/src/wire.rs', lines 516:0-521:1
+    Source: 'kernel/src/wire.rs', lines 538:0-543:1
     Visibility: public -/
 def wire.encode_prog
   (b : alloc.vec.Vec Std.U8) (p : bytecode.PProg) :
@@ -26960,7 +26960,7 @@ def wire.encode_prog
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::wire::encode_set_body]:
-    Source: 'kernel/src/wire.rs', lines 1029:0-1040:1
+    Source: 'kernel/src/wire.rs', lines 1056:0-1067:1
     Visibility: public -/
 def wire.encode_set_body
   (md : bytecode.Metadata) (cps : bytecode.PCompiledPolicySet) :
@@ -26985,7 +26985,7 @@ def wire.encode_set_body
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::wire::clone_sections]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 1004:4-1007:5
+    Source: 'kernel/src/wire.rs', lines 1031:4-1034:5
     Visibility: public -/
 @[rust_loop]
 def wire.clone_sections_loop
@@ -27007,7 +27007,7 @@ def wire.clone_sections_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::clone_sections]:
-    Source: 'kernel/src/wire.rs', lines 997:0-1009:1
+    Source: 'kernel/src/wire.rs', lines 1024:0-1036:1
     Visibility: public -/
 @[reducible]
 def wire.clone_sections
@@ -27018,7 +27018,7 @@ def wire.clone_sections
     Std.U8))) 0#usize
 
 /-- [cedarc_kernel::wire::with_section]:
-    Source: 'kernel/src/wire.rs', lines 1013:0-1022:1
+    Source: 'kernel/src/wire.rs', lines 1040:0-1049:1
     Visibility: public -/
 def wire.with_section
   (md : bytecode.Metadata) (id : Std.U32) (s : alloc.vec.Vec Std.U8) :
@@ -27032,7 +27032,7 @@ def wire.with_section
   ok { hash := v, schema_id := v1, payload := v2, sections := sections1 }
 
 /-- [cedarc_kernel::wire::encode_uid]:
-    Source: 'kernel/src/wire.rs', lines 644:0-649:1
+    Source: 'kernel/src/wire.rs', lines 671:0-676:1
     Visibility: public -/
 def wire.encode_uid
   (b : alloc.vec.Vec Std.U8) (u : types.Uid) :
@@ -27048,7 +27048,7 @@ def wire.encode_uid
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::wire::encode_uids]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 660:4-668:1
+    Source: 'kernel/src/wire.rs', lines 687:4-695:1
     Visibility: public -/
 @[rust_loop]
 def wire.encode_uids_loop
@@ -27071,7 +27071,7 @@ def wire.encode_uids_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::encode_uids]:
-    Source: 'kernel/src/wire.rs', lines 653:0-668:1
+    Source: 'kernel/src/wire.rs', lines 680:0-695:1
     Visibility: public -/
 @[reducible]
 def wire.encode_uids
@@ -27081,7 +27081,7 @@ def wire.encode_uids
   wire.encode_uids_loop uids b 0#usize
 
 /-- [cedarc_kernel::wire::encode_link]:
-    Source: 'kernel/src/wire.rs', lines 934:0-942:1
+    Source: 'kernel/src/wire.rs', lines 961:0-969:1
     Visibility: public -/
 def wire.encode_link
   (b : alloc.vec.Vec Std.U8) (l : bytecode.PLink) :
@@ -27097,7 +27097,7 @@ def wire.encode_link
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::wire::encode_link_rows]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 953:4-961:1
+    Source: 'kernel/src/wire.rs', lines 980:4-988:1
     Visibility: public -/
 @[rust_loop]
 def wire.encode_link_rows_loop
@@ -27121,7 +27121,7 @@ def wire.encode_link_rows_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::encode_link_rows]:
-    Source: 'kernel/src/wire.rs', lines 946:0-961:1
+    Source: 'kernel/src/wire.rs', lines 973:0-988:1
     Visibility: public -/
 @[reducible]
 def wire.encode_link_rows
@@ -27131,7 +27131,7 @@ def wire.encode_link_rows
   wire.encode_link_rows_loop ls b 0#usize
 
 /-- [cedarc_kernel::wire::slot_test_code]:
-    Source: 'kernel/src/wire.rs', lines 882:0-888:1
+    Source: 'kernel/src/wire.rs', lines 909:0-915:1
     Visibility: public -/
 def wire.slot_test_code (t : bytecode.SlotTest) : Result Std.U8 := do
   match t with
@@ -27140,7 +27140,7 @@ def wire.slot_test_code (t : bytecode.SlotTest) : Result Std.U8 := do
   | bytecode.SlotTest.Mem => ok 2#u8
 
 /-- [cedarc_kernel::wire::encode_template]:
-    Source: 'kernel/src/wire.rs', lines 893:0-910:1
+    Source: 'kernel/src/wire.rs', lines 920:0-937:1
     Visibility: public -/
 def wire.encode_template
   (b : alloc.vec.Vec Std.U8) (t : bytecode.PTemplate) :
@@ -27169,7 +27169,7 @@ def wire.encode_template
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::wire::encode_templates]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 921:4-929:1
+    Source: 'kernel/src/wire.rs', lines 948:4-956:1
     Visibility: public -/
 @[rust_loop]
 def wire.encode_templates_loop
@@ -27193,7 +27193,7 @@ def wire.encode_templates_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::encode_templates]:
-    Source: 'kernel/src/wire.rs', lines 914:0-929:1
+    Source: 'kernel/src/wire.rs', lines 941:0-956:1
     Visibility: public -/
 @[reducible]
 def wire.encode_templates
@@ -27203,7 +27203,7 @@ def wire.encode_templates
   wire.encode_templates_loop ts b 0#usize
 
 /-- [cedarc_kernel::wire::encode_links]:
-    Source: 'kernel/src/wire.rs', lines 965:0-993:1
+    Source: 'kernel/src/wire.rs', lines 992:0-1020:1
     Visibility: public -/
 def wire.encode_links
   (cps : bytecode.PCompiledPolicySet) :
@@ -27248,7 +27248,7 @@ def wire.encode_links
 def wire.SECTION_CRITICAL : Std.U32 := 2147483648#u32
 
 /-- [cedarc_kernel::wire::any_critical]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 595:4-603:1
+    Source: 'kernel/src/wire.rs', lines 622:4-630:1
     Visibility: public -/
 @[rust_loop]
 def wire.any_critical_loop
@@ -27269,7 +27269,7 @@ def wire.any_critical_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::any_critical]:
-    Source: 'kernel/src/wire.rs', lines 588:0-603:1
+    Source: 'kernel/src/wire.rs', lines 615:0-630:1
     Visibility: public -/
 @[reducible]
 def wire.any_critical
@@ -27282,7 +27282,7 @@ def wire.any_critical
 @[global_simps, irreducible] def wire.SECTION_LINKS : Std.U32 := 2147483649#u32
 
 /-- [cedarc_kernel::wire::encode_policy_set]:
-    Source: 'kernel/src/wire.rs', lines 1069:0-1086:1
+    Source: 'kernel/src/wire.rs', lines 1104:0-1121:1
     Visibility: public -/
 def wire.encode_policy_set
   (md : bytecode.Metadata) (cps : bytecode.PCompiledPolicySet) :
@@ -27311,7 +27311,7 @@ def wire.encode_policy_set
       | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::authorizer::compile_policy_set_encoded]:
-    Source: 'kernel/src/authorizer.rs', lines 149:0-162:1
+    Source: 'kernel/src/authorizer.rs', lines 150:0-163:1
     Visibility: public -/
 def authorizer.compile_policy_set_encoded
   (ps : alloc.vec.Vec types.Policy) (schema : types.Schema)
@@ -27330,7 +27330,7 @@ def authorizer.compile_policy_set_encoded
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::authorizer::slot_test_of]:
-    Source: 'kernel/src/authorizer.rs', lines 165:0-172:1
+    Source: 'kernel/src/authorizer.rs', lines 166:0-173:1
     Visibility: public -/
 def authorizer.slot_test_of
   (st : tinput.ScopeTemplate) : Result bytecode.SlotTest := do
@@ -27351,7 +27351,7 @@ def authorizer.slot_test_of
     | tinput.UidOrSlot.Slot _ => ok bytecode.SlotTest.Mem
 
 /-- [cedarc_kernel::authorizer::is_none_test]:
-    Source: 'kernel/src/authorizer.rs', lines 175:0-180:1 -/
+    Source: 'kernel/src/authorizer.rs', lines 176:0-181:1 -/
 def authorizer.is_none_test (t : bytecode.SlotTest) : Result Bool := do
   match t with
   | bytecode.SlotTest.None => ok true
@@ -27359,7 +27359,7 @@ def authorizer.is_none_test (t : bytecode.SlotTest) : Result Bool := do
   | bytecode.SlotTest.Mem => ok false
 
 /-- [cedarc_kernel::authorizer::has_slot]:
-    Source: 'kernel/src/authorizer.rs', lines 183:0-186:1
+    Source: 'kernel/src/authorizer.rs', lines 184:0-187:1
     Visibility: public -/
 def authorizer.has_slot (t : tinput.Template) : Result Bool := do
   let st ← authorizer.slot_test_of t.principal_scope
@@ -27372,7 +27372,7 @@ def authorizer.has_slot (t : tinput.Template) : Result Bool := do
   else ok true
 
 /-- [cedarc_kernel::authorizer::live_envs_of]: loop 0:
-    Source: 'kernel/src/authorizer.rs', lines 198:4-204:5
+    Source: 'kernel/src/authorizer.rs', lines 199:4-205:5
     Visibility: public -/
 @[rust_loop]
 def authorizer.live_envs_of_loop
@@ -27407,7 +27407,7 @@ def authorizer.live_envs_of_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::authorizer::live_envs_of]:
-    Source: 'kernel/src/authorizer.rs', lines 191:0-206:1
+    Source: 'kernel/src/authorizer.rs', lines 192:0-207:1
     Visibility: public -/
 @[reducible]
 def authorizer.live_envs_of
@@ -27480,7 +27480,7 @@ def template.trueified
     }
 
 /-- [cedarc_kernel::authorizer::envs_live]:
-    Source: 'kernel/src/authorizer.rs', lines 210:0-214:1
+    Source: 'kernel/src/authorizer.rs', lines 211:0-215:1
     Visibility: public -/
 def authorizer.envs_live
   (t : tinput.Template) (schema : types.Schema) :
@@ -27546,7 +27546,7 @@ def template.fail_envs_of
   template.fail_envs_of_loop envs rs (alloc.vec.Vec.new types.Env) 0#usize
 
 /-- [cedarc_kernel::authorizer::template_info_live]:
-    Source: 'kernel/src/authorizer.rs', lines 218:0-227:1
+    Source: 'kernel/src/authorizer.rs', lines 219:0-228:1
     Visibility: public -/
 def authorizer.template_info_live
   (t : tinput.Template) (schema : types.Schema) :
@@ -27563,7 +27563,7 @@ def authorizer.template_info_live
   ok ({ entities_ok := b, fail_envs := v }, v1)
 
 /-- [cedarc_kernel::authorizer::one_pm]:
-    Source: 'kernel/src/authorizer.rs', lines 231:0-235:1 -/
+    Source: 'kernel/src/authorizer.rs', lines 232:0-236:1 -/
 def authorizer.one_pm
   (p : types.Policy) (m : types.MTypedExpr) :
   Result (alloc.vec.Vec (types.Policy × types.MTypedExpr))
@@ -27572,7 +27572,7 @@ def authorizer.one_pm
     m)
 
 /-- [cedarc_kernel::authorizer::block_prog]:
-    Source: 'kernel/src/authorizer.rs', lines 239:0-244:1 -/
+    Source: 'kernel/src/authorizer.rs', lines 240:0-245:1 -/
 def authorizer.block_prog
   (ets : alloc.vec.Vec types.EtsEntry)
   (c : core.result.Result ir.Code err.CompileErr) :
@@ -27593,7 +27593,7 @@ def full_path.code_of
   full_path.code_of_sa envs none mode ps
 
 /-- [cedarc_kernel::authorizer::template_block_with]:
-    Source: 'kernel/src/authorizer.rs', lines 248:0-269:1
+    Source: 'kernel/src/authorizer.rs', lines 249:0-270:1
     Visibility: public -/
 def authorizer.template_block_with
   (i : Std.Usize) (id : alloc.vec.Vec Std.U8) (t : tinput.Template)
@@ -27649,7 +27649,7 @@ def decision_path.code_of
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::authorizer::template_decision_block_with]:
-    Source: 'kernel/src/authorizer.rs', lines 273:0-294:1
+    Source: 'kernel/src/authorizer.rs', lines 274:0-295:1
     Visibility: public -/
 def authorizer.template_decision_block_with
   (i : Std.Usize) (id : alloc.vec.Vec Std.U8) (t : tinput.Template)
@@ -27677,7 +27677,7 @@ def authorizer.template_decision_block_with
     ok (core.result.Result.Err (err.SetTErr.TemplateTyping e))
 
 /-- [cedarc_kernel::authorizer::forbids_as_permits]: loop 0:
-    Source: 'kernel/src/authorizer.rs', lines 306:4-316:5
+    Source: 'kernel/src/authorizer.rs', lines 307:4-317:5
     Visibility: public -/
 @[rust_loop]
 def authorizer.forbids_as_permits_loop
@@ -27713,7 +27713,7 @@ def authorizer.forbids_as_permits_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::authorizer::forbids_as_permits]:
-    Source: 'kernel/src/authorizer.rs', lines 299:0-318:1
+    Source: 'kernel/src/authorizer.rs', lines 300:0-319:1
     Visibility: public -/
 @[reducible]
 def authorizer.forbids_as_permits
@@ -27724,7 +27724,7 @@ def authorizer.forbids_as_permits
     types.MTypedExpr)) 0#usize
 
 /-- [cedarc_kernel::authorizer::forbids_prog]:
-    Source: 'kernel/src/authorizer.rs', lines 321:0-330:1
+    Source: 'kernel/src/authorizer.rs', lines 322:0-331:1
     Visibility: public -/
 def authorizer.forbids_prog
   (ps : alloc.vec.Vec types.Policy) (ms : alloc.vec.Vec types.MTypedExpr)
@@ -27737,7 +27737,7 @@ def authorizer.forbids_prog
   authorizer.block_prog schema.ets r
 
 /-- [cedarc_kernel::authorizer::compile_template_with]:
-    Source: 'kernel/src/authorizer.rs', lines 333:0-356:1
+    Source: 'kernel/src/authorizer.rs', lines 334:0-357:1
     Visibility: public -/
 def authorizer.compile_template_with
   (i : Std.Usize) (id : alloc.vec.Vec Std.U8) (t : tinput.Template)
@@ -27762,7 +27762,7 @@ def authorizer.compile_template_with
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [cedarc_kernel::authorizer::find_template_idx]: loop 0:
-    Source: 'kernel/src/authorizer.rs', lines 366:4-373:1
+    Source: 'kernel/src/authorizer.rs', lines 367:4-374:1
     Visibility: public -/
 @[rust_loop]
 def authorizer.find_template_idx_loop
@@ -27785,7 +27785,7 @@ def authorizer.find_template_idx_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::authorizer::find_template_idx]:
-    Source: 'kernel/src/authorizer.rs', lines 360:0-373:1
+    Source: 'kernel/src/authorizer.rs', lines 361:0-374:1
     Visibility: public -/
 @[reducible]
 def authorizer.find_template_idx
@@ -27855,7 +27855,7 @@ def template.scope_slot
                                  ok (some v)
 
 /-- [cedarc_kernel::authorizer::link_row]:
-    Source: 'kernel/src/authorizer.rs', lines 376:0-409:1
+    Source: 'kernel/src/authorizer.rs', lines 377:0-410:1
     Visibility: public -/
 def authorizer.link_row
   (ts : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × tinput.Template))
@@ -27916,7 +27916,7 @@ def authorizer.link_row
               ok (core.result.Result.Ok { id := v, tpl := i, uids := uids1 })
 
 /-- [cedarc_kernel::authorizer::link_rows]: loop 0:
-    Source: 'kernel/src/authorizer.rs', lines 422:4-430:1
+    Source: 'kernel/src/authorizer.rs', lines 423:4-431:1
     Visibility: public -/
 @[rust_loop]
 def authorizer.link_rows_loop
@@ -27942,7 +27942,7 @@ def authorizer.link_rows_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::authorizer::link_rows]:
-    Source: 'kernel/src/authorizer.rs', lines 412:0-430:1
+    Source: 'kernel/src/authorizer.rs', lines 413:0-431:1
     Visibility: public -/
 @[reducible]
 def authorizer.link_rows
@@ -27953,7 +27953,7 @@ def authorizer.link_rows
   authorizer.link_rows_loop ts ls (alloc.vec.Vec.new bytecode.PLink) 0#usize
 
 /-- [cedarc_kernel::authorizer::compile_templates_with]: loop 0:
-    Source: 'kernel/src/authorizer.rs', lines 446:4-454:1
+    Source: 'kernel/src/authorizer.rs', lines 447:4-455:1
     Visibility: public -/
 @[rust_loop]
 def authorizer.compile_templates_with_loop
@@ -27988,7 +27988,7 @@ def authorizer.compile_templates_with_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::authorizer::compile_templates_with]:
-    Source: 'kernel/src/authorizer.rs', lines 433:0-454:1
+    Source: 'kernel/src/authorizer.rs', lines 434:0-455:1
     Visibility: public -/
 @[reducible]
 def authorizer.compile_templates_with
@@ -28001,7 +28001,7 @@ def authorizer.compile_templates_with
     (alloc.vec.Vec.new bytecode.PTemplate) 0#usize
 
 /-- [cedarc_kernel::authorizer::template_infos_live]: loop 0:
-    Source: 'kernel/src/authorizer.rs', lines 469:4-474:5
+    Source: 'kernel/src/authorizer.rs', lines 470:4-475:5
     Visibility: public -/
 @[rust_loop]
 def authorizer.template_infos_live_loop
@@ -28026,7 +28026,7 @@ def authorizer.template_infos_live_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::authorizer::template_infos_live]:
-    Source: 'kernel/src/authorizer.rs', lines 458:0-476:1
+    Source: 'kernel/src/authorizer.rs', lines 459:0-477:1
     Visibility: public -/
 @[reducible]
 def authorizer.template_infos_live
@@ -28744,7 +28744,7 @@ def template.has_valid_link_with
   else ok false
 
 /-- [cedarc_kernel::authorizer::check_templates]: loop 0:
-    Source: 'kernel/src/authorizer.rs', lines 489:4-502:1
+    Source: 'kernel/src/authorizer.rs', lines 490:4-503:1
     Visibility: public -/
 @[rust_loop]
 def authorizer.check_templates_loop
@@ -28785,7 +28785,7 @@ def authorizer.check_templates_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::authorizer::check_templates]:
-    Source: 'kernel/src/authorizer.rs', lines 479:0-502:1
+    Source: 'kernel/src/authorizer.rs', lines 480:0-503:1
     Visibility: public -/
 @[reducible]
 def authorizer.check_templates
@@ -28796,7 +28796,7 @@ def authorizer.check_templates
   authorizer.check_templates_loop ts infos schema 0#usize
 
 /-- [cedarc_kernel::authorizer::check_links]: loop 0:
-    Source: 'kernel/src/authorizer.rs', lines 517:4-533:1
+    Source: 'kernel/src/authorizer.rs', lines 518:4-534:1
     Visibility: public -/
 @[rust_loop]
 def authorizer.check_links_loop
@@ -28840,7 +28840,7 @@ def authorizer.check_links_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::authorizer::check_links]:
-    Source: 'kernel/src/authorizer.rs', lines 506:0-533:1
+    Source: 'kernel/src/authorizer.rs', lines 507:0-534:1
     Visibility: public -/
 @[reducible]
 def authorizer.check_links
@@ -28852,7 +28852,7 @@ def authorizer.check_links
   authorizer.check_links_loop ts infos ls schema 0#usize
 
 /-- [cedarc_kernel::authorizer::link_heads]: loop 0:
-    Source: 'kernel/src/authorizer.rs', lines 549:4-560:5
+    Source: 'kernel/src/authorizer.rs', lines 550:4-561:5
     Visibility: public -/
 @[rust_loop]
 def authorizer.link_heads_loop
@@ -28889,7 +28889,7 @@ def authorizer.link_heads_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::authorizer::link_heads]:
-    Source: 'kernel/src/authorizer.rs', lines 538:0-562:1
+    Source: 'kernel/src/authorizer.rs', lines 539:0-563:1
     Visibility: public -/
 @[reducible]
 def authorizer.link_heads
@@ -28901,14 +28901,14 @@ def authorizer.link_heads
   authorizer.link_heads_loop links templates policies 0#usize
 
 /-- [cedarc_kernel::authorizer::clone_kind]:
-    Source: 'kernel/src/authorizer.rs', lines 565:0-570:1 -/
+    Source: 'kernel/src/authorizer.rs', lines 566:0-571:1 -/
 def authorizer.clone_kind (k : bytecode.Kind) : Result bytecode.Kind := do
   match k with
   | bytecode.Kind.Full => ok bytecode.Kind.Full
   | bytecode.Kind.Decision => ok bytecode.Kind.Decision
 
 /-- [cedarc_kernel::authorizer::forbids_of]:
-    Source: 'kernel/src/authorizer.rs', lines 573:0-586:1
+    Source: 'kernel/src/authorizer.rs', lines 574:0-587:1
     Visibility: public -/
 def authorizer.forbids_of
   (kind : bytecode.Kind) (ps : alloc.vec.Vec types.Policy)
@@ -29087,7 +29087,7 @@ def tinput.tinput_linked
   tinput.link_all inp.templates inp.links
 
 /-- [cedarc_kernel::authorizer::compile_set_t_i]:
-    Source: 'kernel/src/authorizer.rs', lines 589:0-650:1
+    Source: 'kernel/src/authorizer.rs', lines 590:0-651:1
     Visibility: public -/
 def authorizer.compile_set_t_i
   (inp : tinput.TInput) (schema : types.Schema) (kind : bytecode.Kind)
@@ -29158,7 +29158,7 @@ def authorizer.compile_set_t_i
     ok (core.result.Result.Err (err.SetTErr.Typing e))
 
 /-- [cedarc_kernel::authorizer::enc_names]: loop 0:
-    Source: 'kernel/src/authorizer.rs', lines 661:4-664:5
+    Source: 'kernel/src/authorizer.rs', lines 662:4-665:5
     Visibility: public -/
 @[rust_loop]
 def authorizer.enc_names_loop
@@ -29180,7 +29180,7 @@ def authorizer.enc_names_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::authorizer::enc_names]:
-    Source: 'kernel/src/authorizer.rs', lines 654:0-666:1
+    Source: 'kernel/src/authorizer.rs', lines 655:0-667:1
     Visibility: public -/
 @[reducible]
 def authorizer.enc_names
@@ -29191,7 +29191,7 @@ def authorizer.enc_names
     0#usize
 
 /-- [cedarc_kernel::authorizer::enc_sigs]: loop 0:
-    Source: 'kernel/src/authorizer.rs', lines 677:4-680:5
+    Source: 'kernel/src/authorizer.rs', lines 678:4-681:5
     Visibility: public -/
 @[rust_loop]
 def authorizer.enc_sigs_loop
@@ -29214,7 +29214,7 @@ def authorizer.enc_sigs_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::authorizer::enc_sigs]:
-    Source: 'kernel/src/authorizer.rs', lines 670:0-682:1
+    Source: 'kernel/src/authorizer.rs', lines 671:0-683:1
     Visibility: public -/
 @[reducible]
 def authorizer.enc_sigs
@@ -29417,7 +29417,7 @@ def template.link_types_with
     (alloc.vec.Vec types.Name)) 0#usize
 
 /-- [cedarc_kernel::authorizer::link_types_entries_with]: loop 0:
-    Source: 'kernel/src/authorizer.rs', lines 698:4-704:5
+    Source: 'kernel/src/authorizer.rs', lines 699:4-705:5
     Visibility: public -/
 @[rust_loop]
 def authorizer.link_types_entries_with_loop
@@ -29451,7 +29451,7 @@ def authorizer.link_types_entries_with_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::authorizer::link_types_entries_with]:
-    Source: 'kernel/src/authorizer.rs', lines 687:0-706:1
+    Source: 'kernel/src/authorizer.rs', lines 688:0-707:1
     Visibility: public -/
 @[reducible]
 def authorizer.link_types_entries_with
@@ -29465,7 +29465,7 @@ def authorizer.link_types_entries_with
     (alloc.vec.Vec Std.U8))))) 0#usize
 
 /-- [cedarc_kernel::wire::push_all]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 828:4-831:5
+    Source: 'kernel/src/wire.rs', lines 855:4-858:5
     Visibility: public -/
 @[rust_loop]
 def wire.push_all_loop
@@ -29486,7 +29486,7 @@ def wire.push_all_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::push_all]:
-    Source: 'kernel/src/wire.rs', lines 821:0-833:1
+    Source: 'kernel/src/wire.rs', lines 848:0-860:1
     Visibility: public -/
 @[reducible]
 def wire.push_all
@@ -29496,7 +29496,7 @@ def wire.push_all
   wire.push_all_loop xs b 0#usize
 
 /-- [cedarc_kernel::wire::sigs_bytes]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 809:4-817:1
+    Source: 'kernel/src/wire.rs', lines 836:4-844:1
     Visibility: public -/
 @[rust_loop]
 def wire.sigs_bytes_loop
@@ -29522,7 +29522,7 @@ def wire.sigs_bytes_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::sigs_bytes]:
-    Source: 'kernel/src/wire.rs', lines 802:0-817:1
+    Source: 'kernel/src/wire.rs', lines 829:0-844:1
     Visibility: public -/
 @[reducible]
 def wire.sigs_bytes
@@ -29533,7 +29533,7 @@ def wire.sigs_bytes
   wire.sigs_bytes_loop sigs (alloc.vec.Vec.new (alloc.vec.Vec Std.U8)) 0#usize
 
 /-- [cedarc_kernel::wire::dedup_adj]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 790:4-796:5
+    Source: 'kernel/src/wire.rs', lines 817:4-823:5
     Visibility: public -/
 @[rust_loop]
 def wire.dedup_adj_loop
@@ -29573,7 +29573,7 @@ def wire.dedup_adj_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::dedup_adj]:
-    Source: 'kernel/src/wire.rs', lines 783:0-798:1
+    Source: 'kernel/src/wire.rs', lines 810:0-825:1
     Visibility: public -/
 @[reducible]
 def wire.dedup_adj
@@ -29583,7 +29583,7 @@ def wire.dedup_adj
   wire.dedup_adj_loop xs (alloc.vec.Vec.new (alloc.vec.Vec Std.U8)) 0#usize
 
 /-- [cedarc_kernel::wire::{impl cedarc_kernel::sort::Le<alloc::vec::Vec<u8>> for cedarc_kernel::wire::BytesLe}::dup]:
-    Source: 'kernel/src/wire.rs', lines 776:4-778:5
+    Source: 'kernel/src/wire.rs', lines 803:4-805:5
     Visibility: public -/
 def wire.BytesLe.Insts.Cedarc_kernelSortLeVecU8.dup
   (self : wire.BytesLe) (x : alloc.vec.Vec Std.U8) :
@@ -29592,7 +29592,7 @@ def wire.BytesLe.Insts.Cedarc_kernelSortLeVecU8.dup
   clone.clone_bytes x
 
 /-- [cedarc_kernel::wire::bytes_le]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 754:4-767:1
+    Source: 'kernel/src/wire.rs', lines 781:4-794:1
     Visibility: public -/
 @[rust_loop]
 def wire.bytes_le_loop
@@ -29621,7 +29621,7 @@ def wire.bytes_le_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::bytes_le]:
-    Source: 'kernel/src/wire.rs', lines 748:0-767:1
+    Source: 'kernel/src/wire.rs', lines 775:0-794:1
     Visibility: public -/
 @[reducible]
 def wire.bytes_le
@@ -29629,7 +29629,7 @@ def wire.bytes_le
   wire.bytes_le_loop a b 0#usize
 
 /-- [cedarc_kernel::wire::{impl cedarc_kernel::sort::Le<alloc::vec::Vec<u8>> for cedarc_kernel::wire::BytesLe}::le]:
-    Source: 'kernel/src/wire.rs', lines 773:4-775:5
+    Source: 'kernel/src/wire.rs', lines 800:4-802:5
     Visibility: public -/
 def wire.BytesLe.Insts.Cedarc_kernelSortLeVecU8.le
   (self : wire.BytesLe) (x : alloc.vec.Vec Std.U8) (y : alloc.vec.Vec Std.U8) :
@@ -29638,7 +29638,7 @@ def wire.BytesLe.Insts.Cedarc_kernelSortLeVecU8.le
   wire.bytes_le x y
 
 /-- Trait implementation: [cedarc_kernel::wire::{impl cedarc_kernel::sort::Le<alloc::vec::Vec<u8>> for cedarc_kernel::wire::BytesLe}]
-    Source: 'kernel/src/wire.rs', lines 772:0-779:1 -/
+    Source: 'kernel/src/wire.rs', lines 799:0-806:1 -/
 @[reducible]
 def wire.BytesLe.Insts.Cedarc_kernelSortLeVecU8 : sort.Le wire.BytesLe
   (alloc.vec.Vec Std.U8) := {
@@ -29647,7 +29647,7 @@ def wire.BytesLe.Insts.Cedarc_kernelSortLeVecU8 : sort.Le wire.BytesLe
 }
 
 /-- [cedarc_kernel::wire::link_types_entry]:
-    Source: 'kernel/src/wire.rs', lines 838:0-856:1
+    Source: 'kernel/src/wire.rs', lines 865:0-883:1
     Visibility: public -/
 def wire.link_types_entry
   (b : alloc.vec.Vec Std.U8) (slots : alloc.vec.Vec (alloc.vec.Vec Std.U8))
@@ -29674,7 +29674,7 @@ def wire.link_types_entry
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::wire::encode_link_types]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 870:4-878:1
+    Source: 'kernel/src/wire.rs', lines 897:4-905:1
     Visibility: public -/
 @[rust_loop]
 def wire.encode_link_types_loop
@@ -29700,7 +29700,7 @@ def wire.encode_link_types_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::encode_link_types]:
-    Source: 'kernel/src/wire.rs', lines 860:0-878:1
+    Source: 'kernel/src/wire.rs', lines 887:0-905:1
     Visibility: public -/
 def wire.encode_link_types
   (es : alloc.vec.Vec ((alloc.vec.Vec (alloc.vec.Vec Std.U8)) × (alloc.vec.Vec
@@ -29719,7 +29719,7 @@ def wire.encode_link_types
 @[global_simps, irreducible] def wire.SECTION_LINK_TYPES : Std.U32 := 2#u32
 
 /-- [cedarc_kernel::authorizer::link_types_section_with]:
-    Source: 'kernel/src/authorizer.rs', lines 709:0-726:1
+    Source: 'kernel/src/authorizer.rs', lines 710:0-727:1
     Visibility: public -/
 def authorizer.link_types_section_with
   (inp : tinput.TInput) (infos : alloc.vec.Vec template.TemplateInfo)
@@ -29743,41 +29743,150 @@ def authorizer.link_types_section_with
       ok (core.result.Result.Ok out)
     | core.result.Result.Err r1 => ok (core.result.Result.Err r1)
 
-/-- [cedarc_kernel::authorizer::append_sections]: loop 0:
-    Source: 'kernel/src/authorizer.rs', lines 737:4-740:5
+/-- [cedarc_kernel::authorizer::sections_increasing]: loop 0:
+    Source: 'kernel/src/authorizer.rs', lines 741:4-749:1
     Visibility: public -/
 @[rust_loop]
-def authorizer.append_sections_loop
-  (xs : alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8)))
-  (ss : alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8))) (i : Std.Usize) :
-  Result (alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8)))
+def authorizer.sections_increasing_loop
+  (ss : alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8))) (last : Std.U32)
+  (i : Std.Usize) :
+  Result Bool
   := do
-  let i1 := alloc.vec.Vec.len xs
+  let i1 := alloc.vec.Vec.len ss
+  if i < i1
+  then
+    let (i2, _) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.U32 ×
+        (alloc.vec.Vec Std.U8))) ss i
+    if i2 <= last
+    then ok false
+    else let i3 ← i + 1#usize
+         authorizer.sections_increasing_loop ss i2 i3
+  else ok true
+partial_fixpoint
+
+/-- [cedarc_kernel::authorizer::sections_increasing]:
+    Source: 'kernel/src/authorizer.rs', lines 734:0-749:1
+    Visibility: public -/
+@[reducible]
+def authorizer.sections_increasing
+  (ss : alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8))) : Result Bool := do
+  authorizer.sections_increasing_loop ss 0#u32 0#usize
+
+/-- [cedarc_kernel::authorizer::has_link_types_section]: loop 0:
+    Source: 'kernel/src/authorizer.rs', lines 762:4-769:1
+    Visibility: public -/
+@[rust_loop]
+def authorizer.has_link_types_section_loop
+  (ss : alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8))) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len ss
+  if i < i1
+  then
+    let (i2, _) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.U32 ×
+        (alloc.vec.Vec Std.U8))) ss i
+    if i2 = wire.SECTION_LINK_TYPES
+    then ok true
+    else let i3 ← i + 1#usize
+         authorizer.has_link_types_section_loop ss i3
+  else ok false
+partial_fixpoint
+
+/-- [cedarc_kernel::authorizer::has_link_types_section]:
+    Source: 'kernel/src/authorizer.rs', lines 756:0-769:1
+    Visibility: public -/
+@[reducible]
+def authorizer.has_link_types_section
+  (ss : alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8))) : Result Bool := do
+  authorizer.has_link_types_section_loop ss 0#usize
+
+/-- [cedarc_kernel::authorizer::insert_sections]: loop 0:
+    Source: 'kernel/src/authorizer.rs', lines 790:4-793:5
+    Visibility: public -/
+@[rust_loop]
+def authorizer.insert_sections_loop0
+  (ss : alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8)))
+  (out : alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8))) (i : Std.Usize) :
+  Result ((alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8))) × Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len ss
   if i < i1
   then
     let (i2, v) ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.U32 ×
-        (alloc.vec.Vec Std.U8))) xs i
-    let v1 ← clone.clone_bytes v
-    let ss1 ← alloc.vec.Vec.push ss (i2, v1)
-    let i3 ← i + 1#usize
-    authorizer.append_sections_loop xs ss1 i3
-  else ok ss
+        (alloc.vec.Vec Std.U8))) ss i
+    if i2 < wire.SECTION_LINK_TYPES
+    then
+      let v1 ← clone.clone_bytes v
+      let out1 ← alloc.vec.Vec.push out (i2, v1)
+      let i3 ← i + 1#usize
+      authorizer.insert_sections_loop0 ss out1 i3
+    else ok (out, i)
+  else ok (out, i)
 partial_fixpoint
 
-/-- [cedarc_kernel::authorizer::append_sections]:
-    Source: 'kernel/src/authorizer.rs', lines 730:0-742:1
+/-- [cedarc_kernel::authorizer::insert_sections]: loop 1:
+    Source: 'kernel/src/authorizer.rs', lines 799:4-802:5
     Visibility: public -/
-@[reducible]
-def authorizer.append_sections
+@[rust_loop]
+def authorizer.insert_sections_loop1
+  (xs : alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8)))
+  (out : alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8))) (j : Std.Usize) :
+  Result (alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8)))
+  := do
+  let i := alloc.vec.Vec.len xs
+  if j < i
+  then
+    let (i1, v) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.U32 ×
+        (alloc.vec.Vec Std.U8))) xs j
+    let v1 ← clone.clone_bytes v
+    let out1 ← alloc.vec.Vec.push out (i1, v1)
+    let j1 ← j + 1#usize
+    authorizer.insert_sections_loop1 xs out1 j1
+  else ok out
+partial_fixpoint
+
+/-- [cedarc_kernel::authorizer::insert_sections]: loop 2:
+    Source: 'kernel/src/authorizer.rs', lines 807:4-810:5
+    Visibility: public -/
+@[rust_loop]
+def authorizer.insert_sections_loop2
+  (ss : alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8)))
+  (out : alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8))) (i : Std.Usize) :
+  Result (alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8)))
+  := do
+  let i1 := alloc.vec.Vec.len ss
+  if i < i1
+  then
+    let (i2, v) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.U32 ×
+        (alloc.vec.Vec Std.U8))) ss i
+    let v1 ← clone.clone_bytes v
+    let out1 ← alloc.vec.Vec.push out (i2, v1)
+    let i3 ← i + 1#usize
+    authorizer.insert_sections_loop2 ss out1 i3
+  else ok out
+partial_fixpoint
+
+/-- [cedarc_kernel::authorizer::insert_sections]:
+    Source: 'kernel/src/authorizer.rs', lines 783:0-812:1
+    Visibility: public -/
+def authorizer.insert_sections
   (ss : alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8)))
   (xs : alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8))) :
   Result (alloc.vec.Vec (Std.U32 × (alloc.vec.Vec Std.U8)))
   := do
-  authorizer.append_sections_loop xs ss 0#usize
+  let (out, i) ←
+    authorizer.insert_sections_loop0 ss (alloc.vec.Vec.new (Std.U32 ×
+      (alloc.vec.Vec Std.U8))) 0#usize
+  let out1 ← authorizer.insert_sections_loop1 xs out 0#usize
+  authorizer.insert_sections_loop2 ss out1 i
 
 /-- [cedarc_kernel::wire::digest_rows]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 721:4-735:1
+    Source: 'kernel/src/wire.rs', lines 748:4-762:1
     Visibility: public -/
 @[rust_loop]
 def wire.digest_rows_loop
@@ -29812,7 +29921,7 @@ def wire.digest_rows_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::digest_rows]:
-    Source: 'kernel/src/wire.rs', lines 714:0-735:1
+    Source: 'kernel/src/wire.rs', lines 741:0-762:1
     Visibility: public -/
 @[reducible]
 def wire.digest_rows
@@ -29824,7 +29933,7 @@ def wire.digest_rows
     (alloc.vec.Vec Std.U8) × (alloc.vec.Vec types.Uid))) 0#usize
 
 /-- [cedarc_kernel::wire::digest_row]:
-    Source: 'kernel/src/wire.rs', lines 673:0-689:1
+    Source: 'kernel/src/wire.rs', lines 700:0-716:1
     Visibility: public -/
 def wire.digest_row
   (b : alloc.vec.Vec Std.U8) (id : alloc.vec.Vec Std.U8)
@@ -29846,7 +29955,7 @@ def wire.digest_row
   | core.result.Result.Err _ => ok r
 
 /-- [cedarc_kernel::wire::links_digest_input_rows]: loop 0:
-    Source: 'kernel/src/wire.rs', lines 702:4-710:1
+    Source: 'kernel/src/wire.rs', lines 729:4-737:1
     Visibility: public -/
 @[rust_loop]
 def wire.links_digest_input_rows_loop
@@ -29871,7 +29980,7 @@ def wire.links_digest_input_rows_loop
 partial_fixpoint
 
 /-- [cedarc_kernel::wire::links_digest_input_rows]:
-    Source: 'kernel/src/wire.rs', lines 693:0-710:1
+    Source: 'kernel/src/wire.rs', lines 720:0-737:1
     Visibility: public -/
 @[reducible]
 def wire.links_digest_input_rows
@@ -29882,7 +29991,7 @@ def wire.links_digest_input_rows
   wire.links_digest_input_rows_loop rows (alloc.vec.Vec.new Std.U8) 0#usize
 
 /-- [cedarc_kernel::wire::links_digest_input]:
-    Source: 'kernel/src/wire.rs', lines 739:0-744:1
+    Source: 'kernel/src/wire.rs', lines 766:0-771:1
     Visibility: public -/
 def wire.links_digest_input
   (cps : bytecode.PCompiledPolicySet) :
@@ -29893,8 +30002,718 @@ def wire.links_digest_input
   | core.result.Result.Ok rows => wire.links_digest_input_rows rows
   | core.result.Result.Err r1 => ok (core.result.Result.Err r1)
 
+/-- [cedarc_kernel::limits::add_cap]:
+    Source: 'kernel/src/limits.rs', lines 61:0-67:1
+    Visibility: public -/
+def limits.add_cap
+  (a : Std.Usize) (b : Std.Usize) (cap : Std.Usize) : Result Std.Usize := do
+  if a > cap
+  then cap + 1#usize
+  else let i ← cap - a
+       if b > i
+       then cap + 1#usize
+       else a + b
+
+/-- [cedarc_kernel::limits::ENVIRONMENTS_MAX]
+    Source: 'kernel/src/limits.rs', lines 54:0-54:44
+    Visibility: public -/
+@[global_simps, irreducible]
+def limits.ENVIRONMENTS_MAX : Std.Usize := 1048576#usize
+
+/-- [cedarc_kernel::limits::act_env_count]: loop 0:
+    Source: 'kernel/src/limits.rs', lines 555:4-558:5
+    Visibility: public -/
+@[rust_loop]
+def limits.act_env_count_loop
+  (e : types.ActEntry) (n : Std.Usize) (i : Std.Usize) : Result Std.Usize := do
+  let i1 := alloc.vec.Vec.len e.applies_to_principal
+  if i < i1
+  then
+    let i2 := alloc.vec.Vec.len e.applies_to_resource
+    let n1 ← limits.add_cap n i2 limits.ENVIRONMENTS_MAX
+    let i3 ← i + 1#usize
+    limits.act_env_count_loop e n1 i3
+  else ok n
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::act_env_count]:
+    Source: 'kernel/src/limits.rs', lines 548:0-560:1
+    Visibility: public -/
+@[reducible]
+def limits.act_env_count (e : types.ActEntry) : Result Std.Usize := do
+  limits.act_env_count_loop e 0#usize 0#usize
+
+/-- [cedarc_kernel::limits::env_count]: loop 0:
+    Source: 'kernel/src/limits.rs', lines 575:4-578:5
+    Visibility: public -/
+@[rust_loop]
+def limits.env_count_loop
+  (s : types.Schema) (n : Std.Usize) (i : Std.Usize) : Result Std.Usize := do
+  let i1 := alloc.vec.Vec.len s.acts
+  if i < i1
+  then
+    let ae ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        types.ActsEntry) s.acts i
+    let i2 ← limits.act_env_count ae.entry
+    let n1 ← limits.add_cap n i2 limits.ENVIRONMENTS_MAX
+    let i3 ← i + 1#usize
+    limits.env_count_loop s n1 i3
+  else ok n
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::env_count]:
+    Source: 'kernel/src/limits.rs', lines 568:0-580:1
+    Visibility: public -/
+@[reducible]
+def limits.env_count (s : types.Schema) : Result Std.Usize := do
+  limits.env_count_loop s 0#usize 0#usize
+
+/-- [cedarc_kernel::schema_check::MAX_DEPTH]
+    Source: 'kernel/src/schema_check.rs', lines 372:0-372:34
+    Visibility: public -/
+@[global_simps, irreducible]
+def schema_check.MAX_DEPTH : Std.Usize := 1000#usize
+
+/-- [cedarc_kernel::limits::INPUT_SIZE_MAX]
+    Source: 'kernel/src/limits.rs', lines 47:0-47:45
+    Visibility: public -/
+@[global_simps, irreducible]
+def limits.INPUT_SIZE_MAX : Std.Usize := 1073741824#usize
+
+/-- [cedarc_kernel::limits::esc_size]: loop 0:
+    Source: 'kernel/src/limits.rs', lines 79:4-83:5
+    Visibility: public -/
+@[rust_loop]
+def limits.esc_size_loop
+  (s : alloc.vec.Vec Std.U8) (n : Std.Usize) (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  let i1 := alloc.vec.Vec.len s
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) s i
+    let w ← if i2 = 58#u8
+              then ok 2#usize
+              else ok 1#usize
+    let n1 ← limits.add_cap n w limits.INPUT_SIZE_MAX
+    let i3 ← i + 1#usize
+    limits.esc_size_loop s n1 i3
+  else ok n
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::esc_size]:
+    Source: 'kernel/src/limits.rs', lines 72:0-85:1
+    Visibility: public -/
+@[reducible]
+def limits.esc_size (s : alloc.vec.Vec Std.U8) : Result Std.Usize := do
+  limits.esc_size_loop s 0#usize 0#usize
+
+/-- [cedarc_kernel::limits::name_size]: loop 0:
+    Source: 'kernel/src/limits.rs', lines 98:4-105:5
+    Visibility: public -/
+@[rust_loop]
+def limits.name_size_loop
+  (n : types.Name) (k : Std.Usize) (i : Std.Usize) :
+  Result ((alloc.rc.Rc (alloc.vec.Vec Std.U8)) × Std.Usize)
+  := do
+  let v ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global n.path
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then
+    let v1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (alloc.vec.Vec
+        Std.U8)) v i
+    let i2 ← limits.esc_size v1
+    let i3 ← limits.add_cap i2 2#usize limits.INPUT_SIZE_MAX
+    let k1 ← limits.add_cap k i3 limits.INPUT_SIZE_MAX
+    let i4 ← i + 1#usize
+    limits.name_size_loop n k1 i4
+  else ok (n.id, k)
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::name_size]:
+    Source: 'kernel/src/limits.rs', lines 91:0-107:1
+    Visibility: public -/
+def limits.name_size (n : types.Name) : Result Std.Usize := do
+  let (r, k) ← limits.name_size_loop n 0#usize 0#usize
+  let v ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global r
+  let i ← limits.esc_size v
+  limits.add_cap k i limits.INPUT_SIZE_MAX
+
+/-- [cedarc_kernel::limits::uid_size]:
+    Source: 'kernel/src/limits.rs', lines 111:0-117:1
+    Visibility: public -/
+def limits.uid_size (u : types.Uid) : Result Std.Usize := do
+  let i ← limits.name_size u.ty
+  let v ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global u.eid
+  let i1 := alloc.vec.Vec.len v
+  let i2 ← limits.add_cap i i1 limits.INPUT_SIZE_MAX
+  limits.add_cap i2 8#usize limits.INPUT_SIZE_MAX
+
+/-- [cedarc_kernel::limits::uids_size]: loop 0:
+    Source: 'kernel/src/limits.rs', lines 398:4-401:5
+    Visibility: public -/
+@[rust_loop]
+def limits.uids_size_loop
+  (us : alloc.vec.Vec types.Uid) (n : Std.Usize) (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  let i1 := alloc.vec.Vec.len us
+  if i < i1
+  then
+    let u ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Uid) us
+        i
+    let i2 ← limits.uid_size u
+    let n1 ← limits.add_cap n i2 limits.INPUT_SIZE_MAX
+    let i3 ← i + 1#usize
+    limits.uids_size_loop us n1 i3
+  else ok n
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::uids_size]:
+    Source: 'kernel/src/limits.rs', lines 391:0-403:1
+    Visibility: public -/
+@[reducible]
+def limits.uids_size (us : alloc.vec.Vec types.Uid) : Result Std.Usize := do
+  limits.uids_size_loop us 0#usize 0#usize
+
+/-- [cedarc_kernel::limits::names_size]: loop 0:
+    Source: 'kernel/src/limits.rs', lines 377:4-384:5
+    Visibility: public -/
+@[rust_loop]
+def limits.names_size_loop
+  (ns : alloc.vec.Vec types.Name) (n : Std.Usize) (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  let i1 := alloc.vec.Vec.len ns
+  if i < i1
+  then
+    let n1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Name) ns
+        i
+    let i2 ← limits.name_size n1
+    let i3 ← limits.add_cap 14#usize i2 limits.INPUT_SIZE_MAX
+    let n2 ← limits.add_cap n i3 limits.INPUT_SIZE_MAX
+    let i4 ← i + 1#usize
+    limits.names_size_loop ns n2 i4
+  else ok n
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::names_size]:
+    Source: 'kernel/src/limits.rs', lines 370:0-386:1
+    Visibility: public -/
+@[reducible]
+def limits.names_size (ns : alloc.vec.Vec types.Name) : Result Std.Usize := do
+  limits.names_size_loop ns 0#usize 0#usize
+
+mutual
+
+/-- [cedarc_kernel::limits::ty_size]:
+    Source: 'kernel/src/limits.rs', lines 328:0-338:1
+    Visibility: public -/
+def limits.ty_size
+  (d : Std.Usize) (t : types.CedarType) : Result Std.Usize := do
+  if d = 0#usize
+  then ok 0#usize
+  else
+    match t with
+    | types.CedarType.Bool _ => ok 1#usize
+    | types.CedarType.Int => ok 1#usize
+    | types.CedarType.Str => ok 1#usize
+    | types.CedarType.Entity n =>
+      let i ← limits.name_size n
+      limits.add_cap 10#usize i limits.INPUT_SIZE_MAX
+    | types.CedarType.Set t1 =>
+      let i ← d - 1#usize
+      let i1 ← limits.ty_size i t1
+      limits.add_cap 5#usize i1 limits.INPUT_SIZE_MAX
+    | types.CedarType.Record fs =>
+      let i ← d - 1#usize
+      let v ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global fs
+      let i1 ← limits.fields_size i v
+      limits.add_cap 5#usize i1 limits.INPUT_SIZE_MAX
+    | types.CedarType.Ext _ => ok 1#usize
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::fields_size]: loop 0:
+    Source: 'kernel/src/limits.rs', lines 352:4-363:5
+    Visibility: public -/
+@[rust_loop]
+def limits.fields_size_loop
+  (d : Std.Usize) (fs : alloc.vec.Vec types.Field) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  let i1 := alloc.vec.Vec.len fs
+  if i < i1
+  then
+    let f ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Field)
+        fs i
+    let i2 := alloc.vec.Vec.len f.attr
+    let i3 ← limits.add_cap 9#usize i2 limits.INPUT_SIZE_MAX
+    let i4 ← limits.ty_size d f.ty
+    let i5 ← limits.add_cap i3 i4 limits.INPUT_SIZE_MAX
+    let n1 ← limits.add_cap n i5 limits.INPUT_SIZE_MAX
+    let i6 ← i + 1#usize
+    limits.fields_size_loop d fs n1 i6
+  else ok n
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::fields_size]:
+    Source: 'kernel/src/limits.rs', lines 345:0-365:1
+    Visibility: public -/
+@[reducible]
+def limits.fields_size
+  (d : Std.Usize) (fs : alloc.vec.Vec types.Field) : Result Std.Usize := do
+  limits.fields_size_loop d fs 0#usize 0#usize
+partial_fixpoint
+
+end
+
+/-- [cedarc_kernel::limits::act_size]:
+    Source: 'kernel/src/limits.rs', lines 454:0-480:1
+    Visibility: public -/
+def limits.act_size (a : types.ActsEntry) : Result Std.Usize := do
+  let i ← limits.uid_size a.uid
+  let i1 ← limits.uids_size a.entry.ancestors
+  let i2 ← limits.add_cap i i1 limits.INPUT_SIZE_MAX
+  let i3 ← limits.add_cap i2 20#usize limits.INPUT_SIZE_MAX
+  let i4 ← limits.names_size a.entry.applies_to_principal
+  let i5 ← limits.add_cap i3 i4 limits.INPUT_SIZE_MAX
+  let i6 ← limits.names_size a.entry.applies_to_resource
+  let i7 ← limits.add_cap i5 i6 limits.INPUT_SIZE_MAX
+  let i8 ← schema_check.MAX_DEPTH - 1#usize
+  let i9 ← limits.fields_size i8 a.entry.context
+  let i10 ← limits.add_cap 5#usize i9 limits.INPUT_SIZE_MAX
+  limits.add_cap i7 i10 limits.INPUT_SIZE_MAX
+
+/-- [cedarc_kernel::limits::tags_size]:
+    Source: 'kernel/src/limits.rs', lines 407:0-412:1
+    Visibility: public -/
+def limits.tags_size (t : Option types.CedarType) : Result Std.Usize := do
+  match t with
+  | none => ok 0#usize
+  | some t1 => limits.ty_size schema_check.MAX_DEPTH t1
+
+/-- [cedarc_kernel::limits::strs_size]: loop 0:
+    Source: 'kernel/src/limits.rs', lines 129:4-132:5
+    Visibility: public -/
+@[rust_loop]
+def limits.strs_size_loop
+  (ss : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (w : Std.Usize) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  let i1 := alloc.vec.Vec.len ss
+  if i < i1
+  then
+    let v ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (alloc.vec.Vec
+        Std.U8)) ss i
+    let i2 := alloc.vec.Vec.len v
+    let i3 ← limits.add_cap w i2 limits.INPUT_SIZE_MAX
+    let n1 ← limits.add_cap n i3 limits.INPUT_SIZE_MAX
+    let i4 ← i + 1#usize
+    limits.strs_size_loop ss w n1 i4
+  else ok n
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::strs_size]:
+    Source: 'kernel/src/limits.rs', lines 122:0-134:1
+    Visibility: public -/
+@[reducible]
+def limits.strs_size
+  (ss : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (w : Std.Usize) :
+  Result Std.Usize
+  := do
+  limits.strs_size_loop ss w 0#usize 0#usize
+
+/-- [cedarc_kernel::limits::entry_size]:
+    Source: 'kernel/src/limits.rs', lines 419:0-448:1
+    Visibility: public -/
+def limits.entry_size (e : types.EtsEntry) : Result Std.Usize := do
+  let i ← limits.name_size e.ty
+  let base ← limits.add_cap 17#usize i limits.INPUT_SIZE_MAX
+  match e.entry with
+  | types.Entry.Standard se =>
+    let tags ← limits.tags_size se.tags
+    let i1 ← limits.add_cap base 1#usize limits.INPUT_SIZE_MAX
+    let i2 ← limits.names_size se.ancestors
+    let i3 ← limits.add_cap i1 i2 limits.INPUT_SIZE_MAX
+    let i4 ← schema_check.MAX_DEPTH - 1#usize
+    let i5 ← limits.fields_size i4 se.attrs
+    let i6 ← limits.add_cap 5#usize i5 limits.INPUT_SIZE_MAX
+    let i7 ← limits.add_cap i3 i6 limits.INPUT_SIZE_MAX
+    limits.add_cap i7 tags limits.INPUT_SIZE_MAX
+  | types.Entry.Enum es =>
+    let i1 ← limits.strs_size es 4#usize
+    let i2 ← limits.add_cap 5#usize i1 limits.INPUT_SIZE_MAX
+    let i3 ← limits.add_cap base i2 limits.INPUT_SIZE_MAX
+    limits.add_cap i3 5#usize limits.INPUT_SIZE_MAX
+
+/-- [cedarc_kernel::limits::schema_size]: loop 0:
+    Source: 'kernel/src/limits.rs', lines 494:4-497:5
+    Visibility: public -/
+@[rust_loop]
+def limits.schema_size_loop0
+  (s : types.Schema) (n : Std.Usize) (i : Std.Usize) :
+  Result ((alloc.vec.Vec types.ActsEntry) × Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len s.ets
+  if i < i1
+  then
+    let ee ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        types.EtsEntry) s.ets i
+    let i2 ← limits.entry_size ee
+    let n1 ← limits.add_cap n i2 limits.INPUT_SIZE_MAX
+    let i3 ← i + 1#usize
+    limits.schema_size_loop0 s n1 i3
+  else ok (s.acts, n)
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::schema_size]: loop 1:
+    Source: 'kernel/src/limits.rs', lines 503:4-506:5
+    Visibility: public -/
+@[rust_loop]
+def limits.schema_size_loop1
+  (v : alloc.vec.Vec types.ActsEntry) (n : Std.Usize) (j : Std.Usize) :
+  Result Std.Usize
+  := do
+  let i := alloc.vec.Vec.len v
+  if j < i
+  then
+    let ae ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        types.ActsEntry) v j
+    let i1 ← limits.act_size ae
+    let n1 ← limits.add_cap n i1 limits.INPUT_SIZE_MAX
+    let j1 ← j + 1#usize
+    limits.schema_size_loop1 v n1 j1
+  else ok n
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::schema_size]:
+    Source: 'kernel/src/limits.rs', lines 487:0-508:1
+    Visibility: public -/
+def limits.schema_size (s : types.Schema) : Result Std.Usize := do
+  let (v, n) ← limits.schema_size_loop0 s 0#usize 0#usize
+  limits.schema_size_loop1 v n 0#usize
+
+/-- [cedarc_kernel::limits::ext_fun_size]:
+    Source: 'kernel/src/limits.rs', lines 180:0-185:1
+    Visibility: public -/
+def limits.ext_fun_size (f : types.ExtFun) : Result Std.Usize := do
+  match f with
+  | types.ExtFun.Decimal => ok 0#usize
+  | types.ExtFun.LessThan => ok 0#usize
+  | types.ExtFun.LessThanOrEqual => ok 0#usize
+  | types.ExtFun.GreaterThan => ok 0#usize
+  | types.ExtFun.GreaterThanOrEqual => ok 0#usize
+  | types.ExtFun.Ip => ok 40#usize
+  | types.ExtFun.IsIpv4 => ok 0#usize
+  | types.ExtFun.IsIpv6 => ok 0#usize
+  | types.ExtFun.IsLoopback => ok 0#usize
+  | types.ExtFun.IsMulticast => ok 0#usize
+  | types.ExtFun.IsInRange => ok 0#usize
+  | types.ExtFun.Datetime => ok 0#usize
+  | types.ExtFun.Duration => ok 0#usize
+  | types.ExtFun.Offset => ok 0#usize
+  | types.ExtFun.DurationSince => ok 0#usize
+  | types.ExtFun.ToDate => ok 0#usize
+  | types.ExtFun.ToTime => ok 0#usize
+  | types.ExtFun.ToMilliseconds => ok 0#usize
+  | types.ExtFun.ToSeconds => ok 0#usize
+  | types.ExtFun.ToMinutes => ok 0#usize
+  | types.ExtFun.ToHours => ok 0#usize
+  | types.ExtFun.ToDays => ok 0#usize
+
+/-- [cedarc_kernel::limits::pat_size]: loop 0:
+    Source: 'kernel/src/limits.rs', lines 146:4-153:5
+    Visibility: public -/
+@[rust_loop]
+def limits.pat_size_loop
+  (p : alloc.vec.Vec types.LikePatElem) (n : Std.Usize) (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  let i1 := alloc.vec.Vec.len p
+  if i < i1
+  then
+    let lpe ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        types.LikePatElem) p i
+    let w ←
+      match lpe with
+      | types.LikePatElem.Star => ok 2#usize
+      | types.LikePatElem.JustChar _ => ok 6#usize
+    let n1 ← limits.add_cap n w limits.INPUT_SIZE_MAX
+    let i2 ← i + 1#usize
+    limits.pat_size_loop p n1 i2
+  else ok n
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::pat_size]:
+    Source: 'kernel/src/limits.rs', lines 139:0-155:1
+    Visibility: public -/
+@[reducible]
+def limits.pat_size
+  (p : alloc.vec.Vec types.LikePatElem) : Result Std.Usize := do
+  limits.pat_size_loop p 4#usize 0#usize
+
+/-- [cedarc_kernel::limits::unary_op_size]:
+    Source: 'kernel/src/limits.rs', lines 171:0-177:1
+    Visibility: public -/
+def limits.unary_op_size (o : types.UnaryOp) : Result Std.Usize := do
+  match o with
+  | types.UnaryOp.Not => ok 0#usize
+  | types.UnaryOp.Neg => ok 0#usize
+  | types.UnaryOp.IsEmpty => ok 0#usize
+  | types.UnaryOp.Like p => limits.pat_size p
+  | types.UnaryOp.Is n => limits.name_size n
+
+/-- [cedarc_kernel::limits::prim_size]:
+    Source: 'kernel/src/limits.rs', lines 159:0-166:1
+    Visibility: public -/
+def limits.prim_size (p : types.Prim) : Result Std.Usize := do
+  match p with
+  | types.Prim.Bool _ => ok 0#usize
+  | types.Prim.Int _ => ok 0#usize
+  | types.Prim.Str s =>
+    let v ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global s
+    let i := alloc.vec.Vec.len v
+    limits.add_cap 0#usize i limits.INPUT_SIZE_MAX
+  | types.Prim.Uid u => limits.uid_size u
+
+mutual
+
+/-- [cedarc_kernel::limits::expr_size]:
+    Source: 'kernel/src/limits.rs', lines 193:0-253:1
+    Visibility: public -/
+def limits.expr_size (x : types.Expr) : Result Std.Usize := do
+  match x with
+  | types.Expr.Lit p =>
+    let i ← limits.prim_size p
+    limits.add_cap 1#usize i limits.INPUT_SIZE_MAX
+  | types.Expr.Var _ => ok 1#usize
+  | types.Expr.Ite a b c =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let i ← limits.expr_size e
+    let i1 ← limits.add_cap 1#usize i limits.INPUT_SIZE_MAX
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+    let i2 ← limits.expr_size e1
+    let i3 ← limits.add_cap i1 i2 limits.INPUT_SIZE_MAX
+    let e2 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global c
+    let i4 ← limits.expr_size e2
+    limits.add_cap i3 i4 limits.INPUT_SIZE_MAX
+  | types.Expr.And a b =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let i ← limits.expr_size e
+    let i1 ← limits.add_cap 1#usize i limits.INPUT_SIZE_MAX
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+    let i2 ← limits.expr_size e1
+    limits.add_cap i1 i2 limits.INPUT_SIZE_MAX
+  | types.Expr.Or a b =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let i ← limits.expr_size e
+    let i1 ← limits.add_cap 1#usize i limits.INPUT_SIZE_MAX
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+    let i2 ← limits.expr_size e1
+    limits.add_cap i1 i2 limits.INPUT_SIZE_MAX
+  | types.Expr.UnaryApp o a =>
+    let i ← limits.unary_op_size o
+    let i1 ← limits.add_cap 1#usize i limits.INPUT_SIZE_MAX
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let i2 ← limits.expr_size e
+    limits.add_cap i1 i2 limits.INPUT_SIZE_MAX
+  | types.Expr.BinaryApp _ a b =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let i ← limits.expr_size e
+    let i1 ← limits.add_cap 1#usize i limits.INPUT_SIZE_MAX
+    let e1 ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b
+    let i2 ← limits.expr_size e1
+    limits.add_cap i1 i2 limits.INPUT_SIZE_MAX
+  | types.Expr.GetAttr a s =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let i ← limits.expr_size e
+    let i1 ← limits.add_cap 1#usize i limits.INPUT_SIZE_MAX
+    let i2 := alloc.vec.Vec.len s
+    limits.add_cap i1 i2 limits.INPUT_SIZE_MAX
+  | types.Expr.HasAttr a s =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let i ← limits.expr_size e
+    let i1 ← limits.add_cap 1#usize i limits.INPUT_SIZE_MAX
+    let i2 := alloc.vec.Vec.len s
+    limits.add_cap i1 i2 limits.INPUT_SIZE_MAX
+  | types.Expr.ExtHasAttr a s l =>
+    let e ← alloc.rc.Rc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let i ← limits.expr_size e
+    let i1 ← limits.add_cap 1#usize i limits.INPUT_SIZE_MAX
+    let i2 := alloc.vec.Vec.len s
+    let i3 ← limits.add_cap i1 i2 limits.INPUT_SIZE_MAX
+    let i4 ← limits.strs_size l 1#usize
+    limits.add_cap i3 i4 limits.INPUT_SIZE_MAX
+  | types.Expr.Set xs =>
+    let i ← limits.exprs_size xs
+    limits.add_cap 1#usize i limits.INPUT_SIZE_MAX
+  | types.Expr.Record axs =>
+    let i ← limits.attrs_size axs
+    limits.add_cap 1#usize i limits.INPUT_SIZE_MAX
+  | types.Expr.Call f xs =>
+    let i ← limits.ext_fun_size f
+    let i1 ← limits.add_cap 1#usize i limits.INPUT_SIZE_MAX
+    let i2 ← limits.exprs_size xs
+    limits.add_cap i1 i2 limits.INPUT_SIZE_MAX
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::exprs_size]: loop 0:
+    Source: 'kernel/src/limits.rs', lines 265:4-273:5
+    Visibility: public -/
+@[rust_loop]
+def limits.exprs_size_loop
+  (xs : alloc.vec.Vec types.Expr) (n : Std.Usize) (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  let i1 := alloc.vec.Vec.len xs
+  if i < i1
+  then
+    let e ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Expr) xs
+        i
+    let i2 ← limits.expr_size e
+    let i3 ← limits.add_cap 1#usize i2 limits.INPUT_SIZE_MAX
+    let n1 ← limits.add_cap n i3 limits.INPUT_SIZE_MAX
+    let i4 ← i + 1#usize
+    limits.exprs_size_loop xs n1 i4
+  else ok n
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::exprs_size]:
+    Source: 'kernel/src/limits.rs', lines 258:0-275:1
+    Visibility: public -/
+@[reducible]
+def limits.exprs_size (xs : alloc.vec.Vec types.Expr) : Result Std.Usize := do
+  limits.exprs_size_loop xs 0#usize 0#usize
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::attrs_size]: loop 0:
+    Source: 'kernel/src/limits.rs', lines 287:4-300:5
+    Visibility: public -/
+@[rust_loop]
+def limits.attrs_size_loop
+  (axs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr)) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  let i1 := alloc.vec.Vec.len axs
+  if i < i1
+  then
+    let (v, e) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        ((alloc.vec.Vec Std.U8) × types.Expr)) axs i
+    let i2 := alloc.vec.Vec.len v
+    let i3 ← limits.add_cap 1#usize i2 limits.INPUT_SIZE_MAX
+    let i4 ← limits.expr_size e
+    let i5 ← limits.add_cap i3 i4 limits.INPUT_SIZE_MAX
+    let n1 ← limits.add_cap n i5 limits.INPUT_SIZE_MAX
+    let i6 ← i + 1#usize
+    limits.attrs_size_loop axs n1 i6
+  else ok n
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::attrs_size]:
+    Source: 'kernel/src/limits.rs', lines 280:0-302:1
+    Visibility: public -/
+@[reducible]
+def limits.attrs_size
+  (axs : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × types.Expr)) :
+  Result Std.Usize
+  := do
+  limits.attrs_size_loop axs 0#usize 0#usize
+partial_fixpoint
+
+end
+
+/-- [cedarc_kernel::limits::template_size]:
+    Source: 'kernel/src/limits.rs', lines 313:0-319:1
+    Visibility: public -/
+def limits.template_size
+  (id : alloc.vec.Vec Std.U8) (t : tinput.Template) : Result Std.Usize := do
+  let i := alloc.vec.Vec.len id
+  let i1 ← limits.add_cap i 3#usize limits.INPUT_SIZE_MAX
+  let p ← template.trueified id t
+  let e ← policy.policy_to_expr p
+  let i2 ← limits.expr_size e
+  limits.add_cap i1 i2 limits.INPUT_SIZE_MAX
+
+/-- [cedarc_kernel::limits::policy_size]:
+    Source: 'kernel/src/limits.rs', lines 306:0-308:1
+    Visibility: public -/
+def limits.policy_size (p : types.Policy) : Result Std.Usize := do
+  let i := alloc.vec.Vec.len p.id
+  let e ← policy.policy_to_expr p
+  let i1 ← limits.expr_size e
+  limits.add_cap i i1 limits.INPUT_SIZE_MAX
+
+/-- [cedarc_kernel::limits::input_size]: loop 0:
+    Source: 'kernel/src/limits.rs', lines 525:4-528:5
+    Visibility: public -/
+@[rust_loop]
+def limits.input_size_loop0
+  (inp : tinput.TInput) (n : Std.Usize) (i : Std.Usize) :
+  Result ((alloc.vec.Vec ((alloc.vec.Vec Std.U8) × tinput.Template)) ×
+    Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len inp.statics
+  if i < i1
+  then
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice types.Policy)
+        inp.statics i
+    let i2 ← limits.policy_size p
+    let n1 ← limits.add_cap n i2 limits.INPUT_SIZE_MAX
+    let i3 ← i + 1#usize
+    limits.input_size_loop0 inp n1 i3
+  else ok (inp.templates, n)
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::input_size]: loop 1:
+    Source: 'kernel/src/limits.rs', lines 534:4-541:5
+    Visibility: public -/
+@[rust_loop]
+def limits.input_size_loop1
+  (v : alloc.vec.Vec ((alloc.vec.Vec Std.U8) × tinput.Template))
+  (n : Std.Usize) (j : Std.Usize) :
+  Result Std.Usize
+  := do
+  let i := alloc.vec.Vec.len v
+  if j < i
+  then
+    let (v1, t) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        ((alloc.vec.Vec Std.U8) × tinput.Template)) v j
+    let i1 ← limits.template_size v1 t
+    let n1 ← limits.add_cap n i1 limits.INPUT_SIZE_MAX
+    let j1 ← j + 1#usize
+    limits.input_size_loop1 v n1 j1
+  else ok n
+partial_fixpoint
+
+/-- [cedarc_kernel::limits::input_size]:
+    Source: 'kernel/src/limits.rs', lines 518:0-543:1
+    Visibility: public -/
+def limits.input_size
+  (inp : tinput.TInput) (s : types.Schema) : Result Std.Usize := do
+  let (v, n) ← limits.input_size_loop0 inp 0#usize 0#usize
+  let n1 ← limits.input_size_loop1 v n 0#usize
+  let i ← limits.schema_size s
+  limits.add_cap n1 i limits.INPUT_SIZE_MAX
+
 /-- [cedarc_kernel::authorizer::compile_policy_set_encoded_h_1]:
-    Source: 'kernel/src/authorizer.rs', lines 748:0-776:1
+    Source: 'kernel/src/authorizer.rs', lines 833:0-873:1
     Visibility: public -/
 def authorizer.compile_policy_set_encoded_h_1
   (inp : tinput.TInput) (schema : types.Schema) (kind : bytecode.Kind)
@@ -29902,32 +30721,50 @@ def authorizer.compile_policy_set_encoded_h_1
   Result (core.result.Result (bytecode.PCompiledPolicySet × bytecode.Metadata
     × (alloc.vec.Vec Std.U8)) err.SetTErr)
   := do
-  let r ← authorizer.compile_set_t_i inp schema kind full_path.Mode.Dispatch
-  match r with
-  | core.result.Result.Ok r1 =>
-    let (cps, infos) := r1
-    let r2 ← authorizer.link_types_section_with inp infos schema
-    match r2 with
-    | core.result.Result.Ok lt =>
-      let v ← authorizer.append_sections md.sections lt
-      let i := alloc.vec.Vec.len cps.templates
-      if i = 0#usize
+  let i ← limits.input_size inp schema
+  if i > limits.INPUT_SIZE_MAX
+  then ok (core.result.Result.Err err.SetTErr.InputTooLarge)
+  else
+    let i1 ← limits.env_count schema
+    if i1 > limits.ENVIRONMENTS_MAX
+    then ok (core.result.Result.Err err.SetTErr.TooManyEnvironments)
+    else
+      let b ← authorizer.sections_increasing md.sections
+      if b
       then
-        ok (core.result.Result.Ok (cps, { md with sections := v },
-          alloc.vec.Vec.new Std.U8))
-      else
-        let r3 ← wire.links_digest_input cps
-        match r3 with
-        | core.result.Result.Ok di =>
-          ok (core.result.Result.Ok (cps, { md with sections := v }, di))
-        | core.result.Result.Err r4 =>
-          ok (core.result.Result.Err (err.SetTErr.Wire r4))
-    | core.result.Result.Err r3 =>
-      ok (core.result.Result.Err (err.SetTErr.Wire r3))
-  | core.result.Result.Err e => ok (core.result.Result.Err e)
+        let b1 ← authorizer.has_link_types_section md.sections
+        if b1
+        then ok (core.result.Result.Err err.SetTErr.SectionLinkTypes)
+        else
+          let r ←
+            authorizer.compile_set_t_i inp schema kind full_path.Mode.Dispatch
+          match r with
+          | core.result.Result.Ok r1 =>
+            let (cps, infos) := r1
+            let r2 ← authorizer.link_types_section_with inp infos schema
+            match r2 with
+            | core.result.Result.Ok lt =>
+              let v ← authorizer.insert_sections md.sections lt
+              let i2 := alloc.vec.Vec.len cps.templates
+              if i2 = 0#usize
+              then
+                ok (core.result.Result.Ok (cps, { md with sections := v },
+                  alloc.vec.Vec.new Std.U8))
+              else
+                let r3 ← wire.links_digest_input cps
+                match r3 with
+                | core.result.Result.Ok di =>
+                  ok (core.result.Result.Ok (cps, { md with sections := v },
+                    di))
+                | core.result.Result.Err r4 =>
+                  ok (core.result.Result.Err (err.SetTErr.Wire r4))
+            | core.result.Result.Err r3 =>
+              ok (core.result.Result.Err (err.SetTErr.Wire r3))
+          | core.result.Result.Err e => ok (core.result.Result.Err e)
+      else ok (core.result.Result.Err err.SetTErr.SectionOrder)
 
 /-- [cedarc_kernel::authorizer::compile_policy_set_encoded_h_2]:
-    Source: 'kernel/src/authorizer.rs', lines 781:0-794:1
+    Source: 'kernel/src/authorizer.rs', lines 878:0-891:1
     Visibility: public -/
 def authorizer.compile_policy_set_encoded_h_2
   (cps : bytecode.PCompiledPolicySet) (md : bytecode.Metadata)
@@ -33796,12 +34633,6 @@ partial_fixpoint
 def schema_check.keys_sorted
   (fs : alloc.vec.Vec types.Field) : Result Bool := do
   schema_check.keys_sorted_loop fs 0#usize
-
-/-- [cedarc_kernel::schema_check::MAX_DEPTH]
-    Source: 'kernel/src/schema_check.rs', lines 372:0-372:34
-    Visibility: public -/
-@[global_simps, irreducible]
-def schema_check.MAX_DEPTH : Std.Usize := 1000#usize
 
 mutual
 

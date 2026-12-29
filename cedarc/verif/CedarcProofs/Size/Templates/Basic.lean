@@ -457,8 +457,8 @@ def setTplBound (inp : TInput) (s : Schema) : Nat :=
 /-- For all stage measures `M`, inputs `inp`, schema `s`, kind and mode, `setTMeas M inp s kind
     mode` is at most the maximum of the typing measure of the static policies, `setTplBound inp
     s`, and, when the static policies type with the typings `ms`, the stage measure of
-    `compileTyped`, the stage measures of the template blocks and, on `.decision`, those of the
-    forbids program. -/
+    `compileTyped`, the stage measures of the template blocks and, on `.decision` with templates,
+    those of the forbids program. -/
 theorem setTMeas_tpl_le (M : StageMeas) (inp : TInput) (s : Schema) (kind : Kind)
     (mode : FullPath.Mode) :
     setTMeas M inp s kind mode ≤
@@ -468,7 +468,7 @@ theorem setTMeas_tpl_le (M : StageMeas) (inp : TInput) (s : Schema) (kind : Kind
            max (M.typed inp.statics ms s kind mode)
              (max (inp.templates.foldr (fun p n => max (blockMeas M s kind mode p.1 p.2) n) 0)
                (match kind with
-                | .decision => forbidsMeas M inp.statics ms s
+                | .decision => if inp.templates = [] then 0 else forbidsMeas M inp.statics ms s
                 | .full => 0))
          | .error _ => 0)) := by
   unfold setTMeas setTplBound

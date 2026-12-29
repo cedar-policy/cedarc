@@ -53,9 +53,15 @@ hypotheses:
 * `hr` (`RustCompilePolicySet`): the Rust `cedarc` returns the bytes `r` of the compiled policy
   set with the hash `H`; `hrs` (`RustCompileSchema`): the Rust `cedarc --schema` returns the
   bytes `rs` of the compiled schema with the hash `H`.
-* For the static forms, `hstatic`: the Lean input `inp'` has no templates and no links; and
-  `hsec`: the metadata `md'` has no sections (the Rust `cedarc` writes none).
-* For the forms with templates, `hdec`: `decode_policy_set` returns `kps` on `r`.
+* For the static forms, `hstatic`: the Lean input `inp'` has no templates and no links.
+
+The theorems need no hypothesis on the sections of the metadata `md'`: both compilers return an
+error unless the section ids of `md'` are strictly increasing from 1 and differ from the id 2 of
+the link types section (`compilePolicySetEncodedH_sections`), and the link types section is
+inserted at its place in the order of the ids (`withLinkTypes`), so the sections of the compiled
+policy set have the increasing ids that the decoder requires (`incr_withLinkTypes`). For the forms
+with templates, the theorems conclude that `decode_policy_set` returns `kps` on `r`
+(`decode_policy_set_complete_t`, `cedarx/verif/CedarxProofs/LinksComplete.lean`).
 
 The hypotheses of the run (on the program, the links, the request and the store) are explained
 in the docstrings of `RunsFull` and `RunsFullT`; among them, the hypotheses on the main crate of
@@ -66,29 +72,27 @@ hash `H`, a parameter with no hypothesis on it. The Rust `cedarc` uses SHA-256.
 
 The theorems `cedarc_cedarx_end_to_end_complete`, `cedarc_cedarx_end_to_end_decision_complete`,
 `cedarc_cedarx_end_to_end_t_complete` and `cedarc_cedarx_end_to_end_decision_t_complete` are the
-four theorems above with `hr`, `hrs` and `hdec` replaced by hypotheses on the Lean inputs, which
+four theorems above with `hr` and `hrs` replaced by hypotheses on the Lean inputs, which
 are those of `rust_cedarc_accepted_complete`
 (`cedarc/verif/CedarcProofs/RustCompilerCompleteness.lean`) and of `rust_cedarc_schema_complete`
 (`cedarc/verif/CedarcProofs/RustCompilerCompletenessSchema.lean`):
 
-* `hmd32`: the hash and the schema id of the metadata `md'` have 32 bytes (the Rust `cedarc`
-  writes two SHA-256 digests there); `hsec`: the metadata `md'` has no sections, which implies
-  that no section of `md'` is critical, and, for the forms with templates, that the sections of
-  the compiled policy set, `md'.sections` followed by the link types section with the id 2 that
-  the compiler appends, have increasing ids, as the decoder requires.
+* `hmdok` (`MetadataOk md'`): no section of the metadata `md'` is critical, the section ids of
+  `md'` are strictly increasing from 1 and differ from the id 2 of the link types section, and
+  the hash and the schema id of `md'` have 32 bytes (the Rust `cedarc` writes two SHA-256 digests
+  there).
 * `hacc` (`Cedarc.Thm.AcceptedInput inp' sch`): the input is accepted for the schema. For the
   static forms, given `hstatic`, it is equivalent to its first three conjuncts: `sch` is well
   formed and non-vacuous, and the Cedar validator accepts the static policies.
 * `hH`: the hash `H` returns 32 bytes on every input.
-* `hfits` (`CompileFits`): the measures of the compilation of the Lean input are at most
-  `Usize.max` and `2^30`.
+* `hfits` (`CompileFits`): the Lean input is within the limits of `cedarc --policies`
+  (`Cedarc.Limits.withinLimits`), and the format measure of its compilation, which bounds every
+  `u32` field and the size of the compiled policy set, is at most `2^30`.
 * `hsch` (`SchOk.SchemaFits sch`): the types of `sch` are nested at most `maxDepth` (1000) deep
   and its compiled schema has at most `2^32 - 1` bytes (`schemaMax`, the limit of both writers).
 
 They conclude that the Rust `cedarc --schema` and the Rust `cedarc` return bytes, and the
-conclusion of the theorem above on these bytes; for templates and links they also conclude that
-`decode_policy_set` returns `Ok` on these bytes (`decode_policy_set_complete_t`,
-`cedarx/verif/CedarxProofs/LinksComplete.lean`). The `_complete_wire` theorems state the size
+conclusion of the theorem above on these bytes. The `_complete_wire` theorems state the size
 hypotheses on the input measures instead: `CompileFitsI`
 (`cedarc/verif/CedarcProofs/RustCompilerCompletenessWire.lean`) for `CompileFits`, and
 `SchOk.SchemaFitsS` (`cedarc/verif/CedarcProofs/RustCompilerCompletenessSchemaSize.lean`) for
@@ -266,21 +270,81 @@ theorem cedarc_schema_decoded (hplat : System.Platform.numBits = 64)
       CorrectOnBytesChecked.decode_schema_complete hplat hb rs (rbytes_toU8 hrb) henv
     exact ⟨ks, cs, H t, b, hb, rbytes_toU8 hrb, hdec, hcs⟩
 
+/-- For every `last` and every list of sections `ss`, `sectionsIncreasingFrom last ss` holds iff
+    the ids of `ss` are above `last` and strictly increasing (`ArtifactComplete.Incr`). -/
+theorem sectionsIncreasingFrom_iff_incr :
+    ∀ (last : Nat) (ss : List (UInt32 × ByteArray)),
+      Cedarc.sectionsIncreasingFrom last ss = true ↔ ArtifactComplete.Incr last ss
+  | _, [] => by simp [Cedarc.sectionsIncreasingFrom, ArtifactComplete.Incr]
+  | last, (i, _) :: ss => by
+    simp only [Cedarc.sectionsIncreasingFrom, ArtifactComplete.Incr, Bool.and_eq_true,
+      decide_eq_true_eq, sectionsIncreasingFrom_iff_incr i.toNat ss]
+
+/-- For every list of sections `ss`, `sectionsIncreasing ss` holds iff the ids of `ss` are
+    strictly increasing from 1 (`ArtifactComplete.Incr 0`), the order that the decoder accepts. -/
+theorem sectionsIncreasing_iff_incr (ss : List (UInt32 × ByteArray)) :
+    Cedarc.sectionsIncreasing ss = true ↔ ArtifactComplete.Incr 0 ss :=
+  sectionsIncreasingFrom_iff_incr 0 ss
+
+theorem incr_insert_linkTypes (b : ByteArray) :
+    ∀ (last : Nat) (ss : List (UInt32 × ByteArray)), ArtifactComplete.Incr last ss → last < 2 →
+      (∀ x ∈ ss, x.1 ≠ Cedarx.Packed.Wire.sectionLinkTypes) →
+      ArtifactComplete.Incr last (Cedarc.withLinkTypes ss [(Cedarx.Packed.Wire.sectionLinkTypes, b)])
+  | last, [], _, hl, _ => by
+    show last < Cedarx.Packed.Wire.sectionLinkTypes.toNat ∧ True
+    exact ⟨hl, trivial⟩
+  | last, (i, v) :: ss, ⟨hi, hss⟩, hl, hno => by
+    unfold Cedarc.withLinkTypes at *
+    have hne : i ≠ Cedarx.Packed.Wire.sectionLinkTypes := hno (i, v) (by simp)
+    have hne' : i.toNat ≠ 2 := fun h => hne (UInt32.toNat_inj.1 h)
+    by_cases hlt : i < Cedarx.Packed.Wire.sectionLinkTypes
+    · have hlt' : i.toNat < 2 := by
+        rw [UInt32.lt_iff_toNat_lt] at hlt; exact hlt
+      simp only [List.takeWhile_cons, List.dropWhile_cons, hlt, decide_true, ↓reduceIte,
+        List.cons_append]
+      exact ⟨hi, incr_insert_linkTypes b i.toNat ss hss hlt'
+        (fun x hx => hno x (List.mem_cons_of_mem _ hx))⟩
+    · have hge : 2 ≤ i.toNat := by
+        rw [UInt32.lt_iff_toNat_lt] at hlt
+        have : ¬ i.toNat < 2 := hlt
+        omega
+      simp only [List.takeWhile_cons, List.dropWhile_cons, hlt, decide_false,
+        Bool.false_eq_true, ↓reduceIte, List.nil_append, List.cons_append]
+      exact ⟨hl, by show 2 < i.toNat; omega, hss⟩
+
+/-- For metadata sections `ss` whose ids are strictly increasing from 1 and differ from the id 2 of
+    the link types section, and for the sections `lt` that `linkTypesSection` returns, the ids of
+    `withLinkTypes ss lt` are strictly increasing from 1, as the decoder requires. -/
+theorem incr_withLinkTypes {inp' : Cedarc.TInput} {sch : Schema} {ss lt : List (UInt32 × ByteArray)}
+    (hss : ArtifactComplete.Incr 0 ss)
+    (hno : ∀ x ∈ ss, x.1 ≠ Cedarx.Packed.Wire.sectionLinkTypes)
+    (h : Cedarc.linkTypesSection inp' sch = .ok lt) :
+    ArtifactComplete.Incr 0 (Cedarc.withLinkTypes ss lt) := by
+  unfold Cedarc.linkTypesSection at h
+  split at h
+  · cases h; rw [Cedarc.Proof.withLinkTypes_nil_right]; exact hss
+  · simp only [Bind.bind, Except.bind] at h
+    split at h
+    · cases h
+    · cases h
+      exact incr_insert_linkTypes _ 0 ss hss (by decide) hno
+
 /-- **Correctness of the cedarx kernel on the output of the Rust `cedarc`, static policies, full
-    program.** Assume `hplat`, `hinput`, `hstatic`, `hsec`, and that the Rust `cedarc` returns
+    program.** Assume `hplat`, `hinput`, `hstatic`, and that the Rust `cedarc` returns
     the bytes `r` of a compiled policy set of kind full (`hr`) and the bytes `rs` of the compiled
     schema (`hrs`), with the hash `H`. Then `decode_policy_set` returns `kps` on `r`,
     `decode_schema` returns `ks` on `rs`, `compileSchema sch` returns `cs`, `kps` holds a full
     program, and `kps` runs as the static policies of `inp'` with `ks` and `cs` (`RunsFull`).
 
-    The proof composes `rust_cedarc_policy_set_encoded`, `compilePolicySetEncodedH_static`,
-    `artifact_roundtrip`, `rust_cedarc_schema`, `decode_schema_complete` and
-    `end_to_end_checked`. -/
+    The proof composes `rust_cedarc_policy_set_encoded`, `compilePolicySetEncodedH_sections`
+    (the Lean compiler checks that the section ids of `md'` are increasing),
+    `compilePolicySetEncodedH_static`, `artifact_roundtrip`, `rust_cedarc_schema`,
+    `decode_schema_complete` and `end_to_end_checked`. -/
 theorem cedarc_cedarx_end_to_end (hplat : System.Platform.numBits = 64)
     {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema}
     {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
     {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
-    (hstatic : inp'.templates = [] ∧ inp'.links = []) (hsec : md'.sections = [])
+    (hstatic : inp'.templates = [] ∧ inp'.links = [])
     (H : ByteArray → ByteArray)
     {r rs : alloc.vec.Vec Std.U8}
     (hr : CedarcProofs.RustCompilePolicySet inp s .Full md H r)
@@ -292,9 +356,11 @@ theorem cedarc_cedarx_end_to_end (hplat : System.Platform.numBits = 64)
       kps.kind = cepa.KIND_FULL ∧ RunsFull inp'.statics kps ks cs := by
   obtain ⟨hi, hs, hmd⟩ := hinput
   obtain ⟨b, hb, hrb⟩ := CedarcProofs.rust_cedarc_policy_set_encoded hi hs .Full hmd H hr
+  obtain ⟨hinc, hno⟩ := Cedarc.Thm.compilePolicySetEncodedH_sections hb
   have hb' : Cedarc.compilePolicySetEncoded inp'.statics sch .full md' = .ok b := by
-    rw [← Cedarc.Thm.compilePolicySetEncodedH_static hstatic.1 hstatic.2]; exact hb
-  have hord : ArtifactComplete.Incr 0 md'.sections := by rw [hsec]; trivial
+    rw [← Cedarc.Thm.compilePolicySetEncodedH_static hstatic.1 hstatic.2
+      (Cedarc.Thm.compilePolicySetEncodedH_limits hb) hinc hno]; exact hb
+  have hord : ArtifactComplete.Incr 0 md'.sections := (sectionsIncreasing_iff_incr _).1 hinc
   obtain ⟨kps, hdec, hDA⟩ :=
     ArtifactComplete.artifact_roundtrip hplat hb' hord r (rbytes_toU8 hrb)
   obtain ⟨ks, cs, sid, sbytes, hsc, hsv, hsdec, hcs⟩ := cedarc_schema_decoded hplat hs H hrs
@@ -313,14 +379,14 @@ theorem cedarc_cedarx_end_to_end (hplat : System.Platform.numBits = 64)
     in `cedarc_cedarx_end_to_end`, `kps` holds a decision program, and `kps` runs as the static
     policies of `inp'` with `ks` and `cs` (`RunsDecision`).
 
-    The proof composes `rust_cedarc_policy_set_encoded`, `compilePolicySetEncodedH_static`,
-    `artifact_roundtrip`, `rust_cedarc_schema`, `decode_schema_complete` and
-    `end_to_end_checked_decision`. -/
+    The proof composes `rust_cedarc_policy_set_encoded`, `compilePolicySetEncodedH_sections`,
+    `compilePolicySetEncodedH_static`, `artifact_roundtrip`, `rust_cedarc_schema`,
+    `decode_schema_complete` and `end_to_end_checked_decision`. -/
 theorem cedarc_cedarx_end_to_end_decision (hplat : System.Platform.numBits = 64)
     {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema}
     {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
     {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
-    (hstatic : inp'.templates = [] ∧ inp'.links = []) (hsec : md'.sections = [])
+    (hstatic : inp'.templates = [] ∧ inp'.links = [])
     (H : ByteArray → ByteArray)
     {r rs : alloc.vec.Vec Std.U8}
     (hr : CedarcProofs.RustCompilePolicySet inp s .Decision md H r)
@@ -332,9 +398,11 @@ theorem cedarc_cedarx_end_to_end_decision (hplat : System.Platform.numBits = 64)
       kps.kind = cepa.KIND_DECISION ∧ RunsDecision inp'.statics kps ks cs := by
   obtain ⟨hi, hs, hmd⟩ := hinput
   obtain ⟨b, hb, hrb⟩ := CedarcProofs.rust_cedarc_policy_set_encoded hi hs .Decision hmd H hr
+  obtain ⟨hinc, hno⟩ := Cedarc.Thm.compilePolicySetEncodedH_sections hb
   have hb' : Cedarc.compilePolicySetEncoded inp'.statics sch .decision md' = .ok b := by
-    rw [← Cedarc.Thm.compilePolicySetEncodedH_static hstatic.1 hstatic.2]; exact hb
-  have hord : ArtifactComplete.Incr 0 md'.sections := by rw [hsec]; trivial
+    rw [← Cedarc.Thm.compilePolicySetEncodedH_static hstatic.1 hstatic.2
+      (Cedarc.Thm.compilePolicySetEncodedH_limits hb) hinc hno]; exact hb
+  have hord : ArtifactComplete.Incr 0 md'.sections := (sectionsIncreasing_iff_incr _).1 hinc
   obtain ⟨kps, hdec, hDA⟩ :=
     ArtifactComplete.artifact_roundtrip hplat hb' hord r (rbytes_toU8 hrb)
   obtain ⟨ks, cs, sid, sbytes, hsc, hsv, hsdec, hcs⟩ := cedarc_schema_decoded hplat hs H hrs
@@ -347,19 +415,9 @@ theorem cedarc_cedarx_end_to_end_decision (hplat : System.Platform.numBits = 64)
     rs hsv hsdec hcs hin hanc htr hreq hstore hix0 hchk e1 e2 e3 hcr hnb hlen).2
     lx wk stack refs fields res tres
 
-/-- **Correctness of the cedarx kernel on the output of the Rust `cedarc`, templates and links,
-    full program.** Assume `hplat`, `hinput`, that the Rust `cedarc` returns the bytes `r` of a
-    compiled policy set of kind full (`hr`) and the bytes `rs` of the compiled schema (`hrs`),
-    with the hash `H`, and that `decode_policy_set` returns `kps` on `r` (`hdec`). Then
-    `decode_schema` returns `ks` on `rs`, `compileSchema sch` returns `cs`, `kps` holds a full
-    program, the links of `inp'` give the linked policies `lps`, and `kps` runs as
-    `inp'.statics ++ lps` with `ks` and `cs` (`RunsFullT`).
-
-    `cedarc_cedarx_end_to_end_t_complete` proves `hdec` under the hypotheses on the Lean inputs
-    of `rust_cedarc_accepted_complete`. The proof composes `rust_cedarc_policy_set_encoded`,
-    `compilePolicySetEncodedH_T`, `rust_cedarc_schema`, `decode_schema_complete` and
-    `end_to_end_checked_t`. -/
-theorem cedarc_cedarx_end_to_end_t (hplat : System.Platform.numBits = 64)
+/-- The conclusion of `cedarc_cedarx_end_to_end_t` for a given decoded policy set `kps`: under
+    the hypotheses of `cedarc_cedarx_end_to_end_t` and `decode_policy_set r = .ok (.Ok kps)`. -/
+theorem cedarc_cedarx_end_to_end_t_of_decode (hplat : System.Platform.numBits = 64)
     {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema}
     {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
     {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
@@ -377,7 +435,7 @@ theorem cedarc_cedarx_end_to_end_t (hplat : System.Platform.numBits = 64)
   obtain ⟨b, hb, hrb⟩ := CedarcProofs.rust_cedarc_policy_set_encoded hi hs .Full hmd H hr
   obtain ⟨lt, ld, -, hT⟩ := Cedarc.Thm.compilePolicySetEncodedH_T hb
   have hT' : Cedarc.compilePolicySetEncodedT inp' sch .full
-      { md' with sections := md'.sections ++ lt } ld = .ok b := hT
+      { md' with sections := Cedarc.withLinkTypes md'.sections lt } ld = .ok b := hT
   have H0 := LinksDecode.decode_policy_set_correct_t hplat hT' r (rbytes_toU8 hrb)
   rw [hdec, WP.spec_ok] at H0
   obtain ⟨cps, hcps, -, -, -, -, -, -, -, -, hk, -⟩ := H0 kps rfl
@@ -397,15 +455,45 @@ theorem cedarc_cedarx_end_to_end_t (hplat : System.Platform.numBits = 64)
   exact hP wk stack refs fields res tres permits forbids erroring
 
 /-- **Correctness of the cedarx kernel on the output of the Rust `cedarc`, templates and links,
-    decision program.** Assume the hypotheses of `cedarc_cedarx_end_to_end_t`, with `hr` for a
-    compiled policy set of kind decision (`.Decision`). Then the decoding of `rs` is as in
-    `cedarc_cedarx_end_to_end_t`, `kps` holds a decision program, the links of `inp'` give the
-    linked policies `lps`, and `kps` runs as `inp'.statics ++ lps` with `ks` and `cs`
-    (`RunsDecisionT`).
+    full program.** Assume `hplat`, `hinput`, and that the Rust `cedarc` returns the bytes `r` of
+    a compiled policy set of kind full (`hr`) and the bytes `rs` of the compiled schema (`hrs`),
+    with the hash `H`. Then `decode_policy_set` returns `kps` on `r`, `decode_schema` returns `ks`
+    on `rs`, `compileSchema sch` returns `cs`, `kps` holds a full program, the links of `inp'`
+    give the linked policies `lps`, and `kps` runs as `inp'.statics ++ lps` with `ks` and `cs`
+    (`RunsFullT`).
 
-    The proof composes `rust_cedarc_policy_set_encoded`, `compilePolicySetEncodedH_T`,
-    `rust_cedarc_schema`, `decode_schema_complete` and `end_to_end_checked_decision_t`. -/
-theorem cedarc_cedarx_end_to_end_decision_t (hplat : System.Platform.numBits = 64)
+    The proof composes `rust_cedarc_policy_set_encoded`, `compilePolicySetEncodedH_sections`,
+    `compilePolicySetEncodedH_T`, `decode_policy_set_complete_t`, `rust_cedarc_schema`,
+    `decode_schema_complete` and `end_to_end_checked_t`. -/
+theorem cedarc_cedarx_end_to_end_t (hplat : System.Platform.numBits = 64)
+    {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema}
+    {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
+    {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
+    (H : ByteArray → ByteArray)
+    {r rs : alloc.vec.Vec Std.U8}
+    (hr : CedarcProofs.RustCompilePolicySet inp s .Full md H r)
+    (hrs : CedarcProofs.RustCompileSchema s H rs) :
+    ∃ kps, cepa.decode_policy_set r = Result.ok (.Ok kps) ∧
+    ∃ (ks : schema.KSchema) (cs : Cedarc.Schema.CompiledSchema),
+      schema.decode_schema rs = Result.ok (.Ok ks) ∧
+      Cedarc.Schema.compileSchema sch = .ok cs ∧
+      kps.kind = cepa.KIND_FULL ∧ ∃ lps, inp'.linked = .ok lps ∧
+      RunsFullT (inp'.statics ++ lps) kps ks cs := by
+  obtain ⟨hi, hs, hmd⟩ := hinput
+  obtain ⟨b, hb, hrb⟩ := CedarcProofs.rust_cedarc_policy_set_encoded hi hs .Full hmd H hr
+  obtain ⟨hinc, hno⟩ := Cedarc.Thm.compilePolicySetEncodedH_sections hb
+  obtain ⟨lt, ld, hlt, hT⟩ := Cedarc.Thm.compilePolicySetEncodedH_T hb
+  have hord : ArtifactComplete.Incr 0 ({ md' with sections := Cedarc.withLinkTypes md'.sections lt } :
+      Cedarx.Packed.Wire.Metadata).sections :=
+    incr_withLinkTypes ((sectionsIncreasing_iff_incr _).1 hinc) hno hlt
+  obtain ⟨x, hx, kps, rfl⟩ := of_spec (LinksComplete.decode_policy_set_complete_t hplat hT hord r
+    (rbytes_toU8 hrb))
+  exact ⟨kps, hx, cedarc_cedarx_end_to_end_t_of_decode hplat ⟨hi, hs, hmd⟩ H hr hrs hx⟩
+
+/-- The conclusion of `cedarc_cedarx_end_to_end_decision_t` for a given decoded policy set `kps`:
+    under the hypotheses of `cedarc_cedarx_end_to_end_decision_t` and
+    `decode_policy_set r = .ok (.Ok kps)`. -/
+theorem cedarc_cedarx_end_to_end_decision_t_of_decode (hplat : System.Platform.numBits = 64)
     {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema}
     {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
     {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
@@ -423,7 +511,7 @@ theorem cedarc_cedarx_end_to_end_decision_t (hplat : System.Platform.numBits = 6
   obtain ⟨b, hb, hrb⟩ := CedarcProofs.rust_cedarc_policy_set_encoded hi hs .Decision hmd H hr
   obtain ⟨lt, ld, -, hT⟩ := Cedarc.Thm.compilePolicySetEncodedH_T hb
   have hT' : Cedarc.compilePolicySetEncodedT inp' sch .decision
-      { md' with sections := md'.sections ++ lt } ld = .ok b := hT
+      { md' with sections := Cedarc.withLinkTypes md'.sections lt } ld = .ok b := hT
   have H0 := LinksDecode.decode_policy_set_correct_t hplat hT' r (rbytes_toU8 hrb)
   rw [hdec, WP.spec_ok] at H0
   obtain ⟨cps, hcps, -, -, -, -, -, -, -, -, hk, -⟩ := H0 kps rfl
@@ -441,6 +529,41 @@ theorem cedarc_cedarx_end_to_end_decision_t (hplat : System.Platform.numBits = 6
   cases hlps'
   exact hP wk stack refs fields res tres
 
+/-- **Correctness of the cedarx kernel on the output of the Rust `cedarc`, templates and links,
+    decision program.** Assume the hypotheses of `cedarc_cedarx_end_to_end_t`, with `hr` for a
+    compiled policy set of kind decision (`.Decision`). Then `decode_policy_set` returns `kps` on
+    `r`, the decoding of `rs` is as in `cedarc_cedarx_end_to_end_t`, `kps` holds a decision
+    program, the links of `inp'` give the linked policies `lps`, and `kps` runs as
+    `inp'.statics ++ lps` with `ks` and `cs` (`RunsDecisionT`).
+
+    The proof composes `rust_cedarc_policy_set_encoded`, `compilePolicySetEncodedH_sections`,
+    `compilePolicySetEncodedH_T`, `decode_policy_set_complete_t`, `rust_cedarc_schema`,
+    `decode_schema_complete` and `end_to_end_checked_decision_t`. -/
+theorem cedarc_cedarx_end_to_end_decision_t (hplat : System.Platform.numBits = 64)
+    {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema}
+    {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
+    {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
+    (H : ByteArray → ByteArray)
+    {r rs : alloc.vec.Vec Std.U8}
+    (hr : CedarcProofs.RustCompilePolicySet inp s .Decision md H r)
+    (hrs : CedarcProofs.RustCompileSchema s H rs) :
+    ∃ kps, cepa.decode_policy_set r = Result.ok (.Ok kps) ∧
+    ∃ (ks : schema.KSchema) (cs : Cedarc.Schema.CompiledSchema),
+      schema.decode_schema rs = Result.ok (.Ok ks) ∧
+      Cedarc.Schema.compileSchema sch = .ok cs ∧
+      kps.kind = cepa.KIND_DECISION ∧ ∃ lps, inp'.linked = .ok lps ∧
+      RunsDecisionT (inp'.statics ++ lps) kps ks cs := by
+  obtain ⟨hi, hs, hmd⟩ := hinput
+  obtain ⟨b, hb, hrb⟩ := CedarcProofs.rust_cedarc_policy_set_encoded hi hs .Decision hmd H hr
+  obtain ⟨hinc, hno⟩ := Cedarc.Thm.compilePolicySetEncodedH_sections hb
+  obtain ⟨lt, ld, hlt, hT⟩ := Cedarc.Thm.compilePolicySetEncodedH_T hb
+  have hord : ArtifactComplete.Incr 0 ({ md' with sections := Cedarc.withLinkTypes md'.sections lt } :
+      Cedarx.Packed.Wire.Metadata).sections :=
+    incr_withLinkTypes ((sectionsIncreasing_iff_incr _).1 hinc) hno hlt
+  obtain ⟨x, hx, kps, rfl⟩ := of_spec (LinksComplete.decode_policy_set_complete_t hplat hT hord r
+    (rbytes_toU8 hrb))
+  exact ⟨kps, hx, cedarc_cedarx_end_to_end_decision_t_of_decode hplat ⟨hi, hs, hmd⟩ H hr hrs hx⟩
+
 /-- On a 64-bit platform (`hplat`), for every schema `sch` related to the Rust schema `s`
     (`hs`), well formed (`hw`), non-vacuous (`hnv`) and that fits
     (`hsch : SchOk.SchemaFits sch`), and every hash `H` that returns 32 bytes (`hH`), the Rust
@@ -453,16 +576,11 @@ theorem rust_schema_returns (hplat : System.Platform.numBits = 64)
     ∃ rs, CedarcProofs.RustCompileSchema s H rs :=
   CedarcProofs.rust_cedarc_schema_complete hplat hs hw hnv hsch H hH
 
-/-- For metadata `md` with no sections, no section of `md` is critical. -/
-theorem noCrit_of_nil {md : Cedarx.Packed.Wire.Metadata} (hsec : md.sections = []) :
-    ∀ x ∈ md.sections, x.1 < Cedarx.Packed.Wire.sectionCritical := by
-  simp [hsec]
-
 /-! ### The composed theorems without the hypothesis on the Rust output
 
 The four theorems below are the four theorems above with the hypotheses `hr` and `hrs`, which
 state that the Rust `cedarc` returns the bytes `r` of the compiled policy set and the bytes `rs`
-of the compiled schema, and for templates `hdec`, replaced by the hypotheses on the Lean inputs
+of the compiled schema, replaced by the hypotheses on the Lean inputs
 listed in the module docstring. The proof applies `rust_cedarc_schema_complete`
 (`cedarc/verif/CedarcProofs/RustCompilerCompletenessSchema.lean`) and
 `rust_cedarc_accepted_complete` (`cedarc/verif/CedarcProofs/RustCompilerCompleteness.lean`), which
@@ -470,7 +588,7 @@ composes `acceptedT_compiles` with the converse of `rust_cedarc_policy_set_encod
 theorem above. -/
 
 /-- **The Rust `cedarc` and the cedarx kernel, static policies, full program, for every accepted
-    policy set.** Assume `hplat`, `hinput`, `hstatic`, `hsec`, `hmd32`, that `inp'` is accepted
+    policy set.** Assume `hplat`, `hinput`, `hstatic`, `hmdok`, that `inp'` is accepted
     for `sch` (`hacc`), `hH`, that the compilation fits (`hfits : CompileFits inp' sch .full md'`)
     and that `sch` fits (`hsch`). Then the Rust `cedarc --schema` returns the bytes `rs` of the
     compiled schema, the Rust `cedarc` returns the bytes `r` of a compiled policy set of kind
@@ -480,8 +598,8 @@ theorem cedarc_cedarx_end_to_end_complete (hplat : System.Platform.numBits = 64)
     {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema}
     {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
     {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
-    (hstatic : inp'.templates = [] ∧ inp'.links = []) (hsec : md'.sections = [])
-    (hmd32 : md'.hash.size = 32 ∧ md'.schemaId.size = 32)
+    (hstatic : inp'.templates = [] ∧ inp'.links = [])
+    (hmdok : CedarcProofs.MetadataOk md')
     (hacc : Cedarc.Thm.AcceptedInput inp' sch)
     (H : ByteArray → ByteArray) (hH : CedarcProofs.HashOut32 H)
     (hfits : CedarcProofs.CompileFits inp' sch .full md')
@@ -495,9 +613,9 @@ theorem cedarc_cedarx_end_to_end_complete (hplat : System.Platform.numBits = 64)
         kps.kind = cepa.KIND_FULL ∧ RunsFull inp'.statics kps ks cs := by
   obtain ⟨hi, hs, hmd⟩ := hinput
   obtain ⟨rs, hrs⟩ := rust_schema_returns hplat hs hacc.1 hacc.2.1 hsch hH
-  obtain ⟨b, r, hb, hr, er⟩ := CedarcProofs.rust_cedarc_accepted_complete hi hs .Full hmd H hH
-    hacc ⟨noCrit_of_nil hsec, hmd32⟩ hfits
-  exact ⟨rs, hrs, r, hr, cedarc_cedarx_end_to_end hplat ⟨hi, hs, hmd⟩ hstatic hsec H hr hrs⟩
+  obtain ⟨b, r, hb, hr, er⟩ := CedarcProofs.rust_cedarc_accepted_complete hplat hi hs .Full hmd H
+    hH hacc hmdok hfits
+  exact ⟨rs, hrs, r, hr, cedarc_cedarx_end_to_end hplat ⟨hi, hs, hmd⟩ hstatic H hr hrs⟩
 
 /-- **The Rust `cedarc` and the cedarx kernel, static policies, decision program, for every
     accepted policy set.** Assume the hypotheses of `cedarc_cedarx_end_to_end_complete`, with
@@ -509,8 +627,8 @@ theorem cedarc_cedarx_end_to_end_decision_complete (hplat : System.Platform.numB
     {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema}
     {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
     {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
-    (hstatic : inp'.templates = [] ∧ inp'.links = []) (hsec : md'.sections = [])
-    (hmd32 : md'.hash.size = 32 ∧ md'.schemaId.size = 32)
+    (hstatic : inp'.templates = [] ∧ inp'.links = [])
+    (hmdok : CedarcProofs.MetadataOk md')
     (hacc : Cedarc.Thm.AcceptedInput inp' sch)
     (H : ByteArray → ByteArray) (hH : CedarcProofs.HashOut32 H)
     (hfits : CedarcProofs.CompileFits inp' sch .decision md')
@@ -524,37 +642,23 @@ theorem cedarc_cedarx_end_to_end_decision_complete (hplat : System.Platform.numB
         kps.kind = cepa.KIND_DECISION ∧ RunsDecision inp'.statics kps ks cs := by
   obtain ⟨hi, hs, hmd⟩ := hinput
   obtain ⟨rs, hrs⟩ := rust_schema_returns hplat hs hacc.1 hacc.2.1 hsch hH
-  obtain ⟨b, r, hb, hr, er⟩ := CedarcProofs.rust_cedarc_accepted_complete hi hs .Decision hmd H
-    hH hacc ⟨noCrit_of_nil hsec, hmd32⟩ hfits
-  exact ⟨rs, hrs, r, hr, cedarc_cedarx_end_to_end_decision hplat ⟨hi, hs, hmd⟩ hstatic hsec H hr hrs⟩
-
-/-- The link types section has the id `sectionLinkTypes` (2), so the sections of metadata with
-    no sections of its own, followed by it, have increasing ids. -/
-theorem incr_linkTypes {inp' : Cedarc.TInput} {sch : Schema} {lt : List (UInt32 × ByteArray)}
-    (h : Cedarc.linkTypesSection inp' sch = .ok lt) : ArtifactComplete.Incr 0 lt := by
-  unfold Cedarc.linkTypesSection at h
-  split at h
-  · cases h; trivial
-  · simp only [Bind.bind, Except.bind] at h
-    split at h
-    · cases h
-    · cases h
-      exact ⟨by show 0 < Cedarx.Packed.Wire.sectionLinkTypes.toNat; decide, trivial⟩
+  obtain ⟨b, r, hb, hr, er⟩ := CedarcProofs.rust_cedarc_accepted_complete hplat hi hs .Decision
+    hmd H hH hacc hmdok hfits
+  exact ⟨rs, hrs, r, hr, cedarc_cedarx_end_to_end_decision hplat ⟨hi, hs, hmd⟩ hstatic H hr hrs⟩
 
 /-- **The Rust `cedarc` and the cedarx kernel, templates and links, full program, for every
-    accepted policy set.** Assume `hplat`, `hinput`, `hsec`, `hmd32`, that `inp'` is accepted
+    accepted policy set.** Assume `hplat`, `hinput`, `hmdok`, that `inp'` is accepted
     for `sch` (`hacc`), `hH`, that the compilation fits (`hfits : CompileFits inp' sch .full md'`)
     and that `sch` fits (`hsch`). Then the Rust `cedarc --schema` returns the bytes `rs` of the
     compiled schema, the Rust `cedarc` returns the bytes `r` of a compiled policy set of kind
-    full, both with the hash `H`, `decode_policy_set` returns `kps` on `r`, and the conclusion of
-    `cedarc_cedarx_end_to_end_t` holds for `rs`, `r` and `kps`. The hypothesis `hdec` of
-    `cedarc_cedarx_end_to_end_t` is proved by `decode_policy_set_complete_t`. -/
+    full, both with the hash `H`, and the conclusion of `cedarc_cedarx_end_to_end_t` holds for
+    `rs` and `r`: `decode_policy_set` returns `kps` on `r`, and `kps` runs as the static and
+    linked policies. -/
 theorem cedarc_cedarx_end_to_end_t_complete (hplat : System.Platform.numBits = 64)
     {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema}
     {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
     {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
-    (hsec : md'.sections = [])
-    (hmd32 : md'.hash.size = 32 ∧ md'.schemaId.size = 32)
+    (hmdok : CedarcProofs.MetadataOk md')
     (hacc : Cedarc.Thm.AcceptedInput inp' sch)
     (H : ByteArray → ByteArray) (hH : CedarcProofs.HashOut32 H)
     (hfits : CedarcProofs.CompileFits inp' sch .full md')
@@ -569,29 +673,22 @@ theorem cedarc_cedarx_end_to_end_t_complete (hplat : System.Platform.numBits = 6
         RunsFullT (inp'.statics ++ lps) kps ks cs := by
   obtain ⟨hi, hs, hmd⟩ := hinput
   obtain ⟨rs, hrs⟩ := rust_schema_returns hplat hs hacc.1 hacc.2.1 hsch hH
-  obtain ⟨b, r, hb, hr, er⟩ := CedarcProofs.rust_cedarc_accepted_complete hi hs .Full hmd H hH
-    hacc ⟨noCrit_of_nil hsec, hmd32⟩ hfits
-  obtain ⟨lt, ld, hlt, hT⟩ := Cedarc.Thm.compilePolicySetEncodedH_T hb
-  have hord : ArtifactComplete.Incr 0 ({ md' with sections := md'.sections ++ lt } :
-      Cedarx.Packed.Wire.Metadata).sections := by
-    simp only [hsec, List.nil_append]; exact incr_linkTypes hlt
-  obtain ⟨x, hx, kps, rfl⟩ := of_spec (LinksComplete.decode_policy_set_complete_t hplat hT hord r
-    (rbytes_toU8 er))
-  exact ⟨rs, hrs, r, kps, hr, hx, cedarc_cedarx_end_to_end_t hplat ⟨hi, hs, hmd⟩ H hr hrs hx⟩
+  obtain ⟨b, r, hb, hr, er⟩ := CedarcProofs.rust_cedarc_accepted_complete hplat hi hs .Full hmd H
+    hH hacc hmdok hfits
+  obtain ⟨kps, hx, hP⟩ := cedarc_cedarx_end_to_end_t hplat ⟨hi, hs, hmd⟩ H hr hrs
+  exact ⟨rs, hrs, r, kps, hr, hx, hP⟩
 
 /-- **The Rust `cedarc` and the cedarx kernel, templates and links, decision program, for every
     accepted policy set.** Assume the hypotheses of `cedarc_cedarx_end_to_end_t_complete`, with
     `hfits : CompileFits inp' sch .decision md'`. Then the Rust `cedarc --schema` returns the
     bytes `rs` of the compiled schema, the Rust `cedarc` returns the bytes `r` of a compiled
-    policy set of kind decision, both with the hash `H`, `decode_policy_set` returns `kps` on
-    `r`, and the conclusion of `cedarc_cedarx_end_to_end_decision_t` holds for `rs`, `r` and
-    `kps`. -/
+    policy set of kind decision, both with the hash `H`, and the conclusion of
+    `cedarc_cedarx_end_to_end_decision_t` holds for `rs` and `r`. -/
 theorem cedarc_cedarx_end_to_end_decision_t_complete (hplat : System.Platform.numBits = 64)
     {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema}
     {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
     {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
-    (hsec : md'.sections = [])
-    (hmd32 : md'.hash.size = 32 ∧ md'.schemaId.size = 32)
+    (hmdok : CedarcProofs.MetadataOk md')
     (hacc : Cedarc.Thm.AcceptedInput inp' sch)
     (H : ByteArray → ByteArray) (hH : CedarcProofs.HashOut32 H)
     (hfits : CedarcProofs.CompileFits inp' sch .decision md')
@@ -606,15 +703,10 @@ theorem cedarc_cedarx_end_to_end_decision_t_complete (hplat : System.Platform.nu
         RunsDecisionT (inp'.statics ++ lps) kps ks cs := by
   obtain ⟨hi, hs, hmd⟩ := hinput
   obtain ⟨rs, hrs⟩ := rust_schema_returns hplat hs hacc.1 hacc.2.1 hsch hH
-  obtain ⟨b, r, hb, hr, er⟩ := CedarcProofs.rust_cedarc_accepted_complete hi hs .Decision hmd H
-    hH hacc ⟨noCrit_of_nil hsec, hmd32⟩ hfits
-  obtain ⟨lt, ld, hlt, hT⟩ := Cedarc.Thm.compilePolicySetEncodedH_T hb
-  have hord : ArtifactComplete.Incr 0 ({ md' with sections := md'.sections ++ lt } :
-      Cedarx.Packed.Wire.Metadata).sections := by
-    simp only [hsec, List.nil_append]; exact incr_linkTypes hlt
-  obtain ⟨x, hx, kps, rfl⟩ := of_spec (LinksComplete.decode_policy_set_complete_t hplat hT hord r
-    (rbytes_toU8 er))
-  exact ⟨rs, hrs, r, kps, hr, hx, cedarc_cedarx_end_to_end_decision_t hplat ⟨hi, hs, hmd⟩ H hr hrs hx⟩
+  obtain ⟨b, r, hb, hr, er⟩ := CedarcProofs.rust_cedarc_accepted_complete hplat hi hs .Decision
+    hmd H hH hacc hmdok hfits
+  obtain ⟨kps, hx, hP⟩ := cedarc_cedarx_end_to_end_decision_t hplat ⟨hi, hs, hmd⟩ H hr hrs
+  exact ⟨rs, hrs, r, kps, hr, hx, hP⟩
 
 /-! ### The composed theorems on the input measures
 
@@ -622,11 +714,9 @@ The four theorems below are the four `_complete` theorems above with the size hy
 on the Lean input (`cedarc/verif/CedarcProofs/RustCompilerCompletenessWire.lean` and
 `cedarc/verif/CedarcProofs/RustCompilerCompletenessSchemaSize.lean`): `hfits : CompileFitsI …` in
 place of `CompileFits …` (`CompileFitsI.fits`), and `hsch : SchOk.SchemaFitsS sch` in place of
-`SchOk.SchemaFits sch` (`SchOk.SchemaFitsS.fits`). `cedarcCompileMeasB` is the minimum of the input
-measures `cedarcCompileMeasI` (`CompletenessInput.lean`) and `cedarcCompileMeasU`, so a bound on
-either gives the first conjunct of `CompileFitsI`. The docstring of `cedarcWireMeasP`
+`SchOk.SchemaFits sch` (`SchOk.SchemaFitsS.fits`). The docstring of `cedarcWireMeasP`
 (`cedarc/verif/CedarcProofs/Size/Wire/Pay.lean`) gives numbers of policies for which the second
-conjunct holds. -/
+conjunct of `CompileFitsI` holds. -/
 
 /-- **The Rust `cedarc` and the cedarx kernel, static policies, full program, on the input
     measures.** This is `cedarc_cedarx_end_to_end_complete` with
@@ -636,8 +726,8 @@ theorem cedarc_cedarx_end_to_end_complete_wire (hplat : System.Platform.numBits 
     {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema}
     {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
     {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
-    (hstatic : inp'.templates = [] ∧ inp'.links = []) (hsec : md'.sections = [])
-    (hmd32 : md'.hash.size = 32 ∧ md'.schemaId.size = 32)
+    (hstatic : inp'.templates = [] ∧ inp'.links = [])
+    (hmdok : CedarcProofs.MetadataOk md')
     (hacc : Cedarc.Thm.AcceptedInput inp' sch)
     (H : ByteArray → ByteArray) (hH : CedarcProofs.HashOut32 H)
     (hfits : CedarcProofs.CompileFitsI inp' sch .full md')
@@ -649,7 +739,7 @@ theorem cedarc_cedarx_end_to_end_complete_wire (hplat : System.Platform.numBits 
         schema.decode_schema rs = Result.ok (.Ok ks) ∧
         Cedarc.Schema.compileSchema sch = .ok cs ∧
         kps.kind = cepa.KIND_FULL ∧ RunsFull inp'.statics kps ks cs :=
-  cedarc_cedarx_end_to_end_complete hplat hinput hstatic hsec hmd32 hacc H hH hfits.fits hsch.fits
+  cedarc_cedarx_end_to_end_complete hplat hinput hstatic hmdok hacc H hH hfits.fits hsch.fits
 
 /-- **The Rust `cedarc` and the cedarx kernel, static policies, decision program, on the input
     measures.** This is `cedarc_cedarx_end_to_end_decision_complete` with
@@ -659,8 +749,8 @@ theorem cedarc_cedarx_end_to_end_decision_complete_wire (hplat : System.Platform
     {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema}
     {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
     {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
-    (hstatic : inp'.templates = [] ∧ inp'.links = []) (hsec : md'.sections = [])
-    (hmd32 : md'.hash.size = 32 ∧ md'.schemaId.size = 32)
+    (hstatic : inp'.templates = [] ∧ inp'.links = [])
+    (hmdok : CedarcProofs.MetadataOk md')
     (hacc : Cedarc.Thm.AcceptedInput inp' sch)
     (H : ByteArray → ByteArray) (hH : CedarcProofs.HashOut32 H)
     (hfits : CedarcProofs.CompileFitsI inp' sch .decision md')
@@ -672,7 +762,7 @@ theorem cedarc_cedarx_end_to_end_decision_complete_wire (hplat : System.Platform
         schema.decode_schema rs = Result.ok (.Ok ks) ∧
         Cedarc.Schema.compileSchema sch = .ok cs ∧
         kps.kind = cepa.KIND_DECISION ∧ RunsDecision inp'.statics kps ks cs :=
-  cedarc_cedarx_end_to_end_decision_complete hplat hinput hstatic hsec hmd32
+  cedarc_cedarx_end_to_end_decision_complete hplat hinput hstatic hmdok
     hacc H hH hfits.fits hsch.fits
 
 /-- **The Rust `cedarc` and the cedarx kernel, templates and links, full program, on the input
@@ -683,8 +773,7 @@ theorem cedarc_cedarx_end_to_end_t_complete_wire (hplat : System.Platform.numBit
     {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema}
     {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
     {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
-    (hsec : md'.sections = [])
-    (hmd32 : md'.hash.size = 32 ∧ md'.schemaId.size = 32)
+    (hmdok : CedarcProofs.MetadataOk md')
     (hacc : Cedarc.Thm.AcceptedInput inp' sch)
     (H : ByteArray → ByteArray) (hH : CedarcProofs.HashOut32 H)
     (hfits : CedarcProofs.CompileFitsI inp' sch .full md')
@@ -697,7 +786,7 @@ theorem cedarc_cedarx_end_to_end_t_complete_wire (hplat : System.Platform.numBit
         Cedarc.Schema.compileSchema sch = .ok cs ∧
         kps.kind = cepa.KIND_FULL ∧ ∃ lps, inp'.linked = .ok lps ∧
         RunsFullT (inp'.statics ++ lps) kps ks cs :=
-  cedarc_cedarx_end_to_end_t_complete hplat hinput hsec hmd32 hacc H hH hfits.fits hsch.fits
+  cedarc_cedarx_end_to_end_t_complete hplat hinput hmdok hacc H hH hfits.fits hsch.fits
 
 /-- **The Rust `cedarc` and the cedarx kernel, templates and links, decision program, on the input
     measures.** This is `cedarc_cedarx_end_to_end_decision_t_complete` with
@@ -707,8 +796,7 @@ theorem cedarc_cedarx_end_to_end_decision_t_complete_wire (hplat : System.Platfo
     {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema}
     {md : cedarc_kernel.bytecode.Metadata} {inp' : Cedarc.TInput} {sch : Schema}
     {md' : Cedarx.Packed.Wire.Metadata} (hinput : CedarcInput inp s md inp' sch md')
-    (hsec : md'.sections = [])
-    (hmd32 : md'.hash.size = 32 ∧ md'.schemaId.size = 32)
+    (hmdok : CedarcProofs.MetadataOk md')
     (hacc : Cedarc.Thm.AcceptedInput inp' sch)
     (H : ByteArray → ByteArray) (hH : CedarcProofs.HashOut32 H)
     (hfits : CedarcProofs.CompileFitsI inp' sch .decision md')
@@ -721,7 +809,7 @@ theorem cedarc_cedarx_end_to_end_decision_t_complete_wire (hplat : System.Platfo
         Cedarc.Schema.compileSchema sch = .ok cs ∧
         kps.kind = cepa.KIND_DECISION ∧ ∃ lps, inp'.linked = .ok lps ∧
         RunsDecisionT (inp'.statics ++ lps) kps ks cs :=
-  cedarc_cedarx_end_to_end_decision_t_complete hplat hinput hsec hmd32
+  cedarc_cedarx_end_to_end_decision_t_complete hplat hinput hmdok
     hacc H hH hfits.fits hsch.fits
 
 end Verif

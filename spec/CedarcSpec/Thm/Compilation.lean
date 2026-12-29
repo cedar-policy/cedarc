@@ -128,21 +128,47 @@ theorem compilePolicySetEncodedT_static {inp : TInput} {schema : Schema} {kind :
     compilePolicySetEncodedT inp schema kind md ld = compilePolicySetEncoded inp.statics schema kind md :=
   Proof.compilePolicySetEncodedT_static ht hl
 
-/-- Without templates and links, the compiled policy set `cedarc` writes
+/-- If `cedarc` writes a compiled policy set (`compilePolicySetEncodedH`) for the metadata `md`,
+    the ids of the sections of `md` are strictly increasing from 1 and none is the id 2 of the
+    link types section. -/
+theorem compilePolicySetEncodedH_sections {inp : TInput} {schema : Schema} {kind : Kind}
+    {md : Wire.Metadata} {H : ByteArray → ByteArray} {b : ByteArray}
+    (h : compilePolicySetEncodedH inp schema kind md H = .ok b) :
+    sectionsIncreasing md.sections = true ∧ ∀ x ∈ md.sections, x.1 ≠ Wire.sectionLinkTypes :=
+  Proof.compilePolicySetEncodedH_sections h
+
+/-- If `cedarc` writes a compiled policy set (`compilePolicySetEncodedH`) for the input `inp` and
+    the schema `schema`, the input is within the limits of `cedarc --policies`
+    (`Limits.withinLimits`): its size is at most `Limits.inputSizeMax` and the schema has at most
+    `Limits.environmentsMax` request environments. -/
+theorem compilePolicySetEncodedH_limits {inp : TInput} {schema : Schema} {kind : Kind}
+    {md : Wire.Metadata} {H : ByteArray → ByteArray} {b : ByteArray}
+    (h : compilePolicySetEncodedH inp schema kind md H = .ok b) :
+    Limits.withinLimits inp schema = true :=
+  Proof.compilePolicySetEncodedH_limits h
+
+/-- Without templates and links, for an input within the limits of `cedarc --policies`
+    (`Limits.withinLimits`) and metadata `md` whose section ids are strictly increasing from 1
+    and differ from the id 2 of the link types section, the compiled policy set `cedarc` writes
     (`compilePolicySetEncodedH`) is that of `compilePolicySetEncoded` on the static policies. -/
 theorem compilePolicySetEncodedH_static {inp : TInput} {schema : Schema} {kind : Kind}
-    {md : Wire.Metadata} {H : ByteArray → ByteArray} (ht : inp.templates = []) (hl : inp.links = []) :
+    {md : Wire.Metadata} {H : ByteArray → ByteArray} (ht : inp.templates = []) (hl : inp.links = [])
+    (hlim : Limits.withinLimits inp schema = true)
+    (hinc : sectionsIncreasing md.sections = true)
+    (hno : ∀ x ∈ md.sections, x.1 ≠ Wire.sectionLinkTypes) :
     compilePolicySetEncodedH inp schema kind md H = compilePolicySetEncoded inp.statics schema kind md :=
-  Proof.compilePolicySetEncodedH_static ht hl
+  Proof.compilePolicySetEncodedH_static ht hl hlim hinc hno
 
 /-- The compiled policy set `cedarc` writes (`compilePolicySetEncodedH`) is that of
-    `compilePolicySetEncodedT` with the link types section added to the metadata, for some links
-    digest, so the theorems on `compilePolicySetEncodedT` apply to it. -/
+    `compilePolicySetEncodedT` with the link types section inserted into the sections of the
+    metadata (`withLinkTypes`), for some links digest, so the theorems on
+    `compilePolicySetEncodedT` apply to it. -/
 theorem compilePolicySetEncodedH_T {inp : TInput} {schema : Schema} {kind : Kind}
     {md : Wire.Metadata} {H : ByteArray → ByteArray} {b : ByteArray}
     (h : compilePolicySetEncodedH inp schema kind md H = .ok b) :
     ∃ lt ld, linkTypesSection inp schema = .ok lt ∧
-      compilePolicySetEncodedT inp schema kind { md with sections := md.sections ++ lt } ld = .ok b :=
+      compilePolicySetEncodedT inp schema kind
+        { md with sections := withLinkTypes md.sections lt } ld = .ok b :=
   Proof.compilePolicySetEncodedH_T h
 
 /-- The main program of a set compiled with templates is the program

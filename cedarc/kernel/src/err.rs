@@ -189,6 +189,17 @@ pub enum SetTErr {
     TemplateTyping(Err),
     /// The encoder (`compilePolicySetEncodedT` only).
     Wire(WireErr),
+    /// `the size of the policies, templates and schema is above the limit of 1073741824`
+    /// (`compilePolicySetEncodedH`).
+    InputTooLarge,
+    /// `the number of request environments of the schema is above the limit of 1048576`
+    /// (`compilePolicySetEncodedH`).
+    TooManyEnvironments,
+    /// `the section ids of the metadata are not increasing from 1` (`compilePolicySetEncodedH`).
+    SectionOrder,
+    /// `a section of the metadata has the id 2 of the link types section`
+    /// (`compilePolicySetEncodedH`).
+    SectionLinkTypes,
 }
 
 /// Why linking a template failed (`linkWith`, `TInput.lean`).

@@ -296,6 +296,16 @@ pub fn set_t(e: &SetTErr, inp: &TInput, schema: &Schema) -> String {
             typing(e, &tid, &envs)
         }
         SetTErr::Wire(e) => wire(e),
+        SetTErr::InputTooLarge => {
+            "the size of the policies, templates and schema is above the limit of 1073741824".into()
+        }
+        SetTErr::TooManyEnvironments => {
+            "the number of request environments of the schema is above the limit of 1048576".into()
+        }
+        SetTErr::SectionOrder => "the section ids of the metadata are not increasing from 1".into(),
+        SetTErr::SectionLinkTypes => {
+            "a section of the metadata has the id 2 of the link types section".into()
+        }
     }
 }
 

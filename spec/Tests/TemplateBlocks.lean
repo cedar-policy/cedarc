@@ -31,7 +31,12 @@
     overridden by a forbid link, a static forbid over a permit link (the forbids
     program), and an erroring static policy;
   * decoding the compiled policy set (`Cli.Decode.decodeArtifact`) and encoding it again gives
-    the same bytes, and the templates and links read back are those compiled.
+    the same bytes, and the templates and links read back are those compiled;
+  * `compilePolicySetEncodedH` rejects metadata sections whose ids are not increasing from 1 or
+    that have the id 2 of the link types section, and inserts the link types section between the
+    sections 1 and 5;
+  * `compilePolicySetEncodedH` rejects a schema with one action over 1025 principal types and
+    1025 resource types, which has 1050625 request environments, above `Limits.environmentsMax`.
 -/
 import Tests.Template
 import Tests.Differential
@@ -179,6 +184,23 @@ def roundTrip (kind : Kind) : Except String (Bool × Nat × List (String × Nat 
     cps.linksDigest == ld && md'.sections.isEmpty && cps.forbids.isSome == (kind == .decision) &&
       cps.links.map (·.uids) == cps₀.links.map (·.uids))
 
+/-- Compiles the static policies and T1 with `compilePolicySetEncodedH` and the metadata `md`
+    with the sections `ss`, and returns the error message, or the ids of the sections read back. -/
+def sectionIds (ss : List (UInt32 × ByteArray)) : Except String (List Nat) := do
+  let b ← Cedarc.compilePolicySetEncodedH (tinp statics [("T1", find "T1")] []) schema .full
+    { md with sections := ss } Cli.Sha256.hash
+  let (md', _) ← Cli.Decode.decodeArtifact b
+  pure (md'.sections.map (·.1.toNat))
+
+/-- The schema with one action over 1025 principal types and 1025 resource types: it has
+    1050625 request environments, above `Cedarc.Limits.environmentsMax`. -/
+def wideSchema : Schema :=
+  let ts (p : String) : Set EntityType := Set.make ((List.range 1025).map fun i => ety s!"{p}{i}")
+  { ets := Map.empty,
+    acts := Map.make [(uid "Action" "view",
+      { appliesToPrincipal := ts "P", appliesToResource := ts "R", ancestors := Set.empty,
+        context := Map.empty })] }
+
 def expectedRows : List (String × Nat × List EntityUID) :=
   match Cedarc.compileSetT inp schema .full with
   | .ok cps => (cps.links.map fun l => (l.id, l.tpl, l.uids)).take 3
@@ -231,6 +253,22 @@ def tests : List (TestSuite IO) := [
         Cedarc.compilePolicySetEncoded statics schema .full md with
         | .ok a, .ok b => a == b
         | _, _ => false) true⟩
+  ],
+  suite "template blocks: the sections of the metadata" [
+    test "section ids out of order are rejected" ⟨fun _ =>
+      checkEq (sectionIds [(3, .empty), (1, .empty)])
+        (.error "the section ids of the metadata are not increasing from 1")⟩,
+    test "a section with the id 2 of the link types section is rejected" ⟨fun _ =>
+      checkEq (sectionIds [(2, .empty)])
+        (.error "a section of the metadata has the id 2 of the link types section")⟩,
+    test "the link types section is inserted between the sections 1 and 5" ⟨fun _ =>
+      checkEq (sectionIds [(1, "a".toUTF8), (5, "b".toUTF8)]) (.ok [1, 2, 5])⟩
+  ],
+  suite "template blocks: the limits on the input" [
+    test "a schema with 1050625 request environments is rejected" ⟨fun _ =>
+      checkEq ((Cedarc.compilePolicySetEncodedH (tinp [] [] []) wideSchema .full md
+          Cli.Sha256.hash).map (·.size))
+        (.error "the number of request environments of the schema is above the limit of 1048576")⟩
   ],
   suite "template blocks: the links section" [
     test "full: decode then encode gives the same bytes" ⟨fun _ =>

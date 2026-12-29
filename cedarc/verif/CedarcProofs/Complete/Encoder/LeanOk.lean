@@ -16,6 +16,7 @@
 import CedarcProofs.Complete.Encoder.LeanSet
 import CedarcProofs.Complete.Encoder.ShapeCode
 import CedarcProofs.Total.RelinkFinal
+import CedarcSpec.Thm.Template.Compile
 
 /-!
 # Success of the Lean writers on a compiled policy set
@@ -249,9 +250,10 @@ theorem compileSetT_setShape {inp : TInput} {s : Schema} {kind : Kind} {mode : F
 def digest0 : ByteArray := ByteArray.mk (Array.replicate 32 0)
 
 /-- Returns the wire measure of the policy set that `cedarc` writes: the set `cps` with a links
-    digest of `hashSize` bytes and the metadata `md` with the sections `lt` added. -/
+    digest of `hashSize` bytes and the metadata `md` with the sections `lt` inserted into its
+    sections (`withLinkTypes`). -/
 def wireMeasL (md : Wire.Metadata) (cps : PCompiledPolicySet) (lt : List (UInt32 × ByteArray)) : Nat :=
-  wSet { md with sections := md.sections ++ lt } { cps with linksDigest := digest0 }
+  wSet { md with sections := withLinkTypes md.sections lt } { cps with linksDigest := digest0 }
 
 /-- The sections that `linkTypesSection` returns have no critical bit. -/
 theorem linkTypesSection_noncrit {inp : TInput} {s : Schema} {lt : List (UInt32 × ByteArray)}
@@ -270,8 +272,8 @@ theorem linkTypesSection_noncrit {inp : TInput} {s : Schema} {lt : List (UInt32 
     returns, every list of sections `lt` that `linkTypesSection` returns, every metadata `md`
     with a hash and a schema id of `hashSize` bytes and no critical section, and every links
     digest `ld` of `hashSize` bytes when `cps` has templates: if
-    `wireMeasL md cps lt ≤ policySetMax`, then `encodePolicySet` returns on the metadata with `lt` added and the set with the
-    digest `ld`. -/
+    `wireMeasL md cps lt ≤ policySetMax`, then `encodePolicySet` returns on the metadata with `lt`
+    inserted into its sections (`withLinkTypes`) and the set with the digest `ld`. -/
 theorem encodePolicySet_ok {inp : TInput} {s : Schema} {kind : Kind} {mode : FullPath.Mode}
     {cps : PCompiledPolicySet} (hc : compileSetT inp s kind mode = .ok cps)
     {md : Wire.Metadata} {lt : List (UInt32 × ByteArray)} (hlt : linkTypesSection inp s = .ok lt)
@@ -279,23 +281,23 @@ theorem encodePolicySet_ok {inp : TInput} {s : Schema} {kind : Kind} {mode : Ful
     (hh : md.hash.size = Wire.hashSize) (hs : md.schemaId.size = Wire.hashSize)
     (ld : ByteArray) (hld : cps.templates ≠ [] → ld.size = Wire.hashSize)
     (hfit : wireMeasL md cps lt ≤ policySetMax) :
-    ∃ b, Wire.encodePolicySet { md with sections := md.sections ++ lt }
+    ∃ b, Wire.encodePolicySet { md with sections := withLinkTypes md.sections lt }
       { cps with linksDigest := ld } = .ok b := by
   obtain ⟨hk, hfb, -⟩ := compileSetT_shape hc
   have hsh := compileSetT_setShape hc
-  have hcrit' : ∀ x ∈ md.sections ++ lt, x.1 < Wire.sectionCritical := by
+  have hcrit' : ∀ x ∈ withLinkTypes md.sections lt, x.1 < Wire.sectionCritical := by
     intro x hx
-    rcases List.mem_append.1 hx with hx | hx
+    rcases List.mem_append.1 (Cedarc.Proof.withLinkTypes_mem.1 hx) with hx | hx
     · exact hcrit x hx
     · exact linkTypesSection_noncrit hlt x hx
-  have he : wSet { md with sections := md.sections ++ lt } { cps with linksDigest := ld } =
-      wireMeasL md cps lt := by
+  have he : wSet { md with sections := withLinkTypes md.sections lt }
+      { cps with linksDigest := ld } = wireMeasL md cps lt := by
     unfold wireMeasL wSet wLinks
     by_cases ht : cps.templates = []
     · simp [ht]; rfl
     · simp only [ht, ↓reduceIte]
       rw [hld ht]; rfl
-  obtain ⟨b, hb, -⟩ := encodePolicySet_fit { md with sections := md.sections ++ lt }
+  obtain ⟨b, hb, -⟩ := encodePolicySet_fit { md with sections := withLinkTypes md.sections lt }
     { cps with linksDigest := ld } hcrit' hh hs (fun ht => hld ht)
     (fun ht hk' => hfb ht (by rw [← hk]; exact hk')) ⟨hsh.1, hsh.2.1, hsh.2.2⟩ (by rw [he]; omega)
   exact ⟨b, hb⟩

@@ -654,23 +654,34 @@ anyway. These are guarded in `cedarx/verif/CedarxProofs/Axioms.lean`, and the le
 `Thm/Union.lean` in `CedarcSpec/Axioms.lean`.
 
 **Outputs of `cedarc`, and relinking** (§9.2, §9.6). `cedarc` writes
-`compilePolicySetEncodedH inp schema kind md H` (`Exec/Authorizer.lean`): `compileSetT`,
-then the bytes with the link types section (section 2, `linkTypesSection`) added to
-the metadata and the links digest `H (Wire.linksDigestInput cps)`, where `H` is
-SHA-256 in `cedarc`. In `Thm/Compilation.lean`, it is `compilePolicySetEncoded` without
-templates, and `compilePolicySetEncodedT` with some digest otherwise, so every `_t`
-theorem above applies to what `cedarc` writes:
+`compilePolicySetEncodedH inp schema kind md H` (`Exec/Authorizer.lean`): the checks of the
+limits on the input and of the section ids of `md` (`GUARANTEES.md` §5), `compileSetT`,
+then the bytes with the link types section (section 2, `linkTypesSection`) inserted into
+the sections of the metadata at the position of its id (`withLinkTypes`) and the links
+digest `H (Wire.linksDigestInput cps)`, where `H` is SHA-256 in `cedarc`. In
+`Thm/Compilation.lean`, it is `compilePolicySetEncoded` without templates, and
+`compilePolicySetEncodedT` with some digest otherwise, so every `_t` theorem above applies
+to what `cedarc` writes:
 
 ```lean
 theorem compilePolicySetEncodedH_static {inp : TInput} {schema : Schema} {kind : Kind}
-    {md : Wire.Metadata} {H : ByteArray → ByteArray} (ht : inp.templates = []) (hl : inp.links = []) :
+    {md : Wire.Metadata} {H : ByteArray → ByteArray} (ht : inp.templates = []) (hl : inp.links = [])
+    (hlim : Limits.withinLimits inp schema = true)
+    (hinc : sectionsIncreasing md.sections = true)
+    (hno : ∀ x ∈ md.sections, x.1 ≠ Wire.sectionLinkTypes) :
     compilePolicySetEncodedH inp schema kind md H = compilePolicySetEncoded inp.statics schema kind md
 theorem compilePolicySetEncodedH_T {inp : TInput} {schema : Schema} {kind : Kind}
     {md : Wire.Metadata} {H : ByteArray → ByteArray} {b : ByteArray}
     (h : compilePolicySetEncodedH inp schema kind md H = .ok b) :
     ∃ lt ld, linkTypesSection inp schema = .ok lt ∧
-      compilePolicySetEncodedT inp schema kind { md with sections := md.sections ++ lt } ld = .ok b
+      compilePolicySetEncodedT inp schema kind
+        { md with sections := withLinkTypes md.sections lt } ld = .ok b
 ```
+
+`compilePolicySetEncodedH_limits` and `compilePolicySetEncodedH_sections` state that the
+checks hold on every input on which `compilePolicySetEncodedH` returns bytes: the input is
+within the limits (`Limits.withinLimits`), the section ids of `md` are strictly increasing
+from 1 and none is 2.
 
 Section 2 holds, per template, `linkTypes t schema`: the lists of slot types
 (principal first) with which a link passes items 2 and 3 of the link check

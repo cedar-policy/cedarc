@@ -77,8 +77,8 @@ def forbidsMeas (M : StageMeas) (ps : Policies) (ms : List Merged.MTypedExpr) (s
     expression of each trueified template; with templates, the length of `freshEid s` and the
     number of `slotCandidates s`; the stage measure of
     `compileTyped` on the static policies; the number of static policy heads plus the number of
-    links (the header of the set); the stage measures of each template block; on `.decision`,
-    the stage measures of the forbids program. -/
+    links (the header of the set); the stage measures of each template block; on `.decision`
+    with templates, the stage measures of the forbids program. -/
 def setTMeas (M : StageMeas) (inp : Cedarc.TInput) (s : Schema) (kind : Kind)
     (mode : FullPath.Mode) : Nat :=
   max (typingMeasL inp.statics s)
@@ -92,7 +92,7 @@ def setTMeas (M : StageMeas) (inp : Cedarc.TInput) (s : Schema) (kind : Kind)
            | .error _ => 0)
      (max (inp.templates.foldr (fun p n => max (blockMeas M s kind mode p.1 p.2) n) 0)
           (match kind with
-           | .decision => forbidsMeas M inp.statics ms s
+           | .decision => if inp.templates = [] then 0 else forbidsMeas M inp.statics ms s
            | .full => 0)))
    | .error _ => 0)))
 
@@ -760,7 +760,9 @@ theorem compile_set_t_i_complete (M : StageMeas) (hM : StageComplete' M)
       cases kind with
       | Full => exact ⟨none, rfl⟩
       | Decision =>
-        obtain ⟨fp, hfp⟩ := forbids_prog_complete M hM hst et hs hT he (hforb rfl) h8
+        have h8' : forbidsMeas M inp'.statics ms' s' ≤ Usize.max := by
+          simpa only [absProgKind, hne', ↓reduceIte] using h8
+        obtain ⟨fp, hfp⟩ := forbids_prog_complete M hM hst et hs hT he (hforb rfl) h8'
         exact ⟨some fp, by simp [cedarc_kernel.authorizer.forbids_of, hfp]⟩
     have hpl : cps.policies.val.length = cps'.policies.length := ecps.2.2.1.length_eq
     have hll : lrs.val.length = inp'.links.length := by

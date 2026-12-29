@@ -90,7 +90,7 @@ theorem relinked_ok_iff {I : TInput} {schema : Schema} {kind : Kind} {md : Wire.
     (hc : compilePolicySetEncodedH I schema kind md H = .ok art) :
     (∃ cps, compileSetT (I.relinked A R) schema kind = .ok cps) ↔
       ∀ a ∈ A, LinkAcceptable I schema a := by
-  unfold compilePolicySetEncodedH at hc
+  have hc := Proof.compilePolicySetEncodedH_body hc
   obtain ⟨cps, hcps, -⟩ := Proof.bind_ok hc
   rw [Proof.relinked_ok hcps]
   simp only [LinkAcceptable, Option.mem_def]
@@ -155,7 +155,7 @@ theorem compileRelink_compiles {I : TInput} {schema : Schema} {kind : Kind} {md 
       compilePolicySetEncodedT (I.relinked A R) schema kind { md with sections := lt } ld = .ok out := by
   obtain ⟨lt, ld, hlt, h'⟩ :=
     Proof.compilePolicySetEncodedH_T ((Proof.relink_eq hmd hc ht hcs hk hR hA out).1 h)
-  rw [hmd, List.nil_append] at h'
+  rw [hmd, Proof.withLinkTypes_nil_left] at h'
   exact ⟨lt, ld, hlt, h'⟩
 
 end Cedarc.Thm

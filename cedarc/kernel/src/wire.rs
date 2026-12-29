@@ -153,7 +153,16 @@ pub const SECTION_LINK_TYPES: u32 = 2;
 #[cfg_attr(verus_keep_ghost, verus_spec)]
 pub const POLICY_SET_MAX: usize = 1073741824;
 
-/// `u32` (`Wire.lean`).
+/// Appends `n` to `b` as a little-endian `u32` if `n` is at most `2^32 - 1`, and returns
+/// [`WireErr::NotU32`] otherwise. The writers compute every count, length and offset as a
+/// `usize` and write it through this function, so a value that does not fit in a `u32` is
+/// rejected and never truncated.
+///
+/// In the Lean spec, this is `Wire.u32` (`CedarxSpec/Exec/Wire.lean`), which fails on the same
+/// values. For a 64-bit platform, a hash that returns 32 bytes and related inputs,
+/// `rust_cedarc_policy_set_encoded` and `rust_cedarc_policy_set_encoded_complete`
+/// (`cedarc/verif/CedarcProofs`) state that the Rust compiler returns bytes exactly when the
+/// Lean compiler does (`GUARANTEES.md` §5).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> fits(n as int)
 ))]
@@ -315,7 +324,12 @@ pub fn opt_strs(b: Vec<u8>, ks: &Vec<Option<Vec<u8>>>) -> Result<Vec<u8>, WireEr
     }
 }
 
-/// `entries` (`Wire.lean`).
+/// Appends the entries of the jump table `tbl` to `b`, each as its `u32` key followed by its
+/// target as a `u32`. It returns [`WireErr::NotU32`] if a target, computed as a `usize`, is above
+/// `2^32 - 1`; the check precedes the cast, so no target is truncated.
+///
+/// In the Lean spec, this is `entries` (`CedarxSpec/Exec/Wire.lean`), which fails on the same
+/// tables through `Wire.u32`.
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> entries_fit(tbl@)
 ))]
@@ -482,8 +496,16 @@ pub fn encode_instrs(b: Vec<u8>, prog: &Vec<PInstr>) -> Result<Vec<u8>, WireErr>
     Ok(b)
 }
 
-/// `encodeProgram` (`Wire.lean`). The arena is `a`: a variable `arena` would hide the
-/// Lean namespace `arena` in the translation.
+/// Appends the program `prog` with the literal arena `a` to `b`: the length of the arena, the
+/// arena, the number of instructions and the instructions. The two lengths are `usize` values
+/// written through [`u32`](fn@u32), which returns [`WireErr::NotU32`] when one is above
+/// `2^32 - 1`. The offsets of literals in the arena, which `push_str`, `push_uid` and `push_ip`
+/// cast to `u32` without a check, are below the length of the arena, so they are not truncated
+/// when this function returns bytes.
+///
+/// The arena is `a`: a variable `arena` would hide the Lean namespace `arena` in the translation.
+///
+/// In the Lean spec, this is `encodeProgram` (`CedarxSpec/Exec/Wire.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> program_fits(prog@, *a)
 ))]
@@ -529,7 +551,12 @@ pub fn kind_code(k: &Kind) -> u8 {
     }
 }
 
-/// `sectionsBody` (`Wire.lean`).
+/// Appends the sections `ss` to `b`, each as its `u32` id, the length of its bytes as a `u32`,
+/// and its bytes. It returns [`WireErr::SectionTooLarge`] if the length of a section, a `usize`,
+/// is above `2^32 - 1`; the check precedes the cast, so no length is truncated.
+///
+/// In the Lean spec, this is `sectionsBody` (`CedarxSpec/Exec/Wire.lean`), which fails on the same
+/// sections through `Wire.u32`.
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures res is Ok <==> sections_fit(ss@)
 ))]
@@ -1057,8 +1084,16 @@ pub fn check_policy_set_size(b: Vec<u8>) -> Result<Vec<u8>, WireErr> {
     }
 }
 
-/// `encodePolicySet` (`Wire.lean`). With templates, the links section is added to the
-/// sections of a copy of `md`. The result is checked by [`check_policy_set_size`].
+/// Encodes the compiled policy set `cps` with the metadata `md`. It returns
+/// [`WireErr::CriticalSection`] if a section of `md` has the critical bit; with templates, it adds
+/// the links section to the sections of a copy of `md`. The writers compute every count, length,
+/// offset and operand as a `usize` and write it through [`u32`](fn@u32), [`entries`] or
+/// [`sections_body`], which return [`WireErr::NotU32`] or [`WireErr::SectionTooLarge`] when a
+/// value is above `2^32 - 1`; no written `u32` field is truncated. The result is checked by
+/// [`check_policy_set_size`].
+///
+/// In the Lean spec, this is `encodePolicySet` (`CedarxSpec/Exec/Wire.lean`), which fails on the
+/// same inputs.
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
     ensures
         res matches Ok(r) ==> r@.len() <= POLICY_SET_MAX,

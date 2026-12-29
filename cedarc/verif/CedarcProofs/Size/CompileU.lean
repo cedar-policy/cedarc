@@ -224,6 +224,8 @@ theorem cedarcCompileMeasS_le_U (inp : Cedarc.TInput) (s : Schema) (kind : Kind)
     | full => simp only at h1 ⊢; omega
     | decision =>
       have h6 := SzU.forbidsMeas_le_U hT
+      have h7 : (if inp.templates = [] then 0 else forbidsMeas stageMeasS inp.statics ms s) ≤
+          forbidsMeas stageMeasS inp.statics ms s := by split <;> omega
       simp only at h1 ⊢; omega
 
 /-- Returns the smaller of the two input measures of the compilation stages,

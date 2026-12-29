@@ -162,4 +162,8 @@ import CedarcProofs.Size.Pay
 import CedarcProofs.Size.LitInput
 import CedarcProofs.Size.Wire.Pay
 import CedarcProofs.Size.CompileU
+import CedarcProofs.Complete.PolicySet
+import CedarcProofs.Complete.Encoder.LeanLower
+import CedarcProofs.Size.InputSize
+import CedarcProofs.Size.CompileN
 import CedarcProofs.RustCompilerCompletenessWire

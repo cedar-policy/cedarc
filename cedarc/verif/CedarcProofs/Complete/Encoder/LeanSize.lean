@@ -23,8 +23,7 @@ the wire measure `wSet` when `wSet` is below `2^32`. This file proves the bound 
 hypothesis: whenever a Lean writer returns bytes, it has appended at most its wire measure. The
 proofs follow those of the `_fit` lemmas, with the success of each `u32` taken from the result
 instead of from the bound. `encodePolicySet_size_le_wireMeasL` states the bound for the call of
-`encodePolicySet` in `compilePolicySetEncodedH`, so that the size of its output need not be a
-component of the combined measure `cedarcMeas`.
+`encodePolicySet` in `compilePolicySetEncodedH`.
 -/
 open Aeneas Aeneas.Std Result
 open Cedar.Spec (Pattern PatElem PolicyID Effect EntityUID)
@@ -344,17 +343,18 @@ theorem encodePolicySet_sizeLe {md : Wire.Metadata} {cps : PCompiledPolicySet} {
 
 /-- **Size of the bytes of `encodePolicySet` in `compilePolicySetEncodedH`.** For every metadata
     `md`, compiled set `cps`, sections `lt` and links digest `ld`: if `encodePolicySet` returns
-    bytes `b` on the metadata `md` with the sections `lt` appended and on `cps` with the links
+    bytes `b` on the metadata `md` with the sections `lt` inserted (`withLinkTypes`) and on `cps`
+    with the links
     digest `ld`, then `b` has at most `wireMeasL md cps lt` bytes. There is no hypothesis on
     `ld`: with templates, the success of `encodeLinks` gives that `ld` has `hashSize` bytes, the
     size of the digest that `wireMeasL` counts. -/
 theorem encodePolicySet_size_le_wireMeasL {md : Wire.Metadata} {cps : PCompiledPolicySet}
     {lt : List (UInt32 × ByteArray)} {ld : ByteArray} {b : ByteArray}
-    (h : Wire.encodePolicySet { md with sections := md.sections ++ lt }
+    (h : Wire.encodePolicySet { md with sections := Cedarc.withLinkTypes md.sections lt }
       { cps with linksDigest := ld } = .ok b) : b.size ≤ wireMeasL md cps lt := by
   obtain ⟨hb, hd⟩ := encodePolicySet_sizeLe h
-  have he : wSet { md with sections := md.sections ++ lt } { cps with linksDigest := ld } =
-      wireMeasL md cps lt := by
+  have he : wSet { md with sections := Cedarc.withLinkTypes md.sections lt }
+      { cps with linksDigest := ld } = wireMeasL md cps lt := by
     unfold wireMeasL wSet wLinks
     by_cases ht : cps.templates = []
     · simp [ht]; rfl

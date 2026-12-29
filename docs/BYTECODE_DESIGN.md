@@ -490,6 +490,12 @@ The sections of version 1:
 | 2 | link types (`Wire.sectionLinkTypes`, `cepa::SECTION_LINK_TYPES`) | not critical; written by `cedarc` iff the set has a template; layout below |
 | `0x8000_0001` | links (`Wire.sectionLinks`, `cepa::SECTION_LINKS`) | critical; present iff the set has a template; layout in §4.2 |
 
+`cedarc` places section 2 after the sections of the caller with id 1 and before every other
+section of the caller, so the section ids stay strictly increasing, as the decoders require. The
+caller may not write a section with id 2: `cedarc` rejects metadata with a section of id 2, and
+metadata whose section ids are not strictly increasing from 1, whether the set has a template or
+not ([`GUARANTEES.md`](../GUARANTEES.md) §5).
+
 The link types section (`Wire.encodeLinkTypes`, `linkTypesSection`) holds, for
 each template, its slot ids and the entity types of the slot uids of its valid
 links:

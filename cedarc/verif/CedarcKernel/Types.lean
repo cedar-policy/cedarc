@@ -1132,7 +1132,7 @@ structure template.TemplateInfo where
   fail_envs : alloc.vec.Vec types.Env
 
 /-- [cedarc_kernel::err::LinkErr]
-    Source: 'kernel/src/err.rs', lines 195:0-200:1
+    Source: 'kernel/src/err.rs', lines 206:0-211:1
     Visibility: public -/
 @[discriminant isize]
 inductive err.LinkErr where
@@ -1140,7 +1140,7 @@ inductive err.LinkErr where
 | MissingSlot : alloc.vec.Vec Std.U8 → err.LinkErr
 
 /-- [cedarc_kernel::err::SetTErr]
-    Source: 'kernel/src/err.rs', lines 166:0-192:1
+    Source: 'kernel/src/err.rs', lines 166:0-203:1
     Visibility: public -/
 @[discriminant isize]
 inductive err.SetTErr where
@@ -1155,6 +1155,10 @@ inductive err.SetTErr where
 | MissingSlot : Std.Usize → alloc.vec.Vec Std.U8 → err.SetTErr
 | TemplateTyping : err.Err → err.SetTErr
 | Wire : err.WireErr → err.SetTErr
+| InputTooLarge : err.SetTErr
+| TooManyEnvironments : err.SetTErr
+| SectionOrder : err.SetTErr
+| SectionLinkTypes : err.SetTErr
 
 /-- [cedarc_kernel::tinput::TemplateLinkedPolicy]
     Source: 'kernel/src/tinput.rs', lines 55:0-59:1
@@ -1173,7 +1177,7 @@ structure tinput.TInput where
   links : alloc.vec.Vec tinput.TemplateLinkedPolicy
 
 /-- [cedarc_kernel::wire::BytesLe]
-    Source: 'kernel/src/wire.rs', lines 770:0-770:19
+    Source: 'kernel/src/wire.rs', lines 797:0-797:19
     Visibility: public -/
 @[reducible]
 def wire.BytesLe := Unit
@@ -1215,7 +1219,7 @@ inductive err.DecompileErr where
 | Malformed : err.DecompileErr
 
 /-- [cedarc_kernel::err::ReadErr]
-    Source: 'kernel/src/err.rs', lines 204:0-261:1
+    Source: 'kernel/src/err.rs', lines 215:0-272:1
     Visibility: public -/
 @[discriminant isize]
 inductive err.ReadErr where
@@ -1253,7 +1257,7 @@ inductive err.ReadErr where
 | LinkTypesCount : Std.Usize → Std.Usize → err.ReadErr
 
 /-- [cedarc_kernel::err::RelinkErr]
-    Source: 'kernel/src/err.rs', lines 266:0-296:1
+    Source: 'kernel/src/err.rs', lines 277:0-307:1
     Visibility: public -/
 @[discriminant isize]
 inductive err.RelinkErr where

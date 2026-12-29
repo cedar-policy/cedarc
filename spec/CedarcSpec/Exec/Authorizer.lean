@@ -64,6 +64,7 @@ public import Cedar.Spec.Authorizer
 public import CedarxSpec.Exec.Wire
 public import CedarcSpec.Exec.Template
 public import CedarcSpec.Exec.TInput
+public import CedarcSpec.Exec.Limits
 
 namespace Cedarc
 
@@ -287,15 +288,46 @@ public def linkTypesSection (inp : TInput) (schema : Schema) :
       (slotIds t, (linkTypes t schema).map (·.map encName)))
     .ok [(Wire.sectionLinkTypes, bytes)]
 
-/-- What `cedarc` writes: the set compiled by `compileSetT`, with the link types
-    section added to the sections of `md`, and with templates the links digest
-    `H (Wire.linksDigestInput cps)`. `H` is the hash of the links digest
-    (SHA-256 in `cedarc`). -/
+/-- Checks that the ids of the sections `ss` are strictly increasing and that the first is above
+    `last`. -/
+public def sectionsIncreasingFrom (last : Nat) : List (UInt32 × ByteArray) → Bool
+  | [] => true
+  | (i, _) :: ss => decide (last < i.toNat) && sectionsIncreasingFrom i.toNat ss
+
+/-- Checks that the ids of the sections `ss` are strictly increasing from 1, the order in which
+    the decoder of a compiled policy set accepts the sections. -/
+public def sectionsIncreasing (ss : List (UInt32 × ByteArray)) : Bool :=
+  sectionsIncreasingFrom 0 ss
+
+/-- Inserts the sections `lt` into the sections `ss` after the longest prefix of `ss` whose ids
+    are below `Wire.sectionLinkTypes`. If the ids of `ss` are increasing and none is
+    `Wire.sectionLinkTypes`, and `lt` is empty or one section of id `Wire.sectionLinkTypes`, the
+    ids of the result are increasing. -/
+public def withLinkTypes (ss lt : List (UInt32 × ByteArray)) : List (UInt32 × ByteArray) :=
+  ss.takeWhile (·.1 < Wire.sectionLinkTypes) ++ lt ++ ss.dropWhile (·.1 < Wire.sectionLinkTypes)
+
+/-- Compiles a policy set with templates for a schema and encodes it with the metadata `md`, as
+    `cedarc` writes it. It fails if the size of the static policies, the templates and the schema
+    is above `Limits.inputSizeMax` (`Limits.inputSize`), if the schema has more than
+    `Limits.environmentsMax` request environments (`Limits.environmentCount`), if the ids of the
+    sections of `md` are not strictly increasing from 1 (`sectionsIncreasing`) or if a section of
+    `md` has the id `Wire.sectionLinkTypes` of the link types section. Otherwise the set is
+    compiled by `compileSetT`, the link types section is inserted into the sections of `md` at its
+    place in the order of the ids (`withLinkTypes`), and with templates the links digest is
+    `H (Wire.linksDigestInput cps)`. `H` is the hash of the links digest (SHA-256 in `cedarc`). -/
 public def compilePolicySetEncodedH (inp : TInput) (schema : Schema) (kind : Kind)
     (md : Wire.Metadata) (H : ByteArray → ByteArray) : Except String ByteArray := do
+  if Limits.inputSize inp schema > Limits.inputSizeMax then
+    .error "the size of the policies, templates and schema is above the limit of 1073741824"
+  if Limits.environmentCount schema > Limits.environmentsMax then
+    .error "the number of request environments of the schema is above the limit of 1048576"
+  if !sectionsIncreasing md.sections then
+    .error "the section ids of the metadata are not increasing from 1"
+  if md.sections.any (·.1 == Wire.sectionLinkTypes) then
+    .error "a section of the metadata has the id 2 of the link types section"
   let cps ← compileSetT inp schema kind
   let lt ← linkTypesSection inp schema
-  let md := { md with sections := md.sections ++ lt }
+  let md := { md with sections := withLinkTypes md.sections lt }
   if cps.templates.isEmpty then Wire.encodePolicySet md cps
   else Wire.encodePolicySet md { cps with linksDigest := H (← Wire.linksDigestInput cps) }
 

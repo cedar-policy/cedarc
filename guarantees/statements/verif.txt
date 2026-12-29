@@ -6,15 +6,14 @@ Statements of the guarantees of package `verif`, as Lean prints them. Generated 
         {inp' : Cedarc.TInput} {sch : Cedar.Validation.Schema} {md' : Cedarx.Packed.Wire.Metadata},
         Verif.CedarcInput inp s md inp' sch md' →
           inp'.templates = [] ∧ inp'.links = [] →
-            md'.sections = [] →
-              ∀ (H : ByteArray → ByteArray) {r rs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Full md H r →
-                  CedarcProofs.RustCompileSchema s H rs →
-                    ∃ kps ks cs,
-                      cedarx_kernel.cepa.decode_policy_set r = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
-                        cedarx_kernel.schema.decode_schema rs = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
-                          Cedarc.Schema.compileSchema sch = Except.ok cs ∧
-                            kps.kind = cedarx_kernel.cepa.KIND_FULL ∧ Verif.RunsFull inp'.statics kps ks cs
+            ∀ (H : ByteArray → ByteArray) {r rs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
+              CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Full md H r →
+                CedarcProofs.RustCompileSchema s H rs →
+                  ∃ kps ks cs,
+                    cedarx_kernel.cepa.decode_policy_set r = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
+                      cedarx_kernel.schema.decode_schema rs = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
+                        Cedarc.Schema.compileSchema sch = Except.ok cs ∧
+                          kps.kind = cedarx_kernel.cepa.KIND_FULL ∧ Verif.RunsFull inp'.statics kps ks cs
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_complete
     System.Platform.numBits = 64 →
@@ -22,24 +21,23 @@ Statements of the guarantees of package `verif`, as Lean prints them. Generated 
         {inp' : Cedarc.TInput} {sch : Cedar.Validation.Schema} {md' : Cedarx.Packed.Wire.Metadata},
         Verif.CedarcInput inp s md inp' sch md' →
           inp'.templates = [] ∧ inp'.links = [] →
-            md'.sections = [] →
-              md'.hash.size = 32 ∧ md'.schemaId.size = 32 →
-                Cedarc.Thm.AcceptedInput inp' sch →
-                  ∀ (H : ByteArray → ByteArray),
-                    CedarcProofs.HashOut32 H →
-                      CedarcProofs.CompileFits inp' sch Cedarx.Packed.Kind.full md' →
-                        CedarcProofs.SchOk.SchemaFits sch →
-                          ∃ rs,
-                            CedarcProofs.RustCompileSchema s H rs ∧
-                              ∃ r,
-                                CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Full md H r ∧
-                                  ∃ kps ks cs,
-                                    cedarx_kernel.cepa.decode_policy_set r =
-                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
-                                      cedarx_kernel.schema.decode_schema rs =
-                                          Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
-                                        Cedarc.Schema.compileSchema sch = Except.ok cs ∧
-                                          kps.kind = cedarx_kernel.cepa.KIND_FULL ∧ Verif.RunsFull inp'.statics kps ks cs
+            CedarcProofs.MetadataOk md' →
+              Cedarc.Thm.AcceptedInput inp' sch →
+                ∀ (H : ByteArray → ByteArray),
+                  CedarcProofs.HashOut32 H →
+                    CedarcProofs.CompileFits inp' sch Cedarx.Packed.Kind.full md' →
+                      CedarcProofs.SchOk.SchemaFits sch →
+                        ∃ rs,
+                          CedarcProofs.RustCompileSchema s H rs ∧
+                            ∃ r,
+                              CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Full md H r ∧
+                                ∃ kps ks cs,
+                                  cedarx_kernel.cepa.decode_policy_set r =
+                                      Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
+                                    cedarx_kernel.schema.decode_schema rs =
+                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
+                                      Cedarc.Schema.compileSchema sch = Except.ok cs ∧
+                                        kps.kind = cedarx_kernel.cepa.KIND_FULL ∧ Verif.RunsFull inp'.statics kps ks cs
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_complete_wire
     System.Platform.numBits = 64 →
@@ -47,24 +45,23 @@ Statements of the guarantees of package `verif`, as Lean prints them. Generated 
         {inp' : Cedarc.TInput} {sch : Cedar.Validation.Schema} {md' : Cedarx.Packed.Wire.Metadata},
         Verif.CedarcInput inp s md inp' sch md' →
           inp'.templates = [] ∧ inp'.links = [] →
-            md'.sections = [] →
-              md'.hash.size = 32 ∧ md'.schemaId.size = 32 →
-                Cedarc.Thm.AcceptedInput inp' sch →
-                  ∀ (H : ByteArray → ByteArray),
-                    CedarcProofs.HashOut32 H →
-                      CedarcProofs.CompileFitsI inp' sch Cedarx.Packed.Kind.full md' →
-                        CedarcProofs.SchOk.SchemaFitsS sch →
-                          ∃ rs,
-                            CedarcProofs.RustCompileSchema s H rs ∧
-                              ∃ r,
-                                CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Full md H r ∧
-                                  ∃ kps ks cs,
-                                    cedarx_kernel.cepa.decode_policy_set r =
-                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
-                                      cedarx_kernel.schema.decode_schema rs =
-                                          Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
-                                        Cedarc.Schema.compileSchema sch = Except.ok cs ∧
-                                          kps.kind = cedarx_kernel.cepa.KIND_FULL ∧ Verif.RunsFull inp'.statics kps ks cs
+            CedarcProofs.MetadataOk md' →
+              Cedarc.Thm.AcceptedInput inp' sch →
+                ∀ (H : ByteArray → ByteArray),
+                  CedarcProofs.HashOut32 H →
+                    CedarcProofs.CompileFitsI inp' sch Cedarx.Packed.Kind.full md' →
+                      CedarcProofs.SchOk.SchemaFitsS sch →
+                        ∃ rs,
+                          CedarcProofs.RustCompileSchema s H rs ∧
+                            ∃ r,
+                              CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Full md H r ∧
+                                ∃ kps ks cs,
+                                  cedarx_kernel.cepa.decode_policy_set r =
+                                      Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
+                                    cedarx_kernel.schema.decode_schema rs =
+                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
+                                      Cedarc.Schema.compileSchema sch = Except.ok cs ∧
+                                        kps.kind = cedarx_kernel.cepa.KIND_FULL ∧ Verif.RunsFull inp'.statics kps ks cs
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision
     System.Platform.numBits = 64 →
@@ -72,15 +69,14 @@ Statements of the guarantees of package `verif`, as Lean prints them. Generated 
         {inp' : Cedarc.TInput} {sch : Cedar.Validation.Schema} {md' : Cedarx.Packed.Wire.Metadata},
         Verif.CedarcInput inp s md inp' sch md' →
           inp'.templates = [] ∧ inp'.links = [] →
-            md'.sections = [] →
-              ∀ (H : ByteArray → ByteArray) {r rs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
-                CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Decision md H r →
-                  CedarcProofs.RustCompileSchema s H rs →
-                    ∃ kps ks cs,
-                      cedarx_kernel.cepa.decode_policy_set r = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
-                        cedarx_kernel.schema.decode_schema rs = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
-                          Cedarc.Schema.compileSchema sch = Except.ok cs ∧
-                            kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧ Verif.RunsDecision inp'.statics kps ks cs
+            ∀ (H : ByteArray → ByteArray) {r rs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
+              CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Decision md H r →
+                CedarcProofs.RustCompileSchema s H rs →
+                  ∃ kps ks cs,
+                    cedarx_kernel.cepa.decode_policy_set r = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
+                      cedarx_kernel.schema.decode_schema rs = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
+                        Cedarc.Schema.compileSchema sch = Except.ok cs ∧
+                          kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧ Verif.RunsDecision inp'.statics kps ks cs
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision_complete
     System.Platform.numBits = 64 →
@@ -88,25 +84,24 @@ Statements of the guarantees of package `verif`, as Lean prints them. Generated 
         {inp' : Cedarc.TInput} {sch : Cedar.Validation.Schema} {md' : Cedarx.Packed.Wire.Metadata},
         Verif.CedarcInput inp s md inp' sch md' →
           inp'.templates = [] ∧ inp'.links = [] →
-            md'.sections = [] →
-              md'.hash.size = 32 ∧ md'.schemaId.size = 32 →
-                Cedarc.Thm.AcceptedInput inp' sch →
-                  ∀ (H : ByteArray → ByteArray),
-                    CedarcProofs.HashOut32 H →
-                      CedarcProofs.CompileFits inp' sch Cedarx.Packed.Kind.decision md' →
-                        CedarcProofs.SchOk.SchemaFits sch →
-                          ∃ rs,
-                            CedarcProofs.RustCompileSchema s H rs ∧
-                              ∃ r,
-                                CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Decision md H r ∧
-                                  ∃ kps ks cs,
-                                    cedarx_kernel.cepa.decode_policy_set r =
-                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
-                                      cedarx_kernel.schema.decode_schema rs =
-                                          Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
-                                        Cedarc.Schema.compileSchema sch = Except.ok cs ∧
-                                          kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
-                                            Verif.RunsDecision inp'.statics kps ks cs
+            CedarcProofs.MetadataOk md' →
+              Cedarc.Thm.AcceptedInput inp' sch →
+                ∀ (H : ByteArray → ByteArray),
+                  CedarcProofs.HashOut32 H →
+                    CedarcProofs.CompileFits inp' sch Cedarx.Packed.Kind.decision md' →
+                      CedarcProofs.SchOk.SchemaFits sch →
+                        ∃ rs,
+                          CedarcProofs.RustCompileSchema s H rs ∧
+                            ∃ r,
+                              CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Decision md H r ∧
+                                ∃ kps ks cs,
+                                  cedarx_kernel.cepa.decode_policy_set r =
+                                      Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
+                                    cedarx_kernel.schema.decode_schema rs =
+                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
+                                      Cedarc.Schema.compileSchema sch = Except.ok cs ∧
+                                        kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
+                                          Verif.RunsDecision inp'.statics kps ks cs
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision_complete_wire
     System.Platform.numBits = 64 →
@@ -114,25 +109,24 @@ Statements of the guarantees of package `verif`, as Lean prints them. Generated 
         {inp' : Cedarc.TInput} {sch : Cedar.Validation.Schema} {md' : Cedarx.Packed.Wire.Metadata},
         Verif.CedarcInput inp s md inp' sch md' →
           inp'.templates = [] ∧ inp'.links = [] →
-            md'.sections = [] →
-              md'.hash.size = 32 ∧ md'.schemaId.size = 32 →
-                Cedarc.Thm.AcceptedInput inp' sch →
-                  ∀ (H : ByteArray → ByteArray),
-                    CedarcProofs.HashOut32 H →
-                      CedarcProofs.CompileFitsI inp' sch Cedarx.Packed.Kind.decision md' →
-                        CedarcProofs.SchOk.SchemaFitsS sch →
-                          ∃ rs,
-                            CedarcProofs.RustCompileSchema s H rs ∧
-                              ∃ r,
-                                CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Decision md H r ∧
-                                  ∃ kps ks cs,
-                                    cedarx_kernel.cepa.decode_policy_set r =
-                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
-                                      cedarx_kernel.schema.decode_schema rs =
-                                          Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
-                                        Cedarc.Schema.compileSchema sch = Except.ok cs ∧
-                                          kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
-                                            Verif.RunsDecision inp'.statics kps ks cs
+            CedarcProofs.MetadataOk md' →
+              Cedarc.Thm.AcceptedInput inp' sch →
+                ∀ (H : ByteArray → ByteArray),
+                  CedarcProofs.HashOut32 H →
+                    CedarcProofs.CompileFitsI inp' sch Cedarx.Packed.Kind.decision md' →
+                      CedarcProofs.SchOk.SchemaFitsS sch →
+                        ∃ rs,
+                          CedarcProofs.RustCompileSchema s H rs ∧
+                            ∃ r,
+                              CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Decision md H r ∧
+                                ∃ kps ks cs,
+                                  cedarx_kernel.cepa.decode_policy_set r =
+                                      Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
+                                    cedarx_kernel.schema.decode_schema rs =
+                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
+                                      Cedarc.Schema.compileSchema sch = Except.ok cs ∧
+                                        kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
+                                          Verif.RunsDecision inp'.statics kps ks cs
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision_t
     System.Platform.numBits = 64 →
@@ -142,8 +136,8 @@ Statements of the guarantees of package `verif`, as Lean prints them. Generated 
           ∀ (H : ByteArray → ByteArray) {r rs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
             CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Decision md H r →
               CedarcProofs.RustCompileSchema s H rs →
-                ∀ {kps : cedarx_kernel.cepa.KPolicySet},
-                  cedarx_kernel.cepa.decode_policy_set r = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+                ∃ kps,
+                  cedarx_kernel.cepa.decode_policy_set r = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
                     ∃ ks cs,
                       cedarx_kernel.schema.decode_schema rs = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
                         Cedarc.Schema.compileSchema sch = Except.ok cs ∧
@@ -155,54 +149,50 @@ Statements of the guarantees of package `verif`, as Lean prints them. Generated 
       ∀ {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema} {md : cedarc_kernel.bytecode.Metadata}
         {inp' : Cedarc.TInput} {sch : Cedar.Validation.Schema} {md' : Cedarx.Packed.Wire.Metadata},
         Verif.CedarcInput inp s md inp' sch md' →
-          md'.sections = [] →
-            md'.hash.size = 32 ∧ md'.schemaId.size = 32 →
-              Cedarc.Thm.AcceptedInput inp' sch →
-                ∀ (H : ByteArray → ByteArray),
-                  CedarcProofs.HashOut32 H →
-                    CedarcProofs.CompileFits inp' sch Cedarx.Packed.Kind.decision md' →
-                      CedarcProofs.SchOk.SchemaFits sch →
-                        ∃ rs,
-                          CedarcProofs.RustCompileSchema s H rs ∧
-                            ∃ r kps,
-                              CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Decision md H r ∧
-                                cedarx_kernel.cepa.decode_policy_set r =
-                                    Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
-                                  ∃ ks cs,
-                                    cedarx_kernel.schema.decode_schema rs =
-                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
-                                      Cedarc.Schema.compileSchema sch = Except.ok cs ∧
-                                        kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
-                                          ∃ lps,
-                                            inp'.linked = Except.ok lps ∧
-                                              Verif.RunsDecisionT (inp'.statics ++ lps) kps ks cs
+          CedarcProofs.MetadataOk md' →
+            Cedarc.Thm.AcceptedInput inp' sch →
+              ∀ (H : ByteArray → ByteArray),
+                CedarcProofs.HashOut32 H →
+                  CedarcProofs.CompileFits inp' sch Cedarx.Packed.Kind.decision md' →
+                    CedarcProofs.SchOk.SchemaFits sch →
+                      ∃ rs,
+                        CedarcProofs.RustCompileSchema s H rs ∧
+                          ∃ r kps,
+                            CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Decision md H r ∧
+                              cedarx_kernel.cepa.decode_policy_set r =
+                                  Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
+                                ∃ ks cs,
+                                  cedarx_kernel.schema.decode_schema rs =
+                                      Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
+                                    Cedarc.Schema.compileSchema sch = Except.ok cs ∧
+                                      kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
+                                        ∃ lps,
+                                          inp'.linked = Except.ok lps ∧ Verif.RunsDecisionT (inp'.statics ++ lps) kps ks cs
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_decision_t_complete_wire
     System.Platform.numBits = 64 →
       ∀ {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema} {md : cedarc_kernel.bytecode.Metadata}
         {inp' : Cedarc.TInput} {sch : Cedar.Validation.Schema} {md' : Cedarx.Packed.Wire.Metadata},
         Verif.CedarcInput inp s md inp' sch md' →
-          md'.sections = [] →
-            md'.hash.size = 32 ∧ md'.schemaId.size = 32 →
-              Cedarc.Thm.AcceptedInput inp' sch →
-                ∀ (H : ByteArray → ByteArray),
-                  CedarcProofs.HashOut32 H →
-                    CedarcProofs.CompileFitsI inp' sch Cedarx.Packed.Kind.decision md' →
-                      CedarcProofs.SchOk.SchemaFitsS sch →
-                        ∃ rs,
-                          CedarcProofs.RustCompileSchema s H rs ∧
-                            ∃ r kps,
-                              CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Decision md H r ∧
-                                cedarx_kernel.cepa.decode_policy_set r =
-                                    Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
-                                  ∃ ks cs,
-                                    cedarx_kernel.schema.decode_schema rs =
-                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
-                                      Cedarc.Schema.compileSchema sch = Except.ok cs ∧
-                                        kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
-                                          ∃ lps,
-                                            inp'.linked = Except.ok lps ∧
-                                              Verif.RunsDecisionT (inp'.statics ++ lps) kps ks cs
+          CedarcProofs.MetadataOk md' →
+            Cedarc.Thm.AcceptedInput inp' sch →
+              ∀ (H : ByteArray → ByteArray),
+                CedarcProofs.HashOut32 H →
+                  CedarcProofs.CompileFitsI inp' sch Cedarx.Packed.Kind.decision md' →
+                    CedarcProofs.SchOk.SchemaFitsS sch →
+                      ∃ rs,
+                        CedarcProofs.RustCompileSchema s H rs ∧
+                          ∃ r kps,
+                            CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Decision md H r ∧
+                              cedarx_kernel.cepa.decode_policy_set r =
+                                  Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
+                                ∃ ks cs,
+                                  cedarx_kernel.schema.decode_schema rs =
+                                      Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
+                                    Cedarc.Schema.compileSchema sch = Except.ok cs ∧
+                                      kps.kind = cedarx_kernel.cepa.KIND_DECISION ∧
+                                        ∃ lps,
+                                          inp'.linked = Except.ok lps ∧ Verif.RunsDecisionT (inp'.statics ++ lps) kps ks cs
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_t
     System.Platform.numBits = 64 →
@@ -212,8 +202,8 @@ Statements of the guarantees of package `verif`, as Lean prints them. Generated 
           ∀ (H : ByteArray → ByteArray) {r rs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8},
             CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Full md H r →
               CedarcProofs.RustCompileSchema s H rs →
-                ∀ {kps : cedarx_kernel.cepa.KPolicySet},
-                  cedarx_kernel.cepa.decode_policy_set r = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) →
+                ∃ kps,
+                  cedarx_kernel.cepa.decode_policy_set r = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
                     ∃ ks cs,
                       cedarx_kernel.schema.decode_schema rs = Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
                         Cedarc.Schema.compileSchema sch = Except.ok cs ∧
@@ -225,49 +215,45 @@ Statements of the guarantees of package `verif`, as Lean prints them. Generated 
       ∀ {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema} {md : cedarc_kernel.bytecode.Metadata}
         {inp' : Cedarc.TInput} {sch : Cedar.Validation.Schema} {md' : Cedarx.Packed.Wire.Metadata},
         Verif.CedarcInput inp s md inp' sch md' →
-          md'.sections = [] →
-            md'.hash.size = 32 ∧ md'.schemaId.size = 32 →
-              Cedarc.Thm.AcceptedInput inp' sch →
-                ∀ (H : ByteArray → ByteArray),
-                  CedarcProofs.HashOut32 H →
-                    CedarcProofs.CompileFits inp' sch Cedarx.Packed.Kind.full md' →
-                      CedarcProofs.SchOk.SchemaFits sch →
-                        ∃ rs,
-                          CedarcProofs.RustCompileSchema s H rs ∧
-                            ∃ r kps,
-                              CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Full md H r ∧
-                                cedarx_kernel.cepa.decode_policy_set r =
-                                    Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
-                                  ∃ ks cs,
-                                    cedarx_kernel.schema.decode_schema rs =
-                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
-                                      Cedarc.Schema.compileSchema sch = Except.ok cs ∧
-                                        kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
-                                          ∃ lps,
-                                            inp'.linked = Except.ok lps ∧ Verif.RunsFullT (inp'.statics ++ lps) kps ks cs
+          CedarcProofs.MetadataOk md' →
+            Cedarc.Thm.AcceptedInput inp' sch →
+              ∀ (H : ByteArray → ByteArray),
+                CedarcProofs.HashOut32 H →
+                  CedarcProofs.CompileFits inp' sch Cedarx.Packed.Kind.full md' →
+                    CedarcProofs.SchOk.SchemaFits sch →
+                      ∃ rs,
+                        CedarcProofs.RustCompileSchema s H rs ∧
+                          ∃ r kps,
+                            CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Full md H r ∧
+                              cedarx_kernel.cepa.decode_policy_set r =
+                                  Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
+                                ∃ ks cs,
+                                  cedarx_kernel.schema.decode_schema rs =
+                                      Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
+                                    Cedarc.Schema.compileSchema sch = Except.ok cs ∧
+                                      kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
+                                        ∃ lps, inp'.linked = Except.ok lps ∧ Verif.RunsFullT (inp'.statics ++ lps) kps ks cs
 
 [E2E-CEDARC] Verif.cedarc_cedarx_end_to_end_t_complete_wire
     System.Platform.numBits = 64 →
       ∀ {inp : cedarc_kernel.tinput.TInput} {s : cedarc_kernel.types.Schema} {md : cedarc_kernel.bytecode.Metadata}
         {inp' : Cedarc.TInput} {sch : Cedar.Validation.Schema} {md' : Cedarx.Packed.Wire.Metadata},
         Verif.CedarcInput inp s md inp' sch md' →
-          md'.sections = [] →
-            md'.hash.size = 32 ∧ md'.schemaId.size = 32 →
-              Cedarc.Thm.AcceptedInput inp' sch →
-                ∀ (H : ByteArray → ByteArray),
-                  CedarcProofs.HashOut32 H →
-                    CedarcProofs.CompileFitsI inp' sch Cedarx.Packed.Kind.full md' →
-                      CedarcProofs.SchOk.SchemaFitsS sch →
-                        ∃ rs,
-                          CedarcProofs.RustCompileSchema s H rs ∧
-                            ∃ r kps,
-                              CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Full md H r ∧
-                                cedarx_kernel.cepa.decode_policy_set r =
-                                    Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
-                                  ∃ ks cs,
-                                    cedarx_kernel.schema.decode_schema rs =
-                                        Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
-                                      Cedarc.Schema.compileSchema sch = Except.ok cs ∧
-                                        kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
-                                          ∃ lps,
-                                            inp'.linked = Except.ok lps ∧ Verif.RunsFullT (inp'.statics ++ lps) kps ks cs
+          CedarcProofs.MetadataOk md' →
+            Cedarc.Thm.AcceptedInput inp' sch →
+              ∀ (H : ByteArray → ByteArray),
+                CedarcProofs.HashOut32 H →
+                  CedarcProofs.CompileFitsI inp' sch Cedarx.Packed.Kind.full md' →
+                    CedarcProofs.SchOk.SchemaFitsS sch →
+                      ∃ rs,
+                        CedarcProofs.RustCompileSchema s H rs ∧
+                          ∃ r kps,
+                            CedarcProofs.RustCompilePolicySet inp s cedarc_kernel.bytecode.Kind.Full md H r ∧
+                              cedarx_kernel.cepa.decode_policy_set r =
+                                  Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok kps) ∧
+                                ∃ ks cs,
+                                  cedarx_kernel.schema.decode_schema rs =
+                                      Aeneas.Std.Result.ok (Aeneas.Std.core.result.Result.Ok ks) ∧
+                                    Cedarc.Schema.compileSchema sch = Except.ok cs ∧
+                                      kps.kind = cedarx_kernel.cepa.KIND_FULL ∧
+                                        ∃ lps, inp'.linked = Except.ok lps ∧ Verif.RunsFullT (inp'.statics ++ lps) kps ks cs

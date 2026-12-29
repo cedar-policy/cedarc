@@ -13,7 +13,7 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -/
-import CedarcProofs.RustCompilerCompleteness
+import CedarcProofs.Complete.PolicySet
 import CedarcProofs.RustCompilerCompletenessSchemaSize
 import CedarcProofs.Size.Templates
 import CedarcProofs.Size.Full.Bound
@@ -35,16 +35,16 @@ import CedarcProofs.Size.Ops
 /-!
 # Completeness of the Rust `cedarc` under bounds on the sizes of the input
 
-The completeness theorems `rust_cedarc_accepted_complete` and `rust_cedarc_accepted_c_complete`
-(`RustCompilerCompleteness.lean`) take two size hypotheses: the measure of the compilation stages
-`cedarcCompileMeas` is at most `Usize.max`, and the format measure `cedarcFormatMeas` is below
-`2^32`. Both measures are sizes of values that the Lean compiler computes. This module defines a
-measure of the input, `cedarcCompileMeasI`, and proves that it bounds `cedarcCompileMeasS`, which
-bounds `cedarcCompileMeas` (`cedarcCompileMeasS_le_I`). It also defines the parts `ltSecI` and
-`wireInputI` of the wire measure of the input. The modules `Size/UidSum.lean`, `Size/Wire/Pay.lean`
-and `Size/CompileU.lean` define the other input measures, and the theorems that take bounds on
-the input measures in place of the bounds on the measures of the compiler are in
-`RustCompilerCompletenessWire.lean`.
+The measure of the compilation stages `cedarcCompileMeas` and the format measure
+`cedarcFormatMeas` (`Complete/PolicySet.lean`) are sizes of values that the Lean compiler
+computes. This module defines a measure of the input, `cedarcCompileMeasI`, and proves that it
+bounds `cedarcCompileMeasS`, which bounds `cedarcCompileMeas` (`cedarcCompileMeasS_le_I`). It also
+defines the parts `ltSecI` and `wireInputI` of the wire measure of the input. The modules
+`Size/UidSum.lean`, `Size/Wire/Pay.lean`, `Size/CompileU.lean` and `Size/CompileN.lean` define the
+other input measures. `Size/CompileN.lean` bounds the measure of the compilation stages within the
+limits of `cedarc --policies`, which the completeness theorems of `RustCompilerCompleteness.lean`
+use; the theorems on accepted policy sets with a bound on the input measure `cedarcWireMeasP` in
+place of the format measure are in `RustCompilerCompletenessWire.lean`.
 
 The input measures are explicit functions of the following sizes of the Lean input `inp`, the
 schema `s` and the metadata `md`: the number `E` of request environments of `s`; the numbers of
@@ -597,6 +597,8 @@ theorem cedarcCompileMeasS_le_I (inp : Cedarc.TInput) (s : Schema) (kind : Kind)
     | full => simp only at h1 ⊢; omega
     | decision =>
       have h6 := SzI.forbidsMeas_le_I hT
+      have h7 : (if inp.templates = [] then 0 else forbidsMeas stageMeasS inp.statics ms s) ≤
+          forbidsMeas stageMeasS inp.statics ms s := by split <;> omega
       simp only at h1 ⊢; omega
 
 /-! ### The wire measure on the input -/

@@ -31,6 +31,7 @@ use crate::err::*;
 use crate::full_path;
 use crate::full_path::Mode;
 use crate::ir::Code;
+use crate::limits::{ENVIRONMENTS_MAX, INPUT_SIZE_MAX, env_count, input_size};
 use crate::normalize::norm_merged;
 use crate::policy::policy_to_expr;
 use crate::prog::compile_prog;
@@ -725,32 +726,128 @@ pub fn link_types_section_with(
     }
 }
 
-/// `ss ++ xs` on sections.
+/// Checks that the ids of the sections `ss` are strictly increasing and that the first is above
+/// 0.
+///
+/// In the Lean spec, this is `sectionsIncreasing` (`CedarcSpec/Exec/Authorizer.lean`).
 #[cfg_attr(verus_keep_ghost, verus_spec)]
-pub fn append_sections(ss: Vec<(u32, Vec<u8>)>, xs: &Vec<(u32, Vec<u8>)>) -> Vec<(u32, Vec<u8>)> {
-    let mut ss = ss;
+pub fn sections_increasing(ss: &Vec<(u32, Vec<u8>)>) -> bool {
+    let mut last: u32 = 0;
     let mut i = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant i <= xs.len(),
-        decreases xs.len() - i
+        invariant i <= ss.len(),
+        decreases ss.len() - i
     ))]
-    while i < xs.len() {
-        ss.push((xs[i].0, clone_bytes(&xs[i].1)));
+    while i < ss.len() {
+        if ss[i].0 <= last {
+            return false;
+        }
+        last = ss[i].0;
         i += 1;
     }
-    ss
+    true
 }
 
-/// The first stage of `compilePolicySetEncodedH` (`Authorizer.lean`): the compiled set
-/// (`compileSetT`, default mode `.dispatch`), the metadata `md` with the link types section
-/// added to its sections, and with templates the input of `H`, `Wire.linksDigestInput cps`
-/// (empty without templates, where `H` is not applied).
+/// Checks whether a section of `ss` has the id `SECTION_LINK_TYPES` of the link types section.
+///
+/// In the Lean spec, this is `md.sections.any (·.1 == Wire.sectionLinkTypes)` in
+/// `compilePolicySetEncodedH` (`CedarcSpec/Exec/Authorizer.lean`).
+#[cfg_attr(verus_keep_ghost, verus_spec)]
+pub fn has_link_types_section(ss: &Vec<(u32, Vec<u8>)>) -> bool {
+    let mut i = 0;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant i <= ss.len(),
+        decreases ss.len() - i
+    ))]
+    while i < ss.len() {
+        if ss[i].0 == SECTION_LINK_TYPES {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// Inserts the sections `xs` into the sections `ss` after the longest prefix of `ss` whose ids
+/// are below `SECTION_LINK_TYPES`, and returns the result.
+///
+/// On sections `ss` whose ids are strictly increasing from 1 and differ from
+/// `SECTION_LINK_TYPES`, and on `xs` empty or the link types section alone, the ids of the result
+/// are strictly increasing from 1, which the decoder of cedarx requires.
+///
+/// In the Lean spec, this is `withLinkTypes` (`CedarcSpec/Exec/Authorizer.lean`);
+/// `insert_sections_ok` (`cedarc/verif/CedarcProofs/ArtifactH.lean`) relates the two, and
+/// `incr_withLinkTypes` (`verif/Verif/CompilerRuntimeComposition.lean`) proves the order of the
+/// ids.
+#[cfg_attr(verus_keep_ghost, verus_spec)]
+pub fn insert_sections(ss: Vec<(u32, Vec<u8>)>, xs: &Vec<(u32, Vec<u8>)>) -> Vec<(u32, Vec<u8>)> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant i <= ss.len(),
+        decreases ss.len() - i
+    ))]
+    while i < ss.len() && ss[i].0 < SECTION_LINK_TYPES {
+        out.push((ss[i].0, clone_bytes(&ss[i].1)));
+        i += 1;
+    }
+    let mut j = 0;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant j <= xs.len(),
+        decreases xs.len() - j
+    ))]
+    while j < xs.len() {
+        out.push((xs[j].0, clone_bytes(&xs[j].1)));
+        j += 1;
+    }
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant i <= ss.len(),
+        decreases ss.len() - i
+    ))]
+    while i < ss.len() {
+        out.push((ss[i].0, clone_bytes(&ss[i].1)));
+        i += 1;
+    }
+    out
+}
+
+/// Runs the first stage of `cedarc --policies`: checks the limits on the input and the order of
+/// the sections of `md`, compiles the set, inserts the link types section into the sections of
+/// `md`, and with templates computes the input of the hash of the links digest (empty without
+/// templates, where the hash is not applied). It returns
+/// `SetTErr::InputTooLarge` if the size of the static policies, the templates and the schema is
+/// above `INPUT_SIZE_MAX` (`input_size`), `SetTErr::TooManyEnvironments` if the schema has more
+/// than `ENVIRONMENTS_MAX` request environments (`env_count`), `SetTErr::SectionOrder` if the ids
+/// of the sections of `md` are not strictly increasing from 1, `SetTErr::SectionLinkTypes` if a
+/// section of `md` has the id of the link types section, and otherwise the error of the
+/// compile.
+///
+/// The four checks run in this order before the compile, and each depends on the input only.
+///
+/// In the Lean spec, this is the part of `compilePolicySetEncodedH`
+/// (`CedarcSpec/Exec/Authorizer.lean`) before the hash, with `compileSetT` in the default mode
+/// `.dispatch`; it checks the same four conditions in the same order, with the messages of
+/// `cedarc/src/error.rs`. `input_size_gt_iff` and `env_count_gt_iff`
+/// (`cedarc/verif/CedarcProofs/Limits.lean`) state that the Rust and the Lean checks of the limits
+/// agree on related inputs.
 pub fn compile_policy_set_encoded_h_1(
     inp: &TInput,
     schema: &Schema,
     kind: Kind,
     md: Metadata,
 ) -> Result<(PCompiledPolicySet, Metadata, Vec<u8>), SetTErr> {
+    if input_size(inp, schema) > INPUT_SIZE_MAX {
+        return Err(SetTErr::InputTooLarge);
+    }
+    if env_count(schema) > ENVIRONMENTS_MAX {
+        return Err(SetTErr::TooManyEnvironments);
+    }
+    if !sections_increasing(&md.sections) {
+        return Err(SetTErr::SectionOrder);
+    }
+    if has_link_types_section(&md.sections) {
+        return Err(SetTErr::SectionLinkTypes);
+    }
     let (cps, infos) = match compile_set_t_i(inp, schema, kind, &Mode::Dispatch) {
         Ok(r) => r,
         Err(e) => return Err(e),
@@ -763,7 +860,7 @@ pub fn compile_policy_set_encoded_h_1(
         hash: md.hash,
         schema_id: md.schema_id,
         payload: md.payload,
-        sections: append_sections(md.sections, &lt),
+        sections: insert_sections(md.sections, &lt),
     };
     if cps.templates.len() == 0 {
         Ok((cps, md, Vec::new()))
